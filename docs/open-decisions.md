@@ -17,9 +17,9 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Backend | Not chosen. Candidates for its job: accounts, sync of vehicle history, key custody, and caching of recall and VIN lookups. LEGION runs Django on Cloud Run with Supabase Postgres. |
-| Voice stack | LEGION uses a cascade: streaming speech-to-text, a text model, then text-to-speech. LEGION's vendor choices and latency targets are LEGION's rulings. Decide them again here. |
-| Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. LEGION ships an MIT-licensed list of generic trouble codes. Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
+| AWS service for Rails | Rails on AWS with Postgres and S3 is decided. Which AWS service runs the container is open. [The architecture](architecture.md) recommends Lightsail containers or ECS on Fargate, and [the running costs](recommendations/running-costs.md) compare them. |
+| Voice latency target | The on-phone cascade on Gemini is decided. The target time to Otto's first word is open. LEGION's baseline is in [the v1 PRD](prd-v1.md). |
+| Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. |
@@ -31,7 +31,6 @@ The "What is known" column carries a label where the fact was not checked for th
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
 | Business model and price | Not discussed. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
-| Repository visibility and license | The repository is public with no license, so all rights are reserved. It goes private before launch. |
 
 ## Cloud agent tooling
 
@@ -49,3 +48,11 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. iOS strategy: a shared Kotlin Multiplatform core with Compose screens on Android. The iPhone app comes later, with SwiftUI screens. See [the iOS recommendation](recommendations/ios-strategy.md).
 - 2026-12-11. OBD adapter transport: Bluetooth Low Energy is the main transport on both phones, and it supports cheap ELM327 BLE clones. Classic Bluetooth is an Android-only fallback. The app recommends OBDLink adapters. See [the transport recommendation](recommendations/obd-adapter-transport.md).
 - 2026-12-11. The app and its voice agent are named Otto. The repository keeps the name carwiz. A trademark search on Otto is still needed before the public launch.
+- 2026-12-11. Otto's voice is a cascade on the phone: streaming speech-to-text, a text model, then text-to-speech, reusing LEGION's phone pipeline. It is not speech-to-speech, the Gemini Live API, or LiveKit. This replaces the Gemini Live token part of [the API key recommendation](recommendations/vendor-api-keys.md). See [the architecture](architecture.md).
+- 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
+- 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.
+- 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
+- 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
+- 2026-12-11. The lead developer merges a pull request into `dev` once CI passes at its head commit. Merges into `master` and releases stay with Kevin. This replaces "Kevin merges every pull request".
+- 2026-12-11. The repository is private, and Otto is a paid commercial app. All rights are reserved. Kevin stays on GitHub Free, so GitHub does not enforce the `dev` and `master` ruleset. The `direct-push` workflow flags any commit on `dev` or `master` that did not come through a merged pull request. The Play developer account comes later.
+- 2026-12-11. Otto's voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech, with one Gemini API key. Cartesia is a later option, only if Gemini speech feels too slow. Until Rails hands out short-lived tokens, the key reaches a build only from the `GEMINI_API_KEY` GitHub secret or from the git-ignored `local.properties`. A debug APK with the key built in is for Kevin's own testing only. See [the running costs](recommendations/running-costs.md).

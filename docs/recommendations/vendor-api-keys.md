@@ -1,6 +1,6 @@
 # Recommendation: where vendor API keys live
 
-Status: recommendation, not decided. Kevin settles it.
+Status: recommendation, not decided. Kevin settles it. On 2026-12-11 Kevin chose an on-phone cascade, not the Gemini Live API, and a Rails backend. The Gemini Live token parts below no longer apply. See [the architecture](../architecture.md).
 
 ## Recommendation
 

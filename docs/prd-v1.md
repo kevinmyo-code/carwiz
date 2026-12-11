@@ -28,13 +28,23 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 8. **Plan maintenance.** Each car keeps a maintenance log and its service intervals, and the dashboard shows what is due next by distance or date. The app reads the odometer from the car when the car reports it, which newer cars do. When the car does not report it, or the last reading is old, the app asks the user now and then to type the odometer.
 9. **Inspect a car before buying it.** At a viewing, the user starts buying mode and plugs the adapter into a car that is not in the garage. The app scans it, and the user calls the agent to ask what to check. The agent gives a checklist from the scan, the readiness monitors, the recalls, and the model's known problems.
 10. **Share a build card.** Each car has a card with its photo, specs, and mods. The user shares it as an image on social media. The card leaves out the VIN and the plate.
+11. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
+
+## Look and feel
+
+The app has two art styles, and the user picks one in settings. Each style applies to the whole app.
+
+- **Standard.** A clean, modern look. v1 ships this one first.
+- **Retro.** Cozy pixel art in the spirit of farming-sim games. It uses our own original art: an Otto sprite, icons, and a palette that we draw. It copies no game's assets. A pixel font is used for headings only, so body text stays readable.
+
+The screens use theme tokens for colour, type, and shape from the start, so the retro style costs little to add. It comes as polish after the core checkpoints.
 
 ## Out of scope for v1
 
 - Clearing trouble codes. The safety limits decision comes first.
 - Manufacturer-specific codes, enhanced data, and module scans beyond generic OBD-II.
 - Live gauges and continuous logging while driving. Telemetry history comes from scans.
-- Fleets, accounts, and sharing a car between phones. Each phone keeps its own cars.
+- Fleets and sharing a car between people.
 - iOS.
 - Recall sources outside the US.
 - Talking to the agent while the car moves. v1 works when the car is parked, until the safety limits decision says more.
@@ -47,7 +57,7 @@ Each target below is a proposal. A target without a baseline gets one from the f
 | --- | --- | --- |
 | Codes read on the test cars | 19 of 20 reads succeed on each car, with an OBDLink adapter and with a cheap clone. | A scripted read, 20 times on each car and adapter, with the result logged on the phone. LEGION's voice code read failed 4 of 4 times, so prove this first. |
 | A code read returns the right codes | Every code matches a reference scan tool. | Read each car with the app and with a second scanner on the same day. |
-| Code meanings | Every generic code in the test set gets the SAE meaning. | A unit test over the MIT-licensed generic code list that LEGION ships. |
+| Code meanings | Every generic code in the test set gets the SAE meaning. | A unit test over the CC0-licensed generic code list from obdex in `shared/obd/dtc/`. |
 | Voice speed | The median time to first audio is 2.5 s or less on a chat turn. | The phone logs a timing mark for each turn, as LEGION does. LEGION's baseline is 1.9 s for a chat turn and 2.5 s for all turns. |
 | Photo diagnosis | 18 of 20 dashboard light photos are named correctly. | A fixed set of 20 photos from the test cars, with the right answer written down first. |
 | Use | Each tester uses v1 without help at least once in the first two weeks. | Kevin asks them. |
@@ -57,10 +67,14 @@ Each target below is a proposal. A target without a baseline gets one from the f
 v1 ships as checkpoint sprints, as [the team workflow](proposals/team-workflow.md) describes. Each checkpoint is a build that Kevin uses for a few days. The list after the first two is a guess, and Kevin plans each sprint when the one before it ends.
 
 1. **Checkpoint 1: read my car.** The user adds and names cars in a simple garage with a health line for each, pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, the car dashboard shows the status header, code history, and last scan readings, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
-2. **Checkpoint 2: talk to my mechanic.** The user asks about the codes by voice, and the agent explains them and their urgency. Recalls for the car are read out. Otto's insights join the car dashboard, because they need the model.
-3. **Checkpoint 3: show my mechanic.** Photo diagnosis while working on the car, the maintenance log with service intervals, upcoming maintenance, and odometer prompts, and telemetry history with trends on the car dashboard.
+2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes, and he follows up on an open issue from the last call, such as a vibration the user reported. Otto remembers a few short facts about the user and the open issues for each car. Users can see and delete what he remembers. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out. Otto's insights join the car dashboard, because they need the model.
+3. **Checkpoint 3: show my mechanic.** Photo diagnosis while working on the car, the maintenance log with service intervals, upcoming maintenance, and odometer prompts, telemetry history with trends on the car dashboard, and the logbook with receipt photos. Receipt photos add to the storage that sync needs.
 4. **Checkpoint 4: buy with confidence.** Buying mode. It needs voice from Checkpoint 2 and not photos, so Kevin can run it before Checkpoint 3.
 5. **Checkpoint 5: show off my car.** The shareable build card, once each car has history and photos to show.
+
+## Accounts and sync
+
+Users sign in with Google or Apple. On a new device they get back the garage, OBD history, maintenance, Otto's turns, and Otto's memory. The phone keeps the main copy and syncs in the background. "Delete my account" wipes everything. The proposed placement is Checkpoint 3, after calling Otto works.
 
 ## What v1 depends on
 

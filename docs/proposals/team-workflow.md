@@ -56,17 +56,16 @@ Use two long-lived branches. Kevin changed the branching to this model on 2026-1
 - GitHub holds at most 3 branches: `dev`, `master`, and one ticket branch. A session deletes its own branch when the pull request merges or is abandoned.
 - The repository setting **Automatically delete head branches** removes a branch when its pull request merges. A cloud session cannot delete a branch itself, so it asks Kevin to delete an abandoned one.
 
-A ruleset protects `dev` and `master`. It requires a pull request and a passing `checks` workflow, and it blocks force-pushes and deletion.
+The `protect-dev-master` ruleset requires a pull request and a passing `checks` workflow on `dev` and `master`, and blocks force-pushes and deletion. GitHub does not enforce it while the private repository is on GitHub Free. Until then, the `direct-push` workflow fails on any commit on `dev` or `master` that did not come through a merged pull request.
 
 ## Review rules
 
 Every change merges through a pull request. Docs count as a change.
 
-A pull request merges only when all three of these hold:
+Kevin ruled on 2026-12-11 that a CI pass is enough to merge into `dev`.
 
-1. The `checks` workflow passes at the head commit.
-2. The latest QA verdict on the head commit is a pass.
-3. Kevin merges it.
+- Into `dev`: the lead developer merges once the `checks` workflow passes at the head commit. A QA round still runs on sprint pull requests, and a `QA: fail` blocks the merge.
+- Into `master`: Kevin approves every merge.
 
 ### The QA round
 
@@ -123,7 +122,7 @@ Use GitHub Issues for tickets. Keep wayfinder maps and specs in `.scratch/`.
 | A cloud session reads and writes tickets | Yes, with `gh api`. | Yes. |
 | Wayfinder works without changes | No. | Yes. |
 
-The issues are public while the repository is public, like the code. A ticket holds no personal data, no device logs, and no keys.
+The issues are private, like the code. A ticket still holds no personal data, no device logs, and no keys.
 
 After approval, `.claude/skills/issue-tracker.md` changes to say that tickets are GitHub Issues and that maps and specs stay in `.scratch/`.
 
@@ -131,11 +130,10 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 
 - Where decisions are recorded. That is its own row in the open decisions.
 - Whether `@claude` runs in issues and pull requests. That is its own row, and the QA round does not need it.
-- Who merges when Kevin is away. This proposal makes Kevin the only person who merges.
 
 ## What changes after approval
 
 1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Not done yet. Set a ruleset on `dev` and `master` that requires a pull request and the `checks` workflow. See issue #2.
-3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
+2. Done on 2026-12-11, but not enforced on GitHub Free for a private repository. The `direct-push` workflow stands in. See issue #2.
+3. Done. `docs/qa-review.md` holds the QA prompt.
 4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.
