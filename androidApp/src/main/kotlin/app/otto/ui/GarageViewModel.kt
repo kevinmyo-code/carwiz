@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.otto.garage.AdapterLink
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarId
 import app.otto.garage.Garage
@@ -19,7 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
-    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, log = log)
+    private val link = AdapterLink(radio, log)
+    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, read = link::scan, log = log)
     private var scanWork: Job? = null
 
     val garage: StateFlow<Garage?> = saved.garage
@@ -28,6 +30,7 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
 
     init {
         viewModelScope.launch { saved.load() }
+        viewModelScope.launch { link.run() }
     }
 
     fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }

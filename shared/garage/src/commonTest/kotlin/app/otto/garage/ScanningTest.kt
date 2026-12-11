@@ -20,6 +20,8 @@ class ScanningTest {
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private var outcome: ScanOutcome = ScanOutcome.NoCar(cloneProfile)
     private val profilesGiven = mutableListOf<AdapterProfile?>()
+    private val adaptersRead = mutableListOf<NearbyAdapter>()
+    private var refused: ScanProblem? = null
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -29,8 +31,12 @@ class ScanningTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
+        read = { adapter, known ->
+            adaptersRead += adapter
+            profilesGiven += known
+            refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
+        },
         log = log,
-        scanCar = { _, known -> outcome.also { profilesGiven += known } },
     )
 
     @Test
@@ -102,7 +108,7 @@ class ScanningTest {
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("corolla"))
         assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
-        assertEquals(listOf(obdLink), radio.connected)
+        assertEquals(listOf(obdLink), adaptersRead)
         val reloaded = GarageStore(file, KeptCopies()).load().garage
         assertEquals(listOf(scan(1_000, carScan(civicVin, stored = codes("P0420")))), reloaded.car(CarId("civic"))?.scans)
         assertEquals(CarId("civic"), reloaded.selected)
@@ -160,7 +166,7 @@ class ScanningTest {
 
     @Test
     fun adapterThatWillNotConnectIsNamed() = runTest {
-        radio.refuse = ScanProblem.CouldNotConnect
+        refused = ScanProblem.CouldNotConnect
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("civic"))
         assertEquals(ScanState.Failed(ScanProblem.CouldNotConnect, target = CarId("civic")), scanning.state.value)

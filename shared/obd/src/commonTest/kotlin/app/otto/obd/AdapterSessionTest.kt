@@ -15,7 +15,7 @@ class AdapterSessionTest {
 
     @Test
     fun scanReadsTheVinEveryKindOfCodeAndTheMonitors() = runTest {
-        val outcome = FakeAdapter(backgroundScope, fullCar).scanCar()
+        val outcome = FakeAdapter(backgroundScope, fullCar).oneScan()
         val scan = (outcome as ScanOutcome.Scanned).scan
         assertEquals(Reading.Read(Vin.parse("1D4GP00R55B123456")!!), scan.vin)
         assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), scan.stored)
@@ -29,7 +29,7 @@ class AdapterSessionTest {
     fun scanUsesTheProfileItIsGiven() = runTest {
         val known = AdapterProfile("ELM327 v2.1", null, AdapterSetting.entries.associateWith { SettingReply.Rejected })
         val adapter = FakeAdapter(backgroundScope, cheapClone)
-        val outcome = adapter.scanCar(known = known)
+        val outcome = adapter.oneScan(known = known)
         assertEquals(known, (outcome as ScanOutcome.Scanned).profile)
         assertEquals(listOf("ATZ"), adapter.sent.takeWhile { it != "ATI" })
     }
@@ -37,7 +37,7 @@ class AdapterSessionTest {
     @Test
     fun aReadThatFailsStaysAFailureInTheScan() = runTest {
         val replies = obdLinkCx + vinReply + mapOf("03" to "4300", "07" to "4700", "0A" to "NO DATA", "0101" to "CAN ERROR")
-        val scan = (FakeAdapter(backgroundScope, replies).scanCar() as ScanOutcome.Scanned).scan
+        val scan = (FakeAdapter(backgroundScope, replies).oneScan() as ScanOutcome.Scanned).scan
         assertEquals(Reading.NotRead.NoData, scan.permanent)
         assertEquals(Reading.NotRead.AdapterError("CAN ERROR"), scan.readiness)
     }
@@ -45,26 +45,26 @@ class AdapterSessionTest {
     @Test
     fun adapterThatNeverAnswersIsSilent() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx, delays = mapOf("ATZ" to 10.minutes))
-        assertEquals(ScanOutcome.AdapterSilent, adapter.scanCar())
+        assertEquals(ScanOutcome.AdapterSilent, adapter.oneScan())
     }
 
     @Test
     fun adapterThatCannotReachTheCarIsNoCar() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + ("0100" to "UNABLE TO CONNECT"))
-        val noCar = assertIs<ScanOutcome.NoCar>(adapter.scanCar())
+        val noCar = assertIs<ScanOutcome.NoCar>(adapter.oneScan())
         assertTrue(noCar.profile.isStn)
     }
 
     @Test
     fun linkThatDropsMidScanIsLostNotTimedOut() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + vinReply, dropsOn = "03")
-        assertEquals(ScanOutcome.LinkLost, adapter.scanCar())
+        assertEquals(ScanOutcome.LinkLost, adapter.oneScan())
     }
 
     @Test
     fun linkThatDropsDuringSetUpIsLost() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx, dropsOn = "ATI")
-        assertEquals(ScanOutcome.LinkLost, adapter.scanCar())
+        assertEquals(ScanOutcome.LinkLost, adapter.oneScan())
     }
 
     @Test

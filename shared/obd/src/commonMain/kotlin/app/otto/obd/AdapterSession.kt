@@ -42,18 +42,6 @@ suspend fun <T> ByteLink.openSession(
     use(start)
 }
 
-suspend fun ByteLink.scanCar(
-    known: AdapterProfile? = null,
-    log: DebugLog = DebugLog.Off,
-    time: TimeSource = TimeSource.Monotonic,
-): ScanOutcome = openSession(known, log, time) { start ->
-    when (start) {
-        SessionStart.AdapterSilent -> ScanOutcome.AdapterSilent
-        SessionStart.LinkLost -> ScanOutcome.LinkLost
-        is SessionStart.Open -> start.session.scan()
-    }
-}
-
 private suspend fun Car.scan() = CarScan(
     vin = vin(),
     stored = codes(CodeKind.Stored),
