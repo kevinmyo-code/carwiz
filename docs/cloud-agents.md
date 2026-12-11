@@ -62,10 +62,10 @@ Everyone who uses a cloud environment can read its environment variables. For a 
 A hook does not load in every kind of cloud session, so the important guards are on GitHub.
 
 - Secret scanning and push protection are on. GitHub rejects a push that contains a known key format.
-- A ruleset on `main` blocks force-pushes and deletion.
-- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `main` and on every pull request.
+- The `protect-dev-master` ruleset is not enforced on GitHub Free for a private repository. The `direct-push` workflow flags any commit on `dev` or `master` that skipped a pull request.
+- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `dev` or `master` and on every pull request.
 
-The cloud git proxy does not limit which branch a session pushes to. Whether `main` requires a pull request is in [the open decisions](open-decisions.md).
+The cloud git proxy does not limit which branch a session pushes to. The branch rules are in [the team workflow](proposals/team-workflow.md).
 
 ## What was tested
 

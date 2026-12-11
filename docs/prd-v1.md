@@ -18,13 +18,17 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 
 ## What v1 does
 
-1. **Set up a car.** The user pairs an OBDLink adapter or an ELM327 clone and adds the car. The app reads the VIN over OBD, or the user types it. The app decodes the VIN with the NHTSA vPIC service.
-2. **Read the car.** The app reads stored, pending, and permanent trouble codes, the check-engine light state, and the readiness monitors. It uses generic OBD-II only: services 01, 03, 07, 09, and 0A.
-3. **Explain by voice.** The user talks to the agent like a phone call to a mechanic. The agent explains each code in plain words, says how urgent it is, and answers follow-up questions.
-4. **Diagnose from a photo.** The user takes a photo of a dashboard light, a leak, a worn tire, or a part under the hood. The agent says what it sees, how sure it is, and what to do next.
-5. **Check recalls.** The app looks up open recalls for the car with the NHTSA recalls service, and the agent reads them out.
-6. **Keep a history.** Each car keeps its scans, photos, and the agent's answers, so the user can show a mechanic.
-7. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
+1. **Keep a garage.** The user adds, names, and deletes cars, picks the current car, and adds a photo of each. The app reads the VIN over OBD, or the user types it. The app decodes the VIN with the NHTSA vPIC service and fills in the make, model, year, and engine.
+2. **Connect an adapter.** The user pairs an OBDLink adapter or an ELM327 clone with a car in the garage.
+3. **Read the car.** The app reads stored, pending, and permanent trouble codes, the check-engine light state, and the readiness monitors. It uses generic OBD-II only: services 01, 03, 07, 09, and 0A.
+4. **Explain by voice.** The user talks to the agent like a phone call to a mechanic. The agent explains each code in plain words, says how urgent it is, and answers follow-up questions.
+5. **Diagnose from a photo.** While working on the car, the user takes a photo of a dashboard light, a leak, a worn tire, or a part under the hood. The agent says what it sees, how sure it is, and what to do next.
+6. **Check recalls.** The app looks up open recalls for the car with the NHTSA recalls service, and the agent reads them out.
+7. **See each car as a dashboard.** The garage shows each car with a one-line health summary. Tapping a car opens a simple dashboard: a status header with the engine light, active codes, and readiness monitors, then short sections for current codes and code history, last scan readings, the maintenance log, telemetry trends, and Otto's insights. Each section stays short. The user taps through for detail.
+8. **Plan maintenance.** Each car keeps a maintenance log and its service intervals, and the dashboard shows what is due next by distance or date. The app reads the odometer from the car when the car reports it, which newer cars do. When the car does not report it, or the last reading is old, the app asks the user now and then to type the odometer.
+9. **Inspect a car before buying it.** At a viewing, the user starts buying mode and plugs the adapter into a car that is not in the garage. The app scans it, and the user calls the agent to ask what to check. The agent gives a checklist from the scan, the readiness monitors, the recalls, and the model's known problems.
+10. **Share a build card.** Each car has a card with its photo, specs, and mods. The user shares it as an image on social media. The card leaves out the VIN and the plate.
+11. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
 
 ## Look and feel
 
@@ -39,8 +43,7 @@ The screens use theme tokens for colour, type, and shape from the start, so the 
 
 - Clearing trouble codes. The safety limits decision comes first.
 - Manufacturer-specific codes, enhanced data, and module scans beyond generic OBD-II.
-- Live gauges and continuous telemetry logging.
-- The pre-purchase inspection checklist.
+- Live gauges and continuous logging while driving. Telemetry history comes from scans.
 - Fleets and sharing a car between people.
 - iOS.
 - Recall sources outside the US.
@@ -63,9 +66,11 @@ Each target below is a proposal. A target without a baseline gets one from the f
 
 v1 ships as checkpoint sprints, as [the team workflow](proposals/team-workflow.md) describes. Each checkpoint is a build that Kevin uses for a few days. The list after the first two is a guess, and Kevin plans each sprint when the one before it ends.
 
-1. **Checkpoint 1: read my car.** The user pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
-2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes, and he follows up on an open issue from the last call, such as a vibration the user reported. Otto remembers a few short facts about the user and the open issues for each car. Users can see and delete what he remembers. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out.
-3. **Checkpoint 3: show my mechanic.** Photo diagnosis, the history for each car, and the logbook. Receipt photos add to the storage that sync needs.
+1. **Checkpoint 1: read my car.** The user adds and names cars in a simple garage with a health line for each, pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, the car dashboard shows the status header, code history, and last scan readings, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
+2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes, and he follows up on an open issue from the last call, such as a vibration the user reported. Otto remembers a few short facts about the user and the open issues for each car. Users can see and delete what he remembers. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out. Otto's insights join the car dashboard, because they need the model.
+3. **Checkpoint 3: show my mechanic.** Photo diagnosis while working on the car, the maintenance log with service intervals, upcoming maintenance, and odometer prompts, telemetry history with trends on the car dashboard, and the logbook with receipt photos. Receipt photos add to the storage that sync needs.
+4. **Checkpoint 4: buy with confidence.** Buying mode. It needs voice from Checkpoint 2 and not photos, so Kevin can run it before Checkpoint 3.
+5. **Checkpoint 5: show off my car.** The shareable build card, once each car has history and photos to show.
 
 ## Accounts and sync
 
@@ -80,3 +85,14 @@ These rows in [the open decisions](open-decisions.md) must be settled before v1 
 - Voice stack and safety limits, before the first feature.
 - iOS strategy, because it sets the module layout, even though v1 has no iOS app.
 - Privacy, before anyone outside the team uses the app. A VIN, a photo, and a recording are personal data.
+
+## Which car Otto knows about
+
+Otto is the voice agent. Kevin set these rules on 2026-12-11.
+
+- **Otto is the only personality.** Every user gets the same Otto. Users cannot configure Otto or swap in another persona.
+
+- **The selected car is the context.** Otto gets the selected car in full: its specs, trouble codes, live readings, and history. Otto reasons about this car.
+- **The rest of the garage is one line each.** Every other car is one short line with its name, year, make, and model. Otto knows the other cars exist without loading their history into every turn, so each voice turn stays small and fast.
+- **Otto switches cars by name.** When the user names another car, such as "how's the Civic?", Otto calls a small switch car tool. The tool selects that car and loads its full detail. Otto then says out loud which car he switched to.
+- **A scan picks the car.** When the adapter connects, the app reads the VIN and selects the matching car in the garage. When no car matches, the app offers to add it.

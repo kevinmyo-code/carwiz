@@ -17,7 +17,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 - Everything an agent needs must be in this repository or on GitHub. A cloud session cannot read the owner's laptop, and it keeps no memory between sessions. Write durable facts and decisions into `docs/`.
 - Product direction and the open decisions belong to the owner. Ask before you settle one.
 - Quote the owner only for a deliberate ruling.
-- Never force-push `main`, and never delete it.
+- Never force-push `dev` or `master`, and never delete them.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
 
 ## How we build
@@ -34,7 +34,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 
 The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
-- In a cloud session, push a branch and open a pull request. Do not push to `main`.
+- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. Delete your branch when its pull request merges or is abandoned. Never leave more than 3 branches on GitHub. If you cannot delete one, ask Kevin to.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 
 ## Where things are

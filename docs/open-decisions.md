@@ -11,8 +11,6 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. [A recommendation](recommendations/decision-records.md) waits for Kevin. |
-| iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. [A recommendation](recommendations/ios-strategy.md) waits for Kevin. |
-| OBD adapter transport | It decides which adapters the product supports, and it shapes the transport layer. | LEGION talks to ELM327 adapters over classic Bluetooth. From general knowledge, not checked: an iOS app cannot open a classic Bluetooth serial link to an adapter outside Apple's accessory program, so iPhone support needs Bluetooth Low Energy or Wi-Fi adapters. Verify this first. [A recommendation](recommendations/obd-adapter-transport.md) waits for Kevin. |
 | Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. [A recommendation](recommendations/vendor-api-keys.md) waits for Kevin. |
 
 ## Decide before the first feature
@@ -30,7 +28,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Product name and package id | The name carwiz is a working name. The Android application id and the iOS bundle id cannot change after the first store release. |
+| Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
 | Business model and price | Not discussed. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
@@ -38,7 +36,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `main` | Today a ruleset blocks force-pushes and deletion only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow. The ruleset change is not made yet. |
+| Branch protection on `dev` and `master` | Today a ruleset blocks force-pushes and deletion on the default branch only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow on both. The ruleset change is not made yet. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
@@ -46,7 +44,10 @@ The "What is known" column carries a label where the fact was not checked for th
 
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
-- 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request.
+- 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.
+- 2026-12-11. iOS strategy: a shared Kotlin Multiplatform core with Compose screens on Android. The iPhone app comes later, with SwiftUI screens. See [the iOS recommendation](recommendations/ios-strategy.md).
+- 2026-12-11. OBD adapter transport: Bluetooth Low Energy is the main transport on both phones, and it supports cheap ELM327 BLE clones. Classic Bluetooth is an Android-only fallback. The app recommends OBDLink adapters. See [the transport recommendation](recommendations/obd-adapter-transport.md).
+- 2026-12-11. The app and its voice agent are named Otto. The repository keeps the name carwiz. A trademark search on Otto is still needed before the public launch.
 - 2026-12-11. Otto's voice is a cascade on the phone: streaming speech-to-text, a text model, then text-to-speech, reusing LEGION's phone pipeline. It is not speech-to-speech, the Gemini Live API, or LiveKit. This replaces the Gemini Live token part of [the API key recommendation](recommendations/vendor-api-keys.md). See [the architecture](architecture.md).
 - 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
 - 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.

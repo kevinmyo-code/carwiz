@@ -46,15 +46,17 @@ The team uses no estimates and no velocity. The checkpoint says when a sprint is
 
 ## Branching
 
-Use trunk-based development with short branches.
+Use two long-lived branches. Kevin changed the branching to this model on 2026-12-11.
 
-- `main` is the trunk. It always passes CI.
-- Each ticket gets one branch off `main`, named `claude/<ticket-number>-<slug>`. A cloud session whose branch the platform assigns uses that branch name.
-- A branch lives for one ticket and is deleted after the merge.
-- Merge with squash, so `main` gets one commit for each ticket.
-- Rebase onto `main` before the QA round when `main` has moved. Never force-push `main`.
+- `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
+- `master` is the release branch. It takes only a pull request from `dev`. Kevin approves that merge, and the deploy pipeline releases from `master`.
+- Nobody pushes to `dev` or `master` directly, and nobody force-pushes them.
+- When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
+- Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
+- GitHub holds at most 3 branches: `dev`, `master`, and one ticket branch. A session deletes its own branch when the pull request merges or is abandoned.
+- The repository setting **Automatically delete head branches** removes a branch when its pull request merges. A cloud session cannot delete a branch itself, so it asks Kevin to delete an abandoned one.
 
-Change the `protect-main` ruleset to require a pull request and a passing `checks` workflow. Today it blocks only force-pushes and deletion. With this change, the "Branch protection on `main`" row in the open decisions is answered too.
+The `protect-dev-master` ruleset requires a pull request and a passing `checks` workflow on `dev` and `master`, and blocks force-pushes and deletion. GitHub does not enforce it while the private repository is on GitHub Free. Until then, the `direct-push` workflow fails on any commit on `dev` or `master` that did not come through a merged pull request.
 
 ## Review rules
 
@@ -120,7 +122,7 @@ Use GitHub Issues for tickets. Keep wayfinder maps and specs in `.scratch/`.
 | A cloud session reads and writes tickets | Yes, with `gh api`. | Yes. |
 | Wayfinder works without changes | No. | Yes. |
 
-The issues are public while the repository is public, like the code. A ticket holds no personal data, no device logs, and no keys.
+The issues are private, like the code. A ticket still holds no personal data, no device logs, and no keys.
 
 After approval, `.claude/skills/issue-tracker.md` changes to say that tickets are GitHub Issues and that maps and specs stay in `.scratch/`.
 
@@ -128,11 +130,10 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 
 - Where decisions are recorded. That is its own row in the open decisions.
 - Whether `@claude` runs in issues and pull requests. That is its own row, and the QA round does not need it.
-- Who merges when Kevin is away. This proposal makes Kevin the only person who merges.
 
 ## What changes after approval
 
 1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Not done yet. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
-3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
+2. Done on 2026-12-11, but not enforced on GitHub Free for a private repository. The `direct-push` workflow stands in. See issue #2.
+3. Done. `docs/qa-review.md` holds the QA prompt.
 4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.
