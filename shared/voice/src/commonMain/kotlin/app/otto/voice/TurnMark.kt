@@ -7,6 +7,8 @@ sealed interface TurnMark {
 
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
 
+    data class SpeechToTextSetUpWait(val took: Duration) : TurnMark
+
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
     data class ToolTime(val tool: String, val took: Duration) : TurnMark

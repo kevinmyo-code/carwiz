@@ -3,6 +3,9 @@ package app.otto.background
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Service
+import android.content.ComponentName
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import app.otto.MainActivity
@@ -13,6 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -122,6 +127,70 @@ class OttoServiceTest {
         val service = start(aWatch)
         val channel = app.getSystemService(NotificationManager::class.java).getNotificationChannel(service.shown().channelId)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    }
+
+    @Test
+    fun aForegroundStartAndroidRefusesTwiceRaisesTheNoticeAndStops() {
+        app.work.value = aCall
+        val service = Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java))
+        shadowOf(service.get()).setThrowInStartForeground(IllegalStateException("not allowed"))
+        service.create().startCommand(0, 1)
+        idle()
+        assertTrue(app.background.refusal.raised.value)
+        assertTrue(service.stopped())
+        assertTrue("Otto/Voice background service gave up after a refusal" in app.lines, app.lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aServiceStartAndroidRefusesOnceIsRetried() {
+        var tries = 0
+        val refusingOnce = object : ContextWrapper(app) {
+            override fun startService(service: Intent): ComponentName? {
+                if (tries++ == 0) throw IllegalStateException("app is in background")
+                return super.startService(service)
+            }
+        }
+        refusingOnce.startOttoService(aCall, app.background)
+        assertEquals(2, tries)
+        assertFalse(app.background.refusal.raised.value)
+        assertEquals(OttoService::class.java.name, shadowOf(app).nextStartedService.component?.className)
+    }
+
+    @Test
+    fun aServiceShowingTheWatchKeepsTheLinkOpenUntilItStops() {
+        start(aWatch)
+        assertTrue(linkOpen())
+        app.work.value = BackgroundWork.None
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    @Test
+    fun androidDestroyingAServiceThatShowsTheWatchShutsTheLink() {
+        val service = start(aWatch)
+        assertTrue(linkOpen())
+        service.destroy()
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    @Test
+    fun aRefusedForegroundStartKeepsTheLinkShut() {
+        app.work.value = aWatch
+        val service = Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java))
+        shadowOf(service.get()).setThrowInStartForeground(IllegalStateException("not allowed"))
+        service.create().startCommand(0, 1)
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    private fun linkOpen() = runBlocking { app.background.gate.open.first() }
+
+    @Test
+    fun androidRestartsTheServiceAfterItKillsTheProcess() {
+        app.work.value = aWatch
+        val service = Robolectric.buildService(OttoService::class.java).create().get()
+        assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
     }
 
     @Test

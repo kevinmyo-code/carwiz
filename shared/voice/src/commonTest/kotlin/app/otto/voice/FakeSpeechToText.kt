@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 
 class FakeSpeechToText(
     private val clock: TestClock,
-    private val heard: String = "Any codes on my car?",
+    private val heard: List<String> = listOf("Any codes on my car?"),
     private val warmUpMs: List<Long> = listOf(500),
     private val finalTextMs: List<Long> = listOf(200),
 ) : SpeechToText {
@@ -30,8 +30,9 @@ class FakeSpeechToText(
     }
 
     override suspend fun finishTurn(): String {
-        delay(finalTextMs[turns++ % finalTextMs.size])
-        return heard
+        val turn = turns++
+        delay(finalTextMs[turn % finalTextMs.size])
+        return heard[turn % heard.size]
     }
 
     override fun close() {

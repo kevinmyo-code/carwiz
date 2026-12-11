@@ -35,10 +35,11 @@ class OttoService : Service() {
             null -> Unit
         }
         show(controls.work.value)
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onDestroy() {
+        controls.gate.serviceShows(null)
         scope.cancel()
         super.onDestroy()
     }
@@ -46,20 +47,19 @@ class OttoService : Service() {
     private fun show(work: BackgroundWork) {
         if (work == shown) return
         if (!work.running) return stop(work, "background service stopped")
-        try {
+        val started = controls.refusal.tryTwice(work, "background service") {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, backgroundNotification(work), work.serviceTypes)
-            shown = work
-            controls.log.write(work, "background service shows $work")
-        } catch (e: IllegalStateException) {
-            stop(work, "background service refused: $e")
-        } catch (e: SecurityException) {
-            stop(work, "background service refused: $e")
         }
+        if (!started) return stop(work, "background service gave up after a refusal")
+        shown = work
+        controls.gate.serviceShows(work)
+        controls.log.write(work, "background service shows $work")
     }
 
     private fun stop(work: BackgroundWork, why: String) {
         controls.log.write(work, why)
         shown = null
+        controls.gate.serviceShows(null)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

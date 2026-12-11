@@ -51,6 +51,7 @@ fun CallScreen(
     onOpenAppSettings: () -> Unit = {},
     demoVoice: Boolean = false,
     photoButton: @Composable () -> Unit = {},
+    thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -61,7 +62,7 @@ fun CallScreen(
         ModeSwitch(state.mode, onSwitch, enabled = !state.call.over)
         MicNotice(mic, onOpenAppSettings)
         if (notificationsOff && !state.call.over) NotificationsOffNotice(onOpenAppSettings)
-        TranscriptList(state.transcript, Modifier.weight(1f))
+        TranscriptList(state.transcript, thumbnails, Modifier.weight(1f))
         state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,9 +93,8 @@ private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit, enabled: 
 }
 
 @Composable
-private fun TranscriptList(lines: List<TranscriptLine>, modifier: Modifier = Modifier) {
+private fun TranscriptList(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
-    val thumbnails = remember { Thumbnails() }
     LaunchedEffect(lines.size, lines.lastOrNull()?.text?.length) {
         if (lines.isNotEmpty()) list.animateScrollToItem(lines.lastIndex)
     }

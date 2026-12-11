@@ -13,7 +13,7 @@ This page answers the first row of the open decisions. It recommends the method,
 
 | Role | Who | Owns |
 | --- | --- | --- |
-| Product manager | Kevin | Priorities, open decisions, the merge. |
+| Product manager | Kevin | Priorities, open decisions, the merge into `master`. |
 | Lead developer | A cloud session that runs `poteto-mode` | One ticket from start to pull request. It plans, delegates, and reviews its subagents' work. |
 | Junior developers | `poteto-agent` subagents of the lead developer | The tasks that the lead developer hands them, on the models in `.claude/rules/pstack-models.md`. |
 | QA reviewer | A fresh cloud session, one for each review round | A pass or a fail on one pull request. |
@@ -109,7 +109,7 @@ A ticket is done when every item holds:
 - The code has no comments, checked with `/no-comments`. `/deslop` ran before the commit.
 - A durable fact or decision that the ticket made is written in `docs/`.
 - The QA verdict at the head commit is a pass.
-- Kevin merged the pull request, and the ticket is closed.
+- The lead developer merged the pull request into `dev` once QA passed and CI was green, and the ticket is closed.
 
 ## Tracker
 

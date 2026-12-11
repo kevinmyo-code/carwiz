@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 
 class CallViewModel(private val current: CurrentCall, private val log: VoiceLog) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
-    private val onScreen = MutableStateFlow(true)
+    private val onScreen = MutableStateFlow(current.onACall)
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
@@ -35,8 +35,8 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
         current.start(mode)
     }
 
-    fun show() {
-        onScreen.value = true
+    fun showLiveCall() {
+        if (current.onACall) onScreen.value = true
     }
 
     fun hide() {

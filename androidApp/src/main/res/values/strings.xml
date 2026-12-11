@@ -79,6 +79,7 @@
     <string name="link_connecting">Connecting to %1$s</string>
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_reconnecting">Connection to %1$s dropped. Reconnecting, try %2$d.</string>
+    <string name="link_paused">The link to %1$s is paused. Otto reconnects when you open the app.</string>
     <string name="link_lost">Not connected to %1$s</string>
     <string name="disconnect">Disconnect</string>
     <string name="background_channel">Calls and car watch</string>
@@ -87,6 +88,7 @@
     <string name="background_call_text">Tap to go back to the call.</string>
     <string name="background_watching">Otto is watching %1$s</string>
     <string name="background_watching_text">Otto stays connected to your adapter. Tap to open Otto.</string>
+    <string name="background_refused">Android did not let Otto keep running in the background. The call or the adapter link may stop when you leave the app.</string>
     <string name="notifications_off">Notifications are off. Otto keeps going when you leave the app, but you will not see him in the notification shade.</string>
     <string name="try_again">Try again</string>
     <string name="close">Close</string>

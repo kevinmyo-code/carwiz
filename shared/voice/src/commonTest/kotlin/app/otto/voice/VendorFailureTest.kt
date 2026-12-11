@@ -31,7 +31,7 @@ class VendorFailureTest {
         val clock = TestClock(scope.testScheduler.timeSource)
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val speaker = FakeSpeaker(clock)
-        val heard = FakeSpeechToText(clock, heard = breaks.heardText ?: "Any codes on my car?")
+        val heard = FakeSpeechToText(clock, heard = listOf(breaks.heardText ?: "Any codes on my car?"))
         var turnsEnded = 0
         private var warmUps = 0
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
@@ -45,7 +45,8 @@ class VendorFailureTest {
                 override suspend fun finishTurn(): String {
                     turnsEnded++
                     if (breaks.speechToText) throw Refused()
-                    return if (breaks.retryLosesTheWords && warmUps > 1) "" else heard.finishTurn()
+                    val words = heard.finishTurn()
+                    return if (breaks.retryLosesTheWords && warmUps > 1) "" else words
                 }
             },
             ModelAndTools(

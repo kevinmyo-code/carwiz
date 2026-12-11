@@ -5,12 +5,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -203,7 +206,25 @@ class CallScreenTest {
     @Test
     fun aPhotoTheUserSentShowsInTheTranscript() {
         show(pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
-        compose.onNodeWithContentDescription("Photo sent to Otto").assertExists()
+        compose.onNodeWithContentDescription(PHOTO_SENT).assertExists()
+    }
+
+    @Test
+    fun aPhotoScrolledOutOfViewAndBackIsDecodedOnlyOnce() {
+        val photo = aPhoto()
+        var decodes = 0
+        val thumbnails = Thumbnails {
+            decodes++
+            Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
+        }
+        var state by mutableStateOf(pickedUp.copy(transcript = listOf(TranscriptLine(Who.User, "", photo))))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}, thumbnails = thumbnails) } }
+        compose.waitUntil { thumbnails.cached(photo) != null }
+        state = state.copy(transcript = state.transcript + List(40) { TranscriptLine(Who.Otto, "Line $it") })
+        compose.onNodeWithContentDescription(PHOTO_SENT).assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNodeWithContentDescription(PHOTO_SENT).assertExists()
+        assertEquals(1, decodes)
     }
 
     @Test
@@ -232,5 +253,6 @@ class CallScreenTest {
     private companion object {
         const val MIC_OFF = "Speaker and Earpiece need the microphone"
         const val NOTIFICATIONS_OFF = "Notifications are off"
+        const val PHOTO_SENT = "Photo sent to Otto"
     }
 }

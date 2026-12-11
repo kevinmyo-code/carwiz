@@ -3,15 +3,21 @@ package app.otto.garage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class CarWatchTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val radio = FakeRadio()
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+    private val holdFile = MemoryFile()
+    private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch() = CarWatch(backgroundScope, radio, saved, now = { at(1_000) }, newId = { CarId("new") })
+    private fun TestScope.watch() = CarWatch(backgroundScope, radio, saved, SavedHold(holdFile), foreground, now = { at(1_000) }, newId = { CarId("new") })
 
     private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
 
@@ -33,5 +39,117 @@ class CarWatchTest {
         assertEquals(LinkState.Idle, watch.state.value)
         assertEquals(radio.links, radio.closed)
         assertEquals(1, codeReads())
+    }
+
+    @Test
+    fun aLinkHeldWhenTheAppStopsReconnectsWhenItStartsAgain() = runTest {
+        val before = watch()
+        before.scanning.read(obdLink, target = null)
+        runCurrent()
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+        assertEquals(listOf(obdLink, obdLink), radio.connected)
+    }
+
+    @Test
+    fun aLinkTheUserDisconnectedStaysDisconnectedAfterARestart() = runTest {
+        val before = watch()
+        before.scanning.read(obdLink, target = null)
+        before.disconnect()
+        runCurrent()
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Idle, after.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aRestoredLinkThatCannotConnectShowsLost() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.LinkLost
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.LinkLost), after.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aRestoredLinkWithNoForegroundServiceDoesNotConnectAndStaysSaved() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        foreground.value = false
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Paused(obdLink), after.state.value)
+        assertEquals(emptyList(), radio.connected)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aRestoredLinkConnectsOnceTheForegroundIsAllowed() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        foreground.value = false
+        val after = watch()
+        runCurrent()
+        foreground.value = true
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun losingTheForegroundClosesTheLinkAndStopsTheReadsButKeepsTheHold() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        foreground.value = false
+        testScheduler.advanceTimeBy(16.minutes)
+        assertEquals(LinkState.Paused(obdLink), watch.state.value)
+        assertEquals(radio.links, radio.closed)
+        assertEquals(1, codeReads())
+        assertEquals(obdLink, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aLostLinkStaysLostWhenTheForegroundComesAndGoes() = runTest {
+        radio.refuse = ScanProblem.NotAnAdapter
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        foreground.value = false
+        runCurrent()
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+        foreground.value = true
+        runCurrent()
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), watch.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aLostLinkDoesNotLoopWhenTheServiceFollowsTheHold() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.BluetoothOff
+        radio.connectTakes = 1.seconds
+        foreground.value = false
+        val watch = watch()
+        backgroundScope.launch { watch.state.collect { foreground.value = it.heldAdapter != null } }
+        testScheduler.advanceTimeBy(60.seconds)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.BluetoothOff), watch.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aResumedLinkReadsTheCarAtOnceAndThenEveryFiveMinutes() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        foreground.value = false
+        testScheduler.advanceTimeBy(60.minutes)
+        foreground.value = true
+        testScheduler.advanceTimeBy(11.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(1 + 1 + 2, codeReads())
     }
 }

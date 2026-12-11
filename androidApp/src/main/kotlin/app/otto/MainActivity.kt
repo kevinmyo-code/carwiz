@@ -34,9 +34,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as OttoApplication).background.gate.appShown(true)
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) (application as OttoApplication).background.gate.appShown(false)
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        calls.show()
+        calls.showLiveCall()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +54,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OttoTheme {
-                OttoApp(garage, calls, onShareLog = { shareDebugLog(this, (application as OttoApplication).debugLog) })
+                val app = application as OttoApplication
+                OttoApp(garage, calls, app.background.refusal.raised, onShareLog = { shareDebugLog(this, app.debugLog) })
             }
         }
     }

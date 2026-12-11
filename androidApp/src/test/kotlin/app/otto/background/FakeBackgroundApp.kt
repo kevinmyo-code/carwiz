@@ -21,5 +21,6 @@ class FakeBackgroundApp : Application(), BackgroundHost {
             work.value = work.value.copy(watching = null)
         },
         log = DebugLog { topic, message -> lines += "${topic.tag} $message" },
+        gate = LinkGate(),
     )
 }
