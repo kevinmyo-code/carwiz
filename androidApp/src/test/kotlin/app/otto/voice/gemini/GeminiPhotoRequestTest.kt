@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -41,6 +42,9 @@ class GeminiPhotoRequestTest {
         model.stream(ModelRequest(gti, listOf(ModelMessage.UserShowed(tinyJpeg)))).toList()
         received()
         val body = Fixtures.parse(received().body.readUtf8())
+        val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
+        assertEquals(OttoBrief.INSTRUCTIONS, brief)
+        assertTrue("say what you see, how sure you are, and what to do next" in brief)
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)
         assertEquals(
