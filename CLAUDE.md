@@ -46,7 +46,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
 | `.claude/rules/` | Rules that load in every session: reply style, pull request style, and subagent models. |
 | `.claude/settings.json` | One hook, which blocks destructive commands. |
-| `tools/checks/` | `repo_check.py` and the hook self-test. |
+| `tools/checks/` | `repo_check.py`, its self-test, and the hook self-test. |
 | `tools/hooks/` | The hook script. |
 | `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack. |
 | `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |

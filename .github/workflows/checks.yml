@@ -23,6 +23,8 @@ jobs:
           python-version: "3.12"
       - name: Repository check
         run: python tools/checks/repo_check.py
+      - name: Repository check self-test
+        run: python tools/checks/repo_check_selftest.py
       - name: Guard hook self-test
         run: python tools/checks/guard_selftest.py
 
