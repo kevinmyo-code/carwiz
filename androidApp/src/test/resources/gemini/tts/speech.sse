@@ -1,0 +1,4 @@
+data: {"candidates": [{"content": {"role": "model", "parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": "AQAC"}}]}, "index": 0}], "modelVersion": "gemini-3.8-flash-tts"}
+
+data: {"candidates": [{"content": {"role": "model", "parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000", "data": "AP9/AIA="}}]}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 64, "totalTokenCount": 73}, "modelVersion": "gemini-3.8-flash-tts"}
+

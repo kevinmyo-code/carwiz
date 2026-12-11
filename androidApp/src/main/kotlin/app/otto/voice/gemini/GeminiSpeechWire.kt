@@ -1,0 +1,45 @@
+package app.otto.voice.gemini
+
+import java.util.Base64
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+object GeminiSpeechWire {
+    const val MODEL = "gemini-3.8-flash-tts"
+    const val VOICE = "Puck"
+    private const val DEFAULT_RATE_HZ = 24_000
+    private val RATE = Regex("rate=(\\d+)")
+
+    class Audio(val rateHz: Int, val bytes: ByteArray)
+
+    fun body(sentence: String): JsonObject = buildJsonObject {
+        putJsonArray("contents") {
+            addJsonObject {
+                put("role", "user")
+                putJsonArray("parts") { addJsonObject { put("text", sentence) } }
+            }
+        }
+        putJsonObject("generationConfig") {
+            putJsonArray("responseModalities") { add("AUDIO") }
+            putJsonObject("speechConfig") { putJsonObject("voiceConfig") { put("voice", VOICE) } }
+        }
+    }
+
+    fun audioOf(event: JsonObject): List<Audio> {
+        event.errorCategory()?.let { throw GeminiFailed("text to speech refused: $it") }
+        event.blockReason()?.let { throw GeminiFailed("text to speech blocked: $it") }
+        val parts = event.list("candidates").firstOrNull()?.obj("content")?.list("parts").orEmpty()
+        return parts.mapNotNull { it.obj("inlineData") }.mapNotNull(::audio)
+    }
+
+    private fun audio(inline: JsonObject): Audio? {
+        val data = inline.text("data") ?: return null
+        val rate = inline.text("mimeType")?.let { RATE.find(it) }?.groupValues?.get(1)?.toInt() ?: DEFAULT_RATE_HZ
+        return Audio(rate, Base64.getDecoder().decode(data))
+    }
+}
