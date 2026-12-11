@@ -26,6 +26,8 @@ Check:
    connection, or a denied permission.
 4. Check the CLAUDE.md rules: no comments in code, no keys or personal data in the diff,
    and a short pull request description.
+5. Check the diff against .claude/rules/code-structure.md: one job per file, the line
+   caps, the module imports, vendors behind interfaces, and failed reads that fail loudly.
 
 Do not push commits. Do not merge.
 
@@ -35,6 +37,8 @@ Post one pull request review with the COMMENT event:
 - Then one line per finding: file:line, what is wrong, and how you found it.
 Fail on any unmet criterion, failing check, or rule break. Pass otherwise.
 ```
+
+The QA session checks pull requests against [the code structure rule](../.claude/rules/code-structure.md), as step 5 says.
 
 ## After the review
 
