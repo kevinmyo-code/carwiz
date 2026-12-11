@@ -27,7 +27,7 @@ class FirstSoundGateTest {
             voice,
             TurnDetector(voice, FakeTurnEndModel(takesMs = 100, score = 0.97f), timer),
             speechToText,
-            ModelAndTools(model, FakeCarTools(emptyMap()), timer),
+            ModelAndTools(model, FakeCarTools(), timer),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,

@@ -10,18 +10,21 @@ class FakeLanguageModel(
     private val warmUpMs: Long = 900,
     private val firstTokenMs: Long = 350,
 ) : LanguageModel {
-    val asked = mutableListOf<List<ModelMessage>>()
+    val asked = mutableListOf<ModelRequest>()
+    var warmUps = 0
+        private set
     var readyAtMs: Long? = null
         private set
 
     override suspend fun warmUp(recall: Recall) {
+        warmUps++
         delay(warmUpMs)
         readyAtMs = clock.nowMs
     }
 
-    override fun stream(conversation: List<ModelMessage>): Flow<ModelEvent> = flow {
+    override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
         val round = rounds[asked.size % rounds.size]
-        asked += conversation
+        asked += request
         delay(firstTokenMs)
         round.forEach { emit(it) }
     }

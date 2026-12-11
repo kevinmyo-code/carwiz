@@ -10,9 +10,9 @@ import kotlinx.coroutines.test.runTest
 
 class ModelAndToolsTest {
     private val marks = RecordedMarks()
-    private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
 
-    private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools(emptyMap())) =
+    private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
         ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, marks))
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
@@ -27,31 +27,54 @@ class ModelAndToolsTest {
     @Test
     fun aToolCallRunsTheToolAndSendsItsResultInASecondRound() = runTest {
         val model = model(
-            listOf(ModelEvent.Text("Let me check."), readCodes),
-            listOf(ModelEvent.Text("You have P0420.")),
+            listOf(ModelEvent.Text("Clearing them."), clearCodes),
+            listOf(ModelEvent.Text("Done, the light is off.")),
         )
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420"))
-        val said = answerer(model, tools).answer("Any codes?").toList()
-        assertEquals(listOf("Let me check.", "\n", "You have P0420."), said)
-        assertEquals(listOf(readCodes), tools.ran)
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val said = answerer(model, tools).answer("Clear my codes.").toList()
+        assertEquals(listOf("Clearing them.", "\n", "Done, the light is off."), said)
+        assertEquals(listOf(clearCodes), tools.ran)
         assertEquals(
             listOf(
-                ModelMessage.UserSaid("Any codes?"),
-                ModelMessage.OttoSaid("Let me check."),
-                ModelMessage.ToolCalled(readCodes),
-                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.OttoSaid("Clearing them."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", "cleared"),
             ),
-            model.asked.last(),
+            model.asked.last().conversation,
         )
         assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
-        assertEquals(listOf(TurnMark.ToolTime("read_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+        assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+    }
+
+    @Test
+    fun theSelectedCarIsInTheFirstRequestWithNoToolRunToFetchIt() = runTest {
+        val model = model(listOf(ModelEvent.Text("One code, P0420.")))
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        answerer(model, tools).answer("Any codes on my car?").toList()
+        assertEquals(gtiWithACatalystCode, model.asked.single().car)
+        assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun aNewScanReachesTheNextTurnWithoutWarmingTheFixedPromptAgain() = runTest {
+        val model = model(listOf(ModelEvent.Text("Noted.")))
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val answerer = answerer(model, tools)
+        answerer.warmUp(FakeMemory().recall())
+        answerer.answer("Any codes?").toList()
+        tools.car.value = gtiClearAfterARepair
+        answerer.answer("And now?").toList()
+        assertEquals(listOf<CarSnapshot>(gtiWithACatalystCode, gtiClearAfterARepair), model.asked.map { it.car })
+        assertEquals(1, model.warmUps)
+        assertEquals(emptyList(), tools.ran)
     }
 
     @Test
     fun aModelThatNeverStopsCallingToolsFailsLoudly() = runTest {
-        val model = model(listOf(readCodes))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420"))
-        assertFailsWith<IllegalStateException> { answerer(model, tools).answer("Any codes?").toList() }
+        val model = model(listOf(clearCodes))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        assertFailsWith<IllegalStateException> { answerer(model, tools).answer("Clear my codes.").toList() }
         assertEquals(ModelAndTools.MAX_ROUNDS, tools.ran.size)
     }
 
@@ -63,14 +86,14 @@ class ModelAndToolsTest {
         answerer.answer("And now?").toList()
         assertEquals(
             listOf(ModelMessage.UserSaid("Hello"), ModelMessage.OttoSaid("Hi."), ModelMessage.UserSaid("And now?")),
-            model.asked.last(),
+            model.asked.last().conversation,
         )
     }
 
     @Test
     fun aModelThatNeverAnswersTimesOutWithANamedErrorAndAMark() = runTest {
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("Too late."))), firstTokenMs = 60_000)
-        val timeout = assertFailsWith<VendorTimeout> { answerer(model).answer("Any codes?").toList() }
+        val timeout = assertFailsWith<VendorTimeout> { answerer(model).answer("Clear my codes.").toList() }
         assertEquals(VendorWait.ModelFirstToken, timeout.wait)
         val waited = MODEL_FIRST_TOKEN_TIMEOUT_MS.milliseconds
         assertEquals(listOf(TurnMark.TimedOut(VendorWait.ModelFirstToken, waited)), marks.all<TurnMark.TimedOut>())
