@@ -300,6 +300,23 @@ class CallCoordinatorTest {
         )
     }
 
+    @Test
+    fun aPhotoStartsATurnOnItsOwnAndShowsInTheTranscript() = runTest {
+        val call = Call(this, ScriptedTurns())
+        launch {
+            delay(1_500)
+            call.coordinator.show(aCoolantLeak)
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(ModelMessage.UserShowed(aCoolantLeak)), call.answerer.turns)
+        assertEquals(1_500L, call.answerer.askedAtMs)
+        assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
+        assertEquals(
+            listOf(otto("Otto here!"), TranscriptLine(TranscriptLine.Who.User, "", aCoolantLeak), otto("You have one code.")),
+            call.coordinator.transcript.value,
+        )
+    }
+
     private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
 
     private fun otto(text: String) = TranscriptLine(TranscriptLine.Who.Otto, text)

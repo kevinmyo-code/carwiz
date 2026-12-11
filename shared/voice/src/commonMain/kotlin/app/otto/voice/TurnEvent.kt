@@ -7,5 +7,5 @@ sealed interface TurnEvent {
 
     data object BargeIn : TurnEvent
 
-    data class Typed(val text: String) : TurnEvent
+    data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 }

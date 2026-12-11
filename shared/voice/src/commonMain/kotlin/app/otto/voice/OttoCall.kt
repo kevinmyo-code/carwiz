@@ -41,5 +41,7 @@ class OttoCall(
 
     fun type(text: String) = coordinator.type(text)
 
+    fun show(photo: Photo) = coordinator.show(photo)
+
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 }

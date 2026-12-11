@@ -44,4 +44,9 @@ class OttoBriefTest {
         assertTrue("GTI" !in OttoBrief.INSTRUCTIONS)
         assertTrue(OttoBrief.INSTRUCTIONS.isNotBlank())
     }
+
+    @Test
+    fun theInstructionsTellOttoHowToAnswerAPhoto() {
+        assertTrue("say what you see, how sure you are, and what to do next" in OttoBrief.INSTRUCTIONS)
+    }
 }

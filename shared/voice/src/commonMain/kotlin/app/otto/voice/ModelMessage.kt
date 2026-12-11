@@ -1,7 +1,11 @@
 package app.otto.voice
 
 sealed interface ModelMessage {
-    data class UserSaid(val text: String) : ModelMessage
+    sealed interface FromUser : ModelMessage
+
+    data class UserSaid(val text: String) : FromUser
+
+    data class UserShowed(val photo: Photo) : FromUser
 
     data class OttoSaid(val text: String) : ModelMessage
 

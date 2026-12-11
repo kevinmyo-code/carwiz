@@ -13,8 +13,8 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
-    override fun answer(userText: String): Flow<String> = flow {
-        conversation += ModelMessage.UserSaid(userText)
+    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        conversation += turn
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round)
             if (calls.isEmpty()) return@flow

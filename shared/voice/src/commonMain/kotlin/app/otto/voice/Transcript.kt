@@ -28,6 +28,13 @@ class Transcript {
         if (line == null) add(TranscriptLine(Who.User, text)) else replace(line, text)
     }
 
+    fun userSent(turn: ModelMessage.FromUser) {
+        when (turn) {
+            is ModelMessage.UserSaid -> userSaid(turn.text)
+            is ModelMessage.UserShowed -> add(TranscriptLine(Who.User, "", turn.photo))
+        }
+    }
+
     suspend fun userFinished(finalText: suspend () -> String): String {
         val text = try {
             finalText()

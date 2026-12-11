@@ -5,5 +5,5 @@ import kotlinx.coroutines.flow.Flow
 interface Answerer {
     suspend fun warmUp(recall: Recall)
 
-    fun answer(userText: String): Flow<String>
+    fun answer(turn: ModelMessage.FromUser): Flow<String>
 }
