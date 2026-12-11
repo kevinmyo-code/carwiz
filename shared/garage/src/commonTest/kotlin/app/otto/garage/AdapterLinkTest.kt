@@ -8,6 +8,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -96,6 +97,21 @@ class AdapterLinkTest {
         testScheduler.advanceTimeBy(10.minutes)
         assertTrue(scan.isCompleted, "the scan is still waiting")
         assertEquals(Connection.Failed(ScanProblem.LinkLost), scan.await())
+    }
+
+    @Test
+    fun aScanFailedByADropSeesTheLinkAlreadyReconnecting() = runTest {
+        val (radio, link) = openLink()
+        link.scan(obdLink, known = null)
+        radio.closeTakes = 1.seconds
+        radio.links.single().drop()
+        testScheduler.runCurrent()
+        val seen = async(Dispatchers.Unconfined) {
+            link.scan(obdLink, known = null)
+            link.state.value
+        }
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), seen.await())
     }
 
     @Test
