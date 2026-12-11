@@ -1,6 +1,6 @@
 # Proposal: team workflow
 
-Status: decided on 2026-12-11. Kevin approved it as written, with no sprints. The decision is recorded in [the open decisions](../open-decisions.md). The steps under "What changes after approval" that are not done yet are listed there.
+Status: decided on 2026-12-11. Kevin approved it on 2026-12-11, then changed the method to checkpoint sprints the same day. The decision is recorded in [the open decisions](../open-decisions.md). The steps under "What changes after approval" that are not done yet are listed there.
 
 This page answers the first row of the open decisions. It recommends the method, the branching model, the review rules, the definition of done, and the tracker. Kevin gave four constraints, and the proposal keeps all of them:
 
@@ -22,15 +22,27 @@ The lead developer and the QA reviewer never share a session. Kevin starts the Q
 
 ## Method
 
-Use spec first, then test first, then a short loop of small tickets.
+Work in checkpoint sprints. Inside a sprint, use spec first, then test first, then small tickets.
 
-1. Kevin picks the next piece of work and puts it at the top of the tracker.
+### Checkpoint sprints
+
+A sprint has no fixed length. It ends at a checkpoint: a build that does something new that Kevin can use.
+
+1. Kevin and the lead developer plan the sprint. They write the checkpoint as a few sentences about what the app does at the end, from the user's side.
+2. The sprint is a GitHub milestone named `Checkpoint <n>: <short goal>`. The checkpoint text is the milestone description. Every ticket in the sprint belongs to the milestone.
+3. The sprint ends when every ticket in the milestone is closed and the checkpoint build is on Kevin's phone.
+4. Kevin lives with the build for a few days. He files what he finds as issues.
+5. Kevin plans the next sprint from what he found and from the checkpoint plan in the v1 product requirements.
+
+The team uses no estimates and no velocity. The checkpoint says when a sprint is done.
+
+### Inside a sprint
+
+1. Kevin sets the ticket order inside the milestone.
 2. For work larger than one pull request, the lead developer runs `/wayfinder` and writes a map and a spec under `.scratch/<effort>/`. Kevin approves the spec before any ticket starts.
 3. Each ticket states its acceptance criteria as behavior a user or a test can observe.
 4. The lead developer writes a failing test for each criterion, then the code that passes it. A test that needs a phone or an emulator runs on the laptop, because a cloud session has no emulator. The ticket says which tests those are.
 5. One ticket gives one pull request.
-
-The team uses no sprints and no estimates. Kevin's priority order is the plan. Sprints add ceremony that a one-person team with agents does not need, and the tracker order already says what comes next.
 
 ## Branching
 
