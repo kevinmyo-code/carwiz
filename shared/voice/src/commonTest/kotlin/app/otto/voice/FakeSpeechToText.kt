@@ -8,8 +8,7 @@ class FakeSpeechToText(
     private val warmUpMs: Long = 500,
     private val finalTextMs: Long = 200,
 ) : SpeechToText {
-    var windowsSent = 0
-        private set
+    val sent = mutableListOf<AudioWindow>()
     var readyAtMs: Long? = null
         private set
 
@@ -19,7 +18,7 @@ class FakeSpeechToText(
     }
 
     override fun send(window: AudioWindow) {
-        windowsSent++
+        sent += window
     }
 
     override suspend fun finishTurn(): String {

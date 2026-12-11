@@ -17,6 +17,7 @@ class CallCoordinatorTest {
         turns: TurnDetection,
         reply: List<String> = listOf("You have ", "one code."),
         speechToTextWarmUpMs: Long = 500,
+        val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
@@ -24,7 +25,7 @@ class CallCoordinatorTest {
         val answerer = FakeAnswerer(clock, reply)
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
-            ScriptedVoice(quiet(3_200)),
+            voice,
             turns,
             speechToText,
             answerer,
@@ -44,7 +45,7 @@ class CallCoordinatorTest {
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
         assertEquals(FakeMemory().recall(), call.answerer.recalled)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
-        assertTrue(call.speechToText.windowsSent > 0)
+        assertTrue(call.speechToText.sent.isNotEmpty())
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
@@ -112,4 +113,27 @@ class CallCoordinatorTest {
         assertEquals(emptyList(), call.answerer.asked)
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
+
+    @Test
+    fun speechToTextGetsTheUsersFirstWordsAtABargeIn() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted,
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            2_600L to TurnEvent.BargeIn,
+            2_600L to TurnEvent.UserStarted,
+        )
+        val call = Call(this, turns, voice = ScriptedVoice(quiet(2_304), speech(512), quiet(384)))
+        call.coordinator.call()
+        assertEquals(16, call.speechWindowsSent())
+    }
+
+    @Test
+    fun speechToTextGetsWhatTheUserSaysOverThePickupClip() = runTest {
+        val turns = ScriptedTurns(1_100L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+        val call = Call(this, turns, voice = ScriptedVoice(quiet(64), speech(1_024), quiet(2_112)))
+        call.coordinator.call()
+        assertEquals(32, call.speechWindowsSent())
+    }
+
+    private fun Call.speechWindowsSent() = speechToText.sent.count { voice.speechProbability(it) > 0.5f }
 }

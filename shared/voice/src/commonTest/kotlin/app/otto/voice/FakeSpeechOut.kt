@@ -9,7 +9,7 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
     var stops = 0
         private set
 
-    override var playing: Boolean = false
+    override val playing: Boolean get() = pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false
 
     override fun pickUp() {
         pickedUpAtMs = clock.nowMs
@@ -26,5 +26,9 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun stop() {
         stops++
+    }
+
+    private companion object {
+        const val PICKUP_CLIP_MS = 800L
     }
 }

@@ -34,18 +34,20 @@ class CallCoordinator(
         speechOut.pickUp()
         val warm = launch { timer.within(VendorWait.WarmUp) { warmUp() } }
         callState.value = CallState.Listening
+        val feed = SpeechToTextFeed(speechToText)
         var reply: Job? = null
-        val heard = microphone.windows().onEach {
-            if (callState.value == CallState.Listening && !speechOut.playing) speechToText.send(it)
-        }
-        turns.events(heard) { speechOut.playing }.collect { event ->
+        turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }.collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
                 TurnEvent.UserStarted -> {
                     reply?.cancel()
+                    feed.userStarted()
                     callState.value = CallState.Listening
                 }
-                is TurnEvent.UserFinished -> reply = launch { reply(warm) }
+                is TurnEvent.UserFinished -> {
+                    feed.userFinished()
+                    reply = launch { reply(warm) }
+                }
             }
         }
     }
