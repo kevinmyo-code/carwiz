@@ -59,7 +59,7 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
     val inCall = call
     Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
         val screen = Modifier.fillMaxWidth().weight(1f)
-        if (inCall != null && !callShown && !inCall.call.over) CallBar(onReturn = calls::show)
+        if (inCall != null && !callShown && !inCall.call.over) CallBar(onReturn = calls::showLiveCall)
         when {
             inCall != null && callShown -> CallRoute(calls, inCall, modifier = screen)
             adding -> AddCarScreen(

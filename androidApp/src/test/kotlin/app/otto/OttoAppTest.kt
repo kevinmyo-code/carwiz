@@ -76,6 +76,16 @@ class OttoAppTest {
     }
 
     @Test
+    fun tappingTheNotificationAfterTheCallEndedKeepsTheGarage() {
+        val activity = launch()
+        activity.callHiddenBehindTheGarage()
+        endTheCall()
+        activity.tapTheNotification()
+        compose.onNodeWithText(GARAGE).assertExists()
+        compose.onNodeWithText(CLOSE).assertDoesNotExist()
+    }
+
+    @Test
     fun callingOttoAsksToPostNotifications() {
         runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
@@ -89,6 +99,7 @@ class OttoAppTest {
     private companion object {
         const val CALL_BAR = "On a call with Otto, tap to return"
         const val HANG_UP = "Hang up"
+        const val CLOSE = "Close"
         const val GARAGE = "My garage"
     }
 }

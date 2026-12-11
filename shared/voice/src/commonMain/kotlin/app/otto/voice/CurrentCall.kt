@@ -19,8 +19,10 @@ class CurrentCall(
 
     val call: StateFlow<OttoCall?> = live.asStateFlow()
 
+    val onACall: Boolean get() = live.value?.state?.value?.over == false
+
     fun start(mode: AudioMode) {
-        if (live.value?.state?.value?.over == false) return
+        if (onACall) return
         forgetLeftoverShot()
         val call = newCall(mode)
         live.value = call

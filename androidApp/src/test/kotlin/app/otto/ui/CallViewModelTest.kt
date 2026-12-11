@@ -208,7 +208,7 @@ class CallViewModelTest {
         advanceTimeBy(10.minutes)
         assertFalse(calls.shown.value)
         assertEquals(CallState.Listening, calls.screen.value?.call)
-        calls.show()
+        calls.showLiveCall()
         assertTrue(calls.shown.value)
         calls.hangUp()
     }
