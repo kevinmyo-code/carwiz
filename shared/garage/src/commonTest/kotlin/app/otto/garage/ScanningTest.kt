@@ -1,43 +1,17 @@
 package app.otto.garage
 
 import app.otto.obd.AdapterProfile
-import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
-
-private val idleLink = object : ByteLink {
-    override val incoming: Flow<ByteArray> = emptyFlow()
-
-    override suspend fun write(bytes: ByteArray) = Unit
-}
-
-class FakeRadio(
-    var readiness: RadioReadiness = RadioReadiness.Ready,
-    var sightings: Flow<NearbyAdapter> = emptyFlow(),
-    var connects: Boolean = true,
-) : AdapterRadio {
-    val connected = mutableListOf<NearbyAdapter>()
-
-    override fun readiness() = readiness
-
-    override fun sightings() = sightings
-
-    override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> {
-        connected += adapter
-        return if (connects) Connection.Open(use(idleLink)) else Connection.Failed(ScanProblem.CouldNotConnect)
-    }
-}
 
 class ScanningTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
@@ -186,7 +160,7 @@ class ScanningTest {
 
     @Test
     fun adapterThatWillNotConnectIsNamed() = runTest {
-        radio.connects = false
+        radio.refuse = ScanProblem.CouldNotConnect
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("civic"))
         assertEquals(ScanState.Failed(ScanProblem.CouldNotConnect, target = CarId("civic")), scanning.state.value)

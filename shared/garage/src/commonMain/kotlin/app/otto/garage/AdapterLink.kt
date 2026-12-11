@@ -1,0 +1,146 @@
+package app.otto.garage
+
+import app.otto.obd.AdapterProfile
+import app.otto.obd.AdapterSession
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
+import app.otto.obd.ScanOutcome
+import app.otto.obd.SessionStart
+import app.otto.obd.openSession
+import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = DebugLog.Off) {
+    private val current = MutableStateFlow<LinkState>(LinkState.Idle)
+    private val wanted = MutableStateFlow<Hold?>(null)
+
+    val state: StateFlow<LinkState> = current.asStateFlow()
+
+    suspend fun run() {
+        wanted.collectLatest { hold ->
+            if (hold == null) current.value = LinkState.Idle else keepOpen(hold)
+        }
+    }
+
+    suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
+        val reply = CompletableDeferred<Connection<ScanOutcome>>()
+        val held = wanted.value?.takeIf { it.adapter.address == adapter.address && it.ask(reply) }
+        if (held == null) replace(Hold(adapter, known).also { it.ask(reply) })
+        return reply.await()
+    }
+
+    fun release() = replace(null)
+
+    private fun replace(next: Hold?) {
+        val previous = wanted.value
+        wanted.value = next
+        previous?.end()
+    }
+
+    private suspend fun keepOpen(hold: Hold) {
+        val adapter = hold.adapter
+        var profile = hold.known
+        var everConnected = false
+        var attempt = 0
+        current.value = LinkState.Connecting(adapter)
+        try {
+            while (true) {
+                val problem = connectOnce(hold, profile) { session ->
+                    profile = session.profile
+                    everConnected = true
+                    attempt = 0
+                }
+                hold.failWaiting(problem)
+                if (!everConnected || problem in lastingProblems) {
+                    log(adapter, "lost: $problem")
+                    current.value = LinkState.Lost(adapter, problem)
+                    return
+                }
+                attempt++
+                val wait = reconnectDelay(attempt)
+                log(adapter, "attempt $attempt in $wait after $problem")
+                current.value = LinkState.Reconnecting(adapter, attempt)
+                hold.awaitScanOr(wait)
+            }
+        } finally {
+            hold.end()
+        }
+    }
+
+    private suspend fun connectOnce(hold: Hold, known: AdapterProfile?, opened: (AdapterSession) -> Unit): ScanProblem {
+        val connection = radio.connect(hold.adapter) { link ->
+            link.openSession(known, log) { start ->
+                when (start) {
+                    SessionStart.AdapterSilent -> ScanProblem.AdapterSilent
+                    SessionStart.LinkLost -> ScanProblem.LinkLost
+                    is SessionStart.Open -> {
+                        opened(start.session)
+                        log(hold.adapter, "connected")
+                        current.value = LinkState.Connected(hold.adapter)
+                        hold.serve(start.session)
+                        log(hold.adapter, "dropped")
+                        ScanProblem.LinkLost
+                    }
+                }
+            }
+        }
+        return when (connection) {
+            is Connection.Failed -> connection.problem
+            is Connection.Open -> connection.value
+        }
+    }
+
+    private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
+
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?) {
+        private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED)
+        private val scanAsked = Channel<Unit>(Channel.CONFLATED)
+
+        fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
+            val taken = requests.trySend(reply).isSuccess
+            if (taken) scanAsked.trySend(Unit)
+            return taken
+        }
+
+        suspend fun serve(session: AdapterSession) = coroutineScope {
+            val answering = launch {
+                for (reply in requests) {
+                    scanAsked.tryReceive()
+                    try {
+                        reply.complete(Connection.Open(session.scan()))
+                    } finally {
+                        reply.complete(Connection.Open(ScanOutcome.LinkLost))
+                    }
+                }
+            }
+            session.awaitClosed()
+            answering.cancel()
+        }
+
+        suspend fun awaitScanOr(wait: Duration) {
+            withTimeoutOrNull(wait) { scanAsked.receive() }
+        }
+
+        fun failWaiting(problem: ScanProblem) {
+            while (true) requests.tryReceive().getOrNull()?.complete(Connection.Failed(problem)) ?: break
+            scanAsked.tryReceive()
+        }
+
+        fun end() {
+            requests.close()
+            failWaiting(ScanProblem.LinkLost)
+        }
+    }
+
+    private companion object {
+        val lastingProblems = setOf(ScanProblem.NotAllowed, ScanProblem.BluetoothOff, ScanProblem.LocationOff, ScanProblem.NotAnAdapter)
+    }
+}
