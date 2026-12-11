@@ -30,7 +30,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Product name and package id | The name carwiz is a working name. The Android application id and the iOS bundle id cannot change after the first store release. |
+| Product name, avatar name, and package id | carwiz is the working name and stays the repository name. Avoid it in public: The Car Wizard is a well-known YouTube channel about car repair, so the name invites confusion and a possible trademark complaint. Trademark search not done. The app and the voice agent need a public name. The Android application id and the iOS bundle id cannot change after the first store release. |
 | Business model and price | Not discussed. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 | Repository visibility and license | The repository is public with no license, so all rights are reserved. It goes private before launch. |
