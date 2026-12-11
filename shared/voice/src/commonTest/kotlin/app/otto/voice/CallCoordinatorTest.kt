@@ -201,6 +201,27 @@ class CallCoordinatorTest {
     }
 
     @Test
+    fun theUsersWordsShowWhileTheyTalkAndTheFinalTextReplacesThem() = runTest {
+        val call = Call(this, aTurn)
+        launch {
+            delay(1_200)
+            call.speechToText.heardSoFar.emit("Any")
+            delay(300)
+            call.speechToText.heardSoFar.emit("Any codes")
+        }
+        val seen = call.transcriptAt(1_300L, 1_600L)
+        call.coordinator.call()
+        assertEquals(
+            listOf(listOf(otto("Otto here!"), user("Any")), listOf(otto("Otto here!"), user("Any codes"))),
+            seen,
+        )
+        assertEquals(
+            listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
+            call.coordinator.transcript.value,
+        )
+    }
+
+    @Test
     fun ottosReplyGrowsInTheTranscriptAsItArrives() = runTest {
         val call = Call(this, aTurn)
         val seen = call.transcriptAt(2_600L)

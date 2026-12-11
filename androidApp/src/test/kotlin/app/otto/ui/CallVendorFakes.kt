@@ -13,6 +13,7 @@ import app.otto.voice.SpeechToText
 import app.otto.voice.TextToSpeech
 import app.otto.voice.VoiceVendors
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
 fun fakeVendors() = VoiceVendors(
@@ -27,6 +28,8 @@ fun fakeVendors() = VoiceVendors(
 val rememberNothing = Memory { Recall(facts = emptyList(), openIssues = emptyList()) }
 
 private class HeardNothing : SpeechToText {
+    override val heardSoFar: Flow<String> = emptyFlow()
+
     override suspend fun warmUp() = Unit
 
     override fun send(window: AudioWindow) = Unit

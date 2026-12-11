@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 class FakeSpeechToText(
     private val clock: TestClock,
@@ -9,6 +10,7 @@ class FakeSpeechToText(
     private val finalTextMs: List<Long> = listOf(200),
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
+    override val heardSoFar = MutableSharedFlow<String>()
     private var turns = 0
     private var warmUps = 0
     var readyAtMs: Long? = null

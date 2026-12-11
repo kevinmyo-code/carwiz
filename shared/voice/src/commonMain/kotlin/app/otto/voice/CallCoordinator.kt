@@ -55,6 +55,7 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val saying = launch { speechToText.heardSoFar.collect(lines::userSaying) }
         heardOrTyped(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
@@ -79,6 +80,7 @@ class CallCoordinator(
                 }
             }
         }
+        saying.cancel()
     }
 
     private fun heardOrTyped(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {

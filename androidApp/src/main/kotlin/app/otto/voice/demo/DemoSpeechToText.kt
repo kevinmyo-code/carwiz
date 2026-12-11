@@ -2,8 +2,12 @@ package app.otto.voice.demo
 
 import app.otto.voice.AudioWindow
 import app.otto.voice.SpeechToText
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 class DemoSpeechToText : SpeechToText {
+    override val heardSoFar: Flow<String> = emptyFlow()
+
     override suspend fun warmUp() = Unit
 
     override fun send(window: AudioWindow) = Unit
