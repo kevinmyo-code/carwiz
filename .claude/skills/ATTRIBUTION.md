@@ -26,9 +26,9 @@ The 10 adb skills are `connecting-to-devices`, `connecting-over-wifi`, `understa
 - `android-debugging`. LEGION changed one pointer. It now names the vendored `compose-recomposition-performance` and `compose-stability-diagnostics` skills, because the upstream target was not vendored.
 - `gradle-build-performance`. LEGION changed one link. It now names the vendored `android-gradle-logic` skill.
 - `android-testing`. LEGION removed the "Test-first" section and changed two pointers to name the vendored `testing-setup` and `compose-focus-navigation` skills. Whether this repository works test-first is an open decision. If the answer is yes, restore the section from upstream.
-- `wayfinder`. LEGION pointed the tracker sentence at `issue-tracker.md`. This repository changed the end of that sentence to say that the tracker is an open decision.
+- `wayfinder`. LEGION pointed the tracker sentence at `issue-tracker.md`. This repository changed the end of that sentence to name its tracker, GitHub Issues with maps in `.scratch/`.
 
-`issue-tracker.md` is not a skill. It tells `wayfinder` where maps and tickets live. It started as `skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md` from mattpocock/skills, and it was rewritten for this repository.
+`issue-tracker.md` is not a skill. It tells `wayfinder` where maps and tickets live. It started as `skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md` from mattpocock/skills, and it was rewritten for this repository to use GitHub Issues.
 
 ## The owner's own skills
 

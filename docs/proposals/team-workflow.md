@@ -124,4 +124,4 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
 2. Not done yet. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
 3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
-4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. `CLAUDE.md` is done. `issue-tracker.md` is not done yet.
+4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.

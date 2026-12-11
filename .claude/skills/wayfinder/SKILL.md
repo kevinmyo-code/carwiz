@@ -22,7 +22,7 @@ The map is a single issue on this repo's issue tracker, labelled `wayfinder:map`
 
 The map is an **index**, not a store. It lists the decisions made and points at the tickets that hold their detail; a decision lives in exactly one place — its ticket — so the map never restates it, only gists it and links.
 
-**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** This repo's tracker is local markdown: see [issue-tracker.md](../issue-tracker.md) and its "Wayfinding operations" section for how _this_ repo expresses them. The tracker choice is an open decision for this repo (`docs/open-decisions.md`); until it is made, local markdown is the default.
+**Where the map, its child tickets, blocking, and frontier queries physically live is tracker-specific.** This repo's tickets are GitHub Issues and its maps are markdown in `.scratch/`: see [issue-tracker.md](../issue-tracker.md) and its "Wayfinding operations" section for how _this_ repo expresses them.
 
 ### The map body
 
