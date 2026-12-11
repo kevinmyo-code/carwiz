@@ -2,7 +2,7 @@
 
 carwiz is a consumer app that turns a phone and an OBD2 adapter into a mechanic you can talk to. Android comes first, then iOS.
 
-The repository is at the setup stage. It holds agent tooling and planning docs. It holds no app code yet.
+The repository holds agent tooling, planning docs, and the Gradle scaffold for the Android app and the shared Kotlin Multiplatform core. Build and test with `./gradlew build`.
 
 ## Read these first
 
@@ -49,6 +49,10 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `tools/checks/` | `repo_check.py` and the hook self-test. |
 | `tools/hooks/` | The hook script. |
 | `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack. |
+| `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
+| `shared/model/` | Kotlin Multiplatform domain types. |
+| `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |
+| `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.
