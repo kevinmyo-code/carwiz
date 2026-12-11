@@ -1,0 +1,58 @@
+package app.otto.voice
+
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+class CallCoordinator(
+    private val microphone: Microphone,
+    private val turns: TurnDetection,
+    private val speechToText: SpeechToText,
+    private val answerer: Answerer,
+    private val speechOut: SpeechOut,
+    private val memory: Memory,
+    private val timer: TurnTimer,
+) {
+    private val callState = MutableStateFlow(CallState.PickingUp)
+    val state: StateFlow<CallState> = callState.asStateFlow()
+
+    suspend fun call() = coroutineScope {
+        timer.callStarted()
+        speechOut.pickUp()
+        val warm = launch { warmUp() }
+        callState.value = CallState.Listening
+        var reply: Job? = null
+        val heard = microphone.windows().onEach {
+            if (callState.value == CallState.Listening && !speechOut.playing) speechToText.send(it)
+        }
+        turns.events(heard) { speechOut.playing }.collect { event ->
+            when (event) {
+                TurnEvent.BargeIn -> speechOut.stop()
+                TurnEvent.UserStarted -> {
+                    reply?.cancel()
+                    callState.value = CallState.Listening
+                }
+                is TurnEvent.UserFinished -> reply = launch { reply(warm) }
+            }
+        }
+    }
+
+    private suspend fun warmUp() = coroutineScope {
+        launch { speechToText.warmUp() }
+        launch { speechOut.warmUp() }
+        launch { answerer.warmUp(memory.recall()) }
+    }
+
+    private suspend fun reply(warm: Job) {
+        callState.value = CallState.Thinking
+        warm.join()
+        val userText = speechToText.finishTurn()
+        callState.value = CallState.Speaking
+        speechOut.speak(answerer.answer(userText))
+        callState.value = CallState.Listening
+    }
+}

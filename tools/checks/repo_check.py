@@ -62,7 +62,12 @@ SIZE_CAP_EXEMPT = (".claude/",)
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
-SHARED_MAY_IMPORT = {"model": ("model",), "obd": ("obd", "model"), "garage": ("garage", "obd", "model")}
+SHARED_MAY_IMPORT = {
+	"model": ("model",),
+	"obd": ("obd", "model"),
+	"garage": ("garage", "obd", "model"),
+	"voice": ("voice", "model"),
+}
 
 
 def tracked_files():
