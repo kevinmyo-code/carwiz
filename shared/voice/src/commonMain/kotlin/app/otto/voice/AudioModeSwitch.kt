@@ -49,8 +49,11 @@ class AudioModeSwitch(
     fun begin() = routing.route(current.value)
 
     fun switchTo(mode: AudioMode) {
+        if (!routing.route(mode)) {
+            routing.route(current.value)
+            return
+        }
         current.value = mode
-        routing.route(mode)
         if (!mode.spoken) out.stop()
     }
 

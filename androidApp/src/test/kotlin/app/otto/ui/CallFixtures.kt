@@ -22,8 +22,9 @@ class RecordingSpeaker : Speaker {
 class RecordingRouting : AudioRouting {
     val routed = mutableListOf<AudioMode?>()
 
-    override fun route(mode: AudioMode) {
+    override fun route(mode: AudioMode): Boolean {
         routed += mode
+        return true
     }
 
     override fun release() {

@@ -37,16 +37,19 @@ class CallAudioRoutingTest {
     }
 
     @Test
-    fun aPhoneWithNoEarpieceSaysSoInTheLog() {
+    fun aPhoneWithNoEarpieceReportsTheRouteFailedAndKeepsTheSpeaker() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(device(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)))
-        callAudioRouting(audio) { log += it }.route(AudioMode.Earpiece)
+        val routing = callAudioRouting(audio) { log += it }
+        assertTrue(routing.route(AudioMode.Speaker))
+        assertFalse(routing.route(AudioMode.Earpiece))
+        assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
         assertTrue(log.any { "no earpiece" in it }, "log $log")
     }
 
     @Test
     fun beforeAndroid12TheSpeakerphoneSwitchRoutesTheCall() {
         val routing = SpeakerphoneRouting(audio) { log += it }
-        routing.route(AudioMode.Speaker)
+        assertTrue(routing.route(AudioMode.Speaker))
         assertEquals(AudioManager.MODE_IN_COMMUNICATION, audio.mode)
         assertTrue(audio.isSpeakerphoneOn)
         routing.route(AudioMode.Earpiece)

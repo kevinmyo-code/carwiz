@@ -7,19 +7,24 @@ import androidx.annotation.RequiresApi
 
 @RequiresApi(Build.VERSION_CODES.S)
 class CommunicationDeviceRouting(private val audio: AudioManager, private val log: VoiceLog) : AudioRouting {
-    override fun route(mode: AudioMode) {
+    override fun route(mode: AudioMode): Boolean {
         val type = when (mode) {
             AudioMode.Speaker -> AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
             AudioMode.Earpiece -> AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            AudioMode.ChatOnly -> return release()
+            AudioMode.ChatOnly -> {
+                release()
+                return true
+            }
         }
-        audio.mode = AudioManager.MODE_IN_COMMUNICATION
         val device = audio.availableCommunicationDevices.firstOrNull { it.type == type }
         if (device == null) {
             log.write("route mode=${mode.name} failed: no ${mode.name.lowercase()} on this phone")
-            return
+            return false
         }
-        log.write("route mode=${mode.name} device=$type ok=${audio.setCommunicationDevice(device)}")
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
+        val routed = audio.setCommunicationDevice(device)
+        log.write("route mode=${mode.name} device=$type ok=$routed")
+        return routed
     }
 
     override fun release() {

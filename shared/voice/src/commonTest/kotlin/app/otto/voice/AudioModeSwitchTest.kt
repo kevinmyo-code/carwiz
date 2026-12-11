@@ -12,9 +12,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class AudioModeSwitchTest {
-    private class Parts(scope: TestScope, first: AudioMode = AudioMode.Speaker) {
+    private class Parts(scope: TestScope, first: AudioMode = AudioMode.Speaker, missing: Set<AudioMode> = emptySet()) {
         val clock = TestClock(scope.testScheduler.timeSource)
-        val routing = FakeAudioRouting()
+        val routing = FakeAudioRouting(missing)
         val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = listOf(0))
         val speaker = FakeSpeaker(clock)
         var listening = 0
@@ -87,5 +87,27 @@ class AudioModeSwitchTest {
         parts.switch.end()
         assertEquals(listOf(AudioMode.Speaker, AudioMode.Earpiece, AudioMode.ChatOnly, null), parts.routing.routed)
         assertEquals(AudioMode.ChatOnly, parts.switch.mode.value)
+    }
+
+    @Test
+    fun aModeThePhoneCannotRouteLeavesTheCallInItsOldMode() = runTest {
+        val parts = Parts(this, missing = setOf(AudioMode.Earpiece))
+        parts.switch.begin()
+        parts.switch.switchTo(AudioMode.Earpiece)
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+        assertEquals(AudioMode.Speaker, parts.routing.routed.last())
+    }
+
+    @Test
+    fun aVoiceModeThatCannotBeRoutedKeepsAChatOnlyCallSilent() = runTest {
+        val parts = Parts(this, first = AudioMode.ChatOnly, missing = setOf(AudioMode.Speaker))
+        parts.switch.begin()
+        parts.switch.switchTo(AudioMode.Speaker)
+        val heard = launch { parts.switch.microphone.windows().collect {} }
+        delay(100)
+        heard.cancel()
+        assertEquals(AudioMode.ChatOnly, parts.switch.mode.value)
+        assertEquals(AudioMode.ChatOnly, parts.routing.routed.last())
+        assertEquals(0, parts.listening)
     }
 }
