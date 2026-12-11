@@ -1,17 +1,18 @@
 # Running costs at 10, 100, and 1,000 users
 
-Status: estimate, not decided. The hosting choice and the voice vendors are open. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
+Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech. Cartesia is a later option, only if Gemini speech feels too slow. Which AWS service runs Rails is open. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
 
 ## Summary
 
-| Users | Calls a month | Backend, Lightsail | Voice | Total | Total with ECS on Fargate instead |
+| Users | Calls a month | Backend, Lightsail | Voice, all Gemini, from 2027-01-01 | Total | Total with ECS on Fargate instead |
 | --- | --- | --- | --- | --- | --- |
-| 10 | 100 | $41 | $9 | $50 | $60 |
-| 100 | 1,000 | $41 | $78 | $118 | $129 |
-| 1,000 | 10,000 | $43 | $738 | $781 | $792 |
+| 10 | 100 | $41 | $7 | $48 | $58 |
+| 100 | 1,000 | $41 | $72 | $113 | $123 |
+| 1,000 | 10,000 | $43 | $719 | $762 | $773 |
 
-- Voice costs about $0.076 a call and $0.74 to $0.92 a user each month.
-- Text-to-speech is 61% to 69% of the voice cost.
+- Voice costs about $0.072 a call, or $0.72 a user each month, at the 2027 Gemini text-to-speech price.
+- Gemini text-to-speech doubles in price on 2027-01-01. Before then a call costs $0.050, and the voice column is $5, $50, and $503.
+- Text-to-speech is 60% of the voice cost at the 2027 price.
 - The backend stays near $41 a month up to 1,000 users. One small container and one small database carry that load.
 - The backend column uses the $30 Lightsail database plan, because the architecture says that the backend encrypts data at rest. The $15 plan is not encrypted. With it, each backend figure drops by $15.
 
@@ -29,30 +30,30 @@ Status: estimate, not decided. The hosting choice and the voice vendors are open
 
 ## Voice per call
 
-LEGION's cascade, at commit `d5d0cd8`, uses these vendors. The vendors for Otto are not decided.
+Otto uses Gemini for all three steps. The models below are LEGION's choices at commit `d5d0cd8`, which Otto starts from. Which Gemini model serves each step can still change.
 
-| Step | LEGION choice | Usage per call | Price | Cost per call |
+| Step | Model | Usage per call | Price | Cost per call |
 | --- | --- | --- | --- | --- |
 | Speech-to-text | `gemini-3.5-transcribe-live` (`LiveSttWire.kt`) | 1.2 min of audio | $0.005 a minute in, $0.004 a minute out | $0.011 |
 | Text model | `gemini-3.5-flash-lite` (`CascadeSession.kt`) | 192,000 cached tokens, 28,000 fresh tokens, 1,500 output tokens | $0.03, $0.30, and $2.50 per 1M tokens | $0.018 |
-| Text-to-speech | Cartesia `sonic-3.6` (`CartesiaTts.kt`) | 1,200 characters | $38 to $65 per 1M characters, by plan | $0.046 to $0.078 |
-| Total | | | | $0.075 to $0.107 |
+| Text-to-speech | `gemini-3.8-flash-tts`, LEGION's fallback | 1.6 min of audio | $0.022 a call through 2026-12-31, $0.043 from 2027-01-01 | $0.022, then $0.043 |
+| Total | | | | $0.050, then $0.072 |
 
-The voice column in the summary uses the cheapest Cartesia plan for each size.
-
-| Users | Speech-to-text | Text model | Cartesia plan | Voice total |
+| Users | Speech-to-text | Text model | Text-to-speech, 2027 price | Voice total |
 | --- | --- | --- | --- | --- |
-| 10 | $1.08 | $1.79 | Pro, $5 for 100,000 characters plus 20,000 at $65 per 1M: $6.30 | $9.17 |
-| 100 | $10.80 | $17.91 | Startup, $49 for 1,250,000 characters: $49.00 | $77.71 |
-| 1,000 | $108.00 | $179.10 | Scale, $299 for 8M characters plus 4M at $38 per 1M: $451.00 | $738.10 |
+| 10 | $1.08 | $1.79 | $4.32 | $7.19 |
+| 100 | $10.80 | $17.91 | $43.20 | $71.91 |
+| 1,000 | $108.00 | $179.10 | $432.00 | $719.10 |
+
+For comparison, Cartesia `sonic-3.6` in place of Gemini text-to-speech costs $0.046 to $0.078 a call, by plan. On the cheapest plan for each size the voice total is $9.17, $77.71, and $738.10.
 
 ### What moves the voice cost
 
 - **Cache misses.** With no cache hits, the text model costs $0.070 a call, not $0.018. At 1,000 users that adds about $520 a month.
 - **Explicit cache.** LEGION creates an explicit cache with a 20-minute lifetime (`GeminiStream.kt`). Storage at $1.00 per 1M tokens an hour adds $0.0053 a call. Implicit caching has no storage fee, but Google says it gives no guaranteed savings.
-- **Gemini text-to-speech.** LEGION falls back to `gemini-3.8-flash-tts`. It costs $0.022 a call through 2026-12-31 and $0.043 a call from 2027-01-01. `gemini-3.8-flash-lite-tts` costs $0.014, then $0.029. Gemini has no plan fee, so at 10 users it is cheaper than Cartesia Pro. At 1,000 users with the 2027 price, Gemini Flash TTS totals $719 a month against $738 with Cartesia.
+- **A lighter text-to-speech model.** `gemini-3.8-flash-lite-tts` costs $0.014 a call, then $0.029 from 2027-01-01. At 1,000 users that saves about $140 a month at the 2027 price, if its voice is good enough.
 - **Newer speech-to-text.** Google calls `gemini-3.5-transcribe-live` previous generation. `gemini-transcribe-live-1` costs $0.0038 and $0.0026 a minute, so $0.008 a call.
-- **Cartesia concurrency.** Pro allows 3 text-to-speech requests at once, Startup 5, and Scale 15. LEGION sends one request per sentence. Whether 1,000 users stay under 5 at peak is not measured.
+- **Cartesia concurrency, if Otto ever adds it.** Pro allows 3 text-to-speech requests at once, Startup 5, and Scale 15. LEGION sends one request per sentence. Whether 1,000 users stay under 5 at peak is not measured.
 
 ## Backend
 
