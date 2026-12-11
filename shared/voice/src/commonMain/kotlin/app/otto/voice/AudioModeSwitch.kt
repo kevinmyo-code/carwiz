@@ -20,6 +20,7 @@ class AudioModeSwitch(
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
     private val spoken: Boolean get() = current.value.spoken
+    private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
@@ -49,6 +50,7 @@ class AudioModeSwitch(
     fun begin() = routing.route(current.value)
 
     fun switchTo(mode: AudioMode) {
+        if (ended) return
         if (!routing.route(mode)) {
             routing.route(current.value)
             return
@@ -57,5 +59,8 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
-    fun end() = routing.release()
+    fun end() {
+        ended = true
+        routing.release()
+    }
 }

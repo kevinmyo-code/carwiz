@@ -110,4 +110,14 @@ class AudioModeSwitchTest {
         assertEquals(AudioMode.ChatOnly, parts.routing.routed.last())
         assertEquals(0, parts.listening)
     }
+
+    @Test
+    fun afterTheCallEndsAModeSwitchRoutesNothingAndKeepsTheMode() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        parts.switch.end()
+        parts.switch.switchTo(AudioMode.Earpiece)
+        assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+    }
 }
