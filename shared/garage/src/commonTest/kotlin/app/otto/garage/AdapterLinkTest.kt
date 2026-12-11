@@ -166,29 +166,6 @@ class AdapterLinkTest {
     }
 
     @Test
-    fun releasingStopsReconnecting() = runTest {
-        val (radio, link) = openLink()
-        link.scan(obdLink, known = null)
-        radio.refuse = ScanProblem.CouldNotConnect
-        radio.links.single().drop()
-        testScheduler.advanceTimeBy(6.seconds)
-        link.release()
-        testScheduler.advanceTimeBy(10.minutes)
-        assertEquals(2, radio.attemptsAt.size)
-        assertEquals(LinkState.Idle, link.state.value)
-    }
-
-    @Test
-    fun aScanWaitingOnALinkThatIsReleasedIsToldTheLinkWasLost() = runTest {
-        val (radio, link) = openLink()
-        radio.connectTakes = 10.seconds
-        val scan = async { link.scan(obdLink, known = null) }
-        testScheduler.runCurrent()
-        link.release()
-        assertEquals(Connection.Failed(ScanProblem.LinkLost), scan.await())
-    }
-
-    @Test
     fun aScanForAnAdapterPickedOverBeforeItConnectsIsToldTheLinkWasLost() = runTest {
         val (_, link) = openLink()
         val first = async { link.scan(obdLink, known = null) }

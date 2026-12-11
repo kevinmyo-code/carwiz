@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -25,9 +26,7 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
     val state: StateFlow<LinkState> = current.asStateFlow()
 
     suspend fun run() {
-        wanted.collectLatest { hold ->
-            if (hold == null) current.value = LinkState.Idle else keepOpen(hold)
-        }
+        wanted.filterNotNull().collectLatest(::keepOpen)
     }
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
@@ -37,9 +36,7 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
         return reply.await()
     }
 
-    fun release() = replace(null)
-
-    private fun replace(next: Hold?) {
+    private fun replace(next: Hold) {
         val previous = wanted.value
         wanted.value = next
         previous?.end()
