@@ -4,7 +4,21 @@ LEGION is the owner's earlier personal project. It is an Android voice assistant
 
 Every path on this page is in that repository on branch `dev` at commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`. Paths that start with `app/` are relative to the repository root. Paths without that prefix are relative to `app/src/main/java/com/kevin/legion/`.
 
-Nothing has been copied into carwiz yet. Copy code only after the decisions in [the open decisions](open-decisions.md) that shape it are made. LEGION code follows LEGION's rules, and some of those rules do not fit a store app.
+The OBD protocol layer in `shared/obd` adapts LEGION's ELM327 exchange, reply parsing, VIN parsing, trouble code decoding, readiness decoding, and protocol re-init. Each commit names the LEGION files it adapted. The generic trouble code list is copied as is. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Copy other code only after the decisions in [the open decisions](open-decisions.md) that shape it are made. LEGION code follows LEGION's rules, and some of those rules do not fit a store app.
+
+## Known defect in the generic code list
+
+Many rows in the MIT list carry the title of the code before them. Some examples, checked against the SAE J2012 titles from memory and not against the standard:
+
+| Code | Title in the list | Expected title |
+| --- | --- | --- |
+| P0171 | Fuel Trim Malfunction (Bank 1) | System Too Lean (Bank 1) |
+| P0300 | Cylinder 12 Contribution/Range Fault | Random/Multiple Cylinder Misfire Detected |
+| P0301 | Random/Multiple Cylinder Misfire Detected | Cylinder 1 Misfire Detected |
+| P0420 | Secondary Air Injection System Relay "B" Circuit Malfunction | Catalyst System Efficiency Below Threshold (Bank 1) |
+| P0700 | Fuel Level Output Circuit Malfunction | Transmission Control System Malfunction |
+
+The upstream list at commit `24e3ca8` has the same rows, so LEGION's filter did not cause the shift. LEGION showed these titles too. Kevin decides whether to replace the source or correct the rows before testers see the meanings.
 
 ## OBD and diagnostics
 
