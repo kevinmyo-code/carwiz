@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -36,7 +37,18 @@ class CallCoordinatorTest {
         assertEquals(FakeMemory().recall(), call.answerer.recalled)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertTrue(call.speechToText.windowsSent > 0)
-        assertEquals(CallState.Listening, call.coordinator.state.value)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun hangingUpMidReplyStopsOttoAndEndsTheCall() = runTest {
+        val call = Call(this, aTurn)
+        val calling = launch { call.coordinator.call() }
+        delay(2_600)
+        calling.cancelAndJoin()
+        assertEquals(1, call.speechOut.stops)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+        assertEquals(listOf("You have "), call.speechOut.spoken)
     }
 
     @Test

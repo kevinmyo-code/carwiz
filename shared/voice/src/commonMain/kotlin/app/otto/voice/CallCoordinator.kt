@@ -20,7 +20,16 @@ class CallCoordinator(
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
 
-    suspend fun call() = coroutineScope {
+    suspend fun call() {
+        try {
+            route()
+        } finally {
+            speechOut.stop()
+            callState.value = CallState.Ended
+        }
+    }
+
+    private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
         val warm = launch { warmUp() }
