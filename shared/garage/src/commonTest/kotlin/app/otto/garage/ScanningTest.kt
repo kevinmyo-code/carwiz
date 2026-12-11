@@ -1,0 +1,164 @@
+package app.otto.garage
+
+import app.otto.obd.ByteLink
+import app.otto.obd.ScanOutcome
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+private val idleLink = object : ByteLink {
+    override val incoming: Flow<ByteArray> = emptyFlow()
+
+    override suspend fun write(bytes: ByteArray) = Unit
+}
+
+class FakeRadio(
+    var readiness: RadioReadiness = RadioReadiness.Ready,
+    var sightings: Flow<NearbyAdapter> = emptyFlow(),
+    var connects: Boolean = true,
+) : AdapterRadio {
+    val connected = mutableListOf<NearbyAdapter>()
+
+    override fun readiness() = readiness
+
+    override fun sightings() = sightings
+
+    override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> {
+        connected += adapter
+        return if (connects) Connection.Open(use(idleLink)) else Connection.Failed(ScanProblem.CouldNotConnect)
+    }
+}
+
+class ScanningTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val radio = FakeRadio()
+    private val file = MemoryFile()
+    private val saved = SavedGarage(GarageStore(file, MemoryFile()))
+    private var outcome: ScanOutcome = ScanOutcome.NoCar
+
+    private fun TestScope.scanning() = Scanning(radio, saved, now = { at(1_000) }, newId = { CarId("new") }, scanCar = { outcome })
+
+    @Test
+    fun bluetoothOffFailsBeforeSearching() = runTest {
+        radio.readiness = RadioReadiness.Off
+        val scanning = scanning()
+        scanning.search(target = null)
+        assertEquals(ScanState.Failed(ScanProblem.BluetoothOff, target = null), scanning.state.value)
+    }
+
+    @Test
+    fun missingPermissionFailsBeforeSearching() = runTest {
+        radio.readiness = RadioReadiness.NotAllowed
+        val scanning = scanning()
+        scanning.search(target = CarId("civic"))
+        assertEquals(ScanState.Failed(ScanProblem.NotAllowed, target = CarId("civic")), scanning.state.value)
+    }
+
+    @Test
+    fun sightingsAreJoinedByAddressWithLikelyAdaptersFirst() = runTest {
+        radio.sightings = flow {
+            emit(NearbyAdapter("aa", null))
+            emit(NearbyAdapter("bb", "Kitchen speaker"))
+            emit(NearbyAdapter("cc", null))
+            emit(NearbyAdapter("cc", "V-LINK"))
+            emit(NearbyAdapter("dd", "OBDII"))
+            awaitCancellation()
+        }
+        val scanning = scanning()
+        val search = launch { scanning.search(target = null) }
+        runCurrent()
+        val adapters = assertIs<ScanState.Searching>(scanning.state.value).adapters
+        assertEquals(listOf("V-LINK", "OBDII", "Kitchen speaker", null), adapters.map { it.name })
+        search.cancel()
+    }
+
+    @Test
+    fun searchThatFindsNothingSaysSo() = runTest {
+        radio.sightings = flow { awaitCancellation() }
+        val scanning = scanning()
+        scanning.search(target = null)
+        assertEquals(ScanState.Failed(ScanProblem.NoAdapterFound, target = null), scanning.state.value)
+    }
+
+    @Test
+    fun searchThatFoundAdaptersKeepsThemListedWhenItStops() = runTest {
+        radio.sightings = flow {
+            emit(obdLink)
+            awaitCancellation()
+        }
+        val scanning = scanning()
+        scanning.search(target = null)
+        assertEquals(ScanState.Searching(listOf(obdLink), target = null), scanning.state.value)
+    }
+
+    @Test
+    fun scanOfASavedCarIsFiledUnderItAndKeptOnThePhone() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("civic"), "Daily driver", civicVin).add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(carScan(civicVin, stored = codes("P0420")))
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+        val reloaded = GarageStore(file, MemoryFile()).load()
+        assertEquals(listOf(scan(1_000, carScan(civicVin, stored = codes("P0420")))), reloaded.car(CarId("civic"))?.scans)
+        assertEquals(CarId("civic"), reloaded.selected)
+    }
+
+    @Test
+    fun scanOfAnUnknownCarIsOfferedAndAddedByName() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        val offer = assertIs<ScanState.NewCar>(scanning.state.value)
+        assertEquals(corollaVin, offer.vin)
+        scanning.addCar("Mum's Corolla")
+        assertEquals(ScanState.Found(CarId("new")), scanning.state.value)
+        val car = saved.garage.value?.car(CarId("new"))
+        assertEquals("Mum's Corolla", car?.name)
+        assertEquals(corollaVin, car?.vin)
+        assertEquals(1, car?.scans?.size)
+    }
+
+    @Test
+    fun eachWayAScanFailsIsNamed() = runTest {
+        saved.load()
+        val cases = listOf(
+            ScanOutcome.AdapterSilent to ScanProblem.AdapterSilent,
+            ScanOutcome.NoCar to ScanProblem.NoCar,
+            ScanOutcome.LinkLost to ScanProblem.LinkLost,
+        )
+        for ((result, problem) in cases) {
+            outcome = result
+            val scanning = scanning()
+            scanning.read(obdLink, target = null)
+            assertEquals(ScanState.Failed(problem, target = null), scanning.state.value)
+        }
+    }
+
+    @Test
+    fun adapterThatWillNotConnectIsNamed() = runTest {
+        radio.connects = false
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("civic"))
+        assertEquals(ScanState.Failed(ScanProblem.CouldNotConnect, target = CarId("civic")), scanning.state.value)
+    }
+
+    @Test
+    fun dismissGoesBackToIdle() = runTest {
+        radio.readiness = RadioReadiness.Off
+        val scanning = scanning()
+        scanning.search(target = null)
+        scanning.dismiss()
+        assertEquals(ScanState.Idle, scanning.state.value)
+    }
+}
