@@ -25,6 +25,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.EndOfTurn(reason, silence))
     }
 
+    fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
+
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))

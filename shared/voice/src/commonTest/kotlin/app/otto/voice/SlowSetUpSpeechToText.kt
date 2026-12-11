@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 class SlowSetUpSpeechToText(
+    private val clock: TestClock,
     private val setUpMs: Long,
     private val finalTextMs: Long = 200,
     private val heard: List<String> = listOf("Any codes on my car?"),
@@ -13,6 +14,7 @@ class SlowSetUpSpeechToText(
     private var closedBeforeSetUp = false
     private var turns = 0
     override val heardSoFar = MutableSharedFlow<String>()
+    val closedAtMs = mutableListOf<Long>()
 
     override suspend fun warmUp() {
         delay(setUpMs)
@@ -33,5 +35,7 @@ class SlowSetUpSpeechToText(
         if (!setUp.isCompleted) closedBeforeSetUp = true
     }
 
-    override fun close() = Unit
+    override fun close() {
+        closedAtMs += clock.nowMs
+    }
 }

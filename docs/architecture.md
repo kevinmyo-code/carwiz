@@ -139,7 +139,7 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |
 | Audio capture and playback | Mic frames in, reply audio out, audio routing. | All of it, behind `shared/voice` interfaces. | `CascadeMic.kt`, `ReplyPlayer.kt`, `turn/CallAudioMode.kt` |
-| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. The 3 s limit on the final text starts once the vendor link is set up. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
+| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. The 3 s limit on the final text starts once the vendor link is set up. The wait for that setup has its own 3 s limit from the end of the turn, and each turn logs it as `stt_set_up_wait`. A setup that runs past it closes the link, so the next turn opens a new one, and Otto apologises. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
 | Turn detection | Decides the end of a turn and a barge-in. | The ONNX model runner only. | `turn/EndOfTurnPolicy.kt`, `turn/TurnTaker.kt`, `turn/BargeInGate.kt` |
 | Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
 | Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |
