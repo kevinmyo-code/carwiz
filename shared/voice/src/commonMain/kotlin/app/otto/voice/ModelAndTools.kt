@@ -46,6 +46,7 @@ class ModelAndTools(
     }
 
     private fun forgetPhotoBytes() {
+        if (conversation.lastOrNull() is ModelMessage.UserShowed) conversation.removeAt(conversation.lastIndex)
         conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
             conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
         }

@@ -4,7 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -82,6 +84,17 @@ class ModelAndToolsTest {
             ),
             model.asked.last().conversation,
         )
+    }
+
+    @Test
+    fun aPhotoTurnCutOffBeforeOttoAnsweredLeavesNoMarker() = runTest {
+        val model = model(listOf(ModelEvent.Text("Hi.")))
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList() }
+        delay(100)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid("Hello")), model.asked.last().conversation)
     }
 
     @Test
