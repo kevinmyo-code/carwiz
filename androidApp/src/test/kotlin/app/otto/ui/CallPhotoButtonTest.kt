@@ -18,18 +18,16 @@ class CallPhotoButtonTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private var choosing = 0
-    private val notChosen = mutableListOf<PhotoTrouble?>()
+    private val troubles = mutableListOf<PhotoTrouble>()
 
     @Test
     fun aPhoneWithNoAppToPickAPhotoGetsANoticeNotACrash() {
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
         compose.setContent {
-            OttoTheme { CallPhotoButton(onChoosing = { choosing++ }, onChosen = {}, onNotChosen = { notChosen += it }) }
+            OttoTheme { CallPhotoButton(onChosen = {}, onTrouble = { troubles += it }) }
         }
         compose.onNodeWithText("Photo").performClick()
         compose.onNodeWithText("Choose a photo").performClick()
-        assertEquals(1, choosing)
-        assertEquals(listOf<PhotoTrouble?>(PhotoTrouble.NoPhotoApp), notChosen)
+        assertEquals(listOf(PhotoTrouble.NoPhotoApp), troubles)
     }
 }

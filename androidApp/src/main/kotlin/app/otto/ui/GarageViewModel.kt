@@ -2,7 +2,6 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.car.carSnapshot
 import app.otto.garage.AdapterLink
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarId
@@ -15,15 +14,11 @@ import app.otto.garage.ScanState
 import app.otto.garage.Scanning
 import app.otto.garage.keepFresh
 import app.otto.model.Vin
-import app.otto.voice.CarSnapshot
 import app.otto.obd.DebugLog
 import java.util.UUID
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
@@ -43,8 +38,6 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
     val scan: StateFlow<ScanState> = scanning.state
     val link: StateFlow<LinkState> = adapterLink.state
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
-    val car: StateFlow<CarSnapshot> =
-        saved.garage.map(::carSnapshot).stateIn(viewModelScope, SharingStarted.Eagerly, CarSnapshot.NoCar)
 
     init {
         viewModelScope.launch { saved.load() }

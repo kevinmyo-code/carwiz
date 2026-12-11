@@ -6,6 +6,7 @@ import app.otto.voice.CallAudio
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
+import app.otto.voice.CurrentCall
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
@@ -15,6 +16,10 @@ import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -22,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +66,15 @@ class CallViewModelTest {
     @AfterTest
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker) = CallViewModel(
+    private lateinit var current: CurrentCall
+
+    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker): CallViewModel {
+        if (!::current.isInitialized) current = currentCall(microphone, speaker)
+        return CallViewModel(current, VoiceLog { log += it })
+    }
+
+    private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
+        scope = backgroundScope,
         newCall = { mode ->
             OttoCall(
                 mode,
@@ -124,21 +137,6 @@ class CallViewModelTest {
     }
 
     @Test
-    fun takingAPhotoLeavesTheScreenButKeepsTheCallSoThePhotoReachesOtto() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.choosingPhoto()
-        calls.leave()
-        runCurrent()
-        assertEquals(CallState.Listening, calls.screen.value?.call)
-        calls.photoChosen { aPhoto }
-        advanceTimeBy(5_000)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
-        calls.hangUp()
-    }
-
-    @Test
     fun eachCallStartsByDeletingACameraShotLeftByAKilledProcess() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
@@ -148,97 +146,47 @@ class CallViewModelTest {
     }
 
     @Test
-    fun aPhotoPickLeftOpenEndsTheCallAtTheLimit() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
+    fun theCallKeepsRunningAfterTheScreenGoesAway() = runTest(main) {
+        val first = viewModel()
+        val screens = ViewModelStore()
+        ViewModelProvider.create(screens, viewModelFactory { initializer { first } })[CallViewModel::class]
+        first.start(AudioMode.Speaker)
         runCurrent()
-        calls.choosingPhoto()
-        calls.leave()
-        advanceTimeBy(CallViewModel.PHOTO_PICK_LIMIT - 1.seconds)
-        assertEquals(CallState.Listening, calls.screen.value?.call)
-        advanceTimeBy(2.seconds)
-        assertEquals(CallState.Ended, calls.screen.value?.call)
-        assertTrue("call ended: the photo pick stayed open past ${CallViewModel.PHOTO_PICK_LIMIT}" in log, "log $log")
+        screens.clear()
+        advanceTimeBy(10.minutes)
+        assertEquals(CallState.Listening, current.call.value?.state?.value)
+        assertEquals(AudioMode.Speaker, current.call.value?.mode?.value)
+        val back = viewModel()
+        runCurrent()
+        assertEquals(CallState.Listening, back.screen.value?.call)
+        assertEquals(listOf(Who.Otto), back.screen.value?.transcript?.map { it.who })
+        back.hangUp()
     }
 
     @Test
-    fun whileAwayForAPhotoTheMicAndSpeakerPauseAndComeBackWithThePhoto() = runTest(main) {
+    fun aPhotoChosenAfterALongTimeAwayStillReachesOtto() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.choosingPhoto()
-        calls.leave()
-        runCurrent()
-        assertEquals(AudioMode.ChatOnly, calls.screen.value?.mode)
-        assertEquals(AudioMode.ChatOnly, routing.routed.last())
+        advanceTimeBy(10.minutes)
         calls.photoChosen { aPhoto }
-        runCurrent()
+        advanceTimeBy(5_000)
+        assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
         assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
-        advanceTimeBy(CallViewModel.PHOTO_PICK_LIMIT + 1.seconds)
-        assertEquals(CallState.Listening, calls.screen.value?.call)
+        assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
     }
 
     @Test
-    fun aCancelledPickAlsoBringsTheVoiceBack() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Earpiece)
-        runCurrent()
-        calls.choosingPhoto()
-        calls.leave()
-        calls.photoNotChosen()
-        runCurrent()
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
-        calls.hangUp()
-    }
-
-    @Test
-    fun leavingTheScreenAfterAPhotoWasChosenEndsTheCall() = runTest(main) {
+    fun aCallEndedFromOutsideTheScreenShowsAsEnded() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.choosingPhoto()
-        calls.photoChosen { aPhoto }
-        calls.leave()
+        current.end()
         runCurrent()
         assertEquals(CallState.Ended, calls.screen.value?.call)
-    }
-
-    @Test
-    fun aNewCallForgetsAPhotoPickTheLastCallNeverGotBack() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.choosingPhoto()
-        calls.end()
-        calls.hangUp()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.leave()
-        runCurrent()
-        assertEquals(CallState.Ended, calls.screen.value?.call)
-    }
-
-    @Test
-    fun leavingTheScreenAfterThePhotoCameBackEndsTheCall() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.choosingPhoto()
-        calls.photoNotChosen()
-        calls.leave()
-        runCurrent()
-        assertEquals(CallState.Ended, calls.screen.value?.call)
-    }
-
-    @Test
-    fun leavingTheScreenWithNoPhotoPendingEndsTheCall() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.leave()
-        runCurrent()
-        assertEquals(CallState.Ended, calls.screen.value?.call)
+        assertTrue("call ended" in log, "log $log")
+        assertEquals(null, routing.routed.last())
     }
 
     @Test
@@ -246,7 +194,7 @@ class CallViewModelTest {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.end()
+        current.end()
         runCurrent()
         calls.photoChosen { aPhoto }
         runCurrent()
@@ -262,8 +210,7 @@ class CallViewModelTest {
         val calls = viewModel()
         calls.start(AudioMode.ChatOnly)
         runCurrent()
-        calls.choosingPhoto()
-        calls.photoNotChosen(PhotoTrouble.NoPhotoApp)
+        calls.photoFailed(PhotoTrouble.NoPhotoApp)
         runCurrent()
         assertEquals(PhotoTrouble.NoPhotoApp, calls.screen.value?.photoTrouble)
         assertTrue("photo not chosen: NoPhotoApp" in log, "log $log")
@@ -313,7 +260,7 @@ class CallViewModelTest {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.end()
+        current.end()
         runCurrent()
         val screen = checkNotNull(calls.screen.value)
         assertEquals(CallState.Ended, screen.call)
