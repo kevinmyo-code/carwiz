@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,6 +134,78 @@ class CallViewModelTest {
         advanceTimeBy(5_000)
         assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
         calls.hangUp()
+    }
+
+    @Test
+    fun aPhotoPickLeftOpenEndsTheCallAtTheLimit() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.leave()
+        advanceTimeBy(CallViewModel.PHOTO_PICK_LIMIT - 1.seconds)
+        assertEquals(CallState.Listening, calls.screen.value?.call)
+        advanceTimeBy(2.seconds)
+        assertEquals(CallState.Ended, calls.screen.value?.call)
+        assertTrue("call ended: the photo pick stayed open past ${CallViewModel.PHOTO_PICK_LIMIT}" in log, "log $log")
+    }
+
+    @Test
+    fun whileAwayForAPhotoTheMicAndSpeakerPauseAndComeBackWithThePhoto() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.leave()
+        runCurrent()
+        assertEquals(AudioMode.ChatOnly, calls.screen.value?.mode)
+        assertEquals(AudioMode.ChatOnly, routing.routed.last())
+        calls.photoChosen { aPhoto }
+        runCurrent()
+        assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
+        advanceTimeBy(CallViewModel.PHOTO_PICK_LIMIT + 1.seconds)
+        assertEquals(CallState.Listening, calls.screen.value?.call)
+        calls.hangUp()
+    }
+
+    @Test
+    fun aCancelledPickAlsoBringsTheVoiceBack() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Earpiece)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.leave()
+        calls.photoNotChosen()
+        runCurrent()
+        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
+        calls.hangUp()
+    }
+
+    @Test
+    fun leavingTheScreenAfterAPhotoWasChosenEndsTheCall() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.photoChosen { aPhoto }
+        calls.leave()
+        runCurrent()
+        assertEquals(CallState.Ended, calls.screen.value?.call)
+    }
+
+    @Test
+    fun aNewCallForgetsAPhotoPickTheLastCallNeverGotBack() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.end()
+        calls.hangUp()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.leave()
+        runCurrent()
+        assertEquals(CallState.Ended, calls.screen.value?.call)
     }
 
     @Test
