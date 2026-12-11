@@ -45,15 +45,26 @@ sealed interface StartUp {
 }
 
 suspend fun Elm327.startUp(): StartUp {
-    send("ATZ", Elm327.RESET_REPLY) ?: return StartUp.AdapterSilent
+    if (send("ATZ", Elm327.RESET_REPLY) == null) {
+        log("adapter silent")
+        return StartUp.AdapterSilent
+    }
     val accepted = AdapterSetting.entries.filterTo(mutableSetOf()) { send(it.command, Elm327.AT_REPLY).isOk() }
     val profile = AdapterProfile(
         identity = send("ATI", Elm327.AT_REPLY).text(),
         stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
         accepted = accepted,
     )
+    log("profile identity=${profile.identity} stn=${profile.stnIdentity} accepted=${profile.accepted.joinToString(",")}")
     return when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
-        is Reading.Read -> StartUp.Ready(profile, Car(this, ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())))
-        is Reading.NotRead -> StartUp.NoCar(profile, probe)
+        is Reading.Read -> {
+            val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
+            log("protocol $protocol")
+            StartUp.Ready(profile, Car(this, protocol))
+        }
+        is Reading.NotRead -> {
+            log("no car: $probe")
+            StartUp.NoCar(profile, probe)
+        }
     }
 }

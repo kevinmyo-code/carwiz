@@ -2,6 +2,8 @@ package app.otto.garage
 
 import app.otto.model.Vin
 import app.otto.obd.ByteLink
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import app.otto.obd.Reading
 import app.otto.obd.ScanOutcome
 import app.otto.obd.scanCar
@@ -41,14 +43,17 @@ class Scanning(
     private val garage: SavedGarage,
     private val now: () -> Instant,
     private val newId: () -> CarId,
-    private val scanCar: suspend (ByteLink) -> ScanOutcome = { it.scanCar() },
+    private val log: DebugLog = DebugLog.Off,
+    private val scanCar: suspend (ByteLink) -> ScanOutcome = { it.scanCar(log) },
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
 
     val state: StateFlow<ScanState> = current.asStateFlow()
 
     suspend fun search(target: CarId?) {
-        when (radio.readiness()) {
+        val readiness = radio.readiness()
+        log("search for ${target?.value}: radio $readiness")
+        when (readiness) {
             RadioReadiness.Off -> return fail(ScanProblem.BluetoothOff, target)
             RadioReadiness.NotAllowed -> return fail(ScanProblem.NotAllowed, target)
             RadioReadiness.LocationOff -> return fail(ScanProblem.LocationOff, target)
@@ -57,16 +62,20 @@ class Scanning(
         withTimeoutOrNull(SEARCH_TIME) {
             radio.sightings()
                 .runningFold(emptyMap<String, NearbyAdapter>()) { seen, sighting ->
-                    seen + (sighting.address to (sighting.takeIf { it.name != null } ?: seen[sighting.address] ?: sighting))
+                    val known = seen[sighting.address]
+                    if (known == null || (known.name == null && sighting.name != null)) log("seen ${sighting.address} ${sighting.name}")
+                    seen + (sighting.address to (sighting.takeIf { it.name != null } ?: known ?: sighting))
                 }
                 .collect { seen -> current.value = ScanState.Searching(ranked(seen.values), target) }
         }
         val searching = current.value
+        if (searching is ScanState.Searching) log("search ended, found ${searching.adapters.size}")
         if (searching is ScanState.Searching && searching.adapters.isEmpty()) fail(ScanProblem.NoAdapterFound, target)
     }
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?) {
         current.value = ScanState.ReadingCar(adapter, target)
+        log("connect ${adapter.address} ${adapter.name}")
         val outcome = when (val connection = radio.connect(adapter, scanCar)) {
             is Connection.Failed -> return fail(connection.problem, target)
             is Connection.Open -> connection.value
@@ -77,12 +86,14 @@ class Scanning(
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
             is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target)
         }
+        log("scan ended: ${current.value}")
     }
 
     suspend fun addCar(name: String) {
         val offer = current.value as? ScanState.NewCar ?: return
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
+        log("added car ${id.value} vin=${offer.vin?.value}")
         current.value = ScanState.Found(id)
     }
 
@@ -103,7 +114,10 @@ class Scanning(
         }
     }
 
+    private fun log(message: String) = log.write(LogTopic.Scan, message)
+
     private fun fail(problem: ScanProblem, target: CarId?) {
+        log("failed: $problem")
         current.value = ScanState.Failed(problem, target)
     }
 

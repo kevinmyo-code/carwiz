@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.obd.ByteLink
+import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,7 +45,10 @@ class ScanningTest {
     private val saved = SavedGarage(GarageStore(file, MemoryFile()))
     private var outcome: ScanOutcome = ScanOutcome.NoCar
 
-    private fun TestScope.scanning() = Scanning(radio, saved, now = { at(1_000) }, newId = { CarId("new") }, scanCar = { outcome })
+    private val lines = mutableListOf<String>()
+    private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
+
+    private fun TestScope.scanning() = Scanning(radio, saved, now = { at(1_000) }, newId = { CarId("new") }, log = log, scanCar = { outcome })
 
     @Test
     fun bluetoothOffFailsBeforeSearching() = runTest {
@@ -159,6 +163,32 @@ class ScanningTest {
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("civic"))
         assertEquals(ScanState.Failed(ScanProblem.CouldNotConnect, target = CarId("civic")), scanning.state.value)
+    }
+
+    @Test
+    fun theScanIsLoggedFromSearchToTheCarItWasFiledUnder() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("civic"), "Daily driver", civicVin) }
+        radio.sightings = flow {
+            emit(NearbyAdapter("00:11", null))
+            emit(NearbyAdapter("00:11", "OBDLink CX"))
+            emit(NearbyAdapter("00:11", "OBDLink CX"))
+        }
+        outcome = ScanOutcome.Scanned(carScan(civicVin))
+        val scanning = scanning()
+        scanning.search(target = null)
+        scanning.read(obdLink, target = null)
+        assertEquals(
+            listOf(
+                "Otto/Scan search for null: radio Ready",
+                "Otto/Scan seen 00:11 null",
+                "Otto/Scan seen 00:11 OBDLink CX",
+                "Otto/Scan search ended, found 1",
+                "Otto/Scan connect 00:11 OBDLink CX",
+                "Otto/Scan scan ended: Found(car=CarId(value=civic))",
+            ),
+            lines,
+        )
     }
 
     @Test

@@ -1,6 +1,7 @@
 package app.otto.obd
 
 import app.otto.model.Vin
+import kotlin.time.TimeSource
 
 data class CarScan(
     val vin: Reading<Vin>,
@@ -17,8 +18,8 @@ sealed interface ScanOutcome {
     data object LinkLost : ScanOutcome
 }
 
-suspend fun ByteLink.scanCar(): ScanOutcome = try {
-    elm327 {
+suspend fun ByteLink.scanCar(log: DebugLog = DebugLog.Off, time: TimeSource = TimeSource.Monotonic): ScanOutcome = try {
+    elm327(log, time) {
         when (val start = startUp()) {
             StartUp.AdapterSilent -> ScanOutcome.AdapterSilent
             is StartUp.NoCar -> ScanOutcome.NoCar
@@ -26,6 +27,7 @@ suspend fun ByteLink.scanCar(): ScanOutcome = try {
         }
     }
 } catch (_: LinkClosedException) {
+    log.write(LogTopic.Elm, "link closed")
     ScanOutcome.LinkLost
 }
 

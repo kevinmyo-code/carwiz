@@ -2,6 +2,7 @@ package app.otto.obd
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -11,14 +12,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-suspend fun <T> ByteLink.elm327(block: suspend Elm327.() -> T): T = coroutineScope {
+suspend fun <T> ByteLink.elm327(
+    log: DebugLog = DebugLog.Off,
+    time: TimeSource = TimeSource.Monotonic,
+    block: suspend Elm327.() -> T,
+): T = coroutineScope {
     val inbox = Channel<ByteArray>(Channel.UNLIMITED)
     val pump = launch(start = CoroutineStart.UNDISPATCHED) {
         incoming.collect { inbox.send(it) }
         inbox.close()
     }
     try {
-        Elm327(this@elm327, inbox).block()
+        Elm327(this@elm327, inbox, log, time).block()
     } finally {
         pump.cancel()
     }
@@ -27,16 +32,24 @@ suspend fun <T> ByteLink.elm327(block: suspend Elm327.() -> T): T = coroutineSco
 class Elm327 internal constructor(
     private val link: ByteLink,
     private val inbox: ReceiveChannel<ByteArray>,
+    private val debugLog: DebugLog,
+    private val time: TimeSource,
 ) {
     private val lock = Mutex()
     private var lastReplyLate = false
     private var failedReads = 0
 
     internal suspend fun send(command: String, timeout: Duration): List<String>? = lock.withLock {
-        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }
-        while (inbox.tryReceive().isSuccess) continue
+        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${visible(it)}") }
+        val stale = StringBuilder()
+        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
+        if (stale.isNotEmpty()) log("dropped ${visible(stale.toString())}")
+        log("> $command")
+        val sent = time.markNow()
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
+        val took = sent.elapsedNow().inWholeMilliseconds
+        log(reply?.let { "< ${visible(it)} ($took ms)" } ?: "< no reply after $took ms")
         lastReplyLate = reply == null
         reply?.let { replyLines(it, command) }
     }
@@ -52,6 +65,7 @@ class Elm327 internal constructor(
         }
         if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
         failedReads = 0
+        log("re-init after $REINIT_AFTER_FAILED_READS failed reads")
         return if (reinitProtocol()) exchange(request, timeout) else reading
     }
 
@@ -65,6 +79,8 @@ class Elm327 internal constructor(
         val lines = send(request.joinToString("") { it.hexByte() }, timeout) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
+
+    internal fun log(message: String) = debugLog.write(LogTopic.Elm, message)
 
     private suspend fun readUntilPrompt(): String {
         val text = StringBuilder()
