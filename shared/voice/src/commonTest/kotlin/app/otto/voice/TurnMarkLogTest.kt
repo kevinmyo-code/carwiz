@@ -16,6 +16,7 @@ class TurnMarkLogTest {
             TurnMark.ToolTime("read_codes", 12.milliseconds),
             TurnMark.FirstAudio(1_220.milliseconds),
             TurnMark.BargeInStop(15.milliseconds),
+            TurnMark.TimedOut(VendorWait.WarmUp, 10_000.milliseconds),
         ).forEach(log::mark)
         assertEquals(
             listOf(
@@ -25,6 +26,7 @@ class TurnMarkLogTest {
                 "tool name=read_codes ms=12",
                 "first_audio after_last_word_ms=1220",
                 "barge_in_stop ms=15",
+                "timed_out wait=warm_up ms=10000",
             ),
             lines,
         )

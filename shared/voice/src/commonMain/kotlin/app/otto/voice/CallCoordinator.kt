@@ -32,7 +32,7 @@ class CallCoordinator(
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        val warm = launch { warmUp() }
+        val warm = launch { timer.within(VendorWait.WarmUp) { warmUp() } }
         callState.value = CallState.Listening
         var reply: Job? = null
         val heard = microphone.windows().onEach {
@@ -50,10 +50,12 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun warmUp() = coroutineScope {
-        launch { speechToText.warmUp() }
-        launch { speechOut.warmUp() }
-        launch { answerer.warmUp(memory.recall()) }
+    private suspend fun warmUp() {
+        coroutineScope {
+            launch { speechToText.warmUp() }
+            launch { speechOut.warmUp() }
+            launch { answerer.warmUp(memory.recall()) }
+        }
     }
 
     private suspend fun reply(warm: Job) {

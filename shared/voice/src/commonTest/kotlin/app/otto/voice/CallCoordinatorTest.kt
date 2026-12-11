@@ -2,7 +2,9 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -10,9 +12,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class CallCoordinatorTest {
-    private class Call(scope: TestScope, turns: TurnDetection, reply: List<String> = listOf("You have ", "one code.")) {
+    private class Call(
+        scope: TestScope,
+        turns: TurnDetection,
+        reply: List<String> = listOf("You have ", "one code."),
+        speechToTextWarmUpMs: Long = 500,
+    ) {
         val clock = TestClock(scope.testScheduler.timeSource)
-        val speechToText = FakeSpeechToText(clock)
+        val marks = RecordedMarks()
+        val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs)
         val answerer = FakeAnswerer(clock, reply)
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
@@ -22,7 +30,7 @@ class CallCoordinatorTest {
             answerer,
             speechOut,
             FakeMemory(),
-            TurnTimer(scope.testScheduler.timeSource, RecordedMarks()),
+            TurnTimer(scope.testScheduler.timeSource, marks),
         )
     }
 
@@ -92,5 +100,16 @@ class CallCoordinatorTest {
         }
         call.coordinator.call()
         assertEquals(listOf("One."), call.speechOut.spoken)
+    }
+
+    @Test
+    fun aWarmUpThatNeverFinishesEndsTheCallWithANamedTimeoutAndAMark() = runTest {
+        val call = Call(this, aTurn, speechToTextWarmUpMs = 60_000)
+        val timeout = assertFailsWith<VendorTimeout> { call.coordinator.call() }
+        assertEquals(VendorWait.WarmUp, timeout.wait)
+        val waited = WARM_UP_TIMEOUT_MS.milliseconds
+        assertEquals(listOf(TurnMark.TimedOut(VendorWait.WarmUp, waited)), call.marks.all<TurnMark.TimedOut>())
+        assertEquals(emptyList(), call.answerer.asked)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 }

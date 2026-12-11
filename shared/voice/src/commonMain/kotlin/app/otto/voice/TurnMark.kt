@@ -14,4 +14,6 @@ sealed interface TurnMark {
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
+
+    data class TimedOut(val wait: VendorWait, val after: Duration) : TurnMark
 }
