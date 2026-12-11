@@ -1,15 +1,11 @@
 package app.otto.voice
 
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -24,6 +20,7 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
+    private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
     suspend fun call() {
         try {
@@ -37,7 +34,7 @@ class CallCoordinator(
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        var warmedUp = async { warmedUp() }
+        recovery.warmUp(this)
         callState.value = CallState.Listening
         val feed = SpeechToTextFeed(speechToText)
         var reply: Job? = null
@@ -51,20 +48,11 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    if (warmedUp.isCompleted && !warmedUp.await()) warmedUp = async { warmedUp() }
-                    val thisTurnsWarmUp = warmedUp
-                    reply = launch { reply(thisTurnsWarmUp) }
+                    val answer = recovery.answerOnceWarm(this) { answerer.answer(speechToText.finishTurn()) }
+                    reply = launch { reply(answer) }
                 }
             }
         }
-    }
-
-    private suspend fun warmedUp(): Boolean = try {
-        timer.within(VendorWait.WarmUp) { warmUp() }
-        true
-    } catch (timeout: VendorTimeout) {
-        speechOut.apologise()
-        false
     }
 
     private suspend fun warmUp() {
@@ -75,17 +63,9 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun reply(warmedUp: Deferred<Boolean>) {
+    private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        try {
-            speechOut.speak(answer(warmedUp)) { callState.value = CallState.Speaking }
-        } catch (timeout: VendorTimeout) {
-            speechOut.apologise()
-        }
+        recovery.apologiseOnTimeout { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
-    }
-
-    private fun answer(warmedUp: Deferred<Boolean>): Flow<String> = flow {
-        if (warmedUp.await()) emitAll(answerer.answer(speechToText.finishTurn()))
     }
 }
