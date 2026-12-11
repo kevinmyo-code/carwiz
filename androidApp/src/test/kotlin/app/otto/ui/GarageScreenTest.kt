@@ -1,0 +1,70 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.otto.garage.CarId
+import app.otto.garage.Garage
+import app.otto.garage.ScanState
+import app.otto.theme.OttoTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class GarageScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val garage = Garage(
+        cars = listOf(
+            car("Daily driver", reads()),
+            car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)),
+            car("Weekend truck"),
+        ),
+        selected = CarId("Daily driver"),
+    )
+    private val opened = mutableListOf<CarId>()
+    private val deleted = mutableListOf<CarId>()
+
+    private fun show() = compose.setContent {
+        OttoTheme {
+            GarageScreen(
+                garage = garage,
+                scan = ScanState.Idle,
+                scanActions = ScanActions({}, {}, {}, {}, {}),
+                onOpen = { opened += it },
+                onDelete = { deleted += it },
+                onAdd = {},
+            )
+        }
+    }
+
+    @Test
+    fun eachCarShowsItsHealthInOneLine() {
+        show()
+        compose.onNodeWithText("All clear. Scanned", substring = true).assertExists()
+        compose.onNodeWithText("Engine light on. 2 codes").assertExists()
+        compose.onNodeWithText("Not scanned yet").assertExists()
+    }
+
+    @Test
+    fun tappingACarOpensIt() {
+        show()
+        compose.onNodeWithContentDescription("Open Mum's Corolla").performClick()
+        assertEquals(listOf(CarId("Mum's Corolla")), opened)
+    }
+
+    @Test
+    fun deletingACarAsksFirst() {
+        show()
+        compose.onNodeWithContentDescription("Delete Weekend truck").performClick()
+        assertEquals(emptyList(), deleted)
+        compose.onNodeWithText("Delete Weekend truck?").assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(listOf(CarId("Weekend truck")), deleted)
+    }
+}

@@ -1,0 +1,78 @@
+package app.otto.ui
+
+import android.text.format.DateUtils
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.otto.R
+import app.otto.garage.Health
+import app.otto.garage.ScanProblem
+import app.otto.obd.CodeKind
+import app.otto.obd.Monitor
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@Composable
+fun healthLine(health: Health): String = when (health) {
+    Health.NotScanned -> stringResource(R.string.health_not_scanned)
+    is Health.Clear -> stringResource(R.string.health_clear, whenText(health.at))
+    is Health.Incomplete -> stringResource(R.string.health_incomplete)
+    is Health.Trouble -> when {
+        health.engineLightOn && health.activeCodes > 0 ->
+            pluralStringResource(R.plurals.health_engine_light_codes, health.activeCodes, health.activeCodes)
+        health.engineLightOn -> stringResource(R.string.health_engine_light)
+        else -> pluralStringResource(R.plurals.health_codes, health.activeCodes, health.activeCodes)
+    }
+}
+
+fun whenText(at: Instant, now: Instant = Clock.System.now()): String =
+    DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
+
+data class ProblemText(@StringRes val what: Int, @StringRes val tip: Int)
+
+fun problemText(problem: ScanProblem): ProblemText = when (problem) {
+    ScanProblem.NotAllowed -> ProblemText(R.string.problem_not_allowed, R.string.problem_not_allowed_tip)
+    ScanProblem.BluetoothOff -> ProblemText(R.string.problem_bluetooth_off, R.string.problem_bluetooth_off_tip)
+    ScanProblem.LocationOff -> ProblemText(R.string.problem_location_off, R.string.problem_location_off_tip)
+    ScanProblem.NoAdapterFound -> ProblemText(R.string.problem_no_adapter, R.string.problem_no_adapter_tip)
+    ScanProblem.CouldNotConnect -> ProblemText(R.string.problem_could_not_connect, R.string.problem_could_not_connect_tip)
+    ScanProblem.NotAnAdapter -> ProblemText(R.string.problem_not_an_adapter, R.string.problem_not_an_adapter_tip)
+    ScanProblem.AdapterSilent -> ProblemText(R.string.problem_adapter_silent, R.string.problem_adapter_silent_tip)
+    ScanProblem.NoCar -> ProblemText(R.string.problem_no_car, R.string.problem_no_car_tip)
+    ScanProblem.LinkLost -> ProblemText(R.string.problem_link_lost, R.string.problem_link_lost_tip)
+}
+
+@StringRes
+fun kindTag(kind: CodeKind): Int = when (kind) {
+    CodeKind.Stored -> R.string.code_kind_stored
+    CodeKind.Pending -> R.string.code_kind_pending
+    CodeKind.Permanent -> R.string.code_kind_permanent
+}
+
+@StringRes
+fun kindWord(kind: CodeKind): Int = when (kind) {
+    CodeKind.Stored -> R.string.code_kind_stored_lower
+    CodeKind.Pending -> R.string.code_kind_pending_lower
+    CodeKind.Permanent -> R.string.code_kind_permanent_lower
+}
+
+@StringRes
+fun monitorName(monitor: Monitor): Int = when (monitor) {
+    Monitor.Misfire -> R.string.monitor_misfire
+    Monitor.FuelSystem -> R.string.monitor_fuel_system
+    Monitor.Components -> R.string.monitor_components
+    Monitor.Catalyst -> R.string.monitor_catalyst
+    Monitor.HeatedCatalyst -> R.string.monitor_heated_catalyst
+    Monitor.EvaporativeSystem -> R.string.monitor_evaporative_system
+    Monitor.SecondaryAirSystem -> R.string.monitor_secondary_air
+    Monitor.OxygenSensor -> R.string.monitor_oxygen_sensor
+    Monitor.OxygenSensorHeater -> R.string.monitor_oxygen_sensor_heater
+    Monitor.EgrSystem -> R.string.monitor_egr
+    Monitor.NmhcCatalyst -> R.string.monitor_nmhc_catalyst
+    Monitor.NoxAftertreatment -> R.string.monitor_nox
+    Monitor.BoostPressure -> R.string.monitor_boost_pressure
+    Monitor.ExhaustGasSensor -> R.string.monitor_exhaust_gas_sensor
+    Monitor.ParticulateFilter -> R.string.monitor_particulate_filter
+    Monitor.EgrVvtSystem -> R.string.monitor_egr_vvt
+}

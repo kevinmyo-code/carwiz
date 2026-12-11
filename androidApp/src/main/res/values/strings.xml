@@ -1,4 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Otto</string>
+
+    <string name="garage_title">My garage</string>
+    <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
+    <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
+    <string name="add_car">Add car</string>
+    <string name="open_car">Open %1$s</string>
+    <string name="delete_car">Delete %1$s</string>
+    <string name="delete_car_title">Delete %1$s?</string>
+    <string name="delete_car_body">Its scans and code history are deleted too.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="health_not_scanned">Not scanned yet</string>
+    <string name="health_clear">All clear. Scanned %1$s</string>
+    <string name="health_incomplete">Last scan was incomplete. Scan again</string>
+    <string name="health_engine_light">Engine light on</string>
+    <plurals name="health_codes">
+        <item quantity="one">%1$d active code</item>
+        <item quantity="other">%1$d active codes</item>
+    </plurals>
+    <plurals name="health_engine_light_codes">
+        <item quantity="one">Engine light on. %1$d code</item>
+        <item quantity="other">Engine light on. %1$d codes</item>
+    </plurals>
+
+    <string name="add_car_title">Add a car</string>
+    <string name="back">Back</string>
+    <string name="car_name">Name</string>
+    <string name="car_name_hint">Mum\'s Corolla</string>
+    <string name="vin">VIN</string>
+    <string name="vin_help">Plug in the adapter and scan, and Otto reads the VIN. Or type the 17 characters from the windscreen.</string>
+    <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
+    <string name="save_car">Save to garage</string>
+
+    <string name="garage">Garage</string>
+    <string name="rename">Rename</string>
+    <string name="rename_title">Rename the car</string>
+    <string name="save">Save</string>
+    <string name="vin_unknown">VIN not read yet</string>
+    <string name="engine_light">Engine light</string>
+    <string name="engine_light_on">On</string>
+    <string name="engine_light_off">Off</string>
+    <string name="codes">Codes</string>
+    <plurals name="codes_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="monitors">Monitors</string>
+    <string name="monitors_ready">%1$d of %2$d</string>
+    <string name="not_read">Not read</string>
+    <string name="code_kind_stored">Stored</string>
+    <string name="code_kind_pending">Pending</string>
+    <string name="code_kind_permanent">Permanent</string>
+    <string name="code_meaning_unknown">No generic meaning. It may be a maker-specific code.</string>
+    <string name="no_codes">No codes.</string>
+    <string name="codes_not_scanned">Scan the car to read its codes.</string>
+    <string name="codes_no_answer">The car gave no answer for %1$s codes.</string>
+    <string name="codes_failed">Could not read the %1$s codes. Scan again.</string>
+    <string name="code_kind_stored_lower">stored</string>
+    <string name="code_kind_pending_lower">pending</string>
+    <string name="code_kind_permanent_lower">permanent</string>
+    <string name="history">History</string>
+    <string name="history_line">First seen %1$s, last seen %2$s</string>
+    <string name="last_scan_readings">Last scan readings</string>
+    <string name="readiness_failed">Could not read the readiness monitors. Scan again.</string>
+    <string name="monitor_complete">Ready</string>
+    <string name="monitor_incomplete">Not ready</string>
+
+    <string name="scan">Scan</string>
+    <string name="scan_title">Scan</string>
+    <string name="last_scan">Last scan %1$s</string>
+    <string name="scan_idle">Plug the adapter in, turn the ignition on, then scan.</string>
+    <string name="scan_searching">Looking for adapters. Keep the ignition on.</string>
+    <string name="scan_reading">Reading the VIN, codes and monitors with %1$s. Keep the ignition on.</string>
+    <string name="adapter_unnamed">Unnamed device</string>
+    <string name="try_again">Try again</string>
+    <string name="close">Close</string>
+    <string name="allow">Allow</string>
+    <string name="app_settings">App settings</string>
+    <string name="turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="location_settings">Location settings</string>
+
+    <string name="problem_not_allowed">Otto needs permission to find Bluetooth devices.</string>
+    <string name="problem_not_allowed_tip">Tap Allow. If Android does not ask, allow Nearby devices in the app settings.</string>
+    <string name="problem_bluetooth_off">Bluetooth is off.</string>
+    <string name="problem_bluetooth_off_tip">Turn it on so Otto can reach the adapter.</string>
+    <string name="problem_location_off">Location is off.</string>
+    <string name="problem_location_off_tip">This Android version finds Bluetooth devices only with location on. Turn it on, then try again.</string>
+    <string name="problem_no_adapter">No adapter found.</string>
+    <string name="problem_no_adapter_tip">Plug the adapter into the port under the dashboard, turn the ignition on, and try again.</string>
+    <string name="problem_could_not_connect">Could not connect to the adapter.</string>
+    <string name="problem_could_not_connect_tip">Unplug it and plug it back in. Close other apps that use it, then try again.</string>
+    <string name="problem_not_an_adapter">That device is not an OBD adapter.</string>
+    <string name="problem_not_an_adapter_tip">Try again and pick another device.</string>
+    <string name="problem_adapter_silent">The adapter did not answer.</string>
+    <string name="problem_adapter_silent_tip">Unplug it, wait a few seconds, plug it back in, and try again.</string>
+    <string name="problem_no_car">The adapter could not reach the car.</string>
+    <string name="problem_no_car_tip">Turn the ignition on. The engine can stay off. Then try again.</string>
+    <string name="problem_link_lost">The connection dropped during the scan.</string>
+    <string name="problem_link_lost_tip">Keep the phone near the car and try again.</string>
+
+    <string name="new_car_title">New car found</string>
+    <string name="new_car_body">VIN %1$s is not in your garage. Name it to add it with this scan.</string>
+    <string name="new_car_body_no_vin">The car did not give its VIN. Name it to add it with this scan.</string>
+    <string name="add">Add</string>
+    <string name="not_now">Not now</string>
+
+    <string name="monitor_misfire">Misfire</string>
+    <string name="monitor_fuel_system">Fuel system</string>
+    <string name="monitor_components">Components</string>
+    <string name="monitor_catalyst">Catalyst</string>
+    <string name="monitor_heated_catalyst">Heated catalyst</string>
+    <string name="monitor_evaporative_system">Evaporative system</string>
+    <string name="monitor_secondary_air">Secondary air</string>
+    <string name="monitor_oxygen_sensor">Oxygen sensor</string>
+    <string name="monitor_oxygen_sensor_heater">Oxygen sensor heater</string>
+    <string name="monitor_egr">EGR system</string>
+    <string name="monitor_nmhc_catalyst">NMHC catalyst</string>
+    <string name="monitor_nox">NOx aftertreatment</string>
+    <string name="monitor_boost_pressure">Boost pressure</string>
+    <string name="monitor_exhaust_gas_sensor">Exhaust gas sensor</string>
+    <string name="monitor_particulate_filter">Particulate filter</string>
+    <string name="monitor_egr_vvt">EGR and VVT system</string>
 </resources>

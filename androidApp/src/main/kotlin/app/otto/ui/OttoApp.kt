@@ -1,0 +1,122 @@
+package app.otto.ui
+
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.ble.bluetoothPermissions
+import app.otto.garage.CarId
+import app.otto.garage.ScanProblem
+import app.otto.garage.ScanState
+import app.otto.theme.OttoTheme
+
+@Composable
+fun OttoApp(viewModel: GarageViewModel, modifier: Modifier = Modifier) {
+    val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
+    val scan by viewModel.scan.collectAsStateWithLifecycle()
+    var openCar by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val scanActions = rememberScanActions(viewModel, target = openCar?.let(::CarId))
+
+    LaunchedEffect(scan) {
+        val found = scan as? ScanState.Found ?: return@LaunchedEffect
+        openCar = found.car.value
+        viewModel.dismissScan()
+    }
+    BackHandler(enabled = adding || openCar != null) {
+        if (adding) adding = false else openCar = null
+    }
+
+    val screen = modifier
+        .fillMaxSize()
+        .background(OttoTheme.colors.page)
+        .safeDrawingPadding()
+    val car = openCar?.let { garage.car(CarId(it)) }
+    when {
+        adding -> AddCarScreen(
+            onSave = { name, vin ->
+                viewModel.addCar(name, vin)
+                adding = false
+            },
+            onBack = { adding = false },
+            modifier = screen,
+        )
+        car != null -> CarDashboard(
+            car = car,
+            scan = scan,
+            scanActions = scanActions,
+            onBack = { openCar = null },
+            onRename = { viewModel.rename(car.id, it) },
+            modifier = screen,
+        )
+        else -> GarageScreen(
+            garage = garage,
+            scan = scan,
+            scanActions = scanActions,
+            onOpen = {
+                viewModel.select(it)
+                openCar = it.value
+            },
+            onDelete = viewModel::delete,
+            onAdd = { adding = true },
+            modifier = screen,
+        )
+    }
+    (scan as? ScanState.NewCar)?.let { offer ->
+        NewCarDialog(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
+    }
+}
+
+@Composable
+private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): ScanActions {
+    val context = LocalContext.current
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        viewModel.search(target)
+    }
+    val turnOnBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.search(target)
+    }
+    return remember(viewModel, target, askPermission, turnOnBluetooth) {
+        val start = {
+            val permissions = bluetoothPermissions()
+            if (permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+                viewModel.search(target)
+            } else {
+                askPermission.launch(permissions.toTypedArray())
+            }
+        }
+        ScanActions(
+            onStart = start,
+            onPick = viewModel::pick,
+            onFix = { problem ->
+                when (problem) {
+                    ScanProblem.NotAllowed -> askPermission.launch(bluetoothPermissions().toTypedArray())
+                    ScanProblem.BluetoothOff -> turnOnBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    ScanProblem.LocationOff -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    else -> start()
+                }
+            },
+            onOpenAppSettings = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            },
+            onDismiss = viewModel::dismissScan,
+        )
+    }
+}
