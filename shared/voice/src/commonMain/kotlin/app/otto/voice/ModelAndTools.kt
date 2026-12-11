@@ -28,7 +28,7 @@ class ModelAndTools(
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        model.stream(ModelRequest(tools.car.value, conversation.toList())).firstWithin(VendorWait.ModelFirstToken, timer).collect { event ->
+        model.stream(ModelRequest(tools.car.value, conversation.toList())).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {
@@ -47,7 +47,7 @@ class ModelAndTools(
     private suspend fun run(call: ModelEvent.ToolCall) {
         conversation += ModelMessage.ToolCalled(call)
         val started = timer.stopwatch()
-        val result = tools.run(call)
+        val result = timer.within(VendorWait.Tool) { tools.run(call) }
         timer.toolRan(call.name, started)
         conversation += ModelMessage.ToolAnswered(call.name, result)
     }

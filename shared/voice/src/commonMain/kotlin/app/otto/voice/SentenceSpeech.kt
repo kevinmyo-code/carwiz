@@ -44,7 +44,7 @@ class SentenceSpeech(
         timer.speechStopped()
     }
 
-    private suspend fun say(sentence: String, filler: Job, onAudio: () -> Unit) = textToSpeech.speak(sentence).collect { audio ->
+    private suspend fun say(sentence: String, filler: Job, onAudio: () -> Unit) = textToSpeech.speak(sentence).firstWithin(VendorWait.TextToSpeechFirstAudio, timer).collect { audio ->
         filler.cancel()
         speaker.play(audio)
         timer.answerAudioHanded()

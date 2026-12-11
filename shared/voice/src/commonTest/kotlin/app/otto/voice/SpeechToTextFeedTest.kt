@@ -7,7 +7,7 @@ import kotlinx.coroutines.test.runTest
 
 class SpeechToTextFeedTest {
     private val speechToText = FakeSpeechToText(TestClock(TimeSource.Monotonic))
-    private val feed = SpeechToTextFeed(speechToText)
+    private val feed = SpeechToTextFeed(speechToText, TurnTimer(TimeSource.Monotonic, RecordedMarks()))
 
     private fun windows(count: Int) = List(count) { AudioWindow(shortArrayOf(it.toShort())) }
 

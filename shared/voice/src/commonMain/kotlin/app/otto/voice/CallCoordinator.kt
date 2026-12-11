@@ -36,7 +36,7 @@ class CallCoordinator(
         speechOut.pickUp()
         recovery.warmUp(this)
         callState.value = CallState.Listening
-        val feed = SpeechToTextFeed(speechToText)
+        val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
         turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }.collect { event ->
             when (event) {
@@ -48,7 +48,7 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    val answer = recovery.answerOnceWarm(this) { answerer.answer(speechToText.finishTurn()) }
+                    val answer = recovery.answerOnceWarm(this) { answerer.answer(feed.finalText()) }
                     reply = launch { reply(answer) }
                 }
             }

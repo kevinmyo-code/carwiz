@@ -9,6 +9,7 @@ class FakeLanguageModel(
     private val rounds: List<List<ModelEvent>>,
     private val warmUpMs: Long = 900,
     private val firstTokenMs: List<Long> = listOf(350),
+    private val nextTokenMs: Long = 0,
 ) : LanguageModel {
     val asked = mutableListOf<ModelRequest>()
     var warmUps = 0
@@ -27,6 +28,9 @@ class FakeLanguageModel(
         val waitMs = firstTokenMs[asked.size % firstTokenMs.size]
         asked += request
         delay(waitMs)
-        round.forEach { emit(it) }
+        round.forEachIndexed { index, event ->
+            if (index > 0) delay(nextTokenMs)
+            emit(event)
+        }
     }
 }
