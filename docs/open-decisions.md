@@ -59,3 +59,6 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. When a voice service hangs or times out, Otto apologises and keeps listening. The call does not end.
 - 2026-12-11. The garage stays one JSON file on the phone until the backend is up.
 - 2026-12-11. The app stays connected to the adapter after a scan instead of disconnecting, and reconnects when the link drops, following LEGION's persistent link.
+- 2026-12-11. A call keeps running in the background, like a phone call, under one foreground service with a "Call with Otto" notification. See #52.
+- 2026-12-11. The adapter link stays on in the background, with or without a call, so Otto can alert the driver. It stops only when the user disconnects, forgets the adapter, or the link is lost. See #52.
+- 2026-12-11. Otto alerts the driver to a new code or to any value outside its safe range. He watches every value the car exposes over OBD, not only coolant. The user chooses a spoken alert or a notification only. See #53.

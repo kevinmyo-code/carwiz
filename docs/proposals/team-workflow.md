@@ -91,7 +91,7 @@ The QA session does these checks:
 
 A QA session cannot approve the pull request on GitHub. Every session acts as Kevin's GitHub account, and GitHub does not let an author approve their own pull request. The review comment is the record.
 
-On a fail, the lead developer pushes fixes and Kevin starts a new QA session. A new session is required, because a session that saw the first round knows the developer's answers. After two failed rounds, the ticket goes back to Kevin. He decides whether to split it, change the criteria, or drop it.
+On a fail, the lead developer pushes fixes and Kevin starts a new QA session. A new session is required, because a session that saw the first round knows the developer's answers. Kevin ruled on 2026-12-11 that a ticket keeps going after failed rounds: the lead developer fixes, a new QA session reviews, and the pull request merges into `dev` once QA passes and CI is green. Kevin still decides when a ticket should be split, have its criteria changed, or be dropped.
 
 ### Later, if the manual step costs too much
 
