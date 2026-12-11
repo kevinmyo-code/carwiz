@@ -4,15 +4,15 @@ A Claude Code cloud session runs on Anthropic's servers. It clones this reposito
 
 Remote Control is different. It is a window into a session that runs on the laptop, so the laptop must stay on.
 
-The facts on this page come from the Claude Code documentation at `https://code.claude.com/docs/en/`, read on 2026-12-10. The pages are `claude-code-on-the-web`, `cloud-environments`, `web-quickstart`, `routines`, and `github-actions`. The last section says which facts were also tested.
+The facts on this page come from the Claude Code documentation at `https://code.claude.com/docs/en/`, read on 2026-12-10. The pages are `claude-code-on-the-web`, `cloud-environments`, `web-quickstart`, `routines`, and `github-actions`. The last section lists what a real cloud session confirmed.
 
-## Set up the owner's account once
+## What the owner's account needs
 
-Only the owner can do these three steps. No file in the repository can do them.
+The smoke test on 2026-12-11 showed that the owner's account already meets the first two needs. Check them again when the repository goes private or when you make a new cloud environment.
 
-1. Give cloud sessions push access to the repository. A session can clone a public repository with no setup, but it cannot push. Install the Claude GitHub App on the GitHub account and include `carwiz` in its repository list, or run `/web-setup` in Claude Code on the laptop.
-2. Open the environment settings from the environment selector at `claude.ai/code`. Keep network access on **Limited**, keep **Allow package managers** checked, and add `dl.google.com` to **Allowed domains**. Google serves the Android SDK from that host, and the default list does not include it.
-3. Add the plugins that cloud sessions need at `claude.ai/customize/plugins`. A cloud session does not load plugins from the laptop, and it does not add the marketplaces that a repository lists in `.claude/settings.json`.
+1. Cloud sessions need push access to the repository. A session can clone a public repository with no setup, but a push needs a GitHub connection. For a private repository, the Claude GitHub App must be installed on the GitHub account with `carwiz` in its repository list. Running `/web-setup` in Claude Code on the laptop is the other way to connect.
+2. The cloud environment must reach `dl.google.com`, because Google serves the Android SDK from that host. The documentation does not list that host in the default allowed domains. The account's Default environment reached it in the smoke test. In a new environment, add it under **Allowed domains** in the environment settings at `claude.ai/code`.
+3. Cloud sessions need their plugins added at `claude.ai/customize/plugins`. This step is still open. A cloud session does not load plugins from the laptop, and it does not add the marketplaces that a repository lists in `.claude/settings.json`. The smoke test session had no `pstack` skills and no `mattpocock-skills` skills.
 
 ## What a cloud session loads from this repository
 
@@ -67,4 +67,40 @@ The cloud git proxy does not limit which branch a session pushes to. Whether `ma
 
 ## What was tested
 
-Nothing on this page was tested in a cloud session before the first commit. The results of the first smoke test go here.
+One cloud session ran against this repository on 2026-12-11 at 02:47 UTC. It was a one-time scheduled cloud task on the account's Default environment, with the Sonnet model and no connectors. It checked out `main` at commit `5b8b537`.
+
+| Check | Result |
+| --- | --- |
+| Clone | The session started inside a clone of the repository. |
+| `CLAUDE.md` and `.claude/rules/` | Loaded. The session quoted the first line of `CLAUDE.md`, of the reply style rule, and of the model rule. |
+| Project skills | Offered. The session listed `using-chrisbanes-skills`, `shepherd`, `bro`, `show-your-work`, `ui-polish`, and `compose-side-effects`. |
+| Plugins | Only `anthropic-skills` skills were offered. No `pstack` skills and no `mattpocock-skills` skills were offered. |
+| `tools/checks/repo_check.py` and `tools/checks/guard_selftest.py` | Both passed, run with `python3`. |
+| Hook | The hook blocked `adb uninstall com.example.none` and printed its reason. |
+| Push | `git push -u origin claude/cloud-smoke-1210` succeeded. The test branch was deleted afterward. |
+
+The machine reported these values.
+
+- `CLAUDE_CODE_REMOTE` was `true`, and the user was `root`.
+- It had 4 CPU cores, 15 GB of memory, and 60 GB of free disk.
+- `python`, `python3`, `java`, `gradle` (8.14.3), `node`, `gh`, `unzip`, and `curl` were on the path. The Java version was not captured.
+- `adb` and `sdkmanager` were not on the path, and `ANDROID_HOME` was not set.
+
+The session requested one URL on each host with `curl`.
+
+| Host | HTTP status |
+| --- | --- |
+| `dl.google.com` | 200 |
+| `maven.google.com` | 200 |
+| `services.gradle.org` | 200 |
+| `plugins.gradle.org` | 200 |
+| `repo.maven.apache.org` | 429. The host answered and limited the request rate. |
+| `generativelanguage.googleapis.com` | 404. The host answered, and the root path has no page. |
+| `raw.githubusercontent.com` | 200 |
+
+These items are not tested yet.
+
+- An Android build in a cloud session. No Android project exists.
+- A session on a private repository.
+- A session with several repositories, or a Project. The documentation says that hooks do not load there.
+- Plugins added at `claude.ai/customize/plugins`.

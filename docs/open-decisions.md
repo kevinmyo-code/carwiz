@@ -41,7 +41,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Plugins in cloud sessions | A cloud session does not load the laptop's plugins. The owner can add plugins to the claude.ai account, or the team can vendor the skills it needs. See [the cloud agents guide](cloud-agents.md). |
+| Plugins in cloud sessions | A cloud session does not load the laptop's plugins. The smoke test session had no `pstack` skills. The owner can add plugins to the claude.ai account, or the team can vendor the skills it needs. Neither way is tested. See [the cloud agents guide](cloud-agents.md). |
 | Branch protection on `main` | Today a ruleset blocks force-pushes and deletion only. Whether `main` also requires a pull request and a passing check is part of the workflow decision. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
