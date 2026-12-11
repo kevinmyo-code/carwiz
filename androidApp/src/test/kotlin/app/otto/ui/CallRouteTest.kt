@@ -17,6 +17,7 @@ import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -58,6 +59,31 @@ class CallRouteTest {
         compose.waitForIdle()
         assertFalse(checkNotNull(current.call.value).state.value.over)
         current.hangUp()
+    }
+
+    @Test
+    fun backLeavesTheCallScreenAndKeepsTheCall() {
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val calls = CallViewModel(current, VoiceLog {})
+        calls.start(AudioMode.ChatOnly)
+        compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertFalse(calls.shown.value)
+        assertFalse(checkNotNull(current.call.value).state.value.over)
+        current.hangUp()
+    }
+
+    @Test
+    fun backOnAnEndedCallClosesIt() {
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val calls = CallViewModel(current, VoiceLog {})
+        calls.start(AudioMode.ChatOnly)
+        current.end()
+        compose.setContent { OttoTheme { CallRoute(calls, chatOnly.copy(call = CallState.Ended)) } }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertNull(current.call.value)
     }
 
     private fun chatCall(mode: AudioMode) = OttoCall(

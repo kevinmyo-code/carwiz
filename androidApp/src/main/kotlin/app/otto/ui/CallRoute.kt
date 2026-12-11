@@ -32,7 +32,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         mic = activity.micAccess()
         onPauseOrDispose {}
     }
-    BackHandler(onBack = viewModel::hangUp)
+    BackHandler { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
     KeepScreenOn()
     CallScreen(
         state = state,

@@ -25,6 +25,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -187,6 +188,45 @@ class CallViewModelTest {
         assertEquals(CallState.Ended, calls.screen.value?.call)
         assertTrue("call ended" in log, "log $log")
         assertEquals(null, routing.routed.last())
+    }
+
+    @Test
+    fun aNewCallShowsTheCallScreen() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        assertTrue(calls.shown.value)
+        calls.hangUp()
+    }
+
+    @Test
+    fun hidingTheCallScreenKeepsTheCallRunning() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.hide()
+        advanceTimeBy(10.minutes)
+        assertFalse(calls.shown.value)
+        assertEquals(CallState.Listening, calls.screen.value?.call)
+        calls.show()
+        assertTrue(calls.shown.value)
+        calls.hangUp()
+    }
+
+    @Test
+    fun aCallEndedWhileHiddenMakesWayForTheNextCall() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.hide()
+        current.end()
+        runCurrent()
+        calls.start(AudioMode.Earpiece)
+        runCurrent()
+        assertEquals(CallState.Listening, calls.screen.value?.call)
+        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
+        assertTrue(calls.shown.value)
+        calls.hangUp()
     }
 
     @Test

@@ -9,7 +9,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +37,7 @@ import app.otto.voice.micAllowed
 fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val call by calls.screen.collectAsStateWithLifecycle()
+    val callShown by calls.shown.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
@@ -52,50 +55,50 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
         if (adding) adding = false else openCar = null
     }
 
-    val screen = modifier
-        .fillMaxSize()
-        .background(OttoTheme.colors.page)
-        .safeDrawingPadding()
     val car = openCar?.let { garage.car(CarId(it)) }
     val inCall = call
-    when {
-        inCall != null -> CallRoute(calls, inCall, modifier = screen)
-        adding -> AddCarScreen(
-            onSave = { name, vin ->
-                viewModel.addCar(name, vin)
-                adding = false
-            },
-            onBack = { adding = false },
-            modifier = screen,
-        )
-        car != null -> CarDashboard(
-            car = car,
-            scan = scan,
-            scanActions = scanActions,
-            onBack = { openCar = null },
-            onRename = { viewModel.rename(car.id, it) },
-            onCall = {
-                viewModel.select(car.id)
-                startCall()
-            },
-            modifier = screen,
-        )
-        else -> GarageScreen(
-            garage = garage,
-            link = link,
-            scan = scan,
-            scanActions = scanActions,
-            onOpen = {
-                viewModel.select(it)
-                openCar = it.value
-            },
-            onDelete = viewModel::delete,
-            onAdd = { adding = true },
-            onShareLog = onShareLog,
-            onDisconnect = viewModel::disconnect,
-            modifier = screen,
-            notificationsOff = rememberNotificationsOff(),
-        )
+    Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
+        val screen = Modifier.fillMaxWidth().weight(1f)
+        if (inCall != null && !callShown && !inCall.call.over) CallBar(onReturn = calls::show)
+        when {
+            inCall != null && callShown -> CallRoute(calls, inCall, modifier = screen)
+            adding -> AddCarScreen(
+                onSave = { name, vin ->
+                    viewModel.addCar(name, vin)
+                    adding = false
+                },
+                onBack = { adding = false },
+                modifier = screen,
+            )
+            car != null -> CarDashboard(
+                car = car,
+                scan = scan,
+                scanActions = scanActions,
+                onBack = { openCar = null },
+                onRename = { viewModel.rename(car.id, it) },
+                onCall = {
+                    viewModel.select(car.id)
+                    startCall()
+                },
+                modifier = screen,
+            )
+            else -> GarageScreen(
+                garage = garage,
+                link = link,
+                scan = scan,
+                scanActions = scanActions,
+                onOpen = {
+                    viewModel.select(it)
+                    openCar = it.value
+                },
+                onDelete = viewModel::delete,
+                onAdd = { adding = true },
+                onShareLog = onShareLog,
+                onDisconnect = viewModel::disconnect,
+                modifier = screen,
+                notificationsOff = rememberNotificationsOff(),
+            )
+        }
     }
     if (garageProblems.isNotEmpty()) GarageProblemsDialog(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->

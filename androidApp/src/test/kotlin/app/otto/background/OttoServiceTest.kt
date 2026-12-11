@@ -114,6 +114,7 @@ class OttoServiceTest {
         val service = start(aCall)
         val open = shadowOf(service.shown().contentIntent).savedIntent
         assertEquals(MainActivity::class.java.name, open.component?.className)
+        assertTrue(open.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
     }
 
     @Test

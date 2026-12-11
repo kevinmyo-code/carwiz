@@ -107,9 +107,9 @@ Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a sc
 
 Kevin ruled on 2026-12-11 that a call keeps running when the user locks the screen or opens another app, like a phone call, and that the adapter link stays on in the background so Otto can alert the driver. See #52.
 
-- `OttoApplication` owns the live call (`CurrentCall`) and the link (`CarWatch`). The call and garage view models only observe them, so leaving a screen ends neither. The call screen keeps the screen on while it is shown. Back on the call screen still hangs up.
+- `OttoApplication` owns the live call (`CurrentCall`) and the link (`CarWatch`). The call and garage view models only observe them, so leaving a screen ends neither. The call screen keeps the screen on while it is shown. Kevin ruled on 2026-12-11 that a call behaves like a phone call: Back on the call screen returns to the garage or the dashboard, and the call keeps running. While a call is on and its screen is hidden, the other screens show an "On a call with Otto, tap to return" bar. Only Hang up, on the call screen or in the notification, ends the call. Back on an ended call closes it.
 - One foreground service, `OttoService`, keeps the process alive. `BackgroundWork` derives what it must do from the call and the link. It runs with type `microphone` while a call in Speaker or Earpiece is on, and adds `connectedDevice` while the link is connecting, connected, or reconnecting. A chat-only call with no link runs no service, because it needs neither type.
-- Its ongoing notification says "Call with Otto" with a Hang up action during a call, and "Otto is watching <car>" with a Disconnect action otherwise. The car is the selected car, or the adapter's name when no car is saved. Tapping it opens the app, which shows the call screen whenever a call is on.
+- Its ongoing notification says "Call with Otto" with a Hang up action during a call, and "Otto is watching <car>" with a Disconnect action otherwise. The car is the selected car, or the adapter's name when no car is saved. Tapping it opens the app and shows the call screen when a call is on.
 - Hang up ends the call and keeps its transcript on screen. Ending the call drops the `microphone` type. Releasing the link with no call on stops the service and removes the notification.
 - The app starts the service only when background work begins, which is always a user action in the app, so Android 12 and later allow the start. A spoken call implies the microphone permission and a held link implies the Bluetooth permission, so the Android 14 type rules hold. A start or type that Android refuses is logged, and the service stops.
 - On Android 13 and later the app asks for `POST_NOTIFICATIONS` when the user starts a call or a scan. The service runs without it, and Android still lists it in the Task Manager. While notifications are off, the call screen and the held link say so and offer the app settings.
@@ -120,6 +120,8 @@ Checks on a phone, which unit tests cannot cover:
 
 - Lock the screen and open Maps during a Speaker call on Android 11 or later. Otto keeps hearing and answering.
 - Take a photo during a call. The camera opens, the call carries on, and the photo reaches Otto.
+- Press Back during a call. The garage shows the call bar, Otto keeps listening, and tapping the bar returns to the call.
+- Press Back during a call, then tap the notification. The call screen opens.
 - Hang up and Disconnect from the notification, from the lock screen and from the shade.
 - With the link held and no call, leave the app for 15 minutes. The 5-minute refresh still files scans.
 - Deny notifications on Android 13 or later, then start a call and leave the app. The call carries on, and the Task Manager lists Otto.

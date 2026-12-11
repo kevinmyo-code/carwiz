@@ -143,6 +143,7 @@
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>
+    <string name="call_bar">On a call with Otto, tap to return</string>
     <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker and Earpiece need the microphone.</string>
     <string name="call_mic_ask_again">Tap Speaker or Earpiece to allow it.</string>
     <string name="call_photo">Photo</string>

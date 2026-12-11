@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -19,6 +20,9 @@ import kotlinx.coroutines.launch
 
 class CallViewModel(private val current: CurrentCall, private val log: VoiceLog) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
+    private val onScreen = MutableStateFlow(true)
+
+    val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
@@ -27,7 +31,16 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     fun start(mode: AudioMode) {
         photoTrouble.value = null
+        onScreen.value = true
         current.start(mode)
+    }
+
+    fun show() {
+        onScreen.value = true
+    }
+
+    fun hide() {
+        onScreen.value = false
     }
 
     fun type(text: String) {
