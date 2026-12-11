@@ -3,13 +3,10 @@ package app.otto.voice.gemini
 import java.net.URLEncoder
 import java.util.Base64
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -45,13 +42,13 @@ object LiveTranscribeWire {
 
     fun parse(text: String): LiveMessage? {
         val message = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
-        message.obj("error")?.let { return LiveMessage.Refused(GeminiFailed.category(it["code"]?.jsonPrimitive?.content.orEmpty())) }
+        message.errorCategory()?.let { return LiveMessage.Refused(it) }
         val content = message.obj("serverContent")
-        if (blocked(message) || content?.let(::blocked) == true) return LiveMessage.Refused("blocked")
+        if (message.blockReason() != null || content?.blockReason() != null) return LiveMessage.Refused("blocked")
         if ("setupComplete" in message) return LiveMessage.SetupComplete
         return LiveMessage.Words(
-            interim = content?.words("interimInputTranscription"),
-            final = content?.words("inputTranscription"),
+            interim = content?.obj("interimInputTranscription")?.text("text"),
+            final = content?.obj("inputTranscription")?.text("text"),
             complete = content?.flag("turnComplete") == true || content?.flag("generationComplete") == true,
         )
     }
@@ -64,13 +61,4 @@ object LiveTranscribeWire {
 
     private fun realtime(name: String, body: JsonObjectBuilder.() -> Unit): String =
         buildJsonObject { putJsonObject("realtimeInput") { putJsonObject(name, body) } }.toString()
-
-    private fun blocked(holder: JsonObject): Boolean =
-        holder.obj("promptFeedback")?.get("blockReason")?.jsonPrimitive?.content.orEmpty().isNotEmpty()
-
-    private fun JsonObject.obj(name: String): JsonObject? = get(name) as? JsonObject
-
-    private fun JsonObject.words(field: String): String? = obj(field)?.get("text")?.jsonPrimitive?.content?.takeIf { it.isNotEmpty() }
-
-    private fun JsonObject.flag(name: String): Boolean = get(name)?.jsonPrimitive?.booleanOrNull == true
 }

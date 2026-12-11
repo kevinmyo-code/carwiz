@@ -1,0 +1,113 @@
+package app.otto.voice.gemini
+
+import app.otto.voice.CarCode
+import app.otto.voice.CarSnapshot
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.ModelRequest
+import app.otto.voice.OttoBrief
+import app.otto.voice.Recall
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class GeminiLanguageModelTest {
+    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
+    private val recall = Recall(listOf("does their own oil changes"), emptyList())
+    private val asked = ModelRequest(gti, listOf(ModelMessage.UserSaid("Any codes?")))
+
+    @Test
+    fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
+        assertEquals(
+            listOf(ModelEvent.Text("The GTI has one code, "), ModelEvent.Text("P0420, a tired catalytic converter.")),
+            answer("text/reply.sse"),
+        )
+    }
+
+    @Test
+    fun aFunctionCallBecomesAToolCallWithTextArguments() = runTest {
+        assertEquals(
+            listOf(
+                ModelEvent.Text("Let me look. "),
+                ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp", "samples" to "3", "fresh" to "true")),
+            ),
+            answer("text/tool-call.sse"),
+        )
+    }
+
+    @Test
+    fun aBlockedPromptOrAnErrorEventFailsLoudly() = runTest {
+        assertEquals("model blocked: PROHIBITED_CONTENT", assertFailsWith<GeminiFailed> { answer("text/blocked.sse") }.message)
+        assertEquals("model refused: server_error_unavailable", assertFailsWith<GeminiFailed> { answer("text/error.sse") }.message)
+    }
+
+    @Test
+    fun theRequestGoesToFlashLiteWithTheFixedBriefFirstAndTheCarFactsInTheFirstTurn() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked).toList()
+        val (id, body) = stream.asked.single()
+        assertEquals("gemini-3.5-flash-lite", id)
+        assertEquals(OttoBrief.INSTRUCTIONS, texts(body.getValue("systemInstruction").jsonObject).single())
+        val first = contents(body).first()
+        assertEquals("user", first.role)
+        assertEquals(listOf(OttoBrief.facts(gti, recall), "Any codes?"), first.texts)
+        assertEquals(setOf("systemInstruction", "contents", "generationConfig"), body.keys)
+    }
+
+    @Test
+    fun toolTurnsGoBackAsFunctionCallsAndResponsesWithTurnsOfOneRoleMerged() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val call = ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp"))
+        val conversation = asked.conversation + listOf(
+            ModelMessage.OttoSaid("Let me look. "),
+            ModelMessage.ToolCalled(call),
+            ModelMessage.ToolAnswered("read_live_data", "92 C"),
+        )
+        model.stream(asked.copy(conversation = conversation)).toList()
+        val sent = contents(stream.asked.single().second)
+        assertEquals(listOf("user", "model", "user"), sent.map { it.role })
+        assertEquals(
+            Fixtures.parse("""{"functionCall": {"name": "read_live_data", "args": {"reading": "coolant_temp"}}}"""),
+            sent[1].parts[1],
+        )
+        assertEquals(
+            Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
+            sent[2].parts.single(),
+        )
+    }
+
+    @Test
+    fun warmingUpOpensTheConnection() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        GeminiLanguageModel(stream).warmUp(recall)
+        assertEquals(1, stream.warmUps)
+    }
+
+    private suspend fun answer(fixture: String): List<ModelEvent> {
+        val model = GeminiLanguageModel(FakeGeminiStream(fixture))
+        model.warmUp(recall)
+        return model.stream(asked).toList()
+    }
+
+    private class Content(val role: String, val parts: List<JsonObject>) {
+        val texts get() = parts.map { it.getValue("text").jsonPrimitive.content }
+    }
+
+    private fun contents(body: JsonObject) = body.getValue("contents").jsonArray.map {
+        val content = it.jsonObject
+        Content(content.getValue("role").jsonPrimitive.content, content.getValue("parts").jsonArray.map { part -> part.jsonObject })
+    }
+
+    private fun texts(content: JsonObject) = content.getValue("parts").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }
+}
