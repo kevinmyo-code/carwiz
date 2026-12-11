@@ -33,7 +33,6 @@ The "What is known" column carries a label where the fact was not checked for th
 | Product name and package id | The name carwiz is a working name. The Android application id and the iOS bundle id cannot change after the first store release. |
 | Business model and price | Not discussed. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
-| Repository visibility and license | The repository is public with no license, so all rights are reserved. It goes private before launch. |
 
 ## Cloud agent tooling
 
@@ -54,3 +53,4 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
 - 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
 - 2026-12-11. The lead developer merges a pull request into `dev` once CI passes at its head commit. Merges into `master` and releases stay with Kevin. This replaces "Kevin merges every pull request".
+- 2026-12-11. The repository is private, and Otto is a paid commercial app. All rights are reserved. Kevin stays on GitHub Free, so GitHub does not enforce the `dev` and `master` ruleset. The `direct-push` workflow flags any commit on `dev` or `master` that did not come through a merged pull request. The Play developer account comes later.

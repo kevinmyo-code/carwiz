@@ -1,0 +1,31 @@
+name: direct-push
+
+on:
+  push:
+    branches: [dev, master]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  came-through-a-pull-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless a merged pull request produced this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            merged=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq "[.[] | select(.merge_commit_sha == \"$SHA\")] | length")
+            if [ "$merged" -gt 0 ]; then
+              echo "Commit $SHA came through a merged pull request."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Commit $SHA was pushed to ${GITHUB_REF_NAME} directly, not merged through a pull request."
+          exit 1

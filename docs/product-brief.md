@@ -24,7 +24,7 @@ carwiz is a product for the public, and the owner wants it run like a software-a
 
 Cloud agents must be able to work on the repository while the owner's laptop is off.
 
-The repository is public while the project is set up. It goes private before launch.
+The repository is private, and all rights are reserved. Otto is a paid commercial app.
 
 ## Where the head start comes from
 

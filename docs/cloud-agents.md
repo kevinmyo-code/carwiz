@@ -53,7 +53,7 @@ Two places can run the script.
 
 ## Keep secrets out of the repository and out of the machine
 
-The repository is public. Never commit a key.
+The repository is private. Never commit a key all the same.
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
 

@@ -13,7 +13,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 
 ## Rules
 
-- The repository is public. Commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
+- The repository is private, and Otto is a paid commercial app. Still commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
 - Everything an agent needs must be in this repository or on GitHub. A cloud session cannot read the owner's laptop, and it keeps no memory between sessions. Write durable facts and decisions into `docs/`.
 - Product direction and the open decisions belong to the owner. Ask before you settle one.
 - Quote the owner only for a deliberate ruling.
