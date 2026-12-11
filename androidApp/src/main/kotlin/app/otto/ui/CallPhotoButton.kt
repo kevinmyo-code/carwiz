@@ -16,9 +16,8 @@ import app.otto.voice.Photo
 
 @Composable
 fun CallPhotoButton(
-    onChoosing: () -> Unit,
     onChosen: (suspend () -> Photo) -> Unit,
-    onNotChosen: (PhotoTrouble?) -> Unit,
+    onTrouble: (PhotoTrouble) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val activity = checkNotNull(LocalActivity.current) { "the photo button needs an activity" }
@@ -30,18 +29,16 @@ fun CallPhotoButton(
             onChosen { shot.readOnce(photos::read) }
         } else {
             shot.delete()
-            onNotChosen(null)
         }
     }
     val pickPhoto = rememberLauncherForActivityResult(PickVisualMedia()) { picked ->
-        if (picked != null) onChosen { photos.read(picked) } else onNotChosen(null)
+        if (picked != null) onChosen { photos.read(picked) }
     }
     val leaveFor = { open: () -> Unit ->
-        onChoosing()
         try {
             open()
         } catch (e: ActivityNotFoundException) {
-            onNotChosen(PhotoTrouble.NoPhotoApp)
+            onTrouble(PhotoTrouble.NoPhotoApp)
         }
     }
     PhotoButton(

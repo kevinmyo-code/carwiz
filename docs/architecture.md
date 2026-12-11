@@ -98,10 +98,35 @@ Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a sc
 
 - A scan reuses the open link and session. The adapter is set up once per connect. The car search runs again only after a scan that found no car.
 - When the link drops, `AdapterLink` reconnects after 5 s and doubles the wait after each failed try, up to 2 min. It logs each try under `Otto/Ble`. A scan during the wait tries at once. The backoff comes from LEGION's `ObdBluetoothManager.reconnectDelayMs`.
-- Reconnects stop when the user picks another adapter or the garage view model ends. A first connect that fails ends as `Lost`, and so does a device that turns out not to be an adapter.
+- Reconnects stop when the user picks another adapter, picks Disconnect, or the link is `Lost`. Disconnect is on the garage's link line and in the background notification. It calls `AdapterLink.release()`, which closes the link and sets the state to `Idle`. A first connect that fails ends as `Lost`, and so does a device that turns out not to be an adapter. The app has no way to forget an adapter yet. When it gets one, forgetting calls `release()` too.
 - While the link is connected, the app scans the car every 5 minutes and right after a reconnect. A refresh is filed only when it read the stored codes and found something new, so an engine-off read never replaces the last good scan. A refresh only uses a link that is already open. It never connects, cuts a reconnect wait short, or swaps the adapter the user picked.
 - Otto's car context is `carSnapshot` in `androidApp`, built from the selected car's latest scan. It follows the garage, so a voice turn never reads the adapter.
-- The link lives as long as the garage view model. It closes when the user leaves the app with Back or when Android ends the app's process. A foreground service would keep it open longer, and none is built.
+- `CarWatch` in `shared/garage` holds the link, the scanning, and the 5-minute refresh for as long as its scope lives. `OttoApplication` holds the one `CarWatch`, so the link stays open after the user leaves the app. The garage view model only observes it. See [Calls and the link in the background](#calls-and-the-link-in-the-background).
+
+## Calls and the link in the background
+
+Kevin ruled on 2026-12-11 that a call keeps running when the user locks the screen or opens another app, like a phone call, and that the adapter link stays on in the background so Otto can alert the driver. See #52.
+
+- `OttoApplication` owns the live call (`CurrentCall`) and the link (`CarWatch`). The call and garage view models only observe them, so leaving a screen ends neither. The call screen keeps the screen on while it is shown. Kevin ruled on 2026-12-11 that a call behaves like a phone call: Back on the call screen returns to the garage or the dashboard, and the call keeps running. While a call is on and its screen is hidden, the other screens show an "On a call with Otto, tap to return" bar. Only Hang up, on the call screen or in the notification, ends the call. Back on an ended call closes it.
+- One foreground service, `OttoService`, keeps the process alive. `BackgroundWork` derives what it must do from the call and the link. It runs with type `microphone` while a call in Speaker or Earpiece is on, and adds `connectedDevice` while the link is connecting, connected, or reconnecting. A chat-only call with no link runs no service, because it needs neither type.
+- Its ongoing notification says "Call with Otto" with a Hang up action during a call, and "Otto is watching <car>" with a Disconnect action otherwise. The car is the selected car, or the adapter's name when no car is saved. Tapping it opens the app and shows the call screen when a call is on.
+- Hang up ends the call and keeps its transcript on screen. Ending the call drops the `microphone` type. Releasing the link with no call on stops the service and removes the notification.
+- The app starts the service only when background work begins, which is always a user action in the app, so Android 12 and later allow the start. A spoken call implies the microphone permission and a held link implies the Bluetooth permission, so the Android 14 type rules hold. A start or type that Android refuses is logged, and the service stops.
+- On Android 13 and later the app asks for `POST_NOTIFICATIONS` when the user starts a call or a scan. The service runs without it, and Android still lists it in the Task Manager. While notifications are off, the call screen and the held link say so and offer the app settings.
+- The service logs under `Otto/Voice` during a call and `Otto/Ble` otherwise. The notification actions log the same way.
+- The service creates its notification channel each time it is created, which is safe to repeat. The channel has low importance, so it makes no sound.
+
+Checks on a phone, which unit tests cannot cover:
+
+- Lock the screen and open Maps during a Speaker call on Android 11 or later. Otto keeps hearing and answering.
+- Take a photo during a call. The camera opens, the call carries on, and the photo reaches Otto.
+- Press Back during a call. The garage shows the call bar, Otto keeps listening, and tapping the bar returns to the call.
+- Press Back during a call, then tap the notification. The call screen opens.
+- Hang up and Disconnect from the notification, from the lock screen and from the shade.
+- With the link held and no call, leave the app for 15 minutes. The 5-minute refresh still files scans.
+- Deny notifications on Android 13 or later, then start a call and leave the app. The call carries on, and the Task Manager lists Otto.
+- On Android 14 or later, check that the service starts with both types and that logcat shows no foreground service type error.
+- Swipe Otto away from Recents during a call. The call and the notification stay.
 
 ## Voice module layout (Checkpoint 2)
 

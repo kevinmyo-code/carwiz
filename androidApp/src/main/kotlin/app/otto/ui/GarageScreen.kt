@@ -50,7 +50,9 @@ fun GarageScreen(
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
+    onDisconnect: () -> Unit,
     modifier: Modifier = Modifier,
+    notificationsOff: Boolean = false,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     LazyColumn(
@@ -65,7 +67,7 @@ fun GarageScreen(
             }
         }
         item { Muted(stringResource(R.string.garage_intro)) }
-        if (link != LinkState.Idle) item { LinkStatus(link) }
+        if (link != LinkState.Idle) item { LinkStatus(link, onDisconnect, notificationsOff, scanActions.onOpenAppSettings) }
         items(garage.cars, key = { it.id.value }) { car ->
             CarRow(
                 car = car,

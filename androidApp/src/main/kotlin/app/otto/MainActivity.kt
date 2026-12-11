@@ -1,5 +1,6 @@
 package app.otto
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,33 +8,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.otto.ble.BleRadio
-import app.otto.garage.GarageStore
-import app.otto.garage.SavedGarage
 import app.otto.log.shareDebugLog
-import app.otto.photo.cameraShot
-import app.otto.storage.FileText
-import app.otto.storage.SetAsideFolder
 import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
-import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
-import java.io.File
-import kotlin.time.Clock
 
 class MainActivity : ComponentActivity() {
     private val garage: GarageViewModel by viewModels {
         viewModelFactory {
             initializer {
-                val log = (application as OttoApplication).debugLog
-                val store = GarageStore(
-                    FileText(File(applicationContext.filesDir, "garage.json")),
-                    SetAsideFolder(applicationContext.filesDir, "garage-unreadable", Clock.System::now),
-                    log,
-                )
-                GarageViewModel(SavedGarage(store), BleRadio(applicationContext, log), log)
+                val app = application as OttoApplication
+                GarageViewModel(app.garage, app.carWatch)
             }
         }
     }
@@ -42,15 +29,14 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                val log = app.debugLog
-                val car = garage.car
-                CallViewModel(
-                    newCall = { mode -> phoneCall(app, car, app.clips, log, mode) },
-                    log = voiceLog(log),
-                    forgetLeftoverShot = cameraShot(app)::delete,
-                )
+                CallViewModel(app.currentCall, voiceLog(app.debugLog))
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        calls.show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

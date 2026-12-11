@@ -38,7 +38,12 @@ class CallScreenTest {
     private var hungUp = 0
     private var openedSettings = 0
 
-    private fun show(state: CallScreenState, mic: MicAccess = MicAccess.Allowed, demoVoice: Boolean = false) = compose.setContent {
+    private fun show(
+        state: CallScreenState,
+        mic: MicAccess = MicAccess.Allowed,
+        demoVoice: Boolean = false,
+        notificationsOff: Boolean = false,
+    ) = compose.setContent {
         OttoTheme {
             CallScreen(
                 state = state,
@@ -47,6 +52,7 @@ class CallScreenTest {
                 onSwitch = { switched += it },
                 onHangUp = { hungUp++ },
                 mic = mic,
+                notificationsOff = notificationsOff,
                 onOpenAppSettings = { openedSettings++ },
                 photoButton = { Text("Photo slot") },
             )
@@ -169,6 +175,26 @@ class CallScreenTest {
     }
 
     @Test
+    fun withNotificationsOffTheCallSaysItKeepsGoingUnseen() {
+        show(pickedUp, notificationsOff = true)
+        compose.onNodeWithText(NOTIFICATIONS_OFF, substring = true).assertExists()
+        compose.onNodeWithText("App settings").performClick()
+        assertEquals(1, openedSettings)
+    }
+
+    @Test
+    fun anEndedCallNeedsNoNotificationNotice() {
+        show(pickedUp.copy(call = CallState.Ended), notificationsOff = true)
+        compose.onNodeWithText(NOTIFICATIONS_OFF, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun withNotificationsOnTheCallShowsNoNotice() {
+        show(pickedUp)
+        compose.onNodeWithText(NOTIFICATIONS_OFF, substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun thePhotoButtonHasItsPlace() {
         show(pickedUp)
         compose.onNodeWithText("Photo slot").assertExists()
@@ -205,5 +231,6 @@ class CallScreenTest {
 
     private companion object {
         const val MIC_OFF = "Speaker and Earpiece need the microphone"
+        const val NOTIFICATIONS_OFF = "Notifications are off"
     }
 }

@@ -37,8 +37,9 @@ class GarageScreenTest {
     private val opened = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
+    private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -49,6 +50,8 @@ class GarageScreenTest {
                 onDelete = { deleted += it },
                 onAdd = {},
                 onShareLog = { shared++ },
+                onDisconnect = { disconnected++ },
+                notificationsOff = notificationsOff,
             )
         }
     }
@@ -103,6 +106,31 @@ class GarageScreenTest {
         show(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter))
         compose.onNodeWithText("Not connected to 00:22").assertExists()
         compose.onNodeWithText("That device is not an OBD adapter.").assertExists()
+    }
+
+    @Test
+    fun aHeldLinkCanBeDisconnected() {
+        show(LinkState.Reconnecting(obdLink, attempt = 1))
+        compose.onNodeWithText("Disconnect").performClick()
+        assertEquals(1, disconnected)
+    }
+
+    @Test
+    fun aLostLinkHasNothingToDisconnect() {
+        show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
+        compose.onNodeWithText("Disconnect").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHeldLinkWithNotificationsOffSaysItKeepsGoingUnseen() {
+        show(LinkState.Connected(obdLink), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertExists()
+    }
+
+    @Test
+    fun aLostLinkNeedsNoNotificationNotice() {
+        show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
     }
 
     @Test
