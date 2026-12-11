@@ -15,15 +15,14 @@ if (geminiApiKey.isNotEmpty()) {
     tasks.configureEach { outputs.doNotCacheIf("its outputs can hold the Gemini key") { true } }
 }
 
-val releaseTasks = setOf("assembleRelease", "bundleRelease")
-val releaseAsked = gradle.startParameter.taskNames.any { it.substringAfterLast(':') in releaseTasks }
-val checkReleaseKey = tasks.register("checkReleaseKey") {
-    val keyMissing = releaseAsked && geminiApiKey.isBlank()
-    doLast {
-        if (keyMissing) throw GradleException("A release build needs GEMINI_API_KEY in local.properties or the environment")
+val releasePackaging = setOf("$path:packageRelease", "$path:packageReleaseBundle")
+val verification = "$path:check"
+gradle.taskGraph.whenReady {
+    val packsRelease = allTasks.any { it.path in releasePackaging }
+    if (geminiApiKey.isBlank() && packsRelease && !hasTask(verification)) {
+        throw GradleException("A release build needs GEMINI_API_KEY in local.properties or the environment")
     }
 }
-tasks.matching { it.name in releaseTasks }.configureEach { dependsOn(checkReleaseKey) }
 
 android {
     namespace = "app.otto"
