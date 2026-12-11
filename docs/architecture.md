@@ -24,7 +24,13 @@ The backend is a Rails app. Its first jobs are small:
 - Accounts and sync. See the next section.
 - Otto's memory, as part of the synced data.
 
-Where the backend runs is open. The recommendation is Cloud Run with a free managed Postgres such as Neon. The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
+Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that he learns it: Rails on AWS, with Postgres, and S3 for files.
+
+- Files are the logbook receipts, their photos, and the shareable logbook. The phone uploads each file straight to S3 with a short-lived presigned URL from Rails Active Storage, so files never pass through the Rails server.
+- Which AWS service runs Rails is open. The recommendation, from general knowledge and not checked against current prices, is the cheapest option that runs one container: Lightsail containers or ECS on Fargate, with a small RDS Postgres. Compare their monthly cost at one small instance before the backend checkpoint.
+- The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
+
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Recommended, not decided. Nothing in `backend/` is built until the backend checkpoint.
 
 ## Accounts and sync
 
