@@ -1,6 +1,6 @@
 # Recommendation: OBD adapter transport
 
-Status: recommendation, not decided. Kevin settles it.
+Status: decided on 2026-12-11. Kevin accepted this recommendation. The decision is recorded in [the open decisions](../open-decisions.md).
 
 ## Recommendation
 
