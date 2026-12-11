@@ -8,11 +8,14 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.SnapshotCarTools
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
+import java.io.IOException
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -47,6 +50,8 @@ class CallViewModelTest {
         listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
         emptyList(),
     )
+
+    private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -98,6 +103,35 @@ class CallViewModelTest {
         )
         assertEquals(CallState.Listening, screen.call)
         assertEquals(emptyList(), speaker.clips)
+        calls.hangUp()
+    }
+
+    @Test
+    fun aPhotoIsSentToOttoAndLoggedWithoutItsBytes() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.sendPhoto { aPhoto }
+        advanceTimeBy(5_000)
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[1])
+        assertEquals("The GTI has P0420.", screen.transcript[2].text)
+        assertTrue("photo sent: image/jpeg photo of 4 bytes" in log, "log $log")
+        calls.hangUp()
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadIsShownAndLogged() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.ChatOnly)
+        runCurrent()
+        calls.sendPhoto { throw IOException("the picker lost the file") }
+        runCurrent()
+        assertEquals(true, calls.screen.value?.photoTrouble)
+        assertTrue(log.any { "photo not sent" in it && "the picker lost the file" in it }, "log $log")
+        calls.sendPhoto { aPhoto }
+        runCurrent()
+        assertEquals(false, calls.screen.value?.photoTrouble)
         calls.hangUp()
     }
 

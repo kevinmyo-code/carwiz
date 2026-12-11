@@ -50,5 +50,6 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         mic = mic,
         onOpenAppSettings = activity::openAppSettings,
         demoVoice = VendorWiring.demoVoice,
+        photoButton = { CallPhotoButton(viewModel::sendPhoto) },
     )
 }

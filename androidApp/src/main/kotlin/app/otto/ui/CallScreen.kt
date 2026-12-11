@@ -59,9 +59,10 @@ fun CallScreen(
         ModeSwitch(state.mode, onSwitch)
         MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
+        if (state.photoTrouble) Muted(stringResource(R.string.call_photo_failed))
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            photoButton()
+            if (!state.call.over) photoButton()
             MainButton(
                 stringResource(if (state.call.over) R.string.close else R.string.hang_up),
                 onHangUp,
@@ -105,17 +106,23 @@ private fun TranscriptList(lines: List<TranscriptLine>, modifier: Modifier = Mod
 @Composable
 private fun Line(line: TranscriptLine) {
     val fromUser = line.who == Who.User
+    val photo = line.photo
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
-        Text(
-            line.text,
-            modifier = Modifier
-                .widthIn(max = 300.dp)
-                .background(if (fromUser) OttoTheme.colors.ink else OttoTheme.colors.card, OttoTheme.shapes.card)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            style = OttoTheme.type.body,
-            color = if (fromUser) OttoTheme.colors.onInk else OttoTheme.colors.ink,
-        )
+        if (photo != null) PhotoBubble(photo) else TextBubble(line.text, fromUser)
     }
+}
+
+@Composable
+private fun TextBubble(text: String, fromUser: Boolean) {
+    Text(
+        text,
+        modifier = Modifier
+            .widthIn(max = 300.dp)
+            .background(if (fromUser) OttoTheme.colors.ink else OttoTheme.colors.card, OttoTheme.shapes.card)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        style = OttoTheme.type.body,
+        color = if (fromUser) OttoTheme.colors.onInk else OttoTheme.colors.ink,
+    )
 }
 
 @Composable
