@@ -19,10 +19,13 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
     var broken = false
         private set
 
-    private val socket = sockets.open(this)
+    private val socket: LiveSocket
 
     init {
-        synchronized(this) { send(LiveTranscribeWire.setup()) }
+        synchronized(this) {
+            socket = sockets.open(this)
+            send(LiveTranscribeWire.setup())
+        }
     }
 
     suspend fun awaitReady() = ready.await()
