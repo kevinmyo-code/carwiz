@@ -50,6 +50,14 @@ class CallCoordinatorTest {
     }
 
     @Test
+    fun ottosReplyStartsTheMomentTheTurnEndsSoAFillerCanCoverTheWait() = runTest {
+        val call = Call(this, aTurn)
+        call.coordinator.call()
+        assertEquals(listOf(2_000L), call.speechOut.speakStartedAtMs)
+        assertEquals(2_200L, call.answerer.askedAtMs)
+    }
+
+    @Test
     fun hangingUpMidReplyStopsOttoAndEndsTheCall() = runTest {
         val call = Call(this, aTurn)
         val calling = launch { call.coordinator.call() }

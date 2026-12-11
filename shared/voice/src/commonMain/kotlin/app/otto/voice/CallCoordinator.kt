@@ -2,9 +2,12 @@ package app.otto.voice
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
@@ -62,9 +65,12 @@ class CallCoordinator(
 
     private suspend fun reply(warm: Job) {
         callState.value = CallState.Thinking
-        warm.join()
-        val userText = speechToText.finishTurn()
-        speechOut.speak(answerer.answer(userText)) { callState.value = CallState.Speaking }
+        speechOut.speak(answer(warm)) { callState.value = CallState.Speaking }
         callState.value = CallState.Listening
+    }
+
+    private fun answer(warm: Job): Flow<String> = flow {
+        warm.join()
+        emitAll(answerer.answer(speechToText.finishTurn()))
     }
 }
