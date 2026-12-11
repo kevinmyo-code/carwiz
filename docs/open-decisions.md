@@ -10,10 +10,10 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
-| Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. |
-| iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. |
-| OBD adapter transport | It decides which adapters the product supports, and it shapes the transport layer. | LEGION talks to ELM327 adapters over classic Bluetooth. From general knowledge, not checked: an iOS app cannot open a classic Bluetooth serial link to an adapter outside Apple's accessory program, so iPhone support needs Bluetooth Low Energy or Wi-Fi adapters. Verify this first. |
-| Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. |
+| Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. [A recommendation](recommendations/decision-records.md) waits for Kevin. |
+| iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. [A recommendation](recommendations/ios-strategy.md) waits for Kevin. |
+| OBD adapter transport | It decides which adapters the product supports, and it shapes the transport layer. | LEGION talks to ELM327 adapters over classic Bluetooth. From general knowledge, not checked: an iOS app cannot open a classic Bluetooth serial link to an adapter outside Apple's accessory program, so iPhone support needs Bluetooth Low Energy or Wi-Fi adapters. Verify this first. [A recommendation](recommendations/obd-adapter-transport.md) waits for Kevin. |
+| Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. [A recommendation](recommendations/vendor-api-keys.md) waits for Kevin. |
 
 ## Decide before the first feature
 
