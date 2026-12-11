@@ -10,6 +10,8 @@ object OttoBrief {
             "more detail instead of reading everything out. When the user sends a photo, say what you see, how sure " +
             "you are, and what to do next, and tie it to the car facts when they fit."
 
+    const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
+
     fun facts(car: CarSnapshot, recall: Recall): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car))

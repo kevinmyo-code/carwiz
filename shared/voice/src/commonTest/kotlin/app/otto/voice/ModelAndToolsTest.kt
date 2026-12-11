@@ -68,6 +68,32 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun aPhotosBytesGoOnlyWithItsOwnTurnAndLaterTurnsCarryAMarker() = runTest {
+        val model = model(listOf(ModelEvent.Text("Coolant on the hose.")))
+        val answerer = answerer(model)
+        answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList()
+        answerer.answer(ModelMessage.UserSaid("Is it bad?")).toList()
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), model.asked.first().conversation)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER),
+                ModelMessage.OttoSaid("Coolant on the hose."),
+                ModelMessage.UserSaid("Is it bad?"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun theRequestCarriesOnePhotosBytesHoweverManyPhotosTheCallHas() = runTest {
+        val model = model(listOf(ModelEvent.Text("I see it.")))
+        val answerer = answerer(model)
+        repeat(20) { answerer.answer(ModelMessage.UserShowed(Photo(ByteArray(Photo.MAX_BYTES), PhotoType.Jpeg))).toList() }
+        val photoBytes = model.asked.map { asked -> asked.conversation.filterIsInstance<ModelMessage.UserShowed>().sumOf { it.photo.bytes.size } }
+        assertEquals(List(20) { Photo.MAX_BYTES }, photoBytes)
+    }
+
+    @Test
     fun aNewScanReachesTheNextTurnWithoutWarmingTheFixedPromptAgain() = runTest {
         val model = model(listOf(ModelEvent.Text("Noted.")))
         val tools = FakeCarTools(car = gtiWithACatalystCode)

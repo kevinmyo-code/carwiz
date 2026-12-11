@@ -14,6 +14,7 @@ class ModelAndTools(
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
     override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        forgetPhotoBytes()
         conversation += turn
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round)
@@ -42,6 +43,12 @@ class ModelAndTools(
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
+    }
+
+    private fun forgetPhotoBytes() {
+        conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
+            conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
+        }
     }
 
     private suspend fun run(call: ModelEvent.ToolCall) {
