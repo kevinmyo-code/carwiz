@@ -50,6 +50,7 @@ fun GarageScreen(
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
+    onDisconnect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -65,7 +66,7 @@ fun GarageScreen(
             }
         }
         item { Muted(stringResource(R.string.garage_intro)) }
-        if (link != LinkState.Idle) item { LinkStatus(link) }
+        if (link != LinkState.Idle) item { LinkStatus(link, onDisconnect) }
         items(garage.cars, key = { it.id.value }) { car ->
             CarRow(
                 car = car,

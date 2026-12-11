@@ -90,6 +90,7 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
             onDelete = viewModel::delete,
             onAdd = { adding = true },
             onShareLog = onShareLog,
+            onDisconnect = viewModel::disconnect,
             modifier = screen,
         )
     }

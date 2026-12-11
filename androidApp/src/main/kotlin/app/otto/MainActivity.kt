@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.otto.ble.BleRadio
 import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
@@ -20,7 +19,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.garage, BleRadio(app, app.debugLog), app.debugLog)
+                GarageViewModel(app.garage, app.carWatch)
             }
         }
     }

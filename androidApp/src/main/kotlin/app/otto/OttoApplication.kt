@@ -1,7 +1,10 @@
 package app.otto
 
 import android.app.Application
+import app.otto.ble.BleRadio
 import app.otto.car.carSnapshot
+import app.otto.car.newCarId
+import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.log.AndroidDebugLog
@@ -39,6 +42,10 @@ class OttoApplication : Application() {
                 debugLog,
             ),
         )
+    }
+
+    val carWatch: CarWatch by lazy {
+        CarWatch(scope, BleRadio(this, debugLog), garage, Clock.System::now, ::newCarId, debugLog)
     }
 
     private val car: StateFlow<CarSnapshot> by lazy {

@@ -2,47 +2,31 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.garage.AdapterLink
-import app.otto.garage.AdapterRadio
+import app.otto.car.newCarId
 import app.otto.garage.CarId
+import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
-import app.otto.garage.Scanning
-import app.otto.garage.keepFresh
 import app.otto.model.Vin
-import app.otto.obd.DebugLog
-import java.util.UUID
-import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
-    private val adapterLink = AdapterLink(radio, log)
-    private val scanning = Scanning(
-        radio,
-        saved,
-        now = Clock.System::now,
-        newId = ::newCarId,
-        read = adapterLink::scan,
-        readOpenLink = adapterLink::scanOpenLink,
-        log = log,
-    )
+class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch) : ViewModel() {
+    private val scanning = watch.scanning
     private var scanWork: Job? = null
 
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
-    val link: StateFlow<LinkState> = adapterLink.state
+    val link: StateFlow<LinkState> = watch.state
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
 
     init {
         viewModelScope.launch { saved.load() }
-        viewModelScope.launch { adapterLink.run() }
-        viewModelScope.launch { keepFresh(adapterLink.state, scanning::refresh) }
     }
 
     fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }
@@ -76,9 +60,9 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
         scanning.dismiss()
     }
 
+    fun disconnect() = watch.disconnect()
+
     private fun edit(change: (Garage) -> Garage) {
         viewModelScope.launch { saved.update(change) }
     }
-
-    private fun newCarId() = CarId(UUID.randomUUID().toString())
 }

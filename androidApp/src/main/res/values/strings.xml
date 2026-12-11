@@ -80,6 +80,7 @@
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_reconnecting">Connection to %1$s dropped. Reconnecting, try %2$d.</string>
     <string name="link_lost">Not connected to %1$s</string>
+    <string name="disconnect">Disconnect</string>
     <string name="try_again">Try again</string>
     <string name="close">Close</string>
     <string name="allow">Allow</string>
