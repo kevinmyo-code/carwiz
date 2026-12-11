@@ -7,9 +7,13 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 
-class OkHttpLiveSockets(private val client: OkHttpClient, private val key: String) : LiveSockets {
+class OkHttpLiveSockets(
+    private val client: OkHttpClient,
+    private val key: String,
+    private val address: String = LiveTranscribeWire.ADDRESS,
+) : LiveSockets {
     override fun open(listener: LiveListener): LiveSocket {
-        val socket = client.newWebSocket(Request.Builder().url(LiveTranscribeWire.url(key)).build(), Relay(listener))
+        val socket = client.newWebSocket(Request.Builder().url(LiveTranscribeWire.url(key, address)).build(), Relay(listener))
         return object : LiveSocket {
             override fun send(text: String) = socket.send(text)
 

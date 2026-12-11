@@ -14,13 +14,13 @@ import kotlinx.serialization.json.putJsonObject
 object LiveTranscribeWire {
     const val MODEL = "gemini-3.5-transcribe-live"
     const val SEND_BYTES = 3_200
-    private const val ADDRESS = "wss://generativelanguage.googleapis.com/ws/" +
+    const val ADDRESS = "wss://generativelanguage.googleapis.com/ws/" +
         "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     private const val NO_ANSWER = -1
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 
-    fun url(key: String): String = "$ADDRESS?key=${URLEncoder.encode(key, Charsets.UTF_8.name())}"
+    fun url(key: String, address: String = ADDRESS): String = "$address?key=${URLEncoder.encode(key, Charsets.UTF_8.name())}"
 
     fun setup(): String = buildJsonObject {
         putJsonObject("setup") {
