@@ -1,0 +1,118 @@
+package app.otto.garage
+
+import app.otto.model.Vin
+import app.otto.obd.CarScan
+import app.otto.obd.DtcCode
+import app.otto.obd.Monitor
+import app.otto.obd.MonitorState
+import app.otto.obd.Readiness
+import app.otto.obd.Reading
+import kotlin.time.Instant
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class GarageRecord(val cars: List<CarRecord>, val selected: String? = null) {
+    fun garage() = Garage(cars.map(CarRecord::car), selected?.let(::CarId))
+
+    companion object {
+        fun of(garage: Garage) = GarageRecord(garage.cars.map(CarRecord::of), garage.selected?.value)
+    }
+}
+
+@Serializable
+internal data class CarRecord(val id: String, val name: String, val vin: String? = null, val scans: List<ScanRecord> = emptyList()) {
+    fun car() = SavedCar(CarId(id), name, vin?.let(Vin::parse), scans.map(ScanRecord::scan))
+
+    companion object {
+        fun of(car: SavedCar) = CarRecord(car.id.value, car.name, car.vin?.value, car.scans.map(ScanRecord::of))
+    }
+}
+
+@Serializable
+internal data class ScanRecord(
+    val at: Long,
+    val vin: ReadRecord<String>,
+    val stored: ReadRecord<List<String>>,
+    val pending: ReadRecord<List<String>>,
+    val permanent: ReadRecord<List<String>>,
+    val readiness: ReadRecord<ReadinessRecord>,
+) {
+    fun scan() = Scan(
+        Instant.fromEpochMilliseconds(at),
+        CarScan(
+            vin = vin.reading(Vin::parse),
+            stored = stored.reading(::parseCodes),
+            pending = pending.reading(::parseCodes),
+            permanent = permanent.reading(::parseCodes),
+            readiness = readiness.reading(ReadinessRecord::readiness),
+        ),
+    )
+
+    companion object {
+        fun of(scan: Scan) = with(scan.reads) {
+            ScanRecord(
+                at = scan.at.toEpochMilliseconds(),
+                vin = ReadRecord.of(vin) { it.value },
+                stored = ReadRecord.of(stored, ::codeTexts),
+                pending = ReadRecord.of(pending, ::codeTexts),
+                permanent = ReadRecord.of(permanent, ::codeTexts),
+                readiness = ReadRecord.of(readiness, ReadinessRecord::of),
+            )
+        }
+    }
+}
+
+@Serializable
+internal data class ReadinessRecord(
+    val checkEngineLightOn: Boolean,
+    val storedCodeCount: Int,
+    val monitors: Map<String, String>,
+) {
+    fun readiness(): Readiness? {
+        val parsed = monitors.entries.map { (monitor, state) ->
+            val known = Monitor.entries.firstOrNull { it.name == monitor } ?: return null
+            known to (MonitorState.entries.firstOrNull { it.name == state } ?: return null)
+        }
+        return Readiness(checkEngineLightOn, storedCodeCount, parsed.toMap())
+    }
+
+    companion object {
+        fun of(readiness: Readiness) = ReadinessRecord(
+            readiness.checkEngineLightOn,
+            readiness.storedCodeCount,
+            readiness.monitors.entries.associate { (monitor, state) -> monitor.name to state.name },
+        )
+    }
+}
+
+@Serializable
+internal data class ReadRecord<T>(val value: T? = null, val failure: String? = null, val message: String? = null) {
+    fun <R> reading(parse: (T) -> R?): Reading<R> {
+        if (value != null) return parse(value)?.let { Reading.Read(it) } ?: Reading.NotRead.Garbled
+        return when (failure) {
+            "NoData" -> Reading.NotRead.NoData
+            "Rejected" -> Reading.NotRead.Rejected
+            "TimedOut" -> Reading.NotRead.TimedOut
+            "ProtocolUnknown" -> Reading.NotRead.ProtocolUnknown
+            "AdapterError" -> Reading.NotRead.AdapterError(message.orEmpty())
+            else -> Reading.NotRead.Garbled
+        }
+    }
+
+    companion object {
+        fun <R, T> of(reading: Reading<R>, record: (R) -> T): ReadRecord<T> = when (reading) {
+            is Reading.Read -> ReadRecord(value = record(reading.value))
+            Reading.NotRead.NoData -> ReadRecord(failure = "NoData")
+            Reading.NotRead.Rejected -> ReadRecord(failure = "Rejected")
+            Reading.NotRead.TimedOut -> ReadRecord(failure = "TimedOut")
+            Reading.NotRead.Garbled -> ReadRecord(failure = "Garbled")
+            Reading.NotRead.ProtocolUnknown -> ReadRecord(failure = "ProtocolUnknown")
+            is Reading.NotRead.AdapterError -> ReadRecord(failure = "AdapterError", message = reading.message)
+        }
+    }
+}
+
+private fun codeTexts(codes: List<DtcCode>): List<String> = codes.map { it.value }
+
+private fun parseCodes(texts: List<String>): List<DtcCode>? =
+    texts.map { DtcCode.parse(it) ?: return null }
