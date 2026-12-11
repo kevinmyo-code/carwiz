@@ -75,3 +75,25 @@ Kevin wants Otto's turns faster than LEGION's. LEGION's median time to first aud
 - A small, fast text model, because the job is narrow.
 - Short spoken answers. Text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
 - A target for the time from the end of the user's speech to Otto's first word, measured in CI like LEGION's first-sound gate. Kevin sets the number.
+
+## Voice module layout (Checkpoint 2)
+
+LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.
+
+The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
+
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only.
+
+| Part | Job | Platform code | LEGION source to adapt |
+| --- | --- | --- | --- |
+| Audio capture and playback | Mic frames in, reply audio out, audio routing. | All of it, behind `shared/voice` interfaces. | `CascadeMic.kt`, `ReplyPlayer.kt`, `turn/CallAudioMode.kt` |
+| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
+| Turn detection | Decides the end of a turn and a barge-in. | The ONNX model runner only. | `turn/EndOfTurnPolicy.kt`, `turn/TurnTaker.kt`, `turn/BargeInGate.kt` |
+| Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
+| Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |
+| Timing and metrics | Marks each stage of a turn for the voice turn record. | None. | `TurnTiming.kt`, `TurnMark.kt`, `CascadeTimings.kt`. Drop the Android `Context` that `TurnTimingMarks.kt` needs. |
+| Memory | Loads facts and open issues at call start, and distills the call after it ends. | Storage, behind an interface. | `headunit/.../ai/MemoryConsolidator.kt`, which came from Midnight AI |
+
+The LEGION paths are under `app/src/main/java/com/kevin/legion/service/cascade/` unless they start with `turn/` or `headunit/`. They come from `dev` at `d5d0cd8`. [The Midnight AI review](notes/midnight-ai-review.md) gives the verdict and the caveats for each one. The speech-to-text, model, and speech-out vendors are not decided.
+
+Each part has its own tests, and each interface has a fake in `commonTest`. The coordinator's tests run a whole turn on fakes, with no phone. LEGION's `service/cascade/` has 127 files for fillers, acknowledgement clips, and call rules. Otto starts with the parts above and adds a part only for a measured need.
