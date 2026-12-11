@@ -49,9 +49,13 @@ class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val lo
         live.value?.switchTo(mode)
     }
 
-    fun hangUp() {
+    fun end() {
         running?.cancel()
         running = null
+    }
+
+    fun hangUp() {
+        end()
         live.value = null
     }
 }

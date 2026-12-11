@@ -32,6 +32,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onPauseOrDispose {}
     }
     BackHandler(onBack = viewModel::hangUp)
+    KeepCallOnScreen(onLeave = viewModel::end)
     CallScreen(
         state = state,
         onType = viewModel::type,

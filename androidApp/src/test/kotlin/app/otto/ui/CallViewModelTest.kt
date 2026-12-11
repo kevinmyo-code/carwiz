@@ -125,6 +125,19 @@ class CallViewModelTest {
     }
 
     @Test
+    fun endingACallKeepsItsTranscriptOnScreenAndReleasesTheAudio() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.end()
+        runCurrent()
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(CallState.Ended, screen.call)
+        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertEquals(null, routing.routed.last())
+    }
+
+    @Test
     fun aCallThatBreaksShowsAsDroppedAndIsLogged() = runTest(main) {
         val calls = viewModel(microphone = flow { error("the microphone did not open") })
         calls.start(AudioMode.Speaker)
