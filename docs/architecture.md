@@ -73,14 +73,20 @@ Recommended, not yet decided:
 
 ## Fast turns
 
-Kevin wants Otto's turns faster than LEGION's. LEGION's median time to first audio was 1.9 s for a chat turn and 2.5 s over all turns. Otto is a car specialist so that the turn can stay small:
+Kevin wants Otto's turns faster than LEGION's. LEGION's median time to first audio was 1.9 s for a chat turn and 2.5 s over all turns. On 2026-12-11 Kevin named where the savings come from, as in LEGION's speed work. The vendor is not the main lever: LEGION's drive logs reportedly put Gemini text-to-speech at about 0.78 s from request to first audio (`DeadAir.CLOUD_FIRST_AUDIO_MS`, not rechecked here).
 
-- One short, fixed system prompt and tool list, the same on every turn, so the model provider caches it.
-- About five tools with tight inputs, so the model picks one fast and rarely needs a second call.
-- When the adapter connects, the phone reads the codes and looks up their meanings before the user speaks. Otto answers from data already in hand.
-- A small, fast text model, because the job is narrow.
-- Short spoken answers. Text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
-- A target for the time from the end of the user's speech to Otto's first word, measured in CI like LEGION's first-sound gate. Kevin sets the number.
+Every voice ticket is measured against these four speed rules. The phone logs a timing mark at each step of each turn, as LEGION does, and CI gates the total.
+
+| Rule | What it means for Otto | How it is measured |
+| --- | --- | --- |
+| Good end of turn | Detect the end of the user's speech early and start the model then. Barge-in stops Otto at once. | Time from the user's last word to the end-of-turn mark. Barge-in stop time. Both per turn. |
+| Proper model routing | A small, fast model answers most turns. A turn goes to a larger model or a second call only when it needs one. | Share of turns that need a second model request. Model time to first token per turn. |
+| Clean tools and data | About five tools with tight inputs. One short, fixed prompt and tool list that the provider caches. Tool calls read local data without slow queries. | Cache hit rate. Prompt tokens per turn. Time spent inside each tool call. |
+| Preloaded facts | When the adapter connects, the phone reads the codes and looks up their meanings before the user speaks. | Share of turns answered with no adapter read during the turn. |
+
+Short spoken answers help every rule: text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
+
+The CI gate measures the time from the end of the user's speech to Otto's first real word, not to a recorded acknowledgement. Kevin sets the target number.
 
 ## Voice module layout (Checkpoint 2)
 
