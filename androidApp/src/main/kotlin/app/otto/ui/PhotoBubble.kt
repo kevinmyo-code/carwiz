@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,11 +21,13 @@ import androidx.compose.ui.unit.dp
 import app.otto.R
 import app.otto.theme.OttoTheme
 import app.otto.voice.Photo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PhotoBubble(photo: Photo, modifier: Modifier = Modifier) {
     val sent = stringResource(R.string.call_photo_sent)
-    val image = remember(photo) { thumbnail(photo) }
+    val image by produceState<ImageBitmap?>(null, photo) { value = withContext(Dispatchers.Default) { thumbnail(photo) } }
     Box(
         modifier
             .widthIn(max = 220.dp)
@@ -32,8 +35,9 @@ fun PhotoBubble(photo: Photo, modifier: Modifier = Modifier) {
             .background(OttoTheme.colors.ink)
             .semantics { contentDescription = sent },
     ) {
-        if (image != null) {
-            Image(image, contentDescription = null)
+        val shown = image
+        if (shown != null) {
+            Image(shown, contentDescription = null)
         } else {
             Text(sent, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = OttoTheme.type.body, color = OttoTheme.colors.onInk)
         }
