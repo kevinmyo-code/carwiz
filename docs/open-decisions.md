@@ -47,4 +47,4 @@ The "What is known" column carries a label where the fact was not checked for th
 
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
-- 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved as written, with no sprints. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request.
+- 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request.
