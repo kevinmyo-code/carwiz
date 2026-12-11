@@ -88,7 +88,6 @@ class AudioTrackSpeaker(
         out.release()
         log.write("speaker off")
     }
-
 }
 
 private const val CHUNK_SAMPLES = ReplyAudio.SAMPLE_RATE_HZ / 50

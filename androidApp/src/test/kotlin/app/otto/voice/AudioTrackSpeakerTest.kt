@@ -1,7 +1,7 @@
 package app.otto.voice
 
-import kotlin.test.Test
 import java.util.concurrent.Executor
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
