@@ -37,7 +37,7 @@ class CallCoordinator(
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        val warmedUp = async { warmedUp() }
+        var warmedUp = async { warmedUp() }
         callState.value = CallState.Listening
         val feed = SpeechToTextFeed(speechToText)
         var reply: Job? = null
@@ -51,7 +51,9 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = launch { reply(warmedUp) }
+                    if (warmedUp.isCompleted && !warmedUp.await()) warmedUp = async { warmedUp() }
+                    val thisTurnsWarmUp = warmedUp
+                    reply = launch { reply(thisTurnsWarmUp) }
                 }
             }
         }

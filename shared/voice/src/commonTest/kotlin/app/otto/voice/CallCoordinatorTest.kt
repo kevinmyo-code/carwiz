@@ -15,7 +15,7 @@ class CallCoordinatorTest {
         val scope: TestScope,
         turns: TurnDetection,
         reply: List<String> = listOf("You have ", "one code."),
-        speechToTextWarmUpMs: Long = 500,
+        speechToTextWarmUpMs: List<Long> = listOf(500),
         modelTimeouts: Int = 0,
         val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     ) {
@@ -36,6 +36,13 @@ class CallCoordinatorTest {
     }
 
     private val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+
+    private val twoTurns = ScriptedTurns(
+        1_000L to TurnEvent.UserStarted,
+        2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        12_000L to TurnEvent.UserStarted,
+        13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+    )
 
     @Test
     fun aWholeTurnRoutesTheUsersWordsToTheModelAndTheReplyToSpeech() = runTest {
@@ -112,33 +119,37 @@ class CallCoordinatorTest {
     }
 
     @Test
-    fun aWarmUpThatNeverFinishesApologisesOnceMarksTheTimeoutAndKeepsListening() = runTest {
-        val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
-            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-            12_000L to TurnEvent.UserStarted,
-            13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-        )
-        val call = Call(this, turns, speechToTextWarmUpMs = 60_000, voice = ScriptedVoice(quiet(16_000)))
-        val states = call.stateAt(10_100L, 13_100L, 15_000L)
+    fun aWarmUpThatTimesOutIsRetriedOnTheNextTurnWhichIsThenAnswered() = runTest {
+        val call = Call(this, twoTurns, speechToTextWarmUpMs = listOf(60_000, 500), voice = ScriptedVoice(quiet(16_000)))
+        val states = call.stateAt(10_100L)
         call.coordinator.call()
         assertEquals(listOf(WARM_UP_TIMEOUT_MS), call.speechOut.apologisedAtMs)
         val waited = WARM_UP_TIMEOUT_MS.milliseconds
         assertEquals(listOf(TurnMark.TimedOut(VendorWait.WarmUp, waited)), call.marks.all<TurnMark.TimedOut>())
+        assertEquals(listOf(CallState.Listening), states)
+        assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
+        assertEquals(13_000L + 900 + 200, call.answerer.askedAtMs)
+        assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aWarmUpThatTimesOutTwiceInARowApologisesEachTimeAndKeepsListening() = runTest {
+        val call = Call(this, twoTurns, speechToTextWarmUpMs = listOf(60_000), voice = ScriptedVoice(quiet(26_000)))
+        val states = call.stateAt(10_100L, 23_100L)
+        call.coordinator.call()
+        val retryTimedOutAtMs = 13_000L + WARM_UP_TIMEOUT_MS
+        assertEquals(listOf(WARM_UP_TIMEOUT_MS, retryTimedOutAtMs), call.speechOut.apologisedAtMs)
+        val waited = WARM_UP_TIMEOUT_MS.milliseconds
+        assertEquals(List(2) { TurnMark.TimedOut(VendorWait.WarmUp, waited) }, call.marks.all<TurnMark.TimedOut>())
+        assertEquals(listOf(CallState.Listening, CallState.Listening), states)
         assertEquals(emptyList(), call.answerer.asked)
-        assertEquals(listOf(CallState.Listening, CallState.Listening, CallState.Listening), states)
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
     @Test
     fun aModelTimeoutEndsOnlyThatTurnWithAnApologyAndTheNextTurnIsAnswered() = runTest {
-        val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
-            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-            12_000L to TurnEvent.UserStarted,
-            13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-        )
-        val call = Call(this, turns, modelTimeouts = 1, voice = ScriptedVoice(quiet(16_000)))
+        val call = Call(this, twoTurns, modelTimeouts = 1, voice = ScriptedVoice(quiet(16_000)))
         val states = call.stateAt(10_300L)
         call.coordinator.call()
         assertEquals(listOf(2_200L + MODEL_FIRST_TOKEN_TIMEOUT_MS), call.speechOut.apologisedAtMs)

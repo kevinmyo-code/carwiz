@@ -5,16 +5,17 @@ import kotlinx.coroutines.delay
 class FakeSpeechToText(
     private val clock: TestClock,
     private val heard: String = "Any codes on my car?",
-    private val warmUpMs: Long = 500,
+    private val warmUpMs: List<Long> = listOf(500),
     private val finalTextMs: List<Long> = listOf(200),
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
     private var turns = 0
+    private var warmUps = 0
     var readyAtMs: Long? = null
         private set
 
     override suspend fun warmUp() {
-        delay(warmUpMs)
+        delay(warmUpMs[warmUps++ % warmUpMs.size])
         readyAtMs = clock.nowMs
     }
 

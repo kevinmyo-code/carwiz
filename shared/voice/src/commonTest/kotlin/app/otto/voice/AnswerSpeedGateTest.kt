@@ -36,7 +36,7 @@ class AnswerSpeedGateTest {
             speech(1_000),
             quiet(3_000),
         )
-        val speechToText = FakeSpeechToText(clock, warmUpMs = 500, finalTextMs = vendors.finalTextMs)
+        val speechToText = FakeSpeechToText(clock, warmUpMs = listOf(500), finalTextMs = vendors.finalTextMs)
         val model = FakeLanguageModel(
             clock,
             listOf(
