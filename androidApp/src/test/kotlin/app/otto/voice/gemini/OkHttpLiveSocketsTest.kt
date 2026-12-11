@@ -54,7 +54,7 @@ class OkHttpLiveSocketsTest {
         sockets.open(listener)
         assertEquals("{\"setupComplete\": {}}", heard.poll(WAIT_S, TimeUnit.SECONDS))
         assertEquals("{\"serverContent\": {}}", heard.poll(WAIT_S, TimeUnit.SECONDS))
-        assertEquals("fake-key", server.takeRequest().requestUrl?.queryParameter("key"))
+        assertEquals("fake-key", received().requestUrl?.queryParameter("key"))
     }
 
     @Test
@@ -68,7 +68,7 @@ class OkHttpLiveSocketsTest {
     fun closingAtHangUpSendsANormalClose() {
         serverThat {}
         val socket = sockets.open(listener)
-        server.takeRequest()
+        received()
         socket.close()
         assertEquals(NORMAL, serverClosing.poll(WAIT_S, TimeUnit.SECONDS))
     }
@@ -79,6 +79,8 @@ class OkHttpLiveSocketsTest {
         sockets.open(listener)
         assertEquals(403, closedWith.poll(WAIT_S, TimeUnit.SECONDS))
     }
+
+    private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }
 
     private companion object {
         const val WAIT_S = 5L

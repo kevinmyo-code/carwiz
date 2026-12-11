@@ -34,7 +34,7 @@ class OkHttpGeminiStreamTest {
         server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n: keep-alive\ndata: {\"n\": 2}\n\n"))
         val events = stream.events("gemini-test", body).toList()
         assertEquals(listOf("1", "2"), events.map { it.getValue("n").jsonPrimitive.content })
-        val request = server.takeRequest()
+        val request = received()
         assertEquals("/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
         assertEquals("fake-key", request.getHeader("x-goog-api-key"))
     }
@@ -62,10 +62,13 @@ class OkHttpGeminiStreamTest {
         val warming = launch(Dispatchers.Default) { stream.warmUp() }
         delay(WARM_START_MS)
         withTimeout(QUICK_MS) { warming.cancelAndJoin() }
-        assertEquals("HEAD", server.takeRequest().method)
+        assertEquals("HEAD", received().method)
     }
 
+    private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }
+
     private companion object {
+        const val WAIT_S = 5L
         const val SLOW_S = 20L
         const val QUICK_MS = 3_000L
         const val WARM_START_MS = 300L
