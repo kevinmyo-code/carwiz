@@ -131,6 +131,29 @@ class GeminiSpeechToTextTest {
     }
 
     @Test
+    fun aSocketThatDropsMidTurnFailsTheTurnInsteadOfReturningHalfOfIt() = runTest {
+        socketReady()
+        socket().hear("final-first")
+        socket().drop(1006)
+        speechToText.send(window(1))
+        socket().hear("final-and-complete")
+        val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        assertEquals("speech to text refused: no_answer", failed.message)
+        assertEquals(1, sockets.opened.size)
+    }
+
+    @Test
+    fun aRefusedKeyOpensOneSocketATurnNotOneAWindow() = runTest {
+        speechToText.send(window(1))
+        socket().hear("error-permission")
+        repeat(20) { speechToText.send(window(1)) }
+        assertEquals(1, sockets.opened.size)
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        speechToText.send(window(1))
+        assertEquals(2, sockets.opened.size)
+    }
+
+    @Test
     fun aRefusedSocketFailsTheTurnLoudly() = runTest {
         speechToText.send(window(1))
         socket().hear("error-permission")

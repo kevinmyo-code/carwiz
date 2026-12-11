@@ -12,9 +12,9 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
     override val heardSoFar: Flow<String> = partials.asSharedFlow()
     private var turn: LiveTurn? = null
 
-    override suspend fun warmUp() = current().awaitReady()
+    override suspend fun warmUp() = synchronized(this) { turn?.takeUnless { it.broken } ?: open() }.awaitReady()
 
-    override fun send(window: AudioWindow) = current().hear(window.pcm)
+    override fun send(window: AudioWindow) = synchronized(this) { turn ?: open() }.hear(window.pcm)
 
     override suspend fun finishTurn(): String {
         val ending = synchronized(this) { turn.also { turn = null } }
@@ -26,9 +26,7 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
         turn = null
     }
 
-    private fun current(): LiveTurn = synchronized(this) {
-        turn?.takeUnless { it.broken } ?: LiveTurn(sockets) { partials.tryEmit(it) }.also { turn = it }
-    }
+    private fun open(): LiveTurn = LiveTurn(sockets) { partials.tryEmit(it) }.also { turn = it }
 
     private companion object {
         const val PARTIALS_HELD = 16

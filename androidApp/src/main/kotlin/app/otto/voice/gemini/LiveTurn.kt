@@ -28,6 +28,7 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
     suspend fun awaitReady() = ready.await()
 
     fun hear(pcm: ShortArray) = synchronized(this) {
+        if (broken) return@synchronized
         unsent.write(littleEndian(pcm))
         if (setUp && !ending) sendAudio(all = false)
     }
@@ -50,6 +51,7 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
     }
 
     override fun heard(text: String) = synchronized(this) {
+        if (broken) return@synchronized
         when (val message = LiveTranscribeWire.parse(text)) {
             null -> Unit
             LiveMessage.SetupComplete -> setUpDone()
