@@ -46,15 +46,16 @@ The team uses no estimates and no velocity. The checkpoint says when a sprint is
 
 ## Branching
 
-Use trunk-based development with short branches.
+Use two long-lived branches. Kevin changed the branching to this model on 2026-12-11.
 
-- `main` is the trunk. It always passes CI.
-- Each ticket gets one branch off `main`, named `claude/<ticket-number>-<slug>`. A cloud session whose branch the platform assigns uses that branch name.
-- A branch lives for one ticket and is deleted after the merge.
-- Merge with squash, so `main` gets one commit for each ticket.
-- Rebase onto `main` before the QA round when `main` has moved. Never force-push `main`.
+- `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
+- `master` is the release branch. It takes only a pull request from `dev`. Kevin approves that merge, and the deploy pipeline releases from `master`.
+- Nobody pushes to `dev` or `master` directly, and nobody force-pushes them.
+- When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
+- Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
+- GitHub holds at most 3 branches: `dev`, `master`, and one ticket branch.
 
-Change the `protect-main` ruleset to require a pull request and a passing `checks` workflow. Today it blocks only force-pushes and deletion. With this change, the "Branch protection on `main`" row in the open decisions is answered too.
+A ruleset protects `dev` and `master`. It requires a pull request and a passing `checks` workflow, and it blocks force-pushes and deletion.
 
 ## Review rules
 
@@ -134,6 +135,6 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 ## What changes after approval
 
 1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Not done yet. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
+2. Not done yet. Set a ruleset on `dev` and `master` that requires a pull request and the `checks` workflow. See issue #2.
 3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
 4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.
