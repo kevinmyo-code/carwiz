@@ -13,14 +13,18 @@ class FakeAdapter(
     private val replies: Map<String, String>,
     private val delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
+    private val afterProtocolClose: Map<String, String> = emptyMap(),
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
+    private var protocolClosed = false
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().removeSuffix("\r")
-        val reply = (if (echo) "$command\r" else "") + (replies[command] ?: "?") + "\r\r>"
+        if (command == "ATPC") protocolClosed = true
+        val answer = afterProtocolClose[command]?.takeIf { protocolClosed } ?: replies[command] ?: "?"
+        val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"
         scope.launch {
             delay(delays[command] ?: Duration.ZERO)
             reply.encodeToByteArray().toList().chunked(BLE_CHUNK).forEach { output.send(it.toByteArray()) }

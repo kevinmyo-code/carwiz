@@ -18,6 +18,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
+            api(project(":shared:model"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

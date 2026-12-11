@@ -30,6 +30,7 @@ class Elm327 internal constructor(
 ) {
     private val lock = Mutex()
     private var lastReplyLate = false
+    private var failedReads = 0
 
     internal suspend fun send(command: String, timeout: Duration): List<String>? = lock.withLock {
         if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }
@@ -44,6 +45,23 @@ class Elm327 internal constructor(
         request: List<Int>,
         timeout: Duration = OBD_REPLY,
     ): Reading<List<List<Int>>> {
+        val reading = exchange(request, timeout)
+        if (reading is Reading.Read) {
+            failedReads = 0
+            return reading
+        }
+        if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
+        failedReads = 0
+        return if (reinitProtocol()) exchange(request, timeout) else reading
+    }
+
+    private suspend fun reinitProtocol(): Boolean {
+        send("ATPC", AT_REPLY)
+        send("ATSP0", AT_REPLY)
+        return exchange(listOf(0x01, 0x00), FIRST_OBD_REPLY) is Reading.Read
+    }
+
+    private suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
         val lines = send(request.joinToString("") { it.hexByte() }, timeout) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
@@ -64,5 +82,6 @@ class Elm327 internal constructor(
         val OBD_REPLY = 5.seconds
         val FIRST_OBD_REPLY = 15.seconds
         private val LATE_REPLY_GRACE = 1.seconds
+        private const val REINIT_AFTER_FAILED_READS = 3
     }
 }

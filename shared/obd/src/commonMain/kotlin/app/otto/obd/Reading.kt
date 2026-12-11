@@ -8,7 +8,13 @@ sealed interface Reading<out T> {
         data object Rejected : NotRead
         data object TimedOut : NotRead
         data object Garbled : NotRead
+        data object ProtocolUnknown : NotRead
         data class AdapterError(val message: String) : NotRead
     }
 }
 
+
+internal inline fun <T, R> Reading<T>.decode(transform: (T) -> R?): Reading<R> = when (this) {
+    is Reading.Read -> transform(value)?.let { Reading.Read(it) } ?: Reading.NotRead.Garbled
+    is Reading.NotRead -> this
+}
