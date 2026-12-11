@@ -51,9 +51,17 @@ sealed interface StartUp {
 }
 
 suspend fun Elm327.startUp(known: AdapterProfile? = null): StartUp {
+    val profile = setUp(known) ?: return StartUp.AdapterSilent
+    return when (val found = findCar()) {
+        is Reading.Read -> StartUp.Ready(profile, found.value)
+        is Reading.NotRead -> StartUp.NoCar(profile, found)
+    }
+}
+
+internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
     if (send("ATZ", Elm327.RESET_REPLY) == null) {
         log("adapter silent")
-        return StartUp.AdapterSilent
+        return null
     }
     val replies = AdapterSetting.entries.associateWith { setting ->
         if (known?.replies?.get(setting) == SettingReply.Rejected) {
@@ -69,16 +77,18 @@ suspend fun Elm327.startUp(known: AdapterProfile? = null): StartUp {
         replies = replies,
     )
     log("profile identity=${profile.identity} stn=${profile.stnIdentity} accepted=${profile.accepted.joinToString(",")}")
-    return when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
-        is Reading.Read -> {
-            val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
-            log("protocol $protocol")
-            StartUp.Ready(profile, Car(this, protocol))
-        }
-        is Reading.NotRead -> {
-            log("no car: $probe")
-            StartUp.NoCar(profile, probe)
-        }
+    return profile
+}
+
+internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
+    is Reading.Read -> {
+        val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
+        log("protocol $protocol")
+        Reading.Read(Car(this, protocol))
+    }
+    is Reading.NotRead -> {
+        log("no car: $probe")
+        probe
     }
 }
 

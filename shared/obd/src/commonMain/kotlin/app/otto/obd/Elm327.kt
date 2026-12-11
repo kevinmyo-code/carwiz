@@ -4,6 +4,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
@@ -18,12 +19,14 @@ suspend fun <T> ByteLink.elm327(
     block: suspend Elm327.() -> T,
 ): T = coroutineScope {
     val inbox = Channel<ByteArray>(Channel.UNLIMITED)
+    val closed = Job()
     val pump = launch(start = CoroutineStart.UNDISPATCHED) {
         incoming.collect { inbox.send(it) }
         inbox.close()
+        closed.complete()
     }
     try {
-        Elm327(this@elm327, inbox, log, time).block()
+        Elm327(this@elm327, inbox, closed, log, time).block()
     } finally {
         pump.cancel()
     }
@@ -32,6 +35,7 @@ suspend fun <T> ByteLink.elm327(
 class Elm327 internal constructor(
     private val link: ByteLink,
     private val inbox: ReceiveChannel<ByteArray>,
+    internal val closed: Job,
     private val debugLog: DebugLog,
     private val time: TimeSource,
 ) {

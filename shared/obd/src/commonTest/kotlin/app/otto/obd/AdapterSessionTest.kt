@@ -6,20 +6,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 
-class ScanCarTest {
+class AdapterSessionTest {
     private val vinReply = "0902" to "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
+    private val fullCar = obdLinkCx + vinReply + mapOf("03" to "43010133", "07" to "47010301", "0A" to "4A00", "0101" to "4101810775 04")
 
     @Test
     fun scanReadsTheVinEveryKindOfCodeAndTheMonitors() = runTest {
-        val replies = obdLinkCx + vinReply + mapOf(
-            "03" to "43010133",
-            "07" to "47010301",
-            "0A" to "4A00",
-            "0101" to "4101810775 04",
-        )
-        val outcome = FakeAdapter(backgroundScope, replies).scanCar()
+        val outcome = FakeAdapter(backgroundScope, fullCar).scanCar()
         val scan = (outcome as ScanOutcome.Scanned).scan
         assertEquals(Reading.Read(Vin.parse("1D4GP00R55B123456")!!), scan.vin)
         assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), scan.stored)
@@ -63,5 +59,51 @@ class ScanCarTest {
     fun linkThatDropsMidScanIsLostNotTimedOut() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + vinReply, dropsOn = "03")
         assertEquals(ScanOutcome.LinkLost, adapter.scanCar())
+    }
+
+    @Test
+    fun linkThatDropsDuringSetUpIsLost() = runTest {
+        val adapter = FakeAdapter(backgroundScope, obdLinkCx, dropsOn = "ATI")
+        assertEquals(ScanOutcome.LinkLost, adapter.scanCar())
+    }
+
+    @Test
+    fun aSecondScanOnTheOpenSessionSkipsSetUpAndTheCarSearch() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar)
+        val outcomes = adapter.openSession { start ->
+            val session = assertIs<SessionStart.Open>(start).session
+            listOf(session.scan(), session.scan())
+        }
+        assertEquals(outcomes[0], outcomes[1])
+        assertEquals(1, adapter.sent.count { it == "ATZ" })
+        assertEquals(1, adapter.sent.count { it == "0100" })
+        assertEquals(2, adapter.sent.count { it == "03" })
+    }
+
+    @Test
+    fun aCarNotFoundIsLookedForAgainOnTheNextScan() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar + ("0100" to "UNABLE TO CONNECT"))
+        val outcomes = adapter.openSession { start ->
+            val session = assertIs<SessionStart.Open>(start).session
+            val first = session.scan()
+            adapter.replies = fullCar
+            listOf(first, session.scan())
+        }
+        assertIs<ScanOutcome.NoCar>(outcomes[0])
+        assertIs<ScanOutcome.Scanned>(outcomes[1])
+        assertEquals(1, adapter.sent.count { it == "ATZ" })
+    }
+
+    @Test
+    fun theSessionNoticesWhenTheLinkClosesWhileIdle() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar)
+        adapter.openSession { start ->
+            val session = assertIs<SessionStart.Open>(start).session
+            val closed = async { session.awaitClosed() }
+            testScheduler.advanceUntilIdle()
+            assertTrue(closed.isActive)
+            adapter.drop()
+            closed.await()
+        }
     }
 }
