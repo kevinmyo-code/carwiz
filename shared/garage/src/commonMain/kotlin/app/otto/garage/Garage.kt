@@ -54,6 +54,13 @@ data class Garage(
         return Received.Saved(garage.copy(selected = owner.id), owner.id)
     }
 
+    fun refresh(scan: Scan, target: CarId?): Garage {
+        if (scan.reads.stored !is Reading.Read) return this
+        val saved = receive(scan, target) as? Received.Saved ?: return this
+        if (car(saved.car)?.scans?.lastOrNull()?.reads == scan.reads) return this
+        return saved.garage.copy(selected = selected)
+    }
+
     private fun change(id: CarId, edit: (SavedCar) -> SavedCar): Garage =
         copy(cars = cars.map { if (it.id == id) edit(it) else it })
 }

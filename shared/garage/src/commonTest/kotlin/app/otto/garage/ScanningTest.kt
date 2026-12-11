@@ -206,4 +206,47 @@ class ScanningTest {
         scanning.dismiss()
         assertEquals(ScanState.Idle, scanning.state.value)
     }
+
+    @Test
+    fun aRefreshFilesNewCodesUnderTheLinkedCarWithoutTouchingTheScanPanel() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        val panel = scanning.state.value
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(panel, scanning.state.value)
+        assertEquals(listOf(codes(), codes("P0420")), saved.garage.value?.car(CarId("corolla"))?.scans?.map { it.reads.stored })
+    }
+
+    @Test
+    fun aRefreshThatReachesNoCarFilesNothing() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        val before = saved.garage.value
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        scanning.refresh(obdLink)
+        refused = ScanProblem.CouldNotConnect
+        scanning.refresh(obdLink)
+        assertEquals(before, saved.garage.value)
+    }
+
+    @Test
+    fun aRefreshAfterAScanOfAnotherCarDoesNotFileUnderTheFirstCar() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
+        scanning.read(obdLink, target = null)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.garage.value?.car(CarId("corolla"))?.scans?.size)
+    }
 }

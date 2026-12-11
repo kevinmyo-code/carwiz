@@ -46,6 +46,7 @@ class Scanning(
     private val log: DebugLog = DebugLog.Off,
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
+    private var linkedCar: CarId? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
 
@@ -74,6 +75,7 @@ class Scanning(
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?) {
         current.value = ScanState.ReadingCar(adapter, target)
+        linkedCar = null
         log("connect ${adapter.address} ${adapter.name}")
         val known = garage.load().adapters[adapter.address]
         val outcome = when (val connection = read(adapter, known)) {
@@ -97,7 +99,20 @@ class Scanning(
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
         log("added car ${id.value} vin=${offer.vin?.value}")
+        linkedCar = id
         current.value = ScanState.Found(id)
+    }
+
+    suspend fun refresh(adapter: NearbyAdapter) {
+        when (val connection = read(adapter, garage.load().adapters[adapter.address])) {
+            is Connection.Failed -> log("refresh failed: ${connection.problem}")
+            is Connection.Open -> when (val outcome = connection.value) {
+                is ScanOutcome.Scanned -> garage.update {
+                    it.rememberAdapter(adapter.address, outcome.profile).refresh(Scan(now(), outcome.scan), linkedCar)
+                }
+                else -> log("refresh got $outcome")
+            }
+        }
     }
 
     fun dismiss() {
@@ -112,6 +127,7 @@ class Scanning(
                 is Received.UnknownCar -> garage to result
             }
         }
+        if (received is Received.Saved) linkedCar = received.car
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> ScanState.NewCar(received.scan)

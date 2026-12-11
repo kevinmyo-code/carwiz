@@ -11,6 +11,7 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.garage.Scanning
+import app.otto.garage.keepFresh
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
 import java.util.UUID
@@ -31,6 +32,7 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
     init {
         viewModelScope.launch { saved.load() }
         viewModelScope.launch { link.run() }
+        viewModelScope.launch { keepFresh(link.state, scanning::refresh) }
     }
 
     fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }
