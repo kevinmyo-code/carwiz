@@ -54,7 +54,7 @@ Each target below is a proposal. A target without a baseline gets one from the f
 | --- | --- | --- |
 | Codes read on the test cars | 19 of 20 reads succeed on each car, with an OBDLink adapter and with a cheap clone. | A scripted read, 20 times on each car and adapter, with the result logged on the phone. LEGION's voice code read failed 4 of 4 times, so prove this first. |
 | A code read returns the right codes | Every code matches a reference scan tool. | Read each car with the app and with a second scanner on the same day. |
-| Code meanings | Every generic code in the test set gets the SAE meaning. | A unit test over the MIT-licensed generic code list that LEGION ships. |
+| Code meanings | Every generic code in the test set gets the SAE meaning. | A unit test over the CC0-licensed generic code list from obdex in `shared/obd/dtc/`. |
 | Voice speed | The median time to first audio is 2.5 s or less on a chat turn. | The phone logs a timing mark for each turn, as LEGION does. LEGION's baseline is 1.9 s for a chat turn and 2.5 s for all turns. |
 | Photo diagnosis | 18 of 20 dashboard light photos are named correctly. | A fixed set of 20 photos from the test cars, with the right answer written down first. |
 | Use | Each tester uses v1 without help at least once in the first two weeks. | Kevin asks them. |

@@ -21,7 +21,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | --- | --- |
 | Backend hosting | Rails is decided. Where it runs is open. The recommendation in [the architecture](architecture.md) is Cloud Run with a free managed Postgres such as Neon. |
 | Voice vendors and latency target | The on-phone cascade is decided. Which speech-to-text, text model, and text-to-speech vendors Otto uses, and the target time to Otto's first word, are open. LEGION's vendors are the starting point. |
-| Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. LEGION ships an MIT-licensed list of generic trouble codes. Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
+| Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. |

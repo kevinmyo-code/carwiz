@@ -4,21 +4,23 @@ LEGION is the owner's earlier personal project. It is an Android voice assistant
 
 Every path on this page is in that repository on branch `dev` at commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`. Paths that start with `app/` are relative to the repository root. Paths without that prefix are relative to `app/src/main/java/com/kevin/legion/`.
 
-The OBD protocol layer in `shared/obd` adapts LEGION's ELM327 exchange, reply parsing, VIN parsing, trouble code decoding, readiness decoding, and protocol re-init. Each commit names the LEGION files it adapted. The generic trouble code list is copied as is. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Copy other code only after the decisions in [the open decisions](open-decisions.md) that shape it are made. LEGION code follows LEGION's rules, and some of those rules do not fit a store app.
+The OBD protocol layer in `shared/obd` adapts LEGION's ELM327 exchange, reply parsing, VIN parsing, trouble code decoding, readiness decoding, and protocol re-init. Each commit names the LEGION files it adapted. carwiz does not use LEGION's generic trouble code list. See the next section and [the third-party notices](../THIRD_PARTY_NOTICES.md). Copy other code only after the decisions in [the open decisions](open-decisions.md) that shape it are made. LEGION code follows LEGION's rules, and some of those rules do not fit a store app.
 
-## Known defect in the generic code list
+## Known defect in LEGION's generic code list
 
-Many rows in the MIT list carry the title of the code before them. Some examples, checked against the SAE J2012 titles from memory and not against the standard:
+LEGION's `app/src/main/assets/dtc_sae_generic.csv` gives many codes the title of the code before them. The upstream list, `obd-trouble-codes.csv` from github.com/mytrile/obd-trouble-codes at commit `24e3ca8`, has the same rows, so LEGION's filter did not cause the shift. LEGION showed these titles too. Kevin can fix LEGION by replacing the file with the obdex list that carwiz now uses.
 
-| Code | Title in the list | Expected title |
+A word-overlap script compared each of the 483 rows with the obdex titles. About 315 rows match the title of the previous code, and about 46 rows match their own code. The other rows use older wording that the script could not match. Treat these counts as estimates. Some examples follow.
+
+| Code | Title in the LEGION list | Title in carwiz, from obdex |
 | --- | --- | --- |
-| P0171 | Fuel Trim Malfunction (Bank 1) | System Too Lean (Bank 1) |
+| P0171 | Fuel Trim Malfunction (Bank 1) | System Too Lean Bank 1 |
 | P0300 | Cylinder 12 Contribution/Range Fault | Random/Multiple Cylinder Misfire Detected |
 | P0301 | Random/Multiple Cylinder Misfire Detected | Cylinder 1 Misfire Detected |
-| P0420 | Secondary Air Injection System Relay "B" Circuit Malfunction | Catalyst System Efficiency Below Threshold (Bank 1) |
-| P0700 | Fuel Level Output Circuit Malfunction | Transmission Control System Malfunction |
+| P0420 | Secondary Air Injection System Relay "B" Circuit Malfunction | Catalyst System Efficiency Below Threshold Bank 1 |
+| P0700 | Fuel Level Output Circuit Malfunction | Transmission Control System (MIL Request) |
 
-The upstream list at commit `24e3ca8` has the same rows, so LEGION's filter did not cause the shift. LEGION showed these titles too. Kevin decides whether to replace the source or correct the rows before testers see the meanings.
+carwiz replaced the list on 2026-12-11. `SaeCodeMeaningsTest` now checks the titles that the code number fixes, such as the cylinder in P0301 to P0312 and the bank in P0420 and P0430. A list shifted by one row fails those checks.
 
 ## OBD and diagnostics
 
@@ -29,7 +31,7 @@ The upstream list at commit `24e3ca8` has the same rows, so LEGION's filter did 
 | Multi-frame messages and UDS | `vehicle/diag/IsoTp.kt`, `vehicle/diag/Uds.kt` |
 | Module scan, read, and clear | `vehicle/diag/ModuleScanner.kt`, `vehicle/diag/ModuleReader.kt`, `vehicle/diag/ModuleClearer.kt`, `vehicle/diag/ClearPlanner.kt`, `vehicle/DtcClearController.kt` |
 | Trouble code decoding and meanings | `vehicle/diag/DtcBytes.kt`, `vehicle/diag/DtcText.kt`, `vehicle/DtcDescriptions.kt`, `vehicle/DtcMeaning.kt` |
-| Generic trouble code list, MIT licensed | `app/src/main/assets/dtc_sae_generic.csv`, with its license at `app/src/main/assets/licenses/obd-trouble-codes-MIT.txt` |
+| Generic trouble code list, MIT licensed, with shifted titles | `app/src/main/assets/dtc_sae_generic.csv`, with its license at `app/src/main/assets/licenses/obd-trouble-codes-MIT.txt` |
 | Scan reports and how a scan is spoken | `vehicle/diag/ScanReport.kt`, `vehicle/diag/ScanCompare.kt`, `vehicle/diag/ScanSay.kt`, `vehicle/diag/DiagVoice.kt` |
 | Live gauges, history, and telemetry recording | `vehicle/ObdGauges.kt`, `vehicle/ObdHistory.kt`, `vehicle/TelemetryRecorder.kt`, `vehicle/OdometerReading.kt` |
 | Recall check result | `vehicle/RecallCheckResult.kt` |
