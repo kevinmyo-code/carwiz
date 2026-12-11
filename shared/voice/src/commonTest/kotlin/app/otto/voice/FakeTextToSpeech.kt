@@ -1,0 +1,26 @@
+package app.otto.voice
+
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+class FakeTextToSpeech(
+    private val clock: TestClock,
+    private val warmUpMs: Long = 600,
+    private val firstAudioMs: Long = 250,
+) : TextToSpeech {
+    val spoken = mutableListOf<String>()
+    var readyAtMs: Long? = null
+        private set
+
+    override suspend fun warmUp() {
+        delay(warmUpMs)
+        readyAtMs = clock.nowMs
+    }
+
+    override fun speak(sentence: String): Flow<ReplyAudio> = flow {
+        spoken += sentence
+        delay(firstAudioMs)
+        emit(ReplyAudio(ShortArray(0)))
+    }
+}
