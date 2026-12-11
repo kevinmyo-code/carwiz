@@ -129,6 +129,8 @@ Checks on a phone, which unit tests cannot cover:
 - Deny notifications on Android 13 or later, then start a call and leave the app. The call carries on, and the Task Manager lists Otto.
 - On Android 14 or later, check that the service starts with both types and that logcat shows no foreground service type error.
 - Swipe Otto away from Recents during a call. The call and the notification stay.
+- With the link held and no call, leave the app and kill its process on a debug build with `adb shell run-as app.otto kill $(adb shell pidof app.otto)`. The link comes back, or the app shows the refusal notice or `Lost` when opened.
+- Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
 
 ## Voice module layout (Checkpoint 2)
 
