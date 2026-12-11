@@ -4,7 +4,7 @@ The skills in this directory are copies of markdown files from other repositorie
 
 All of them came through the owner's earlier project, LEGION (`github.com/kevinmyo-code/legion`, branch `dev`, commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`), which had already vendored them. The upstream commits below are the ones LEGION recorded. The license texts in `LICENSES/` were fetched from each upstream repository at that commit on 2026-12-10.
 
-To count the skills, run `ls -d .claude/skills/*/ | grep -v LICENSES | wc -l`. The count was 42 on 2026-12-10: 39 from the sources below and 3 of the owner's own.
+To count the skills, run `ls -d .claude/skills/*/ | grep -v LICENSES | wc -l`. The count was 100 on 2026-12-11: 58 from pstack, 1 from cursor-team-kit, 38 from the other sources below, and 3 of the owner's own.
 
 ## Sources
 
@@ -53,7 +53,22 @@ These exist in LEGION's `.claude/` and were left there on purpose.
 
 ## Plugins
 
-Plugins are not vendored. The owner's laptop has `pstack`, `mattpocock-skills`, and `cloudflare` installed at user scope, so local sessions get them in every repository. A cloud session does not. See [the cloud agents guide](../../docs/cloud-agents.md).
+pstack is vendored, because a cloud session does not load plugins from the laptop. `mattpocock-skills` and `cloudflare` are not vendored. See [the cloud agents guide](../../docs/cloud-agents.md).
+
+### pstack
+
+- Source: [cursor/plugins](https://github.com/cursor/plugins), folder `pstack`, version 0.15.46. Copied from the owner's local plugin cache on 2026-12-11.
+- License: MIT, Copyright (c) 2026 Lauren Tan. The text is in `LICENSES/pstack.txt`.
+- Copied: every skill except `bro` into `.claude/skills/`, both agents into `.claude/agents/`, `docs/` into `.claude/docs/`, and `README.md` into `.claude/README.md`. Skills link to `../../docs/` and `../../README.md`, and those paths resolve under `.claude/`.
+- Changed: `poteto-agent.md` has `model: opus` instead of a Cursor model slug, because Claude Code rejects that slug. `bro` is skipped, because the owner's own `bro` is here.
+- In a cloud session the skills have no `pstack:` prefix. Type `/poteto-mode`, not `/pstack:poteto-mode`.
+- Refresh: run `python tools/vendor/vendor_pstack.py <pstack-dir> <deslop-dir>`. `<pstack-dir>` is the `pstack` folder of a newer clone of cursor/plugins.
+
+### deslop
+
+- Source: [cursor/plugins](https://github.com/cursor/plugins), `cursor-team-kit/skills/deslop`, commit `8b41f681`.
+- License: MIT, Copyright (c) 2026 Cursor. The text is in `LICENSES/cursor-team-kit.txt`.
+- Verbatim. `poteto-mode` calls it before every commit.
 
 ## Refresh a skill
 

@@ -10,7 +10,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
-| Team workflow and management style | Every later task follows it. It covers the method (agile, test-first, spec-driven), the branching model, the review rules, the definition of done, and the agent roles. | The owner wants a software-as-a-service standard. LEGION's five agent definitions and its rules are a reference, not a default. |
+| Team workflow and management style | Every later task follows it. It covers the method (agile, test-first, spec-driven), the branching model, the review rules, the definition of done, and the agent roles. | The agent workflow is decided: pstack, with no comments in code. See `CLAUDE.md`. The method, branching, review rules, and definition of done are still open. |
 | Tracker | Agents need one place for tickets that a cloud session can read. | The default is local markdown under `.scratch/`, tracked in git. GitHub Issues is the other candidate. |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. |
 | iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. |
@@ -41,7 +41,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Plugins in cloud sessions | A cloud session does not load the laptop's plugins. The smoke test session had no `pstack` skills. The owner can add plugins to the claude.ai account, or the team can vendor the skills it needs. Neither way is tested. See [the cloud agents guide](cloud-agents.md). |
 | Branch protection on `main` | Today a ruleset blocks force-pushes and deletion only. Whether `main` also requires a pull request and a passing check is part of the workflow decision. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
@@ -49,3 +48,4 @@ The "What is known" column carries a label where the fact was not checked for th
 ## Decided
 
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
+- 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.

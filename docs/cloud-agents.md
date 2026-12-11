@@ -12,7 +12,7 @@ The smoke test on 2026-12-11 showed that the owner's account already meets the f
 
 1. Cloud sessions need push access to the repository. A session can clone a public repository with no setup, but a push needs a GitHub connection. For a private repository, the Claude GitHub App must be installed on the GitHub account with `carwiz` in its repository list. Running `/web-setup` in Claude Code on the laptop is the other way to connect.
 2. The cloud environment must reach `dl.google.com`, because Google serves the Android SDK from that host. The documentation does not list that host in the default allowed domains. The account's Default environment reached it in the smoke test. In a new environment, add it under **Allowed domains** in the environment settings at `claude.ai/code`.
-3. Cloud sessions need their plugins added at `claude.ai/customize/plugins`. This step is still open. A cloud session does not load plugins from the laptop, and it does not add the marketplaces that a repository lists in `.claude/settings.json`. The smoke test session had no `pstack` skills and no `mattpocock-skills` skills.
+3. Cloud sessions do not load plugins from the laptop. pstack is vendored under `.claude/` for that reason. Add any other plugin at `claude.ai/customize/plugins`, or vendor it.
 
 ## What a cloud session loads from this repository
 

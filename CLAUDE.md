@@ -20,9 +20,17 @@ The repository is at the setup stage. It holds agent tooling and planning docs. 
 - Never force-push `main`, and never delete it.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
 
-## Interim workflow
+## How we build
 
-The team workflow is an open decision. Until the owner decides it, follow these two rules.
+The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, vendored under `.claude/`.
+
+- Run every task through the `poteto-mode` skill. It picks the playbook, the principles, and the subagents. Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
+- Spawn subagents as `poteto-agent` with the model and effort from `.claude/rules/pstack-models.md`. Never spawn a subagent on Fable.
+- Code carries no comments. Names, types, and tests carry the meaning. A comment survives only when it records a constraint that the code cannot express and that the team cannot change.
+- Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
+- Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
+
+The rest of the team workflow is still open. See [the open decisions](docs/open-decisions.md). Until it is decided, follow these two rules.
 
 - In a cloud session, push a branch and open a pull request. Do not push to `main`.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
@@ -32,11 +40,14 @@ The team workflow is an open decision. Until the owner decides it, follow these 
 | Path | What it holds |
 | --- | --- |
 | `docs/` | The product brief, the open decisions, the reuse notes, and the cloud guide. |
-| `.claude/skills/` | Vendored skills for Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
+| `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
+| `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
+| `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
 | `.claude/rules/` | Rules that load in every session: reply style and subagent models. |
 | `.claude/settings.json` | One hook, which blocks destructive commands. |
 | `tools/checks/` | `repo_check.py` and the hook self-test. |
 | `tools/hooks/` | The hook script. |
+| `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.
