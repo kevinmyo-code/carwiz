@@ -15,6 +15,7 @@ class ModelAndTools(
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
     override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        answerCutOffToolCall()
         forgetPhotoBytes()
         conversation += turn
         ottoSpokeThisTurn = false
@@ -53,6 +54,11 @@ class ModelAndTools(
         conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
             conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
         }
+    }
+
+    private fun answerCutOffToolCall() {
+        val cutOff = conversation.lastOrNull() as? ModelMessage.ToolCalled ?: return
+        conversation += ModelMessage.ToolAnswered(cutOff.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER)
     }
 
     private suspend fun run(call: ModelEvent.ToolCall) {

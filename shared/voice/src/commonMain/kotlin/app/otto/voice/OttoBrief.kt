@@ -12,6 +12,8 @@ object OttoBrief {
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
+    const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
+
     fun facts(car: CarSnapshot, recall: Recall): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car))
