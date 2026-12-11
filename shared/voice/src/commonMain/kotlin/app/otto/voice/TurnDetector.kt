@@ -1,0 +1,122 @@
+package app.otto.voice
+
+import app.otto.voice.EndOfTurnPolicy.Action
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+
+class TurnDetector(
+    private val voiceActivity: VoiceActivity,
+    private val turnEndModel: TurnEndModel,
+    private val timer: TurnTimer,
+) : TurnDetection {
+    private sealed interface Input {
+        class Window(val window: AudioWindow) : Input
+
+        class Checked(val checkId: Int, val score: Float) : Input
+
+        class CheckFailed(val checkId: Int) : Input
+    }
+
+    override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
+        val inputs = Channel<Input>(Channel.UNLIMITED)
+        launch {
+            windows.collect { inputs.send(Input.Window(it)) }
+            inputs.close()
+        }
+        val turn = Turn(this, inputs)
+        for (input in inputs) {
+            when (input) {
+                is Input.Window -> turn.hear(input.window, playing())
+                is Input.Checked -> turn.checked(input.checkId, input.score)
+                is Input.CheckFailed -> turn.checkFailed(input.checkId)
+            }
+        }
+    }
+
+    private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
+        private val policy = EndOfTurnPolicy(smartAvailable = true)
+        private val gate = BargeInGate()
+        private val recent = ArrayDeque<AudioWindow>()
+        private val audio = mutableListOf<AudioWindow>()
+        private var wasPlaying = false
+        private var heardReply = false
+
+        suspend fun hear(window: AudioWindow, playing: Boolean) {
+            val prob = voiceActivity.speechProbability(window)
+            followPlayback(playing)
+            remember(window)
+            if (gate.onWindow(prob, peakLevel(window), playing) is BargeInGate.Event.Fire) bargeIn()
+            if (!playing || policy.inActivity) handle(policy.onWindow(prob))
+        }
+
+        suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
+
+        suspend fun checkFailed(checkId: Int) = handle(policy.onCheckFailed(checkId))
+
+        private suspend fun handle(actions: List<Action>) {
+            for (action in actions) {
+                when (action) {
+                    is Action.StartActivity -> start(action.onsetWindows)
+                    is Action.RequestCheck -> check(action.checkId)
+                    is Action.EndActivity -> finish(action)
+                    is Action.SpeechResumed -> Unit
+                }
+            }
+        }
+
+        private fun followPlayback(playing: Boolean) {
+            if (playing == wasPlaying) return
+            wasPlaying = playing
+            if (!playing) return gate.onReplyEnd()
+            if (!heardReply) gate.startWarmUp()
+            heardReply = true
+            gate.onReplyStart()
+        }
+
+        private fun remember(window: AudioWindow) {
+            if (policy.inActivity) audio += window
+            recent.addLast(window)
+            if (recent.size > BargeInGate.SPAN_WINDOWS + 1) recent.removeFirst()
+        }
+
+        private suspend fun bargeIn() {
+            timer.bargeInHeard()
+            out.send(TurnEvent.BargeIn)
+            policy.forceStart()?.let { start(BargeInGate.SPAN_WINDOWS + 1) }
+        }
+
+        private suspend fun start(onsetWindows: Int) {
+            audio.clear()
+            audio += recent.takeLast(onsetWindows)
+            out.send(TurnEvent.UserStarted)
+        }
+
+        private fun check(checkId: Int) {
+            val turnSoFar = audio.toList()
+            out.launch {
+                val result = try {
+                    Input.Checked(checkId, turnEndModel.finishedScore(turnSoFar))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Input.CheckFailed(checkId)
+                }
+                inputs.trySend(result)
+            }
+        }
+
+        private suspend fun finish(end: Action.EndActivity) {
+            gate.onUserTurnEnd()
+            timer.turnEnded(end.reason, end.silenceMs.milliseconds)
+            out.send(TurnEvent.UserFinished(end.reason))
+        }
+
+        private fun peakLevel(window: AudioWindow): Int = window.pcm.maxOfOrNull { abs(it.toInt()) } ?: 0
+    }
+}
