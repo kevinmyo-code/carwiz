@@ -1,5 +1,7 @@
 package app.otto.garage
 
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -20,17 +22,18 @@ sealed interface GarageProblem {
 
 data class LoadedGarage(val garage: Garage, val problems: List<GarageProblem>)
 
-class GarageStore(private val file: TextFile, private val setAside: SetAside) {
+class GarageStore(private val file: TextFile, private val setAside: SetAside, private val log: DebugLog = DebugLog.Off) {
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun load(): LoadedGarage {
         val text = file.read() ?: return LoadedGarage(Garage(), problems = emptyList())
-        val record = try {
-            json.decodeFromString<GarageRecord>(text)
+        val decoded = try {
+            json.decodeGarage(text)
         } catch (_: SerializationException) {
             return recover(text, LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)))
         }
-        val loaded = LoadedGarage(record.garage(), record.cars.mapNotNull(CarRecord::vinNotRead))
+        decoded.dropped.forEach { log.write(LogTopic.Garage, "dropped unreadable ${it.name}: ${it.text}") }
+        val loaded = LoadedGarage(decoded.record.garage(), decoded.record.cars.mapNotNull(CarRecord::vinNotRead))
         return if (loaded.problems.isEmpty()) loaded else recover(text, loaded)
     }
 
