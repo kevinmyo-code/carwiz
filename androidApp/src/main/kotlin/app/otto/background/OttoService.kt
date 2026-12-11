@@ -39,6 +39,7 @@ class OttoService : Service() {
     }
 
     override fun onDestroy() {
+        controls.gate.serviceShows(null)
         scope.cancel()
         super.onDestroy()
     }
@@ -51,12 +52,14 @@ class OttoService : Service() {
         }
         if (!started) return stop(work, "background service gave up after a refusal")
         shown = work
+        controls.gate.serviceShows(work)
         controls.log.write(work, "background service shows $work")
     }
 
     private fun stop(work: BackgroundWork, why: String) {
         controls.log.write(work, why)
         shown = null
+        controls.gate.serviceShows(null)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

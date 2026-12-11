@@ -11,16 +11,24 @@ import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = DebugLog.Off) {
+class AdapterLink(
+    private val radio: AdapterRadio,
+    private val log: DebugLog = DebugLog.Off,
+    private val allowed: Flow<Boolean> = flowOf(true),
+) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val wanted = MutableStateFlow<Hold?>(null)
     private val linkChange = Mutex()
@@ -28,7 +36,13 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
     val state: StateFlow<LinkState> = current.asStateFlow()
 
     suspend fun run() {
-        wanted.collectLatest { hold -> if (hold == null) current.value = LinkState.Idle else keepOpen(hold) }
+        combine(wanted, allowed.distinctUntilChanged(), ::Pair).collectLatest { (hold, open) ->
+            when {
+                hold == null -> current.value = LinkState.Idle
+                open -> keepOpen(hold)
+                else -> pause(hold)
+            }
+        }
     }
 
     fun hold(adapter: NearbyAdapter, known: AdapterProfile?) {
@@ -69,32 +83,34 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
         previous?.end()
     }
 
+    private suspend fun pause(hold: Hold) {
+        log(hold.adapter, "paused until the app or the service is in the foreground")
+        settle(hold, ScanProblem.LinkLost, LinkState.Paused(hold.adapter))
+    }
+
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
         var everConnected = false
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
-        try {
-            while (true) {
-                val problem = connectOnce(hold, profile) { session ->
-                    profile = session.profile
-                    everConnected = true
-                    attempt = 0
-                }
-                if (!everConnected || problem in lastingProblems) {
-                    log(adapter, "lost: $problem")
-                    settle(hold, problem, LinkState.Lost(adapter, problem))
-                    return
-                }
-                attempt++
-                val wait = reconnectDelay(attempt)
-                log(adapter, "attempt $attempt in $wait after $problem")
-                settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
-                hold.awaitScanOr(wait)
+        while (true) {
+            val problem = connectOnce(hold, profile) { session ->
+                profile = session.profile
+                everConnected = true
+                attempt = 0
             }
-        } finally {
-            hold.end()
+            if (!everConnected || problem in lastingProblems) {
+                log(adapter, "lost: $problem")
+                settle(hold, problem, LinkState.Lost(adapter, problem))
+                hold.end()
+                return
+            }
+            attempt++
+            val wait = reconnectDelay(attempt)
+            log(adapter, "attempt $attempt in $wait after $problem")
+            settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
+            hold.awaitScanOr(wait)
         }
     }
 

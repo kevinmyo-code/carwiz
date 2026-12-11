@@ -13,4 +13,5 @@ class BackgroundControls(
     val disconnect: () -> Unit,
     val log: DebugLog,
     val refusal: ForegroundRefusal = ForegroundRefusal(log),
+    val gate: LinkGate = LinkGate(),
 )

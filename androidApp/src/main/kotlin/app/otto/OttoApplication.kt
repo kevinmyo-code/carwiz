@@ -4,6 +4,7 @@ import android.app.Application
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
 import app.otto.background.BackgroundWork
+import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
@@ -52,12 +53,15 @@ class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    private val linkGate = LinkGate()
+
     val carWatch: CarWatch by lazy {
         CarWatch(
             scope,
             BleRadio(this, debugLog),
             garage,
             SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog),
+            linkGate.open,
             Clock.System::now,
             ::newCarId,
             debugLog,
@@ -78,13 +82,14 @@ class OttoApplication : Application(), BackgroundHost {
             hangUp = currentCall::end,
             disconnect = carWatch::disconnect,
             log = debugLog,
+            gate = linkGate,
         )
     }
 
     override fun onCreate() {
         super.onCreate()
         scope.launch {
-            keepServiceStarted(background.work, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
+            keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
     }
 }

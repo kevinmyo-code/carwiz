@@ -79,6 +79,7 @@
     <string name="link_connecting">Connecting to %1$s</string>
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_reconnecting">Connection to %1$s dropped. Reconnecting, try %2$d.</string>
+    <string name="link_paused">The link to %1$s is paused. Otto reconnects when you open the app.</string>
     <string name="link_lost">Not connected to %1$s</string>
     <string name="disconnect">Disconnect</string>
     <string name="background_channel">Calls and car watch</string>

@@ -16,6 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -153,6 +155,27 @@ class OttoServiceTest {
         assertFalse(app.background.refusal.raised.value)
         assertEquals(OttoService::class.java.name, shadowOf(app).nextStartedService.component?.className)
     }
+
+    @Test
+    fun aServiceShowingTheWatchKeepsTheLinkOpenUntilItStops() {
+        start(aWatch)
+        assertTrue(linkOpen())
+        app.work.value = BackgroundWork.None
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    @Test
+    fun aRefusedForegroundStartKeepsTheLinkShut() {
+        app.work.value = aWatch
+        val service = Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java))
+        shadowOf(service.get()).setThrowInStartForeground(IllegalStateException("not allowed"))
+        service.create().startCommand(0, 1)
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    private fun linkOpen() = runBlocking { app.background.gate.open.first() }
 
     @Test
     fun androidRestartsTheServiceAfterItKillsTheProcess() {

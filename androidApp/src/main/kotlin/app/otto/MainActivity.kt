@@ -34,6 +34,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as OttoApplication).background.gate.appShown(true)
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) (application as OttoApplication).background.gate.appShown(false)
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         calls.showLiveCall()

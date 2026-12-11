@@ -23,6 +23,7 @@ fun LinkStatus(
         is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label())
         is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label())
         is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label(), link.attempt)
+        is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label())
         is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label())
     }
     Section(modifier) {

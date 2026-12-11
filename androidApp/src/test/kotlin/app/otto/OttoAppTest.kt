@@ -14,7 +14,9 @@ import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -91,6 +93,14 @@ class OttoAppTest {
         launch()
         compose.runOnUiThread { app.background.refusal.tryTwice(BackgroundWork(AudioMode.Speaker, watching = null), "background service") { throw IllegalStateException("not allowed") } }
         compose.onNodeWithText(BACKGROUND_REFUSED, substring = true).assertExists()
+    }
+
+    @Test
+    fun theLinkMayRunOnlyWhileTheAppIsOnScreenOrTheServiceHoldsIt() {
+        val activity = launch()
+        assertTrue(runBlocking { app.background.gate.open.first() })
+        activity.pause().stop()
+        assertFalse(runBlocking { app.background.gate.open.first() })
     }
 
     @Test
