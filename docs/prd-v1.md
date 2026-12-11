@@ -24,6 +24,7 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 4. **Diagnose from a photo.** The user takes a photo of a dashboard light, a leak, a worn tire, or a part under the hood. The agent says what it sees, how sure it is, and what to do next.
 5. **Check recalls.** The app looks up open recalls for the car with the NHTSA recalls service, and the agent reads them out.
 6. **Keep a history.** Each car keeps its scans, photos, and the agent's answers, so the user can show a mechanic.
+7. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
 
 ## Out of scope for v1
 
@@ -55,7 +56,7 @@ v1 ships as checkpoint sprints, as [the team workflow](proposals/team-workflow.m
 
 1. **Checkpoint 1: read my car.** The user pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
 2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes, and he follows up on an open issue from the last call, such as a vibration the user reported. Otto remembers a few short facts about the user and the open issues for each car. Users can see and delete what he remembers. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out.
-3. **Checkpoint 3: show my mechanic.** Photo diagnosis and the history for each car.
+3. **Checkpoint 3: show my mechanic.** Photo diagnosis, the history for each car, and the logbook. Receipt photos add to the storage that sync needs.
 
 ## Accounts and sync
 
