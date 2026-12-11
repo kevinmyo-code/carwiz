@@ -98,6 +98,21 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun aPhotoTurnCutOffAfterOttoBeganSpeakingKeepsItsMarker() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("That is "), ModelEvent.Text("coolant."))), nextTokenMs = 500)
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList() }
+        delay(400)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("Is it bad?")).toList()
+        assertEquals(
+            listOf<ModelMessage>(ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER), ModelMessage.UserSaid("Is it bad?")),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
     fun theRequestCarriesOnePhotosBytesHoweverManyPhotosTheCallHas() = runTest {
         val model = model(listOf(ModelEvent.Text("I see it.")))
         val answerer = answerer(model)
