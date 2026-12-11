@@ -82,11 +82,15 @@ Every voice ticket is measured against these four speed rules. The phone logs a 
 | Good end of turn | Detect the end of the user's speech early and start the model then. Barge-in stops Otto at once. | Time from the user's last word to the end-of-turn mark. Barge-in stop time. Both per turn. |
 | Proper model routing | A small, fast model answers most turns. A turn goes to a larger model or a second call only when it needs one. | Share of turns that need a second model request. Model time to first token per turn. |
 | Clean tools and data | About five tools with tight inputs. One short, fixed prompt and tool list that the provider caches. Tool calls read local data without slow queries. | Cache hit rate. Prompt tokens per turn. Time spent inside each tool call. |
-| Preloaded facts | When the adapter connects, the phone reads the codes and looks up their meanings before the user speaks. | Share of turns answered with no adapter read during the turn. |
+| Preloaded facts | When the adapter connects, the phone reads the codes and looks up their meanings before the user speaks. The car's codes and data stay in the model context and update with each new scan, after the cached fixed prompt. Otto never fetches them mid-turn. | Share of turns answered with no adapter read or car-data fetch during the turn. |
 
 Short spoken answers help every rule: text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
 
-LEGION's first-sound CI gate times a recorded acknowledgement clip, not the answer. Whether Otto's gate times the acknowledgement or the first word of the answer is open, and Kevin sets the target number.
+Kevin set the target on 2026-12-11: the average turn takes about 1 second, from the user's last word to the first word of Otto's real answer. Otto is lean and talks only about cars, so the turn can stay that short.
+
+- The speed check in CI gates that average over a scripted call with fake vendors, at 1,000 ms. LEGION's gate timed a recorded acknowledgement clip instead.
+- "Otto here!" is pre-recorded audio, with several variants picked at random so it does not sound canned. It plays the moment the user taps call.
+- Where a filler is needed, it is also a pre-recorded clip with variants. A filler never counts as the first word of the answer.
 
 ## Voice module layout (Checkpoint 2)
 
