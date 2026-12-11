@@ -9,6 +9,7 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
 import app.otto.voice.SnapshotCarTools
+import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
@@ -53,7 +54,7 @@ class CallViewModelTest {
     @AfterTest
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow()) = CallViewModel(
+    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker) = CallViewModel(
         newCall = { mode ->
             OttoCall(
                 mode,
@@ -134,5 +135,15 @@ class CallViewModelTest {
         calls.hangUp()
         runCurrent()
         assertNull(calls.screen.value)
+    }
+
+    @Test
+    fun aSpeakerThatBreaksEndsTheCallAndIsLogged() = runTest(main) {
+        val calls = viewModel(speaker = BrokenSpeaker())
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        assertEquals(CallState.Ended, calls.screen.value?.call)
+        assertTrue(log.any { "call dropped" in it && "the speaker failed" in it }, "log $log")
+        assertEquals(null, routing.routed.last())
     }
 }

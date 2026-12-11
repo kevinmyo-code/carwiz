@@ -1,7 +1,9 @@
 package app.otto.voice
 
 import kotlin.test.Test
+import java.util.concurrent.Executor
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
@@ -42,5 +44,22 @@ class AudioTrackSpeakerTest {
         nowMs = 100
         speaker.stop()
         assertFalse(speaker.playing)
+    }
+
+    @Test
+    fun aSpeakerThatCannotOpenLogsWhyAndFailsTheCallAtItsNextUse() {
+        val log = mutableListOf<String>()
+        val broken = AudioTrackSpeaker(
+            { halfASecond },
+            { log += it },
+            now = { nowMs },
+            writer = Executor(Runnable::run),
+            openTrack = { error("no audio track") },
+        )
+        broken.play(Clip("pickup_1", "Otto here!"))
+        assertTrue(log.any { "speaker failed" in it && "no audio track" in it }, "log $log")
+        assertFailsWith<IllegalStateException> { broken.playing }
+        assertFailsWith<IllegalStateException> { broken.play(ReplyAudio(halfASecond)) }
+        broken.stop()
     }
 }
