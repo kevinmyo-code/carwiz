@@ -6,6 +6,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.collectIndexed
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -29,9 +32,12 @@ class SentenceSpeech(
             speaker.play(clips.next(ClipKind.Filler))
         }
         try {
-            val splitter = SentenceSplitter()
-            reply.buffer(Channel.UNLIMITED).collect { delta -> splitter.feed(delta).forEach { say(it, filler, onAudio) } }
-            splitter.flush()?.let { say(it, filler, onAudio) }
+            answerAudio(reply).collectIndexed { index, audio ->
+                if (index == 0) giveWay(filler)
+                speaker.play(audio)
+                timer.answerAudioHanded()
+                onAudio()
+            }
         } finally {
             filler.cancel()
         }
@@ -44,11 +50,18 @@ class SentenceSpeech(
         timer.speechStopped()
     }
 
-    private suspend fun say(sentence: String, filler: Job, onAudio: () -> Unit) = textToSpeech.speak(sentence).firstWithin(VendorWait.TextToSpeechFirstAudio, timer).collect { audio ->
+    private fun answerAudio(reply: Flow<String>): Flow<ReplyAudio> = flow {
+        val splitter = SentenceSplitter()
+        reply.buffer(Channel.UNLIMITED).collect { delta -> splitter.feed(delta).forEach { emitAll(audioOf(it)) } }
+        splitter.flush()?.let { emitAll(audioOf(it)) }
+    }
+
+    private fun audioOf(sentence: String): Flow<ReplyAudio> =
+        textToSpeech.speak(sentence).firstWithin(VendorWait.TextToSpeechFirstAudio, timer)
+
+    private fun giveWay(filler: Job) {
+        if (filler.isCompleted) speaker.stop()
         filler.cancel()
-        speaker.play(audio)
-        timer.answerAudioHanded()
-        onAudio()
     }
 
     companion object {

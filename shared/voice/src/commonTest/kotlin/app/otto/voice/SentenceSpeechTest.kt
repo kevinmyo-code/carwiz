@@ -95,7 +95,20 @@ class SentenceSpeechTest {
         val parts = parts()
         val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 1
         parts.speech.speak(flow { delay(audioAtMs - 250); emit("One.") }) {}
-        assertEquals(listOf(FakeSpeaker.Played(audioAtMs, "audio")), parts.speaker.played)
+        assertEquals(listOf(FakeSpeaker.Played(audioAtMs, "audio", audioAtMs)), parts.speaker.played)
+    }
+
+    @Test
+    fun answerAudioJustAfterTheFillerStartsCutsTheFillerSoTheAnswerIsHeardWhenMarked() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS + 1
+        parts.speech.speak(flow { delay(audioAtMs - 250); emit("One. Two.") }) {}
+        val (filler, first, second) = parts.speaker.played
+        assertEquals(SentenceSpeech.FILLER_AFTER_TURN_END_MS, filler.atMs)
+        assertEquals(audioAtMs, first.heardAtMs)
+        assertEquals(listOf(TurnMark.FirstAudio((first.heardAtMs + 300).milliseconds)), marks.all<TurnMark.FirstAudio>())
+        assertEquals(first.heardAtMs + 500, second.heardAtMs)
     }
 
     @Test
