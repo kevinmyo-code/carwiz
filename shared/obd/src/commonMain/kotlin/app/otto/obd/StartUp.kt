@@ -1,0 +1,59 @@
+package app.otto.obd
+
+enum class AdapterSetting(internal val command: String) {
+    EchoOff("ATE0"),
+    LinefeedsOff("ATL0"),
+    SpacesOff("ATS0"),
+    HeadersOff("ATH0"),
+    AutomaticProtocol("ATSP0"),
+    LongerCarWait("ATST96"),
+}
+
+data class AdapterProfile(
+    val identity: String?,
+    val stnIdentity: String?,
+    val accepted: Set<AdapterSetting>,
+) {
+    val isStn: Boolean get() = stnIdentity != null
+}
+
+enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
+    SaeJ1850Pwm('1', false),
+    SaeJ1850Vpw('2', false),
+    Iso9141('3', false),
+    Kwp2000SlowInit('4', false),
+    Kwp2000FastInit('5', false),
+    Can11Bit500k('6', true),
+    Can29Bit500k('7', true),
+    Can11Bit250k('8', true),
+    Can29Bit250k('9', true),
+    SaeJ1939('A', true),
+    UserCan1('B', true),
+    UserCan2('C', true),
+    ;
+
+    internal companion object {
+        fun of(describedNumber: String?): ObdProtocol? =
+            describedNumber?.lastOrNull()?.uppercaseChar()?.let { last -> entries.firstOrNull { it.number == last } }
+    }
+}
+
+sealed interface StartUp {
+    data object AdapterSilent : StartUp
+    data class NoCar(val profile: AdapterProfile, val reason: Reading.NotRead) : StartUp
+    data class Ready(val profile: AdapterProfile, val car: Car) : StartUp
+}
+
+suspend fun Elm327.startUp(): StartUp {
+    send("ATZ", Elm327.RESET_REPLY) ?: return StartUp.AdapterSilent
+    val accepted = AdapterSetting.entries.filterTo(mutableSetOf()) { send(it.command, Elm327.AT_REPLY).isOk() }
+    val profile = AdapterProfile(
+        identity = send("ATI", Elm327.AT_REPLY).text(),
+        stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
+        accepted = accepted,
+    )
+    return when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
+        is Reading.Read -> StartUp.Ready(profile, Car(this, ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())))
+        is Reading.NotRead -> StartUp.NoCar(profile, probe)
+    }
+}
