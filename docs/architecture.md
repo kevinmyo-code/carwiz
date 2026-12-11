@@ -119,8 +119,8 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
 | Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |
 | Clips (`ClipPicker`) | Picks a recorded pickup, filler, or apology clip, and never the same one twice in a row. | The recorded clips, behind `ClipLibrary`. | None. |
-| Vendor deadlines (`VendorWait`, `VendorDeadline`) | Holds each vendor wait's time limit, and fails a wait that runs past it. | None. | None. |
-| Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late, and retries a failed warm-up on the next turn. | None. | None. |
+| Vendor deadlines (`VendorWait`, `VendorDeadline`) | Holds each vendor wait's time limit, fails a wait that runs past it, and turns any error inside a wait into a `VendorFailure`. | None. | None. |
+| Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late or the vendor fails, and retries a failed warm-up on the next turn. Only a mic or speaker failure ends the call as dropped. | None. | None. |
 | Audio mode (`AudioModeSwitch`, `AudioRouting`) | Switches a call between speaker, earpiece, and chat only, and routes audio to match. | The routing, in `CallAudioRouting.kt`, `CommunicationDeviceRouting.kt` (API 31+) and `SpeakerphoneRouting.kt` (API 26 to 30). | `turn/CallAudioMode.kt` |
 | Transcript (`Transcript`) | Holds the user's words and Otto's replies for the call screen, and takes typed turns in chat only. | None. | None. |
 | Call assembly (`OttoCall`) | Builds one call from its ports. | `PhoneCall.kt` and `VendorWiring.kt`, the one file that picks the vendors. It wires the Gemini adapters in `voice/gemini/` when the build has a `GEMINI_API_KEY`. A build with no key wires the demo fakes in `voice/demo/`, logs that under `Otto/Voice`, and shows a "Demo voice" tag on the call screen. | None. |

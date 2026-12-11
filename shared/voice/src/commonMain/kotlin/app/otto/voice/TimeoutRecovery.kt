@@ -22,10 +22,10 @@ class TimeoutRecovery(
         return flow { if (thisTurns.await()) emitAll(answer()) }
     }
 
-    suspend fun apologiseOnTimeout(reply: suspend () -> Unit) {
+    suspend fun apologiseWhenVendorFails(reply: suspend () -> Unit) {
         try {
             reply()
-        } catch (timeout: VendorTimeout) {
+        } catch (trouble: VendorTrouble) {
             speechOut.apologise()
         }
     }
@@ -33,7 +33,7 @@ class TimeoutRecovery(
     private suspend fun warmedUp(): Boolean = try {
         timer.within(VendorWait.WarmUp) { warmUp() }
         true
-    } catch (timeout: VendorTimeout) {
+    } catch (trouble: VendorTrouble) {
         speechOut.apologise()
         false
     }

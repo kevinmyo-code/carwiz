@@ -67,7 +67,7 @@ class TimeoutRecoveryTest {
     @Test
     fun aVendorTimeoutInAReplyBecomesAnApology() = runTest {
         val parts = Parts(this, marks, warmUpMs = listOf(900))
-        parts.recovery.apologiseOnTimeout {
+        parts.recovery.apologiseWhenVendorFails {
             delay(3_000)
             throw VendorTimeout(VendorWait.ModelFirstToken)
         }
@@ -75,9 +75,16 @@ class TimeoutRecoveryTest {
     }
 
     @Test
-    fun anyOtherFailureInAReplyStillFailsLoudly() = runTest {
+    fun aVendorFailureInAReplyBecomesAnApology() = runTest {
         val parts = Parts(this, marks, warmUpMs = listOf(900))
-        assertFailsWith<IllegalStateException> { parts.recovery.apologiseOnTimeout { error("model sent garbage") } }
+        parts.recovery.apologiseWhenVendorFails { throw VendorFailure(VendorWait.TextToSpeechFirstAudio, IllegalStateException("refused")) }
+        assertEquals(listOf(0L), parts.speechOut.apologisedAtMs)
+    }
+
+    @Test
+    fun aFailureOutsideAVendorWaitStillFailsLoudly() = runTest {
+        val parts = Parts(this, marks, warmUpMs = listOf(900))
+        assertFailsWith<IllegalStateException> { parts.recovery.apologiseWhenVendorFails { error("model sent garbage") } }
         assertEquals(emptyList(), parts.speechOut.apologisedAtMs)
     }
 }

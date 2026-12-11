@@ -104,7 +104,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        recovery.apologiseOnTimeout { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }

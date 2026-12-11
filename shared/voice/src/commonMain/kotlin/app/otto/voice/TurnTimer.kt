@@ -37,6 +37,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun timedOut(wait: VendorWait, since: TimeMark) = marks.mark(TurnMark.TimedOut(wait, since.elapsedNow()))
 
+    fun vendorFailed(wait: VendorWait, since: TimeMark, cause: String) = marks.mark(TurnMark.VendorFailed(wait, since.elapsedNow(), cause))
+
     fun bargeInHeard() {
         bargeIn = clock.markNow()
     }
