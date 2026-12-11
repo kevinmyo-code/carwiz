@@ -65,4 +65,33 @@ class LiveRefreshTest {
         testScheduler.advanceTimeBy(6.minutes)
         assertEquals(listOf(2L, 7L), refreshedAtMinute)
     }
+
+    @Test
+    fun aResumeAfterAPauseReadsTheCarAtOnce() = runTest {
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(2.minutes)
+        link.value = LinkState.Paused(obdLink)
+        testScheduler.advanceTimeBy(60.minutes)
+        link.value = LinkState.Connecting(obdLink)
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(6.minutes)
+        assertEquals(listOf(62L, 67L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aNewLinkAfterALostOneIsNotReadTwice() = runTest {
+        keepingFresh()
+        for (state in listOf(
+            LinkState.Reconnecting(obdLink, attempt = 1),
+            LinkState.Lost(obdLink, ScanProblem.NotAnAdapter),
+            LinkState.Connecting(obdLink),
+            LinkState.Connected(obdLink),
+        )) {
+            link.value = state
+            testScheduler.runCurrent()
+        }
+        testScheduler.advanceTimeBy(6.minutes)
+        assertEquals(listOf(5L), refreshedAtMinute)
+    }
 }

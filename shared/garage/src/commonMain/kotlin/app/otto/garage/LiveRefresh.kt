@@ -8,15 +8,21 @@ import kotlinx.coroutines.flow.collectLatest
 private val REFRESH_EVERY = 5.minutes
 
 suspend fun keepFresh(link: Flow<LinkState>, refresh: suspend (NearbyAdapter) -> Unit) {
-    var previous: LinkState = LinkState.Idle
+    var cameBack = false
     link.collectLatest { state ->
-        val reconnected = previous is LinkState.Reconnecting
-        previous = state
+        val readNow = cameBack
+        cameBack = cameBackAfter(state, cameBack)
         if (state !is LinkState.Connected) return@collectLatest
-        if (reconnected) refresh(state.adapter)
+        if (readNow) refresh(state.adapter)
         while (true) {
             delay(REFRESH_EVERY)
             refresh(state.adapter)
         }
     }
+}
+
+private fun cameBackAfter(state: LinkState, wasAway: Boolean) = when (state) {
+    is LinkState.Reconnecting, is LinkState.Paused -> true
+    is LinkState.Connecting -> wasAway
+    LinkState.Idle, is LinkState.Connected, is LinkState.Lost -> false
 }

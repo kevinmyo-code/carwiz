@@ -139,4 +139,17 @@ class CarWatchTest {
         assertEquals(listOf(obdLink), radio.connected)
         assertEquals(null, SavedHold(holdFile).read())
     }
+
+    @Test
+    fun aResumedLinkReadsTheCarAtOnceAndThenEveryFiveMinutes() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        foreground.value = false
+        testScheduler.advanceTimeBy(60.minutes)
+        foreground.value = true
+        testScheduler.advanceTimeBy(11.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(1 + 1 + 2, codeReads())
+    }
 }
