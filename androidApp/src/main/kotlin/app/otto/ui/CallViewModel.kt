@@ -40,7 +40,6 @@ class CallViewModel(
         forgetLeftoverShot()
         val call = newCall(mode)
         photoTrouble.value = null
-        forgetPick()
         live.value = call
         running = viewModelScope.launch {
             try {
