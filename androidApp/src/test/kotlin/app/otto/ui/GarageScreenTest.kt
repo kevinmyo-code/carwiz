@@ -39,7 +39,7 @@ class GarageScreenTest {
     private var shared = 0
     private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -51,6 +51,7 @@ class GarageScreenTest {
                 onAdd = {},
                 onShareLog = { shared++ },
                 onDisconnect = { disconnected++ },
+                notificationsOff = notificationsOff,
             )
         }
     }
@@ -118,6 +119,18 @@ class GarageScreenTest {
     fun aLostLinkHasNothingToDisconnect() {
         show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
         compose.onNodeWithText("Disconnect").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHeldLinkWithNotificationsOffSaysItKeepsGoingUnseen() {
+        show(LinkState.Connected(obdLink), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertExists()
+    }
+
+    @Test
+    fun aLostLinkNeedsNoNotificationNotice() {
+        show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
     }
 
     @Test

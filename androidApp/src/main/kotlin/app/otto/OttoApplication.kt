@@ -1,6 +1,12 @@
 package app.otto
 
 import android.app.Application
+import app.otto.background.BackgroundControls
+import app.otto.background.BackgroundHost
+import app.otto.background.BackgroundWork
+import app.otto.background.backgroundWork
+import app.otto.background.keepServiceStarted
+import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
@@ -26,8 +32,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class OttoApplication : Application() {
+class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
@@ -54,5 +61,19 @@ class OttoApplication : Application() {
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(scope, { mode -> phoneCall(this, car, clips, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+    }
+
+    override val background: BackgroundControls by lazy {
+        BackgroundControls(
+            work = backgroundWork(currentCall.call, carWatch.state, garage.garage).stateIn(scope, SharingStarted.Eagerly, BackgroundWork.None),
+            hangUp = currentCall::end,
+            disconnect = carWatch::disconnect,
+            log = debugLog,
+        )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch { keepServiceStarted(background.work) { work -> startOttoService(work, debugLog) } }
     }
 }

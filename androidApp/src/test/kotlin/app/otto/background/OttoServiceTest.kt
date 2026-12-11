@@ -1,0 +1,133 @@
+package app.otto.background
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import app.otto.MainActivity
+import app.otto.voice.AudioMode
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = FakeBackgroundApp::class)
+class OttoServiceTest {
+    private val app = RuntimeEnvironment.getApplication() as FakeBackgroundApp
+    private val aCall = BackgroundWork(AudioMode.Speaker, watching = null)
+    private val aWatch = BackgroundWork(call = null, watching = "GTI")
+
+    @BeforeTest
+    fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun start(work: BackgroundWork, intent: Intent = Intent(app, OttoService::class.java)): ServiceController<OttoService> {
+        app.work.value = work
+        return Robolectric.buildService(OttoService::class.java, intent).create().startCommand(0, 1).also { idle() }
+    }
+
+    private fun idle() = ShadowLooper.idleMainLooper()
+
+    private fun ServiceController<OttoService>.shown(): Notification = assertNotNull(shadowOf(get()).lastForegroundNotification)
+
+    private fun ServiceController<OttoService>.stopped() = shadowOf(get()).isStoppedBySelf
+
+    private fun Notification.title() = extras.getString(NotificationCompat.EXTRA_TITLE)
+
+    private fun Notification.action(): Notification.Action = actions.single()
+
+    private fun ServiceController<OttoService>.tap(action: Notification.Action) = withIntent(shadowOf(action.actionIntent).savedIntent).startCommand(0, 2).also { idle() }
+
+    @Test
+    fun aCallShowsCallWithOttoAndAHangUpAction() {
+        val service = start(aCall)
+        assertEquals("Call with Otto", service.shown().title())
+        assertEquals("Hang up", service.shown().action().title)
+        assertTrue(service.shown().flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertFalse(service.stopped())
+    }
+
+    @Test
+    fun hangingUpFromTheNotificationEndsTheCallAndStopsTheService() {
+        val service = start(aCall)
+        service.tap(service.shown().action())
+        assertEquals(1, app.hungUp)
+        assertTrue(service.stopped())
+        assertTrue("Otto/Voice hang up from the notification" in app.lines, app.lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aHeldLinkShowsOttoIsWatchingTheCarWithADisconnectAction() {
+        val service = start(aWatch)
+        assertEquals("Otto is watching GTI", service.shown().title())
+        assertEquals("Disconnect", service.shown().action().title)
+    }
+
+    @Test
+    fun disconnectFromTheNotificationReleasesTheLinkAndStopsTheService() {
+        val service = start(aWatch)
+        service.tap(service.shown().action())
+        assertEquals(1, app.disconnected)
+        assertTrue(service.stopped())
+        assertTrue("Otto/Ble disconnect from the notification" in app.lines, app.lines.joinToString("\n"))
+    }
+
+    @Test
+    fun endingTheCallSwitchesTheNotificationToTheWatch() {
+        val service = start(BackgroundWork(AudioMode.Speaker, watching = "GTI"))
+        service.tap(service.shown().action())
+        assertEquals("Otto is watching GTI", service.shown().title())
+        assertFalse(service.stopped())
+    }
+
+    @Test
+    fun theServiceFollowsTheWorkAndStopsWhenItEnds() {
+        val service = start(aWatch)
+        app.work.value = aCall
+        idle()
+        assertEquals("Call with Otto", service.shown().title())
+        app.work.value = BackgroundWork.None
+        idle()
+        assertTrue(service.stopped())
+        assertTrue(shadowOf(service.get()).isForegroundStopped)
+    }
+
+    @Test
+    fun startedWithNothingToDoItStopsAtOnce() {
+        val service = start(BackgroundWork.None)
+        assertTrue(service.stopped())
+    }
+
+    @Test
+    fun tappingTheNotificationOpensTheApp() {
+        val service = start(aCall)
+        val open = shadowOf(service.shown().contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, open.component?.className)
+    }
+
+    @Test
+    fun theNotificationUsesAQuietChannel() {
+        val service = start(aWatch)
+        val channel = app.getSystemService(NotificationManager::class.java).getNotificationChannel(service.shown().channelId)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    }
+
+    @Test
+    fun withNotificationsDeniedTheServiceStillRuns() {
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val service = start(aCall)
+        assertEquals("Call with Otto", service.shown().title())
+        assertFalse(service.stopped())
+    }
+}

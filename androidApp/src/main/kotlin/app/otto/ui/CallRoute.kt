@@ -48,6 +48,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onHangUp = viewModel::hangUp,
         modifier = modifier,
         mic = mic,
+        notificationsOff = rememberNotificationsOff(),
         onOpenAppSettings = activity::openAppSettings,
         demoVoice = VendorWiring.demoVoice,
         photoButton = { CallPhotoButton(viewModel::photoChosen, viewModel::photoFailed) },

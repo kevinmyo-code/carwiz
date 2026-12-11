@@ -47,6 +47,7 @@ fun CallScreen(
     onHangUp: () -> Unit,
     modifier: Modifier = Modifier,
     mic: MicAccess = MicAccess.Allowed,
+    notificationsOff: Boolean = false,
     onOpenAppSettings: () -> Unit = {},
     demoVoice: Boolean = false,
     photoButton: @Composable () -> Unit = {},
@@ -59,6 +60,7 @@ fun CallScreen(
         }
         ModeSwitch(state.mode, onSwitch, enabled = !state.call.over)
         MicNotice(mic, onOpenAppSettings)
+        if (notificationsOff && !state.call.over) NotificationsOffNotice(onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
         state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)

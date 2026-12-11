@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
 import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
@@ -92,6 +94,7 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
             onShareLog = onShareLog,
             onDisconnect = viewModel::disconnect,
             modifier = screen,
+            notificationsOff = rememberNotificationsOff(),
         )
     }
     if (garageProblems.isNotEmpty()) GarageProblemsDialog(garageProblems, onDismiss = viewModel::dismissGarageProblems)
@@ -103,11 +106,14 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
 @Composable
 private fun rememberCallStart(calls: CallViewModel): () -> Unit {
     val context = LocalContext.current
-    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        calls.start(if (granted) AudioMode.Speaker else AudioMode.ChatOnly)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        calls.start(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
     }
-    return remember(calls, askMic) {
-        { if (context.micAllowed()) calls.start(AudioMode.Speaker) else askMic.launch(MIC_PERMISSION) }
+    return remember(calls, ask) {
+        {
+            val missing = context.missing(listOf(MIC_PERMISSION) + notificationPermissions())
+            if (missing.isEmpty()) calls.start(AudioMode.Speaker) else ask.launch(missing.toTypedArray())
+        }
     }
 }
 
@@ -122,12 +128,8 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
     }
     return remember(viewModel, target, askPermission, turnOnBluetooth) {
         val start = {
-            val permissions = bluetoothPermissions()
-            if (permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
-                viewModel.search(target)
-            } else {
-                askPermission.launch(permissions.toTypedArray())
-            }
+            val missing = context.missing(bluetoothPermissions() + notificationPermissions())
+            if (missing.isEmpty()) viewModel.search(target) else askPermission.launch(missing.toTypedArray())
         }
         ScanActions(
             onStart = start,
@@ -145,3 +147,6 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
         )
     }
 }
+
+private fun Context.missing(permissions: List<String>): List<String> =
+    permissions.filterNot { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

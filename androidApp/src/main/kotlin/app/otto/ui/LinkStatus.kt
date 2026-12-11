@@ -11,7 +11,13 @@ import app.otto.garage.heldAdapter
 import app.otto.theme.OttoTheme
 
 @Composable
-fun LinkStatus(link: LinkState, onDisconnect: () -> Unit, modifier: Modifier = Modifier) {
+fun LinkStatus(
+    link: LinkState,
+    onDisconnect: () -> Unit,
+    notificationsOff: Boolean,
+    onOpenAppSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val line = when (link) {
         LinkState.Idle -> return
         is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label())
@@ -22,7 +28,10 @@ fun LinkStatus(link: LinkState, onDisconnect: () -> Unit, modifier: Modifier = M
     Section(modifier) {
         Text(line, style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
         if (link is LinkState.Lost) Muted(stringResource(problemText(link.problem).what))
-        if (link.heldAdapter != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
+        if (link.heldAdapter != null) {
+            if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
+            SecondButton(stringResource(R.string.disconnect), onDisconnect)
+        }
     }
 }
 
