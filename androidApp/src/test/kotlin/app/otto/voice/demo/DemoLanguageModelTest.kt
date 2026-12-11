@@ -1,0 +1,56 @@
+package app.otto.voice.demo
+
+import app.otto.voice.CarCode
+import app.otto.voice.CarSnapshot
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.ModelRequest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+
+class DemoLanguageModelTest {
+    private val at = Instant.parse("2026-12-11T08:00:00Z")
+
+    private suspend fun answer(car: CarSnapshot): String =
+        DemoLanguageModel().stream(ModelRequest(car, listOf(ModelMessage.UserSaid("Any codes?")))).toList()
+            .joinToString("") { (it as ModelEvent.Text).delta }
+
+    @Test
+    fun withNoCarOttoAsksForOne() = runTest {
+        assertEquals("Pick a car in your garage first, then call me about it.", answer(CarSnapshot.NoCar))
+    }
+
+    @Test
+    fun aCarWithNoScanGetsAskedForOne() = runTest {
+        assertEquals(
+            "I have not seen a scan of the GTI yet. Plug in the adapter and scan it, then ask me again.",
+            answer(CarSnapshot.NotScanned("GTI")),
+        )
+    }
+
+    @Test
+    fun ottoReadsEachCodeAndItsMeaningFromTheLastScan() = runTest {
+        val scanned = CarSnapshot.Scanned(
+            "GTI",
+            at,
+            listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"), CarCode("P0171", "System too lean, bank 1")),
+            emptyList(),
+        )
+        assertEquals(
+            "The GTI has 2 codes. P0420: Catalyst efficiency below threshold, bank 1. P0171: System too lean, bank 1.",
+            answer(scanned),
+        )
+    }
+
+    @Test
+    fun aClearScanThatMissedSomethingSaysWhatItMissed() = runTest {
+        assertEquals("The GTI showed no codes at its last scan.", answer(CarSnapshot.Scanned("GTI", at, emptyList(), emptyList())))
+        assertEquals(
+            "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
+            answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"))),
+        )
+    }
+}
