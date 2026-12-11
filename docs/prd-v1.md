@@ -71,6 +71,8 @@ These rows in [the open decisions](open-decisions.md) must be settled before v1 
 
 Otto is the voice agent. Kevin set these rules on 2026-12-11.
 
+- **Otto is the only personality.** Every user gets the same Otto. Users cannot configure Otto or swap in another persona.
+
 - **The selected car is the context.** Otto gets the selected car in full: its specs, trouble codes, live readings, and history. Otto reasons about this car.
 - **The rest of the garage is one line each.** Every other car is one short line with its name, year, make, and model. Otto knows the other cars exist without loading their history into every turn, so each voice turn stays small and fast.
 - **Otto switches cars by name.** When the user names another car, such as "how's the Civic?", Otto calls a small switch car tool. The tool selects that car and loads its full detail. Otto then says out loud which car he switched to.
