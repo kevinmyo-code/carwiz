@@ -20,7 +20,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val log: VoiceLog) : ViewModel() {
+class CallViewModel(
+    private val newCall: (AudioMode) -> OttoCall,
+    private val log: VoiceLog,
+    private val forgetLeftoverShot: () -> Unit,
+) : ViewModel() {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
@@ -33,6 +37,7 @@ class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val lo
 
     fun start(mode: AudioMode) {
         if (live.value != null) return
+        forgetLeftoverShot()
         val call = newCall(mode)
         photoTrouble.value = null
         forgetPick()

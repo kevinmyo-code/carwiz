@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.otto.photo.BitmapPhotoReader
-import app.otto.photo.CameraShot
+import app.otto.photo.cameraShot
 import app.otto.voice.Photo
 
 @Composable
@@ -23,7 +23,7 @@ fun CallPhotoButton(
 ) {
     val activity = checkNotNull(LocalActivity.current) { "the photo button needs an activity" }
     val photos = remember(activity) { BitmapPhotoReader(activity.contentResolver::openInputStream) }
-    val shot = remember(activity) { CameraShot(activity) }
+    val shot = remember(activity) { cameraShot(activity) }
     val hasCamera = remember(activity) { activity.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         if (taken) {

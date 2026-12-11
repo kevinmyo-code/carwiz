@@ -11,7 +11,7 @@ import app.otto.ble.BleRadio
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.log.shareDebugLog
-import app.otto.photo.CameraShot
+import app.otto.photo.cameraShot
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
 import app.otto.theme.OttoTheme
@@ -42,13 +42,10 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val log = (application as OttoApplication).debugLog
-                val leftoverShot = CameraShot(applicationContext)
                 CallViewModel(
-                    newCall = { mode ->
-                        leftoverShot.delete()
-                        phoneCall(applicationContext, garage.car, log, mode)
-                    },
+                    newCall = { mode -> phoneCall(applicationContext, garage.car, log, mode) },
                     log = voiceLog(log),
+                    forgetLeftoverShot = cameraShot(applicationContext)::delete,
                 )
             }
         }

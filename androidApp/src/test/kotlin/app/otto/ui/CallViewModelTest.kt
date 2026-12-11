@@ -54,6 +54,8 @@ class CallViewModelTest {
 
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 
+    private var leftoverShotsForgotten = 0
+
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
 
@@ -74,6 +76,7 @@ class CallViewModelTest {
             )
         },
         log = VoiceLog { log += it },
+        forgetLeftoverShot = { leftoverShotsForgotten++ },
     )
 
     @Test
@@ -133,6 +136,15 @@ class CallViewModelTest {
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
         assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
+        calls.hangUp()
+    }
+
+    @Test
+    fun eachCallStartsByDeletingACameraShotLeftByAKilledProcess() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        assertEquals(1, leftoverShotsForgotten)
         calls.hangUp()
     }
 

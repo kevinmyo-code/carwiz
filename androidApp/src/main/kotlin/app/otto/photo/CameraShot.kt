@@ -6,10 +6,10 @@ import app.otto.storage.sharedFileUri
 import app.otto.voice.Photo
 import java.io.File
 
-class CameraShot(private val context: Context) {
-    private val file = File(context.cacheDir, "camera/shot.jpg")
+class CameraShot(cacheDir: File, private val uriFor: (File) -> Uri) {
+    private val file = File(cacheDir, "camera/shot.jpg")
 
-    val uri: Uri get() = sharedFileUri(context, file)
+    val uri: Uri get() = uriFor(file)
 
     fun prepare(): Uri {
         file.parentFile?.mkdirs()
@@ -27,3 +27,5 @@ class CameraShot(private val context: Context) {
         file.delete()
     }
 }
+
+fun cameraShot(context: Context) = CameraShot(context.cacheDir) { sharedFileUri(context, it) }
