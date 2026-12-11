@@ -16,7 +16,6 @@ import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
 import java.io.IOException
-import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -68,11 +67,11 @@ class CallViewModelTest {
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing),
                 fakeVendors(),
+                oneClipEach(),
                 SnapshotCarTools(MutableStateFlow(gti)),
                 rememberNothing,
                 VoiceLog { log += it },
                 testScheduler.timeSource,
-                Random(1),
             )
         },
         log = VoiceLog { log += it },
