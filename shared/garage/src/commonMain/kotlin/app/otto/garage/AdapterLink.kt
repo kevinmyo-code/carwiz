@@ -101,7 +101,9 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
     private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?) {
-        private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED)
+        private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
+            it.complete(Connection.Failed(ScanProblem.LinkLost))
+        }
         private val scanAsked = Channel<Unit>(Channel.CONFLATED)
 
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
