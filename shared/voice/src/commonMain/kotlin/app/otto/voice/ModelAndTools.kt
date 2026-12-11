@@ -1,0 +1,59 @@
+package app.otto.voice
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+
+class ModelAndTools(
+    private val model: LanguageModel,
+    private val tools: CarTools,
+    private val timer: TurnTimer,
+) : Answerer {
+    private val conversation = mutableListOf<ModelMessage>()
+
+    override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
+
+    override fun answer(userText: String): Flow<String> = flow {
+        conversation += ModelMessage.UserSaid(userText)
+        for (round in 1..MAX_ROUNDS) {
+            val calls = round(round)
+            if (calls.isEmpty()) return@flow
+            calls.forEach { run(it) }
+        }
+        error("the model still asked for tools after $MAX_ROUNDS rounds")
+    }
+
+    private suspend fun FlowCollector<String>.round(round: Int): List<ModelEvent.ToolCall> {
+        val sent = timer.stopwatch()
+        var firstToken = true
+        val said = StringBuilder()
+        val calls = mutableListOf<ModelEvent.ToolCall>()
+        model.stream(conversation.toList()).collect { event ->
+            if (firstToken) timer.firstToken(round, sent)
+            firstToken = false
+            when (event) {
+                is ModelEvent.Text -> {
+                    said.append(event.delta)
+                    emit(event.delta)
+                }
+                is ModelEvent.ToolCall -> calls += event
+            }
+        }
+        if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
+        if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
+        return calls
+    }
+
+    private suspend fun run(call: ModelEvent.ToolCall) {
+        conversation += ModelMessage.ToolCalled(call)
+        val started = timer.stopwatch()
+        val result = tools.run(call)
+        timer.toolRan(call.name, started)
+        conversation += ModelMessage.ToolAnswered(call.name, result)
+    }
+
+    companion object {
+        const val MAX_ROUNDS = 3
+        private const val LINE_BREAK = "\n"
+    }
+}
