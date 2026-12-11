@@ -30,6 +30,10 @@ The repository is public while the project is set up. It goes private before lau
 
 The owner's earlier personal project, LEGION, has a working voice assistant and working OBD code on Android. LEGION is on hold. [The LEGION reuse notes](legion-reuse.md) list what can be reused and what was measured there.
 
+## The first release
+
+[The v1 product requirements](prd-v1.md) propose a narrow first release for Kevin to approve.
+
 ## What is not decided
 
 [The open decisions](open-decisions.md) list every choice that this brief leaves open.
