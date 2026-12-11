@@ -1,5 +1,3 @@
 package app.otto.voice
 
-enum class Clip {
-    OttoHere,
-}
+data class Clip(val id: String)

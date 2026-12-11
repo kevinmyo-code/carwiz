@@ -1,0 +1,125 @@
+package app.otto.voice
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class AnswerSpeedGateTest {
+    private data class Vendors(val finalTextMs: List<Long>, val firstTokenMs: List<Long>, val firstAudioMs: List<Long>)
+
+    private val onBudget = Vendors(
+        finalTextMs = listOf(120, 180, 100, 150),
+        firstTokenMs = listOf(300, 380, 260, 340),
+        firstAudioMs = listOf(180, 220, 160, 200),
+    )
+
+    private val legionCloudSpeech = onBudget.copy(firstAudioMs = listOf(780))
+
+    private class ScriptedCall(scope: TestScope, vendors: Vendors) {
+        val marks = RecordedMarks()
+        val clock = TestClock(scope.testScheduler.timeSource)
+        val timer = TurnTimer(scope.testScheduler.timeSource, marks)
+        val voice = ScriptedVoice(
+            quiet(960),
+            speech(1_000),
+            quiet(3_000),
+            speech(1_200),
+            quiet(3_000),
+            speech(800),
+            quiet(3_000),
+            speech(1_000),
+            quiet(3_000),
+        )
+        val speechToText = FakeSpeechToText(clock, warmUpMs = listOf(500), finalTextMs = vendors.finalTextMs)
+        val model = FakeLanguageModel(
+            clock,
+            listOf(
+                listOf(ModelEvent.Text("You have one code, P0420.")),
+                listOf(ModelEvent.Text("It points at the catalytic converter.")),
+                listOf(ModelEvent.Text("Safe to drive for now.")),
+                listOf(ModelEvent.Text("A shop can test it this week.")),
+            ),
+            warmUpMs = 900,
+            firstTokenMs = vendors.firstTokenMs,
+        )
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = vendors.firstAudioMs)
+        val speaker = FakeSpeaker(clock)
+        val coordinator = CallCoordinator(
+            voice,
+            TurnDetector(voice, FakeTurnEndModel(takesMs = 100, score = 0.97f), timer),
+            speechToText,
+            ModelAndTools(model, tools, timer),
+            SentenceSpeech(textToSpeech, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
+            FakeMemory(),
+            timer,
+        )
+
+        fun answerFirstWords(): List<Duration> {
+            val perTurn = marks.all<TurnMark.FirstAudio>().map { it.afterLastWord }
+            assertEquals(TURNS, perTurn.size, "turns answered")
+            return perTurn
+        }
+
+        fun averageAnswerFirstWord(): Duration = answerFirstWords().reduce(Duration::plus) / TURNS
+    }
+
+    private fun passesTheGate(average: Duration) = average <= AVERAGE_ANSWER_FIRST_WORD_BUDGET_MS.milliseconds
+
+    @Test
+    fun theAverageTurnFromTheUsersLastWordToOttosFirstWordIsWithinTheBudget() = runTest {
+        val call = ScriptedCall(this, onBudget)
+        call.coordinator.call()
+        val average = call.averageAnswerFirstWord()
+        assertTrue(passesTheGate(average), "average $average, budget $AVERAGE_ANSWER_FIRST_WORD_BUDGET_MS ms")
+    }
+
+    @Test
+    fun theGateFailsACallWithLegionsCloudSpeechLatency() = runTest {
+        val call = ScriptedCall(this, legionCloudSpeech)
+        call.coordinator.call()
+        val average = call.averageAnswerFirstWord()
+        assertFalse(passesTheGate(average), "average $average passed a $AVERAGE_ANSWER_FIRST_WORD_BUDGET_MS ms budget")
+    }
+
+    @Test
+    fun eachTurnRunsFromTheUsersLastWordThroughEveryStageToTheAnswersFirstAudio() = runTest {
+        val call = ScriptedCall(this, onBudget)
+        call.coordinator.call()
+        val endOfTurn = 320L
+        val expected = (0 until TURNS).map { turn ->
+            (endOfTurn + onBudget.finalTextMs[turn] + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds
+        }
+        assertEquals(expected, call.answerFirstWords())
+    }
+
+    @Test
+    fun everyTurnIsAnsweredFromThePreloadedCarWithNoToolRun() = runTest {
+        val call = ScriptedCall(this, onBudget)
+        call.coordinator.call()
+        assertEquals(List(TURNS) { gtiWithACatalystCode }, call.model.asked.map { it.car })
+        assertEquals(emptyList(), call.tools.ran)
+    }
+
+    @Test
+    fun ottoHereSoundsAtOnceBeforeAnyVendorRespondsAndIsMeasured() = runTest {
+        val call = ScriptedCall(this, onBudget)
+        call.coordinator.call()
+        val pickup = call.speaker.played.first()
+        assertEquals(0L, pickup.atMs)
+        assertTrue(Clip(pickup.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $pickup")
+        assertEquals(listOf(TurnMark.Pickup(Duration.ZERO)), call.marks.all<TurnMark.Pickup>())
+        val vendorsReady = listOf(call.speechToText.readyAtMs, call.textToSpeech.readyAtMs, call.model.readyAtMs)
+        assertTrue(vendorsReady.all { it != null && it > 0 }, "vendors ready at $vendorsReady")
+    }
+
+    private companion object {
+        const val TURNS = 4
+    }
+}

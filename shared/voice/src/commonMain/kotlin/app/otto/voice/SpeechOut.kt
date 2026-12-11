@@ -11,5 +11,7 @@ interface SpeechOut {
 
     suspend fun speak(reply: Flow<String>, onAudio: () -> Unit)
 
+    fun apologise()
+
     fun stop()
 }

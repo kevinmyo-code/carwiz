@@ -30,9 +30,10 @@ A sprint has no fixed length. It ends at a checkpoint: a build that does somethi
 
 1. Kevin and the lead developer plan the sprint. They write the checkpoint as a few sentences about what the app does at the end, from the user's side.
 2. The sprint is a GitHub milestone named `Checkpoint <n>: <short goal>`. The checkpoint text is the milestone description. Every ticket in the sprint belongs to the milestone.
-3. The sprint ends when every ticket in the milestone is closed and the checkpoint build is on Kevin's phone.
-4. Kevin lives with the build for a few days. He files what he finds as issues.
-5. Kevin plans the next sprint from what he found and from the checkpoint plan in the v1 product requirements.
+3. Before the sprint closes, the lead developer reviews the checkpoint's code and refactors it, so that tech debt stays low. Kevin made this a standing step on 2026-12-11. The review checks the code against [the code structure rule](../../.claude/rules/code-structure.md), removes duplication and dead code, and files what it cannot fix as issues in the next milestone. The refactor lands as its own pull request and goes through the QA round like any other.
+4. The sprint ends when every ticket in the milestone is closed, the review and refactor have merged, and the checkpoint build is on Kevin's phone.
+5. Kevin lives with the build for a few days. He files what he finds as issues.
+6. Kevin plans the next sprint from what he found and from the checkpoint plan in the v1 product requirements.
 
 The team uses no estimates and no velocity. The checkpoint says when a sprint is done.
 

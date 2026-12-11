@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
+    private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
     suspend fun call() {
         try {
@@ -32,9 +34,9 @@ class CallCoordinator(
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        val warm = launch { timer.within(VendorWait.WarmUp) { warmUp() } }
+        recovery.warmUp(this)
         callState.value = CallState.Listening
-        val feed = SpeechToTextFeed(speechToText)
+        val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
         turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }.collect { event ->
             when (event) {
@@ -46,7 +48,8 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = launch { reply(warm) }
+                    val answer = recovery.answerOnceWarm(this) { answerer.answer(feed.finalText()) }
+                    reply = launch { reply(answer) }
                 }
             }
         }
@@ -60,11 +63,9 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun reply(warm: Job) {
+    private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        warm.join()
-        val userText = speechToText.finishTurn()
-        speechOut.speak(answerer.answer(userText)) { callState.value = CallState.Speaking }
+        recovery.apologiseOnTimeout { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }

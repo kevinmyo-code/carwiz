@@ -1,5 +1,9 @@
 package app.otto.voice
 
-fun interface CarTools {
+import kotlinx.coroutines.flow.StateFlow
+
+interface CarTools {
+    val car: StateFlow<CarSnapshot>
+
     suspend fun run(call: ModelEvent.ToolCall): String
 }

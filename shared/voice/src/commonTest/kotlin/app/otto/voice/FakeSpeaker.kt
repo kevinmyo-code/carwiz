@@ -1,14 +1,14 @@
 package app.otto.voice
 
 class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500) : Speaker {
-    data class Played(val atMs: Long, val what: String)
+    data class Played(val atMs: Long, val what: String, val heardAtMs: Long)
 
     val played = mutableListOf<Played>()
     private var busyUntil = 0L
 
     override val playing: Boolean get() = clock.nowMs < busyUntil
 
-    override fun play(clip: Clip) = start(clip.name, CLIP_MS)
+    override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 
     override fun play(audio: ReplyAudio) = start("audio", audioMs)
 
@@ -17,8 +17,9 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     }
 
     private fun start(what: String, ms: Long) {
-        played += Played(clock.nowMs, what)
-        busyUntil = maxOf(busyUntil, clock.nowMs) + ms
+        val heardAtMs = maxOf(busyUntil, clock.nowMs)
+        played += Played(clock.nowMs, what, heardAtMs)
+        busyUntil = heardAtMs + ms
     }
 
     private companion object {

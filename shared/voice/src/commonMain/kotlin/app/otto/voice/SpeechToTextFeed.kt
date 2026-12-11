@@ -3,7 +3,7 @@ package app.otto.voice
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class SpeechToTextFeed(private val speechToText: SpeechToText) {
+class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer: TurnTimer) {
     private val lock = Mutex()
     private val held = ArrayDeque<AudioWindow>()
     private var open = true
@@ -24,6 +24,8 @@ class SpeechToTextFeed(private val speechToText: SpeechToText) {
     }
 
     suspend fun userFinished() = lock.withLock { open = false }
+
+    suspend fun finalText(): String = timer.within(VendorWait.SpeechToTextFinal) { speechToText.finishTurn() }
 
     companion object {
         const val PRE_ROLL_WINDOWS = BargeInGate.SPAN_WINDOWS + 1
