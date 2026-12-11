@@ -107,6 +107,9 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Turn detection | Decides the end of a turn and a barge-in. | The ONNX model runner only. | `turn/EndOfTurnPolicy.kt`, `turn/TurnTaker.kt`, `turn/BargeInGate.kt` |
 | Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
 | Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |
+| Clips (`ClipPicker`) | Picks a recorded pickup, filler, or apology clip, and never the same one twice in a row. | The recorded clips, behind `ClipLibrary`. | None. |
+| Vendor deadlines (`VendorWait`, `VendorDeadline`) | Holds each vendor wait's time limit, and fails a wait that runs past it. | None. | None. |
+| Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late, and retries a failed warm-up on the next turn. | None. | None. |
 | Timing and metrics | Marks each stage of a turn for the voice turn record. | None. | `TurnTiming.kt`, `TurnMark.kt`, `CascadeTimings.kt`. Drop the Android `Context` that `TurnTimingMarks.kt` needs. |
 | Memory | Loads facts and open issues at call start, and distills the call after it ends. | Storage, behind an interface. | `headunit/.../ai/MemoryConsolidator.kt`, which came from Midnight AI |
 
