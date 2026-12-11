@@ -92,6 +92,17 @@ Kevin set the target on 2026-12-11: the average turn takes about 1 second, from 
 - "Otto here!" is pre-recorded audio, with several variants picked at random so it does not sound canned. It plays the moment the user taps call.
 - Where a filler is needed, it is also a pre-recorded clip with variants. A filler never counts as the first word of the answer.
 
+## The adapter link stays open
+
+Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a scan, as LEGION does. `AdapterLink` in `shared/garage` holds one open link and one ELM327 session for the adapter the user picked.
+
+- A scan reuses the open link and session. The adapter is set up once per connect. The car search runs again only after a scan that found no car.
+- When the link drops, `AdapterLink` reconnects after 5 s and doubles the wait after each failed try, up to 2 min. It logs each try under `Otto/Ble`. A scan during the wait tries at once. The backoff comes from LEGION's `ObdBluetoothManager.reconnectDelayMs`.
+- Reconnects stop when the user picks another adapter or the garage view model ends. A first connect that fails ends as `Lost`, and so does a device that turns out not to be an adapter.
+- While the link is connected, the app scans the car every 5 minutes and right after a reconnect. A refresh is filed only when it read the stored codes and found something new, so an engine-off read never replaces the last good scan. A refresh only uses a link that is already open. It never connects, cuts a reconnect wait short, or swaps the adapter the user picked.
+- Otto's car context is `carSnapshot` in `androidApp`, built from the selected car's latest scan. It follows the garage, so a voice turn never reads the adapter.
+- The link lives as long as the garage view model. It closes when the user leaves the app with Back or when Android ends the app's process. A foreground service would keep it open longer, and none is built.
+
 ## Voice module layout (Checkpoint 2)
 
 LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.

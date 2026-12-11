@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 
 class FakeAdapter(
     private val scope: CoroutineScope,
-    private val replies: Map<String, String>,
+    var replies: Map<String, String>,
     private val delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
@@ -22,13 +22,14 @@ class FakeAdapter(
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
+    fun drop() {
+        output.close()
+    }
+
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().removeSuffix("\r")
         sent += command
-        if (command == dropsOn) {
-            output.close()
-            return
-        }
+        if (command == dropsOn) return drop()
         if (command == "ATPC") protocolClosed = true
         val answer = afterProtocolClose[command]?.takeIf { protocolClosed } ?: replies[command] ?: "?"
         val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"

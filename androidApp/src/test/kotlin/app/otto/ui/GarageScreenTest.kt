@@ -9,6 +9,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.CarId
 import app.otto.garage.Garage
+import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -30,14 +33,16 @@ class GarageScreenTest {
         ),
         selected = CarId("Daily driver"),
     )
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val opened = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
 
-    private fun show() = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
+                link = link,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
                 onOpen = { opened += it },
@@ -79,5 +84,31 @@ class GarageScreenTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share debug log"))
         compose.onNodeWithText("Share debug log").performClick()
         assertEquals(1, shared)
+    }
+
+    @Test
+    fun anOpenLinkShowsWhichAdapterIsConnected() {
+        show(LinkState.Connected(obdLink))
+        compose.onNodeWithText("Connected to OBDLink CX").assertExists()
+    }
+
+    @Test
+    fun aDroppedLinkShowsTheReconnectTry() {
+        show(LinkState.Reconnecting(obdLink, attempt = 3))
+        compose.onNodeWithText("Connection to OBDLink CX dropped. Reconnecting, try 3.").assertExists()
+    }
+
+    @Test
+    fun aLostLinkSaysWhy() {
+        show(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter))
+        compose.onNodeWithText("Not connected to 00:22").assertExists()
+        compose.onNodeWithText("That device is not an OBD adapter.").assertExists()
+    }
+
+    @Test
+    fun noAdapterPickedShowsNoLinkLine() {
+        show()
+        compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Connecting", substring = true).assertDoesNotExist()
     }
 }

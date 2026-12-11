@@ -2,12 +2,10 @@ package app.otto.garage
 
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
-import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import app.otto.obd.Reading
 import app.otto.obd.ScanOutcome
-import app.otto.obd.scanCar
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,10 +42,12 @@ class Scanning(
     private val garage: SavedGarage,
     private val now: () -> Instant,
     private val newId: () -> CarId,
+    private val read: suspend (NearbyAdapter, AdapterProfile?) -> Connection<ScanOutcome>,
+    private val readOpenLink: suspend (NearbyAdapter) -> Connection<ScanOutcome>,
     private val log: DebugLog = DebugLog.Off,
-    private val scanCar: suspend (ByteLink, AdapterProfile?) -> ScanOutcome = { link, known -> link.scanCar(known, log) },
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
+    private var linkedCar: CarId? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
 
@@ -76,9 +76,10 @@ class Scanning(
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?) {
         current.value = ScanState.ReadingCar(adapter, target)
+        linkedCar = null
         log("connect ${adapter.address} ${adapter.name}")
         val known = garage.load().adapters[adapter.address]
-        val outcome = when (val connection = radio.connect(adapter) { scanCar(it, known) }) {
+        val outcome = when (val connection = read(adapter, known)) {
             is Connection.Failed -> return fail(connection.problem, target)
             is Connection.Open -> connection.value
         }
@@ -99,7 +100,20 @@ class Scanning(
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
         log("added car ${id.value} vin=${offer.vin?.value}")
+        linkedCar = id
         current.value = ScanState.Found(id)
+    }
+
+    suspend fun refresh(adapter: NearbyAdapter) {
+        when (val connection = readOpenLink(adapter)) {
+            is Connection.Failed -> log("refresh failed: ${connection.problem}")
+            is Connection.Open -> when (val outcome = connection.value) {
+                is ScanOutcome.Scanned -> garage.update {
+                    it.rememberAdapter(adapter.address, outcome.profile).refresh(Scan(now(), outcome.scan), linkedCar)
+                }
+                else -> log("refresh got $outcome")
+            }
+        }
     }
 
     fun dismiss() {
@@ -114,6 +128,7 @@ class Scanning(
                 is Received.UnknownCar -> garage to result
             }
         }
+        if (received is Received.Saved) linkedCar = received.car
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> ScanState.NewCar(received.scan)

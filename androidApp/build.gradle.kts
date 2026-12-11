@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":shared:model"))
     implementation(project(":shared:obd"))
     implementation(project(":shared:garage"))
+    implementation(project(":shared:voice"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)

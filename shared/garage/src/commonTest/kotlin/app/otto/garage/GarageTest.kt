@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -87,5 +88,37 @@ class GarageTest {
         val garage = twoCars.add(CarId("new"), "Corolla", corollaVin, listOf(scan))
         assertEquals(listOf(scan), garage.car(CarId("new"))?.scans)
         assertEquals(CarId("new"), garage.selected)
+    }
+
+    @Test
+    fun aRefreshWithNewCodesIsFiledUnderItsCarAndKeepsTheSelection() {
+        val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage.select(corolla)
+        val refreshed = first.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), target = null)
+        assertEquals(listOf(at(10), at(20)), refreshed.car(civic)?.scans?.map { it.at })
+        assertEquals(corolla, refreshed.selected)
+    }
+
+    @Test
+    fun aRefreshThatFindsNothingNewIsNotFiled() {
+        val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage
+        assertEquals(first, first.refresh(scan(20, carScan(civicVin)), target = null))
+    }
+
+    @Test
+    fun aRefreshThatCouldNotReadTheStoredCodesIsNotFiled() {
+        val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage
+        val engineOff = carScan(civicVin, stored = Reading.NotRead.NoData, pending = Reading.NotRead.NoData)
+        assertEquals(first, first.refresh(scan(20, engineOff), target = null))
+    }
+
+    @Test
+    fun aRefreshOfAnUnknownCarIsNotFiled() {
+        assertEquals(twoCars, twoCars.refresh(scan(20, carScan(corollaVin)), target = null))
+    }
+
+    @Test
+    fun aRefreshWithoutAVinGoesToTheCarTheLinkIsReading() {
+        val refreshed = twoCars.refresh(scan(20, carScan(stored = codes("P0171"))), target = corolla)
+        assertEquals(1, refreshed.car(corolla)?.scans?.size)
     }
 }

@@ -1,43 +1,17 @@
 package app.otto.garage
 
 import app.otto.obd.AdapterProfile
-import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
-
-private val idleLink = object : ByteLink {
-    override val incoming: Flow<ByteArray> = emptyFlow()
-
-    override suspend fun write(bytes: ByteArray) = Unit
-}
-
-class FakeRadio(
-    var readiness: RadioReadiness = RadioReadiness.Ready,
-    var sightings: Flow<NearbyAdapter> = emptyFlow(),
-    var connects: Boolean = true,
-) : AdapterRadio {
-    val connected = mutableListOf<NearbyAdapter>()
-
-    override fun readiness() = readiness
-
-    override fun sightings() = sightings
-
-    override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> {
-        connected += adapter
-        return if (connects) Connection.Open(use(idleLink)) else Connection.Failed(ScanProblem.CouldNotConnect)
-    }
-}
 
 class ScanningTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
@@ -46,6 +20,8 @@ class ScanningTest {
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private var outcome: ScanOutcome = ScanOutcome.NoCar(cloneProfile)
     private val profilesGiven = mutableListOf<AdapterProfile?>()
+    private val adaptersRead = mutableListOf<NearbyAdapter>()
+    private var refused: ScanProblem? = null
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -55,8 +31,13 @@ class ScanningTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
+        read = { adapter, known ->
+            adaptersRead += adapter
+            profilesGiven += known
+            refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
+        },
+        readOpenLink = { refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome) },
         log = log,
-        scanCar = { _, known -> outcome.also { profilesGiven += known } },
     )
 
     @Test
@@ -128,7 +109,7 @@ class ScanningTest {
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("corolla"))
         assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
-        assertEquals(listOf(obdLink), radio.connected)
+        assertEquals(listOf(obdLink), adaptersRead)
         val reloaded = GarageStore(file, KeptCopies()).load().garage
         assertEquals(listOf(scan(1_000, carScan(civicVin, stored = codes("P0420")))), reloaded.car(CarId("civic"))?.scans)
         assertEquals(CarId("civic"), reloaded.selected)
@@ -186,7 +167,7 @@ class ScanningTest {
 
     @Test
     fun adapterThatWillNotConnectIsNamed() = runTest {
-        radio.connects = false
+        refused = ScanProblem.CouldNotConnect
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("civic"))
         assertEquals(ScanState.Failed(ScanProblem.CouldNotConnect, target = CarId("civic")), scanning.state.value)
@@ -225,5 +206,49 @@ class ScanningTest {
         scanning.search(target = null)
         scanning.dismiss()
         assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
+    fun aRefreshFilesNewCodesUnderTheLinkedCarWithoutTouchingTheScanPanel() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        val panel = scanning.state.value
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(listOf(obdLink), adaptersRead)
+        assertEquals(panel, scanning.state.value)
+        assertEquals(listOf(codes(), codes("P0420")), saved.garage.value?.car(CarId("corolla"))?.scans?.map { it.reads.stored })
+    }
+
+    @Test
+    fun aRefreshThatReachesNoCarFilesNothing() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        val before = saved.garage.value
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        scanning.refresh(obdLink)
+        refused = ScanProblem.CouldNotConnect
+        scanning.refresh(obdLink)
+        assertEquals(before, saved.garage.value)
+    }
+
+    @Test
+    fun aRefreshAfterAScanOfAnotherCarDoesNotFileUnderTheFirstCar() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
+        scanning.read(obdLink, target = null)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.garage.value?.car(CarId("corolla"))?.scans?.size)
     }
 }
