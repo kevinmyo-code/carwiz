@@ -38,7 +38,7 @@ Kevin decided on 2026-12-11 that users sign in with Google or Apple only. The ap
 
 Kevin decided that Otto has a memory. After each call, Otto saves:
 
-- A few short facts about the user, such as "does his own oil changes".
+- A few short facts about the user, such as "does their own oil changes".
 - Open issues for each car, such as a vibration that the user reported.
 
 At the start of the next call, Otto follows up on an open issue and checks it against a fresh scan. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
