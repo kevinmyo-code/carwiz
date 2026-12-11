@@ -16,10 +16,10 @@ if (geminiApiKey.isNotEmpty()) {
 }
 
 val releasePackaging = setOf("$path:packageRelease", "$path:packageReleaseBundle")
-val verification = "$path:check"
+val wholeBuild = "$path:build"
 gradle.taskGraph.whenReady {
     val packsRelease = allTasks.any { it.path in releasePackaging }
-    if (geminiApiKey.isBlank() && packsRelease && !hasTask(verification)) {
+    if (geminiApiKey.isBlank() && packsRelease && !hasTask(wholeBuild)) {
         throw GradleException("A release build needs GEMINI_API_KEY in local.properties or the environment")
     }
 }
