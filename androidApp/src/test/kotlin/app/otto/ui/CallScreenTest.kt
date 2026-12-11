@@ -1,0 +1,113 @@
+package app.otto.ui
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import app.otto.theme.OttoTheme
+import app.otto.voice.AudioMode
+import app.otto.voice.CallState
+import app.otto.voice.TranscriptLine
+import app.otto.voice.TranscriptLine.Who
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class CallScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val pickedUp = CallScreenState(CallState.Listening, listOf(TranscriptLine(Who.Otto, "Otto here!")), AudioMode.Speaker)
+    private val typed = mutableListOf<String>()
+    private val switched = mutableListOf<AudioMode>()
+    private var hungUp = 0
+
+    private fun show(state: CallScreenState) = compose.setContent {
+        OttoTheme {
+            CallScreen(
+                state = state,
+                onType = { typed += it },
+                onSwitch = { switched += it },
+                onHangUp = { hungUp++ },
+                photoButton = { Text("Photo slot") },
+            )
+        }
+    }
+
+    @Test
+    fun ottoPicksUpWithHisRecordedWords() {
+        show(pickedUp)
+        compose.onNodeWithText("Otto here!").assertExists()
+        compose.onNodeWithText("Otto is listening").assertExists()
+    }
+
+    @Test
+    fun theTranscriptShowsTheUsersWordsAndOttosReplyAsTheyArrive() {
+        var state by mutableStateOf(pickedUp)
+        compose.setContent {
+            OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) }
+        }
+        state = state.copy(
+            call = CallState.Speaking,
+            transcript = state.transcript + TranscriptLine(Who.User, "Any codes?") + TranscriptLine(Who.Otto, "The GTI has 1 code."),
+        )
+        compose.onNodeWithText("Any codes?").assertExists()
+        compose.onNodeWithText("The GTI has 1 code.").assertExists()
+        compose.onNodeWithText("Otto is talking").assertExists()
+    }
+
+    @Test
+    fun theUserSwitchesBetweenSpeakerEarpieceAndChatOnly() {
+        show(pickedUp)
+        compose.onNodeWithText("Speaker").assertIsSelected()
+        compose.onNodeWithText("Earpiece").performClick()
+        compose.onNodeWithText("Chat only").performClick()
+        assertEquals(listOf(AudioMode.Earpiece, AudioMode.ChatOnly), switched)
+    }
+
+    @Test
+    fun chatOnlyLetsTheUserTypeToOtto() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly))
+        compose.onNodeWithText("Chat only").assertIsSelected()
+        compose.onNodeWithText("Message Otto").performTextInput("Is it safe to drive? ")
+        compose.onNodeWithText("Send").performClick()
+        assertEquals(listOf("Is it safe to drive?"), typed)
+        compose.onNodeWithText("Is it safe to drive? ").assertDoesNotExist()
+        compose.onNodeWithText("Type a message to Otto").assertExists()
+    }
+
+    @Test
+    fun aVoiceModeHasNoTypingField() {
+        show(pickedUp)
+        compose.onNodeWithText("Message Otto").assertDoesNotExist()
+    }
+
+    @Test
+    fun hangingUpEndsTheCall() {
+        show(pickedUp)
+        compose.onNodeWithText("Hang up").performClick()
+        assertEquals(1, hungUp)
+    }
+
+    @Test
+    fun anEndedCallSaysSoAndCloses() {
+        show(pickedUp.copy(call = CallState.Ended))
+        compose.onNodeWithText("Call ended").assertExists()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, hungUp)
+    }
+
+    @Test
+    fun thePhotoButtonHasItsPlace() {
+        show(pickedUp)
+        compose.onNodeWithText("Photo slot").assertExists()
+    }
+}

@@ -14,8 +14,11 @@ import app.otto.log.shareDebugLog
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
 import app.otto.theme.OttoTheme
+import app.otto.ui.CallViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
+import app.otto.voice.phoneCall
+import app.otto.voice.voiceLog
 import java.io.File
 import kotlin.time.Clock
 
@@ -34,12 +37,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val calls: CallViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val log = (application as OttoApplication).debugLog
+                CallViewModel(newCall = { mode -> phoneCall(applicationContext, garage.car, log, mode) }, log = voiceLog(log))
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             OttoTheme {
-                OttoApp(garage, onShareLog = { shareDebugLog(this, (application as OttoApplication).debugLog) })
+                OttoApp(garage, calls, onShareLog = { shareDebugLog(this, (application as OttoApplication).debugLog) })
             }
         }
     }
