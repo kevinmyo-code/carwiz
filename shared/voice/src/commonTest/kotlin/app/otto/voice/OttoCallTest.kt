@@ -1,0 +1,71 @@
+package app.otto.voice
+
+import app.otto.voice.TranscriptLine.Who
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class OttoCallTest {
+    private class Parts(scope: TestScope, first: AudioMode) {
+        val clock = TestClock(scope.testScheduler.timeSource)
+        val routing = FakeAudioRouting()
+        val speaker = FakeSpeaker(clock)
+        val textToSpeech = FakeTextToSpeech(clock)
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))))
+        val log = mutableListOf<String>()
+        val call = OttoCall(
+            first,
+            CallAudio(Microphone { emptyFlow() }, speaker, routing),
+            VoiceVendors(
+                speechToText = FakeSpeechToText(clock),
+                model = model,
+                textToSpeech = textToSpeech,
+                voiceActivity = ScriptedVoice(),
+                turnEndModel = FakeTurnEndModel(),
+                clips = FakeClipLibrary(),
+            ),
+            FakeCarTools(car = gtiWithACatalystCode),
+            FakeMemory(),
+            VoiceLog { log += it },
+            scope.testScheduler.timeSource,
+            Random(1),
+        )
+    }
+
+    @Test
+    fun aChatOnlyCallAnswersATypedQuestionFromTheCarInTextAlone() = runTest {
+        val parts = Parts(this, AudioMode.ChatOnly)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.type("Any codes?")
+        delay(2_000)
+        calling.cancel()
+        val lines = parts.call.transcript.value
+        assertEquals(listOf(Who.Otto, Who.User, Who.Otto), lines.map { it.who })
+        assertEquals(listOf("Any codes?", "You have one code, P0420."), lines.drop(1).map { it.text })
+        assertEquals(listOf(gtiWithACatalystCode), parts.model.asked.map { it.car })
+        assertEquals(emptyList(), parts.textToSpeech.spoken)
+        assertEquals(emptyList(), parts.speaker.played)
+    }
+
+    @Test
+    fun theCallRoutesItsAudioAtTheStartFollowsTheModeAndReleasesItAtTheEnd() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.call.switchTo(AudioMode.Earpiece)
+        delay(100)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf(AudioMode.Speaker, AudioMode.Earpiece, null), parts.routing.routed)
+        assertEquals(AudioMode.Earpiece, parts.call.mode.value)
+        assertEquals(CallState.Ended, parts.call.state.value)
+        assertEquals("pickup", parts.speaker.played.first().what.substringBefore('_'))
+        assertEquals(listOf("pickup after_call_start_ms=0"), parts.log)
+    }
+}

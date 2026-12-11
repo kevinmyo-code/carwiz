@@ -1,0 +1,10 @@
+package app.otto.voice
+
+class VoiceVendors(
+    val speechToText: SpeechToText,
+    val model: LanguageModel,
+    val textToSpeech: TextToSpeech,
+    val voiceActivity: VoiceActivity,
+    val turnEndModel: TurnEndModel,
+    val clips: ClipLibrary,
+)
