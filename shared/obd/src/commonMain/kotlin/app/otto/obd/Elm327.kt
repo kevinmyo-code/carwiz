@@ -34,7 +34,7 @@ class Elm327 internal constructor(
 
     internal suspend fun send(command: String, timeout: Duration): List<String>? = lock.withLock {
         if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }
-        while (inbox.tryReceive().isSuccess) Unit
+        while (inbox.tryReceive().isSuccess) continue
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         lastReplyLate = reply == null
