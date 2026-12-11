@@ -121,9 +121,12 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Clips (`ClipPicker`) | Picks a recorded pickup, filler, or apology clip, and never the same one twice in a row. | The recorded clips, behind `ClipLibrary`. | None. |
 | Vendor deadlines (`VendorWait`, `VendorDeadline`) | Holds each vendor wait's time limit, and fails a wait that runs past it. | None. | None. |
 | Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late, and retries a failed warm-up on the next turn. | None. | None. |
+| Audio mode (`AudioModeSwitch`, `AudioRouting`) | Switches a call between speaker, earpiece, and chat only, and routes audio to match. | The routing, in `CallAudioRouting.kt`, `CommunicationDeviceRouting.kt` (API 31+) and `SpeakerphoneRouting.kt` (API 26 to 30). | `turn/CallAudioMode.kt` |
+| Transcript (`Transcript`) | Holds the user's words and Otto's replies for the call screen, and takes typed turns in chat only. | None. | None. |
+| Call assembly (`OttoCall`) | Builds one call from its ports. | `PhoneCall.kt` and `VendorWiring.kt`, the one file that picks the vendors. It wires the demo fakes in `voice/demo/` until #45 adds Gemini. | None. |
 | Timing and metrics | Marks each stage of a turn for the voice turn record. | None. | `TurnTiming.kt`, `TurnMark.kt`, `CascadeTimings.kt`. Drop the Android `Context` that `TurnTimingMarks.kt` needs. |
 | Memory | Loads facts and open issues at call start, and distills the call after it ends. | Storage, behind an interface. | `headunit/.../ai/MemoryConsolidator.kt`, which came from Midnight AI |
 
-The LEGION paths are under `app/src/main/java/com/kevin/legion/service/cascade/` unless they start with `turn/` or `headunit/`. They come from `dev` at `d5d0cd8`. [The Midnight AI review](notes/midnight-ai-review.md) gives the verdict and the caveats for each one. The speech-to-text, model, and speech-out vendors are not decided.
+The LEGION paths are under `app/src/main/java/com/kevin/legion/service/cascade/` unless they start with `turn/` or `headunit/`. They come from `dev` at `d5d0cd8`. [The Midnight AI review](notes/midnight-ai-review.md) gives the verdict and the caveats for each one. Kevin chose Gemini for speech-to-text, the model, and speech out, on one key.
 
 Each part has its own tests, and each interface has a fake in `commonTest`. The coordinator's tests run a whole turn on fakes, with no phone. LEGION's `service/cascade/` has 127 files for fillers, acknowledgement clips, and call rules. Otto starts with the parts above and adds a part only for a measured need.
