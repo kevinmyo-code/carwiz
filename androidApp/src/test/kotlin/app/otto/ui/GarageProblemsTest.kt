@@ -1,0 +1,35 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.otto.garage.GarageProblem
+import app.otto.theme.OttoTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class GarageProblemsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var dismissed = 0
+
+    private fun show(problems: List<GarageProblem>) = compose.setContent {
+        OttoTheme { GarageProblemsDialog(problems, onDismiss = { dismissed++ }) }
+    }
+
+    @Test
+    fun unreadableGarageSaysItStartedEmptyAndKeptTheOldFile() {
+        show(listOf(GarageProblem.Unreadable))
+        compose.onNodeWithText("Otto could not read all of your saved garage").assertExists()
+        compose.onNodeWithText(
+            "The garage file on this phone could not be read, so Otto started an empty garage. Otto kept a copy of the old file.",
+        ).assertExists()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, dismissed)
+    }
+}

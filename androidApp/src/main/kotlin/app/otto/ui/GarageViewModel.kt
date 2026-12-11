@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarId
 import app.otto.garage.Garage
+import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
@@ -23,6 +24,7 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
 
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
+    val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
 
     init {
         viewModelScope.launch { saved.load() }
@@ -35,6 +37,8 @@ class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: 
     fun delete(id: CarId) = edit { it.delete(id) }
 
     fun select(id: CarId) = edit { it.select(id) }
+
+    fun dismissGarageProblems() = saved.dismissProblems()
 
     fun search(target: CarId?) {
         scanWork?.cancel()

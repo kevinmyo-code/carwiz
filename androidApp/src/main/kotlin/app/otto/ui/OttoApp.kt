@@ -31,6 +31,7 @@ import app.otto.theme.OttoTheme
 fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val scan by viewModel.scan.collectAsStateWithLifecycle()
+    val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     var openCar by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val scanActions = rememberScanActions(viewModel, target = openCar?.let(::CarId))
@@ -80,6 +81,7 @@ fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifi
             modifier = screen,
         )
     }
+    if (garageProblems.isNotEmpty()) GarageProblemsDialog(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarDialog(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
     }

@@ -15,14 +15,22 @@ class MemoryFile(var text: String? = null) : TextFile {
     }
 }
 
+class KeptCopies : SetAside {
+    val texts = mutableListOf<String>()
+
+    override suspend fun keep(text: String) {
+        texts += text
+    }
+}
+
 class GarageStoreTest {
     private val file = MemoryFile()
-    private val unreadable = MemoryFile()
-    private val store = GarageStore(file, unreadable)
+    private val kept = KeptCopies()
+    private val store = GarageStore(file, kept)
 
     @Test
-    fun firstLaunchIsAnEmptyGarage() = runTest {
-        assertEquals(Garage(), store.load())
+    fun firstLaunchIsAnEmptyGarageWithNoProblem() = runTest {
+        assertEquals(LoadedGarage(Garage(), problems = emptyList()), store.load())
     }
 
     @Test
@@ -39,14 +47,23 @@ class GarageStoreTest {
             .add(CarId("civic"), "Daily driver")
             .select(CarId("corolla"))
         store.save(garage)
-        assertEquals(garage, GarageStore(file, unreadable).load())
+        assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
     }
 
     @Test
-    fun anUnreadableFileIsKeptAsideAndTheGarageStartsEmpty() = runTest {
+    fun anUnreadableFileIsKeptAsideAndNamedAsAProblem() = runTest {
         file.text = "{ not json"
-        assertEquals(Garage(), store.load())
-        assertEquals("{ not json", unreadable.text)
+        assertEquals(LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)), store.load())
+        assertEquals(listOf("{ not json"), kept.texts)
+    }
+
+    @Test
+    fun anEmptyFileIsUnreadableTooAndEachBadFileIsKept() = runTest {
+        file.text = "{ not json"
+        store.load()
+        file.text = ""
+        assertEquals(LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)), store.load())
+        assertEquals(listOf("{ not json", ""), kept.texts)
     }
 
     @Test
@@ -54,7 +71,7 @@ class GarageStoreTest {
         file.text = """{"cars":[{"id":"a","name":"A","scans":[{"at":5,"vin":{"value":"short"},""" +
             """"stored":{"value":["P0420","X9999"]},"pending":{"value":[]},"permanent":{"failure":"NoData"},""" +
             """"readiness":{"failure":"SomethingNew"}}]}]}"""
-        val reads = store.load().cars.single().scans.single().reads
+        val reads = store.load().garage.cars.single().scans.single().reads
         assertEquals(Reading.NotRead.Garbled, reads.vin)
         assertEquals(Reading.NotRead.Garbled, reads.stored)
         assertEquals(Reading.NotRead.NoData, reads.permanent)

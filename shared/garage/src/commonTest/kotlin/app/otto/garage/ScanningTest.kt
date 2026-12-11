@@ -42,7 +42,7 @@ class ScanningTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val radio = FakeRadio()
     private val file = MemoryFile()
-    private val saved = SavedGarage(GarageStore(file, MemoryFile()))
+    private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private var outcome: ScanOutcome = ScanOutcome.NoCar
 
     private val lines = mutableListOf<String>()
@@ -120,7 +120,7 @@ class ScanningTest {
         scanning.read(obdLink, target = CarId("corolla"))
         assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
         assertEquals(listOf(obdLink), radio.connected)
-        val reloaded = GarageStore(file, MemoryFile()).load()
+        val reloaded = GarageStore(file, KeptCopies()).load().garage
         assertEquals(listOf(scan(1_000, carScan(civicVin, stored = codes("P0420")))), reloaded.car(CarId("civic"))?.scans)
         assertEquals(CarId("civic"), reloaded.selected)
     }
