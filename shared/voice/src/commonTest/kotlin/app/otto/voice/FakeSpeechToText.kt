@@ -23,6 +23,8 @@ class FakeSpeechToText(
         readyAtMs = clock.nowMs
     }
 
+    override suspend fun awaitSetUp() = Unit
+
     override fun send(window: AudioWindow) {
         sent += window
     }

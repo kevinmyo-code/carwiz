@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -128,6 +129,14 @@ class CallScreenTest {
     }
 
     @Test
+    fun anEndedCallCannotSwitchMode() {
+        show(pickedUp.copy(call = CallState.Ended))
+        compose.onNodeWithText("Earpiece").assertIsNotEnabled()
+        compose.onNodeWithText("Earpiece").performClick()
+        assertEquals(emptyList(), switched)
+    }
+
+    @Test
     fun aDroppedCallSaysSoApartFromANormalEnd() {
         show(pickedUp.copy(call = CallState.Dropped))
         compose.onNodeWithText("Call dropped").assertExists()
@@ -145,9 +154,10 @@ class CallScreenTest {
     }
 
     @Test
-    fun aMicrophoneDeniedForGoodOffersTheAppSettings() {
+    fun aMicrophoneThatMayBeDeniedForGoodOffersTheDialogAndTheAppSettings() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.InSettings)
         compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
+        compose.onNodeWithText("Tap Speaker or Earpiece to allow it. If Android does not ask", substring = true).assertExists()
         compose.onNodeWithText("App settings").performClick()
         assertEquals(1, openedSettings)
     }

@@ -13,6 +13,7 @@ class FakeRadio(
 ) : AdapterRadio {
     var refuse: ScanProblem? = null
     var connectTakes: Duration = Duration.ZERO
+    var closeTakes: Duration = Duration.ZERO
     var replies: Map<String, String> = healthyCar
     val connected = mutableListOf<NearbyAdapter>()
     val attemptsAt = mutableListOf<Long>()
@@ -29,10 +30,12 @@ class FakeRadio(
         delay(connectTakes)
         refuse?.let { return Connection.Failed(it) }
         val link = FakeElmLink(replies).also(links::add)
-        return try {
-            Connection.Open(use(link))
+        val used = try {
+            use(link)
         } finally {
             closed += link
         }
+        delay(closeTakes)
+        return Connection.Open(used)
     }
 }

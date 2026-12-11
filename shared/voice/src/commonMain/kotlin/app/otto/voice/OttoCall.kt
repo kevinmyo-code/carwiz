@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import kotlin.random.Random
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
 
@@ -8,11 +7,11 @@ class OttoCall(
     first: AudioMode,
     audio: CallAudio,
     vendors: VoiceVendors,
+    clips: ClipPicker,
     car: CarTools,
     memory: Memory,
     log: VoiceLog,
     clock: TimeSource = TimeSource.Monotonic,
-    random: Random = Random.Default,
 ) {
     private val timer = TurnTimer(clock, TurnMarkLog(log))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker)
@@ -21,7 +20,7 @@ class OttoCall(
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
         vendors.speechToText,
         ModelAndTools(vendors.model, car, timer),
-        SentenceSpeech(modes.textToSpeech, modes.speaker, ClipPicker(vendors.clips, random), timer),
+        SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
     )

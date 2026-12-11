@@ -47,7 +47,11 @@ class AudioModeSwitch(
         override fun stop() = out.stop()
     }
 
-    fun begin() = routing.route(current.value)
+    fun begin() {
+        if (routing.route(current.value)) return
+        routing.route(AudioMode.ChatOnly)
+        current.value = AudioMode.ChatOnly
+    }
 
     fun switchTo(mode: AudioMode) {
         if (ended) return

@@ -17,6 +17,10 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
         if (!current.broken) current.awaitReady()
     }
 
+    override suspend fun awaitSetUp() {
+        synchronized(this) { turn }?.awaitSettled()
+    }
+
     override fun send(window: AudioWindow) = synchronized(this) { turn ?: open() }.hear(window.pcm)
 
     override suspend fun finishTurn(): String {

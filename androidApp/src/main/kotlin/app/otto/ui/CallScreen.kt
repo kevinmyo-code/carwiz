@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,7 +57,7 @@ fun CallScreen(
             Muted(stringResource(statusText(state.call, state.mode)))
             if (demoVoice) Tag(stringResource(R.string.call_demo_voice), OttoTheme.colors.warning, OttoTheme.colors.onWarning)
         }
-        ModeSwitch(state.mode, onSwitch)
+        ModeSwitch(state.mode, onSwitch, enabled = !state.call.over)
         MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
         state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
@@ -73,12 +74,13 @@ fun CallScreen(
 }
 
 @Composable
-private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit) {
+private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit, enabled: Boolean) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         AudioMode.entries.forEachIndexed { index, option ->
             SegmentedButton(
                 selected = option == mode,
                 onClick = { onSwitch(option) },
+                enabled = enabled,
                 shape = SegmentedButtonDefaults.itemShape(index, AudioMode.entries.size),
             ) {
                 Text(stringResource(modeName(option)), style = OttoTheme.type.label)
@@ -90,6 +92,7 @@ private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit) {
 @Composable
 private fun TranscriptList(lines: List<TranscriptLine>, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
+    val thumbnails = remember { Thumbnails() }
     LaunchedEffect(lines.size, lines.lastOrNull()?.text?.length) {
         if (lines.isNotEmpty()) list.animateScrollToItem(lines.lastIndex)
     }
@@ -99,16 +102,16 @@ private fun TranscriptList(lines: List<TranscriptLine>, modifier: Modifier = Mod
         contentPadding = PaddingValues(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(lines) { Line(it) }
+        items(lines) { Line(it, thumbnails) }
     }
 }
 
 @Composable
-private fun Line(line: TranscriptLine) {
+private fun Line(line: TranscriptLine, thumbnails: Thumbnails) {
     val fromUser = line.who == Who.User
     val photo = line.photo
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
-        if (photo != null) PhotoBubble(photo) else TextBubble(line.text, fromUser)
+        if (photo != null) PhotoBubble(photo, thumbnails) else TextBubble(line.text, fromUser)
     }
 }
 

@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -21,6 +22,7 @@ class VendorFailureTest {
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
         val firstWarmUp: Boolean = false,
+        val retryLosesTheWords: Boolean = false,
         val heardText: String? = null,
     )
 
@@ -42,7 +44,8 @@ class VendorFailureTest {
 
                 override suspend fun finishTurn(): String {
                     turnsEnded++
-                    return if (breaks.speechToText) throw Refused() else heard.finishTurn()
+                    if (breaks.speechToText) throw Refused()
+                    return if (breaks.retryLosesTheWords && warmUps > 1) "" else heard.finishTurn()
                 }
             },
             ModelAndTools(
@@ -124,8 +127,8 @@ class VendorFailureTest {
     }
 
     @Test
-    fun aTurnHeardByABrokenSocketAfterAFailedPickupWarmUpGetsAnApologyAndNoModelCall() = runTest {
-        val call = BrokenCall(this, Breaks(firstWarmUp = true, speechToText = true))
+    fun aTurnWhoseWordsAWarmUpRetryLostGetsAnApologyAndNoModelCall() = runTest {
+        val call = BrokenCall(this, Breaks(firstWarmUp = true, retryLosesTheWords = true))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
         assertEquals(2, call.apologies())
@@ -146,6 +149,8 @@ class VendorFailureTest {
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
         assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.HeardNoWords(200.milliseconds)), call.marks.all<TurnMark.HeardNoWords>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.VendorFailed>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 

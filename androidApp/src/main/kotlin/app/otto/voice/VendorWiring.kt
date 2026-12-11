@@ -47,8 +47,9 @@ object VendorWiring {
         textToSpeech = textToSpeech,
         voiceActivity = LoudnessVoiceActivity(),
         turnEndModel = FixedTurnEnd(),
-        clips = PlaceholderClips,
     )
+
+    val clips: ClipLibrary = PlaceholderClips
 
     val clipSounds: ClipSounds = PlaceholderClips
 

@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class OttoCallTest {
-    private class Parts(scope: TestScope, first: AudioMode) {
+    private class Parts(scope: TestScope, first: AudioMode, clips: ClipPicker = ClipPicker(FakeClipLibrary(), Random(1))) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val routing = FakeAudioRouting()
         val speaker = FakeSpeaker(clock)
@@ -27,13 +27,12 @@ class OttoCallTest {
                 textToSpeech = textToSpeech,
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
-                clips = FakeClipLibrary(),
             ),
+            clips,
             FakeCarTools(car = gtiWithACatalystCode),
             FakeMemory(),
             VoiceLog { log += it },
             scope.testScheduler.timeSource,
-            Random(1),
         )
     }
 
@@ -82,5 +81,19 @@ class OttoCallTest {
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals("pickup", parts.speaker.played.first().what.substringBefore('_'))
         assertEquals(listOf("pickup after_call_start_ms=0"), parts.log)
+    }
+
+    @Test
+    fun backToBackCallsNeverPickUpWithTheSameClip() = runTest {
+        val clips = ClipPicker(FakeClipLibrary(), Random(1))
+        val pickups = List(20) {
+            val parts = Parts(this, AudioMode.Speaker, clips)
+            val calling = launch { parts.call.run() }
+            delay(100)
+            calling.cancel()
+            calling.join()
+            parts.speaker.played.first().what
+        }
+        assertEquals(emptyList(), pickups.zipWithNext().filter { (a, b) -> a == b })
     }
 }

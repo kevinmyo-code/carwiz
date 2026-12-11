@@ -99,6 +99,18 @@ class AudioModeSwitchTest {
     }
 
     @Test
+    fun aFirstModeThePhoneCannotRouteStartsTheCallInChatOnly() = runTest {
+        val parts = Parts(this, first = AudioMode.Earpiece, missing = setOf(AudioMode.Earpiece))
+        parts.switch.begin()
+        val heard = launch { parts.switch.microphone.windows().collect {} }
+        delay(100)
+        heard.cancel()
+        assertEquals(AudioMode.ChatOnly, parts.switch.mode.value)
+        assertEquals(listOf<AudioMode?>(AudioMode.Earpiece, AudioMode.ChatOnly), parts.routing.routed)
+        assertEquals(0, parts.listening)
+    }
+
+    @Test
     fun aVoiceModeThatCannotBeRoutedKeepsAChatOnlyCallSilent() = runTest {
         val parts = Parts(this, first = AudioMode.ChatOnly, missing = setOf(AudioMode.Speaker))
         parts.switch.begin()

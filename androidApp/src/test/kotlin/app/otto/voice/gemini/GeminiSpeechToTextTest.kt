@@ -182,6 +182,29 @@ class GeminiSpeechToTextTest {
     }
 
     @Test
+    fun waitingForTheSetupEndsWithItAndACancelledWaitLeavesTheSocketOpen() = runTest {
+        speechToText.send(window(1))
+        val cancelled = async { speechToText.awaitSetUp() }
+        runCurrent()
+        cancelled.cancel()
+        runCurrent()
+        assertFalse(socket().closed)
+        val waiting = async { speechToText.awaitSetUp() }
+        runCurrent()
+        assertFalse(waiting.isCompleted)
+        socket().hear("setup-complete")
+        waiting.await()
+    }
+
+    @Test
+    fun aRefusedSetupLeavesItsFailureToTheEndOfTheTurn() = runTest {
+        speechToText.send(window(1))
+        socket().drop(403)
+        speechToText.awaitSetUp()
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+    }
+
+    @Test
     fun aWarmUpAfterAFailedTurnOpensAFreshSocket() = runTest {
         speechToText.send(window(1))
         socket().drop(403)

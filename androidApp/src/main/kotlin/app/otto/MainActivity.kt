@@ -41,11 +41,13 @@ class MainActivity : ComponentActivity() {
     private val calls: CallViewModel by viewModels {
         viewModelFactory {
             initializer {
-                val log = (application as OttoApplication).debugLog
+                val app = application as OttoApplication
+                val log = app.debugLog
+                val car = garage.car
                 CallViewModel(
-                    newCall = { mode -> phoneCall(applicationContext, garage.car, log, mode) },
+                    newCall = { mode -> phoneCall(app, car, app.clips, log, mode) },
                     log = voiceLog(log),
-                    forgetLeftoverShot = cameraShot(applicationContext)::delete,
+                    forgetLeftoverShot = cameraShot(app)::delete,
                 )
             }
         }

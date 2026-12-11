@@ -50,6 +50,44 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun aToolThatTimesOutIsStillAnsweredInTheConversation() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 60_000)
+        val answerer = answerer(model, tools)
+        assertFailsWith<VendorTimeout> { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aToolCutOffByABargeInIsStillAnsweredInTheConversation() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 5_000)
+        val answerer = answerer(model, tools)
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        delay(1_000)
+        answering.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
     fun theSelectedCarIsInTheFirstRequestWithNoToolRunToFetchIt() = runTest {
         val model = model(listOf(ModelEvent.Text("One code, P0420.")))
         val tools = FakeCarTools(car = gtiWithACatalystCode)

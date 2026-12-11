@@ -1,6 +1,5 @@
 package app.otto.ui
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,8 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -21,13 +18,11 @@ import androidx.compose.ui.unit.dp
 import app.otto.R
 import app.otto.theme.OttoTheme
 import app.otto.voice.Photo
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
-fun PhotoBubble(photo: Photo, modifier: Modifier = Modifier) {
+fun PhotoBubble(photo: Photo, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
     val sent = stringResource(R.string.call_photo_sent)
-    val image by produceState<ImageBitmap?>(null, photo) { value = withContext(Dispatchers.Default) { thumbnail(photo) } }
+    val image by produceState(thumbnails.cached(photo), photo) { value = thumbnails.of(photo) }
     Box(
         modifier
             .widthIn(max = 220.dp)
@@ -43,10 +38,3 @@ fun PhotoBubble(photo: Photo, modifier: Modifier = Modifier) {
         }
     }
 }
-
-private fun thumbnail(photo: Photo): ImageBitmap? {
-    val options = BitmapFactory.Options().apply { inSampleSize = THUMBNAIL_SAMPLE }
-    return BitmapFactory.decodeByteArray(photo.bytes, 0, photo.bytes.size, options)?.asImageBitmap()
-}
-
-private const val THUMBNAIL_SAMPLE = 4

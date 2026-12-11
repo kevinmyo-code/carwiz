@@ -17,11 +17,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = DebugLog.Off) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val wanted = MutableStateFlow<Hold?>(null)
+    private val linkChange = Mutex()
 
     val state: StateFlow<LinkState> = current.asStateFlow()
 
@@ -37,8 +40,11 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
 
     suspend fun scanOpenLink(adapter: NearbyAdapter): Connection<ScanOutcome> {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        val open = (current.value as? LinkState.Connected)?.adapter?.address == adapter.address
-        return if (open && askHeld(adapter, reply)) reply.await() else Connection.Failed(ScanProblem.LinkLost)
+        val asked = linkChange.withLock {
+            val open = (current.value as? LinkState.Connected)?.adapter?.address == adapter.address
+            open && askHeld(adapter, reply)
+        }
+        return if (asked) reply.await() else Connection.Failed(ScanProblem.LinkLost)
     }
 
     private fun askHeld(adapter: NearbyAdapter, reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
@@ -65,21 +71,25 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
                     everConnected = true
                     attempt = 0
                 }
-                hold.failWaiting(problem)
                 if (!everConnected || problem in lastingProblems) {
                     log(adapter, "lost: $problem")
-                    current.value = LinkState.Lost(adapter, problem)
+                    settle(hold, problem, LinkState.Lost(adapter, problem))
                     return
                 }
                 attempt++
                 val wait = reconnectDelay(attempt)
                 log(adapter, "attempt $attempt in $wait after $problem")
-                current.value = LinkState.Reconnecting(adapter, attempt)
+                settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
                 hold.awaitScanOr(wait)
             }
         } finally {
             hold.end()
         }
+    }
+
+    private suspend fun settle(hold: Hold, problem: ScanProblem, next: LinkState) = linkChange.withLock {
+        current.value = next
+        hold.failWaiting(problem)
     }
 
     private suspend fun connectOnce(hold: Hold, known: AdapterProfile?, opened: (AdapterSession) -> Unit): ScanProblem {

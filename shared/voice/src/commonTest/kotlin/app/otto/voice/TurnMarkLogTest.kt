@@ -18,6 +18,7 @@ class TurnMarkLogTest {
             TurnMark.BargeInStop(15.milliseconds),
             TurnMark.TimedOut(VendorWait.WarmUp, 10_000.milliseconds),
             TurnMark.VendorFailed(VendorWait.ModelFirstToken, 240.milliseconds, "GeminiFailed: model refused: server_error_auth"),
+            TurnMark.HeardNoWords(410.milliseconds),
         ).forEach(log::mark)
         assertEquals(
             listOf(
@@ -29,6 +30,7 @@ class TurnMarkLogTest {
                 "barge_in_stop ms=15",
                 "timed_out wait=warm_up ms=10000",
                 "vendor_failed wait=model_first_token ms=240 cause=GeminiFailed: model refused: server_error_auth",
+                "heard_no_words ms=410",
             ),
             lines,
         )

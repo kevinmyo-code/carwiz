@@ -7,6 +7,8 @@ interface SpeechToText {
 
     suspend fun warmUp()
 
+    suspend fun awaitSetUp()
+
     fun send(window: AudioWindow)
 
     suspend fun finishTurn(): String
