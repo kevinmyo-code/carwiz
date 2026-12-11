@@ -1,6 +1,8 @@
 package app.otto.voice
 
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +37,7 @@ class CallCoordinator(
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        val warm = launch { timer.within(VendorWait.WarmUp) { warmUp() } }
+        val warmedUp = async { warmedUp() }
         callState.value = CallState.Listening
         val feed = SpeechToTextFeed(speechToText)
         var reply: Job? = null
@@ -49,10 +51,18 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = launch { reply(warm) }
+                    reply = launch { reply(warmedUp) }
                 }
             }
         }
+    }
+
+    private suspend fun warmedUp(): Boolean = try {
+        timer.within(VendorWait.WarmUp) { warmUp() }
+        true
+    } catch (timeout: VendorTimeout) {
+        speechOut.apologise()
+        false
     }
 
     private suspend fun warmUp() {
@@ -63,14 +73,17 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun reply(warm: Job) {
+    private suspend fun reply(warmedUp: Deferred<Boolean>) {
         callState.value = CallState.Thinking
-        speechOut.speak(answer(warm)) { callState.value = CallState.Speaking }
+        try {
+            speechOut.speak(answer(warmedUp)) { callState.value = CallState.Speaking }
+        } catch (timeout: VendorTimeout) {
+            speechOut.apologise()
+        }
         callState.value = CallState.Listening
     }
 
-    private fun answer(warm: Job): Flow<String> = flow {
-        warm.join()
-        emitAll(answerer.answer(speechToText.finishTurn()))
+    private fun answer(warmedUp: Deferred<Boolean>): Flow<String> = flow {
+        if (warmedUp.await()) emitAll(answerer.answer(speechToText.finishTurn()))
     }
 }

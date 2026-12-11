@@ -7,6 +7,7 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
         private set
     val spoken = mutableListOf<String>()
     val speakStartedAtMs = mutableListOf<Long>()
+    val apologisedAtMs = mutableListOf<Long>()
     var stops = 0
         private set
 
@@ -24,6 +25,10 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
             spoken += it
             onAudio()
         }
+    }
+
+    override fun apologise() {
+        apologisedAtMs += clock.nowMs
     }
 
     override fun stop() {

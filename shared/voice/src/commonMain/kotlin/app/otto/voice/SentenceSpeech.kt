@@ -37,6 +37,8 @@ class SentenceSpeech(
         }
     }
 
+    override fun apologise() = speaker.play(clips.next(ClipKind.Apology))
+
     override fun stop() {
         speaker.stop()
         timer.speechStopped()

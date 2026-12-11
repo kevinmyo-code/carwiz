@@ -2,7 +2,6 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.cancelAndJoin
@@ -13,16 +12,17 @@ import kotlinx.coroutines.test.runTest
 
 class CallCoordinatorTest {
     private class Call(
-        scope: TestScope,
+        val scope: TestScope,
         turns: TurnDetection,
         reply: List<String> = listOf("You have ", "one code."),
         speechToTextWarmUpMs: Long = 500,
+        modelTimeouts: Int = 0,
         val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs)
-        val answerer = FakeAnswerer(clock, reply)
+        val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts)
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
             voice,
@@ -112,13 +112,39 @@ class CallCoordinatorTest {
     }
 
     @Test
-    fun aWarmUpThatNeverFinishesEndsTheCallWithANamedTimeoutAndAMark() = runTest {
-        val call = Call(this, aTurn, speechToTextWarmUpMs = 60_000)
-        val timeout = assertFailsWith<VendorTimeout> { call.coordinator.call() }
-        assertEquals(VendorWait.WarmUp, timeout.wait)
+    fun aWarmUpThatNeverFinishesApologisesOnceMarksTheTimeoutAndKeepsListening() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted,
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            12_000L to TurnEvent.UserStarted,
+            13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        )
+        val call = Call(this, turns, speechToTextWarmUpMs = 60_000, voice = ScriptedVoice(quiet(16_000)))
+        val states = call.stateAt(10_100L, 13_100L, 15_000L)
+        call.coordinator.call()
+        assertEquals(listOf(WARM_UP_TIMEOUT_MS), call.speechOut.apologisedAtMs)
         val waited = WARM_UP_TIMEOUT_MS.milliseconds
         assertEquals(listOf(TurnMark.TimedOut(VendorWait.WarmUp, waited)), call.marks.all<TurnMark.TimedOut>())
         assertEquals(emptyList(), call.answerer.asked)
+        assertEquals(listOf(CallState.Listening, CallState.Listening, CallState.Listening), states)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aModelTimeoutEndsOnlyThatTurnWithAnApologyAndTheNextTurnIsAnswered() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted,
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            12_000L to TurnEvent.UserStarted,
+            13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        )
+        val call = Call(this, turns, modelTimeouts = 1, voice = ScriptedVoice(quiet(16_000)))
+        val states = call.stateAt(10_300L)
+        call.coordinator.call()
+        assertEquals(listOf(2_200L + MODEL_FIRST_TOKEN_TIMEOUT_MS), call.speechOut.apologisedAtMs)
+        assertEquals(listOf(CallState.Listening), states)
+        assertEquals(listOf("Any codes on my car?", "Any codes on my car?"), call.answerer.asked)
+        assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
@@ -141,6 +167,17 @@ class CallCoordinatorTest {
         val call = Call(this, turns, voice = ScriptedVoice(quiet(64), speech(1_024), quiet(2_112)))
         call.coordinator.call()
         assertEquals(32, call.speechWindowsSent())
+    }
+
+    private fun Call.stateAt(vararg atMs: Long): List<CallState> {
+        val seen = mutableListOf<CallState>()
+        scope.launch {
+            for (at in atMs) {
+                delay(at - clock.nowMs)
+                seen += coordinator.state.value
+            }
+        }
+        return seen
     }
 
     private fun Call.speechWindowsSent() = speechToText.sent.count { voice.speechProbability(it) > 0.5f }
