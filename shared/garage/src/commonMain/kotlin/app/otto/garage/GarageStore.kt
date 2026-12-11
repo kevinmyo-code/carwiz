@@ -28,12 +28,16 @@ class GarageStore(private val file: TextFile, private val setAside: SetAside) {
         val record = try {
             json.decodeFromString<GarageRecord>(text)
         } catch (_: SerializationException) {
-            setAside.keep(text)
-            return LoadedGarage(Garage(), listOf(GarageProblem.Unreadable))
+            return recover(text, LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)))
         }
-        val vinsNotRead = record.cars.mapNotNull(CarRecord::vinNotRead)
-        if (vinsNotRead.isNotEmpty()) setAside.keep(text)
-        return LoadedGarage(record.garage(), vinsNotRead)
+        val loaded = LoadedGarage(record.garage(), record.cars.mapNotNull(CarRecord::vinNotRead))
+        return if (loaded.problems.isEmpty()) loaded else recover(text, loaded)
+    }
+
+    private suspend fun recover(text: String, recovered: LoadedGarage): LoadedGarage {
+        setAside.keep(text)
+        save(recovered.garage)
+        return recovered
     }
 
     suspend fun save(garage: Garage) {
