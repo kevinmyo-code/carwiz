@@ -2,7 +2,10 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.random.Random
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -12,7 +15,7 @@ class SentenceSpeechTest {
     private val marks = RecordedMarks()
 
     private class Parts(val timer: TurnTimer, val tts: FakeTextToSpeech, val speaker: FakeSpeaker) {
-        val speech = SentenceSpeech(tts, speaker, timer)
+        val speech = SentenceSpeech(tts, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer)
     }
 
     private fun TestScope.parts(): Parts {
@@ -21,12 +24,23 @@ class SentenceSpeechTest {
     }
 
     @Test
-    fun pickingUpPlaysOttoHereAtOnceAndMarksIt() = runTest {
+    fun pickingUpPlaysARecordedOttoHereAtOnceAndMarksIt() = runTest {
         val parts = parts()
         parts.timer.callStarted()
         parts.speech.pickUp()
-        assertEquals(listOf(FakeSpeaker.Played(0, "OttoHere")), parts.speaker.played)
+        val played = parts.speaker.played.single()
+        assertEquals(0L, played.atMs)
+        assertTrue(Clip(played.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $played")
         assertEquals(listOf<TurnMark>(TurnMark.Pickup(0.milliseconds)), marks.marks)
+    }
+
+    @Test
+    fun theNextPickupIsADifferentVariant() = runTest {
+        val parts = parts()
+        parts.timer.callStarted()
+        repeat(2) { parts.speech.pickUp() }
+        val (first, second) = parts.speaker.played.map { it.what }
+        assertNotEquals(first, second)
     }
 
     @Test
@@ -56,7 +70,7 @@ class SentenceSpeechTest {
     @Test
     fun stoppingAfterABargeInSilencesTheSpeakerAndMarksTheStop() = runTest {
         val parts = parts()
-        parts.speaker.play(Clip.OttoHere)
+        parts.speaker.play(Clip("pickup_1"))
         parts.timer.bargeInHeard()
         parts.speech.stop()
         assertFalse(parts.speech.playing)

@@ -8,7 +8,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
 
     override val playing: Boolean get() = clock.nowMs < busyUntil
 
-    override fun play(clip: Clip) = start(clip.name, CLIP_MS)
+    override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 
     override fun play(audio: ReplyAudio) = start("audio", audioMs)
 

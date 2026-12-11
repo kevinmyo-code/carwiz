@@ -7,12 +7,13 @@ import kotlinx.coroutines.flow.buffer
 class SentenceSpeech(
     private val textToSpeech: TextToSpeech,
     private val speaker: Speaker,
+    private val clips: ClipPicker,
     private val timer: TurnTimer,
 ) : SpeechOut {
     override val playing: Boolean get() = speaker.playing
 
     override fun pickUp() {
-        speaker.play(Clip.OttoHere)
+        speaker.play(clips.next(ClipKind.Pickup))
         timer.pickupHanded()
     }
 

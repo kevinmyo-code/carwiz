@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,7 +28,7 @@ class FirstSoundGateTest {
             TurnDetector(voice, FakeTurnEndModel(takesMs = 100, score = 0.97f), timer),
             speechToText,
             ModelAndTools(model, FakeCarTools(emptyMap()), timer),
-            SentenceSpeech(textToSpeech, speaker, timer),
+            SentenceSpeech(textToSpeech, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,
         )
@@ -40,7 +41,8 @@ class FirstSoundGateTest {
     fun ottoHereSoundsBeforeAnyVendorResponds() = runTest {
         val call = ScriptedCall(this)
         call.coordinator.call()
-        assertEquals(FakeSpeaker.Played(0, Clip.OttoHere.name), call.speaker.played.first())
+        assertEquals(0L, call.speaker.played.first().atMs)
+        assertTrue(Clip(call.speaker.played.first().what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup))
         val vendorsReady = listOf(call.speechToText.readyAtMs, call.textToSpeech.readyAtMs, call.model.readyAtMs)
         assertTrue(vendorsReady.all { it != null && it > 0 }, "vendors ready at $vendorsReady")
     }
