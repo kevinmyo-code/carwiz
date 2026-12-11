@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.MicAccess
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
@@ -29,14 +30,17 @@ class CallScreenTest {
     private val typed = mutableListOf<String>()
     private val switched = mutableListOf<AudioMode>()
     private var hungUp = 0
+    private var openedSettings = 0
 
-    private fun show(state: CallScreenState) = compose.setContent {
+    private fun show(state: CallScreenState, mic: MicAccess = MicAccess.Allowed) = compose.setContent {
         OttoTheme {
             CallScreen(
                 state = state,
                 onType = { typed += it },
                 onSwitch = { switched += it },
                 onHangUp = { hungUp++ },
+                mic = mic,
+                onOpenAppSettings = { openedSettings++ },
                 photoButton = { Text("Photo slot") },
             )
         }
@@ -115,8 +119,34 @@ class CallScreenTest {
     }
 
     @Test
+    fun withTheMicrophoneDeniedTheCallSaysWhyItIsChatOnly() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.AskAgain)
+        compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
+        compose.onNodeWithText("Tap Speaker or Earpiece to allow it.", substring = true).assertExists()
+        compose.onNodeWithText("App settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMicrophoneDeniedForGoodOffersTheAppSettings() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.InSettings)
+        compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
+        compose.onNodeWithText("App settings").performClick()
+        assertEquals(1, openedSettings)
+    }
+
+    @Test
+    fun withTheMicrophoneAllowedChatOnlyNeedsNoExplaining() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly))
+        compose.onNodeWithText(MIC_OFF, substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun thePhotoButtonHasItsPlace() {
         show(pickedUp)
         compose.onNodeWithText("Photo slot").assertExists()
+    }
+
+    private companion object {
+        const val MIC_OFF = "Speaker and Earpiece need the microphone"
     }
 }

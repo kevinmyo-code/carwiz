@@ -1,33 +1,42 @@
 package app.otto.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.micAccess
 import app.otto.voice.micAllowed
 
 @Composable
 fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    val activity = checkNotNull(LocalActivity.current) { "the call screen needs an activity" }
+    var mic by remember { mutableStateOf(activity.micAccess()) }
     var waitingFor by rememberSaveable { mutableStateOf<AudioMode?>(null) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         waitingFor?.takeIf { granted }?.let(viewModel::switchTo)
         waitingFor = null
+        mic = activity.micAccess()
+    }
+    LifecycleResumeEffect(activity) {
+        mic = activity.micAccess()
+        onPauseOrDispose {}
     }
     BackHandler(onBack = viewModel::hangUp)
     CallScreen(
         state = state,
         onType = viewModel::type,
         onSwitch = { mode ->
-            if (!mode.spoken || context.micAllowed()) {
+            if (!mode.spoken || activity.micAllowed()) {
                 viewModel.switchTo(mode)
             } else {
                 waitingFor = mode
@@ -36,5 +45,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         },
         onHangUp = viewModel::hangUp,
         modifier = modifier,
+        mic = mic,
+        onOpenAppSettings = activity::openAppSettings,
     )
 }

@@ -134,6 +134,9 @@
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>
+    <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker and Earpiece need the microphone.</string>
+    <string name="call_mic_ask_again">Tap Speaker or Earpiece to allow it.</string>
+    <string name="call_mic_in_settings">Allow the microphone in the app settings, then call Otto again.</string>
 
     <string name="monitor_misfire">Misfire</string>
     <string name="monitor_fuel_system">Fuel system</string>

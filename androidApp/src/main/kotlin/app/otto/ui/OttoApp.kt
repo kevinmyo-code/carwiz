@@ -3,7 +3,6 @@ package app.otto.ui
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,9 +139,7 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
                     else -> start()
                 }
             },
-            onOpenAppSettings = {
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-            },
+            onOpenAppSettings = context::openAppSettings,
             onDismiss = viewModel::dismissScan,
         )
     }

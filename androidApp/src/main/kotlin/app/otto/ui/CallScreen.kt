@@ -34,6 +34,7 @@ import app.otto.R
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.MicAccess
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 
@@ -44,6 +45,8 @@ fun CallScreen(
     onSwitch: (AudioMode) -> Unit,
     onHangUp: () -> Unit,
     modifier: Modifier = Modifier,
+    mic: MicAccess = MicAccess.Allowed,
+    onOpenAppSettings: () -> Unit = {},
     photoButton: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -52,6 +55,7 @@ fun CallScreen(
             Muted(stringResource(statusText(state.call, state.mode)))
         }
         ModeSwitch(state.mode, onSwitch)
+        MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
