@@ -67,15 +67,13 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = answer {
-                        answerer.answer(lines.userFinished(feed::finalText))
-                    }
+                    reply = answer { lines.userFinished(feed::finalText) }
                 }
                 is TurnEvent.Typed -> {
                     reply?.cancel()
                     speechOut.stop()
                     lines.userSaid(event.text)
-                    reply = answer { answerer.answer(event.text) }
+                    reply = answer { event.text }
                 }
             }
         }
@@ -88,8 +86,8 @@ class CallCoordinator(
         typing.cancel()
     }
 
-    private suspend fun CoroutineScope.answer(answer: suspend () -> Flow<String>): Job {
-        val answering = recovery.answerOnceWarm(this, answer)
+    private suspend fun CoroutineScope.answer(question: suspend () -> String): Job {
+        val answering = recovery.answerOnceWarm(this, question, answerer::answer)
         return launch { reply(lines.ottoSaying(answering)) }
     }
 

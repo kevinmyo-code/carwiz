@@ -20,6 +20,7 @@ class VendorFailureTest {
         val model: Boolean = false,
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
+        val firstWarmUp: Boolean = false,
     )
 
     private class BrokenCall(scope: TestScope, breaks: Breaks) {
@@ -28,15 +29,20 @@ class VendorFailureTest {
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val speaker = FakeSpeaker(clock)
         val heard = FakeSpeechToText(clock)
-        private val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
+        var turnsEnded = 0
+        private var warmUps = 0
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
             ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             object : SpeechToText by heard {
-                override suspend fun warmUp() = if (breaks.warmUp) throw Refused() else heard.warmUp()
+                override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
 
-                override suspend fun finishTurn() = if (breaks.speechToText) throw Refused() else heard.finishTurn()
+                override suspend fun finishTurn(): String {
+                    turnsEnded++
+                    return if (breaks.speechToText) throw Refused() else heard.finishTurn()
+                }
             },
             ModelAndTools(
                 object : LanguageModel by model {
@@ -58,6 +64,11 @@ class VendorFailureTest {
             FakeMemory(),
             timer,
         )
+
+        fun apologies(): Int {
+            val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+            return speaker.played.count { it.what in apologies }
+        }
 
         private fun <T> refusing(): Flow<T> = flow {
             delay(100)
@@ -109,6 +120,23 @@ class VendorFailureTest {
         }
         call.coordinator.call()
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
+    }
+
+    @Test
+    fun aTurnHeardByABrokenSocketAfterAFailedPickupWarmUpGetsAnApologyAndNoModelCall() = runTest {
+        val call = BrokenCall(this, Breaks(firstWarmUp = true, speechToText = true))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(2, call.apologies())
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aWarmUpRetryThatFailsStillEndsTheSpeechToTextTurn() = runTest {
+        val call = BrokenCall(this, Breaks(warmUp = true))
+        call.coordinator.call()
+        assertEquals(1, call.turnsEnded)
+        assertEquals(emptyList(), call.model.asked)
     }
 
     @Test

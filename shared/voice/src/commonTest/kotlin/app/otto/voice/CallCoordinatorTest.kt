@@ -106,7 +106,7 @@ class CallCoordinatorTest {
     fun aTurnThatEndsWhileThePipelineWarmsUpWaitsForItThenAnswers() = runTest {
         val call = Call(this, ScriptedTurns(100L to TurnEvent.UserStarted, 400L to TurnEvent.UserFinished(TurnEndReason.Early)))
         call.coordinator.call()
-        assertEquals(1_100L, call.answerer.askedAtMs)
+        assertEquals(900L, call.answerer.askedAtMs)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
     }
 
@@ -155,7 +155,7 @@ class CallCoordinatorTest {
         assertEquals(listOf(TurnMark.TimedOut(VendorWait.WarmUp, waited)), call.marks.all<TurnMark.TimedOut>())
         assertEquals(listOf(CallState.Listening), states)
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
-        assertEquals(13_000L + 900 + 200, call.answerer.askedAtMs)
+        assertEquals(13_000L + 900, call.answerer.askedAtMs)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }

@@ -16,10 +16,13 @@ class TimeoutRecovery(
 
     fun warmUp(scope: CoroutineScope): Deferred<Boolean> = scope.async { warmedUp() }.also { warmedUp = it }
 
-    suspend fun answerOnceWarm(scope: CoroutineScope, answer: suspend () -> Flow<String>): Flow<String> {
+    suspend fun answerOnceWarm(scope: CoroutineScope, question: suspend () -> String, answer: (String) -> Flow<String>): Flow<String> {
         val last = checkNotNull(warmedUp) { "a turn ended before the call warmed up" }
         val thisTurns = if (last.isCompleted && !last.await()) warmUp(scope) else last
-        return flow { if (thisTurns.await()) emitAll(answer()) }
+        return flow {
+            val asked = question()
+            if (thisTurns.await()) emitAll(answer(asked))
+        }
     }
 
     suspend fun apologiseWhenVendorFails(reply: suspend () -> Unit) {
