@@ -125,11 +125,11 @@ class CallViewModelTest {
     }
 
     @Test
-    fun aCallThatBreaksShowsAsEndedAndIsLogged() = runTest(main) {
+    fun aCallThatBreaksShowsAsDroppedAndIsLogged() = runTest(main) {
         val calls = viewModel(microphone = flow { error("the microphone did not open") })
         calls.start(AudioMode.Speaker)
         runCurrent()
-        assertEquals(CallState.Ended, calls.screen.value?.call)
+        assertEquals(CallState.Dropped, calls.screen.value?.call)
         assertTrue(log.any { "call dropped" in it && "the microphone did not open" in it }, "log $log")
         assertEquals(null, routing.routed.last())
         calls.hangUp()
@@ -138,11 +138,11 @@ class CallViewModelTest {
     }
 
     @Test
-    fun aSpeakerThatBreaksEndsTheCallAndIsLogged() = runTest(main) {
+    fun aSpeakerThatBreaksDropsTheCallAndIsLogged() = runTest(main) {
         val calls = viewModel(speaker = BrokenSpeaker())
         calls.start(AudioMode.Speaker)
         runCurrent()
-        assertEquals(CallState.Ended, calls.screen.value?.call)
+        assertEquals(CallState.Dropped, calls.screen.value?.call)
         assertTrue(log.any { "call dropped" in it && "the speaker failed" in it }, "log $log")
         assertEquals(null, routing.routed.last())
     }

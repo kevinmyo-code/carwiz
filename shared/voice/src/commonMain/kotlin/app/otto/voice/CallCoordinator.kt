@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -30,11 +31,15 @@ class CallCoordinator(
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
     suspend fun call() {
+        var end = CallState.Ended
         try {
             route()
+        } catch (e: Exception) {
+            if (e !is CancellationException) end = CallState.Dropped
+            throw e
         } finally {
             speechOut.stop()
-            callState.value = CallState.Ended
+            callState.value = end
         }
     }
 

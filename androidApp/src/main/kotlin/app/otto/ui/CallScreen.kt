@@ -57,7 +57,7 @@ fun CallScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             photoButton()
             MainButton(
-                stringResource(if (state.call == CallState.Ended) R.string.close else R.string.hang_up),
+                stringResource(if (state.call.over) R.string.close else R.string.hang_up),
                 onHangUp,
                 Modifier.weight(1f),
             )
@@ -139,6 +139,7 @@ private fun statusText(call: CallState, mode: AudioMode): Int = when (call) {
     CallState.Thinking -> R.string.call_thinking
     CallState.Speaking -> R.string.call_speaking
     CallState.Ended -> R.string.call_ended
+    CallState.Dropped -> R.string.call_dropped
 }
 
 @StringRes

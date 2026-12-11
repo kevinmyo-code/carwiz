@@ -106,6 +106,15 @@ class CallScreenTest {
     }
 
     @Test
+    fun aDroppedCallSaysSoApartFromANormalEnd() {
+        show(pickedUp.copy(call = CallState.Dropped))
+        compose.onNodeWithText("Call dropped").assertExists()
+        compose.onNodeWithText("Call ended").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, hungUp)
+    }
+
+    @Test
     fun thePhotoButtonHasItsPlace() {
         show(pickedUp)
         compose.onNodeWithText("Photo slot").assertExists()

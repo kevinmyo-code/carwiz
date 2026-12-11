@@ -127,6 +127,7 @@
     <string name="call_thinking">Otto is thinking</string>
     <string name="call_speaking">Otto is talking</string>
     <string name="call_ended">Call ended</string>
+    <string name="call_dropped">Call dropped</string>
     <string name="audio_mode_speaker">Speaker</string>
     <string name="audio_mode_earpiece">Earpiece</string>
     <string name="audio_mode_chat_only">Chat only</string>

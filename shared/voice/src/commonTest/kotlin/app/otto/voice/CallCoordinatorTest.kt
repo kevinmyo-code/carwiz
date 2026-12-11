@@ -2,10 +2,12 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -54,6 +56,14 @@ class CallCoordinatorTest {
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertTrue(call.speechToText.sent.isNotEmpty())
         assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aCallThatBreaksShowsAsDroppedAndStopsOtto() = runTest {
+        val call = Call(this, TurnDetection { _, _ -> flow { error("the microphone did not open") } })
+        assertFailsWith<IllegalStateException> { call.coordinator.call() }
+        assertEquals(CallState.Dropped, call.coordinator.state.value)
+        assertEquals(1, call.speechOut.stops)
     }
 
     @Test
