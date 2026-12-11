@@ -10,11 +10,14 @@ class ModelAndTools(
     private val timer: TurnTimer,
 ) : Answerer {
     private val conversation = mutableListOf<ModelMessage>()
+    private var ottoSpokeThisTurn = false
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
-    override fun answer(userText: String): Flow<String> = flow {
-        conversation += ModelMessage.UserSaid(userText)
+    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        forgetPhotoBytes()
+        conversation += turn
+        ottoSpokeThisTurn = false
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round)
             if (calls.isEmpty()) return@flow
@@ -33,6 +36,7 @@ class ModelAndTools(
             firstToken = false
             when (event) {
                 is ModelEvent.Text -> {
+                    ottoSpokeThisTurn = true
                     said.append(event.delta)
                     emit(event.delta)
                 }
@@ -42,6 +46,13 @@ class ModelAndTools(
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
+    }
+
+    private fun forgetPhotoBytes() {
+        if (conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn) conversation.removeAt(conversation.lastIndex)
+        conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
+            conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
+        }
     }
 
     private suspend fun run(call: ModelEvent.ToolCall) {

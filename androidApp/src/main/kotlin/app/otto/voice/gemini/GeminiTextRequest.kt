@@ -4,6 +4,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.Recall
+import java.util.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -27,6 +28,12 @@ object GeminiTextRequest {
 
     private fun turn(message: ModelMessage): Pair<String, JsonObject> = when (message) {
         is ModelMessage.UserSaid -> USER to text(message.text)
+        is ModelMessage.UserShowed -> USER to buildJsonObject {
+            putJsonObject("inlineData") {
+                put("mimeType", message.photo.type.mime)
+                put("data", Base64.getEncoder().encodeToString(message.photo.bytes))
+            }
+        }
         is ModelMessage.OttoSaid -> OTTO to text(message.text)
         is ModelMessage.ToolCalled -> OTTO to buildJsonObject {
             putJsonObject("functionCall") {

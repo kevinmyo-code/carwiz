@@ -59,9 +59,10 @@ fun CallScreen(
         ModeSwitch(state.mode, onSwitch)
         MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
+        state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            photoButton()
+            if (!state.call.over) photoButton()
             MainButton(
                 stringResource(if (state.call.over) R.string.close else R.string.hang_up),
                 onHangUp,
@@ -105,17 +106,23 @@ private fun TranscriptList(lines: List<TranscriptLine>, modifier: Modifier = Mod
 @Composable
 private fun Line(line: TranscriptLine) {
     val fromUser = line.who == Who.User
+    val photo = line.photo
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
-        Text(
-            line.text,
-            modifier = Modifier
-                .widthIn(max = 300.dp)
-                .background(if (fromUser) OttoTheme.colors.ink else OttoTheme.colors.card, OttoTheme.shapes.card)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            style = OttoTheme.type.body,
-            color = if (fromUser) OttoTheme.colors.onInk else OttoTheme.colors.ink,
-        )
+        if (photo != null) PhotoBubble(photo) else TextBubble(line.text, fromUser)
     }
+}
+
+@Composable
+private fun TextBubble(text: String, fromUser: Boolean) {
+    Text(
+        text,
+        modifier = Modifier
+            .widthIn(max = 300.dp)
+            .background(if (fromUser) OttoTheme.colors.ink else OttoTheme.colors.card, OttoTheme.shapes.card)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        style = OttoTheme.type.body,
+        color = if (fromUser) OttoTheme.colors.onInk else OttoTheme.colors.ink,
+    )
 }
 
 @Composable
@@ -146,6 +153,13 @@ private fun statusText(call: CallState, mode: AudioMode): Int = when (call) {
     CallState.Speaking -> R.string.call_speaking
     CallState.Ended -> R.string.call_ended
     CallState.Dropped -> R.string.call_dropped
+}
+
+@StringRes
+private fun troubleText(trouble: PhotoTrouble): Int = when (trouble) {
+    PhotoTrouble.Unreadable -> R.string.call_photo_unreadable
+    PhotoTrouble.CallOver -> R.string.call_photo_call_over
+    PhotoTrouble.NoPhotoApp -> R.string.call_photo_no_app
 }
 
 @StringRes

@@ -3,6 +3,7 @@ package app.otto.voice.demo
 import app.otto.voice.CarSnapshot
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.Recall
 import kotlinx.coroutines.delay
@@ -13,11 +14,14 @@ class DemoLanguageModel : LanguageModel {
     override suspend fun warmUp(recall: Recall) = Unit
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
-        answerFor(request.car).split(" ").forEachIndexed { index, word ->
+        answerFor(request).split(" ").forEachIndexed { index, word ->
             delay(WORD_MS)
             emit(ModelEvent.Text(if (index == 0) word else " $word"))
         }
     }
+
+    private fun answerFor(request: ModelRequest): String =
+        if (request.conversation.lastOrNull() is ModelMessage.UserShowed) PHOTO_LINE else answerFor(request.car)
 
     private fun answerFor(car: CarSnapshot): String = when (car) {
         CarSnapshot.NoCar -> "Pick a car in your garage first, then call me about it."
@@ -35,7 +39,8 @@ class DemoLanguageModel : LanguageModel {
         return if (car.notRead.isEmpty()) "$clear." else "$clear, but that scan could not read the ${car.notRead.joinToString()}."
     }
 
-    private companion object {
-        const val WORD_MS = 40L
+    companion object {
+        const val PHOTO_LINE = "I got your photo, but the demo voice cannot see it. Tell me what it shows and I will help."
+        private const val WORD_MS = 40L
     }
 }

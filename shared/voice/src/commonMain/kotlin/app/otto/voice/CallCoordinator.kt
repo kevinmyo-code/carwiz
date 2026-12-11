@@ -27,7 +27,7 @@ class CallCoordinator(
     val state: StateFlow<CallState> = callState.asStateFlow()
     private val lines = Transcript()
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val typed = Channel<String>(Channel.UNLIMITED)
+    private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
     suspend fun call() {
@@ -45,7 +45,11 @@ class CallCoordinator(
     }
 
     fun type(text: String) {
-        typed.trySend(text)
+        sent.trySend(ModelMessage.UserSaid(text))
+    }
+
+    fun show(photo: Photo) {
+        sent.trySend(ModelMessage.UserShowed(photo))
     }
 
     private suspend fun route() = coroutineScope {
@@ -57,7 +61,7 @@ class CallCoordinator(
         var reply: Job? = null
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect(lines::userSaying) }
-        heardOrTyped(heard).collect { event ->
+        heardOrSent(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
                 TurnEvent.UserStarted -> {
@@ -67,26 +71,26 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = answer { lines.userFinished(feed::finalText) }
+                    reply = answer { ModelMessage.UserSaid(lines.userFinished(feed::finalText)) }
                 }
-                is TurnEvent.Typed -> {
+                is TurnEvent.Sent -> {
                     reply?.cancel()
                     speechOut.stop()
-                    lines.userSaid(event.text)
-                    reply = answer { event.text }
+                    lines.userSent(event.turn)
+                    reply = answer { event.turn }
                 }
             }
         }
         saying.cancel()
     }
 
-    private fun heardOrTyped(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
-        val typing = launch { typed.receiveAsFlow().collect { send(TurnEvent.Typed(it)) } }
+    private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
+        val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
         heard.collect { send(it) }
-        typing.cancel()
+        sending.cancel()
     }
 
-    private suspend fun CoroutineScope.answer(question: suspend () -> String): Job {
+    private suspend fun CoroutineScope.answer(question: suspend () -> ModelMessage.FromUser): Job {
         val answering = recovery.answerOnceWarm(this, question, answerer::answer)
         return launch { reply(lines.ottoSaying(answering)) }
     }

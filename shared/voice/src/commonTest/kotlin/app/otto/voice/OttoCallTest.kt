@@ -54,6 +54,21 @@ class OttoCallTest {
     }
 
     @Test
+    fun aPhotoInAVoiceCallReachesTheModelWithTheCarAndShowsInTheTranscript() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.show(aCoolantLeak)
+        delay(2_000)
+        calling.cancel()
+        val asked = parts.model.asked.single()
+        assertEquals(gtiWithACatalystCode, asked.car)
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
+        assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value[1])
+        assertEquals(listOf("You have one code, P0420."), parts.textToSpeech.spoken)
+    }
+
+    @Test
     fun theCallRoutesItsAudioAtTheStartFollowsTheModeAndReleasesItAtTheEnd() = runTest {
         val parts = Parts(this, AudioMode.Speaker)
         val calling = launch { parts.call.run() }

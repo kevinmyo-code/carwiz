@@ -1,11 +1,13 @@
 package app.otto.ui
 
+import android.graphics.Bitmap
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -13,8 +15,11 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.MicAccess
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
+import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -157,6 +162,35 @@ class CallScreenTest {
     fun thePhotoButtonHasItsPlace() {
         show(pickedUp)
         compose.onNodeWithText("Photo slot").assertExists()
+    }
+
+    @Test
+    fun aPhotoTheUserSentShowsInTheTranscript() {
+        show(pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
+        compose.onNodeWithContentDescription("Photo sent to Otto").assertExists()
+    }
+
+    @Test
+    fun eachPhotoTroubleSaysWhatWentWrong() {
+        var trouble by mutableStateOf(PhotoTrouble.Unreadable)
+        compose.setContent { OttoTheme { CallScreen(pickedUp.copy(photoTrouble = trouble), onType = {}, onSwitch = {}, onHangUp = {}) } }
+        compose.onNodeWithText("Otto could not open that photo", substring = true).assertExists()
+        trouble = PhotoTrouble.CallOver
+        compose.onNodeWithText("The call ended before the photo reached Otto", substring = true).assertExists()
+        trouble = PhotoTrouble.NoPhotoApp
+        compose.onNodeWithText("No app on this phone can do that", substring = true).assertExists()
+    }
+
+    @Test
+    fun anEndedCallOffersNoPhoto() {
+        show(pickedUp.copy(call = CallState.Ended))
+        compose.onNodeWithText("Photo slot").assertDoesNotExist()
+    }
+
+    private fun aPhoto(): Photo {
+        val out = ByteArrayOutputStream()
+        Bitmap.createBitmap(8, 6, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, out)
+        return Photo(out.toByteArray(), PhotoType.Jpeg)
     }
 
     private companion object {

@@ -11,7 +11,8 @@ class FakeAnswerer(
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
 ) : Answerer {
-    val asked = mutableListOf<String>()
+    val turns = mutableListOf<ModelMessage.FromUser>()
+    val asked get() = turns.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
     var askedAtMs: Long? = null
         private set
     var recalled: Recall? = null
@@ -22,8 +23,8 @@ class FakeAnswerer(
         recalled = recall
     }
 
-    override fun answer(userText: String): Flow<String> = flow {
-        asked += userText
+    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        turns += turn
         askedAtMs = clock.nowMs
         if (timeouts > 0) {
             timeouts--

@@ -5,6 +5,8 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -52,5 +54,13 @@ class DemoLanguageModelTest {
             "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
             answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"))),
         )
+    }
+
+    @Test
+    fun aPhotoTurnGetsTheCannedPhotoLine() = runTest {
+        val photo = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
+        val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One."), ModelMessage.UserShowed(photo))
+        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, conversation)).toList().joinToString("") { (it as ModelEvent.Text).delta }
+        assertEquals(DemoLanguageModel.PHOTO_LINE, said)
     }
 }
