@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.Vin
+import app.otto.obd.AdapterProfile
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
@@ -44,7 +45,7 @@ class Scanning(
     private val now: () -> Instant,
     private val newId: () -> CarId,
     private val log: DebugLog = DebugLog.Off,
-    private val scanCar: suspend (ByteLink) -> ScanOutcome = { it.scanCar(log) },
+    private val scanCar: suspend (ByteLink, AdapterProfile?) -> ScanOutcome = { link, known -> link.scanCar(known, log) },
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
 
@@ -76,15 +77,19 @@ class Scanning(
     suspend fun read(adapter: NearbyAdapter, target: CarId?) {
         current.value = ScanState.ReadingCar(adapter, target)
         log("connect ${adapter.address} ${adapter.name}")
-        val outcome = when (val connection = radio.connect(adapter, scanCar)) {
+        val known = garage.load().adapters[adapter.address]
+        val outcome = when (val connection = radio.connect(adapter) { scanCar(it, known) }) {
             is Connection.Failed -> return fail(connection.problem, target)
             is Connection.Open -> connection.value
         }
         when (outcome) {
             ScanOutcome.AdapterSilent -> fail(ScanProblem.AdapterSilent, target)
-            ScanOutcome.NoCar -> fail(ScanProblem.NoCar, target)
+            is ScanOutcome.NoCar -> {
+                garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
+                fail(ScanProblem.NoCar, target)
+            }
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
-            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target)
+            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target, adapter, outcome.profile)
         }
         log("scan ended: ${current.value}")
     }
@@ -101,8 +106,9 @@ class Scanning(
         current.value = ScanState.Idle
     }
 
-    private suspend fun file(scan: Scan, target: CarId?) {
-        val received = garage.edit { garage ->
+    private suspend fun file(scan: Scan, target: CarId?, adapter: NearbyAdapter, profile: AdapterProfile) {
+        val received = garage.edit { before ->
+            val garage = before.rememberAdapter(adapter.address, profile)
             when (val result = garage.receive(scan, target)) {
                 is Received.Saved -> result.garage to result
                 is Received.UnknownCar -> garage to result

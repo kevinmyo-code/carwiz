@@ -9,12 +9,18 @@ enum class AdapterSetting(internal val command: String) {
     LongerCarWait("ATST96"),
 }
 
+enum class SettingReply { Accepted, Rejected, Unclear }
+
 data class AdapterProfile(
     val identity: String?,
     val stnIdentity: String?,
-    val accepted: Set<AdapterSetting>,
+    val replies: Map<AdapterSetting, SettingReply>,
 ) {
     val isStn: Boolean get() = stnIdentity != null
+    val accepted: Set<AdapterSetting> get() = settings(SettingReply.Accepted)
+    val rejected: Set<AdapterSetting> get() = settings(SettingReply.Rejected)
+
+    private fun settings(reply: SettingReply) = replies.filterValues { it == reply }.keys
 }
 
 enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
@@ -44,16 +50,23 @@ sealed interface StartUp {
     data class Ready(val profile: AdapterProfile, val car: Car) : StartUp
 }
 
-suspend fun Elm327.startUp(): StartUp {
+suspend fun Elm327.startUp(known: AdapterProfile? = null): StartUp {
     if (send("ATZ", Elm327.RESET_REPLY) == null) {
         log("adapter silent")
         return StartUp.AdapterSilent
     }
-    val accepted = AdapterSetting.entries.filterTo(mutableSetOf()) { send(it.command, Elm327.AT_REPLY).isOk() }
+    val replies = AdapterSetting.entries.associateWith { setting ->
+        if (known?.replies?.get(setting) == SettingReply.Rejected) {
+            log("skip ${setting.command}, rejected before")
+            SettingReply.Rejected
+        } else {
+            send(setting.command, Elm327.AT_REPLY).settingReply()
+        }
+    }
     val profile = AdapterProfile(
         identity = send("ATI", Elm327.AT_REPLY).text(),
         stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
-        accepted = accepted,
+        replies = replies,
     )
     log("profile identity=${profile.identity} stn=${profile.stnIdentity} accepted=${profile.accepted.joinToString(",")}")
     return when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
@@ -67,4 +80,10 @@ suspend fun Elm327.startUp(): StartUp {
             StartUp.NoCar(profile, probe)
         }
     }
+}
+
+private fun List<String>?.settingReply(): SettingReply = when {
+    isOk() -> SettingReply.Accepted
+    this != null && "?" in this -> SettingReply.Rejected
+    else -> SettingReply.Unclear
 }

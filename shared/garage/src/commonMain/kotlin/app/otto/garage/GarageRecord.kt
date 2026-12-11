@@ -1,21 +1,48 @@
 package app.otto.garage
 
 import app.otto.model.Vin
+import app.otto.obd.AdapterProfile
+import app.otto.obd.AdapterSetting
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
 import app.otto.obd.MonitorState
 import app.otto.obd.Readiness
 import app.otto.obd.Reading
+import app.otto.obd.SettingReply
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class GarageRecord(val cars: List<CarRecord>, val selected: String? = null) {
-    fun garage() = Garage(cars.map(CarRecord::car), selected?.let(::CarId))
+internal data class GarageRecord(
+    val cars: List<CarRecord>,
+    val selected: String? = null,
+    val adapters: Map<String, AdapterRecord> = emptyMap(),
+) {
+    fun garage() = Garage(cars.map(CarRecord::car), selected?.let(::CarId), adapters.mapValues { it.value.profile() })
 
     companion object {
-        fun of(garage: Garage) = GarageRecord(garage.cars.map(CarRecord::of), garage.selected?.value)
+        fun of(garage: Garage) =
+            GarageRecord(garage.cars.map(CarRecord::of), garage.selected?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
+    }
+}
+
+@Serializable
+internal data class AdapterRecord(val identity: String?, val stnIdentity: String?, val replies: Map<String, String>) {
+    fun profile() = AdapterProfile(
+        identity,
+        stnIdentity,
+        AdapterSetting.entries.associateWith { setting ->
+            SettingReply.entries.firstOrNull { it.name == replies[setting.name] } ?: SettingReply.Unclear
+        },
+    )
+
+    companion object {
+        fun of(profile: AdapterProfile) = AdapterRecord(
+            profile.identity,
+            profile.stnIdentity,
+            profile.replies.entries.associate { (setting, reply) -> setting.name to reply.name },
+        )
     }
 }
 

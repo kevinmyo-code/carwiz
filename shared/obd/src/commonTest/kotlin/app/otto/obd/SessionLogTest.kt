@@ -14,7 +14,7 @@ class SessionLogTest {
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
 
     private suspend fun TestScope.scan(replies: Map<String, String>, delays: Map<String, Duration> = emptyMap(), dropsOn: String? = null) =
-        FakeAdapter(backgroundScope, replies, delays, dropsOn = dropsOn).scanCar(log, testScheduler.timeSource)
+        FakeAdapter(backgroundScope, replies, delays, dropsOn = dropsOn).scanCar(log = log, time = testScheduler.timeSource)
 
     @Test
     fun everyCommandAndItsRawReplyAreLoggedWithTheTimeItTook() = runTest {

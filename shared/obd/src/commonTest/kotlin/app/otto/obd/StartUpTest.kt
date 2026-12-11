@@ -44,6 +44,28 @@ class StartUpTest {
     }
 
     @Test
+    fun settingsAnAdapterRejectedBeforeAreNotSentAgain() = runTest {
+        val first = assertIs<StartUp.Ready>(FakeAdapter(backgroundScope, cheapClone).elm327 { startUp() })
+        val adapter = FakeAdapter(backgroundScope, cheapClone)
+        val again = assertIs<StartUp.Ready>(adapter.elm327 { startUp(known = first.profile) })
+        assertFalse("ATL0" in adapter.sent || "ATST96" in adapter.sent, adapter.sent.toString())
+        assertTrue("ATE0" in adapter.sent && "ATH0" in adapter.sent, adapter.sent.toString())
+        assertEquals(setOf(AdapterSetting.LinefeedsOff, AdapterSetting.LongerCarWait), again.profile.rejected)
+        assertEquals(first.profile, again.profile)
+    }
+
+    @Test
+    fun settingThatGotNoClearReplyIsTriedAgain() = runTest {
+        val slow = FakeAdapter(backgroundScope, obdLinkCx, delays = mapOf("ATST96" to 10.minutes))
+        val first = assertIs<StartUp.Ready>(slow.elm327 { startUp() })
+        assertEquals(SettingReply.Unclear, first.profile.replies[AdapterSetting.LongerCarWait])
+        val adapter = FakeAdapter(backgroundScope, obdLinkCx)
+        val again = assertIs<StartUp.Ready>(adapter.elm327 { startUp(known = first.profile) })
+        assertTrue("ATST96" in adapter.sent)
+        assertEquals(AdapterSetting.entries.toSet(), again.profile.accepted)
+    }
+
+    @Test
     fun cloneThatKeepsEchoingStillStartsUp() = runTest {
         val start = FakeAdapter(backgroundScope, cheapClone, echo = true).elm327 { startUp() }
         assertIs<StartUp.Ready>(start)

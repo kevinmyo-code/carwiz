@@ -51,6 +51,13 @@ class GarageStoreTest {
     }
 
     @Test
+    fun adapterProfilesComeBackAfterARestart() = runTest {
+        val garage = Garage().rememberAdapter("00:11", cloneProfile)
+        store.save(garage)
+        assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
     fun anUnreadableFileIsKeptAsideAndNamedAsAProblem() = runTest {
         file.text = "{ not json"
         assertEquals(LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)), store.load())

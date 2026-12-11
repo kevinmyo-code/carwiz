@@ -12,18 +12,22 @@ data class CarScan(
 )
 
 sealed interface ScanOutcome {
-    data class Scanned(val scan: CarScan) : ScanOutcome
+    data class Scanned(val profile: AdapterProfile, val scan: CarScan) : ScanOutcome
     data object AdapterSilent : ScanOutcome
-    data object NoCar : ScanOutcome
+    data class NoCar(val profile: AdapterProfile) : ScanOutcome
     data object LinkLost : ScanOutcome
 }
 
-suspend fun ByteLink.scanCar(log: DebugLog = DebugLog.Off, time: TimeSource = TimeSource.Monotonic): ScanOutcome = try {
+suspend fun ByteLink.scanCar(
+    known: AdapterProfile? = null,
+    log: DebugLog = DebugLog.Off,
+    time: TimeSource = TimeSource.Monotonic,
+): ScanOutcome = try {
     elm327(log, time) {
-        when (val start = startUp()) {
+        when (val start = startUp(known)) {
             StartUp.AdapterSilent -> ScanOutcome.AdapterSilent
-            is StartUp.NoCar -> ScanOutcome.NoCar
-            is StartUp.Ready -> ScanOutcome.Scanned(start.car.scan())
+            is StartUp.NoCar -> ScanOutcome.NoCar(start.profile)
+            is StartUp.Ready -> ScanOutcome.Scanned(start.profile, start.car.scan())
         }
     }
 } catch (_: LinkClosedException) {

@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.Vin
+import app.otto.obd.AdapterProfile
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
 import kotlin.jvm.JvmInline
@@ -26,6 +27,7 @@ sealed interface Received {
 data class Garage(
     val cars: List<SavedCar> = emptyList(),
     val selected: CarId? = null,
+    val adapters: Map<String, AdapterProfile> = emptyMap(),
 ) {
     fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
 
@@ -38,6 +40,8 @@ data class Garage(
         val left = cars.filterNot { it.id == id }
         return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
     }
+
+    fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
 

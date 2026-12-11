@@ -3,6 +3,8 @@ package app.otto.obd
 import app.otto.model.Vin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 
@@ -24,6 +26,16 @@ class ScanCarTest {
         assertEquals(Reading.Read(listOf(DtcCode.parse("P0301")!!)), scan.pending)
         assertEquals(Reading.Read(emptyList()), scan.permanent)
         assertEquals(true, (scan.readiness as Reading.Read).value.checkEngineLightOn)
+        assertEquals("STN2120 v5.10.3", outcome.profile.stnIdentity)
+    }
+
+    @Test
+    fun scanUsesTheProfileItIsGiven() = runTest {
+        val known = AdapterProfile("ELM327 v2.1", null, AdapterSetting.entries.associateWith { SettingReply.Rejected })
+        val adapter = FakeAdapter(backgroundScope, cheapClone)
+        val outcome = adapter.scanCar(known = known)
+        assertEquals(known, (outcome as ScanOutcome.Scanned).profile)
+        assertEquals(listOf("ATZ"), adapter.sent.takeWhile { it != "ATI" })
     }
 
     @Test
@@ -43,7 +55,8 @@ class ScanCarTest {
     @Test
     fun adapterThatCannotReachTheCarIsNoCar() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + ("0100" to "UNABLE TO CONNECT"))
-        assertEquals(ScanOutcome.NoCar, adapter.scanCar())
+        val noCar = assertIs<ScanOutcome.NoCar>(adapter.scanCar())
+        assertTrue(noCar.profile.isStn)
     }
 
     @Test

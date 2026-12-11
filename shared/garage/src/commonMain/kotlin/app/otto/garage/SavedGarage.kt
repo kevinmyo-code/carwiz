@@ -14,9 +14,7 @@ class SavedGarage(private val store: GarageStore) {
     val garage: StateFlow<Garage?> = current.asStateFlow()
     val problems: StateFlow<List<GarageProblem>> = loadProblems.asStateFlow()
 
-    suspend fun load() {
-        lock.withLock { loaded() }
-    }
+    suspend fun load(): Garage = lock.withLock { loaded() }
 
     fun dismissProblems() {
         loadProblems.value = emptyList()

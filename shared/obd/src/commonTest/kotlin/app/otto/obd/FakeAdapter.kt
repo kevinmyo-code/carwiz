@@ -18,11 +18,13 @@ class FakeAdapter(
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     private var protocolClosed = false
+    val sent = mutableListOf<String>()
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().removeSuffix("\r")
+        sent += command
         if (command == dropsOn) {
             output.close()
             return

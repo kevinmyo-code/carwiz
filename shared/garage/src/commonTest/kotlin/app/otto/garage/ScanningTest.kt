@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.obd.AdapterProfile
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
@@ -43,12 +44,20 @@ class ScanningTest {
     private val radio = FakeRadio()
     private val file = MemoryFile()
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
-    private var outcome: ScanOutcome = ScanOutcome.NoCar
+    private var outcome: ScanOutcome = ScanOutcome.NoCar(cloneProfile)
+    private val profilesGiven = mutableListOf<AdapterProfile?>()
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
 
-    private fun TestScope.scanning() = Scanning(radio, saved, now = { at(1_000) }, newId = { CarId("new") }, log = log, scanCar = { outcome })
+    private fun TestScope.scanning() = Scanning(
+        radio,
+        saved,
+        now = { at(1_000) },
+        newId = { CarId("new") },
+        log = log,
+        scanCar = { _, known -> outcome.also { profilesGiven += known } },
+    )
 
     @Test
     fun bluetoothOffFailsBeforeSearching() = runTest {
@@ -115,7 +124,7 @@ class ScanningTest {
     fun scanOfASavedCarIsFiledUnderItAndKeptOnThePhone() = runTest {
         saved.load()
         saved.update { it.add(CarId("civic"), "Daily driver", civicVin).add(CarId("corolla"), "Corolla") }
-        outcome = ScanOutcome.Scanned(carScan(civicVin, stored = codes("P0420")))
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0420")))
         val scanning = scanning()
         scanning.read(obdLink, target = CarId("corolla"))
         assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
@@ -128,7 +137,7 @@ class ScanningTest {
     @Test
     fun scanOfAnUnknownCarIsOfferedAndAddedByName() = runTest {
         saved.load()
-        outcome = ScanOutcome.Scanned(carScan(corollaVin))
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
         val scanning = scanning()
         scanning.read(obdLink, target = null)
         val offer = assertIs<ScanState.NewCar>(scanning.state.value)
@@ -142,11 +151,29 @@ class ScanningTest {
     }
 
     @Test
+    fun theAdapterProfileIsKeptOnThePhoneAndGivenToItsNextScan() = runTest {
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        assertEquals(mapOf(obdLink.address to cloneProfile), GarageStore(file, KeptCopies()).load().garage.adapters)
+        scanning.read(obdLink, target = null)
+        scanning.read(NearbyAdapter("22:33", "Other adapter"), target = null)
+        assertEquals(listOf(null, cloneProfile, null), profilesGiven)
+    }
+
+    @Test
+    fun anAdapterThatCouldNotReachTheCarStillHasItsProfileKept() = runTest {
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        scanning().read(obdLink, target = null)
+        assertEquals(mapOf(obdLink.address to cloneProfile), saved.garage.value?.adapters)
+    }
+
+    @Test
     fun eachWayAScanFailsIsNamed() = runTest {
         saved.load()
         val cases = listOf(
             ScanOutcome.AdapterSilent to ScanProblem.AdapterSilent,
-            ScanOutcome.NoCar to ScanProblem.NoCar,
+            ScanOutcome.NoCar(cloneProfile) to ScanProblem.NoCar,
             ScanOutcome.LinkLost to ScanProblem.LinkLost,
         )
         for ((result, problem) in cases) {
@@ -174,7 +201,7 @@ class ScanningTest {
             emit(NearbyAdapter("00:11", "OBDLink CX"))
             emit(NearbyAdapter("00:11", "OBDLink CX"))
         }
-        outcome = ScanOutcome.Scanned(carScan(civicVin))
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
         val scanning = scanning()
         scanning.search(target = null)
         scanning.read(obdLink, target = null)
