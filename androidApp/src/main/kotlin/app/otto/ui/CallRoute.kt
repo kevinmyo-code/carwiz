@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.VendorWiring
 import app.otto.voice.micAccess
 import app.otto.voice.micAllowed
 
@@ -48,5 +49,6 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         modifier = modifier,
         mic = mic,
         onOpenAppSettings = activity::openAppSettings,
+        demoVoice = VendorWiring.demoVoice,
     )
 }

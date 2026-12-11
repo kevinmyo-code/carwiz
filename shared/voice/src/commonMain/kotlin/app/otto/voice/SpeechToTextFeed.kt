@@ -25,7 +25,9 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun userFinished() = lock.withLock { open = false }
 
-    suspend fun finalText(): String = timer.within(VendorWait.SpeechToTextFinal) { speechToText.finishTurn() }
+    suspend fun finalText(): String = timer.within(VendorWait.SpeechToTextFinal) {
+        speechToText.finishTurn().also { check(it.isNotBlank()) { "speech to text heard no words" } }
+    }
 
     companion object {
         const val PRE_ROLL_WINDOWS = BargeInGate.SPAN_WINDOWS + 1

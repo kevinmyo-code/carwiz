@@ -32,10 +32,11 @@ class CallScreenTest {
     private var hungUp = 0
     private var openedSettings = 0
 
-    private fun show(state: CallScreenState, mic: MicAccess = MicAccess.Allowed) = compose.setContent {
+    private fun show(state: CallScreenState, mic: MicAccess = MicAccess.Allowed, demoVoice: Boolean = false) = compose.setContent {
         OttoTheme {
             CallScreen(
                 state = state,
+                demoVoice = demoVoice,
                 onType = { typed += it },
                 onSwitch = { switched += it },
                 onHangUp = { hungUp++ },
@@ -51,6 +52,18 @@ class CallScreenTest {
         show(pickedUp)
         compose.onNodeWithText("Otto here!").assertExists()
         compose.onNodeWithText("Otto is listening").assertExists()
+    }
+
+    @Test
+    fun aBuildWithNoVoiceKeyMarksTheCallAsDemoVoice() {
+        show(pickedUp, demoVoice = true)
+        compose.onNodeWithText("Demo voice", substring = true).assertExists()
+    }
+
+    @Test
+    fun aRealVoiceCallShowsNoDemoMarker() {
+        show(pickedUp)
+        compose.onNodeWithText("Demo voice", substring = true).assertDoesNotExist()
     }
 
     @Test

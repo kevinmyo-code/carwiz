@@ -39,6 +39,7 @@ class CallCoordinator(
             throw e
         } finally {
             speechOut.stop()
+            speechToText.close()
             callState.value = end
         }
     }
@@ -55,6 +56,7 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val saying = launch { speechToText.heardSoFar.collect(lines::userSaying) }
         heardOrTyped(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
@@ -65,20 +67,17 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = answer {
-                        val text = feed.finalText()
-                        lines.userSaid(text)
-                        answerer.answer(text)
-                    }
+                    reply = answer { lines.userFinished(feed::finalText) }
                 }
                 is TurnEvent.Typed -> {
                     reply?.cancel()
                     speechOut.stop()
                     lines.userSaid(event.text)
-                    reply = answer { answerer.answer(event.text) }
+                    reply = answer { event.text }
                 }
             }
         }
+        saying.cancel()
     }
 
     private fun heardOrTyped(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
@@ -87,8 +86,8 @@ class CallCoordinator(
         typing.cancel()
     }
 
-    private suspend fun CoroutineScope.answer(answer: suspend () -> Flow<String>): Job {
-        val answering = recovery.answerOnceWarm(this, answer)
+    private suspend fun CoroutineScope.answer(question: suspend () -> String): Job {
+        val answering = recovery.answerOnceWarm(this, question, answerer::answer)
         return launch { reply(lines.ottoSaying(answering)) }
     }
 
@@ -102,7 +101,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        recovery.apologiseOnTimeout { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }

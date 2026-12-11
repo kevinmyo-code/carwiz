@@ -1,0 +1,169 @@
+package app.otto.voice
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class VendorFailureTest {
+    private class Refused : Exception("server_error_unavailable")
+
+    private data class Breaks(
+        val warmUp: Boolean = false,
+        val speechToText: Boolean = false,
+        val model: Boolean = false,
+        val textToSpeech: Boolean = false,
+        val speaker: Boolean = false,
+        val firstWarmUp: Boolean = false,
+        val heardText: String? = null,
+    )
+
+    private class BrokenCall(scope: TestScope, breaks: Breaks) {
+        val marks = RecordedMarks()
+        val clock = TestClock(scope.testScheduler.timeSource)
+        val timer = TurnTimer(scope.testScheduler.timeSource, marks)
+        val speaker = FakeSpeaker(clock)
+        val heard = FakeSpeechToText(clock, heard = breaks.heardText ?: "Any codes on my car?")
+        var turnsEnded = 0
+        private var warmUps = 0
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
+        private val voice = FakeTextToSpeech(clock)
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(30_000)),
+            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            object : SpeechToText by heard {
+                override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
+
+                override suspend fun finishTurn(): String {
+                    turnsEnded++
+                    return if (breaks.speechToText) throw Refused() else heard.finishTurn()
+                }
+            },
+            ModelAndTools(
+                object : LanguageModel by model {
+                    override fun stream(request: ModelRequest): Flow<ModelEvent> = if (breaks.model) refusing() else model.stream(request)
+                },
+                FakeCarTools(emptyMap()),
+                timer,
+            ),
+            SentenceSpeech(
+                object : TextToSpeech by voice {
+                    override fun speak(sentence: String): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence)
+                },
+                object : Speaker by speaker {
+                    override fun play(audio: ReplyAudio) = if (breaks.speaker) throw IllegalStateException("the speaker failed") else speaker.play(audio)
+                },
+                ClipPicker(FakeClipLibrary(), Random(1)),
+                timer,
+            ),
+            FakeMemory(),
+            timer,
+        )
+
+        fun apologies(): Int {
+            val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+            return speaker.played.count { it.what in apologies }
+        }
+
+        private fun <T> refusing(): Flow<T> = flow {
+            delay(100)
+            throw Refused()
+        }
+    }
+
+    private suspend fun TestScope.assertApologisesAndKeepsListening(breaks: Breaks, wait: VendorWait) {
+        val call = BrokenCall(this, breaks)
+        var stateAfterTheFailure: CallState? = null
+        launch {
+            delay(AFTER_THE_TURN_MS)
+            stateAfterTheFailure = call.coordinator.state.value
+        }
+        call.coordinator.call()
+        assertEquals(wait, call.marks.all<TurnMark.VendorFailed>().first().wait)
+        val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+        assertEquals(true, call.speaker.played.any { it.what in apologies }, "played ${call.speaker.played}")
+        assertEquals(CallState.Listening, stateAfterTheFailure)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aWarmUpThatFailsGetsAnApologyAndTheCallGoesOn() = runTest {
+        assertApologisesAndKeepsListening(Breaks(warmUp = true), VendorWait.WarmUp)
+    }
+
+    @Test
+    fun speechToTextThatFailsGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Breaks(speechToText = true), VendorWait.SpeechToTextFinal)
+    }
+
+    @Test
+    fun aModelThatFailsGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Breaks(model = true), VendorWait.ModelFirstToken)
+    }
+
+    @Test
+    fun textToSpeechThatFailsGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Breaks(textToSpeech = true), VendorWait.TextToSpeechFirstAudio)
+    }
+
+    @Test
+    fun theWordsShownWhileTheUserTalkedGoAwayWhenSpeechToTextFails() = runTest {
+        val call = BrokenCall(this, Breaks(speechToText = true))
+        launch {
+            delay(1_200)
+            call.heard.heardSoFar.emit("Any codes")
+        }
+        call.coordinator.call()
+        assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
+    }
+
+    @Test
+    fun aTurnHeardByABrokenSocketAfterAFailedPickupWarmUpGetsAnApologyAndNoModelCall() = runTest {
+        val call = BrokenCall(this, Breaks(firstWarmUp = true, speechToText = true))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(2, call.apologies())
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aWarmUpRetryThatFailsStillEndsTheSpeechToTextTurn() = runTest {
+        val call = BrokenCall(this, Breaks(warmUp = true))
+        call.coordinator.call()
+        assertEquals(1, call.turnsEnded)
+        assertEquals(emptyList(), call.model.asked)
+    }
+
+    @Test
+    fun aTurnWithNoWordsIsNeverSentToTheModel() = runTest {
+        val call = BrokenCall(this, Breaks(heardText = " "))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(1, call.apologies())
+        assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
+    }
+
+    @Test
+    fun aFailedVendorIsLoggedWithWhatWentWrong() = runTest {
+        val call = BrokenCall(this, Breaks(model = true))
+        call.coordinator.call()
+        assertEquals("Refused: server_error_unavailable", call.marks.all<TurnMark.VendorFailed>().single().cause)
+    }
+
+    @Test
+    fun aSpeakerThatFailsStillDropsTheCall() = runTest {
+        val call = BrokenCall(this, Breaks(speaker = true))
+        assertFailsWith<IllegalStateException> { call.coordinator.call() }
+        assertEquals(CallState.Dropped, call.coordinator.state.value)
+    }
+
+    private companion object {
+        const val AFTER_THE_TURN_MS = 20_000L
+    }
+}

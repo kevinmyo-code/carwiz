@@ -1,0 +1,21 @@
+package app.otto.voice.gemini
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.json.JsonObject
+
+class FakeGeminiStream(private val fixture: String) : GeminiStream {
+    val asked = mutableListOf<Pair<String, JsonObject>>()
+    var warmUps = 0
+        private set
+
+    override suspend fun warmUp() {
+        warmUps++
+    }
+
+    override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
+        asked += model to body
+        Fixtures.text(fixture).lines().mapNotNull(SseEvents::event).asFlow().collect { emit(it) }
+    }
+}

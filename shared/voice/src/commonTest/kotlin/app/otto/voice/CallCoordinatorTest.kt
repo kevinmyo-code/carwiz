@@ -86,10 +86,27 @@ class CallCoordinatorTest {
     }
 
     @Test
+    fun hangingUpWhileTheUserTalksClosesSpeechToText() = runTest {
+        val call = Call(this, aTurn)
+        val calling = launch { call.coordinator.call() }
+        delay(1_500)
+        assertEquals(0, call.speechToText.closes)
+        calling.cancelAndJoin()
+        assertEquals(1, call.speechToText.closes)
+    }
+
+    @Test
+    fun aCallThatEndsClosesSpeechToText() = runTest {
+        val call = Call(this, aTurn)
+        call.coordinator.call()
+        assertEquals(1, call.speechToText.closes)
+    }
+
+    @Test
     fun aTurnThatEndsWhileThePipelineWarmsUpWaitsForItThenAnswers() = runTest {
         val call = Call(this, ScriptedTurns(100L to TurnEvent.UserStarted, 400L to TurnEvent.UserFinished(TurnEndReason.Early)))
         call.coordinator.call()
-        assertEquals(1_100L, call.answerer.askedAtMs)
+        assertEquals(900L, call.answerer.askedAtMs)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
     }
 
@@ -138,7 +155,7 @@ class CallCoordinatorTest {
         assertEquals(listOf(TurnMark.TimedOut(VendorWait.WarmUp, waited)), call.marks.all<TurnMark.TimedOut>())
         assertEquals(listOf(CallState.Listening), states)
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
-        assertEquals(13_000L + 900 + 200, call.answerer.askedAtMs)
+        assertEquals(13_000L + 900, call.answerer.askedAtMs)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
@@ -194,6 +211,27 @@ class CallCoordinatorTest {
     fun theTranscriptShowsOttosPickupTheUsersWordsAndOttosReply() = runTest {
         val call = Call(this, aTurn)
         call.coordinator.call()
+        assertEquals(
+            listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
+            call.coordinator.transcript.value,
+        )
+    }
+
+    @Test
+    fun theUsersWordsShowWhileTheyTalkAndTheFinalTextReplacesThem() = runTest {
+        val call = Call(this, aTurn)
+        launch {
+            delay(1_200)
+            call.speechToText.heardSoFar.emit("Any")
+            delay(300)
+            call.speechToText.heardSoFar.emit("Any codes")
+        }
+        val seen = call.transcriptAt(1_300L, 1_600L)
+        call.coordinator.call()
+        assertEquals(
+            listOf(listOf(otto("Otto here!"), user("Any")), listOf(otto("Otto here!"), user("Any codes"))),
+            seen,
+        )
         assertEquals(
             listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
             call.coordinator.transcript.value,

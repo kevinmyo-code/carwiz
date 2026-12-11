@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.BuildConfig
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.FixedTurnEnd
@@ -7,12 +8,43 @@ import app.otto.voice.demo.LoudnessVoiceActivity
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
+import app.otto.voice.gemini.GeminiLanguageModel
+import app.otto.voice.gemini.GeminiSpeechToText
+import app.otto.voice.gemini.GeminiSpeechWire
+import app.otto.voice.gemini.GeminiTextRequest
+import app.otto.voice.gemini.GeminiTextToSpeech
+import app.otto.voice.gemini.LiveTranscribeWire
+import app.otto.voice.gemini.OkHttpGeminiStream
+import app.otto.voice.gemini.OkHttpLiveSockets
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 
 object VendorWiring {
-    fun vendors() = VoiceVendors(
-        speechToText = DemoSpeechToText(),
-        model = DemoLanguageModel(),
-        textToSpeech = SilentTextToSpeech(),
+    private const val CONNECT_TIMEOUT_S = 10L
+    private const val READ_TIMEOUT_S = 30L
+    private val key = BuildConfig.GEMINI_API_KEY
+
+    val demoVoice: Boolean = key.isBlank()
+
+    private val http by lazy {
+        OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
+    }
+    private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build() }
+
+    fun vendors(log: VoiceLog): VoiceVendors {
+        if (demoVoice) {
+            log.write("DEMO VOICE: this build has no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
+            return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech())
+        }
+        log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
+        val gemini = OkHttpGeminiStream(http, key)
+        return voices(GeminiSpeechToText(OkHttpLiveSockets(sockets, key)), GeminiLanguageModel(gemini), GeminiTextToSpeech(gemini))
+    }
+
+    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech) = VoiceVendors(
+        speechToText = speechToText,
+        model = model,
+        textToSpeech = textToSpeech,
         voiceActivity = LoudnessVoiceActivity(),
         turnEndModel = FixedTurnEnd(),
         clips = PlaceholderClips,

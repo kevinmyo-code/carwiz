@@ -11,13 +11,33 @@ import kotlinx.coroutines.flow.update
 class Transcript {
     private val all = MutableStateFlow(emptyList<TranscriptLine>())
     val lines: StateFlow<List<TranscriptLine>> = all.asStateFlow()
+    private var userSaying: Int? = null
 
     fun ottoSaid(text: String) {
         add(TranscriptLine(Who.Otto, text))
     }
 
+    fun userSaying(text: String) {
+        val line = userSaying
+        if (line == null) userSaying = add(TranscriptLine(Who.User, text)) else replace(line, text)
+    }
+
     fun userSaid(text: String) {
-        add(TranscriptLine(Who.User, text))
+        val line = userSaying
+        userSaying = null
+        if (line == null) add(TranscriptLine(Who.User, text)) else replace(line, text)
+    }
+
+    suspend fun userFinished(finalText: suspend () -> String): String {
+        val text = try {
+            finalText()
+        } catch (e: Exception) {
+            userSaying?.let(::remove)
+            userSaying = null
+            throw e
+        }
+        userSaid(text)
+        return text
     }
 
     fun ottoSaying(reply: Flow<String>): Flow<String> = flow {
@@ -38,7 +58,13 @@ class Transcript {
         return at
     }
 
-    private fun extend(at: Int, delta: String) = all.update { lines ->
-        lines.mapIndexed { index, line -> if (index == at) line.copy(text = line.text + delta) else line }
+    private fun remove(at: Int) = all.update { lines -> lines.filterIndexed { index, _ -> index != at } }
+
+    private fun extend(at: Int, delta: String) = edit(at) { it + delta }
+
+    private fun replace(at: Int, text: String) = edit(at) { text }
+
+    private fun edit(at: Int, change: (String) -> String) = all.update { lines ->
+        lines.mapIndexed { index, line -> if (index == at) line.copy(text = change(line.text)) else line }
     }
 }
