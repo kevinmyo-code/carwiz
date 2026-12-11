@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "otto"
 
-include(":androidApp", ":shared:model", ":shared:obd")
+include(":androidApp", ":shared:model", ":shared:obd", ":shared:garage")

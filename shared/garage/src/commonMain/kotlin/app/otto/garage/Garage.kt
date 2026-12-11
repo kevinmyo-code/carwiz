@@ -1,0 +1,55 @@
+package app.otto.garage
+
+import app.otto.model.Vin
+import app.otto.obd.CarScan
+import app.otto.obd.Reading
+import kotlin.jvm.JvmInline
+import kotlin.time.Instant
+
+@JvmInline
+value class CarId(val value: String)
+
+data class Scan(val at: Instant, val reads: CarScan)
+
+data class SavedCar(
+    val id: CarId,
+    val name: String,
+    val vin: Vin?,
+    val scans: List<Scan>,
+)
+
+sealed interface Received {
+    data class Saved(val garage: Garage, val car: CarId) : Received
+    data class UnknownCar(val scan: Scan) : Received
+}
+
+data class Garage(
+    val cars: List<SavedCar> = emptyList(),
+    val selected: CarId? = null,
+) {
+    fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
+
+    fun add(id: CarId, name: String, vin: Vin? = null, scans: List<Scan> = emptyList()): Garage =
+        copy(cars = cars + SavedCar(id, name, vin, scans), selected = id)
+
+    fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
+
+    fun delete(id: CarId): Garage {
+        val left = cars.filterNot { it.id == id }
+        return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
+    }
+
+    fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
+
+    fun receive(scan: Scan, target: CarId?): Received {
+        val vin = (scan.reads.vin as? Reading.Read)?.value
+        val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
+            ?: target?.let(::car)?.takeIf { it.vin == null || vin == null }
+            ?: return Received.UnknownCar(scan)
+        val garage = change(owner.id) { it.copy(vin = it.vin ?: vin, scans = it.scans + scan) }
+        return Received.Saved(garage.copy(selected = owner.id), owner.id)
+    }
+
+    private fun change(id: CarId, edit: (SavedCar) -> SavedCar): Garage =
+        copy(cars = cars.map { if (it.id == id) edit(it) else it })
+}

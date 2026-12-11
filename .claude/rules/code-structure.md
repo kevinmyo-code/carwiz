@@ -16,6 +16,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 | --- | --- | --- |
 | `shared/model` | Domain types. | Nothing. |
 | `shared/obd` | The OBD and ELM327 protocol. It reaches the adapter only through `ByteLink`. | `shared/model` |
+| `shared/garage` | The user's cars, their scans, and what the scans say about each car's health. | `shared/model`, `shared/obd`, because a scan holds the codes and readiness that `shared/obd` reads. |
 | `shared/voice` | Checkpoint 2, not created yet. See [the voice module layout](../../docs/architecture.md#voice-module-layout-checkpoint-2). | `shared/model` |
 | `androidApp` | UI and Android platform glue. No protocol or domain logic. | Any shared module. |
 
