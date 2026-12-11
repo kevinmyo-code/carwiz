@@ -86,7 +86,7 @@ Every voice ticket is measured against these four speed rules. The phone logs a 
 
 Short spoken answers help every rule: text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
 
-The CI gate measures the time from the end of the user's speech to Otto's first real word, not to a recorded acknowledgement. Kevin sets the target number.
+LEGION's first-sound CI gate times a recorded acknowledgement clip, not the answer. Whether Otto's gate times the acknowledgement or the first word of the answer is open, and Kevin sets the target number.
 
 ## Voice module layout (Checkpoint 2)
 
