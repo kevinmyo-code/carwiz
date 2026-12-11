@@ -23,11 +23,12 @@ class MainActivity : ComponentActivity() {
     private val garage: GarageViewModel by viewModels {
         viewModelFactory {
             initializer {
+                val log = (application as OttoApplication).debugLog
                 val store = GarageStore(
                     FileText(File(applicationContext.filesDir, "garage.json")),
                     SetAsideFolder(applicationContext.filesDir, "garage-unreadable", Clock.System::now),
+                    log,
                 )
-                val log = (application as OttoApplication).debugLog
                 GarageViewModel(SavedGarage(store), BleRadio(applicationContext, log), log)
             }
         }

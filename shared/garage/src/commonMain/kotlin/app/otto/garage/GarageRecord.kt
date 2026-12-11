@@ -11,7 +11,16 @@ import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import app.otto.obd.SettingReply
 import kotlin.time.Instant
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class GarageRecord(
@@ -25,6 +34,34 @@ internal data class GarageRecord(
         fun of(garage: Garage) =
             GarageRecord(garage.cars.map(CarRecord::of), garage.selected?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
     }
+}
+
+internal data class DroppedPart(val name: String, val text: String)
+
+internal data class DecodedGarage(val record: GarageRecord, val dropped: List<DroppedPart>)
+
+@Serializable
+private class LooseGarageRecord(
+    val cars: List<CarRecord>,
+    val selected: JsonElement = JsonNull,
+    val adapters: JsonElement = JsonObject(emptyMap()),
+)
+
+internal fun Json.decodeGarage(text: String): DecodedGarage {
+    val loose = decodeFromString<LooseGarageRecord>(text)
+    val dropped = mutableListOf<DroppedPart>()
+    fun <T> optional(name: String, element: JsonElement, serializer: KSerializer<T>): T? = try {
+        decodeFromJsonElement(serializer, element)
+    } catch (_: SerializationException) {
+        dropped += DroppedPart(name, element.toString())
+        null
+    }
+    val selected = optional("selected car", loose.selected, String.serializer().nullable)
+    val adapters = optional("adapters", loose.adapters, MapSerializer(String.serializer(), JsonElement.serializer()))
+        .orEmpty()
+        .mapNotNull { (address, element) -> optional("adapter $address", element, AdapterRecord.serializer())?.let { address to it } }
+        .toMap()
+    return DecodedGarage(GarageRecord(loose.cars, selected, adapters), dropped)
 }
 
 @Serializable

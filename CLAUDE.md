@@ -53,7 +53,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
 | `shared/model/` | Kotlin Multiplatform domain types. |
 | `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |
-| `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reaches files through `TextFile` and the radio through `AdapterRadio`. |
+| `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. |
 | `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
