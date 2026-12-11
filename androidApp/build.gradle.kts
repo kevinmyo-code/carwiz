@@ -12,6 +12,16 @@ val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
     ?: providers.environmentVariable("GEMINI_API_KEY").orNull.orEmpty()
 check(geminiApiKey.matches(Regex("[A-Za-z0-9_-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
 
+val releaseTasks = setOf("assembleRelease", "bundleRelease")
+val releaseAsked = gradle.startParameter.taskNames.any { it.substringAfterLast(':') in releaseTasks }
+val checkReleaseKey = tasks.register("checkReleaseKey") {
+    val keyMissing = releaseAsked && geminiApiKey.isBlank()
+    doLast {
+        if (keyMissing) throw GradleException("A release build needs GEMINI_API_KEY in local.properties or the environment")
+    }
+}
+tasks.matching { it.name in releaseTasks }.configureEach { dependsOn(checkReleaseKey) }
+
 android {
     namespace = "app.otto"
     compileSdk = 36
