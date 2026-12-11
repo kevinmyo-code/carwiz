@@ -30,6 +30,8 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
 
     suspend fun awaitReady() = ready.await()
 
+    suspend fun awaitSettled() = ready.join()
+
     fun hear(pcm: ShortArray) = synchronized(this) {
         if (broken) return@synchronized
         unsent.write(littleEndian(pcm))

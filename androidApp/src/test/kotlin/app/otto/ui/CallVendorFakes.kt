@@ -35,6 +35,8 @@ private class HeardNothing : SpeechToText {
 
     override suspend fun warmUp() = Unit
 
+    override suspend fun awaitSetUp() = Unit
+
     override fun send(window: AudioWindow) = Unit
 
     override suspend fun finishTurn() = ""
