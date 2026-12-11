@@ -169,6 +169,16 @@ class CarReadTest {
     }
 
     @Test
+    fun canCarThatAnswersNoDataIsNotReinitialised() = runTest {
+        val replies = obdLinkCx + mapOf("0101" to "NO DATA", "0902" to "NO DATA", "03" to "NO DATA")
+        val reinitialised = mapOf("03" to "43010133")
+        val reads = read(replies, afterProtocolClose = reinitialised) {
+            listOf(readiness(), vin(), codes(CodeKind.Stored))
+        }
+        assertEquals(listOf(Reading.NotRead.NoData, Reading.NotRead.NoData, Reading.NotRead.NoData), reads)
+    }
+
+    @Test
     fun checkEngineLightAndSparkMonitors() = runTest {
         val expected = Readiness(
             checkEngineLightOn = true,

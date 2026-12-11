@@ -57,12 +57,14 @@ class Elm327 internal constructor(
     internal suspend fun request(
         request: List<Int>,
         timeout: Duration = OBD_REPLY,
+        noDataMeansAsleep: Boolean = true,
     ): Reading<List<List<Int>>> {
         val reading = exchange(request, timeout)
         if (reading is Reading.Read) {
             failedReads = 0
             return reading
         }
+        if (reading == Reading.NotRead.NoData && !noDataMeansAsleep) return reading
         if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
         failedReads = 0
         log("re-init after $REINIT_AFTER_FAILED_READS failed reads")

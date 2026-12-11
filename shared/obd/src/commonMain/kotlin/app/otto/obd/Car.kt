@@ -12,16 +12,20 @@ class Car internal constructor(
     private val elm: Elm327,
     val protocol: ObdProtocol?,
 ) {
-    suspend fun vin(): Reading<Vin> = elm.request(listOf(0x09, 0x02)).decode(::vinOf).logged("VIN")
+    private val noDataMeansAsleep = protocol?.isCan != true
+
+    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02)).decode(::vinOf).logged("VIN")
 
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> {
         val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("$kind codes")
-        return elm.request(listOf(kind.service)).decode { messages ->
+        return ask(listOf(kind.service)).decode { messages ->
             messages.flatMap { codesIn(it, protocol.isCan) }.distinct()
         }.logged("$kind codes")
     }
 
-    suspend fun readiness(): Reading<Readiness> = elm.request(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
+    suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
+
+    private suspend fun ask(request: List<Int>) = elm.request(request, noDataMeansAsleep = noDataMeansAsleep)
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
 }
