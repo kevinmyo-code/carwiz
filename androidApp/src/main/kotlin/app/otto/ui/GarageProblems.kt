@@ -27,4 +27,5 @@ fun GarageProblemsDialog(problems: List<GarageProblem>, onDismiss: () -> Unit) {
 @Composable
 private fun problemLine(problem: GarageProblem): String = when (problem) {
     GarageProblem.Unreadable -> stringResource(R.string.garage_problem_unreadable)
+    is GarageProblem.VinNotRead -> stringResource(R.string.garage_problem_vin_not_read, problem.carName, problem.savedText)
 }

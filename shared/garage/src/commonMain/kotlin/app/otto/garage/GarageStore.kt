@@ -15,6 +15,7 @@ fun interface SetAside {
 
 sealed interface GarageProblem {
     data object Unreadable : GarageProblem
+    data class VinNotRead(val carName: String, val savedText: String) : GarageProblem
 }
 
 data class LoadedGarage(val garage: Garage, val problems: List<GarageProblem>)
@@ -30,7 +31,9 @@ class GarageStore(private val file: TextFile, private val setAside: SetAside) {
             setAside.keep(text)
             return LoadedGarage(Garage(), listOf(GarageProblem.Unreadable))
         }
-        return LoadedGarage(record.garage(), problems = emptyList())
+        val vinsNotRead = record.cars.mapNotNull(CarRecord::vinNotRead)
+        if (vinsNotRead.isNotEmpty()) setAside.keep(text)
+        return LoadedGarage(record.garage(), vinsNotRead)
     }
 
     suspend fun save(garage: Garage) {

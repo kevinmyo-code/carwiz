@@ -32,4 +32,12 @@ class GarageProblemsTest {
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, dismissed)
     }
+
+    @Test
+    fun vinThatCouldNotBeReadNamesTheCarAndTheText() {
+        show(listOf(GarageProblem.VinNotRead("Mum's car", "NOT-A-VIN")))
+        compose.onNodeWithText(
+            "The VIN saved for Mum's car, NOT-A-VIN, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.",
+        ).assertExists()
+    }
 }

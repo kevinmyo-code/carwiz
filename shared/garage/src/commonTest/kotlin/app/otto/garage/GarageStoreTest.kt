@@ -67,6 +67,16 @@ class GarageStoreTest {
     }
 
     @Test
+    fun aCarVinThatNoLongerParsesIsNamedAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Mum's car","vin":"NOT-A-VIN"},{"id":"b","name":"Civic","vin":"${civicVin.value}"}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.VinNotRead("Mum's car", "NOT-A-VIN")), load.problems)
+        assertEquals(listOf(null, civicVin), load.garage.cars.map { it.vin })
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
     fun aStoredCodeOrVinThatNoLongerParsesIsAGarbledRead() = runTest {
         file.text = """{"cars":[{"id":"a","name":"A","scans":[{"at":5,"vin":{"value":"short"},""" +
             """"stored":{"value":["P0420","X9999"]},"pending":{"value":[]},"permanent":{"failure":"NoData"},""" +

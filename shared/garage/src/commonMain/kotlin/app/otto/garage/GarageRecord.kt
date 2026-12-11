@@ -23,6 +23,9 @@ internal data class GarageRecord(val cars: List<CarRecord>, val selected: String
 internal data class CarRecord(val id: String, val name: String, val vin: String? = null, val scans: List<ScanRecord> = emptyList()) {
     fun car() = SavedCar(CarId(id), name, vin?.let(Vin::parse), scans.map(ScanRecord::scan))
 
+    fun vinNotRead(): GarageProblem.VinNotRead? =
+        vin?.takeIf { Vin.parse(it) == null }?.let { GarageProblem.VinNotRead(name, it) }
+
     companion object {
         fun of(car: SavedCar) = CarRecord(car.id.value, car.name, car.vin?.value, car.scans.map(ScanRecord::of))
     }
