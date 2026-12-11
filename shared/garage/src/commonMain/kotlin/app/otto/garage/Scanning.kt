@@ -16,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 enum class ScanProblem {
     NotAllowed,
     BluetoothOff,
+    LocationOff,
     NoAdapterFound,
     CouldNotConnect,
     NotAnAdapter,
@@ -50,6 +51,7 @@ class Scanning(
         when (radio.readiness()) {
             RadioReadiness.Off -> return fail(ScanProblem.BluetoothOff, target)
             RadioReadiness.NotAllowed -> return fail(ScanProblem.NotAllowed, target)
+            RadioReadiness.LocationOff -> return fail(ScanProblem.LocationOff, target)
             RadioReadiness.Ready -> current.value = ScanState.Searching(emptyList(), target)
         }
         withTimeoutOrNull(SEARCH_TIME) {

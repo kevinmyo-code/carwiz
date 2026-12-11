@@ -63,6 +63,14 @@ class ScanningTest {
     }
 
     @Test
+    fun olderAndroidWithLocationOffFailsBeforeSearching() = runTest {
+        radio.readiness = RadioReadiness.LocationOff
+        val scanning = scanning()
+        scanning.search(target = null)
+        assertEquals(ScanState.Failed(ScanProblem.LocationOff, target = null), scanning.state.value)
+    }
+
+    @Test
     fun sightingsAreJoinedByAddressWithLikelyAdaptersFirst() = runTest {
         radio.sightings = flow {
             emit(NearbyAdapter("aa", null))

@@ -1,0 +1,190 @@
+package app.otto.ble
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
+import android.content.Context
+import android.os.Build
+import android.util.Log
+import app.otto.garage.Connection
+import app.otto.garage.ScanProblem
+import app.otto.obd.ByteLink
+import app.otto.obd.LinkClosedException
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withTimeoutOrNull
+
+@SuppressLint("MissingPermission")
+internal class BleLink private constructor(
+    private val gatt: BluetoothGatt,
+    private val writeEnd: BluetoothGattCharacteristic,
+    private val events: GattEvents,
+    private val maxWrite: Int,
+) : ByteLink {
+    override val incoming: Flow<ByteArray> = events.received.receiveAsFlow()
+
+    override suspend fun write(bytes: ByteArray) {
+        val acknowledged = writeEnd.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
+        val type = if (acknowledged) BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT else BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        for (chunk in bytes.writeChunks(maxWrite)) {
+            if (events.disconnected) throw LinkClosedException()
+            val ack = events.expectWrite()
+            if (!gatt.send(writeEnd, chunk, type)) throw LinkClosedException()
+            if (acknowledged) withTimeoutOrNull(WRITE_ACK) { ack.await() } else delay(UNACKNOWLEDGED_PACE)
+        }
+    }
+
+    fun close() {
+        gatt.disconnect()
+        gatt.close()
+        events.received.close()
+    }
+
+    companion object {
+        private const val TAG = "BleLink"
+        private const val LARGEST_MTU = 517
+        private const val DEFAULT_MTU = 23
+        private val CONNECT = 12.seconds
+        private val MTU_REPLY = 3.seconds
+        private val DISCOVERY = 5.seconds
+        private val NOTIFY_SETUP = 3.seconds
+        private val WRITE_ACK = 2.seconds
+        private val UNACKNOWLEDGED_PACE = 10.milliseconds
+        private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
+
+        suspend fun open(context: Context, device: BluetoothDevice): Connection<BleLink> {
+            val events = GattEvents()
+            val gatt = device.connectGatt(context, false, events, BluetoothDevice.TRANSPORT_LE)
+                ?: return Connection.Failed(ScanProblem.CouldNotConnect)
+            val opened = try {
+                setUp(gatt, events)
+            } catch (cancelled: CancellationException) {
+                gatt.close()
+                throw cancelled
+            }
+            if (opened is Connection.Failed) {
+                gatt.disconnect()
+                gatt.close()
+            }
+            return opened
+        }
+
+        private suspend fun setUp(gatt: BluetoothGatt, events: GattEvents): Connection<BleLink> {
+            if (withTimeoutOrNull(CONNECT) { events.connected.await() } != true) return Connection.Failed(ScanProblem.CouldNotConnect)
+            val mtu = if (gatt.requestMtu(LARGEST_MTU)) withTimeoutOrNull(MTU_REPLY) { events.mtu.await() } ?: DEFAULT_MTU else DEFAULT_MTU
+            if (!gatt.discoverServices() || withTimeoutOrNull(DISCOVERY) { events.discovered.await() } != true) {
+                return Connection.Failed(ScanProblem.CouldNotConnect)
+            }
+            val characteristics = gatt.services.flatMap { it.characteristics }
+            characteristics.forEach { Log.d(TAG, "${it.service.uuid} ${it.uuid} properties=${it.properties}") }
+            val ends = serialEnds(characteristics.map { GattCharacteristic(it.service.uuid, it.uuid, it.properties) })
+                ?: return Connection.Failed(ScanProblem.NotAnAdapter)
+            fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid == end.service && it.uuid == end.uuid }
+            val notifyEnd = real(ends.notify)
+            Log.d(TAG, "notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
+            enableNotifications(gatt, notifyEnd, events)
+            return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu)))
+        }
+
+        private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents) {
+            gatt.setCharacteristicNotification(notifyEnd, true)
+            val cccd = notifyEnd.getDescriptor(CCCD) ?: return
+            val value = if (notifyEnd.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
+                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+            } else {
+                BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
+            }
+            if (gatt.send(cccd, value)) withTimeoutOrNull(NOTIFY_SETUP) { events.notifying.await() }
+        }
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun BluetoothGatt.send(characteristic: BluetoothGattCharacteristic, chunk: ByteArray, type: Int): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        writeCharacteristic(characteristic, chunk, type) == BluetoothStatusCodes.SUCCESS
+    } else {
+        @Suppress("DEPRECATION")
+        characteristic.writeType = type
+        @Suppress("DEPRECATION")
+        characteristic.value = chunk
+        @Suppress("DEPRECATION")
+        writeCharacteristic(characteristic)
+    }
+
+@SuppressLint("MissingPermission")
+private fun BluetoothGatt.send(descriptor: BluetoothGattDescriptor, value: ByteArray): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
+    } else {
+        @Suppress("DEPRECATION")
+        descriptor.value = value
+        @Suppress("DEPRECATION")
+        writeDescriptor(descriptor)
+    }
+
+private class GattEvents : BluetoothGattCallback() {
+    val received = Channel<ByteArray>(Channel.UNLIMITED)
+    val connected = CompletableDeferred<Boolean>()
+    val mtu = CompletableDeferred<Int>()
+    val discovered = CompletableDeferred<Boolean>()
+    val notifying = CompletableDeferred<Unit>()
+
+    @Volatile
+    var disconnected = false
+        private set
+
+    private val writeAck = AtomicReference(CompletableDeferred<Unit>())
+
+    fun expectWrite(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also(writeAck::set)
+
+    override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+        if (newState == BluetoothProfile.STATE_CONNECTED) {
+            connected.complete(status == BluetoothGatt.GATT_SUCCESS)
+        } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+            disconnected = true
+            connected.complete(false)
+            discovered.complete(false)
+            received.close()
+        }
+    }
+
+    override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+        if (status == BluetoothGatt.GATT_SUCCESS) this.mtu.complete(mtu)
+    }
+
+    override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+        discovered.complete(status == BluetoothGatt.GATT_SUCCESS)
+    }
+
+    override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+        notifying.complete(Unit)
+    }
+
+    override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+        writeAck.get().complete(Unit)
+    }
+
+    override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
+        received.trySend(value.copyOf())
+    }
+
+    @Deprecated("Called instead of the value overload before Android 13")
+    @Suppress("DEPRECATION")
+    override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+        characteristic.value?.let { received.trySend(it.copyOf()) }
+    }
+}

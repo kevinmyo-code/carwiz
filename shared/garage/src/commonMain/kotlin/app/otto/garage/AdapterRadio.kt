@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 data class NearbyAdapter(val address: String, val name: String?)
 
-enum class RadioReadiness { Ready, Off, NotAllowed }
+enum class RadioReadiness { Ready, Off, NotAllowed, LocationOff }
 
 sealed interface Connection<out T> {
     data class Open<out T>(val value: T) : Connection<T>
