@@ -171,9 +171,14 @@ class CallScreenTest {
     }
 
     @Test
-    fun aPhotoThatCouldNotBeReadSaysSo() {
-        show(pickedUp.copy(photoTrouble = true))
+    fun eachPhotoTroubleSaysWhatWentWrong() {
+        var trouble by mutableStateOf(PhotoTrouble.Unreadable)
+        compose.setContent { OttoTheme { CallScreen(pickedUp.copy(photoTrouble = trouble), onType = {}, onSwitch = {}, onHangUp = {}) } }
         compose.onNodeWithText("Otto could not open that photo", substring = true).assertExists()
+        trouble = PhotoTrouble.CallOver
+        compose.onNodeWithText("The call ended before the photo reached Otto", substring = true).assertExists()
+        trouble = PhotoTrouble.NoPhotoApp
+        compose.onNodeWithText("No app on this phone can do that", substring = true).assertExists()
     }
 
     @Test

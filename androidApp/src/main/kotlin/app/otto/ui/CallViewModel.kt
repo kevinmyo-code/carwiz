@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
 class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val log: VoiceLog) : ViewModel() {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
-    private val photoTrouble = MutableStateFlow(false)
+    private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
+    private var choosing = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = live
@@ -31,7 +32,7 @@ class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val lo
     fun start(mode: AudioMode) {
         if (live.value != null) return
         val call = newCall(mode)
-        photoTrouble.value = false
+        photoTrouble.value = null
         live.value = call
         running = viewModelScope.launch {
             try {
@@ -48,24 +49,49 @@ class CallViewModel(private val newCall: (AudioMode) -> OttoCall, private val lo
         live.value?.type(text)
     }
 
-    fun sendPhoto(read: suspend () -> Photo) {
+    fun choosingPhoto() {
+        choosing = true
+    }
+
+    fun photoNotChosen(trouble: PhotoTrouble? = null) {
+        choosing = false
+        if (trouble == null) return
+        log.write("photo not chosen: $trouble")
+        photoTrouble.value = trouble
+    }
+
+    fun photoChosen(read: suspend () -> Photo) {
+        choosing = false
         viewModelScope.launch {
             try {
-                val photo = read()
-                log.write("photo sent: $photo")
-                photoTrouble.value = false
-                live.value?.show(photo)
+                send(read())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.write("photo not sent: $e")
-                photoTrouble.value = true
+                photoTrouble.value = PhotoTrouble.Unreadable
             }
         }
     }
 
+    private fun send(photo: Photo) {
+        val call = live.value?.takeUnless { it.state.value.over }
+        if (call == null) {
+            log.write("photo not sent: the call is over")
+            photoTrouble.value = PhotoTrouble.CallOver
+            return
+        }
+        log.write("photo sent: $photo")
+        photoTrouble.value = null
+        call.show(photo)
+    }
+
     fun switchTo(mode: AudioMode) {
         live.value?.switchTo(mode)
+    }
+
+    fun leave() {
+        if (!choosing) end()
     }
 
     fun end() {

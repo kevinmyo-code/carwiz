@@ -33,7 +33,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onPauseOrDispose {}
     }
     BackHandler(onBack = viewModel::hangUp)
-    KeepCallOnScreen(onLeave = viewModel::end)
+    KeepCallOnScreen(onLeave = viewModel::leave)
     CallScreen(
         state = state,
         onType = viewModel::type,
@@ -50,6 +50,6 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         mic = mic,
         onOpenAppSettings = activity::openAppSettings,
         demoVoice = VendorWiring.demoVoice,
-        photoButton = { CallPhotoButton(viewModel::sendPhoto) },
+        photoButton = { CallPhotoButton(viewModel::choosingPhoto, viewModel::photoChosen, viewModel::photoNotChosen) },
     )
 }

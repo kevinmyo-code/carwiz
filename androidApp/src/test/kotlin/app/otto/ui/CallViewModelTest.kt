@@ -111,7 +111,7 @@ class CallViewModelTest {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.sendPhoto { aPhoto }
+        calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
         val screen = checkNotNull(calls.screen.value)
         assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[1])
@@ -121,17 +121,83 @@ class CallViewModelTest {
     }
 
     @Test
+    fun takingAPhotoLeavesTheScreenButKeepsTheCallSoThePhotoReachesOtto() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.leave()
+        runCurrent()
+        assertEquals(CallState.Listening, calls.screen.value?.call)
+        calls.photoChosen { aPhoto }
+        advanceTimeBy(5_000)
+        assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
+        calls.hangUp()
+    }
+
+    @Test
+    fun leavingTheScreenAfterThePhotoCameBackEndsTheCall() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.photoNotChosen()
+        calls.leave()
+        runCurrent()
+        assertEquals(CallState.Ended, calls.screen.value?.call)
+    }
+
+    @Test
+    fun leavingTheScreenWithNoPhotoPendingEndsTheCall() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.leave()
+        runCurrent()
+        assertEquals(CallState.Ended, calls.screen.value?.call)
+    }
+
+    @Test
+    fun aPhotoThatArrivesAfterTheCallEndedSaysSoAndIsNotLoggedAsSent() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.end()
+        runCurrent()
+        calls.photoChosen { aPhoto }
+        runCurrent()
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(PhotoTrouble.CallOver, screen.photoTrouble)
+        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertTrue("photo not sent: the call is over" in log, "log $log")
+        assertTrue(log.none { it.startsWith("photo sent") }, "log $log")
+    }
+
+    @Test
+    fun aPhoneWithNoAppForThePhotoSaysSo() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.ChatOnly)
+        runCurrent()
+        calls.choosingPhoto()
+        calls.photoNotChosen(PhotoTrouble.NoPhotoApp)
+        runCurrent()
+        assertEquals(PhotoTrouble.NoPhotoApp, calls.screen.value?.photoTrouble)
+        assertTrue("photo not chosen: NoPhotoApp" in log, "log $log")
+        calls.hangUp()
+    }
+
+    @Test
     fun aPhotoThatCannotBeReadIsShownAndLogged() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.ChatOnly)
         runCurrent()
-        calls.sendPhoto { throw IOException("the picker lost the file") }
+        calls.photoChosen { throw IOException("the picker lost the file") }
         runCurrent()
-        assertEquals(true, calls.screen.value?.photoTrouble)
+        assertEquals(PhotoTrouble.Unreadable, calls.screen.value?.photoTrouble)
         assertTrue(log.any { "photo not sent" in it && "the picker lost the file" in it }, "log $log")
-        calls.sendPhoto { aPhoto }
+        calls.photoChosen { aPhoto }
         runCurrent()
-        assertEquals(false, calls.screen.value?.photoTrouble)
+        assertEquals(null, calls.screen.value?.photoTrouble)
         calls.hangUp()
     }
 

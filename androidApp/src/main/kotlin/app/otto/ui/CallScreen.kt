@@ -59,7 +59,7 @@ fun CallScreen(
         ModeSwitch(state.mode, onSwitch)
         MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
-        if (state.photoTrouble) Muted(stringResource(R.string.call_photo_failed))
+        state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
         if (state.mode == AudioMode.ChatOnly) MessageField(onType)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!state.call.over) photoButton()
@@ -153,6 +153,13 @@ private fun statusText(call: CallState, mode: AudioMode): Int = when (call) {
     CallState.Speaking -> R.string.call_speaking
     CallState.Ended -> R.string.call_ended
     CallState.Dropped -> R.string.call_dropped
+}
+
+@StringRes
+private fun troubleText(trouble: PhotoTrouble): Int = when (trouble) {
+    PhotoTrouble.Unreadable -> R.string.call_photo_unreadable
+    PhotoTrouble.CallOver -> R.string.call_photo_call_over
+    PhotoTrouble.NoPhotoApp -> R.string.call_photo_no_app
 }
 
 @StringRes
