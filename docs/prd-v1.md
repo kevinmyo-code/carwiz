@@ -26,6 +26,15 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 6. **Keep a history.** Each car keeps its scans, photos, and the agent's answers, so the user can show a mechanic.
 7. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
 
+## Look and feel
+
+The app has two art styles, and the user picks one in settings. Each style applies to the whole app.
+
+- **Standard.** A clean, modern look. v1 ships this one first.
+- **Retro.** Cozy pixel art in the spirit of farming-sim games. It uses our own original art: an Otto sprite, icons, and a palette that we draw. It copies no game's assets. A pixel font is used for headings only, so body text stays readable.
+
+The screens use theme tokens for colour, type, and shape from the start, so the retro style costs little to add. It comes as polish after the core checkpoints.
+
 ## Out of scope for v1
 
 - Clearing trouble codes. The safety limits decision comes first.
