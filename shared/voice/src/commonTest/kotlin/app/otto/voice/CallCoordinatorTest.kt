@@ -86,6 +86,23 @@ class CallCoordinatorTest {
     }
 
     @Test
+    fun hangingUpWhileTheUserTalksClosesSpeechToText() = runTest {
+        val call = Call(this, aTurn)
+        val calling = launch { call.coordinator.call() }
+        delay(1_500)
+        assertEquals(0, call.speechToText.closes)
+        calling.cancelAndJoin()
+        assertEquals(1, call.speechToText.closes)
+    }
+
+    @Test
+    fun aCallThatEndsClosesSpeechToText() = runTest {
+        val call = Call(this, aTurn)
+        call.coordinator.call()
+        assertEquals(1, call.speechToText.closes)
+    }
+
+    @Test
     fun aTurnThatEndsWhileThePipelineWarmsUpWaitsForItThenAnswers() = runTest {
         val call = Call(this, ScriptedTurns(100L to TurnEvent.UserStarted, 400L to TurnEvent.UserFinished(TurnEndReason.Early)))
         call.coordinator.call()

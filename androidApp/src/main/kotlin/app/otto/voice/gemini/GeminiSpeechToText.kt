@@ -21,6 +21,11 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
         return checkNotNull(ending) { "a turn ended before any audio reached speech to text" }.finish()
     }
 
+    override fun close() = synchronized(this) {
+        turn?.close()
+        turn = null
+    }
+
     private fun current(): LiveTurn = synchronized(this) {
         turn?.takeUnless { it.broken } ?: LiveTurn(sockets) { partials.tryEmit(it) }.also { turn = it }
     }

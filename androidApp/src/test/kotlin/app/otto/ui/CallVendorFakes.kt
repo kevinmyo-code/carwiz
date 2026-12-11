@@ -35,6 +35,8 @@ private class HeardNothing : SpeechToText {
     override fun send(window: AudioWindow) = Unit
 
     override suspend fun finishTurn() = ""
+
+    override fun close() = Unit
 }
 
 private class ReadsTheCodes : LanguageModel {

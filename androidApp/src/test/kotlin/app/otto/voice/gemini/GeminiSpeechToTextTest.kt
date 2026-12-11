@@ -118,6 +118,19 @@ class GeminiSpeechToTextTest {
     }
 
     @Test
+    fun closingAtHangUpClosesTheOpenTurnsSocket() {
+        socketReady()
+        speechToText.close()
+        assertTrue(socket().closed)
+    }
+
+    @Test
+    fun closingWithNoOpenTurnOpensNoSocket() {
+        speechToText.close()
+        assertEquals(0, sockets.opened.size)
+    }
+
+    @Test
     fun aRefusedSocketFailsTheTurnLoudly() = runTest {
         speechToText.send(window(1))
         socket().hear("error-permission")

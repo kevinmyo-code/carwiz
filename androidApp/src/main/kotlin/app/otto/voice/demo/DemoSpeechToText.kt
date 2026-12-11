@@ -14,6 +14,8 @@ class DemoSpeechToText : SpeechToText {
 
     override suspend fun finishTurn(): String = HEARD
 
+    override fun close() = Unit
+
     companion object {
         const val HEARD = "(demo speech to text) What do my codes mean?"
     }

@@ -39,6 +39,7 @@ class CallCoordinator(
             throw e
         } finally {
             speechOut.stop()
+            speechToText.close()
             callState.value = end
         }
     }

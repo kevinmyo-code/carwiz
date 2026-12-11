@@ -10,4 +10,6 @@ interface SpeechToText {
     fun send(window: AudioWindow)
 
     suspend fun finishTurn(): String
+
+    fun close()
 }

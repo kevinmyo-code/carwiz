@@ -44,6 +44,11 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
         }
     }
 
+    fun close() = synchronized(this) {
+        broken = true
+        socket.close()
+    }
+
     override fun heard(text: String) = synchronized(this) {
         when (val message = LiveTranscribeWire.parse(text)) {
             null -> Unit

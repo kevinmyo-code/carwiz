@@ -11,6 +11,8 @@ class FakeSpeechToText(
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
     override val heardSoFar = MutableSharedFlow<String>()
+    var closes = 0
+        private set
     private var turns = 0
     private var warmUps = 0
     var readyAtMs: Long? = null
@@ -28,5 +30,9 @@ class FakeSpeechToText(
     override suspend fun finishTurn(): String {
         delay(finalTextMs[turns++ % finalTextMs.size])
         return heard
+    }
+
+    override fun close() {
+        closes++
     }
 }
