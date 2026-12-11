@@ -56,7 +56,7 @@ fun CallScreen(
             Muted(stringResource(statusText(state.call, state.mode)))
             if (demoVoice) Tag(stringResource(R.string.call_demo_voice), OttoTheme.colors.warning, OttoTheme.colors.onWarning)
         }
-        ModeSwitch(state.mode, onSwitch)
+        ModeSwitch(state.mode, onSwitch, enabled = !state.call.over)
         MicNotice(mic, onOpenAppSettings)
         TranscriptList(state.transcript, Modifier.weight(1f))
         state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
@@ -73,12 +73,13 @@ fun CallScreen(
 }
 
 @Composable
-private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit) {
+private fun ModeSwitch(mode: AudioMode, onSwitch: (AudioMode) -> Unit, enabled: Boolean) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         AudioMode.entries.forEachIndexed { index, option ->
             SegmentedButton(
                 selected = option == mode,
                 onClick = { onSwitch(option) },
+                enabled = enabled,
                 shape = SegmentedButtonDefaults.itemShape(index, AudioMode.entries.size),
             ) {
                 Text(stringResource(modeName(option)), style = OttoTheme.type.label)

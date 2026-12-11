@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -125,6 +126,14 @@ class CallScreenTest {
         compose.onNodeWithText("Call ended").assertExists()
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, hungUp)
+    }
+
+    @Test
+    fun anEndedCallCannotSwitchMode() {
+        show(pickedUp.copy(call = CallState.Ended))
+        compose.onNodeWithText("Earpiece").assertIsNotEnabled()
+        compose.onNodeWithText("Earpiece").performClick()
+        assertEquals(emptyList(), switched)
     }
 
     @Test
