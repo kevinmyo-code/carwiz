@@ -14,6 +14,7 @@ class FakeAdapter(
     private val delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
+    private val dropsOn: String? = null,
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     private var protocolClosed = false
@@ -22,6 +23,10 @@ class FakeAdapter(
 
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().removeSuffix("\r")
+        if (command == dropsOn) {
+            output.close()
+            return
+        }
         if (command == "ATPC") protocolClosed = true
         val answer = afterProtocolClose[command]?.takeIf { protocolClosed } ?: replies[command] ?: "?"
         val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"

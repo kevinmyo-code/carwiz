@@ -69,7 +69,7 @@ class Elm327 internal constructor(
     private suspend fun readUntilPrompt(): String {
         val text = StringBuilder()
         while (true) {
-            val chunk = inbox.receive().decodeToString()
+            val chunk = inbox.receiveCatching().getOrNull()?.decodeToString() ?: throw LinkClosedException()
             val prompt = chunk.indexOf('>')
             if (prompt >= 0) return text.append(chunk, 0, prompt).toString()
             text.append(chunk)

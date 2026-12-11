@@ -7,3 +7,5 @@ interface ByteLink {
 
     suspend fun write(bytes: ByteArray)
 }
+
+class LinkClosedException : Exception("The adapter link closed")
