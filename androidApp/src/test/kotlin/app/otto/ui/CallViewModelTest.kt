@@ -11,7 +11,6 @@ import app.otto.voice.OttoCall
 import app.otto.voice.SnapshotCarTools
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
-import app.otto.voice.VendorWiring
 import app.otto.voice.VoiceLog
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -59,9 +58,9 @@ class CallViewModelTest {
             OttoCall(
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing),
-                VendorWiring.vendors(),
+                fakeVendors(),
                 SnapshotCarTools(MutableStateFlow(gti)),
-                VendorWiring.memory,
+                rememberNothing,
                 VoiceLog { log += it },
                 testScheduler.timeSource,
                 Random(1),
@@ -93,7 +92,7 @@ class CallViewModelTest {
         val screen = checkNotNull(calls.screen.value)
         assertEquals(Who.Otto, screen.transcript.first().who)
         assertEquals(
-            listOf(Who.User to "Any codes?", Who.Otto to "The GTI has 1 code. P0420: Catalyst efficiency below threshold, bank 1."),
+            listOf(Who.User to "Any codes?", Who.Otto to "The GTI has P0420."),
             screen.transcript.drop(1).map { it.who to it.text },
         )
         assertEquals(CallState.Listening, screen.call)
