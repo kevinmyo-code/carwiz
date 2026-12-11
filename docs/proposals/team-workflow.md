@@ -1,0 +1,127 @@
+# Proposal: team workflow
+
+Status: proposed on 2026-12-11. Kevin has not approved it. Until he does, the team workflow stays an open decision in [the open decisions](../open-decisions.md).
+
+This page answers the first row of the open decisions. It recommends the method, the branching model, the review rules, the definition of done, and the tracker. Kevin gave four constraints, and the proposal keeps all of them:
+
+- pstack already covers the lead developer and the junior developers, so the team adds no other orchestrator.
+- Kevin is the product manager. He settles open decisions and owns priorities.
+- One independent QA review runs before anything merges.
+- The QA reviewer is a separate session that sees only the pull request and CI. It does not see the developer's reasoning.
+
+## Roles
+
+| Role | Who | Owns |
+| --- | --- | --- |
+| Product manager | Kevin | Priorities, open decisions, the merge. |
+| Lead developer | A cloud session that runs `poteto-mode` | One ticket from start to pull request. It plans, delegates, and reviews its subagents' work. |
+| Junior developers | `poteto-agent` subagents of the lead developer | The tasks that the lead developer hands them, on the models in `.claude/rules/pstack-models.md`. |
+| QA reviewer | A fresh cloud session, one for each review round | A pass or a fail on one pull request. |
+
+The lead developer and the QA reviewer never share a session. Kevin starts the QA session. The lead developer does not start it, so the developer cannot brief it.
+
+## Method
+
+Use spec first, then test first, then a short loop of small tickets.
+
+1. Kevin picks the next piece of work and puts it at the top of the tracker.
+2. For work larger than one pull request, the lead developer runs `/wayfinder` and writes a map and a spec under `.scratch/<effort>/`. Kevin approves the spec before any ticket starts.
+3. Each ticket states its acceptance criteria as behavior a user or a test can observe.
+4. The lead developer writes a failing test for each criterion, then the code that passes it. A test that needs a phone or an emulator runs on the laptop, because a cloud session has no emulator. The ticket says which tests those are.
+5. One ticket gives one pull request.
+
+The team uses no sprints and no estimates. Kevin's priority order is the plan. Sprints add ceremony that a one-person team with agents does not need, and the tracker order already says what comes next.
+
+## Branching
+
+Use trunk-based development with short branches.
+
+- `main` is the trunk. It always passes CI.
+- Each ticket gets one branch off `main`, named `claude/<ticket-number>-<slug>`. A cloud session whose branch the platform assigns uses that branch name.
+- A branch lives for one ticket and is deleted after the merge.
+- Merge with squash, so `main` gets one commit for each ticket.
+- Rebase onto `main` before the QA round when `main` has moved. Never force-push `main`.
+
+Change the `protect-main` ruleset to require a pull request and a passing `checks` workflow. Today it blocks only force-pushes and deletion. With this change, the "Branch protection on `main`" row in the open decisions is answered too.
+
+## Review rules
+
+Every change merges through a pull request. Docs count as a change.
+
+A pull request merges only when all three of these hold:
+
+1. The `checks` workflow passes at the head commit.
+2. The latest QA verdict on the head commit is a pass.
+3. Kevin merges it.
+
+### The QA round
+
+Kevin starts a fresh cloud session with a fixed QA prompt and the pull request number. After approval, the prompt goes in `docs/qa-review.md`, so every round uses the same words.
+
+The QA session reads these:
+
+- The pull request title, body, and diff.
+- The CI results.
+- The ticket that the pull request links, for the acceptance criteria.
+- The repository at the head commit, including `CLAUDE.md` and the rules it names.
+
+The QA session does not read the lead developer's transcript, subagent reports, or `.scratch/` notes other than the linked spec. Nobody briefs it.
+
+The QA session does these checks:
+
+1. It checks out the head commit and runs the tests and `python tools/checks/repo_check.py` itself. It does not trust the CI summary alone.
+2. It checks each acceptance criterion against a test or a manual step that it runs.
+3. It tries the cases the diff does not test, such as empty input, a lost adapter connection, or a denied permission.
+4. It checks the `CLAUDE.md` rules, such as no comments in code and no keys in the diff.
+5. It posts one pull request review with the `COMMENT` event. The first line is `QA: pass` or `QA: fail`, then the head commit, then each finding with a file and a line.
+
+A QA session cannot approve the pull request on GitHub. Every session acts as Kevin's GitHub account, and GitHub does not let an author approve their own pull request. The review comment is the record.
+
+On a fail, the lead developer pushes fixes and Kevin starts a new QA session. A new session is required, because a session that saw the first round knows the developer's answers. After two failed rounds, the ticket goes back to Kevin. He decides whether to split it, change the criteria, or drop it.
+
+### Later, if the manual step costs too much
+
+Two levers can follow once the loop works:
+
+- A scheduled task that starts the QA session when a pull request opens, so Kevin does not start it by hand.
+- A CI job that reads the latest QA review and fails when it is not `QA: pass` at the head commit. The ruleset can then require that job, and the merge rule no longer depends on Kevin reading the comment.
+
+## Definition of done
+
+A ticket is done when every item holds:
+
+- Each acceptance criterion has a test, and the test passes. A test that needs a device ran on the laptop, and the pull request says so.
+- `python tools/checks/repo_check.py` passes.
+- The code has no comments, checked with `/no-comments`. `/deslop` ran before the commit.
+- A durable fact or decision that the ticket made is written in `docs/`.
+- The QA verdict at the head commit is a pass.
+- Kevin merged the pull request, and the ticket is closed.
+
+## Tracker
+
+Use GitHub Issues for tickets. Keep wayfinder maps and specs in `.scratch/`.
+
+| Need | GitHub Issues | Markdown in `.scratch/` |
+| --- | --- | --- |
+| Kevin sets priorities from a phone | Yes, in the GitHub app. | Kevin edits files in git. |
+| A pull request closes its ticket | Yes, with `Closes #<number>`. | No. Someone edits the `Status:` line. |
+| The QA session finds the acceptance criteria | Linked from the pull request. | The developer must name the path. |
+| A cloud session reads and writes tickets | Yes, with `gh api`. | Yes. |
+| Wayfinder works without changes | No. | Yes. |
+
+The issues are public while the repository is public, like the code. A ticket holds no personal data, no device logs, and no keys.
+
+After approval, `.claude/skills/issue-tracker.md` changes to say that tickets are GitHub Issues and that maps and specs stay in `.scratch/`.
+
+## What this proposal does not decide
+
+- Where decisions are recorded. That is its own row in the open decisions.
+- Whether `@claude` runs in issues and pull requests. That is its own row, and the QA round does not need it.
+- Who merges when Kevin is away. This proposal makes Kevin the only person who merges.
+
+## What changes after approval
+
+1. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
+2. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
+3. Add `docs/qa-review.md` with the QA prompt.
+4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`.

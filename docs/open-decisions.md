@@ -10,7 +10,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
-| Team workflow and management style | Every later task follows it. It covers the method (agile, test-first, spec-driven), the branching model, the review rules, the definition of done, and the agent roles. | The agent workflow is decided: pstack, with no comments in code. See `CLAUDE.md`. The method, branching, review rules, and definition of done are still open. |
+| Team workflow and management style | Every later task follows it. It covers the method (agile, test-first, spec-driven), the branching model, the review rules, the definition of done, and the agent roles. | The agent workflow is decided: pstack, with no comments in code. See `CLAUDE.md`. The method, branching, review rules, and definition of done are still open. [A proposal](proposals/team-workflow.md) waits for the owner. |
 | Tracker | Agents need one place for tickets that a cloud session can read. | The default is local markdown under `.scratch/`, tracked in git. GitHub Issues is the other candidate. |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. |
 | iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. |
