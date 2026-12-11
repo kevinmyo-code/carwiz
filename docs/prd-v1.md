@@ -31,7 +31,7 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 - Manufacturer-specific codes, enhanced data, and module scans beyond generic OBD-II.
 - Live gauges and continuous telemetry logging.
 - The pre-purchase inspection checklist.
-- Fleets, accounts, and sharing a car between phones. Each phone keeps its own cars.
+- Fleets and sharing a car between people.
 - iOS.
 - Recall sources outside the US.
 - Talking to the agent while the car moves. v1 works when the car is parked, until the safety limits decision says more.
@@ -54,8 +54,12 @@ Each target below is a proposal. A target without a baseline gets one from the f
 v1 ships as checkpoint sprints, as [the team workflow](proposals/team-workflow.md) describes. Each checkpoint is a build that Kevin uses for a few days. The list after the first two is a guess, and Kevin plans each sprint when the one before it ends.
 
 1. **Checkpoint 1: read my car.** The user pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
-2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out.
+2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes, and he follows up on an open issue from the last call, such as a vibration the user reported. Otto remembers a few short facts about the user and the open issues for each car. Users can see and delete what he remembers. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out.
 3. **Checkpoint 3: show my mechanic.** Photo diagnosis and the history for each car.
+
+## Accounts and sync
+
+Users sign in with Google or Apple. On a new device they get back the garage, OBD history, maintenance, Otto's turns, and Otto's memory. The phone keeps the main copy and syncs in the background. "Delete my account" wipes everything. The proposed placement is Checkpoint 3, after calling Otto works.
 
 ## What v1 depends on
 

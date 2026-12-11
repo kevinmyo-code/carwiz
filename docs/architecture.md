@@ -21,9 +21,27 @@ The backend is a Rails app. Its first jobs are small:
 - Check that a request comes from a real install, with Play Integrity on Android.
 - Count usage per install and enforce limits.
 - Store voice turn transcripts. See the next section.
-- Later: accounts and sync of the garage between phones.
+- Accounts and sync. See the next section.
+- Otto's memory, as part of the synced data.
 
 Where the backend runs is open. The recommendation is Cloud Run with a free managed Postgres such as Neon. The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
+
+## Accounts and sync
+
+Kevin decided on 2026-12-11 that users sign in with Google or Apple only. The app stores no passwords. A user who signs in on another device gets everything back: the garage, OBD history, maintenance, Otto's turns, and Otto's memory.
+
+- The phone keeps the main copy. It saves locally first and syncs changes in the background, so Otto stays fast and works offline.
+- Readings may sync at a coarser resolution than the phone keeps. Recommended, not decided.
+- The backend encrypts the data at rest. "Delete my account" wipes everything on the backend and the phone.
+
+## Otto's memory
+
+Kevin decided that Otto has a memory. After each call, Otto saves:
+
+- A few short facts about the user, such as "does his own oil changes".
+- Open issues for each car, such as a vibration that the user reported.
+
+At the start of the next call, Otto follows up on an open issue and checks it against a fresh scan. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
 
 ## Voice turn records
 
