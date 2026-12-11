@@ -29,6 +29,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 - Code carries no comments. Names, types, and tests carry the meaning. A comment survives only when it records a constraint that the code cannot express and that the team cannot change.
 - Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
 - Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
+- Keep pull request descriptions short. See `.claude/rules/pr-style.md`.
 
 The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
@@ -43,7 +44,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
-| `.claude/rules/` | Rules that load in every session: reply style and subagent models. |
+| `.claude/rules/` | Rules that load in every session: reply style, pull request style, and subagent models. |
 | `.claude/settings.json` | One hook, which blocks destructive commands. |
 | `tools/checks/` | `repo_check.py` and the hook self-test. |
 | `tools/hooks/` | The hook script. |
