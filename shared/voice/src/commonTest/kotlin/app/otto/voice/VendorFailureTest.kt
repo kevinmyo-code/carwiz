@@ -21,6 +21,7 @@ class VendorFailureTest {
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
         val firstWarmUp: Boolean = false,
+        val heardText: String? = null,
     )
 
     private class BrokenCall(scope: TestScope, breaks: Breaks) {
@@ -28,7 +29,7 @@ class VendorFailureTest {
         val clock = TestClock(scope.testScheduler.timeSource)
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val speaker = FakeSpeaker(clock)
-        val heard = FakeSpeechToText(clock)
+        val heard = FakeSpeechToText(clock, heard = breaks.heardText ?: "Any codes on my car?")
         var turnsEnded = 0
         private var warmUps = 0
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
@@ -137,6 +138,15 @@ class VendorFailureTest {
         call.coordinator.call()
         assertEquals(1, call.turnsEnded)
         assertEquals(emptyList(), call.model.asked)
+    }
+
+    @Test
+    fun aTurnWithNoWordsIsNeverSentToTheModel() = runTest {
+        val call = BrokenCall(this, Breaks(heardText = " "))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(1, call.apologies())
+        assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 
     @Test
