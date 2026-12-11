@@ -12,4 +12,5 @@ class BackgroundControls(
     val hangUp: () -> Unit,
     val disconnect: () -> Unit,
     val log: DebugLog,
+    val refusal: ForegroundRefusal = ForegroundRefusal(log),
 )

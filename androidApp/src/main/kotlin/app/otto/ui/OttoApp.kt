@@ -32,15 +32,23 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.micAllowed
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
-fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
+fun OttoApp(
+    viewModel: GarageViewModel,
+    calls: CallViewModel,
+    backgroundRefused: StateFlow<Boolean>,
+    onShareLog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val call by calls.screen.collectAsStateWithLifecycle()
     val callShown by calls.shown.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
+    val refused by backgroundRefused.collectAsStateWithLifecycle()
     var openCar by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val scanActions = rememberScanActions(viewModel, target = openCar?.let(::CarId))
@@ -59,6 +67,7 @@ fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> 
     val inCall = call
     Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
         val screen = Modifier.fillMaxWidth().weight(1f)
+        if (refused) BackgroundRefusedNotice()
         if (inCall != null && !callShown && !inCall.call.over) CallBar(onReturn = calls::showLiveCall)
         when {
             inCall != null && callShown -> CallRoute(calls, inCall, modifier = screen)

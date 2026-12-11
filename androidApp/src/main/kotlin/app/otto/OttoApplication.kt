@@ -74,6 +74,8 @@ class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { keepServiceStarted(background.work) { work -> startOttoService(work, debugLog) } }
+        scope.launch {
+            keepServiceStarted(background.work, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
+        }
     }
 }

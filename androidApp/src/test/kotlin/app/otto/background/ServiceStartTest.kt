@@ -11,10 +11,11 @@ import kotlinx.coroutines.test.runTest
 class ServiceStartTest {
     private val work = MutableStateFlow(BackgroundWork.None)
     private val started = mutableListOf<BackgroundWork>()
+    private var stops = 0
 
     @Test
     fun theServiceStartsEachTimeWorkBeginsAndNotOnEachChange() = runTest {
-        backgroundScope.launch { keepServiceStarted(work) { started += it } }
+        backgroundScope.launch { keepServiceStarted(work, start = { started += it }, stopped = { stops++ }) }
         runCurrent()
         assertEquals(emptyList(), started)
         work.value = BackgroundWork(call = null, watching = "GTI")
@@ -32,8 +33,19 @@ class ServiceStartTest {
     }
 
     @Test
+    fun workThatStopsIsReportedOncePerStop() = runTest {
+        backgroundScope.launch { keepServiceStarted(work, start = { started += it }, stopped = { stops++ }) }
+        runCurrent()
+        work.value = BackgroundWork(call = null, watching = "GTI")
+        runCurrent()
+        work.value = BackgroundWork.None
+        runCurrent()
+        assertEquals(2, stops)
+    }
+
+    @Test
     fun aChatOnlyCallWithNoLinkStartsNothing() = runTest {
-        backgroundScope.launch { keepServiceStarted(work) { started += it } }
+        backgroundScope.launch { keepServiceStarted(work, start = { started += it }, stopped = { stops++ }) }
         work.value = BackgroundWork(AudioMode.ChatOnly, watching = null)
         runCurrent()
         assertEquals(emptyList(), started)

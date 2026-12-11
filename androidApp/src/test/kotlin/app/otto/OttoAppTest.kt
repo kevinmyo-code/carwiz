@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
+import app.otto.background.BackgroundWork
 import app.otto.garage.CarId
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
@@ -86,6 +87,13 @@ class OttoAppTest {
     }
 
     @Test
+    fun aForegroundStartAndroidRefusedShowsANotice() {
+        launch()
+        compose.runOnUiThread { app.background.refusal.tryTwice(BackgroundWork(AudioMode.Speaker, watching = null), "background service") { throw IllegalStateException("not allowed") } }
+        compose.onNodeWithText(BACKGROUND_REFUSED, substring = true).assertExists()
+    }
+
+    @Test
     fun callingOttoAsksToPostNotifications() {
         runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
@@ -101,5 +109,6 @@ class OttoAppTest {
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
         const val GARAGE = "My garage"
+        const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }
 }

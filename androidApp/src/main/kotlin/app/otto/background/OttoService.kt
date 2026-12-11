@@ -46,15 +46,12 @@ class OttoService : Service() {
     private fun show(work: BackgroundWork) {
         if (work == shown) return
         if (!work.running) return stop(work, "background service stopped")
-        try {
+        val started = controls.refusal.tryTwice(work, "background service") {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, backgroundNotification(work), work.serviceTypes)
-            shown = work
-            controls.log.write(work, "background service shows $work")
-        } catch (e: IllegalStateException) {
-            stop(work, "background service refused: $e")
-        } catch (e: SecurityException) {
-            stop(work, "background service refused: $e")
         }
+        if (!started) return stop(work, "background service gave up after a refusal")
+        shown = work
+        controls.log.write(work, "background service shows $work")
     }
 
     private fun stop(work: BackgroundWork, why: String) {

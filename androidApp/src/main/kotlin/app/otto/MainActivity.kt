@@ -44,7 +44,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OttoTheme {
-                OttoApp(garage, calls, onShareLog = { shareDebugLog(this, (application as OttoApplication).debugLog) })
+                val app = application as OttoApplication
+                OttoApp(garage, calls, app.background.refusal.raised, onShareLog = { shareDebugLog(this, app.debugLog) })
             }
         }
     }
