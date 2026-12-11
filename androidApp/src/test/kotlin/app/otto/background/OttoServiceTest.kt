@@ -166,6 +166,15 @@ class OttoServiceTest {
     }
 
     @Test
+    fun androidDestroyingAServiceThatShowsTheWatchShutsTheLink() {
+        val service = start(aWatch)
+        assertTrue(linkOpen())
+        service.destroy()
+        idle()
+        assertFalse(linkOpen())
+    }
+
+    @Test
     fun aRefusedForegroundStartKeepsTheLinkShut() {
         app.work.value = aWatch
         val service = Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java))
