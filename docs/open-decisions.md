@@ -19,8 +19,8 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Backend | Not chosen. Candidates for its job: accounts, sync of vehicle history, key custody, and caching of recall and VIN lookups. LEGION runs Django on Cloud Run with Supabase Postgres. |
-| Voice stack | LEGION uses a cascade: streaming speech-to-text, a text model, then text-to-speech. LEGION's vendor choices and latency targets are LEGION's rulings. Decide them again here. |
+| Backend hosting | Rails is decided. Where it runs is open. The recommendation in [the architecture](architecture.md) is Cloud Run with a free managed Postgres such as Neon. |
+| Voice vendors and latency target | The on-phone cascade is decided. Which speech-to-text, text model, and text-to-speech vendors Otto uses, and the target time to Otto's first word, are open. LEGION's vendors are the starting point. |
 | Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. LEGION ships an MIT-licensed list of generic trouble codes. Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
@@ -48,3 +48,6 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request.
+- 2026-12-11. Otto's voice is a cascade on the phone: streaming speech-to-text, a text model, then text-to-speech, reusing LEGION's phone pipeline. It is not speech-to-speech, the Gemini Live API, or LiveKit. This replaces the Gemini Live token part of [the API key recommendation](recommendations/vendor-api-keys.md). See [the architecture](architecture.md).
+- 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
+- 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.

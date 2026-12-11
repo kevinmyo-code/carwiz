@@ -54,7 +54,7 @@ Each target below is a proposal. A target without a baseline gets one from the f
 v1 ships as checkpoint sprints, as [the team workflow](proposals/team-workflow.md) describes. Each checkpoint is a build that Kevin uses for a few days. The list after the first two is a guess, and Kevin plans each sprint when the one before it ends.
 
 1. **Checkpoint 1: read my car.** The user pairs an OBDLink adapter or a BLE clone, the app reads the VIN and the trouble codes, and the screen shows each code with its SAE meaning. No voice yet. This proves the code read that failed in LEGION.
-2. **Checkpoint 2: talk to my mechanic.** The user asks about the codes by voice, and the agent explains them and their urgency. Recalls for the car are read out.
+2. **Checkpoint 2: call Otto.** Calling Otto is the moment that sells the app. The user taps call, and Otto picks up at once with a recorded "Otto here!" while the voice pipeline warms up. His first line already uses the connected car's codes. The user asks about the codes, and Otto explains them and their urgency. Recalls for the car are read out.
 3. **Checkpoint 3: show my mechanic.** Photo diagnosis and the history for each car.
 
 ## What v1 depends on
