@@ -28,7 +28,15 @@ import kotlinx.coroutines.launch
 
 class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
     private val adapterLink = AdapterLink(radio, log)
-    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, read = adapterLink::scan, log = log)
+    private val scanning = Scanning(
+        radio,
+        saved,
+        now = Clock.System::now,
+        newId = ::newCarId,
+        read = adapterLink::scan,
+        readOpenLink = adapterLink::scanOpenLink,
+        log = log,
+    )
     private var scanWork: Job? = null
 
     val garage: StateFlow<Garage?> = saved.garage

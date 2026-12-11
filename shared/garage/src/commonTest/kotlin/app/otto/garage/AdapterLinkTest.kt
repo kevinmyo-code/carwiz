@@ -175,6 +175,42 @@ class AdapterLinkTest {
     }
 
     @Test
+    fun aRefreshWhileAnotherAdapterIsPickedLeavesThePickAlone() = runTest {
+        val (radio, link) = openLink()
+        link.scan(obdLink, known = null)
+        val pick = async { link.scan(vLink, known = null) }
+        val refresh = async { link.scanOpenLink(obdLink) }
+        assertIs<ScanOutcome.Scanned>(assertIs<Connection.Open<ScanOutcome>>(pick.await()).value)
+        assertEquals(Connection.Failed(ScanProblem.LinkLost), refresh.await())
+        assertEquals(listOf(obdLink, vLink), radio.connected)
+        assertEquals(LinkState.Connected(vLink), link.state.value)
+    }
+
+    @Test
+    fun aRefreshWhileReconnectingWaitsOutTheBackoff() = runTest {
+        val (radio, link) = openLink()
+        link.scan(obdLink, known = null)
+        radio.links.single().drop()
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(Connection.Failed(ScanProblem.LinkLost), link.scanOpenLink(obdLink))
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(listOf(5L), gapsInSeconds(radio))
+    }
+
+    @Test
+    fun aRefreshAfterTheLinkIsLostDoesNotConnectAgain() = runTest {
+        val (radio, link) = openLink()
+        link.scan(obdLink, known = null)
+        radio.refuse = ScanProblem.NotAnAdapter
+        radio.links.single().drop()
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(Connection.Failed(ScanProblem.LinkLost), link.scanOpenLink(obdLink))
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(2, radio.attemptsAt.size)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), link.state.value)
+    }
+
+    @Test
     fun leavingClosesTheLink() = runTest {
         val radio = FakeRadio()
         val link = AdapterLink(radio, log)

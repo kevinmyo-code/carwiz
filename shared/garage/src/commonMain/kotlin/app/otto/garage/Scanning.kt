@@ -43,6 +43,7 @@ class Scanning(
     private val now: () -> Instant,
     private val newId: () -> CarId,
     private val read: suspend (NearbyAdapter, AdapterProfile?) -> Connection<ScanOutcome>,
+    private val readOpenLink: suspend (NearbyAdapter) -> Connection<ScanOutcome>,
     private val log: DebugLog = DebugLog.Off,
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
@@ -104,7 +105,7 @@ class Scanning(
     }
 
     suspend fun refresh(adapter: NearbyAdapter) {
-        when (val connection = read(adapter, garage.load().adapters[adapter.address])) {
+        when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> garage.update {

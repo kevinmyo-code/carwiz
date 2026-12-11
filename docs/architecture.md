@@ -99,7 +99,7 @@ Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a sc
 - A scan reuses the open link and session. The adapter is set up once per connect. The car search runs again only after a scan that found no car.
 - When the link drops, `AdapterLink` reconnects after 5 s and doubles the wait after each failed try, up to 2 min. It logs each try under `Otto/Ble`. A scan during the wait tries at once. The backoff comes from LEGION's `ObdBluetoothManager.reconnectDelayMs`.
 - Reconnects stop when the user picks another adapter or the garage view model ends. A first connect that fails ends as `Lost`, and so does a device that turns out not to be an adapter.
-- While the link is connected, the app scans the car every 5 minutes and right after a reconnect. A refresh is filed only when it read the stored codes and found something new, so an engine-off read never replaces the last good scan.
+- While the link is connected, the app scans the car every 5 minutes and right after a reconnect. A refresh is filed only when it read the stored codes and found something new, so an engine-off read never replaces the last good scan. A refresh only uses a link that is already open. It never connects, cuts a reconnect wait short, or swaps the adapter the user picked.
 - Otto's car context is `carSnapshot` in `androidApp`, built from the selected car's latest scan. It follows the garage, so a voice turn never reads the adapter.
 - The link lives as long as the garage view model. It closes when the user leaves the app with Back or when Android ends the app's process. A foreground service would keep it open longer, and none is built.
 

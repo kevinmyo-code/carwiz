@@ -31,9 +31,19 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        val held = wanted.value?.takeIf { it.adapter.address == adapter.address && it.ask(reply) }
-        if (held == null) replace(Hold(adapter, known).also { it.ask(reply) })
+        if (!askHeld(adapter, reply)) replace(Hold(adapter, known).also { it.ask(reply) })
         return reply.await()
+    }
+
+    suspend fun scanOpenLink(adapter: NearbyAdapter): Connection<ScanOutcome> {
+        val reply = CompletableDeferred<Connection<ScanOutcome>>()
+        val open = (current.value as? LinkState.Connected)?.adapter?.address == adapter.address
+        return if (open && askHeld(adapter, reply)) reply.await() else Connection.Failed(ScanProblem.LinkLost)
+    }
+
+    private fun askHeld(adapter: NearbyAdapter, reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
+        val held = wanted.value ?: return false
+        return held.adapter.address == adapter.address && held.ask(reply)
     }
 
     private fun replace(next: Hold) {

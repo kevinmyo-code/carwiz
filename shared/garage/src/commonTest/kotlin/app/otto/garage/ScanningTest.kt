@@ -36,6 +36,7 @@ class ScanningTest {
             profilesGiven += known
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
+        readOpenLink = { refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome) },
         log = log,
     )
 
@@ -217,6 +218,7 @@ class ScanningTest {
         val panel = scanning.state.value
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
         scanning.refresh(obdLink)
+        assertEquals(listOf(obdLink), adaptersRead)
         assertEquals(panel, scanning.state.value)
         assertEquals(listOf(codes(), codes("P0420")), saved.garage.value?.car(CarId("corolla"))?.scans?.map { it.reads.stored })
     }
