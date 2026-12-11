@@ -123,7 +123,7 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late, and retries a failed warm-up on the next turn. | None. | None. |
 | Audio mode (`AudioModeSwitch`, `AudioRouting`) | Switches a call between speaker, earpiece, and chat only, and routes audio to match. | The routing, in `CallAudioRouting.kt`, `CommunicationDeviceRouting.kt` (API 31+) and `SpeakerphoneRouting.kt` (API 26 to 30). | `turn/CallAudioMode.kt` |
 | Transcript (`Transcript`) | Holds the user's words and Otto's replies for the call screen, and takes typed turns in chat only. | None. | None. |
-| Call assembly (`OttoCall`) | Builds one call from its ports. | `PhoneCall.kt` and `VendorWiring.kt`, the one file that picks the vendors. It wires the demo fakes in `voice/demo/` until #45 adds Gemini. | None. |
+| Call assembly (`OttoCall`) | Builds one call from its ports. | `PhoneCall.kt` and `VendorWiring.kt`, the one file that picks the vendors. It wires the Gemini adapters in `voice/gemini/` when the build has a `GEMINI_API_KEY`. A build with no key wires the demo fakes in `voice/demo/`, logs that under `Otto/Voice`, and shows a "Demo voice" tag on the call screen. | None. |
 | Timing and metrics | Marks each stage of a turn for the voice turn record. | None. | `TurnTiming.kt`, `TurnMark.kt`, `CascadeTimings.kt`. Drop the Android `Context` that `TurnTimingMarks.kt` needs. |
 | Memory | Loads facts and open issues at call start, and distills the call after it ends. | Storage, behind an interface. | `headunit/.../ai/MemoryConsolidator.kt`, which came from Midnight AI |
 

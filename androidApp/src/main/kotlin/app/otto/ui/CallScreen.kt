@@ -47,12 +47,14 @@ fun CallScreen(
     modifier: Modifier = Modifier,
     mic: MicAccess = MicAccess.Allowed,
     onOpenAppSettings: () -> Unit = {},
+    demoVoice: Boolean = false,
     photoButton: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
             Muted(stringResource(statusText(state.call, state.mode)))
+            if (demoVoice) Tag(stringResource(R.string.call_demo_voice), OttoTheme.colors.warning, OttoTheme.colors.onWarning)
         }
         ModeSwitch(state.mode, onSwitch)
         MicNotice(mic, onOpenAppSettings)
