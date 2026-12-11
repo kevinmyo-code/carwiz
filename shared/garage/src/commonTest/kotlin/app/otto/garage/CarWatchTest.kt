@@ -3,7 +3,9 @@ package app.otto.garage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -106,5 +108,35 @@ class CarWatchTest {
         assertEquals(radio.links, radio.closed)
         assertEquals(1, codeReads())
         assertEquals(obdLink, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aLostLinkStaysLostWhenTheForegroundComesAndGoes() = runTest {
+        radio.refuse = ScanProblem.NotAnAdapter
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        foreground.value = false
+        runCurrent()
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+        foreground.value = true
+        runCurrent()
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), watch.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aLostLinkDoesNotLoopWhenTheServiceFollowsTheHold() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.BluetoothOff
+        radio.connectTakes = 1.seconds
+        foreground.value = false
+        val watch = watch()
+        backgroundScope.launch { watch.state.collect { foreground.value = it.heldAdapter != null } }
+        testScheduler.advanceTimeBy(60.seconds)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.BluetoothOff), watch.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
+        assertEquals(null, SavedHold(holdFile).read())
     }
 }

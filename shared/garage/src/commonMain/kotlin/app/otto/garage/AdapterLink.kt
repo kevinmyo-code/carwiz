@@ -39,6 +39,7 @@ class AdapterLink(
         combine(wanted, allowed.distinctUntilChanged(), ::Pair).collectLatest { (hold, open) ->
             when {
                 hold == null -> current.value = LinkState.Idle
+                hold.ended -> Unit
                 open -> keepOpen(hold)
                 else -> pause(hold)
             }
@@ -46,7 +47,7 @@ class AdapterLink(
     }
 
     fun hold(adapter: NearbyAdapter, known: AdapterProfile?) {
-        if (wanted.value?.adapter?.address == adapter.address) return
+        if (wanted.value?.takeUnless { it.ended }?.adapter?.address == adapter.address) return
         log(adapter, "held again after a restart")
         replace(Hold(adapter, known))
     }
@@ -149,6 +150,8 @@ class AdapterLink(
             it.complete(Connection.Failed(ScanProblem.LinkLost))
         }
         private val scanAsked = Channel<Unit>(Channel.CONFLATED)
+
+        val ended: Boolean get() = requests.isClosedForSend
 
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
