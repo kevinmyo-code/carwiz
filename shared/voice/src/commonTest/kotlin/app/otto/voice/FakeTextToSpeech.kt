@@ -8,6 +8,7 @@ class FakeTextToSpeech(
     private val clock: TestClock,
     private val warmUpMs: Long = 600,
     private val firstAudioMs: List<Long> = listOf(250),
+    private val laterAudioMs: List<Long> = emptyList(),
 ) : TextToSpeech {
     val spoken = mutableListOf<String>()
     var readyAtMs: Long? = null
@@ -23,5 +24,9 @@ class FakeTextToSpeech(
         spoken += sentence
         delay(waitMs)
         emit(ReplyAudio(ShortArray(0)))
+        laterAudioMs.forEach {
+            delay(it)
+            emit(ReplyAudio(ShortArray(0)))
+        }
     }
 }

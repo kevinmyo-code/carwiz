@@ -15,15 +15,6 @@ suspend fun <T : Any> TurnTimer.within(wait: VendorWait, block: suspend () -> T)
     return withTimeoutOrNull(wait.limitMs.milliseconds) { block() } ?: throw late(wait, started)
 }
 
-fun <T> Flow<T>.firstWithin(wait: VendorWait, timer: TurnTimer): Flow<T> = channelFlow {
-    val deadline = deadline(wait, timer)
-    collect {
-        deadline.cancel()
-        send(it)
-    }
-    deadline.cancel()
-}
-
 fun <T> Flow<T>.eachWithin(first: VendorWait, next: VendorWait, timer: TurnTimer): Flow<T> = channelFlow {
     var deadline = deadline(first, timer)
     collect {

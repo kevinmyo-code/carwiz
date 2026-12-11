@@ -57,7 +57,7 @@ class SentenceSpeech(
     }
 
     private fun audioOf(sentence: String): Flow<ReplyAudio> =
-        textToSpeech.speak(sentence).firstWithin(VendorWait.TextToSpeechFirstAudio, timer)
+        textToSpeech.speak(sentence).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer)
 
     private fun giveWay(filler: Job) {
         if (filler.isCompleted) speaker.stop()

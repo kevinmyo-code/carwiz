@@ -19,6 +19,7 @@ class VendorHangTest {
         val nextTokenMs: Long = 0,
         val toolMs: Long = 12,
         val firstAudioMs: Long = 250,
+        val laterAudioMs: List<Long> = emptyList(),
     )
 
     private class HungCall(scope: TestScope, vendors: Vendors) {
@@ -35,7 +36,7 @@ class VendorHangTest {
                 FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = vendors.toolMs),
                 timer,
             ),
-            SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs)), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
+            SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,
         )
@@ -80,6 +81,11 @@ class VendorHangTest {
     @Test
     fun textToSpeechThatNeverSendsAudioGetsAnApology() = runTest {
         assertApologisesAndKeepsListening(Vendors(firstAudioMs = HANG_MS), VendorWait.TextToSpeechFirstAudio)
+    }
+
+    @Test
+    fun textToSpeechThatStallsAfterItsFirstAudioGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Vendors(laterAudioMs = listOf(HANG_MS)), VendorWait.TextToSpeechNextAudio)
     }
 
     private companion object {
