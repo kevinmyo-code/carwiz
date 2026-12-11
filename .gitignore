@@ -1,0 +1,56 @@
+# Secrets and machine-local config. The repository is public: none of these may be committed.
+local.properties
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+.claude/settings.local.json
+.claude/mcp.env
+.claude/worktrees/
+
+# Android and Gradle
+.gradle/
+build/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.iml
+.idea/
+
+# iOS and Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+Pods/
+*.ipa
+
+# Tool caches
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Wayfinder working state. Ignore the churn, but track maps, tickets, and research findings.
+.scratch/**
+!.scratch/
+!.scratch/*/
+!.scratch/*/map.md
+!.scratch/*/spec.md
+!.scratch/*/issues/
+!.scratch/*/issues/**
+!.scratch/*/research/
+!.scratch/*/research/**

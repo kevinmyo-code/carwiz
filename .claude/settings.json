@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" || exit 0; [ -f tools/hooks/guard_destructive.py ] || exit 0; PY=$(command -v python || command -v python3) || exit 0; \"$PY\" tools/hooks/guard_destructive.py",
+            "timeout": 10,
+            "statusMessage": "Checking for destructive commands"
+          }
+        ]
+      }
+    ]
+  }
+}
