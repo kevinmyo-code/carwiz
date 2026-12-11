@@ -34,6 +34,7 @@ import app.otto.R
 import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Health
+import app.otto.garage.LinkState
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.health
@@ -42,6 +43,7 @@ import app.otto.theme.OttoTheme
 @Composable
 fun GarageScreen(
     garage: Garage,
+    link: LinkState,
     scan: ScanState,
     scanActions: ScanActions,
     onOpen: (CarId) -> Unit,
@@ -63,6 +65,7 @@ fun GarageScreen(
             }
         }
         item { Muted(stringResource(R.string.garage_intro)) }
+        if (link != LinkState.Idle) item { LinkStatus(link) }
         items(garage.cars, key = { it.id.value }) { car ->
             CarRow(
                 car = car,

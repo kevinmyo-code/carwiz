@@ -6,6 +6,7 @@ import app.otto.garage.AdapterLink
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarId
 import app.otto.garage.Garage
+import app.otto.garage.LinkState
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
@@ -21,18 +22,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
-    private val link = AdapterLink(radio, log)
-    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, read = link::scan, log = log)
+    private val adapterLink = AdapterLink(radio, log)
+    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, read = adapterLink::scan, log = log)
     private var scanWork: Job? = null
 
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
+    val link: StateFlow<LinkState> = adapterLink.state
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
 
     init {
         viewModelScope.launch { saved.load() }
-        viewModelScope.launch { link.run() }
-        viewModelScope.launch { keepFresh(link.state, scanning::refresh) }
+        viewModelScope.launch { adapterLink.run() }
+        viewModelScope.launch { keepFresh(adapterLink.state, scanning::refresh) }
     }
 
     fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }
