@@ -154,9 +154,10 @@ class CallScreenTest {
     }
 
     @Test
-    fun aMicrophoneDeniedForGoodOffersTheAppSettings() {
+    fun aMicrophoneThatMayBeDeniedForGoodOffersTheDialogAndTheAppSettings() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.InSettings)
         compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
+        compose.onNodeWithText("Tap Speaker or Earpiece to allow it. If Android does not ask", substring = true).assertExists()
         compose.onNodeWithText("App settings").performClick()
         assertEquals(1, openedSettings)
     }
