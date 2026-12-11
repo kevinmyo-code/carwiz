@@ -32,16 +32,24 @@ class SentenceSpeechTest {
     @Test
     fun eachSentenceIsSpokenAsSoonAsItIsWhole() = runTest {
         val parts = parts()
-        parts.speech.speak(flowOf("You have one co", "de. It is P0420. Want the", " details?"))
+        parts.speech.speak(flowOf("You have one co", "de. It is P0420. Want the", " details?")) {}
         assertEquals(listOf("You have one code.", "It is P0420.", "Want the details?"), parts.tts.spoken)
         assertEquals(listOf(250L, 500L, 750L), parts.speaker.played.map { it.atMs })
+    }
+
+    @Test
+    fun eachPieceOfReplyAudioIsReportedAsItReachesTheSpeaker() = runTest {
+        val parts = parts()
+        val reportedAtMs = mutableListOf<Long>()
+        parts.speech.speak(flowOf("One. Two.")) { reportedAtMs += parts.speaker.played.last().atMs }
+        assertEquals(listOf(250L, 500L), reportedAtMs)
     }
 
     @Test
     fun theFirstAnswerAudioIsMarkedOnceFromTheUsersLastWord() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        parts.speech.speak(flowOf("One. Two."))
+        parts.speech.speak(flowOf("One. Two.")) {}
         assertEquals(listOf(TurnMark.FirstAudio(550.milliseconds)), marks.all<TurnMark.FirstAudio>())
     }
 

@@ -28,7 +28,7 @@ class ModelAndTools(
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        model.stream(conversation.toList()).collect { event ->
+        model.stream(conversation.toList()).firstWithin(VendorWait.ModelFirstToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {

@@ -20,39 +20,51 @@ class CallCoordinator(
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
 
-    suspend fun call() = coroutineScope {
+    suspend fun call() {
+        try {
+            route()
+        } finally {
+            speechOut.stop()
+            callState.value = CallState.Ended
+        }
+    }
+
+    private suspend fun route() = coroutineScope {
         timer.callStarted()
         speechOut.pickUp()
-        val warm = launch { warmUp() }
+        val warm = launch { timer.within(VendorWait.WarmUp) { warmUp() } }
         callState.value = CallState.Listening
+        val feed = SpeechToTextFeed(speechToText)
         var reply: Job? = null
-        val heard = microphone.windows().onEach {
-            if (callState.value == CallState.Listening && !speechOut.playing) speechToText.send(it)
-        }
-        turns.events(heard) { speechOut.playing }.collect { event ->
+        turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }.collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
                 TurnEvent.UserStarted -> {
                     reply?.cancel()
+                    feed.userStarted()
                     callState.value = CallState.Listening
                 }
-                is TurnEvent.UserFinished -> reply = launch { reply(warm) }
+                is TurnEvent.UserFinished -> {
+                    feed.userFinished()
+                    reply = launch { reply(warm) }
+                }
             }
         }
     }
 
-    private suspend fun warmUp() = coroutineScope {
-        launch { speechToText.warmUp() }
-        launch { speechOut.warmUp() }
-        launch { answerer.warmUp(memory.recall()) }
+    private suspend fun warmUp() {
+        coroutineScope {
+            launch { speechToText.warmUp() }
+            launch { speechOut.warmUp() }
+            launch { answerer.warmUp(memory.recall()) }
+        }
     }
 
     private suspend fun reply(warm: Job) {
         callState.value = CallState.Thinking
         warm.join()
         val userText = speechToText.finishTurn()
-        callState.value = CallState.Speaking
-        speechOut.speak(answerer.answer(userText))
+        speechOut.speak(answerer.answer(userText)) { callState.value = CallState.Speaking }
         callState.value = CallState.Listening
     }
 }

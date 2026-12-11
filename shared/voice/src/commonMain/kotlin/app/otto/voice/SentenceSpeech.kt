@@ -18,10 +18,10 @@ class SentenceSpeech(
 
     override suspend fun warmUp() = textToSpeech.warmUp()
 
-    override suspend fun speak(reply: Flow<String>) {
+    override suspend fun speak(reply: Flow<String>, onAudio: () -> Unit) {
         val splitter = SentenceSplitter()
-        reply.buffer(Channel.UNLIMITED).collect { delta -> splitter.feed(delta).forEach { say(it) } }
-        splitter.flush()?.let { say(it) }
+        reply.buffer(Channel.UNLIMITED).collect { delta -> splitter.feed(delta).forEach { say(it, onAudio) } }
+        splitter.flush()?.let { say(it, onAudio) }
     }
 
     override fun stop() {
@@ -29,8 +29,9 @@ class SentenceSpeech(
         timer.speechStopped()
     }
 
-    private suspend fun say(sentence: String) = textToSpeech.speak(sentence).collect { audio ->
+    private suspend fun say(sentence: String, onAudio: () -> Unit) = textToSpeech.speak(sentence).collect { audio ->
         speaker.play(audio)
         timer.answerAudioHanded()
+        onAudio()
     }
 }

@@ -1,0 +1,47 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.TimeSource
+import kotlinx.coroutines.test.runTest
+
+class SpeechToTextFeedTest {
+    private val speechToText = FakeSpeechToText(TestClock(TimeSource.Monotonic))
+    private val feed = SpeechToTextFeed(speechToText)
+
+    private fun windows(count: Int) = List(count) { AudioWindow(shortArrayOf(it.toShort())) }
+
+    @Test
+    fun beforeTheFirstTurnEndsEveryWindowGoesStraightToSpeechToText() = runTest {
+        val heard = windows(40)
+        heard.forEach { feed.heard(it) }
+        assertEquals(heard, speechToText.sent)
+    }
+
+    @Test
+    fun afterATurnEndsNothingReachesSpeechToTextUntilTheUserStartsAgain() = runTest {
+        feed.userFinished()
+        windows(40).forEach { feed.heard(it) }
+        assertEquals(emptyList(), speechToText.sent)
+    }
+
+    @Test
+    fun aStartSendsTheGatesWholeSpanAsPreRollThenTheLiveWindows() = runTest {
+        feed.userFinished()
+        val held = windows(40)
+        held.forEach { feed.heard(it) }
+        feed.userStarted()
+        val live = AudioWindow(shortArrayOf(-1))
+        feed.heard(live)
+        assertEquals(held.takeLast(BargeInGate.SPAN_WINDOWS + 1) + live, speechToText.sent)
+    }
+
+    @Test
+    fun aStartSoonAfterTheTurnEndedSendsOnlyWhatWasHeardSince() = runTest {
+        feed.userFinished()
+        val held = windows(3)
+        held.forEach { feed.heard(it) }
+        feed.userStarted()
+        assertEquals(held, speechToText.sent)
+    }
+}
