@@ -72,7 +72,7 @@ One cloud session ran against this repository on 2026-12-11 at 02:47 UTC. It was
 | Check | Result |
 | --- | --- |
 | Clone | The session started inside a clone of the repository. |
-| `CLAUDE.md` and `.claude/rules/` | Loaded. The session quoted the first line of `CLAUDE.md`, of the reply style rule, and of the model rule. |
+| `CLAUDE.md` and `.claude/rules/` | Loaded. The session quoted the first sentence of `CLAUDE.md`, the first bullet of the reply style rule, and the `swarm workers` line of the model rule. |
 | Project skills | Offered. The session listed `using-chrisbanes-skills`, `shepherd`, `bro`, `show-your-work`, `ui-polish`, and `compose-side-effects`. |
 | Plugins | Only `anthropic-skills` skills were offered. No `pstack` skills and no `mattpocock-skills` skills were offered. |
 | `tools/checks/repo_check.py` and `tools/checks/guard_selftest.py` | Both passed, run with `python3`. |

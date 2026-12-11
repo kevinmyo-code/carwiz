@@ -47,7 +47,7 @@ These exist in LEGION's `.claude/` and were left there on purpose.
 | --- | --- |
 | `verify`, `verify-on-phone`, `maintain-screen-map` | They call LEGION scripts that do not exist here. |
 | `to-spec`, `grillme`, `thermo-review` | They enforce LEGION's rule sections. Port them after this repository's workflow is decided. |
-| `domain-modeling`, `prototype` | LEGION's copies are bound to LEGION's rules. The `mattpocock-skills` plugin provides the generic versions. |
+| `domain-modeling`, `prototype` | LEGION's copies are bound to LEGION's rules. The `mattpocock-skills` plugin provides the generic versions on the owner's laptop. `wayfinder` calls both skills, and a cloud session has neither until the plugin is added to the account or the two skills are vendored. |
 | The agent definitions in `.claude/agents/` | The team shape is an open decision. They also name MCP servers that this repository does not have. |
 | `.mcp.json` and `tools/mcp/` | No agent here calls an MCP server yet. |
 
