@@ -4,7 +4,7 @@ The skills in this directory are copies of markdown files from other repositorie
 
 All of them came through the owner's earlier project, LEGION (`github.com/kevinmyo-code/legion`, branch `dev`, commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`), which had already vendored them. The upstream commits below are the ones LEGION recorded. The license texts in `LICENSES/` were fetched from each upstream repository at that commit on 2026-12-10.
 
-To count the skills, run `ls -d .claude/skills/*/ | grep -v LICENSES | wc -l`. The count was 39 on 2026-12-10.
+To count the skills, run `ls -d .claude/skills/*/ | grep -v LICENSES | wc -l`. The count was 42 on 2026-12-10: 39 from the sources below and 3 of the owner's own.
 
 ## Sources
 
@@ -29,6 +29,15 @@ The 10 adb skills are `connecting-to-devices`, `connecting-over-wifi`, `understa
 - `wayfinder`. LEGION pointed the tracker sentence at `issue-tracker.md`. This repository changed the end of that sentence to say that the tracker is an open decision.
 
 `issue-tracker.md` is not a skill. It tells `wayfinder` where maps and tickets live. It started as `skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md` from mattpocock/skills, and it was rewritten for this repository.
+
+## The owner's own skills
+
+`bro`, `show-your-work`, and `ui-polish` are the owner's own skills. They live at user level on the owner's laptop, and a cloud session does not load user-level skills, so they are copied here.
+
+- `ui-polish` is a verbatim copy of its three files.
+- `bro` and `show-your-work` had references to the owner's laptop and to LEGION's rules. Those references were replaced with references to this repository.
+
+The owner's `sitrep`, `recall`, and `why` skills read LEGION's board and logs. They were not copied.
 
 ## Not carried from LEGION
 
