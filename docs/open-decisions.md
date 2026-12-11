@@ -19,7 +19,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Backend hosting | Rails is decided. Where it runs is open. The recommendation in [the architecture](architecture.md) is Cloud Run with a free managed Postgres such as Neon. |
+| AWS service for Rails | Rails on AWS with Postgres and S3 is decided. Which AWS service runs the container is open. [The architecture](architecture.md) recommends Lightsail containers or ECS on Fargate, and [the running costs](recommendations/running-costs.md) compare them. |
 | Voice vendors and latency target | The on-phone cascade is decided. Which speech-to-text, text model, and text-to-speech vendors Otto uses, and the target time to Otto's first word, are open. LEGION's vendors are the starting point. |
 | Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
@@ -52,3 +52,5 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
 - 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
+- 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
+- 2026-12-11. The lead developer merges a pull request into `dev` once CI passes at its head commit. Merges into `master` and releases stay with Kevin. This replaces "Kevin merges every pull request".

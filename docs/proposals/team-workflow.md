@@ -60,11 +60,10 @@ Change the `protect-main` ruleset to require a pull request and a passing `check
 
 Every change merges through a pull request. Docs count as a change.
 
-A pull request merges only when all three of these hold:
+Kevin ruled on 2026-12-11 that a CI pass is enough to merge into `dev`.
 
-1. The `checks` workflow passes at the head commit.
-2. The latest QA verdict on the head commit is a pass.
-3. Kevin merges it.
+- Into `dev`: the lead developer merges once the `checks` workflow passes at the head commit. A QA round still runs on sprint pull requests, and a `QA: fail` blocks the merge.
+- Into `master`: Kevin approves every merge.
 
 ### The QA round
 

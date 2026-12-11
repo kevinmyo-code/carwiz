@@ -42,6 +42,6 @@ The QA session checks pull requests against [the code structure rule](../.claude
 
 ## After the review
 
-- On `QA: pass` at the head commit, with CI green, Kevin merges.
+- On `QA: pass` at the head commit, with CI green, the lead developer merges into `dev`. Merges into `master` stay with Kevin.
 - On `QA: fail`, the developer pushes fixes, and Kevin starts a new QA session.
 - After two failed rounds, the ticket goes back to Kevin.
