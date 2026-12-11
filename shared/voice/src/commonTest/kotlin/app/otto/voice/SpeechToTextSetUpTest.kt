@@ -6,7 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class SpeechToTextSetUpTest {
-    private class Call(scope: TestScope, turns: TurnDetection) {
+    private class Call(scope: TestScope, turns: TurnDetection, heard: List<String> = listOf("Any codes on my car?")) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         val answerer = FakeAnswerer(clock, listOf("You have one code."))
@@ -14,7 +14,7 @@ class SpeechToTextSetUpTest {
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(20_000)),
             turns,
-            SlowSetUpSpeechToText(setUpMs = 6_000),
+            SlowSetUpSpeechToText(setUpMs = 6_000, heard = heard),
             answerer,
             speechOut,
             FakeMemory(),
@@ -41,6 +41,7 @@ class SpeechToTextSetUpTest {
                 2_500L to TurnEvent.UserStarted,
                 8_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             ),
+            heard = listOf("Any codes", "on my car?"),
         )
         call.coordinator.call()
         assertEquals(emptyList(), call.speechOut.apologisedAtMs)

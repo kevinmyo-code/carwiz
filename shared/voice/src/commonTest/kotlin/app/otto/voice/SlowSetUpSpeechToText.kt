@@ -4,9 +4,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 
-class SlowSetUpSpeechToText(private val setUpMs: Long, private val finalTextMs: Long = 200) : SpeechToText {
+class SlowSetUpSpeechToText(
+    private val setUpMs: Long,
+    private val finalTextMs: Long = 200,
+    private val heard: List<String> = listOf("Any codes on my car?"),
+) : SpeechToText {
     private val setUp = CompletableDeferred<Unit>()
     private var closedBeforeSetUp = false
+    private var turns = 0
     override val heardSoFar = MutableSharedFlow<String>()
 
     override suspend fun warmUp() {
@@ -20,9 +25,10 @@ class SlowSetUpSpeechToText(private val setUpMs: Long, private val finalTextMs: 
     override fun send(window: AudioWindow) = Unit
 
     override suspend fun finishTurn(): String = try {
+        val turn = turns++
         setUp.await()
         delay(finalTextMs)
-        "Any codes on my car?"
+        heard[turn % heard.size]
     } finally {
         if (!setUp.isCompleted) closedBeforeSetUp = true
     }

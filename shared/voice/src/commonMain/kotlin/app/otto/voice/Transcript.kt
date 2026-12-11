@@ -19,32 +19,23 @@ class Transcript {
 
     fun userSaying(text: String) {
         val line = userSaying
-        if (line == null) userSaying = add(TranscriptLine(Who.User, text)) else replace(line, text)
+        if (line != null) replace(line, text) else if (text.isNotBlank()) userSaying = add(TranscriptLine(Who.User, text))
     }
 
-    fun userSaid(text: String) {
-        val line = userSaying
+    fun userDone() {
         userSaying = null
-        if (line == null) add(TranscriptLine(Who.User, text)) else replace(line, text)
+    }
+
+    fun userNotHeard() {
+        userSaying?.let(::remove)
+        userSaying = null
     }
 
     fun userSent(turn: ModelMessage.FromUser) {
         when (turn) {
-            is ModelMessage.UserSaid -> userSaid(turn.text)
+            is ModelMessage.UserSaid -> add(TranscriptLine(Who.User, turn.text))
             is ModelMessage.UserShowed -> add(TranscriptLine(Who.User, "", turn.photo))
         }
-    }
-
-    suspend fun userFinished(finalText: suspend () -> String): String {
-        val text = try {
-            finalText()
-        } catch (e: Exception) {
-            userSaying?.let(::remove)
-            userSaying = null
-            throw e
-        }
-        userSaid(text)
-        return text
     }
 
     fun ottoSaying(reply: Flow<String>): Flow<String> = flow {

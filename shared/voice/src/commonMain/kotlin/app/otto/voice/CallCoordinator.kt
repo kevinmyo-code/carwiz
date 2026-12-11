@@ -27,6 +27,7 @@ class CallCoordinator(
     val state: StateFlow<CallState> = callState.asStateFlow()
     private val lines = Transcript()
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
+    private val question = SpokenQuestion(lines)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
@@ -60,24 +61,27 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
-        val saying = launch { speechToText.heardSoFar.collect(lines::userSaying) }
+        val saying = launch { speechToText.heardSoFar.collect(question::saying) }
         heardOrSent(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
                 TurnEvent.UserStarted -> {
+                    question.resumed(stillUnasked = reply?.isActive == true)
                     reply?.cancel()
                     feed.userStarted()
                     callState.value = CallState.Listening
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    reply = answer { ModelMessage.UserSaid(lines.userFinished(feed::finalText)) }
+                    question.paused(this, feed::finalText)
+                    reply = answer(question::whole, question::asked)
                 }
                 is TurnEvent.Sent -> {
                     reply?.cancel()
+                    question.forget()
                     speechOut.stop()
                     lines.userSent(event.turn)
-                    reply = answer { event.turn }
+                    reply = answer({ event.turn })
                 }
             }
         }
@@ -90,8 +94,11 @@ class CallCoordinator(
         sending.cancel()
     }
 
-    private suspend fun CoroutineScope.answer(question: suspend () -> ModelMessage.FromUser): Job {
-        val answering = recovery.answerOnceWarm(this, question, answerer::answer)
+    private suspend fun CoroutineScope.answer(turn: suspend () -> ModelMessage.FromUser, asking: () -> Unit = {}): Job {
+        val answering = recovery.answerOnceWarm(this, turn) { asked ->
+            asking()
+            answerer.answer(asked)
+        }
         return launch { reply(lines.ottoSaying(answering)) }
     }
 
