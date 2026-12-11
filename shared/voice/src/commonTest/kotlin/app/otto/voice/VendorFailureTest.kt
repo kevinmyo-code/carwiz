@@ -27,7 +27,7 @@ class VendorFailureTest {
         val clock = TestClock(scope.testScheduler.timeSource)
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val speaker = FakeSpeaker(clock)
-        private val heard = FakeSpeechToText(clock)
+        val heard = FakeSpeechToText(clock)
         private val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
@@ -98,6 +98,17 @@ class VendorFailureTest {
     @Test
     fun textToSpeechThatFailsGetsAnApology() = runTest {
         assertApologisesAndKeepsListening(Breaks(textToSpeech = true), VendorWait.TextToSpeechFirstAudio)
+    }
+
+    @Test
+    fun theWordsShownWhileTheUserTalkedGoAwayWhenSpeechToTextFails() = runTest {
+        val call = BrokenCall(this, Breaks(speechToText = true))
+        launch {
+            delay(1_200)
+            call.heard.heardSoFar.emit("Any codes")
+        }
+        call.coordinator.call()
+        assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 
     @Test

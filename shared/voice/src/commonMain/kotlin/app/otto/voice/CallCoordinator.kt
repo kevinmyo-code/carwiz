@@ -68,9 +68,7 @@ class CallCoordinator(
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
                     reply = answer {
-                        val text = feed.finalText()
-                        lines.userSaid(text)
-                        answerer.answer(text)
+                        answerer.answer(lines.userFinished(feed::finalText))
                     }
                 }
                 is TurnEvent.Typed -> {
