@@ -6,9 +6,10 @@ class FakeSpeechToText(
     private val clock: TestClock,
     private val heard: String = "Any codes on my car?",
     private val warmUpMs: Long = 500,
-    private val finalTextMs: Long = 200,
+    private val finalTextMs: List<Long> = listOf(200),
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
+    private var turns = 0
     var readyAtMs: Long? = null
         private set
 
@@ -22,7 +23,7 @@ class FakeSpeechToText(
     }
 
     override suspend fun finishTurn(): String {
-        delay(finalTextMs)
+        delay(finalTextMs[turns++ % finalTextMs.size])
         return heard
     }
 }

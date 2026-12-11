@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.flow
 class FakeTextToSpeech(
     private val clock: TestClock,
     private val warmUpMs: Long = 600,
-    private val firstAudioMs: Long = 250,
+    private val firstAudioMs: List<Long> = listOf(250),
 ) : TextToSpeech {
     val spoken = mutableListOf<String>()
     var readyAtMs: Long? = null
@@ -19,8 +19,9 @@ class FakeTextToSpeech(
     }
 
     override fun speak(sentence: String): Flow<ReplyAudio> = flow {
+        val waitMs = firstAudioMs[spoken.size % firstAudioMs.size]
         spoken += sentence
-        delay(firstAudioMs)
+        delay(waitMs)
         emit(ReplyAudio(ShortArray(0)))
     }
 }

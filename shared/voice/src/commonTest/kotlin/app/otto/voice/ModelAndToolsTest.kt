@@ -92,7 +92,7 @@ class ModelAndToolsTest {
 
     @Test
     fun aModelThatNeverAnswersTimesOutWithANamedErrorAndAMark() = runTest {
-        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("Too late."))), firstTokenMs = 60_000)
+        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("Too late."))), firstTokenMs = listOf(60_000))
         val timeout = assertFailsWith<VendorTimeout> { answerer(model).answer("Clear my codes.").toList() }
         assertEquals(VendorWait.ModelFirstToken, timeout.wait)
         val waited = MODEL_FIRST_TOKEN_TIMEOUT_MS.milliseconds
