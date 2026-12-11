@@ -1,0 +1,17 @@
+package app.otto.voice
+
+import kotlin.time.Duration
+
+sealed interface TurnMark {
+    data class Pickup(val afterCallStart: Duration) : TurnMark
+
+    data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
+
+    data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
+
+    data class ToolTime(val tool: String, val took: Duration) : TurnMark
+
+    data class FirstAudio(val afterLastWord: Duration) : TurnMark
+
+    data class BargeInStop(val took: Duration) : TurnMark
+}

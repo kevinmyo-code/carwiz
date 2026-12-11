@@ -1,0 +1,32 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
+
+class TurnMarkLogTest {
+    @Test
+    fun eachSpeedRuleMarkIsOneLogLineInMilliseconds() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        listOf(
+            TurnMark.Pickup(40.milliseconds),
+            TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds),
+            TurnMark.ModelFirstToken(1, 350.milliseconds),
+            TurnMark.ToolTime("read_codes", 12.milliseconds),
+            TurnMark.FirstAudio(1_220.milliseconds),
+            TurnMark.BargeInStop(15.milliseconds),
+        ).forEach(log::mark)
+        assertEquals(
+            listOf(
+                "pickup after_call_start_ms=40",
+                "end_of_turn reason=early after_last_word_ms=320",
+                "model_first_token round=1 ms=350",
+                "tool name=read_codes ms=12",
+                "first_audio after_last_word_ms=1220",
+                "barge_in_stop ms=15",
+            ),
+            lines,
+        )
+    }
+}

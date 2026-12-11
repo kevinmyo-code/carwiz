@@ -1,0 +1,47 @@
+package app.otto.voice
+
+import kotlin.time.Duration
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
+    private var callStart: TimeMark? = null
+    private var lastWord: TimeMark? = null
+    private var bargeIn: TimeMark? = null
+
+    fun stopwatch(): TimeMark = clock.markNow()
+
+    fun callStarted() {
+        callStart = clock.markNow()
+    }
+
+    fun pickupHanded() {
+        val start = checkNotNull(callStart) { "pickup before the call started" }
+        marks.mark(TurnMark.Pickup(start.elapsedNow()))
+    }
+
+    fun turnEnded(reason: TurnEndReason, silence: Duration) {
+        lastWord = clock.markNow() - silence
+        marks.mark(TurnMark.EndOfTurn(reason, silence))
+    }
+
+    fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
+
+    fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
+
+    fun answerAudioHanded() {
+        val word = lastWord ?: return
+        lastWord = null
+        marks.mark(TurnMark.FirstAudio(word.elapsedNow()))
+    }
+
+    fun bargeInHeard() {
+        bargeIn = clock.markNow()
+    }
+
+    fun speechStopped() {
+        val heard = bargeIn ?: return
+        bargeIn = null
+        marks.mark(TurnMark.BargeInStop(heard.elapsedNow()))
+    }
+}
