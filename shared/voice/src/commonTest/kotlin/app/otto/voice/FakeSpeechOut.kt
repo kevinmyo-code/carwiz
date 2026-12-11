@@ -17,8 +17,11 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<String>) {
-        reply.collect { spoken += it }
+    override suspend fun speak(reply: Flow<String>, onAudio: () -> Unit) {
+        reply.collect {
+            spoken += it
+            onAudio()
+        }
     }
 
     override fun stop() {

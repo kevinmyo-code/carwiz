@@ -9,7 +9,7 @@ interface SpeechOut {
 
     suspend fun warmUp()
 
-    suspend fun speak(reply: Flow<String>)
+    suspend fun speak(reply: Flow<String>, onAudio: () -> Unit)
 
     fun stop()
 }

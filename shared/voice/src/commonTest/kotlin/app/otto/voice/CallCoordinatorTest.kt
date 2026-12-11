@@ -64,13 +64,16 @@ class CallCoordinatorTest {
         val call = Call(this, aTurn)
         val seen = mutableListOf<CallState>()
         launch {
-            for (atMs in listOf(500L, 2_100L, 2_400L, 3_000L)) {
+            for (atMs in listOf(500L, 2_100L, 2_400L, 2_600L, 3_000L)) {
                 delay(atMs - call.clock.nowMs)
                 seen += call.coordinator.state.value
             }
         }
         call.coordinator.call()
-        assertEquals(listOf(CallState.Listening, CallState.Thinking, CallState.Speaking, CallState.Listening), seen)
+        assertEquals(
+            listOf(CallState.Listening, CallState.Thinking, CallState.Thinking, CallState.Speaking, CallState.Listening),
+            seen,
+        )
     }
 
     @Test

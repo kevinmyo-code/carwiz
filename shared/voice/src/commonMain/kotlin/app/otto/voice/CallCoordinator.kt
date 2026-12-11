@@ -60,8 +60,7 @@ class CallCoordinator(
         callState.value = CallState.Thinking
         warm.join()
         val userText = speechToText.finishTurn()
-        callState.value = CallState.Speaking
-        speechOut.speak(answerer.answer(userText))
+        speechOut.speak(answerer.answer(userText)) { callState.value = CallState.Speaking }
         callState.value = CallState.Listening
     }
 }
