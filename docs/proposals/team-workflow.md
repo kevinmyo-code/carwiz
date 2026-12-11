@@ -1,6 +1,6 @@
 # Proposal: team workflow
 
-Status: proposed on 2026-12-11. Kevin has not approved it. Until he does, the team workflow stays an open decision in [the open decisions](../open-decisions.md).
+Status: decided on 2026-12-11. Kevin approved it as written, with no sprints. The decision is recorded in [the open decisions](../open-decisions.md). The steps under "What changes after approval" that are not done yet are listed there.
 
 This page answers the first row of the open decisions. It recommends the method, the branching model, the review rules, the definition of done, and the tracker. Kevin gave four constraints, and the proposal keeps all of them:
 
@@ -121,7 +121,7 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 
 ## What changes after approval
 
-1. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
-3. Add `docs/qa-review.md` with the QA prompt.
-4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`.
+1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
+2. Not done yet. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
+3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
+4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. `CLAUDE.md` is done. `issue-tracker.md` is not done yet.

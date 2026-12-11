@@ -10,8 +10,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
-| Team workflow and management style | Every later task follows it. It covers the method (agile, test-first, spec-driven), the branching model, the review rules, the definition of done, and the agent roles. | The agent workflow is decided: pstack, with no comments in code. See `CLAUDE.md`. The method, branching, review rules, and definition of done are still open. [A proposal](proposals/team-workflow.md) waits for the owner. |
-| Tracker | Agents need one place for tickets that a cloud session can read. | The default is local markdown under `.scratch/`, tracked in git. GitHub Issues is the other candidate. |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. |
 | iOS strategy | The Gradle module layout depends on it, so it must come before the Android scaffold. | The two candidates are a shared Kotlin Multiplatform core with native screens, and two fully native apps. |
 | OBD adapter transport | It decides which adapters the product supports, and it shapes the transport layer. | LEGION talks to ELM327 adapters over classic Bluetooth. From general knowledge, not checked: an iOS app cannot open a classic Bluetooth serial link to an adapter outside Apple's accessory program, so iPhone support needs Bluetooth Low Energy or Wi-Fi adapters. Verify this first. |
@@ -41,7 +39,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `main` | Today a ruleset blocks force-pushes and deletion only. Whether `main` also requires a pull request and a passing check is part of the workflow decision. |
+| Branch protection on `main` | Today a ruleset blocks force-pushes and deletion only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow. The ruleset change is not made yet. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
@@ -49,3 +47,4 @@ The "What is known" column carries a label where the fact was not checked for th
 
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
+- 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved as written, with no sprints. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request.

@@ -30,7 +30,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 - Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
 - Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
 
-The rest of the team workflow is still open. See [the open decisions](docs/open-decisions.md). Until it is decided, follow these two rules.
+The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
 - In a cloud session, push a branch and open a pull request. Do not push to `main`.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
