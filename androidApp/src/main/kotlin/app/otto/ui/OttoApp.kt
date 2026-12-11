@@ -28,7 +28,7 @@ import app.otto.garage.ScanState
 import app.otto.theme.OttoTheme
 
 @Composable
-fun OttoApp(viewModel: GarageViewModel, modifier: Modifier = Modifier) {
+fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     var openCar by rememberSaveable { mutableStateOf<String?>(null) }
@@ -76,6 +76,7 @@ fun OttoApp(viewModel: GarageViewModel, modifier: Modifier = Modifier) {
             },
             onDelete = viewModel::delete,
             onAdd = { adding = true },
+            onShareLog = onShareLog,
             modifier = screen,
         )
     }

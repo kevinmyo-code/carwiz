@@ -47,6 +47,7 @@ fun GarageScreen(
     onOpen: (CarId) -> Unit,
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
+    onShareLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -72,6 +73,7 @@ fun GarageScreen(
         }
         if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
         item { ScanPanel(scan, lastScan = null, actions = scanActions) }
+        item { QuietButton(stringResource(R.string.share_debug_log), onShareLog) }
     }
     garage.cars.firstOrNull { it.id.value == deleting }?.let { car ->
         AlertDialog(

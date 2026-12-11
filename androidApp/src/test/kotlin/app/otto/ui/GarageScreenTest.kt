@@ -1,9 +1,12 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.ScanState
@@ -29,6 +32,7 @@ class GarageScreenTest {
     )
     private val opened = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
+    private var shared = 0
 
     private fun show() = compose.setContent {
         OttoTheme {
@@ -39,6 +43,7 @@ class GarageScreenTest {
                 onOpen = { opened += it },
                 onDelete = { deleted += it },
                 onAdd = {},
+                onShareLog = { shared++ },
             )
         }
     }
@@ -66,5 +71,13 @@ class GarageScreenTest {
         compose.onNodeWithText("Delete Weekend truck?").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf(CarId("Weekend truck")), deleted)
+    }
+
+    @Test
+    fun theDebugLogCanBeShared() {
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share debug log"))
+        compose.onNodeWithText("Share debug log").performClick()
+        assertEquals(1, shared)
     }
 }

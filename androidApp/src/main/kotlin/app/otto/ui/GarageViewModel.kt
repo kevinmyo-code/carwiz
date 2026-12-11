@@ -10,14 +10,15 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.garage.Scanning
 import app.otto.model.Vin
+import app.otto.obd.DebugLog
 import java.util.UUID
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio) : ViewModel() {
-    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId)
+class GarageViewModel(private val saved: SavedGarage, radio: AdapterRadio, log: DebugLog) : ViewModel() {
+    private val scanning = Scanning(radio, saved, now = Clock.System::now, newId = ::newCarId, log = log)
     private var scanWork: Job? = null
 
     val garage: StateFlow<Garage?> = saved.garage

@@ -16,12 +16,14 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
 import app.otto.garage.ScanProblem
 import app.otto.obd.ByteLink
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 @SuppressLint("MissingPermission")
-class BleRadio(private val context: Context) : AdapterRadio {
+class BleRadio(private val context: Context, private val log: DebugLog) : AdapterRadio {
     private val bluetooth = context.getSystemService(BluetoothManager::class.java)?.adapter
 
     override fun readiness(): RadioReadiness = when {
@@ -34,6 +36,7 @@ class BleRadio(private val context: Context) : AdapterRadio {
     override fun sightings(): Flow<NearbyAdapter> = callbackFlow {
         val scanner = bluetooth?.bluetoothLeScanner
         if (scanner == null) {
+            log.write(LogTopic.Ble, "no BLE scanner")
             close()
             return@callbackFlow
         }
@@ -43,16 +46,21 @@ class BleRadio(private val context: Context) : AdapterRadio {
             }
 
             override fun onScanFailed(errorCode: Int) {
+                log.write(LogTopic.Ble, "scan failed error=$errorCode")
                 close()
             }
         }
+        log.write(LogTopic.Ble, "scan start")
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
-        awaitClose { scanner.stopScan(callback) }
+        awaitClose {
+            log.write(LogTopic.Ble, "scan stop")
+            scanner.stopScan(callback)
+        }
     }
 
     override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> {
         val device = bluetooth?.getRemoteDevice(adapter.address) ?: return Connection.Failed(ScanProblem.BluetoothOff)
-        return when (val opened = BleLink.open(context, device)) {
+        return when (val opened = BleLink.open(context, device, log)) {
             is Connection.Failed -> opened
             is Connection.Open -> try {
                 Connection.Open(use(opened.value))

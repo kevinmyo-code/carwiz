@@ -10,11 +10,12 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import app.otto.garage.Connection
 import app.otto.garage.ScanProblem
 import app.otto.obd.ByteLink
+import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
+import app.otto.obd.LogTopic
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
@@ -33,6 +34,7 @@ internal class BleLink private constructor(
     private val writeEnd: BluetoothGattCharacteristic,
     private val events: GattEvents,
     private val maxWrite: Int,
+    private val log: DebugLog,
 ) : ByteLink {
     override val incoming: Flow<ByteArray> = events.received.receiveAsFlow()
 
@@ -42,19 +44,22 @@ internal class BleLink private constructor(
         for (chunk in bytes.writeChunks(maxWrite)) {
             if (events.disconnected) throw LinkClosedException()
             val ack = events.expectWrite()
-            if (!gatt.send(writeEnd, chunk, type)) throw LinkClosedException()
+            if (!gatt.send(writeEnd, chunk, type)) {
+                log.write(LogTopic.Ble, "write refused for ${chunk.size} bytes")
+                throw LinkClosedException()
+            }
             if (acknowledged) withTimeoutOrNull(WRITE_ACK) { ack.await() } else delay(UNACKNOWLEDGED_PACE)
         }
     }
 
     fun close() {
+        log.write(LogTopic.Ble, "close ${gatt.device.address}")
         gatt.disconnect()
         gatt.close()
         events.received.close()
     }
 
     companion object {
-        private const val TAG = "BleLink"
         private const val LARGEST_MTU = 517
         private const val DEFAULT_MTU = 23
         private val CONNECT = 12.seconds
@@ -65,38 +70,40 @@ internal class BleLink private constructor(
         private val UNACKNOWLEDGED_PACE = 10.milliseconds
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
 
-        suspend fun open(context: Context, device: BluetoothDevice): Connection<BleLink> {
-            val events = GattEvents()
+        suspend fun open(context: Context, device: BluetoothDevice, log: DebugLog): Connection<BleLink> {
+            val events = GattEvents(log)
+            log.write(LogTopic.Ble, "connect ${device.address}")
             val gatt = device.connectGatt(context, false, events, BluetoothDevice.TRANSPORT_LE)
-                ?: return Connection.Failed(ScanProblem.CouldNotConnect)
+                ?: return Connection.Failed(ScanProblem.CouldNotConnect).also { log.write(LogTopic.Ble, "connectGatt returned null") }
             val opened = try {
-                setUp(gatt, events)
+                setUp(gatt, events, log)
             } catch (cancelled: CancellationException) {
                 gatt.close()
                 throw cancelled
             }
             if (opened is Connection.Failed) {
+                log.write(LogTopic.Ble, "connect failed: ${opened.problem}")
                 gatt.disconnect()
                 gatt.close()
             }
             return opened
         }
 
-        private suspend fun setUp(gatt: BluetoothGatt, events: GattEvents): Connection<BleLink> {
+        private suspend fun setUp(gatt: BluetoothGatt, events: GattEvents, log: DebugLog): Connection<BleLink> {
             if (withTimeoutOrNull(CONNECT) { events.connected.await() } != true) return Connection.Failed(ScanProblem.CouldNotConnect)
             val mtu = if (gatt.requestMtu(LARGEST_MTU)) withTimeoutOrNull(MTU_REPLY) { events.mtu.await() } ?: DEFAULT_MTU else DEFAULT_MTU
             if (!gatt.discoverServices() || withTimeoutOrNull(DISCOVERY) { events.discovered.await() } != true) {
                 return Connection.Failed(ScanProblem.CouldNotConnect)
             }
             val characteristics = gatt.services.flatMap { it.characteristics }
-            characteristics.forEach { Log.d(TAG, "${it.service.uuid} ${it.uuid} properties=${it.properties}") }
+            characteristics.forEach { log.write(LogTopic.Ble, "gatt ${it.service.uuid} ${it.uuid} properties=${it.properties}") }
             val ends = serialEnds(characteristics.map { GattCharacteristic(it.service.uuid, it.uuid, it.properties) })
                 ?: return Connection.Failed(ScanProblem.NotAnAdapter)
             fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid == end.service && it.uuid == end.uuid }
             val notifyEnd = real(ends.notify)
-            Log.d(TAG, "notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
+            log.write(LogTopic.Ble, "serial notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
             enableNotifications(gatt, notifyEnd, events)
-            return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu)))
+            return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu), log))
         }
 
         private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents) {
@@ -136,7 +143,7 @@ private fun BluetoothGatt.send(descriptor: BluetoothGattDescriptor, value: ByteA
         writeDescriptor(descriptor)
     }
 
-private class GattEvents : BluetoothGattCallback() {
+private class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
     val received = Channel<ByteArray>(Channel.UNLIMITED)
     val connected = CompletableDeferred<Boolean>()
     val mtu = CompletableDeferred<Int>()
@@ -152,6 +159,7 @@ private class GattEvents : BluetoothGattCallback() {
     fun expectWrite(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also(writeAck::set)
 
     override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+        log.write(LogTopic.Ble, "state status=$status newState=$newState")
         if (newState == BluetoothProfile.STATE_CONNECTED) {
             connected.complete(status == BluetoothGatt.GATT_SUCCESS)
         } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
@@ -163,18 +171,22 @@ private class GattEvents : BluetoothGattCallback() {
     }
 
     override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+        log.write(LogTopic.Ble, "mtu $mtu status=$status")
         if (status == BluetoothGatt.GATT_SUCCESS) this.mtu.complete(mtu)
     }
 
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+        log.write(LogTopic.Ble, "services discovered status=$status")
         discovered.complete(status == BluetoothGatt.GATT_SUCCESS)
     }
 
     override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+        log.write(LogTopic.Ble, "notifications on status=$status")
         notifying.complete(Unit)
     }
 
     override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+        if (status != BluetoothGatt.GATT_SUCCESS) log.write(LogTopic.Ble, "write status=$status")
         writeAck.get().complete(Unit)
     }
 

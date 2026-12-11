@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.ble.BleRadio
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
+import app.otto.log.shareDebugLog
 import app.otto.storage.FileText
 import app.otto.theme.OttoTheme
 import app.otto.ui.GarageViewModel
@@ -24,7 +25,8 @@ class MainActivity : ComponentActivity() {
                     FileText(File(applicationContext.filesDir, "garage.json")),
                     FileText(File(applicationContext.filesDir, "garage-unreadable.json")),
                 )
-                GarageViewModel(SavedGarage(store), BleRadio(applicationContext))
+                val log = (application as OttoApplication).debugLog
+                GarageViewModel(SavedGarage(store), BleRadio(applicationContext, log), log)
             }
         }
     }
@@ -34,7 +36,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OttoTheme {
-                OttoApp(garage)
+                OttoApp(garage, onShareLog = { shareDebugLog(this, (application as OttoApplication).debugLog) })
             }
         }
     }

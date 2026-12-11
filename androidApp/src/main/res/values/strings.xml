@@ -102,6 +102,9 @@
     <string name="problem_link_lost">The connection dropped during the scan.</string>
     <string name="problem_link_lost_tip">Keep the phone near the car and try again.</string>
 
+    <string name="share_debug_log">Share debug log</string>
+    <string name="debug_log_subject">Otto debug log</string>
+
     <string name="new_car_title">New car found</string>
     <string name="new_car_body">VIN %1$s is not in your garage. Name it to add it with this scan.</string>
     <string name="new_car_body_no_vin">The car did not give its VIN. Name it to add it with this scan.</string>
