@@ -33,7 +33,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 
 The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
-- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. Delete a ticket branch when it merges.
+- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. Delete your branch when its pull request merges or is abandoned. Never leave more than 3 branches on GitHub. If you cannot delete one, ask Kevin to.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 
 ## Where things are
