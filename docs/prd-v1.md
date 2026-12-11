@@ -66,3 +66,12 @@ These rows in [the open decisions](open-decisions.md) must be settled before v1 
 - Voice stack and safety limits, before the first feature.
 - iOS strategy, because it sets the module layout, even though v1 has no iOS app.
 - Privacy, before anyone outside the team uses the app. A VIN, a photo, and a recording are personal data.
+
+## Which car Otto knows about
+
+Otto is the voice agent. Kevin set these rules on 2026-12-11.
+
+- **The selected car is the context.** Otto gets the selected car in full: its specs, trouble codes, live readings, and history. Otto reasons about this car.
+- **The rest of the garage is one line each.** Every other car is one short line with its name, year, make, and model. Otto knows the other cars exist without loading their history into every turn, so each voice turn stays small and fast.
+- **Otto switches cars by name.** When the user names another car, such as "how's the Civic?", Otto calls a small switch car tool. The tool selects that car and loads its full detail. Otto then says out loud which car he switched to.
+- **A scan picks the car.** When the adapter connects, the app reads the VIN and selects the matching car in the garage. When no car matches, the app offers to add it.
