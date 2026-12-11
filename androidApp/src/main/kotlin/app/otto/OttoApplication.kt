@@ -13,6 +13,7 @@ import app.otto.car.newCarId
 import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
+import app.otto.garage.SavedHold
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.photo.cameraShot
@@ -52,7 +53,15 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     val carWatch: CarWatch by lazy {
-        CarWatch(scope, BleRadio(this, debugLog), garage, Clock.System::now, ::newCarId, debugLog)
+        CarWatch(
+            scope,
+            BleRadio(this, debugLog),
+            garage,
+            SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog),
+            Clock.System::now,
+            ::newCarId,
+            debugLog,
+        )
     }
 
     private val car: StateFlow<CarSnapshot> by lazy {

@@ -3,6 +3,7 @@ package app.otto.background
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Service
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
@@ -151,6 +152,13 @@ class OttoServiceTest {
         assertEquals(2, tries)
         assertFalse(app.background.refusal.raised.value)
         assertEquals(OttoService::class.java.name, shadowOf(app).nextStartedService.component?.className)
+    }
+
+    @Test
+    fun androidRestartsTheServiceAfterItKillsTheProcess() {
+        app.work.value = aWatch
+        val service = Robolectric.buildService(OttoService::class.java).create().get()
+        assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
     }
 
     @Test

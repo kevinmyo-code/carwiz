@@ -31,6 +31,12 @@ class AdapterLink(private val radio: AdapterRadio, private val log: DebugLog = D
         wanted.collectLatest { hold -> if (hold == null) current.value = LinkState.Idle else keepOpen(hold) }
     }
 
+    fun hold(adapter: NearbyAdapter, known: AdapterProfile?) {
+        if (wanted.value?.adapter?.address == adapter.address) return
+        log(adapter, "held again after a restart")
+        replace(Hold(adapter, known))
+    }
+
     fun release() {
         val held = wanted.value ?: return
         log(held.adapter, "released")

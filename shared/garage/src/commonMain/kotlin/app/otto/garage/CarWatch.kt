@@ -4,12 +4,15 @@ import app.otto.obd.DebugLog
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class CarWatch(
     scope: CoroutineScope,
     radio: AdapterRadio,
     garage: SavedGarage,
+    hold: SavedHold,
     now: () -> Instant,
     newId: () -> CarId,
     log: DebugLog = DebugLog.Off,
@@ -23,6 +26,12 @@ class CarWatch(
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state, scanning::refresh) }
+        scope.launch { keepHeld(hold, garage) }
+    }
+
+    private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
+        hold.read()?.let { link.hold(it, garage.load().adapters[it.address]) }
+        link.state.map { it.heldAdapter }.distinctUntilChanged().collect(hold::write)
     }
 
     fun disconnect() = link.release()
