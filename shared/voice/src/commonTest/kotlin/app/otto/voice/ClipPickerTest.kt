@@ -35,7 +35,7 @@ class ClipPickerTest {
 
     @Test
     fun aLoneVariantPlaysEveryTime() {
-        val one = Clip("only")
+        val one = clip("only")
         val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(one), ClipKind.Filler to listOf(one))), Random(1))
         assertEquals(listOf(one, one, one), listOf(picker.next(ClipKind.Pickup), picker.next(ClipKind.Filler), picker.next(ClipKind.Pickup)))
     }

@@ -1,12 +1,16 @@
 package app.otto.voice
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class CallCoordinator(
@@ -20,6 +24,9 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
+    private val lines = Transcript()
+    val transcript: StateFlow<List<TranscriptLine>> = lines.lines
+    private val typed = Channel<String>(Channel.UNLIMITED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
 
     suspend fun call() {
@@ -31,14 +38,19 @@ class CallCoordinator(
         }
     }
 
+    fun type(text: String) {
+        typed.trySend(text)
+    }
+
     private suspend fun route() = coroutineScope {
         timer.callStarted()
-        speechOut.pickUp()
+        lines.ottoSaid(speechOut.pickUp().words)
         recovery.warmUp(this)
         callState.value = CallState.Listening
         val feed = SpeechToTextFeed(speechToText, timer)
         var reply: Job? = null
-        turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }.collect { event ->
+        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        heardOrTyped(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> speechOut.stop()
                 TurnEvent.UserStarted -> {
@@ -48,11 +60,31 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
-                    val answer = recovery.answerOnceWarm(this) { answerer.answer(feed.finalText()) }
-                    reply = launch { reply(answer) }
+                    reply = answer {
+                        val text = feed.finalText()
+                        lines.userSaid(text)
+                        answerer.answer(text)
+                    }
+                }
+                is TurnEvent.Typed -> {
+                    reply?.cancel()
+                    speechOut.stop()
+                    lines.userSaid(event.text)
+                    reply = answer { answerer.answer(event.text) }
                 }
             }
         }
+    }
+
+    private fun heardOrTyped(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
+        val typing = launch { typed.receiveAsFlow().collect { send(TurnEvent.Typed(it)) } }
+        heard.collect { send(it) }
+        typing.cancel()
+    }
+
+    private suspend fun CoroutineScope.answer(answer: suspend () -> Flow<String>): Job {
+        val answering = recovery.answerOnceWarm(this, answer)
+        return launch { reply(lines.ottoSaying(answering)) }
     }
 
     private suspend fun warmUp() {

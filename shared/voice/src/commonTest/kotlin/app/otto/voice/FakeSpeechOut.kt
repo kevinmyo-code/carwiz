@@ -13,8 +13,9 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override val playing: Boolean get() = pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false
 
-    override fun pickUp() {
+    override fun pickUp(): Clip {
         pickedUpAtMs = clock.nowMs
+        return pickup
     }
 
     override suspend fun warmUp() = Unit
@@ -35,7 +36,8 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
         stops++
     }
 
-    private companion object {
-        const val PICKUP_CLIP_MS = 800L
+    companion object {
+        val pickup = Clip("pickup_1", "Otto here!")
+        private const val PICKUP_CLIP_MS = 800L
     }
 }

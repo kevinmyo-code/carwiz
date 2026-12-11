@@ -113,7 +113,7 @@ class AnswerSpeedGateTest {
         call.coordinator.call()
         val pickup = call.speaker.played.first()
         assertEquals(0L, pickup.atMs)
-        assertTrue(Clip(pickup.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $pickup")
+        assertTrue(clip(pickup.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $pickup")
         assertEquals(listOf(TurnMark.Pickup(Duration.ZERO)), call.marks.all<TurnMark.Pickup>())
         val vendorsReady = listOf(call.speechToText.readyAtMs, call.textToSpeech.readyAtMs, call.model.readyAtMs)
         assertTrue(vendorsReady.all { it != null && it > 0 }, "vendors ready at $vendorsReady")
