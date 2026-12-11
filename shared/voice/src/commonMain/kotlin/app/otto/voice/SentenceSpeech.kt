@@ -19,9 +19,11 @@ class SentenceSpeech(
 ) : SpeechOut {
     override val playing: Boolean get() = speaker.playing
 
-    override fun pickUp() {
-        speaker.play(clips.next(ClipKind.Pickup))
+    override fun pickUp(): Clip {
+        val clip = clips.next(ClipKind.Pickup)
+        speaker.play(clip)
         timer.pickupHanded()
+        return clip
     }
 
     override suspend fun warmUp() = textToSpeech.warmUp()

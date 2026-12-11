@@ -3,7 +3,6 @@ package app.otto.ui
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,16 +25,21 @@ import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.theme.OttoTheme
+import app.otto.voice.AudioMode
+import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.micAllowed
 
 @Composable
-fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
+fun OttoApp(viewModel: GarageViewModel, calls: CallViewModel, onShareLog: () -> Unit, modifier: Modifier = Modifier) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
+    val call by calls.screen.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     var openCar by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val scanActions = rememberScanActions(viewModel, target = openCar?.let(::CarId))
+    val startCall = rememberCallStart(calls)
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
@@ -51,7 +55,9 @@ fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifi
         .background(OttoTheme.colors.page)
         .safeDrawingPadding()
     val car = openCar?.let { garage.car(CarId(it)) }
+    val inCall = call
     when {
+        inCall != null -> CallRoute(calls, inCall, modifier = screen)
         adding -> AddCarScreen(
             onSave = { name, vin ->
                 viewModel.addCar(name, vin)
@@ -66,6 +72,10 @@ fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifi
             scanActions = scanActions,
             onBack = { openCar = null },
             onRename = { viewModel.rename(car.id, it) },
+            onCall = {
+                viewModel.select(car.id)
+                startCall()
+            },
             modifier = screen,
         )
         else -> GarageScreen(
@@ -86,6 +96,17 @@ fun OttoApp(viewModel: GarageViewModel, onShareLog: () -> Unit, modifier: Modifi
     if (garageProblems.isNotEmpty()) GarageProblemsDialog(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarDialog(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
+    }
+}
+
+@Composable
+private fun rememberCallStart(calls: CallViewModel): () -> Unit {
+    val context = LocalContext.current
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        calls.start(if (granted) AudioMode.Speaker else AudioMode.ChatOnly)
+    }
+    return remember(calls, askMic) {
+        { if (context.micAllowed()) calls.start(AudioMode.Speaker) else askMic.launch(MIC_PERMISSION) }
     }
 }
 
@@ -118,9 +139,7 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
                     else -> start()
                 }
             },
-            onOpenAppSettings = {
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-            },
+            onOpenAppSettings = context::openAppSettings,
             onDismiss = viewModel::dismissScan,
         )
     }

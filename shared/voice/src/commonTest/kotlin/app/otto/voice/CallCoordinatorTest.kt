@@ -2,10 +2,12 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -54,6 +56,14 @@ class CallCoordinatorTest {
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertTrue(call.speechToText.sent.isNotEmpty())
         assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aCallThatBreaksShowsAsDroppedAndStopsOtto() = runTest {
+        val call = Call(this, TurnDetection { _, _ -> flow { error("the microphone did not open") } })
+        assertFailsWith<IllegalStateException> { call.coordinator.call() }
+        assertEquals(CallState.Dropped, call.coordinator.state.value)
+        assertEquals(1, call.speechOut.stops)
     }
 
     @Test
@@ -178,6 +188,93 @@ class CallCoordinatorTest {
         val call = Call(this, turns, voice = ScriptedVoice(quiet(64), speech(1_024), quiet(2_112)))
         call.coordinator.call()
         assertEquals(32, call.speechWindowsSent())
+    }
+
+    @Test
+    fun theTranscriptShowsOttosPickupTheUsersWordsAndOttosReply() = runTest {
+        val call = Call(this, aTurn)
+        call.coordinator.call()
+        assertEquals(
+            listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
+            call.coordinator.transcript.value,
+        )
+    }
+
+    @Test
+    fun ottosReplyGrowsInTheTranscriptAsItArrives() = runTest {
+        val call = Call(this, aTurn)
+        val seen = call.transcriptAt(2_600L)
+        call.coordinator.call()
+        assertEquals(listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have ")), seen.single())
+    }
+
+    @Test
+    fun aTypedTurnRunsTheSameAnswerPathAsASpokenOne() = runTest {
+        val call = Call(this, ScriptedTurns())
+        launch {
+            delay(1_500)
+            call.coordinator.type("Is it safe to drive?")
+        }
+        call.coordinator.call()
+        assertEquals(listOf("Is it safe to drive?"), call.answerer.asked)
+        assertEquals(1_500L, call.answerer.askedAtMs)
+        assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
+        assertEquals(
+            listOf(otto("Otto here!"), user("Is it safe to drive?"), otto("You have one code.")),
+            call.coordinator.transcript.value,
+        )
+    }
+
+    @Test
+    fun typedWordsShowAtOnceWhileThePipelineWarmsUp() = runTest {
+        val call = Call(this, ScriptedTurns())
+        launch {
+            delay(100)
+            call.coordinator.type("Hello?")
+        }
+        val seen = call.transcriptAt(200L)
+        call.coordinator.call()
+        assertEquals(listOf(otto("Otto here!"), user("Hello?")), seen.single())
+        assertEquals(900L, call.answerer.askedAtMs)
+    }
+
+    @Test
+    fun typingWhileOttoSpeaksStopsHimAndAnswersTheNewQuestion() = runTest {
+        val call = Call(this, aTurn)
+        launch {
+            delay(2_600)
+            call.coordinator.type("Is it safe to drive?")
+            delay(100)
+            assertEquals(1, call.speechOut.stops)
+        }
+        call.coordinator.call()
+        assertEquals(listOf("Any codes on my car?", "Is it safe to drive?"), call.answerer.asked)
+        assertEquals(listOf("You have ", "You have ", "one code."), call.speechOut.spoken)
+        assertEquals(
+            listOf(
+                otto("Otto here!"),
+                user("Any codes on my car?"),
+                otto("You have "),
+                user("Is it safe to drive?"),
+                otto("You have one code."),
+            ),
+            call.coordinator.transcript.value,
+        )
+    }
+
+    private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
+
+    private fun otto(text: String) = TranscriptLine(TranscriptLine.Who.Otto, text)
+
+    private fun Call.transcriptAt(vararg atMs: Long): List<List<TranscriptLine>> {
+        val seen = mutableListOf<List<TranscriptLine>>()
+        scope.launch {
+            for (at in atMs) {
+                delay(at - clock.nowMs)
+                seen += coordinator.transcript.value
+            }
+        }
+        return seen
     }
 
     private fun Call.stateAt(vararg atMs: Long): List<CallState> {

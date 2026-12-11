@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface SpeechOut {
     val playing: Boolean
 
-    fun pickUp()
+    fun pickUp(): Clip
 
     suspend fun warmUp()
 

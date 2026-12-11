@@ -29,10 +29,11 @@ class SentenceSpeechTest {
     fun pickingUpPlaysARecordedOttoHereAtOnceAndMarksIt() = runTest {
         val parts = parts()
         parts.timer.callStarted()
-        parts.speech.pickUp()
+        val pickedUp = parts.speech.pickUp()
         val played = parts.speaker.played.single()
         assertEquals(0L, played.atMs)
-        assertTrue(Clip(played.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $played")
+        assertTrue(clip(played.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $played")
+        assertEquals(clip(played.what), pickedUp)
         assertEquals(listOf<TurnMark>(TurnMark.Pickup(0.milliseconds)), marks.marks)
     }
 
@@ -77,7 +78,7 @@ class SentenceSpeechTest {
         parts.speech.speak(flow { delay(2_000); emit("One. Two.") }) { answerAudio++ }
         val filler = parts.speaker.played.first()
         assertEquals(SentenceSpeech.FILLER_AFTER_TURN_END_MS, filler.atMs)
-        assertTrue(Clip(filler.what) in FakeClipLibrary.recorded.getValue(ClipKind.Filler), "played $filler")
+        assertTrue(clip(filler.what) in FakeClipLibrary.recorded.getValue(ClipKind.Filler), "played $filler")
         assertEquals(listOf(2_250L, 2_500L), parts.speaker.played.drop(1).map { it.atMs })
         assertEquals(2, answerAudio)
         assertEquals(listOf(TurnMark.FirstAudio(2_550.milliseconds)), marks.all<TurnMark.FirstAudio>())
@@ -128,14 +129,14 @@ class SentenceSpeechTest {
         val (first, second) = parts.speaker.played.map { it.what }
         assertNotEquals(first, second)
         val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology)
-        assertTrue(Clip(first) in apologies && Clip(second) in apologies, "played $first, $second")
+        assertTrue(clip(first) in apologies && clip(second) in apologies, "played $first, $second")
         assertEquals(emptyList(), marks.all<TurnMark.FirstAudio>())
     }
 
     @Test
     fun stoppingAfterABargeInSilencesTheSpeakerAndMarksTheStop() = runTest {
         val parts = parts()
-        parts.speaker.play(Clip("pickup_1"))
+        parts.speaker.play(clip("pickup_1"))
         parts.timer.bargeInHeard()
         parts.speech.stop()
         assertFalse(parts.speech.playing)

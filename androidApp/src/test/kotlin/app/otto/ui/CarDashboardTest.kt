@@ -3,7 +3,10 @@ package app.otto.ui
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
@@ -13,6 +16,7 @@ import app.otto.obd.Reading
 import app.otto.obd.SaeCodeMeanings
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,15 +26,24 @@ class CarDashboardTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private var calls = 0
+
     private fun show(car: SavedCar) = compose.setContent {
         OttoTheme {
-            CarDashboard(car, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onBack = {}, onRename = {})
+            CarDashboard(car, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onBack = {}, onRename = {}, onCall = { calls++ })
         }
     }
 
     private fun find(text: String) {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
-        compose.onNodeWithText(text).assertExists()
+        compose.onAllNodesWithText(text).onFirst().assertExists()
+    }
+
+    @Test
+    fun callOttoStartsACallAboutThisCar() {
+        show(car("GTI", reads()))
+        compose.onNodeWithText("Call Otto").performClick()
+        assertEquals(1, calls)
     }
 
     @Test

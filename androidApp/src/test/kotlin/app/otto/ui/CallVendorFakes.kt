@@ -1,0 +1,50 @@
+package app.otto.ui
+
+import app.otto.voice.AudioWindow
+import app.otto.voice.CarSnapshot
+import app.otto.voice.Clip
+import app.otto.voice.LanguageModel
+import app.otto.voice.Memory
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelRequest
+import app.otto.voice.Recall
+import app.otto.voice.ReplyAudio
+import app.otto.voice.SpeechToText
+import app.otto.voice.TextToSpeech
+import app.otto.voice.VoiceVendors
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+fun fakeVendors() = VoiceVendors(
+    speechToText = HeardNothing(),
+    model = ReadsTheCodes(),
+    textToSpeech = SilentVoice(),
+    voiceActivity = { 0f },
+    turnEndModel = { 0f },
+    clips = { kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) },
+)
+
+val rememberNothing = Memory { Recall(facts = emptyList(), openIssues = emptyList()) }
+
+private class HeardNothing : SpeechToText {
+    override suspend fun warmUp() = Unit
+
+    override fun send(window: AudioWindow) = Unit
+
+    override suspend fun finishTurn() = ""
+}
+
+private class ReadsTheCodes : LanguageModel {
+    override suspend fun warmUp(recall: Recall) = Unit
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> {
+        val car = request.car as CarSnapshot.Scanned
+        return flowOf(ModelEvent.Text("The ${car.car} has ${car.codes.joinToString { it.code }}."))
+    }
+}
+
+private class SilentVoice : TextToSpeech {
+    override suspend fun warmUp() = Unit
+
+    override fun speak(sentence: String): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+}

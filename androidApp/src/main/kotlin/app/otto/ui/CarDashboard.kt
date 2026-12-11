@@ -45,6 +45,7 @@ fun CarDashboard(
     scanActions: ScanActions,
     onBack: () -> Unit,
     onRename: (String) -> Unit,
+    onCall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -66,6 +67,7 @@ fun CarDashboard(
                 Muted(car.vin?.value ?: stringResource(R.string.vin_unknown))
             }
         }
+        item { MainButton(stringResource(R.string.call_otto), onCall, Modifier.fillMaxWidth()) }
         item { StatusHeader(last?.reads) }
         item { ScanPanel(scan, last?.at, scanActions) }
         item { CodesSection(last?.reads) }
