@@ -29,9 +29,11 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun finalText(): String {
         withTimeoutOrNull(VendorWait.WarmUp.limitMs.milliseconds) { speechToText.awaitSetUp() }
-        return timer.within(VendorWait.SpeechToTextFinal) {
-            speechToText.finishTurn().also { check(it.isNotBlank()) { "speech to text heard no words" } }
-        }
+        val asked = timer.stopwatch()
+        val words = timer.within(VendorWait.SpeechToTextFinal) { speechToText.finishTurn() }
+        if (words.isNotBlank()) return words
+        timer.heardNoWords(asked)
+        throw NoWordsHeard()
     }
 
     companion object {

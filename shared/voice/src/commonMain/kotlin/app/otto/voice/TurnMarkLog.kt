@@ -11,6 +11,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
+            is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
         },
     )
 }

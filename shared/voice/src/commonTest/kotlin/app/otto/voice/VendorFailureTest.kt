@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -148,6 +149,8 @@ class VendorFailureTest {
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
         assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.HeardNoWords(200.milliseconds)), call.marks.all<TurnMark.HeardNoWords>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.VendorFailed>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 

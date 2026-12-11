@@ -18,4 +18,6 @@ sealed interface TurnMark {
     data class TimedOut(val wait: VendorWait, val after: Duration) : TurnMark
 
     data class VendorFailed(val wait: VendorWait, val after: Duration, val cause: String) : TurnMark
+
+    data class HeardNoWords(val after: Duration) : TurnMark
 }
