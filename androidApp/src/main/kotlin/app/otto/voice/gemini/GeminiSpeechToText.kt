@@ -12,7 +12,10 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
     override val heardSoFar: Flow<String> = partials.asSharedFlow()
     private var turn: LiveTurn? = null
 
-    override suspend fun warmUp() = synchronized(this) { turn?.takeUnless { it.broken } ?: open() }.awaitReady()
+    override suspend fun warmUp() {
+        val current = synchronized(this) { turn ?: open() }
+        if (!current.broken) current.awaitReady()
+    }
 
     override fun send(window: AudioWindow) = synchronized(this) { turn ?: open() }.hear(window.pcm)
 

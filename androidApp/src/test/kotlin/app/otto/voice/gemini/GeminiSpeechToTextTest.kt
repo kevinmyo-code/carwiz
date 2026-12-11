@@ -163,12 +163,29 @@ class GeminiSpeechToTextTest {
     }
 
     @Test
-    fun warmingUpWaitsForTheSetupAndAFailedWarmUpOpensAFreshSocketNextTime() = runTest {
+    fun warmingUpWaitsForTheSetupAndFailsWhenTheSocketIsRefused() = runTest {
         val warming = async { runCatching { speechToText.warmUp() } }
         runCurrent()
         assertFalse(warming.isCompleted)
         socket().drop(403)
         assertIs<GeminiFailed>(warming.await().exceptionOrNull())
+    }
+
+    @Test
+    fun aWarmUpRetryKeepsTheBrokenTurnThatHoldsTheUsersWordsSoTheTurnFails() = runTest {
+        socketReady()
+        speechToText.send(window(1))
+        socket().drop(1006)
+        speechToText.warmUp()
+        assertEquals(1, sockets.opened.size)
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+    }
+
+    @Test
+    fun aWarmUpAfterAFailedTurnOpensAFreshSocket() = runTest {
+        speechToText.send(window(1))
+        socket().drop(403)
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
         val again = async { speechToText.warmUp() }
         runCurrent()
         assertEquals(2, sockets.opened.size)
