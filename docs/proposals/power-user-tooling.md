@@ -107,7 +107,7 @@ The plan follows [the code structure rule](../../.claude/rules/code-structure.md
 Three points need a ruling before the code that depends on them.
 
 - **Where `ByteLink` lives.** A module for standalone ECUs cannot import `shared/obd` under today's table. Either `ByteLink` and `CanLink` move to a small `shared/link` module, or the new module is allowed to import `shared/obd`. Either way, the same pull request edits `SHARED_MAY_IMPORT` in `repo_check.py` and says why. This proposal changes no rule.
-- **How a log reaches the model.** The fast-turn rules allow about five tools, keep the car's data in context, and fetch nothing mid-turn. A log of 100,000 rows cannot go in the prompt. `shared/datalog` reduces it on the phone to a digest: the channel list with units and ranges, each full-throttle pull as a short table at fixed rpm steps, and the events that the rules found. The digest is loaded before the call, like the car's codes. One tool returns a small window of rows from local data. A target of 1,500 tokens for the digest is a guess to measure in Phase 1. `shared/datalog` and `shared/voice` do not import each other. The `CarTools` adapter in `androidApp`, which is `SnapshotCarTools` today, maps the digest into what `shared/voice` carries.
+- **How a log reaches the model.** The fast-turn rules in [the architecture](../architecture.md) allow about five tools, keep the car's data in context, and let a tool call read only local data. A log of 100,000 rows cannot go in the prompt. `shared/datalog` reduces it on the phone to a digest: the channel list with units and ranges, each full-throttle pull as a short table at fixed rpm steps, and the events that the rules found. The digest is loaded before the call, like the car's codes. One tool returns a small window of rows from local data. A target of 1,500 tokens for the digest is a guess to measure in Phase 1. `shared/datalog` and `shared/voice` do not import each other. The `CarTools` adapter in `androidApp`, which is `SnapshotCarTools` today, maps the digest into what `shared/voice` carries.
 - **Who judges a live value.** Code compares the value with its limit, and Otto only speaks the result. The model never watches a stream.
 
 Names follow the rule: no `Manager`, `Helper`, `Util`, or `Session`.
@@ -132,7 +132,7 @@ Phase 0 is the cheapest step that proves demand. It costs no code and can run be
 1. Whether power users are part of Otto's plan, and whether Phase 0 may run during v1.
 2. Whether Otto is read-only for good: no tune writes, no flashing.
 3. What Otto may say about a tune. One option: Otto explains and flags what a log shows, tells the user to take a change to their tuner, and refuses help with emissions deletes.
-4. Whether this is the same Otto in the same app, or a separate mode or paid tier. Kevin ruled on 2026-12-11 that Otto is the only personality.
+4. Whether this is the same Otto in the same app, or a separate mode or paid tier. [The v1 requirements](../prd-v1.md) say that Otto is the only personality.
 5. Whether to pay a lawyer to check the licence points before Phase 3.
 6. Who the Phase 0 testers are, and whether Kevin has a car with a standalone ECU or a flash tune to test on.
 

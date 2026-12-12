@@ -46,7 +46,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 | Whether Otto serves people who tune and log their cars | The proposal recommends a demand check with no code first: real logs, interviews, and answers built by hand. Three small web tools already review HP Tuners logs with AI, and none has voice (search, 2026-12-12). |
 | A read-only rule | Proposed: Otto never writes a tune, flashes an ECU, or changes an ECU setting. Reading a log changes nothing on the car. |
 | What Otto may say about a tune | Proposed as part of the safety limits row: Otto explains what a log shows, sends changes to the user's tuner, and refuses help with emissions deletes. |
-| The same app or a separate tier | Not discussed. Kevin ruled on 2026-12-11 that Otto is the only personality. |
+| The same app or a separate tier | Not discussed. [The v1 requirements](prd-v1.md) say that Otto is the only personality. |
 | A licence check before any live ECU link | The MegaSquirt serial protocol paper limits its use to MegaSquirt systems. Speeduino, rusEFI, and the known MoTeC log parser are GPL. No lawyer has looked at either point. |
 
 ## Decided
