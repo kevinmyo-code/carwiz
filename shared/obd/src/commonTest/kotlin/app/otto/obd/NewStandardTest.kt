@@ -55,6 +55,19 @@ class NewStandardTest {
     }
 
     @Test
+    fun aRefusalOfTheUdsQuestionIsNotTheNewStandard() = runTest {
+        val adapter = FakeAdapter(backgroundScope, udsCar + ("22F810" to "7F2231"))
+        assertIs<StartUp.NoCar>(adapter.elm327 { startUp() })
+        assertEquals("ATSP0", adapter.sent.last())
+    }
+
+    @Test
+    fun twoControllersAnsweringIsStillTheNewStandard() = runTest {
+        val adapter = FakeAdapter(backgroundScope, udsCar, onProtocol = mapOf("ATTP6" to mapOf("22F810" to "62F81001\r62F81001")))
+        assertIs<StartUp.NewStandard>(adapter.elm327 { startUp() })
+    }
+
+    @Test
     fun classicCarIsNeverAskedTheUdsQuestion() = runTest {
         val adapter = FakeAdapter(backgroundScope, cheapClone)
         assertIs<StartUp.Ready>(adapter.elm327 { startUp() })
