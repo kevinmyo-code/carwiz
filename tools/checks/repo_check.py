@@ -77,12 +77,20 @@ NAMED_SUFFIXES = {".kt", ".rb"}
 CATCH_ALL_WORDS = {"manager", "managers", "helper", "helpers", "util", "utils", "session", "sessions"}
 NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 CATCH_ALL_NAMES_ALLOWED = {
-	"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
-	"test_helper": "Rails tests load their setup with `require \"test_helper\"`.",
-	"AdapterSession": "Predates the check, and shared/garage uses it. Kevin rules on a rename across modules.",
-	"SessionStart": "The result of opening an AdapterSession. It renames with AdapterSession.",
-	"AdapterSessionTest": "Tests AdapterSession. It renames with AdapterSession.",
-	"SessionLogTest": "Predates the check. It tests the shared/obd debug log, and Kevin rules on its name.",
+	"androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt": {
+		"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
+	},
+	"backend/test/test_helper.rb": {"test_helper": "Rails tests load their setup with `require \"test_helper\"`."},
+	"shared/obd/src/commonMain/kotlin/app/otto/obd/AdapterSession.kt": {
+		"AdapterSession": "Predates the check, and shared/garage uses it. Kevin rules on a rename across modules.",
+		"SessionStart": "The result of opening an AdapterSession. It renames with AdapterSession.",
+	},
+	"shared/obd/src/commonTest/kotlin/app/otto/obd/AdapterSessionTest.kt": {
+		"AdapterSessionTest": "Tests AdapterSession. It renames with AdapterSession.",
+	},
+	"shared/obd/src/commonTest/kotlin/app/otto/obd/SessionLogTest.kt": {
+		"SessionLogTest": "Predates the check. It tests the shared/obd debug log, and Kevin rules on its name.",
+	},
 }
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
@@ -312,9 +320,9 @@ def check_comments(sources, fail):
 				)
 
 
-def catch_all(name):
+def catch_all(path, name):
 	words = {word.lower() for word in NAME_WORD.findall(name)}
-	return name not in CATCH_ALL_NAMES_ALLOWED and bool(words & CATCH_ALL_WORDS)
+	return name not in CATCH_ALL_NAMES_ALLOWED.get(path, {}) and bool(words & CATCH_ALL_WORDS)
 
 
 def check_catch_all_names(sources, fail):
@@ -322,10 +330,10 @@ def check_catch_all_names(sources, fail):
 	for source in sources:
 		if Path(source.path).suffix not in NAMED_SUFFIXES:
 			continue
-		if catch_all(Path(source.path).stem):
+		if catch_all(source.path, Path(source.path).stem):
 			fail(source.path, 0, f"file name uses a catch-all word. {advice}")
 		for declared in source.names:
-			if catch_all(declared.name):
+			if catch_all(source.path, declared.name):
 				fail(source.path, declared.line, f"`{declared.name}` uses a catch-all word. {advice}")
 
 
