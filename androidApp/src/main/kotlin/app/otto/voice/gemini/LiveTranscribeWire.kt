@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.AudioWindow
 import java.net.URLEncoder
 import java.util.Base64
 import kotlinx.serialization.json.Json
@@ -36,7 +37,7 @@ object LiveTranscribeWire {
     fun activityEnd(): String = realtime("activityEnd") {}
 
     fun audio(pcm: ByteArray): String = realtime("audio") {
-        put("mimeType", "audio/pcm;rate=16000")
+        put("mimeType", "audio/pcm;rate=${AudioWindow.SAMPLE_RATE_HZ}")
         put("data", Base64.getEncoder().encodeToString(pcm))
     }
 

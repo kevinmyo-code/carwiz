@@ -33,7 +33,7 @@ class SpeechToTextFeedTest {
         feed.userStarted()
         val live = AudioWindow(shortArrayOf(-1))
         feed.heard(live)
-        assertEquals(held.takeLast(BargeInGate.SPAN_WINDOWS + 1) + live, speechToText.sent)
+        assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
     }
 
     @Test
