@@ -16,6 +16,10 @@ It checks tracked files only (`git ls-files`):
 8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
 10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
+11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker,
+    or a shebang or magic comment that Ruby itself reads.
+    Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
+12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -25,6 +29,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from source_reading import read_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,7 +64,32 @@ MCP_TOOL = re.compile(r"\bmcp__([A-Za-z0-9\-]+)__")
 
 HARD_CAP_LINES = 800
 SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".rb"}
-SIZE_CAP_EXEMPT = (".claude/",)
+VENDORED_SOURCE = (".claude/",)
+
+KEPT_COMMENT_MARKER = "CONSTRAINT:"
+GENERATED_SOURCE = ("backend/db/schema.rb",)
+COMMENT_OPENER = re.compile(r"^(//+|/\*+|#|=begin)[ \t]*")
+KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[^\w\n]*\w")
+
+NAMED_SUFFIXES = {".kt", ".rb"}
+CATCH_ALL_WORDS = {"manager", "managers", "helper", "helpers", "util", "utils", "session", "sessions"}
+NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
+CATCH_ALL_NAMES_ALLOWED = {
+	"androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt": {
+		"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
+	},
+	"backend/test/test_helper.rb": {"test_helper": "Rails tests load their setup with `require \"test_helper\"`."},
+	"shared/obd/src/commonMain/kotlin/app/otto/obd/AdapterSession.kt": {
+		"AdapterSession": "Predates the check, and shared/garage uses it. Kevin rules on a rename across modules.",
+		"SessionStart": "The result of opening an AdapterSession. It renames with AdapterSession.",
+	},
+	"shared/obd/src/commonTest/kotlin/app/otto/obd/AdapterSessionTest.kt": {
+		"AdapterSessionTest": "Tests AdapterSession. It renames with AdapterSession.",
+	},
+	"shared/obd/src/commonTest/kotlin/app/otto/obd/SessionLogTest.kt": {
+		"SessionLogTest": "Predates the check. It tests the shared/obd debug log, and Kevin rules on its name.",
+	},
+}
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
@@ -222,7 +253,7 @@ def check_links(files, fail):
 
 def check_source_size(files, fail):
 	for path in files:
-		if Path(path).suffix not in SOURCE_SUFFIXES or path.startswith(SIZE_CAP_EXEMPT):
+		if Path(path).suffix not in SOURCE_SUFFIXES or path.startswith(VENDORED_SOURCE):
 			continue
 		text = read(path)
 		if text is None:
@@ -266,6 +297,40 @@ def check_relayed_models(files, fail):
 				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
 
 
+def comment_is_kept(comment):
+	return comment.directive or bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
+
+
+def check_comments(sources, fail):
+	for source in sources:
+		if source.path.startswith(GENERATED_SOURCE):
+			continue
+		for comment in source.comments:
+			if not comment_is_kept(comment):
+				fail(
+					source.path,
+					comment.line,
+					f"comment. Delete it, or start it with `{KEPT_COMMENT_MARKER}` and the constraint the code cannot express.",
+				)
+
+
+def catch_all(path, name):
+	words = {word.lower() for word in NAME_WORD.findall(name)}
+	return name not in CATCH_ALL_NAMES_ALLOWED.get(path, {}) and bool(words & CATCH_ALL_WORDS)
+
+
+def check_catch_all_names(sources, fail):
+	advice = "Name it for its one job, or list a vendor's own term in CATCH_ALL_NAMES_ALLOWED."
+	for source in sources:
+		if Path(source.path).suffix not in NAMED_SUFFIXES:
+			continue
+		if catch_all(source.path, Path(source.path).stem):
+			fail(source.path, 0, f"file name uses a catch-all word. {advice}")
+		for declared in source.names:
+			if catch_all(source.path, declared.name):
+				fail(source.path, declared.line, f"`{declared.name}` uses a catch-all word. {advice}")
+
+
 def main():
 	files = tracked_files()
 	failures = []
@@ -283,6 +348,10 @@ def main():
 	check_source_size(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
+	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
+	sources = list(read_sources(ROOT, in_scope, fail))
+	check_comments(sources, fail)
+	check_catch_all_names(sources, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")
