@@ -199,7 +199,7 @@
     <string name="engine_liters">%1$.1f L</string>
     <string name="engine_liters_cylinders">%1$.1f L, %2$d cylinders</string>
     <string name="engine_electric_motor">Electric motor</string>
-    <string name="odometer_miles">%1$,d mi</string>
+    <string name="odometer_reading">%1$,d %2$s</string>
     <string name="gap_make">make</string>
     <string name="gap_model">model</string>
     <string name="gap_year">year</string>

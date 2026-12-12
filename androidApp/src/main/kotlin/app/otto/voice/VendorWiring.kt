@@ -7,6 +7,7 @@ import app.otto.backend.InstallBearer
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.PrefsTokenStore
+import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NothingRemembered
@@ -53,7 +54,7 @@ object VendorWiring {
         ).also { install = it }
     }
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels): VoiceVendors {
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, units: Units): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         val gemini = when (route) {
             null -> {
@@ -73,7 +74,7 @@ object VendorWiring {
         val stream = OkHttpGeminiStream(gemini, route, log)
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
         val speechToText = GeminiSpeechToText(sockets, CoroutineScope(SupervisorJob() + Dispatchers.Default), TimeSource.Monotonic, log)
-        return voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream), turnModels)
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), turnModels)
     }
 
     private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels) = VoiceVendors(

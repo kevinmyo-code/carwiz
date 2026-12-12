@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.model.Units
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
@@ -10,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
+class GeminiLanguageModel(private val gemini: GeminiStream, private val units: Units) : LanguageModel {
     private val call = UUID.randomUUID().toString()
 
     @Volatile
@@ -25,7 +26,7 @@ class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val remembered = checkNotNull(recall) { "the model was asked before it warmed up" }
         val turn = turnOf(request.conversation)
-        val body = GeminiTextRequest.body(request, remembered, signatures.toMap())
+        val body = GeminiTextRequest.body(request, remembered, signatures.toMap(), units)
         val firstNewCall = request.conversation.count { it is ModelMessage.ToolCalled }
         return flow {
             signatures.keys.removeAll { it >= firstNewCall }

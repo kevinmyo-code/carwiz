@@ -32,6 +32,7 @@ import app.otto.ble.bluetoothPermissions
 import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -47,6 +48,7 @@ fun OttoApp(
     viewModel: GarageViewModel,
     calls: CallViewModel,
     history: PastCallsViewModel,
+    units: Units,
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
@@ -150,6 +152,7 @@ fun OttoApp(
                     )
                     car != null -> CarDashboard(
                         car = car,
+                        units = units,
                         scan = scan,
                         scanActions = scanActions,
                         callLive = callLive,

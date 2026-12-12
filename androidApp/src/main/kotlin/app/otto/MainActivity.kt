@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                     garage,
                     calls,
                     history,
+                    app.units,
                     app.background.refusal.raised,
                     appearance = appearance,
                     onChooseAppearance = app.savedAppearance::choose,
