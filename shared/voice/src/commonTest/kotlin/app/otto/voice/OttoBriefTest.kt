@@ -37,9 +37,15 @@ class OttoBriefTest {
     }
 
     @Test
-    fun aCarWithNoScanOrNoCarSaysSo() {
+    fun aCarWithNoScanSaysSo() {
         assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, nothingRemembered))
-        assertTrue("- The user has not picked a car." in OttoBrief.facts(CarSnapshot.NoCar, nothingRemembered))
+    }
+
+    @Test
+    fun withNoCarOttoSetsUpTheFirstCarAndNeedsEveryDetail() {
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, nothingRemembered)
+        assertTrue("- The user has no car in the app yet. This call sets up their first car." in facts, facts)
+        assertTrue("- Details you still need: make, model, year, engine, fuel type, odometer reading." in facts, facts)
     }
 
     @Test

@@ -1,5 +1,9 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+
 object OttoBrief {
     val INSTRUCTIONS =
         "You are Otto, a friendly mechanic the user calls about their car. Talk only about cars: warning lights, " +
@@ -26,6 +30,8 @@ object OttoBrief {
             "it, and say what you saved. When you have asked for each one, say \"That's all I need\" and help with " +
             "what the user called about."
 
+    private val firstCar = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
+
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
@@ -40,7 +46,7 @@ object OttoBrief {
     }.joinToString("\n")
 
     private fun carLines(car: CarSnapshot): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has not picked a car.")
+        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup)
         is CarSnapshot.Scanned -> scannedLines(car)
     }
