@@ -27,6 +27,13 @@ class RegionUnitsTest {
     }
 
     @Test
+    fun theRegionPreferenceWinsOverTheLanguagesCountry() {
+        assertEquals(Units.Imperial, unitsFor(Locale.forLanguageTag("en-US-u-rg-gbzzzz")))
+        assertEquals(Units.UsCustomary, unitsFor(Locale.forLanguageTag("de-DE-u-rg-uszzzz")))
+        assertEquals(Units.Metric, unitsFor(Locale.forLanguageTag("en-US-u-rg-dezzzz")))
+    }
+
+    @Test
     fun everyOtherRegionGetsMetricUnits() {
         assertEquals(Units.Metric, unitsFor(Locale.GERMANY))
         assertEquals(Units.Metric, unitsFor(Locale.forLanguageTag("en-AU")))

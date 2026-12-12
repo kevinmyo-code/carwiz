@@ -51,7 +51,7 @@ import okhttp3.OkHttpClient
 class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
-    val units: Units by lazy { unitsFor(Locale.getDefault()) }
+    val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
