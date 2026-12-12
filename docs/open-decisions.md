@@ -11,7 +11,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. [A recommendation](recommendations/decision-records.md) waits for Kevin. |
-| Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. [A recommendation](recommendations/vendor-api-keys.md) waits for Kevin. |
+| Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. [A recommendation](recommendations/vendor-api-keys.md) waits for Kevin. Gemini ephemeral tokens work only with the Live API, per https://aistudio.google.com/docs/live-api/ephemeral-tokens, read on 2026-12-11. The cascade does not use Live, so Rails cannot hand the phone a short-lived key for speech-to-text, the text model, or text-to-speech. The options: Rails forwards each Gemini call and adds a hop to every turn, against the 1,000 ms gate. Or the phone moves to the Live API, which reverses the cascade decision. Or Firebase AI Logic proxies Gemini behind App Check, which is not checked for the cascade's audio calls. Until Kevin picks, the backend hands out no key. |
 
 ## Decide before the first feature
 
