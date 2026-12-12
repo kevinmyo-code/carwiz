@@ -38,6 +38,7 @@ import java.io.File
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +83,7 @@ class OttoApplication : Application(), BackgroundHost {
             linkGate.open,
             currentCall.calling,
             Clock.System::now,
+            TimeSource.Monotonic,
             ::newCarId,
             debugLog,
         )
@@ -91,7 +93,7 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, Clock.System::now) }
+    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, TimeSource.Monotonic) }
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)

@@ -3,8 +3,8 @@ package app.otto.voice
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 internal object LiveReport {
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
@@ -47,12 +47,12 @@ internal object LiveReport {
     private fun notSupportedLine(state: LiveState): String? =
         (state as? LiveState.Sampling)?.notSupported?.takeIf { it.isNotEmpty() }?.let { "Not supported by this car: ${it.joinToString()}." }
 
-    private fun LiveSeries.said(point: LivePoint, now: Instant): String = when (point) {
+    private fun LiveSeries.said(point: LivePoint, now: ComparableTimeMark): String = when (point) {
         is LivePoint.Value -> "${amount(point.value)}, ${ago(point.at, now)}"
         is LivePoint.Failed -> "not read (${point.reason}), ${ago(point.at, now)}"
     }
 
-    private fun LiveSeries.summarized(points: List<LivePoint>, now: Instant): String {
+    private fun LiveSeries.summarized(points: List<LivePoint>, now: ComparableTimeMark): String {
         val values = points.filterIsInstance<LivePoint.Value>()
         val failed = points.size - values.size
         if (values.isEmpty()) return "none of ${points.size} reads worked, the last said ${points.filterIsInstance<LivePoint.Failed>().last().reason}"
@@ -66,7 +66,7 @@ internal object LiveReport {
 
     private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals)} $unit"
 
-    private fun ago(at: Instant, now: Instant): String = "${(now - at).inWholeSeconds} s ago"
+    private fun ago(at: ComparableTimeMark, now: ComparableTimeMark): String = "${(now - at).inWholeSeconds} s ago"
 }
 
 internal fun Double.rounded(decimals: Int): String {
