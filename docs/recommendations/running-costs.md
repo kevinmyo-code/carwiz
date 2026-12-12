@@ -96,7 +96,6 @@ Rates are $0.023 per GB-month for S3 Standard, $0.005 per 1,000 PUT requests, an
 
 - Gemini's minimum cache size for `gemini-3.5-flash-lite`. The caching page says 4,096 tokens for Gemini 3 models and does not name Flash-Lite.
 - Whether a Lightsail container service or database is charged for public IPv4.
-- Whether a Lightsail container service reaches RDS over VPC peering. AWS documents peering for Lightsail resources, and only a re:Post answer names container services. [The AWS setup](../aws-setup.md#test-the-private-path) tests it.
 - RDS encryption at rest and backup storage up to the database size at no extra charge. The RDS page text did not include these.
 - The LCU use of the load balancer, the Rails memory need, the turn counts, and the characters per call. These are estimates. Replace them with numbers from LEGION's logs or Otto's first calls.
 - The Fargate hourly rates. They are derived from the per-second rates in the Fargate page examples.

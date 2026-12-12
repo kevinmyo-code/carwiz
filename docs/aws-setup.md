@@ -17,17 +17,14 @@ This is the state on 2026-12-12. Everything is in `us-east-2`.
 | 3 | IAM Identity Center | Skipped for now. See step 3. |
 | 4 | Budget `carwiz-monthly` | $40 a month, with email alerts at 50%, 80%, and 100%. |
 | 4 | Cost anomaly monitor | Daily email subscription with a $5 threshold. |
-| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. No backend deployment yet. |
+| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. It runs the `dbcheck` deployment from the private path test until the first backend deploy replaces it. |
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
 | 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
 | 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. |
 | 8 | S3 bucket | Not created. It waits for Checkpoint 3. |
 
-Still to do before the first deploy:
-
-- Set the `DATABASE_URL` secret from the RDS endpoint.
-- Run [the private path test](#test-the-private-path). It has not run yet.
+[The private path test](#test-the-private-path) passed on 2026-12-12, so the database stays private. The `DATABASE_URL` secret is set, with `?sslmode=require`. Every value that the deploy workflow reads is set.
 
 ## What it costs
 
@@ -215,7 +212,7 @@ Sources:
 
 ### Can the container reach RDS without a public address?
 
-Probably yes, through Lightsail VPC peering. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services. One re:Post answer reports that it works, but the page refused automated reads, so only a search summary of it was seen. [Test the private path](#test-the-private-path) settles it.
+Yes, through Lightsail VPC peering. The test below passed on 2026-12-12. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services. One re:Post answer reports that it works, but the page refused automated reads, so only a search summary of it was seen. On a rebuild, run [the private path test](#test-the-private-path) again.
 
 If the test fails, make the database public. That adds a public IPv4 address at $0.005 an hour, or $3.65 a month. Lightsail documents no fixed outbound address for a container service. The security group must then allow port 5432 from anywhere, and only the password and TLS protect the database.
 
@@ -268,12 +265,12 @@ Run this test before the backend's first deploy. It needs no password.
 
 1. In the Lightsail console, open `carwiz-api` and create a deployment.
 2. Add one container named `dbcheck` with the image `public.ecr.aws/docker/library/postgres:17-alpine`.
-3. Set the launch command to `sh -c "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"`. No Lightsail page says how this field splits quoted words, so the first run proves the form.
+3. Set the launch command to the JSON list `["sh", "-c", "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"]`. The 2026-12-12 test used this form.
 4. Add no public endpoint, and save and deploy.
-5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not.
+5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not. On 2026-12-12 the log showed `accepting connections` 5 times.
 6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
 
-If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
+If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. `DATABASE_URL` already ends in `?sslmode=require`.
 
 Sources:
 
@@ -421,7 +418,7 @@ openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
 gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. On 2026-12-12 all of them were set except `DATABASE_URL`, which waits for the RDS endpoint. Run a line again only to change its value.
+`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. On 2026-12-12 all eight were set. Run a line again only to change its value.
 
 At Checkpoint 3, set the S3 values the same way:
 
@@ -441,9 +438,9 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Container service public domain | 5 | Tell the agent. The app calls the backend at this URL. |
 | Container service ARN | 5 | Only in the deploy role's policy. |
 | Lightsail CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
-| Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. |
+| Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. On 2026-12-12 it was `accepting connections`. |
 | RDS endpoint | 6 | Only inside `DATABASE_URL`. |
-| RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production`. Add `?sslmode=require` if the database is public. |
+| RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production?sslmode=require`. RDS for PostgreSQL 18 requires TLS by default. |
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
