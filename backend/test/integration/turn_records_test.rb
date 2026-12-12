@@ -18,6 +18,11 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     }.merge(fields)
   end
 
+  def record_of_bytes(turn_id, bytes)
+    padding = bytes - JSON.generate(record(turn_id, user_text: "")).bytesize
+    record(turn_id, user_text: "a" * padding)
+  end
+
   def upload(records, token: @token)
     post "/turn_records", params: { records: }, headers: bearer(token), as: :json
   end
@@ -127,6 +132,37 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     assert_equal TurnRecordBatch::LIMIT, TurnRecord.count
+  end
+
+  test "a record of exactly the byte cap is stored and one byte more is refused" do
+    upload([ record_of_bytes("turn-1", TurnRecordBatch::RECORD_BYTES + 1) ])
+    assert_response :bad_request
+
+    upload([ record_of_bytes("turn-1", TurnRecordBatch::RECORD_BYTES) ])
+    assert_response :created
+    assert_equal 1, TurnRecord.count
+  end
+
+  test "the record cap counts bytes, not characters" do
+    upload([ record("turn-1", user_text: "\u00e9" * 40_000) ])
+
+    assert_response :bad_request
+    assert_equal 0, TurnRecord.count
+  end
+
+  test "a full batch of records at the byte cap fits under the body cap" do
+    upload(Array.new(TurnRecordBatch::LIMIT) { record_of_bytes("turn-#{it}", TurnRecordBatch::RECORD_BYTES) })
+
+    assert_response :created
+    assert_equal TurnRecordBatch::LIMIT, TurnRecord.count
+  end
+
+  test "a body over the body cap is refused before it is parsed" do
+    post "/turn_records", params: "x" * (TurnRecordBatch::BODY_BYTES + 1),
+      headers: bearer(@token).merge("Content-Type" => "application/json")
+
+    assert_response :content_too_large
+    assert_equal 0, TurnRecord.count
   end
 
   test "storing records needs a token" do

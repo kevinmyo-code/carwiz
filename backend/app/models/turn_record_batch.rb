@@ -1,6 +1,7 @@
 module TurnRecordBatch
   LIMIT = 50
   RECORD_BYTES = 64_000
+  BODY_BYTES = LIMIT * RECORD_BYTES * 5 / 4
   VIN_DIGEST = /\A[0-9a-f]{64}\z/
 
   Invalid = Class.new(StandardError)

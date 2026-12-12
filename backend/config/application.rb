@@ -1,5 +1,6 @@
 require_relative "boot"
 require_relative "../lib/daily_turn_limit"
+require_relative "../lib/request_body_limit"
 
 require "rails"
 require "active_model/railtie"
@@ -16,5 +17,6 @@ module Backend
     config.load_defaults 8.1
 
     config.api_only = true
+    config.middleware.insert_before 0, RequestBodyLimit
   end
 end
