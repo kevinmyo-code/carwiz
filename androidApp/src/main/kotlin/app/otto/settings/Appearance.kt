@@ -13,6 +13,6 @@ enum class Appearance(val key: String) {
     }
 
     companion object {
-        fun ofKey(key: String): Appearance = checkNotNull(entries.firstOrNull { it.key == key }) { "no appearance is saved as $key" }
+        fun ofKey(key: String): Appearance? = entries.firstOrNull { it.key == key }
     }
 }

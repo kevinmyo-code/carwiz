@@ -14,6 +14,7 @@ data class OttoShapes(
     val tag: CornerBasedShape,
     val button: CornerBasedShape,
     val key: CornerBasedShape,
+    val banner: CornerBasedShape,
 ) {
     companion object {
         private val square = RoundedCornerShape(0.dp)
@@ -26,6 +27,7 @@ data class OttoShapes(
             tag = control,
             button = control,
             key = CircleShape,
+            banner = control,
         )
     }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
@@ -33,9 +32,9 @@ class SavedAppearanceTest {
     }
 
     @Test
-    fun aSavedValueNoBuildWroteIsRefused() {
+    fun aSavedValueFromANewerBuildFallsBackToTheNewInstallChoice() {
         prefs.edit().putString("appearance", "sepia").commit()
-        assertFailsWith<IllegalStateException> { SavedAppearance(prefs) }
+        assertEquals(SavedAppearance.NEW_INSTALL, SavedAppearance(prefs).appearance.value)
     }
 
     @Test
