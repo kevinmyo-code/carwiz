@@ -39,7 +39,7 @@ LEGION's AWS setup of 2026-12-07 told you to create an AWS account. If you did, 
 
 What the answers mean:
 
-- **Free plan.** Lightsail, RDS, and S3 work on the Free plan, and credits pay for them. The Free plan ends after 6 months or when the credits run out. Then AWS closes the account and deletes everything after 90 days. Upgrade to the Paid plan before the backend has real users. Remaining credits apply to later bills and expire 12 months after the account was created.
+- **Free plan.** Lightsail, RDS, and S3 work on the Free plan, and credits pay for them. The Free plan ends after 6 months or when the credits run out. Then AWS closes the account and deletes everything after 90 days. Upgrade to the Paid plan before the backend has real users. After an upgrade, the remaining credits apply to later bills until they expire. The Free Tier FAQ gives two expiry dates. Its general answer says the credits expire 6 months after the account was created, and its answer on upgrading says 12 months. Trust the expiry date on the **Credits** page.
 - **Paid plan.** AWS charges standard prices for usage beyond the credits. The budget in step 4 is your alarm.
 - **Advanced features.** AWS lists more than one Region as an advanced feature of the 2026 sign-up experience. If your account cannot create resources in `us-east-1`, activate advanced features. Activation costs nothing and cannot be undone, and you cannot go back to the Free plan afterward.
 
@@ -185,7 +185,7 @@ Sources:
 1. In the [VPC console](https://console.aws.amazon.com/vpc/) in `us-east-1`, open **Your VPCs**. Check that one VPC shows **Default VPC: Yes**. If none does, choose **Actions**, then **Create default VPC**.
 2. In the Lightsail console, open the account menu, choose **Account**, then the **Advanced** tab.
 3. Turn on VPC peering for Virginia, `us-east-1`.
-4. In the VPC console, open **Peering connections**. Open the new connection and note the **Requester CIDR**. That is the Lightsail VPC's address range. An AWS blog post gives `172.26.0.0/16` for it, so use that as a cross-check, not as the value.
+4. In the VPC console, open **Peering connections**, and open the new connection. It shows two IPv4 CIDRs, the **Requester CIDR** and the **Accepter CIDR**. One of them matches the default VPC's CIDR on **Your VPCs**, which is `172.31.0.0/16` unless you changed it. Note the other one. That is the Lightsail CIDR. No AWS page says which side Lightsail is, so pick it by ruling out the default VPC's range. An AWS blog post gives `172.26.0.0/16` for Lightsail, so use that as a cross-check.
 
 Cost: $0.
 
@@ -214,7 +214,7 @@ Cost: $11.68 for the instance and $2.30 for 20 GB of storage, so $13.98 a month.
 
 1. In the VPC console, open **Security groups** and select `carwiz-db`.
 2. Edit the inbound rules. Delete any rule that the console added for your own IP address.
-3. Add a rule of type **PostgreSQL**, port 5432, with the Requester CIDR from the peering connection as the source.
+3. Add a rule of type **PostgreSQL**, port 5432, with the Lightsail CIDR from the peering connection as the source.
 
 ### Test the private path
 
@@ -227,7 +227,7 @@ Run this test before the backend's first deploy. It needs no password.
 5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not.
 6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
 
-If the test fails, check the inbound rule against the Requester CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
+If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
 
 Sources:
 
@@ -240,11 +240,11 @@ Sources:
 
 GitHub Actions deploys with a short-lived OIDC token, so no AWS key is stored in GitHub. The Lightsail actions are ordinary AWS API calls, so an OIDC role can make them. Do this step after step 5, because the policy names the container service's ARN.
 
-The trust policy below lets only the `master` branch deploy. That branch is proposed, not decided, because no deploy workflow exists yet. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
+The trust policy below lets only the `master` branch deploy, and the deploy workflow runs only on `master`. Whether a push to `master` deploys by itself is Kevin's decision. Until then, the workflow runs only by hand. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
 
 GitHub gives a repository created after 2026-07-15 an immutable subject claim, which holds the numeric owner and repository IDs. The carwiz repository uses it, so the `sub` value below has the IDs in it. The old form, `repo:kevinmyo-code/carwiz:ref:refs/heads/master`, never matches, and the deploy fails with an `sts:AssumeRoleWithWebIdentity` error. To check the value, run `gh api repos/kevinmyo-code/carwiz/actions/oidc/customization/sub` and read `sub_claim_prefix`.
 
-1. In the [IAM console](https://console.aws.amazon.com/iam/), open **Identity providers** and choose **Add provider**.
+1. In the [IAM console](https://console.aws.amazon.com/iam/), open **Identity providers**. If `token.actions.githubusercontent.com` is already listed, open it and check that its audiences include `sts.amazonaws.com`, then skip to item 3. LEGION's setup may have created it in this account, and an account holds one provider for each URL. Otherwise, choose **Add provider**.
 2. Choose **OpenID Connect**. Set the provider URL to `https://token.actions.githubusercontent.com` and the audience to `sts.amazonaws.com`. Choose **Add provider**.
 3. Open **Roles** and choose **Create role**. Choose **Custom trust policy** and paste this policy, with your account ID:
 
@@ -283,6 +283,7 @@ GitHub gives a repository created after 2026-07-15 an immutable subject claim, w
 					"lightsail:GetContainerServices",
 					"lightsail:GetContainerImages",
 					"lightsail:GetContainerServiceDeployments",
+					"lightsail:GetContainerLog",
 					"lightsail:CreateContainerServiceRegistryLogin"
 				],
 				"Resource": "*"
@@ -302,9 +303,7 @@ GitHub gives a repository created after 2026-07-15 an immutable subject claim, w
 
 6. Note the role ARN.
 
-The action list comes from the Lightsail entry in the Service Authorization Reference. Those four read and login actions take no resource, so they need `"*"`. Whether `aws lightsail push-container-image` needs any other action is not checked. The first deploy shows it, and an `AccessDenied` error names the missing action.
-
-The deploy workflow needs `permissions: id-token: write` and the `aws-actions/configure-aws-credentials` action with `role-to-assume` set to the role ARN.
+The action list comes from the Lightsail entry in the Service Authorization Reference. The five read and login actions take no resource, so they need `"*"`. `aws lightsail push-container-image` runs the `lightsailctl` plugin, and its v1.0.8 source calls only `CreateContainerServiceRegistryLogin` and `RegisterContainerImage`. It also asks `GetContainerAPIMetadata` for a newer version, and a refusal there is not an error. No real deploy has run yet. If one fails with `AccessDenied`, the error names the missing action.
 
 Cost: $0.
 
@@ -366,11 +365,23 @@ Sources:
 Send the values marked "Tell the agent" in chat. Set each secret yourself, so that it never passes through a chat:
 
 ```
-gh secret set DATABASE_URL --repo kevinmyo-code/carwiz
 gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-1
+gh variable set LIGHTSAIL_SERVICE_NAME --repo kevinmyo-code/carwiz --body carwiz-api
+gh variable set DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz --body <limit>
+gh secret set AWS_DEPLOY_ROLE_ARN --repo kevinmyo-code/carwiz
+gh secret set DATABASE_URL --repo kevinmyo-code/carwiz
+openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The GitHub names are proposed. The backend's deploy workflow does not exist yet, and it may rename them.
+`gh secret set` asks for the value, so it stays out of the shell history. The `openssl` line makes a new random key and pipes it in, so nobody sees it. The deploy workflow reads these six names.
+
+At Checkpoint 3, set the S3 values the same way:
+
+```
+gh variable set S3_BUCKET --repo kevinmyo-code/carwiz --body <bucket name>
+gh secret set RAILS_S3_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
+gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+```
 
 | Value | Step | Where it goes |
 | --- | --- | --- |
@@ -381,14 +392,51 @@ gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-1
 | Container service name, `carwiz-api` | 5 | Variable `LIGHTSAIL_SERVICE_NAME`. |
 | Container service public domain | 5 | Tell the agent. The app calls the backend at this URL. |
 | Container service ARN | 5 | Only in the deploy role's policy. |
-| Requester CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
+| Lightsail CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
 | Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. |
 | RDS endpoint | 6 | Only inside `DATABASE_URL`. |
 | RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production`. Add `?sslmode=require` if the database is public. |
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
-| Rails master key, from the backend's `config/master.key` | Backend | Secret `RAILS_MASTER_KEY`, if the backend uses encrypted credentials. |
+| Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | Daily turn limit | Kevin's decision, issue #67 | Variable `DAILY_TURN_LIMIT`. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
 The master user is `postgres` unless you changed it in step 6.
+
+## Deploy the backend
+
+The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs only when you start it, and only on `master`, because the deploy role trusts only `master`.
+
+1. Set the six values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
+2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.
+3. Start the workflow on `master`, and watch it:
+
+	```
+	gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
+	gh run watch --repo kevinmyo-code/carwiz
+	```
+
+	In the browser, open **Actions**, choose **deploy-backend**, choose **Run workflow**, and pick `master`.
+
+A good run is green. Its last step prints `Deployment <n> is ACTIVE.`, calls `/up` on the public domain, and prints `Deployment <n> is live at <public domain>`.
+
+A run fails in these cases:
+
+- The run is not on `master`, or a secret or variable is missing. The first step fails and names each missing value.
+- The deployment ends `FAILED`. The run prints the backend container's log. Lightsail keeps the previous deployment serving.
+- The deployment is not active after 20 minutes.
+
+The container runs `bin/rails db:prepare` before the server starts, so each deploy brings the database schema up to date first. A failed schema change stops the container, and the deployment fails. The previous deployment keeps serving while the new container starts, so a schema change must not break the code that is already running. Add a column in one deploy, and remove the old one in a later deploy.
+
+The health check calls `/up` every 20 seconds and allows 5 failures in a row, so the container has about 100 seconds to update the schema and boot.
+
+Sources:
+
+- Push an image: https://docs.aws.amazon.com/cli/latest/reference/lightsail/push-container-image.html
+- Create a deployment and its health check fields: https://docs.aws.amazon.com/cli/latest/reference/lightsail/create-container-service-deployment.html
+- Deployment states: https://docs.aws.amazon.com/cli/latest/reference/lightsail/get-container-service-deployments.html
+- Container logs: https://docs.aws.amazon.com/cli/latest/reference/lightsail/get-container-log.html
+- Failed deployments keep the previous one: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployments.html
+- The `lightsailctl` plugin: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-install-software.html and https://github.com/aws/lightsailctl
+- Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
