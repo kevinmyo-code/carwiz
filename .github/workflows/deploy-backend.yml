@@ -46,8 +46,8 @@ jobs:
               missing=1
             fi
           done
-          if [ -n "$DAILY_TURN_LIMIT" ] && ! [[ "$DAILY_TURN_LIMIT" =~ ^[0-9]+$ ]]; then
-            echo "::error::Variable DAILY_TURN_LIMIT must be a whole number."
+          if [ -n "$DAILY_TURN_LIMIT" ] && ! [[ "$DAILY_TURN_LIMIT" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Variable DAILY_TURN_LIMIT must be a whole number of at least 1, with no leading zero. The backend refuses to boot below 1."
             missing=1
           fi
           exit "$missing"
