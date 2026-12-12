@@ -51,6 +51,7 @@ fun GarageScreen(
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
     onDisconnect: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     notificationsOff: Boolean = false,
 ) {
@@ -62,8 +63,11 @@ fun GarageScreen(
     ) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.garage_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                Text(stringResource(R.string.garage_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink, modifier = Modifier.weight(1f))
                 MainButton(stringResource(R.string.add_car), onAdd)
+                IconButton(onClick = onSettings) {
+                    Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
+                }
             }
         }
         item { Muted(stringResource(R.string.garage_intro)) }
@@ -122,7 +126,7 @@ private fun CarRow(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelet
             Text(
                 healthLine(health),
                 style = OttoTheme.type.label,
-                color = if (health is Health.Trouble) OttoTheme.colors.onWarning else OttoTheme.colors.muted,
+                color = if (health is Health.Trouble) OttoTheme.colors.fault else OttoTheme.colors.muted,
             )
         }
         IconButton(onClick = onDelete) {
