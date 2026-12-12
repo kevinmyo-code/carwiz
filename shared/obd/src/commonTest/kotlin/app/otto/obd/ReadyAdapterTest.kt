@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 
-class AdapterSessionTest {
+class ReadyAdapterTest {
     private val vinReply = "0902" to "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
     private val fullCar = obdLinkCx + vinReply + mapOf("03" to "43010133", "07" to "47010301", "0A" to "4A00", "0101" to "4101810775 04")
 
@@ -68,11 +68,11 @@ class AdapterSessionTest {
     }
 
     @Test
-    fun aSecondScanOnTheOpenSessionSkipsSetUpAndTheCarSearch() = runTest {
+    fun aSecondScanOnTheReadyAdapterSkipsSetUpAndTheCarSearch() = runTest {
         val adapter = FakeAdapter(backgroundScope, fullCar)
-        val outcomes = adapter.openSession { start ->
-            val session = assertIs<SessionStart.Open>(start).session
-            listOf(session.scan(), session.scan())
+        val outcomes = adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            listOf(ready.scan(), ready.scan())
         }
         assertEquals(outcomes[0], outcomes[1])
         assertEquals(1, adapter.sent.count { it == "ATZ" })
@@ -83,11 +83,11 @@ class AdapterSessionTest {
     @Test
     fun aCarNotFoundIsLookedForAgainOnTheNextScan() = runTest {
         val adapter = FakeAdapter(backgroundScope, fullCar + ("0100" to "UNABLE TO CONNECT"))
-        val outcomes = adapter.openSession { start ->
-            val session = assertIs<SessionStart.Open>(start).session
-            val first = session.scan()
+        val outcomes = adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            val first = ready.scan()
             adapter.replies = fullCar
-            listOf(first, session.scan())
+            listOf(first, ready.scan())
         }
         assertIs<ScanOutcome.NoCar>(outcomes[0])
         assertIs<ScanOutcome.Scanned>(outcomes[1])
@@ -95,11 +95,11 @@ class AdapterSessionTest {
     }
 
     @Test
-    fun theSessionNoticesWhenTheLinkClosesWhileIdle() = runTest {
+    fun theReadyAdapterNoticesWhenTheLinkClosesWhileIdle() = runTest {
         val adapter = FakeAdapter(backgroundScope, fullCar)
-        adapter.openSession { start ->
-            val session = assertIs<SessionStart.Open>(start).session
-            val closed = async { session.awaitClosed() }
+        adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            val closed = async { ready.awaitClosed() }
             testScheduler.advanceUntilIdle()
             assertTrue(closed.isActive)
             adapter.drop()

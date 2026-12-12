@@ -79,16 +79,6 @@ CATCH_ALL_NAMES_ALLOWED = {
 		"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
 	},
 	"backend/test/test_helper.rb": {"test_helper": "Rails tests load their setup with `require \"test_helper\"`."},
-	"shared/obd/src/commonMain/kotlin/app/otto/obd/AdapterSession.kt": {
-		"AdapterSession": "Predates the check, and shared/garage uses it. Kevin rules on a rename across modules.",
-		"SessionStart": "The result of opening an AdapterSession. It renames with AdapterSession.",
-	},
-	"shared/obd/src/commonTest/kotlin/app/otto/obd/AdapterSessionTest.kt": {
-		"AdapterSessionTest": "Tests AdapterSession. It renames with AdapterSession.",
-	},
-	"shared/obd/src/commonTest/kotlin/app/otto/obd/SessionLogTest.kt": {
-		"SessionLogTest": "Predates the check. It tests the shared/obd debug log, and Kevin rules on its name.",
-	},
 }
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")

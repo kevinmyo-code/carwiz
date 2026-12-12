@@ -2,13 +2,13 @@ package app.otto.obd
 
 import kotlin.time.TimeSource
 
-sealed interface SessionStart {
-    data object AdapterSilent : SessionStart
-    data object LinkLost : SessionStart
-    data class Open(val session: AdapterSession) : SessionStart
+sealed interface AdapterStart {
+    data object AdapterSilent : AdapterStart
+    data object LinkLost : AdapterStart
+    data class Open(val adapter: ReadyAdapter) : AdapterStart
 }
 
-class AdapterSession internal constructor(private val elm: Elm327, val profile: AdapterProfile) {
+class ReadyAdapter internal constructor(private val elm: Elm327, val profile: AdapterProfile) {
     private var car: Car? = null
 
     suspend fun scan(): ScanOutcome = try {
@@ -27,17 +27,17 @@ class AdapterSession internal constructor(private val elm: Elm327, val profile: 
     suspend fun awaitClosed() = elm.closed.join()
 }
 
-suspend fun <T> ByteLink.openSession(
+suspend fun <T> ByteLink.openAdapter(
     known: AdapterProfile? = null,
     log: DebugLog = DebugLog.Off,
     time: TimeSource = TimeSource.Monotonic,
-    use: suspend (SessionStart) -> T,
+    use: suspend (AdapterStart) -> T,
 ): T = elm327(log, time) {
     val start = try {
-        setUp(known)?.let { SessionStart.Open(AdapterSession(this, it)) } ?: SessionStart.AdapterSilent
+        setUp(known)?.let { AdapterStart.Open(ReadyAdapter(this, it)) } ?: AdapterStart.AdapterSilent
     } catch (_: LinkClosedException) {
         log("link closed")
-        SessionStart.LinkLost
+        AdapterStart.LinkLost
     }
     use(start)
 }

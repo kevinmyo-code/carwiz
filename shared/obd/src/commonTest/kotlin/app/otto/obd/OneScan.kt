@@ -6,10 +6,10 @@ suspend fun ByteLink.oneScan(
     known: AdapterProfile? = null,
     log: DebugLog = DebugLog.Off,
     time: TimeSource = TimeSource.Monotonic,
-): ScanOutcome = openSession(known, log, time) { start ->
+): ScanOutcome = openAdapter(known, log, time) { start ->
     when (start) {
-        SessionStart.AdapterSilent -> ScanOutcome.AdapterSilent
-        SessionStart.LinkLost -> ScanOutcome.LinkLost
-        is SessionStart.Open -> start.session.scan()
+        AdapterStart.AdapterSilent -> ScanOutcome.AdapterSilent
+        AdapterStart.LinkLost -> ScanOutcome.LinkLost
+        is AdapterStart.Open -> start.adapter.scan()
     }
 }

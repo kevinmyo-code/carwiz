@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
-class SessionLogTest {
+class ScanLogTest {
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
 
