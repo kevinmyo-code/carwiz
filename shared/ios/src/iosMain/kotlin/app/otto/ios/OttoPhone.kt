@@ -43,7 +43,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screen = MainScope()
     private val clips = ClipPicker(PlaceholderClips, Random.Default)
-    private val current = CurrentCall(calls, ::newCall, log) {}
+    private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = {}, now = Clock.System::now)
 
     val demoVoice: Boolean = route == null
 

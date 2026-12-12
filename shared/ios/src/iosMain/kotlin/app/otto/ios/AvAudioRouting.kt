@@ -3,6 +3,7 @@ package app.otto.ios
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.VoiceLog
+import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
 import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
@@ -11,6 +12,7 @@ import platform.AVFAudio.AVAudioSessionPortOverrideNone
 import platform.AVFAudio.AVAudioSessionPortOverrideSpeaker
 import platform.AVFAudio.setActive
 
+@OptIn(ExperimentalForeignApi::class)
 internal class AvAudioRouting(private val log: VoiceLog) : AudioRouting {
     override fun route(mode: AudioMode): Boolean {
         if (!mode.spoken) {

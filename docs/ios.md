@@ -73,6 +73,7 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - Live data during a call.
 - Background calls. A call stops when the app leaves the screen.
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
+- Past calls. The iPhone does not keep a transcript after a call ends.
 - Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
 - Photos, Settings, and the Cluster icon glyphs. The keys use SF Symbols that match the meaning, not the Cluster paths.
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
