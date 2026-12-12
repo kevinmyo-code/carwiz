@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 fun Activity.screen(name: String): Bitmap {
     val view = window.decorView
@@ -19,6 +20,11 @@ fun Activity.screen(name: String): Bitmap {
 
 fun Bitmap.assertCorner(expected: Color) {
     assertEquals(Integer.toHexString(expected.toArgb()), Integer.toHexString(getPixel(width - 2, height - 2)))
+}
+
+fun Bitmap.assertShows(expected: Color) {
+    val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+    assertTrue(expected.toArgb() in pixels, "no pixel is ${Integer.toHexString(expected.toArgb())}")
 }
 
 fun Bitmap.assertTopCorner(expected: Color) {

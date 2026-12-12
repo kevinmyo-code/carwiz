@@ -28,6 +28,7 @@ class ModelAndTools(
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
+            conversation += calls.map { ModelMessage.ToolCalled(it) }
             calls.forEach { run(it) }
         }
     }
@@ -57,7 +58,7 @@ class ModelAndTools(
     }
 
     private fun tidyConversation() {
-        answerCutOffToolCall()
+        answerCutOffToolCalls()
         forgetPhotoBytes()
     }
 
@@ -68,13 +69,13 @@ class ModelAndTools(
         }
     }
 
-    private fun answerCutOffToolCall() {
-        val cutOff = conversation.lastOrNull() as? ModelMessage.ToolCalled ?: return
-        conversation += ModelMessage.ToolAnswered(cutOff.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER)
+    private fun answerCutOffToolCalls() {
+        val answered = conversation.count { it is ModelMessage.ToolAnswered }
+        val cutOff = conversation.filterIsInstance<ModelMessage.ToolCalled>().drop(answered)
+        conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
     private suspend fun run(call: ModelEvent.ToolCall) {
-        conversation += ModelMessage.ToolCalled(call)
         val started = timer.stopwatch()
         val result = timer.within(VendorWait.Tool) { tools.run(call) }
         timer.toolRan(call.name, started)

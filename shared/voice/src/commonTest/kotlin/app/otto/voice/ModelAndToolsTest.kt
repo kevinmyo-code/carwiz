@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 class ModelAndToolsTest {
     private val marks = RecordedMarks()
     private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
         ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, marks))
@@ -47,6 +48,46 @@ class ModelAndToolsTest {
         )
         assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
         assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+    }
+
+    @Test
+    fun aRoundWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(readCodes, clearCodes), tools.ran)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val answerer = answerer(model, tools)
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        delay(7_000)
+        answering.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
     }
 
     @Test

@@ -1,8 +1,11 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,9 +16,17 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.VinDecode
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,10 +36,15 @@ class GarageScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private val garage = Garage(
         cars = listOf(
-            car("Daily driver", reads()),
-            car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)),
+            car("Daily driver", reads()).copy(
+                decode = VinDecode.Decoded(corolla, checkDigitWrong = false),
+                odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
+            ),
+            car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
+                .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), checkDigitWrong = false)),
             car("Weekend truck"),
         ),
         selected = CarId("Daily driver"),
@@ -57,12 +73,38 @@ class GarageScreenTest {
         }
     }
 
+    private fun showLink(link: LinkState, notificationsOff: Boolean = false) {
+        show(link, notificationsOff)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("SCAN"))
+    }
+
     @Test
-    fun eachCarShowsItsHealthInOneLine() {
+    fun eachCarShowsItsHealthWord() {
         show()
-        compose.onNodeWithText("All clear. Scanned", substring = true).assertExists()
-        compose.onNodeWithText("Engine light on. 2 codes").assertExists()
-        compose.onNodeWithText("Not scanned yet").assertExists()
+        compose.onNodeWithText("ALL CLEAR").assertExists()
+        compose.onNodeWithText("ENGINE LIGHT ON").assertExists()
+        compose.onNodeWithText("NOT SCANNED YET").assertExists()
+    }
+
+    @Test
+    fun onlyTheSelectedCarCarriesTheSelectedTag() {
+        show()
+        compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Open Daily driver").assert(hasText("SELECTED"))
+    }
+
+    @Test
+    fun aCarShowsItsVin() {
+        show()
+        compose.onNodeWithText(corollaVin.value).assertExists()
+    }
+
+    @Test
+    fun aCarMissingDetailsSaysWhichOnes() {
+        show()
+        compose.onNodeWithText("Engine, odometer").assertExists()
+        compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
+        compose.onAllNodesWithText("MISSING").assertCountEquals(2)
     }
 
     @Test
@@ -92,51 +134,53 @@ class GarageScreenTest {
 
     @Test
     fun anOpenLinkShowsWhichAdapterIsConnected() {
-        show(LinkState.Connected(obdLink))
+        showLink(LinkState.Connected(obdLink))
+        compose.onNodeWithText("ADAPTER").assertExists()
         compose.onNodeWithText("Connected to OBDLink CX").assertExists()
     }
 
     @Test
     fun aDroppedLinkShowsTheReconnectTry() {
-        show(LinkState.Reconnecting(obdLink, attempt = 3))
+        showLink(LinkState.Reconnecting(obdLink, attempt = 3))
         compose.onNodeWithText("Connection to OBDLink CX dropped. Reconnecting, try 3.").assertExists()
     }
 
     @Test
     fun aLostLinkSaysWhy() {
-        show(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter))
+        showLink(LinkState.Lost(NearbyAdapter("00:22", null), ScanProblem.NotAnAdapter))
         compose.onNodeWithText("Not connected to 00:22").assertExists()
         compose.onNodeWithText("That device is not an OBD adapter.").assertExists()
     }
 
     @Test
     fun aHeldLinkCanBeDisconnected() {
-        show(LinkState.Reconnecting(obdLink, attempt = 1))
+        showLink(LinkState.Reconnecting(obdLink, attempt = 1))
         compose.onNodeWithText("Disconnect").performClick()
         assertEquals(1, disconnected)
     }
 
     @Test
     fun aLostLinkHasNothingToDisconnect() {
-        show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
+        showLink(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
         compose.onNodeWithText("Disconnect").assertDoesNotExist()
     }
 
     @Test
     fun aHeldLinkWithNotificationsOffSaysItKeepsGoingUnseen() {
-        show(LinkState.Connected(obdLink), notificationsOff = true)
+        showLink(LinkState.Connected(obdLink), notificationsOff = true)
         compose.onNodeWithText("Notifications are off", substring = true).assertExists()
     }
 
     @Test
     fun aLostLinkNeedsNoNotificationNotice() {
-        show(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), notificationsOff = true)
+        showLink(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), notificationsOff = true)
         compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun noAdapterPickedShowsNoLinkLine() {
-        show()
+        showLink(LinkState.Idle)
+        compose.onNodeWithText("ADAPTER").assertDoesNotExist()
         compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Connecting", substring = true).assertDoesNotExist()
     }

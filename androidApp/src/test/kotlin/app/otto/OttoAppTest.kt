@@ -155,7 +155,7 @@ class OttoAppTest {
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("Call Otto about GTI").performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }

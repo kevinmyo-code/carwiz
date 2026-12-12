@@ -1,221 +1,108 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
-import app.otto.garage.ActiveCode
+import app.otto.garage.CarId
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
-import app.otto.garage.activeCodes
-import app.otto.garage.codeHistory
-import app.otto.garage.monitorCount
-import app.otto.obd.CarScan
-import app.otto.obd.CodeKind
-import app.otto.obd.CodeMeaning
-import app.otto.obd.MonitorState
-import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
+import app.otto.garage.criticalGaps
+import app.otto.garage.health
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import kotlin.time.Clock
 
 @Composable
 fun CarDashboard(
     car: SavedCar,
     scan: ScanState,
     scanActions: ScanActions,
+    callLive: Boolean,
     onBack: () -> Unit,
+    onSwitch: () -> Unit,
     onRename: (String) -> Unit,
     onCall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     val last = car.scans.lastOrNull()
+    val below = Modifier.padding(top = OttoSpace.section)
     Column(modifier) {
         TopBar(onBack) {
-            Spacer(Modifier.weight(1f))
-            QuietButton(stringResource(R.string.rename), { renaming = true })
+            CarTitle(car, Modifier.weight(1f))
+            SecondButton(stringResource(R.string.switch_car), onSwitch, Modifier.padding(start = OttoSpace.near))
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = OttoSpace.gutter, end = OttoSpace.gutter, top = OttoSpace.near, bottom = OttoSpace.section),
         ) {
+            item { HealthBlock(car.health()) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                    Muted(car.vin?.value ?: stringResource(R.string.vin_unknown))
-                }
+                MissingDetailsMarker(
+                    car.criticalGaps(Clock.System.now()),
+                    Modifier
+                        .padding(top = OttoSpace.gutter)
+                        .border(OttoStroke.control, OttoTheme.colors.line, OttoTheme.shapes.field)
+                        .padding(horizontal = OttoSpace.row),
+                )
             }
-            item { MainButton(stringResource(R.string.call_otto), onCall, Modifier.fillMaxWidth()) }
-            item { StatusHeader(last?.reads) }
-            item { ScanPanel(scan, last?.at, scanActions) }
-            item { CarDetailsSection(car) }
-            item { CodesSection(last?.reads) }
-            item { HistorySection(car) }
-            last?.let { item { ReadingsSection(it.reads) } }
+            last?.let { item { CarGauges(it, below) } }
+            item { CodesSection(last?.reads, below) }
+            item { HistorySection(car, below) }
+            last?.let { item { ReadingsSection(it.reads, below) } }
+            item { CarDetailsSection(car, onRename = { renaming = true }, below) }
+            item { ScanPanel(scan, scanActions, below) }
+        }
+        FootBar {
+            CallButton(if (callLive) stringResource(R.string.home_return) else stringResource(R.string.call_otto_about, car.name), onCall)
         }
     }
-    if (renaming) RenameDialog(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
+    if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
 }
 
 @Composable
-private fun StatusHeader(reads: CarScan?) {
-    val readiness = (reads?.readiness as? Reading.Read)?.value
-    val codeReads = listOfNotNull(reads?.stored, reads?.pending)
-    val codesRead = codeReads.isNotEmpty() && codeReads.all { it is Reading.Read }
-    val notRead = stringResource(R.string.not_read)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val lightOn = readiness?.checkEngineLightOn == true
-        Tile(
-            label = stringResource(R.string.engine_light),
-            value = when {
-                readiness == null -> notRead
-                lightOn -> stringResource(R.string.engine_light_on)
-                else -> stringResource(R.string.engine_light_off)
-            },
-            warn = lightOn,
-            modifier = Modifier.weight(1f),
-        )
-        val active = reads?.activeCodes()?.size ?: 0
-        Tile(
-            label = stringResource(R.string.codes),
-            value = if (codesRead || active > 0) pluralStringResource(R.plurals.codes_active, active, active) else notRead,
-            warn = active > 0,
-            modifier = Modifier.weight(1f),
-        )
-        Tile(
-            label = stringResource(R.string.monitors),
-            value = readiness?.monitorCount()?.let { stringResource(R.string.monitors_ready, it.complete, it.supported) } ?: notRead,
-            warn = false,
-            modifier = Modifier.weight(1f),
+private fun CarTitle(car: SavedCar, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+        Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            car.vin?.value ?: stringResource(R.string.vin_unknown).uppercase(),
+            style = OttoTheme.type.label,
+            color = OttoTheme.colors.muted,
         )
     }
 }
 
+@PreviewLightDark
 @Composable
-private fun Tile(label: String, value: String, warn: Boolean, modifier: Modifier = Modifier) {
-    val text = if (warn) OttoTheme.colors.fault else OttoTheme.colors.ink
-    Column(
-        modifier = modifier
-            .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(label, style = OttoTheme.type.label, color = if (warn) text else OttoTheme.colors.muted)
-        Text(value, style = OttoTheme.type.figure, color = text)
+private fun CarPreview() {
+    OttoTheme {
+        CarDashboard(
+            car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            scan = ScanState.Idle,
+            scanActions = ScanActions({}, {}, {}, {}, {}),
+            callLive = false,
+            onBack = {},
+            onSwitch = {},
+            onRename = {},
+            onCall = {},
+            modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        )
     }
-}
-
-@Composable
-private fun CodesSection(reads: CarScan?) {
-    Section {
-        SectionTitle(stringResource(R.string.codes))
-        if (reads == null) {
-            Muted(stringResource(R.string.codes_not_scanned))
-            return@Section
-        }
-        val active = reads.activeCodes()
-        active.forEach { CodeRow(it) }
-        val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
-            .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
-        if (active.isEmpty() && failures.none { it.first != CodeKind.Permanent }) Muted(stringResource(R.string.no_codes))
-        failures.forEach { (kind, failure) ->
-            val word = stringResource(kindWord(kind))
-            Muted(stringResource(if (failure == Reading.NotRead.NoData) R.string.codes_no_answer else R.string.codes_failed, word))
-        }
-    }
-}
-
-@Composable
-private fun CodeRow(active: ActiveCode) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(active.code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                active.kinds.sortedBy { it.ordinal }.forEach { kind ->
-                    Tag(stringResource(kindTag(kind)), tagTone(kind))
-                }
-            }
-        }
-        val meaning = when (val known = SaeCodeMeanings.of(active.code)) {
-            is CodeMeaning.Known -> known.text
-            CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
-        }
-        Text(meaning, style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
-        HorizontalDivider(color = OttoTheme.colors.quiet)
-    }
-}
-
-private fun tagTone(kind: CodeKind): TagTone = when (kind) {
-    CodeKind.Pending -> TagTone.Neutral
-    CodeKind.Stored, CodeKind.Permanent -> TagTone.Fault
-}
-
-@Composable
-private fun HistorySection(car: SavedCar) {
-    val history = car.codeHistory()
-    if (history.isEmpty()) return
-    Section {
-        SectionTitle(stringResource(R.string.history))
-        history.forEach { sighting ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(sighting.code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
-                Muted(stringResource(R.string.history_line, whenText(sighting.firstSeen), whenText(sighting.lastSeen)))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReadingsSection(reads: CarScan) {
-    Section {
-        SectionTitle(stringResource(R.string.last_scan_readings))
-        when (val readiness = reads.readiness) {
-            is Reading.NotRead -> Muted(stringResource(R.string.readiness_failed))
-            is Reading.Read -> readiness.value.monitors.entries.sortedBy { it.key.ordinal }.forEach { (monitor, state) ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(monitorName(monitor)), style = OttoTheme.type.small, color = OttoTheme.colors.ink)
-                    Text(
-                        stringResource(if (state == MonitorState.Complete) R.string.monitor_complete else R.string.monitor_incomplete),
-                        style = OttoTheme.type.label,
-                        color = if (state == MonitorState.Complete) OttoTheme.colors.muted else OttoTheme.colors.ink,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RenameDialog(current: String, onRename: (String) -> Unit, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.rename_title)) },
-        text = {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.car_name)) }, singleLine = true)
-        },
-        confirmButton = { QuietButton(stringResource(R.string.save), { onRename(name.trim()) }, enabled = name.isNotBlank()) },
-        dismissButton = { QuietButton(stringResource(R.string.cancel), onDismiss) },
-    )
 }

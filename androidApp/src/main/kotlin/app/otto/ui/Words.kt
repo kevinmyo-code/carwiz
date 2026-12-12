@@ -14,19 +14,6 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
-fun healthLine(health: Health): String = when (health) {
-    Health.NotScanned -> stringResource(R.string.health_not_scanned)
-    is Health.Clear -> stringResource(R.string.health_clear, whenText(health.at))
-    is Health.Incomplete -> stringResource(R.string.health_incomplete)
-    is Health.Trouble -> when {
-        health.engineLightOn && health.activeCodes > 0 ->
-            pluralStringResource(R.plurals.health_engine_light_codes, health.activeCodes, health.activeCodes)
-        health.engineLightOn -> stringResource(R.string.health_engine_light)
-        else -> pluralStringResource(R.plurals.health_codes, health.activeCodes, health.activeCodes)
-    }
-}
-
-@Composable
 fun healthWord(health: Health): String = when (health) {
     Health.NotScanned -> stringResource(R.string.health_not_scanned)
     is Health.Clear -> stringResource(R.string.health_word_clear)

@@ -11,6 +11,8 @@ class MaterialColorsTest {
             val scheme = materialColors(colors, dark)
             assertEquals(colors.ink, scheme.error)
             assertNotEquals(colors.fault, scheme.error)
+            assertEquals(colors.card, scheme.errorContainer)
+            assertEquals(colors.ink, scheme.onErrorContainer)
         }
     }
 }
