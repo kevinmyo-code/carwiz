@@ -103,7 +103,9 @@ class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, TimeSource.Monotonic) }
+    private val carTools: CarTools by lazy {
+        GarageCarTools(car, carWatch.live, units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests)
+    }
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(

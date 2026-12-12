@@ -1,8 +1,15 @@
 package app.otto.voice
 
 import app.otto.car.liveWindow
+import app.otto.car.storedFrame
+import app.otto.car.testResults
 import app.otto.garage.CallLive
+import app.otto.garage.OnDemand
 import app.otto.model.Units
+import app.otto.obd.FreezeFrame
+import app.otto.obd.MonitorTests
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
 
@@ -11,6 +18,18 @@ class GarageCarTools(
     private val live: StateFlow<CallLive>,
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
-) : CarTools {
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, liveWindow(live.value, time.markNow(), units))
+    private val frame: suspend (within: Duration) -> OnDemand<FreezeFrame>,
+    private val tests: suspend (within: Duration) -> OnDemand<MonitorTests>,
+) : CarTools, CarReadings {
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this)
+
+    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
+
+    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
+
+    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN))
+
+    private companion object {
+        val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
+    }
 }

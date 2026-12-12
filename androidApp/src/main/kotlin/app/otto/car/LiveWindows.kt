@@ -36,7 +36,7 @@ private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val r
     is Reading.NotRead -> LivePoint.Failed(sample.at, reason(reading))
 }
 
-private fun reason(notRead: Reading.NotRead): String = when (notRead) {
+internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
     Reading.NotRead.NoData -> "no data"
     Reading.NotRead.Rejected -> "the adapter rejected the request"
     Reading.NotRead.TimedOut -> "timed out"
