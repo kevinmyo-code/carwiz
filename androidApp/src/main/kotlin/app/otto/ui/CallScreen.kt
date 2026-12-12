@@ -37,7 +37,7 @@ fun CallScreen(
     modifier: Modifier = Modifier,
     onLeave: () -> Unit = {},
     carName: String? = null,
-    callTime: String? = null,
+    callTime: () -> String? = { null },
     mic: MicAccess = MicAccess.Allowed,
     notificationsOff: Boolean = false,
     onOpenAppSettings: () -> Unit = {},
@@ -52,7 +52,7 @@ fun CallScreen(
                 Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
                 carName?.let { Text(it.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
             }
-            callTime?.let { Text(it, style = OttoTheme.type.title, color = OttoTheme.colors.muted) }
+            CallTimeText(callTime)
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
         Column(
@@ -88,6 +88,11 @@ fun CallScreen(
     }
 }
 
+@Composable
+private fun CallTimeText(time: () -> String?) {
+    time()?.let { Text(it, style = OttoTheme.type.title, color = OttoTheme.colors.muted) }
+}
+
 @StringRes
 private fun troubleText(trouble: PhotoTrouble): Int = when (trouble) {
     PhotoTrouble.Unreadable -> R.string.call_photo_unreadable
@@ -110,7 +115,7 @@ private fun CallPreview() {
             onSwitch = {},
             onHangUp = {},
             carName = "Daily driver",
-            callTime = "1:24",
+            callTime = { "1:24" },
             modifier = Modifier.fillMaxSize(),
             photoButton = { CallKey(stringResource(R.string.call_photo), OttoIcons.Camera, onClick = {}) },
         )

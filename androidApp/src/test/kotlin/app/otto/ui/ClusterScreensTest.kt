@@ -60,7 +60,7 @@ class ClusterScreensTest {
         onSwitch = {},
         onHangUp = {},
         carName = "Mum's Corolla",
-        callTime = "1:24",
+        callTime = { "1:24" },
         photoButton = { PhotoButton(onCamera = {}, onGallery = {}) },
         modifier = Modifier.fillMaxSize(),
     )
