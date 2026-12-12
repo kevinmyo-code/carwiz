@@ -33,7 +33,8 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
 
     private suspend fun record(ready: ReadyAdapter) {
         try {
-            sample(ready, supported(ready))
+            val support = supported(ready)
+            if (support.pids.isEmpty()) nothingSupported() else sample(ready, support)
         } catch (_: LinkClosedException) {
             log("link closed while recording")
             status(LiveStatus.NoAdapter)
@@ -66,6 +67,11 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
             current.update { it.copy(samples = it.samples.with(sweep, now() - KEEP_FOR)) }
             delay(SAMPLE_EVERY - took)
         }
+    }
+
+    private fun nothingSupported() {
+        log("the car supports none of the live values")
+        status(LiveStatus.NothingSupported)
     }
 
     private fun status(next: LiveStatus) = current.update { it.copy(status = next) }

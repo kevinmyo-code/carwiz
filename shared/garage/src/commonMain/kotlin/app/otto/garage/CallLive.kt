@@ -12,6 +12,7 @@ sealed interface LiveStatus {
     data object NoAdapter : LiveStatus
     data object Asking : LiveStatus
     data class CarSilent(val reason: Reading.NotRead) : LiveStatus
+    data object NothingSupported : LiveStatus
     data class Sampling(val supported: Set<LivePid>) : LiveStatus
 }
 

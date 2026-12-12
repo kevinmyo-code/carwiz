@@ -59,6 +59,7 @@ class GarageCarToolsTest {
         assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).run(readNow).contains("not answering live data requests (no data)"))
         assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).run(readNow).contains("the adapter is not connected"))
         assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).run(readNow).startsWith("Live data is still starting"))
+        assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).run(readNow).startsWith("This car reports none of the live values"))
     }
 
     @Test

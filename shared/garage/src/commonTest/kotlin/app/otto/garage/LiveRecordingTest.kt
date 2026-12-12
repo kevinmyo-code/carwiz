@@ -125,6 +125,16 @@ class LiveRecordingTest {
     }
 
     @Test
+    fun aCarThatSupportsNoLiveValueSaysSoAndIsNotSampled() = runTest {
+        radio.replies = liveCar + ("0100" to "410000000000")
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(LiveStatus.NothingSupported, watch.live.value.status)
+        assertEquals(emptyMap(), watch.live.value.samples)
+    }
+
+    @Test
     fun theWindowOutlivesALinkDropAndSamplingResumesAfterTheReconnect() = runTest {
         val watch = connectedWatch()
         callUp.value = true

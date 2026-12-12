@@ -24,6 +24,7 @@ private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveSt
     LiveStatus.NoCall, LiveStatus.Asking -> LiveState.Starting
     LiveStatus.NoAdapter -> LiveState.NoAdapter
     is LiveStatus.CarSilent -> LiveState.CarSilent(reason(status.reason))
+    LiveStatus.NothingSupported -> LiveState.NothingSupported
     is LiveStatus.Sampling -> LiveState.Sampling(LivePid.entries.filter { it !in status.supported }.map { it.labelIn(oxygenSensors) })
 }
 

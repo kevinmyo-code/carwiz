@@ -63,6 +63,14 @@ class OttoToolTest {
     }
 
     @Test
+    fun aCarThatSupportsNoLiveValueSaysSoPlainly() {
+        val live = LiveWindow(secondsIn(0), LiveState.NothingSupported, emptyList())
+        val plainly = "This car reports none of the live values the app can read, so live data is not available for it."
+        assertEquals(plainly, OttoTool.answer(readNow, live))
+        assertEquals("No live values were recorded in the last 60 s.\n$plainly", OttoTool.answer(summarize("60"), live))
+    }
+
+    @Test
     fun aSilentCarSaysWhyAndThatTheEngineMayBeOff() {
         val answer = OttoTool.answer(readNow, LiveWindow(secondsIn(0), LiveState.CarSilent("no data"), emptyList()))
         assertEquals("The car is not answering live data requests (no data). The engine may be off.", answer)

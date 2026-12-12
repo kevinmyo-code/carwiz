@@ -19,6 +19,8 @@ sealed interface LiveState {
 
     data class CarSilent(val reason: String) : LiveState
 
+    data object NothingSupported : LiveState
+
     data class Sampling(val notSupported: List<String>) : LiveState
 }
 
