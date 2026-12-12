@@ -27,7 +27,7 @@ class PausedQuestionTest {
             val seen = mutableListOf<List<TranscriptLine>>()
             scope.launch {
                 delay(atMs)
-                seen += coordinator.transcript.value
+                seen += coordinator.transcript.value.untimed()
             }
             return seen
         }
@@ -63,7 +63,7 @@ class PausedQuestionTest {
         assertEquals(listOf(otto("Otto here!"), user("Any codes on my")), whileResuming.single())
         assertEquals(
             listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 
@@ -89,7 +89,7 @@ class PausedQuestionTest {
         assertEquals(listOf("Any codes", "on my car?"), call.answerer.asked)
         assertEquals(
             listOf(otto("Otto here!"), user("Any codes"), otto("You have "), user("on my car?"), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 

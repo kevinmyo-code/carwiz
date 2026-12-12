@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
@@ -31,7 +32,7 @@ class CallRouteTest {
 
     private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly, length = { Duration.ZERO })
     private val viewModel = CallViewModel(
-        CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}),
+        CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
         VoiceLog {},
     )
 
@@ -49,7 +50,7 @@ class CallRouteTest {
 
     @Test
     fun leavingTheAppKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -61,7 +62,7 @@ class CallRouteTest {
 
     @Test
     fun backLeavesTheCallScreenAndKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -74,7 +75,7 @@ class CallRouteTest {
 
     @Test
     fun backOnAnEndedCallClosesIt() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         current.end()

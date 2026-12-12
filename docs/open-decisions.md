@@ -33,7 +33,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists twelve choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
+| The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists eleven choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
 
 ## Cloud agent tooling
 
@@ -74,6 +74,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
 - 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The 2026-12-12 entry settles consent and retention.
 - 2026-12-12. Otto keeps the text transcript of each call and keeps no audio. Transcripts show in Past calls and are used to train and improve Otto. Training use is on by default: onboarding says so plainly, and a "Help improve Otto" switch in Settings turns it off. Each transcript is deleted after 1 year. The user can delete one call or all calls. The privacy policy and the Google Play Data safety form must say all of this before any beta.
+- 2026-12-12. Call transcripts are left out of Android backup and device transfer, so a deleted or year-old call never comes back from a Google account or on a new phone. The garage, the scans, and the settings still back up and restore. See [call history on the phone](architecture.md#call-history-on-the-phone).
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
 - 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
 - 2026-12-11. Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. See [the architecture](architecture.md) and [the running costs](recommendations/running-costs.md).

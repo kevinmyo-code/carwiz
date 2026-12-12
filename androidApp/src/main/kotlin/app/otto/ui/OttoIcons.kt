@@ -14,6 +14,7 @@ object OttoIcons {
     val ChevronRight = outline("M9 18l6-6-6-6")
     val ChevronDown = outline("M6 9l6 6 6-6")
     val Check = outline("M20 6 9 17l-5-5", width = 2.5f)
+    val PastCalls = outline("M4 6h16M4 12h16M4 18h10")
     val Settings = outline("M4 7h8M18 7h2M4 17h2M12 17h8", "M12 4h4v6h-4zM6 14h4v6H6z")
     val Engine = outline("M5 10h3l2-2h5l2 3h2v-1h2v7h-2v-1h-2v2H9l-2-2H5z", "M10 5h5M12.5 5v3M5 13H2.5M2.5 11v4")
     val Phone = phone(turn = 0f)
