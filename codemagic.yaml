@@ -14,6 +14,9 @@ workflows:
     triggering:
       events:
         - push
+      branch_patterns:
+        - pattern: dev
+        - pattern: feat/ios-*
       cancel_previous_builds: true
     when:
       changeset:
@@ -41,6 +44,7 @@ workflows:
             OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}"
       - name: Take screenshots in dark and light
         script: bash iosApp/scripts/screenshots.sh "$CM_EXPORT_DIR/screenshots"
+        ignore_failure: true
     artifacts:
       - $CM_EXPORT_DIR/screenshots/*.png
       - shared/ios/build/xcode-frameworks/**/*.framework
