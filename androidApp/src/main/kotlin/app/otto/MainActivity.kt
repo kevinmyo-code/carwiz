@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 OttoApp(
                     garage,
                     calls,
+                    app.units,
                     app.background.refusal.raised,
                     appearance = appearance,
                     onChooseAppearance = app.savedAppearance::choose,
