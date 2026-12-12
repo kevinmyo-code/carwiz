@@ -39,9 +39,9 @@ class CarGapsTest {
     }
 
     @Test
-    fun aDetailFoundFromTheVinWinsOverWhatTheUserTold() {
-        val car = car(VinDecode.Decoded(corolla, warnings = emptySet())).copy(told = CarDetails("Honda", null, null, null, Fuel.Diesel))
-        assertEquals(corolla, car.details)
+    fun whatTheUserToldCorrectsWhatTheVinDecodeFound() {
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet())).copy(told = CarDetails(null, null, 2019, null, Fuel.Hybrid))
+        assertEquals(CarDetails("TOYOTA", "Corolla", 2019, Engine.Combustion(1.8, 4), Fuel.Hybrid), car.details)
     }
 
     @Test

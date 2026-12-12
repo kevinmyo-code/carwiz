@@ -38,14 +38,6 @@ class GarageTest {
     }
 
     @Test
-    fun correctingTheToldDetailsReplacesThemSoADetailCanBeCleared() {
-        val corrected = twoCars
-            .tell(corolla, CarDetails("Toyta", "Corolla", 2018, null, null))
-            .correctTold(corolla, CarDetails("Toyota", null, 2018, null, null))
-        assertEquals(CarDetails("Toyota", null, 2018, null, null), corrected.car(corolla)?.told)
-    }
-
-    @Test
     fun anOdometerReadingIsSavedOnTheCar() {
         val reading = OdometerReading(Miles(64_000), at(1_700_000_000))
         assertEquals(reading, twoCars.readOdometer(corolla, reading).car(corolla)?.odometer)

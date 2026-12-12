@@ -5,6 +5,7 @@ import app.otto.garage.CarId
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile
+import app.otto.garage.VinDecode
 import app.otto.garage.criticalGaps
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
@@ -12,6 +13,7 @@ import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.Units
+import app.otto.model.Vin
 import app.otto.voice.CarSnapshot
 import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
@@ -82,5 +84,14 @@ class GarageDetailsBookTest {
         tools.run(save("not_known" to "engine"))
         assertEquals(mapOf(CriticalDetail.Engine to now), savedCar(moose).notKnown)
         assertTrue(savedCar(moose).criticalGaps(now).none { it.detail == CriticalDetail.Engine })
+    }
+
+    @Test
+    fun aCorrectionToADetailFromTheVinChangesTheCar() = runTest {
+        val decoded = CarDetails("SUBARU", "Outback", 2016, null, Fuel.Gasoline)
+        val vin = Vin.parse("4S4BSANC0G3000001")!!
+        garage.update { it.add(moose, "Moose", vin).decoded(moose, vin, VinDecode.Decoded(decoded, emptySet())) }
+        assertEquals("Saved year 2017.", tools.run(save("year" to "2017")))
+        assertEquals(2017, savedCar(moose).details.year)
     }
 }

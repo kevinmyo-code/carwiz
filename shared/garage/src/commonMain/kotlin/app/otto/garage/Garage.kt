@@ -27,7 +27,7 @@ data class SavedCar(
     val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
 ) {
     val details: CarDetails
-        get() = ((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).orElse(told)
+        get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
 }
 
 sealed interface Received {
@@ -60,8 +60,6 @@ data class Garage(
 
     fun notKnown(id: CarId, details: Set<CriticalDetail>, at: Instant): Garage =
         change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
-
-    fun correctTold(id: CarId, told: CarDetails): Garage = change(id) { it.copy(told = told) }
 
     fun readOdometer(id: CarId, reading: OdometerReading): Garage =
         change(id) { it.copy(odometer = reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
