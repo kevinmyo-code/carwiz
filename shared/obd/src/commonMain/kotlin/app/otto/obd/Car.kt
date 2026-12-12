@@ -25,11 +25,27 @@ class Car internal constructor(
 
     suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
 
+    suspend fun supportedLive(): Reading<Set<LivePid>> {
+        val supported = mutableSetOf<Int>()
+        for (range in liveRanges) {
+            if (range != 0 && range !in supported) break
+            when (val reading = ask(listOf(LIVE_SERVICE, range)).decode { supportedIn(it, range) }) {
+                is Reading.NotRead -> return reading.logged("live support")
+                is Reading.Read -> supported += reading.value
+            }
+        }
+        return Reading.Read(LivePid.entries.filter { it.pid in supported }.toSet()).logged("live support")
+    }
+
+    suspend fun live(pid: LivePid): Reading<Double> =
+        ask(listOf(LIVE_SERVICE, pid.pid)).decode { messages -> messages.firstNotNullOfOrNull(pid::valueIn) }
+
     private suspend fun ask(request: List<Int>) = elm.request(request, noDataMeansAsleep = noDataMeansAsleep)
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
 }
 
+private const val LIVE_SERVICE = 0x01
 private const val VIN_LENGTH = 17
 private const val VIN_ITEM_COUNT = 1
 private const val LEGACY_VIN_LINES = 5

@@ -1,6 +1,8 @@
 package app.otto.obd
 
 import kotlin.time.TimeSource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface AdapterStart {
     data object AdapterSilent : AdapterStart
@@ -9,19 +11,30 @@ sealed interface AdapterStart {
 }
 
 class ReadyAdapter internal constructor(private val elm: Elm327, val profile: AdapterProfile) {
+    private val finding = Mutex()
     private var car: Car? = null
 
     suspend fun scan(): ScanOutcome = try {
-        when (val found = car?.let { Reading.Read(it) } ?: elm.findCar()) {
+        when (val found = car()) {
             is Reading.NotRead -> ScanOutcome.NoCar(profile)
-            is Reading.Read -> {
-                car = found.value
-                ScanOutcome.Scanned(profile, found.value.scan())
-            }
+            is Reading.Read -> ScanOutcome.Scanned(profile, found.value.scan())
         }
     } catch (_: LinkClosedException) {
         elm.log("link closed")
         ScanOutcome.LinkLost
+    }
+
+    suspend fun supportedLive(): Reading<Set<LivePid>> = withCar { it.supportedLive() }
+
+    suspend fun live(pid: LivePid): Reading<Double> = withCar { it.live(pid) }
+
+    private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = car()) {
+        is Reading.NotRead -> found
+        is Reading.Read -> read(found.value)
+    }
+
+    private suspend fun car(): Reading<Car> = finding.withLock {
+        car?.let { Reading.Read(it) } ?: elm.findCar().also { if (it is Reading.Read) car = it.value }
     }
 
     suspend fun awaitClosed() = elm.closed.join()
