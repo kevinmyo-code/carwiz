@@ -8,6 +8,7 @@ Every source was read on 2026-12-12. Each claim carries a number that points to 
 - **search**: a search result summarised the page, and the page itself was not opened.
 - **API**: the fact came from GitHub's repository API, such as a licence.
 - **inferred**: a conclusion drawn here.
+- **general knowledge**: stated from memory, and not checked for this proposal.
 
 A protocol or format is called **documented** only when its maker's own specification was opened or, where marked, found by a search. It is called **reverse engineered** when only third-party parsers exist.
 
@@ -31,9 +32,9 @@ A protocol or format is called **documented** only when its maker's own specific
 | MegaSquirt (MS2, MS3, MicroSquirt), tuned with TunerStudio | A serial tuning link. An 11-bit CAN dash broadcast. A 29-bit CAN protocol [3]. Logs as `.msl` and `.mlg`. | Documented. James Murray's serial protocol paper says it is "provided for interopability with Megasquirt" and may not be used with other engine management systems (opened) [1]. The CAN broadcast format is published (opened) [2]. TunerStudio is licensed software with a free Lite edition (opened) [5]. | A serial bridge on the ECU: classic Bluetooth, BLE, USB, or TCP. For the CAN broadcast, a CAN bridge. | BLE or TCP only. | Log talk-through first. Later, live values over the serial link. |
 | Speeduino | The TunerStudio serial link. A secondary serial port that returns live data for one-letter commands (search) [6]. | Open source, GPL-2.0 (API). The protocol is described in its wiki (search) [6]. | A Bluetooth serial module such as an HC-05 at 115,200 bps (search), or USB. | BLE module only. Not checked. | The same as MegaSquirt. The cheapest ECU for a bench test. |
 | rusEFI | The TunerStudio link over USB, Bluetooth serial, or CAN. A CAN gauge broadcast with a published DBC file. `.mlg` logs on an SD card (search) [7]. | Open source. The repository calls itself GPL (API). Its packet format is its own, not MegaSquirt's (search) [7]. | Bluetooth serial, which its wiki calls slow, or its CAN to Wi-Fi adapter (search) [7]. | Wi-Fi only. Not checked. | The same as MegaSquirt. |
-| Link (G4+, G4X), tuned with PCLink | A USB tuning link. A "Generic Dash" CAN stream. Custom CAN streams. Logs in PCLink's own format, with CSV export (search) [8]. | The Generic Dash layout is in the PCLink help file (search, help file not opened) [8]. The tuning link and the native log format are not published. | A CAN bridge wired to the ECU's CAN bus. | Yes, with a BLE or Wi-Fi bridge. | Log talk-through from a CSV export. Later, live values from the dash stream. |
-| MoTeC (M1, dash loggers), analysed with i2 | CAN, set up by the user. Logs as `.ld` files. i2 exports CSV (search) [9]. | Not published. A MoTeC forum moderator wrote in 2009 that the format is not released and that writing `.ld` files for i2 breaks the i2 licence (search) [9]. Parsers are reverse engineered, and the best known is GPL-3.0 (API) [9]. | Nothing for a log file. A CAN bridge for live data. | Yes for files. | Log talk-through from a CSV export only. |
-| Haltech (Elite, Nexus), tuned with NSP | A published CAN broadcast protocol at 1 Mbit/s with 11-bit ids. Wi-Fi from Nexus units to NSP (opened for the protocol page, search for the rest) [10]. | The broadcast is documented by Haltech. The tuning link is not. | A CAN bridge. | Yes, with a bridge. | Live values from the broadcast. Log talk-through from CSV, if NSP exports it. Not checked. |
+| Link (G4+, G4X), tuned with PCLink | A USB tuning link. A "Generic Dash" CAN stream. Custom CAN streams. Logs in PCLink's own format, with CSV export (search) [8]. | The Generic Dash layout is in the PCLink help file (search, help file not opened) [8]. No specification for the tuning link or the native log format was found (inferred: they are not published). | A CAN bridge wired to the ECU's CAN bus. | Yes, with a BLE or Wi-Fi bridge. | Log talk-through from a CSV export. Later, live values from the dash stream. |
+| MoTeC (M1, dash loggers), analysed with i2 | CAN, set up by the user (general knowledge). Logs as `.ld` files. i2 exports CSV (search) [9]. | Not published. A MoTeC forum moderator wrote in 2009 that the format is not released and that writing `.ld` files for i2 breaks the i2 licence (search) [9]. Parsers are reverse engineered, and the best known is GPL-3.0 (API) [9]. | Nothing for a log file. A CAN bridge for live data. | Yes for files. | Log talk-through from a CSV export only. |
+| Haltech (Elite, Nexus), tuned with NSP | A published CAN broadcast protocol at 1 Mbit/s with 11-bit ids. Wi-Fi from Nexus units to NSP (opened for the protocol page, search for the rest) [10]. | The broadcast is documented by Haltech. No specification for the tuning link was found. | A CAN bridge. | Yes, with a bridge. | Live values from the broadcast. Log talk-through from CSV, if NSP exports it. Not checked. |
 | ECUMaster (EMU Black, EMU Pro) | A CAN stream. ECUMaster sells a CAN Bluetooth adapter for its own Android dash app (search) [11]. | The CAN setup is in ECUMaster's manuals (search, not opened). | ECUMaster's adapter or a CAN bridge. | Not checked. | Live values. Log talk-through from a CSV export. |
 | AEM (Infinity) | The AEMnet CAN stream, on by default and not user-configurable (search) [12]. Logs in AEMdata. | AEM publishes an AEMnet document (search, not opened) [12]. The log format was not found. | A CAN bridge. | Yes, with a bridge. | Live values. |
 
@@ -48,8 +49,8 @@ A protocol or format is called **documented** only when its maker's own specific
 
 ## CAN bus and manufacturer data
 
-- **DBC files.** A DBC file names the signals inside CAN frames. The format is Vector's, and open parsers exist, such as `cantools` under MIT (API). `opendbc` holds reverse engineered DBC files for production cars under MIT (API) [19]. A DBC for a production car is a third party's guess, not the carmaker's data.
-- **Adapters.** The OBDLink MX+ shows raw frames in its monitor mode (search, forum) [20], over classic Bluetooth, so Android only. WiCAN is an open adapter with BLE and Wi-Fi at $42, or $89 for the Pro (search) [17]. Its firmware is GPL-3.0 (API). CANable is a USB adapter, so it needs Android's USB host mode, and its original firmware was last changed in 2023 (API) [18].
+- **DBC files.** A DBC file names the signals inside CAN frames. The format is Vector's (general knowledge), and open parsers exist, such as `cantools` under MIT (API). `opendbc` holds reverse engineered DBC files for production cars under MIT (API) [19]. A DBC for a production car is a third party's guess, not the carmaker's data.
+- **Adapters.** The OBDLink MX+ shows raw frames in its monitor mode (search, forum) [20], over classic Bluetooth, which Otto can use on Android only (inferred from the transport recommendation). WiCAN is an open adapter with BLE and Wi-Fi at $42, or $89 for the Pro (search) [17]. Its firmware is GPL-3.0 (API). CANable is a USB adapter, so it needs Android's USB host mode, and its original firmware was last changed in 2023 (API) [18].
 - **ISO-TP and UDS.** These are the transport and the diagnostic service layer for manufacturer data. The standards are ISO 15765-2 and ISO 14229, which ISO sells (not checked). LEGION has both as plain Kotlin in `IsoTp.kt` and `Uds.kt`, per [the LEGION reuse notes](../legion-reuse.md). What each carmaker puts behind them is not published. The community project OBDb documents parameters for many models under CC-BY-SA-4.0 (API) [19].
 - **Standalone ECUs are off the OBD port.** A Haltech or a Link sends its stream on a CAN bus that the builder wired. The user must connect the bridge to that bus, often with a pigtail (inferred).
 
@@ -58,15 +59,15 @@ A protocol or format is called **documented** only when its maker's own specific
 | Format | Written by | Status | Proposal |
 | --- | --- | --- | --- |
 | CSV | COBB natively. HP Tuners, Link, MoTeC, and TuneLogs by export (search). | Open, but each tool names its columns and units its own way. | Import first. Keep a table that maps each tool's column names to Otto's channel names. |
-| `.msl` | TunerStudio and MegaLogViewer. | Tab-separated text. No specification was found, and none is needed to read it (inferred). | Import with CSV in the first phase. |
+| `.msl` | TunerStudio and MegaLogViewer (search). | Tab-separated text. No specification was found, and none is needed to read it (inferred). | Import with CSV in the first phase. |
 | `.mlg` | TunerStudio, and rusEFI's SD card (search) [7]. | Documented. EFI Analytics publishes the MLVLG version 2 specification, last revised on 2022-08-08 (opened) [4]. | Write a parser from the specification in the second phase. |
-| MoTeC `.ld` | MoTeC loggers and many racing simulators. | Reverse engineered only. The known parser is GPL-3.0, which Otto cannot copy into a closed app (inferred). | Defer. Ask the user to export CSV from i2. |
-| HP Tuners `.hpl`, Link PCLink logs | VCM Scanner, PCLink. | Not published. | Do not parse. Use the CSV export. |
+| MoTeC `.ld` | MoTeC loggers. Some racing simulators also write it (general knowledge). | Reverse engineered only. The known parser is GPL-3.0, which Otto cannot copy into a closed app (inferred). | Defer. Ask the user to export CSV from i2. |
+| HP Tuners `.hpl`, Link PCLink logs | VCM Scanner, PCLink. | No specification was found (inferred: not published). | Do not parse. Use the CSV export. |
 
 ## Who already serves these users
 
 - **Dash apps.** RealDash supports MegaSquirt, ECUMaster, and others, and sells an optional yearly subscription (search) [23]. EFI Analytics has Shadow Dash for Android, and the older MSDroid may no longer be supported (search) [23].
-- **Vendor apps.** HP Tuners, EcuTek, Hondata, and ECUMaster each have a phone app for their own hardware.
+- **Vendor apps.** HP Tuners, EcuTek, Hondata, and ECUMaster each have a phone app for their own hardware (search) [11], [13], [15], [16].
 - **AI log review.** StreetTunedAI reads HP Tuners and EFILive logs for $74.99, which includes the first month. It describes a fixed analyser with an AI layer that explains the findings. TuneVault is $39. 723 by Travis is free (all search, from the vendors' own pages) [21].
 
 No voice product for datalogs was found. The search was "AI datalog analysis tuning app upload log HP Tuners COBB MegaSquirt AI review datalog knock AFR 2026", run on 2026-12-12.
@@ -87,8 +88,8 @@ Otto would not write a tune, flash an ECU, or change a setting.
 - **Enforcement moved in 2026, and the law did not.** The Justice Department said in January 2026 that it would stop criminal charges for OBD tampering. Civil penalties stay, at up to $5,911 for each vehicle or device. A presidential memorandum of 2026-06-29 and EPA guidance of 2026-07-01 changed little, by one law firm's reading (all search) [22].
 - **Advice is the exposure.** If Otto tells a user how to delete an emissions control, Otto helps with tampering. The safety limits decision should cover this.
 - **Licences on the sources.** The MegaSquirt serial paper limits its use to MegaSquirt systems [1]. Speeduino, rusEFI, the WiCAN firmware, and the MoTeC parser are GPL, so Otto can read their documents but cannot copy their code into a closed commercial app (inferred). A lawyer should confirm both points before Phase 3.
-- **ECU definition files.** TunerStudio reads an `.ini` file that maps the serial bytes to channels for each firmware. Shipping those files inside Otto raises the same licence question. Letting the user pick the `.ini` from their own TunerStudio project avoids it (inferred).
-- **Warranty.** A flash tune can cost the owner a powertrain warranty claim. Otto does not flash. Whether a CAN bridge on a production car's bus affects a warranty was not checked.
+- **ECU definition files.** TunerStudio reads an `.ini` file that maps the serial bytes to channels for each firmware (general knowledge). Shipping those files inside Otto raises the same licence question. Letting the user pick the `.ini` from their own TunerStudio project avoids it (inferred).
+- **Warranty.** A flash tune can cost the owner a powertrain warranty claim (general knowledge). Otto does not flash. Whether a CAN bridge on a production car's bus affects a warranty was not checked.
 
 ## How it fits Otto's architecture
 
