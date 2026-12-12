@@ -37,7 +37,6 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
-import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -48,7 +47,7 @@ import kotlin.time.Instant
 fun HealthBlock(health: Health, modifier: Modifier = Modifier) {
     val tone = healthColor(health)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
             healthIcon(health)?.let { Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.healthIcon), tint = tone) }
             Text(healthWord(health).uppercase(), Modifier.semantics { heading() }, style = OttoTheme.type.state, color = tone)
         }
@@ -96,7 +95,7 @@ private fun MonitorsGauge(reads: CarScan, modifier: Modifier) {
         val spoken = stringResource(R.string.monitors_ready, count.complete, count.supported)
         Figure(stringResource(R.string.monitors_figure, count.complete, count.supported), OttoTheme.colors.ink, Modifier.semantics { contentDescription = spoken })
         val row = TickRow.Monitors
-        val lit = if (count.supported == 0) 0 else (count.complete * row.count / count.supported.toFloat()).roundToInt()
+        val lit = litTicks(count.complete, count.supported, row.count)
         Box(Modifier.height(OttoSize.tickSlot), contentAlignment = Alignment.Center) {
             TickBar(row, List(row.count) { if (it < lit) TickLight.Lit else TickLight.Unlit })
         }
@@ -137,4 +136,10 @@ private fun age(at: Instant, now: Instant): Age {
         elapsed < 1.days -> Age(elapsed.inWholeHours, R.plurals.age_hours)
         else -> Age(elapsed.inWholeDays, R.plurals.age_days)
     }
+}
+
+internal fun litTicks(complete: Int, supported: Int, ticks: Int): Int = when {
+    supported == 0 || complete == 0 -> 0
+    complete >= supported -> ticks
+    else -> (complete * ticks / supported).coerceIn(1, ticks - 1)
 }
