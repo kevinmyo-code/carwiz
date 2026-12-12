@@ -1,0 +1,146 @@
+package app.otto.obd
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class MonitorTestsReadTest {
+    private val ranges = mapOf(
+        "0600" to "460080000001",
+        "0620" to "462080000001",
+        "0640" to "464000000001",
+        "0660" to "466000000001",
+        "0680" to "468000000001",
+        "06A0" to "46A078000000",
+    )
+    private val oxygenSensor = "0601" to "4601010A0BB800000FA0" + "018570001000050020"
+    private val catalyst = "0621" to "462191200040000000B3"
+    private val cylinder1 = "06A2" to "46A20B24000000000000" + "A20C24000000000000"
+    private val cylinder2 = "06A3" to "46A30B24000000000000" + "A30C24000000000000"
+    private val cylinder3 = "06A4" to "46A40B24000500000000" + "A40C24000E00000000"
+    private val cylinder4 = "06A5" to "NO DATA"
+    private val car = obdLinkCx + ranges + oxygenSensor + catalyst + cylinder1 + cylinder2 + cylinder3 + cylinder4
+
+    private suspend fun TestScope.tests(replies: Map<String, String>): Pair<Reading<MonitorTests>, List<String>> {
+        val adapter = FakeAdapter(backgroundScope, replies)
+        val tests = adapter.openAdapter { start -> (start as AdapterStart.Open).adapter.monitorTests() }
+        return tests to adapter.sent
+    }
+
+    private suspend fun TestScope.results(replies: Map<String, String> = car): MonitorTests.Results {
+        val read = assertIs<Reading.Read<MonitorTests>>(tests(replies).first)
+        return assertIs<MonitorTests.Results>(read.value)
+    }
+
+    private fun MonitorTests.Results.testsOf(monitor: Int): List<MonitorTest> =
+        assertIs<Reading.Read<List<MonitorTest>>>(results.getValue(MonitorId(monitor))).value
+
+    @Test
+    fun eachMonitorTheCarSupportsIsReadAndNoOtherIsAsked() = runTest {
+        val (read, sent) = tests(car)
+        val results = assertIs<MonitorTests.Results>(assertIs<Reading.Read<MonitorTests>>(read).value)
+        assertEquals(listOf(0x01, 0x21, 0xA2, 0xA3, 0xA4, 0xA5).map(::MonitorId).toSet(), results.results.keys)
+        assertTrue("0602" !in sent)
+        assertTrue("06C0" !in sent)
+    }
+
+    @Test
+    fun aResultIsDecodedWithItsStandardUnitAndScaling() = runTest {
+        val threshold = results().testsOf(0x01).first()
+        assertEquals(TestId(0x01), threshold.test)
+        assertEquals(TestScale.Known(0x0A, "mV"), threshold.scale)
+        assertEquals(366.0, threshold.value, 1e-6)
+        assertEquals(488.0, threshold.highest!!, 1e-6)
+        assertTrue(threshold.passed)
+    }
+
+    @Test
+    fun aLimitAtTheEndOfItsScaleIsNoLimit() = runTest {
+        val catalyst = results().testsOf(0x21).single()
+        assertNull(catalyst.lowest)
+        assertEquals(0.25, catalyst.value, 1e-6)
+        assertEquals(0.69921875, catalyst.highest!!, 1e-6)
+    }
+
+    @Test
+    fun anUnknownScalingKeepsTheRawValuesAndSaysItsUnitIsUnknown() = runTest {
+        val makerTest = results().testsOf(0x01)[1]
+        assertEquals(TestScale.Unknown(0x70), makerTest.scale)
+        assertEquals(16.0, makerTest.value)
+        assertEquals(5.0, makerTest.lowest)
+        assertEquals(32.0, makerTest.highest)
+    }
+
+    @Test
+    fun aValuePastItsLimitFails() = runTest {
+        val failing = car + ("0621" to "462191200100000000B3")
+        assertTrue(!results(failing).testsOf(0x21).single().passed)
+    }
+
+    @Test
+    fun aSignedScalingDecodesANegativeValue() = runTest {
+        val cold = car + ("0621" to "4621F196FF9CFC18012C")
+        val test = results(cold).testsOf(0x21).single()
+        assertEquals(TestScale.Known(0x96, "°C"), test.scale)
+        assertEquals(-10.0, test.value, 1e-6)
+        assertEquals(-100.0, test.lowest!!, 1e-6)
+        assertEquals(30.0, test.highest!!, 1e-6)
+    }
+
+    @Test
+    fun misfireCountsArePerCylinderAndACylinderNotReadStaysAFailure() = runTest {
+        val results = results()
+        assertEquals(
+            listOf(
+                CylinderMisfires(1, thisDrive = 0, lastTenAverage = 0),
+                CylinderMisfires(2, thisDrive = 0, lastTenAverage = 0),
+                CylinderMisfires(3, thisDrive = 14, lastTenAverage = 5),
+            ),
+            results.misfires,
+        )
+        assertEquals(Reading.NotRead.NoData, results.results[MonitorId(0xA5)])
+    }
+
+    @Test
+    fun monitorsAndTestsAreNamedInPlainWords() {
+        assertEquals("oxygen sensor monitor bank 1 sensor 1", MonitorId(0x01).label)
+        assertEquals("oxygen sensor monitor bank 2 sensor 1", MonitorId(0x05).label)
+        assertEquals("catalyst monitor bank 1", MonitorId(0x21).label)
+        assertEquals("EGR monitor bank 2", MonitorId(0x32).label)
+        assertEquals("EVAP leak monitor, 0.020 inch leak", MonitorId(0x3C).label)
+        assertEquals("oxygen sensor heater monitor bank 1 sensor 2", MonitorId(0x42).label)
+        assertEquals("misfire monitor, all cylinders", MonitorId(0xA1).label)
+        assertEquals("misfire monitor cylinder 3", MonitorId(0xA4).label)
+        assertEquals("misfire monitor cylinder 12", MonitorId(0xAD).label)
+        assertEquals("monitor ID F1", MonitorId(0xF1).label)
+        assertEquals("rich to lean sensor switch time", TestId(0x05).label)
+        assertEquals("misfire count for the current or last drive cycle", TestId(0x0C).label)
+        assertEquals("maker-defined test 91", TestId(0x91).label)
+    }
+
+    @Test
+    fun aCarOnAnOlderProtocolIsToldApartWithoutAsking() = runTest {
+        val (read, sent) = tests(car + ("ATDPN" to "A3"))
+        assertEquals(Reading.Read(MonitorTests.OlderProtocol), read)
+        assertTrue("0600" !in sent)
+    }
+
+    @Test
+    fun aCarThatSupportsNoMonitorIsItsOwnResultNotAnEmptyPass() = runTest {
+        assertEquals(Reading.Read(MonitorTests.NoneSupported), tests(car + ("0600" to "460000000000")).first)
+    }
+
+    @Test
+    fun aSupportRangeTheCarDoesNotAnswerFailsTheWholeRead() = runTest {
+        assertEquals(Reading.NotRead.NoData, tests(car + ("0620" to "NO DATA")).first)
+    }
+
+    @Test
+    fun aRecordCutShortIsGarbled() = runTest {
+        assertEquals(Reading.NotRead.Garbled, results(car + ("0621" to "46219120004000")).results[MonitorId(0x21)])
+    }
+}

@@ -36,6 +36,20 @@ class Car internal constructor(
         is Reading.Read -> causes.value.firstOrNull()?.let { frameStoredBy(it) } ?: Reading.Read(FreezeFrame.NoneStored)
     }.logged("freeze frame")
 
+    suspend fun monitorTests(): Reading<MonitorTests> {
+        val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("monitor tests")
+        if (!protocol.isCan) return Reading.Read(MonitorTests.OlderProtocol).logged("monitor tests")
+        return when (val supported = supported(monitorRanges) { listOf(TEST_SERVICE, it) }) {
+            is Reading.NotRead -> supported
+            is Reading.Read -> monitorsIn(supported.value).takeIf { it.isNotEmpty() }
+                ?.let { monitors -> Reading.Read(MonitorTests.Results(monitors.associateWith { testsOf(it) })) }
+                ?: Reading.Read(MonitorTests.NoneSupported)
+        }.logged("monitor tests")
+    }
+
+    private suspend fun testsOf(monitor: MonitorId): Reading<List<MonitorTest>> =
+        ask(listOf(TEST_SERVICE, monitor.id)).decode { messages -> testsIn(messages.map { it.drop(1) }, monitor) }
+
     private suspend fun frameStoredBy(code: DtcCode): Reading<FreezeFrame> = when (val supported = supported(liveRanges, ::frameRequest)) {
         is Reading.NotRead -> supported
         is Reading.Read -> Reading.Read(

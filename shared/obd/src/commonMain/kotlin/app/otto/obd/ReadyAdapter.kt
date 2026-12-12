@@ -44,6 +44,8 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = withCar { it.freezeFrame() }
 
+    suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.monitorTests() }
+
     private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = carAfterScans()) {
         is Reading.NotRead -> found
         is Reading.Read -> read(found.value)
