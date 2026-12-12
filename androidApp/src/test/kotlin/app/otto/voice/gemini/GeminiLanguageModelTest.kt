@@ -6,6 +6,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
+import app.otto.voice.OttoTool
 import app.otto.voice.Recall
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +62,7 @@ class GeminiLanguageModelTest {
         val first = contents(body).first()
         assertEquals("user", first.role)
         assertEquals(listOf(OttoBrief.facts(gti, recall), "Any codes?"), first.texts)
-        assertEquals(setOf("systemInstruction", "contents", "generationConfig"), body.keys)
+        assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
     @Test
@@ -86,6 +87,36 @@ class GeminiLanguageModelTest {
             Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
             sent[2].parts.single(),
         )
+    }
+
+    @Test
+    fun everyRequestDeclaresOttosToolsWithTheirParameters() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked).toList()
+        val declarations = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+        assertEquals(OttoTool.entries.map { it.toolName }, declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
+        assertEquals(setOf("name", "description"), declarations[0].jsonObject.keys)
+        assertEquals(
+            Fixtures.parse(
+                """{"type": "object", "properties": {"seconds": {"type": "integer", "description": "How many seconds back to look, from 10 to 300."}}, "required": ["seconds"]}""",
+            ),
+            declarations[1].jsonObject.getValue("parameters"),
+        )
+    }
+
+    @Test
+    fun aToolCallsThoughtSignatureGoesBackWithItInTheNextRound() = runTest {
+        val stream = FakeGeminiStream("text/tool-call-signed.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val call = model.stream(asked).toList().single() as ModelEvent.ToolCall
+        assertEquals(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), call)
+        val toolRound = asked.conversation + listOf(ModelMessage.ToolCalled(call), ModelMessage.ToolAnswered(call.name, "steady"))
+        model.stream(asked.copy(conversation = toolRound)).toList()
+        val sent = contents(stream.asked.last().second)
+        assertEquals("c2lnbmVkLWJ5LWdlbWluaQ==", sent[1].parts.single().getValue("thoughtSignature").jsonPrimitive.content)
     }
 
     @Test

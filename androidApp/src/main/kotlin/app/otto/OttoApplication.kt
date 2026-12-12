@@ -23,8 +23,10 @@ import app.otto.photo.cameraShot
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CarSnapshot
+import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.GarageCarTools
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.phoneCall
@@ -81,8 +83,10 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
+    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, Clock.System::now) }
+
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, car, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
     }
 
     override val background: BackgroundControls by lazy {

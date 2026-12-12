@@ -8,18 +8,15 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.CallAudio
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
-import app.otto.voice.SnapshotCarTools
 import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -91,7 +88,7 @@ class CallRouteTest {
         CallAudio(Microphone { emptyFlow() }, RecordingSpeaker(), RecordingRouting()),
         fakeVendors(),
         oneClipEach(),
-        SnapshotCarTools(MutableStateFlow(CarSnapshot.NoCar)),
+        carTools(),
         rememberNothing,
         VoiceLog {},
     )

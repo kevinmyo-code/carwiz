@@ -2,12 +2,12 @@ package app.otto.voice
 
 import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
+import app.otto.ui.carTools
 import app.otto.ui.fakeVendors
 import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.stateIn
@@ -20,7 +20,7 @@ class CurrentCallTest {
         CallAudio(Microphone { emptyFlow() }, RecordingSpeaker(), RecordingRouting()),
         fakeVendors(),
         oneClipEach(),
-        SnapshotCarTools(MutableStateFlow(CarSnapshot.NoCar)),
+        carTools(),
         rememberNothing,
         VoiceLog {},
     )
