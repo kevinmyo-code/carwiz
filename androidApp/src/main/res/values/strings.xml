@@ -126,6 +126,7 @@
     <string name="garage_problem_title">Otto could not read all of your saved garage</string>
     <string name="garage_problem_unreadable">The garage file on this phone could not be read, so Otto started an empty garage. Otto kept a copy of the old file.</string>
     <string name="garage_problem_vin_not_read">The VIN saved for %1$s, %2$s, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.</string>
+    <string name="garage_problem_details_not_read">Otto could not read the details saved for %1$s, so it left them out: %2$s. Otto kept a copy of the old file.</string>
 
     <string name="share_debug_log">Share debug log</string>
     <string name="debug_log_subject">Otto debug log</string>

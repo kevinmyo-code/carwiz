@@ -5,14 +5,18 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class CarDetailsStoreTest {
     private val file = MemoryFile()
     private val kept = KeptCopies()
     private val store = GarageStore(file, kept)
+    private val lines = mutableListOf<String>()
+    private val loggedStore = GarageStore(file, kept, DebugLog { topic, message -> lines += "${topic.tag} $message" })
 
     private suspend fun roundTrip(car: SavedCar): SavedCar? {
         store.save(Garage(listOf(car)))
@@ -63,10 +67,28 @@ class CarDetailsStoreTest {
     }
 
     @Test
-    fun aGarbledDecodeIsDroppedSoTheVinIsDecodedAgainAndTheCarStays() = runTest {
-        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Decoded","year":"soon"},"odometer":"lots"}]}"""
-        val load = store.load()
+    fun aGarbledDecodeIsDroppedAndLoggedSoTheVinIsDecodedAgain() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Decoded","year":"soon"}}]}"""
+        val load = loggedStore.load()
         assertEquals(emptyList(), load.problems)
         assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
+        assertTrue(lines.single().let { it.startsWith("Otto/Garage") && "soon" in it })
+    }
+
+    @Test
+    fun aDecodeWithAnOutcomeOttoDoesNotKnowIsDroppedAndLogged() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
+        assertEquals(null, loggedStore.load().garage.cars.single().decode)
+        assertTrue("Maybe" in lines.single())
+    }
+
+    @Test
+    fun aGarbledOdometerReadingIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","odometer":"lots"}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "\"lots\"")), load.problems)
+        assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
+        assertEquals(listOf(text), kept.texts)
     }
 }

@@ -61,6 +61,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
         .orEmpty()
         .mapNotNull { (address, element) -> optional("adapter $address", element, AdapterRecord.serializer())?.let { address to it } }
         .toMap()
+    dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
     return DecodedGarage(GarageRecord(loose.cars, selected, adapters), dropped)
 }
 
@@ -97,12 +98,21 @@ internal data class CarRecord(
         name,
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
-        decode.readOrNull(DecodeRecord.serializer())?.decode(),
+        decode(),
         odometer.readOrNull(OdometerRecord.serializer())?.reading(),
     )
 
-    fun vinNotRead(): GarageProblem.VinNotRead? =
+    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead())
+
+    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
+
+    private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
+
+    private fun vinNotRead(): GarageProblem.VinNotRead? =
         vin?.takeIf { Vin.parse(it) == null }?.let { GarageProblem.VinNotRead(name, it) }
+
+    private fun odometerNotRead(): GarageProblem.DetailsNotRead? =
+        odometer?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
     companion object {
         fun of(car: SavedCar) = CarRecord(
