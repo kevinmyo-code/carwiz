@@ -35,7 +35,6 @@
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
     <string name="save_car">Save to garage</string>
 
-    <string name="garage">Garage</string>
     <string name="rename">Rename</string>
     <string name="rename_title">Rename the car</string>
     <string name="save">Save</string>
