@@ -8,11 +8,11 @@ plugins {
 val localProperties = Properties().apply {
     providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.orNull?.let { load(it.reader()) }
 }
-val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
-    ?: providers.environmentVariable("GEMINI_API_KEY").orNull.orEmpty()
+fun setting(name: String): String = localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull.orEmpty()
+
+val geminiApiKey: String = setting("GEMINI_API_KEY")
 check(geminiApiKey.matches(Regex("[A-Za-z0-9._-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
-val backendUrl: String = localProperties.getProperty("OTTO_BACKEND_URL")
-    ?: providers.environmentVariable("OTTO_BACKEND_URL").orNull.orEmpty()
+val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
 val debugGeminiKey = if (backendUrl.isEmpty()) geminiApiKey else ""
 if (debugGeminiKey.isNotEmpty()) {
@@ -23,6 +23,10 @@ val playVersionCode: Int = providers.gradleProperty("otto.versionCode").get().le
     checkNotNull(raw.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) { "otto.versionCode must be a whole number from 1 to 2100000000, got $raw" }
 }
 
+val uploadKeySettings = listOf("ANDROID_UPLOAD_KEYSTORE_FILE", "ANDROID_UPLOAD_KEYSTORE_PASSWORD", "ANDROID_UPLOAD_KEY_ALIAS", "ANDROID_UPLOAD_KEY_PASSWORD")
+    .associateWith(::setting)
+val missingUploadKeySettings = uploadKeySettings.filterValues(String::isEmpty).keys
+
 val releaseApk = "$path:packageRelease"
 val releaseBundle = "$path:packageReleaseBundle"
 val wholeBuild = "$path:build"
@@ -30,6 +34,9 @@ gradle.taskGraph.whenReady {
     val packsDemoRelease = hasTask(releaseBundle) || (hasTask(releaseApk) && !hasTask(wholeBuild))
     if (backendUrl.isEmpty() && packsDemoRelease) {
         throw GradleException("A release build needs OTTO_BACKEND_URL in local.properties or the environment")
+    }
+    if (missingUploadKeySettings.isNotEmpty() && hasTask(releaseBundle)) {
+        throw GradleException("A release bundle must be signed with the upload key. Set ${missingUploadKeySettings.joinToString()} in local.properties or the environment. See docs/release.md.")
     }
 }
 
@@ -46,12 +53,25 @@ android {
         buildConfigField("String", "OTTO_BACKEND_URL", "\"$backendUrl\"")
     }
 
+    signingConfigs {
+        if (missingUploadKeySettings.isEmpty()) {
+            val (keystoreFile, keystorePassword, alias, aliasPassword) = uploadKeySettings.values.toList()
+            create("upload") {
+                storeFile = file(keystoreFile)
+                storePassword = keystorePassword
+                keyAlias = alias
+                keyPassword = aliasPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             ndk { abiFilters += "arm64-v8a" }
             buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
         }
     }
