@@ -44,7 +44,7 @@ fun OttoTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> 
     }
 }
 
-private fun materialColors(colors: OttoColors, dark: Boolean): ColorScheme {
+internal fun materialColors(colors: OttoColors, dark: Boolean): ColorScheme {
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
     return scheme.copy(
         primary = colors.ink,
@@ -63,7 +63,7 @@ private fun materialColors(colors: OttoColors, dark: Boolean): ColorScheme {
         outline = colors.line,
         outlineVariant = colors.quiet,
         scrim = colors.scrim,
-        error = colors.fault,
+        error = colors.ink,
         onError = colors.onInk,
     )
 }
