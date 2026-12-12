@@ -1,14 +1,34 @@
 # Set up AWS for the carwiz backend
 
-Follow this checklist in the AWS console to get an account ready for the Rails backend. It covers the account, sign-in, billing alarms, the Lightsail container service, the RDS database, the deploy role for GitHub Actions, and, for Checkpoint 3, the S3 bucket. You do every step yourself. An agent provisions nothing.
+Follow this checklist in the AWS console to get an account ready for the Rails backend. It covers the account, sign-in, billing alarms, the Lightsail container service, the RDS database, the deploy role for GitHub Actions, and, for Checkpoint 3, the S3 bucket.
 
-The choices come from "Decided" in [the open decisions](open-decisions.md): Rails on a Lightsail container service with the Micro power, Postgres on RDS `db.t4g.micro` Single-AZ with encryption at rest, S3 for receipt photos, and region `us-east-1`. Each step was checked against the AWS page that it links, read on 2026-12-11. Console labels change, so trust the linked page over this one when they differ.
+On 2026-12-12 an agent created the resources of steps 4 to 7 with the AWS CLI, at Kevin's request. [What exists](#what-exists) lists them. The console steps below stay as the way to rebuild the account.
+
+The choices come from "Decided" in [the open decisions](open-decisions.md): Rails on a Lightsail container service with the Micro power, Postgres on RDS `db.t4g.micro` Single-AZ with encryption at rest, S3 for receipt photos, and region `us-east-2`. Each step was checked against the AWS page that it links, read on 2026-12-11. Console labels change, so trust the linked page over this one when they differ.
 
 Commit none of the values that you collect. Passwords and keys go only into GitHub secrets or a password manager. The AWS account ID is not a secret, but it stays out of the repository. [What to hand back](#what-to-hand-back) lists them.
 
+## What exists
+
+This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `us-east-2`. Budgets, Cost Anomaly Detection, and IAM are global.
+
+| Step | Resource | State |
+| --- | --- | --- |
+| 3 | IAM Identity Center | Skipped for now. See step 3. |
+| 4 | Budget `carwiz-monthly` | $40 a month, with email alerts at 50%, 80%, and 100%. |
+| 4 | Cost anomaly monitor | Daily email subscription with a $5 threshold. |
+| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. The backend is deployed. The first deploy ran on 2026-12-12 from `master` with `deploy-backend`, and `GET /up` returns 200. The private path test deployment is inactive. |
+| 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
+| 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
+| 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
+| 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. |
+| 8 | S3 bucket | Not created. It waits for Checkpoint 3. |
+
+[The private path test](#test-the-private-path) passed on 2026-12-12, so the database stays private. The `DATABASE_URL` secret is set, with `?sslmode=require`. Every value that the deploy workflow reads is set.
+
 ## What it costs
 
-Prices are for US East (N. Virginia), in USD, for a 730-hour month. The RDS figures come from the AWS price list files that [the running costs](recommendations/running-costs.md) cite. They were rechecked on 2026-12-11.
+Prices are for US East (Ohio), in USD, for a 730-hour month. The rates come from the AWS price list files that [the running costs](recommendations/running-costs.md) cite. On 2026-12-12 those files listed the same rates for US East (Ohio) and US East (N. Virginia) for the Lightsail Micro power, `db.t4g.micro`, gp3 storage, public IPv4, and S3. The free backup storage is not in those files.
 
 | Resource | When | Monthly cost |
 | --- | --- | --- |
@@ -16,11 +36,12 @@ Prices are for US East (N. Virginia), in USD, for a 730-hour month. The RDS figu
 | RDS `db.t4g.micro` Single-AZ, $0.016 an hour | Now | $11.68 |
 | RDS storage, 20 GB of gp3 at $0.115 per GB-month | Now | $2.30 |
 | RDS backups, up to 20 GB | Now | $0.00 |
-| Public IPv4 address on RDS, only if step 6 fails | Only if needed | $3.65 |
+| Public IPv4 address on RDS, only if step 6 fails | Only if needed. The test passed on 2026-12-12. | $3.65 |
 | S3 bucket at 10 users | Checkpoint 3 | $0.03 |
-| IAM Identity Center, the deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
+| The deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
+| IAM Identity Center, Single-Region instance | At the upgrade to the Paid plan | $0.00 |
 
-The total is $23.98 a month, or $27.63 if the database must be public. Credits pay the bill until they run out or expire. $100 of credits covers about 4 months at $23.98, if step 3 does not void them. See the warning at the end of step 1.
+The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. On 2026-12-12 the account showed $140 of credits remaining, which expire on 2027-06-12. Credits change, so read the balance again in step 1. At $23.98 a month, $140 lasts about 5.8 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
 
 ## 1. Find out what account you have
 
@@ -41,7 +62,7 @@ What the answers mean:
 
 - **Free plan.** Lightsail, RDS, and S3 work on the Free plan, and credits pay for them. The Free plan ends after 6 months or when the credits run out. Then AWS closes the account and deletes everything after 90 days. Upgrade to the Paid plan before the backend has real users. After an upgrade, the remaining credits apply to later bills until they expire. The Free Tier FAQ gives two expiry dates. Its general answer says the credits expire 6 months after the account was created, and its answer on upgrading says 12 months. Trust the expiry date on the **Credits** page.
 - **Paid plan.** AWS charges standard prices for usage beyond the credits. The budget in step 4 is your alarm.
-- **Advanced features.** AWS lists more than one Region as an advanced feature of the 2026 sign-up experience. If your account cannot create resources in `us-east-1`, activate advanced features. Activation costs nothing and cannot be undone, and you cannot go back to the Free plan afterward.
+- **Advanced features.** AWS lists more than one Region as an advanced feature of the 2026 sign-up experience. Activation costs nothing and cannot be undone, and you cannot go back to the Free plan afterward. Do not activate it to reach another Region. Use the project's home Region instead. See [the project Region lock](#the-project-region-lock).
 
 Earn the activity credits that you want before step 3, because step 3 creates an AWS Organization. A Free plan account that joins an organization moves to the Paid plan. It also stops earning activity credits. The IAM Identity Center guide says that the Free Tier credits "expire immediately". The Free Tier FAQ says that on an upgrade, the remaining credits "apply to future AWS bills until they expire". The two pages disagree, and nobody has tested which one is right.
 
@@ -53,6 +74,17 @@ Sources:
 - Services on each plan: https://aws.amazon.com/free/compute/ and https://aws.amazon.com/free/
 - The 2026 sign-up experience: https://aws.amazon.com/about-aws/whats-new/2026/09/New-AWS-Builder-Experience/
 
+### The project Region lock
+
+The carwiz account was made with the 2026 sign-up experience, inside a project whose home Region is `us-east-2`. A service control policy on that project denies EC2 and RDS calls in `us-east-1`. On 2026-12-12, `ec2:DescribeVpcs` and `rds:DescribeDBInstances` were denied in `us-east-1` and allowed in `us-east-2`. Other services and other Regions were not tested. carwiz therefore runs in `us-east-2`.
+
+To check a Region on a new account, run these two commands in CloudShell. An explicit deny from a service control policy means that the project blocks the Region.
+
+```
+aws ec2 describe-vpcs --region <region>
+aws rds describe-db-instances --region <region>
+```
+
 ## 2. Protect the root user
 
 The root user can close the account. Use it only for the few tasks that need it.
@@ -62,7 +94,15 @@ The root user can close the account. Use it only for the few tasks that need it.
 3. Assign an MFA device. AWS recommends a passkey or a security key. An authenticator app also works. AWS requires root MFA within 14 days of the first sign-in.
 4. Create no access keys for the root user.
 5. Open the **Account** page. Find **IAM user and role access to Billing information**, and activate it. Without it, the admin user from step 3 cannot see the bill, even with `AdministratorAccess`.
-6. Stay signed in as the root user until you finish step 3, because a new account has no other user that can turn on Identity Center. Then sign out and use the admin user from step 3.
+6. Sign the AWS CLI in with your console sign-in and a named profile. The command needs AWS CLI 2.32.0 or later. It gives the CLI short-lived credentials for up to 12 hours, so no access key sits on the laptop.
+
+	```
+	aws login --profile <profile>
+	```
+
+7. Pass `--profile <profile>` to each later `aws` command, or set `AWS_PROFILE`.
+
+Step 3 is skipped for now, so `aws login` is the way to sign in until the upgrade to the Paid plan. After step 3, sign in through the AWS access portal instead.
 
 Cost: $0.
 
@@ -70,14 +110,17 @@ Sources:
 
 - Root MFA: https://docs.aws.amazon.com/IAM/latest/UserGuide/enable-mfa-for-root.html
 - Billing access for IAM users and roles: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/control-access-billing.html
+- `aws login`: https://docs.aws.amazon.com/signin/latest/userguide/command-line-sign-in.html
 
-## 3. Make an admin user in IAM Identity Center
+## 3. Make an admin user in IAM Identity Center, at the upgrade
+
+This step was skipped on 2026-12-12. It creates an AWS Organization, and a Free plan account that joins an organization moves to the Paid plan and may lose its credits ($140 on 2026-12-12). Do this step when you upgrade to the Paid plan, before the backend has real users. Until then, sign in with `aws login`, as step 2 says.
 
 Identity Center signs you in with short-lived credentials, so no access key sits on the laptop. An account instance cannot give access to AWS accounts, so you need an organization instance. On a standalone account, the enable flow offers it first. It creates an AWS Organization with your account as the management account. Read the warning at the end of step 1 first.
 
 If you followed LEGION's setup, Identity Center is already on in `us-east-2`. Step 3 of `docs/aws-setup.md` in `kevinmyo-code/legion` at `d5d0cd8` enables it there. Keep it there. An organization has Identity Center in one Region only, and that Region does not limit where carwiz's resources live. Skip to the user steps.
 
-1. Open the [IAM Identity Center console](https://console.aws.amazon.com/singlesignon) in `us-east-1`.
+1. Open the [IAM Identity Center console](https://console.aws.amazon.com/singlesignon) in `us-east-2`.
 2. If the console offers **Instance configuration**, choose **Single-Region instance**. **Multi-Region instance** and **Custom instance** create a customer managed KMS key, and AWS KMS charges for it.
 3. Choose **Enable**. On the **Enable IAM Identity Center with AWS Organizations** page, choose **Enable**.
 4. Under **Users**, add yourself with your name and email. Accept the invite, and set up MFA when it asks.
@@ -143,16 +186,16 @@ Sources:
 ## 5. Create the Lightsail container service
 
 1. Open the [Lightsail console](https://lightsail.aws.amazon.com/) and choose **Containers**, then **Create container service**.
-2. Choose **Change AWS Region** and pick Virginia, `us-east-1`.
+2. Choose **Change AWS Region** and pick Ohio, `us-east-2`.
 3. Choose the **Micro** power, with 1 GB of memory and 0.25 vCPU, and a scale of 1.
 4. Skip the deployment. The image comes from GitHub Actions later.
 5. Name the service `carwiz-api`. The name is part of the public URL.
 6. Choose **Create container service**. The status goes from **Pending** to **Ready**.
-7. Note the public domain on the service page. It has the form `https://carwiz-api.<id>.us-east-1.cs.amazonlightsail.com`.
+7. Note the public domain on the service page. It has the form `https://carwiz-api.<id>.us-east-2.cs.amazonlightsail.com`.
 8. In CloudShell, read the service ARN. The deploy role in step 7 needs it.
 
 	```
-	aws lightsail get-container-services --service-name carwiz-api --region us-east-1 --query "containerServices[0].arn" --output text
+	aws lightsail get-container-services --service-name carwiz-api --region us-east-2 --query "containerServices[0].arn" --output text
 	```
 
 Cost: $10.00 a month. AWS charges for the service while it exists, even when it is disabled or has no deployment. Delete it to stop the charge. The service includes 500 GB of data transfer out each month. The Paid plan has a 90-day Lightsail trial. The trial page names only instance plans, so expect the container service to bill from the first day.
@@ -169,7 +212,7 @@ Sources:
 
 ### Can the container reach RDS without a public address?
 
-Probably yes, through Lightsail VPC peering. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services. One re:Post answer reports that it works, but the page refused automated reads, so only a search summary of it was seen. [Test the private path](#test-the-private-path) settles it.
+Yes, through Lightsail VPC peering. The test below passed on 2026-12-12. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services. One re:Post answer reports that it works, but the page refused automated reads, so only a search summary of it was seen. On a rebuild, run [the private path test](#test-the-private-path) again.
 
 If the test fails, make the database public. That adds a public IPv4 address at $0.005 an hour, or $3.65 a month. Lightsail documents no fixed outbound address for a container service. The security group must then allow port 5432 from anywhere, and only the password and TLS protect the database.
 
@@ -182,17 +225,17 @@ Sources:
 
 ### Turn on VPC peering
 
-1. In the [VPC console](https://console.aws.amazon.com/vpc/) in `us-east-1`, open **Your VPCs**. Check that one VPC shows **Default VPC: Yes**. If none does, choose **Actions**, then **Create default VPC**.
+1. In the [VPC console](https://console.aws.amazon.com/vpc/) in `us-east-2`, open **Your VPCs**. Check that one VPC shows **Default VPC: Yes**. If none does, choose **Actions**, then **Create default VPC**.
 2. In the Lightsail console, open the account menu, choose **Account**, then the **Advanced** tab.
-3. Turn on VPC peering for Virginia, `us-east-1`.
-4. In the VPC console, open **Peering connections**, and open the new connection. It shows two IPv4 CIDRs, the **Requester CIDR** and the **Accepter CIDR**. One of them matches the default VPC's CIDR on **Your VPCs**, which is `172.31.0.0/16` unless you changed it. Note the other one. That is the Lightsail CIDR. No AWS page says which side Lightsail is, so pick it by ruling out the default VPC's range. An AWS blog post gives `172.26.0.0/16` for Lightsail, so use that as a cross-check.
+3. Turn on VPC peering for Ohio, `us-east-2`.
+4. In the VPC console, open **Peering connections**, and open the new connection. It shows two IPv4 CIDRs, the **Requester CIDR** and the **Accepter CIDR**. One of them matches the default VPC's CIDR on **Your VPCs**, which is `172.31.0.0/16` unless you changed it. Note the other one. That is the Lightsail CIDR. No AWS page says which side Lightsail is, so pick it by ruling out the default VPC's range. An AWS blog post gives `172.26.0.0/16` for Lightsail, so use that as a cross-check. On 2026-12-12 the carwiz account showed `172.26.0.0/16` for Lightsail and `172.31.0.0/16` for the default VPC.
 
 Cost: $0.
 
 ### Create the database
 
-1. Open the [RDS console](https://console.aws.amazon.com/rds/) in `us-east-1`. Choose **Databases**, then **Create database**, then **Standard create**.
-2. Choose **PostgreSQL** and the newest version that the console offers. An old major version can later add Extended Support charges.
+1. Open the [RDS console](https://console.aws.amazon.com/rds/) in `us-east-2`. Choose **Databases**, then **Create database**, then **Standard create**.
+2. Choose **PostgreSQL** and the newest version that the console offers. An old major version can later add Extended Support charges. On 2026-12-12 that version was 18.3.
 3. Under **Templates**, choose **Dev/Test**. The **Production** template preselects Multi-AZ and io1 storage, which cost more.
 4. Under **Availability and durability**, choose **Single DB instance**.
 5. Name the instance `carwiz-db`.
@@ -203,7 +246,7 @@ Cost: $0.
 10. Set **Public access** to **No**.
 11. Under **VPC security group**, choose **Create new** and name it `carwiz-db`.
 12. Under **Monitoring**, leave **Enhanced Monitoring** off.
-13. Under **Additional configuration**, set the initial database name to `carwiz_production`, and set backup retention to 7 days.
+13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, change the retention to 7 days.
 14. Check that **Enable encryption** is selected with the default `aws/rds` key. Encryption can only be set when the database is created.
 15. Turn on deletion protection.
 16. Choose **Create database**. When the status is **Available**, note the endpoint from the **Connectivity and security** tab.
@@ -218,16 +261,16 @@ Cost: $11.68 for the instance and $2.30 for 20 GB of storage, so $13.98 a month.
 
 ### Test the private path
 
-Run this test before the backend's first deploy. It needs no password.
+The test passed on 2026-12-12, before the backend's first deploy. Run it again on a rebuild. It needs no password.
 
 1. In the Lightsail console, open `carwiz-api` and create a deployment.
 2. Add one container named `dbcheck` with the image `public.ecr.aws/docker/library/postgres:17-alpine`.
-3. Set the launch command to `sh -c "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"`. No Lightsail page says how this field splits quoted words, so the first run proves the form.
+3. Set the launch command to `sh`, `-c`, and `pg_isready -h <RDS endpoint> -p 5432; sleep 3600`. The 2026-12-12 test gave the command as the JSON list `["sh", "-c", "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"]`.
 4. Add no public endpoint, and save and deploy.
-5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not.
-6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
+5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not. On 2026-12-12 the log showed `accepting connections` 5 times.
+6. Leave the deployment in place. The next backend deploy replaces it, and it costs nothing beyond the $10.00 for the service.
 
-If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
+If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. `DATABASE_URL` already ends in `?sslmode=require`.
 
 Sources:
 
@@ -320,7 +363,7 @@ Sources:
 
 Do this step when Checkpoint 3 starts, not before. The phone uploads receipt photos straight to S3 with a presigned URL from Rails Active Storage.
 
-1. Open the [S3 console](https://console.aws.amazon.com/s3/) in `us-east-1`. Choose **General purpose buckets**, then **Create bucket**.
+1. Open the [S3 console](https://console.aws.amazon.com/s3/) in `us-east-2`. Choose **General purpose buckets**, then **Create bucket**.
 2. Name the bucket `carwiz-receipts-` followed by a random suffix. Put nothing private in the name, because it appears in every URL.
 3. Keep the defaults: **Bucket owner enforced**, all four **Block Public Access** settings on, and SSE-S3 encryption. Leave versioning off.
 4. Create the bucket.
@@ -365,7 +408,7 @@ Sources:
 Send the values marked "Tell the agent" in chat. Set each secret yourself, so that it never passes through a chat:
 
 ```
-gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-1
+gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-2
 gh variable set LIGHTSAIL_SERVICE_NAME --repo kevinmyo-code/carwiz --body carwiz-api
 gh variable set DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz --body 100
 gh secret set AWS_DEPLOY_ROLE_ARN --repo kevinmyo-code/carwiz
@@ -375,7 +418,7 @@ openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
 gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. `DAILY_TURN_LIMIT` is already set to 100. `GEMINI_API_KEY` was set on 2026-12-12 for the app build, so skip its line unless the key changes.
+`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. On 2026-12-12 all eight were set. Run a line again only to change its value.
 
 At Checkpoint 3, set the S3 values the same way:
 
@@ -389,19 +432,19 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | --- | --- | --- |
 | Plan type, credit balance, credit expiry, and whether the account has Projects | 1 | Tell the agent. It updates [the running costs](recommendations/running-costs.md). |
 | AWS account ID | 1 | Tell the agent. It is not a secret. It appears inside ARNs. |
-| AWS access portal URL | 3 | Keep it. Nothing in the repository needs it. |
-| Region, `us-east-1` | 5 | Variable `AWS_REGION`. |
+| AWS access portal URL | 3 | Keep it. Nothing in the repository needs it. Step 3 is skipped for now, so there is no URL yet. |
+| Region, `us-east-2` | 5 | Variable `AWS_REGION`. |
 | Container service name, `carwiz-api` | 5 | Variable `LIGHTSAIL_SERVICE_NAME`. |
 | Container service public domain | 5 | Tell the agent. The app calls the backend at this URL. |
 | Container service ARN | 5 | Only in the deploy role's policy. |
 | Lightsail CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
-| Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. |
+| Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. On 2026-12-12 it was `accepting connections`. |
 | RDS endpoint | 6 | Only inside `DATABASE_URL`. |
-| RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production`. Add `?sslmode=require` if the database is public. |
+| RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production?sslmode=require`. RDS for PostgreSQL 18 requires TLS by default. |
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
-| Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. Already set. |
+| Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays the voice cascade's calls with it. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
