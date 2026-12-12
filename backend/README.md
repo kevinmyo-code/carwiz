@@ -12,7 +12,7 @@ A Rails API app. It registers installs of the phone app, checks them, limits voi
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs` and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. A day is a UTC day.
+Every request except `POST /installs` and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. A request body over 4,000,000 bytes gets `413` before it is parsed. A day is a UTC day.
 
 ## Turn records
 
@@ -33,18 +33,18 @@ No string may hold a null byte, because Postgres cannot store one. Consent and r
 
 | Variable | Use |
 | --- | --- |
-| `DATABASE_URL` | The Postgres database. Production reads it and nothing else, so the database host can change without a code change. |
+| `DATABASE_URL` | The Postgres database. Production reads it and nothing else, so the database host can change without a code change, and fails to boot without it. Development and test default to the local `backend_development` and `backend_test` databases. |
 | `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. |
-| `DAILY_TURN_LIMIT` | Voice turns per install per day. Production fails to boot without it. Kevin sets the value. |
+| `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin sets the value. |
 
 ## Run the tests
 
-Start Postgres, then run:
+Start Postgres on localhost, then run the commands below. Set `DATABASE_URL` when Postgres runs elsewhere.
 
 ```
 cd backend
 bundle install
-DATABASE_URL=postgres://postgres@localhost:5432/backend_test bin/rails db:prepare test
+RAILS_ENV=test bin/rails db:prepare test
 ```
 
 The `backend` job in `.github/workflows/checks.yml` runs the same tests against a Postgres container, then builds the `Dockerfile` and checks that the container answers.

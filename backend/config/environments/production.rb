@@ -11,5 +11,5 @@ Rails.application.configure do
   config.active_support.report_deprecations = false
   config.active_record.dump_schema_after_migration = false
   config.active_record.attributes_for_inspect = [ :id ]
-  config.x.daily_turn_limit = Integer(ENV.fetch("DAILY_TURN_LIMIT"))
+  config.x.daily_turn_limit = DailyTurnLimit.parse(ENV.fetch("DAILY_TURN_LIMIT"))
 end
