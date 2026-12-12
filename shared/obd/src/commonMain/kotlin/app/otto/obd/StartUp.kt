@@ -16,11 +16,7 @@ data class AdapterProfile(
     val stnIdentity: String?,
     val replies: Map<AdapterSetting, SettingReply>,
 ) {
-    val isStn: Boolean get() = stnIdentity != null
-    val accepted: Set<AdapterSetting> get() = settings(SettingReply.Accepted)
-    val rejected: Set<AdapterSetting> get() = settings(SettingReply.Rejected)
-
-    private fun settings(reply: SettingReply) = replies.filterValues { it == reply }.keys
+    val accepted: Set<AdapterSetting> get() = replies.filterValues { it == SettingReply.Accepted }.keys
 }
 
 enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
@@ -41,20 +37,6 @@ enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
     internal companion object {
         fun of(describedNumber: String?): ObdProtocol? =
             describedNumber?.lastOrNull()?.uppercaseChar()?.let { last -> entries.firstOrNull { it.number == last } }
-    }
-}
-
-sealed interface StartUp {
-    data object AdapterSilent : StartUp
-    data class NoCar(val profile: AdapterProfile, val reason: Reading.NotRead) : StartUp
-    data class Ready(val profile: AdapterProfile, val car: Car) : StartUp
-}
-
-suspend fun Elm327.startUp(known: AdapterProfile? = null): StartUp {
-    val profile = setUp(known) ?: return StartUp.AdapterSilent
-    return when (val found = findCar()) {
-        is Reading.Read -> StartUp.Ready(profile, found.value)
-        is Reading.NotRead -> StartUp.NoCar(profile, found)
     }
 }
 
