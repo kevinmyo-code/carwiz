@@ -16,6 +16,12 @@ sealed interface AdapterStart {
     data class Open(val adapter: ReadyAdapter) : AdapterStart
 }
 
+private sealed interface CarForAScan {
+    data object NoCar : CarForAScan
+    data object NewStandard : CarForAScan
+    data class Found(val car: Car) : CarForAScan
+}
+
 class ReadyAdapter internal constructor(private val elm: Elm327, val profile: AdapterProfile) {
     private val finding = Mutex()
     private val scansWaiting = MutableStateFlow(0)
@@ -23,8 +29,9 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun scan(): ScanOutcome = try {
         when (val found = carForAScan()) {
-            is Reading.NotRead -> ScanOutcome.NoCar(profile)
-            is Reading.Read -> ScanOutcome.Scanned(profile, found.value.scan())
+            is CarForAScan.NoCar -> ScanOutcome.NoCar(profile)
+            is CarForAScan.NewStandard -> ScanOutcome.NewStandard(profile)
+            is CarForAScan.Found -> ScanOutcome.Scanned(profile, found.car.scan())
         }
     } catch (_: LinkClosedException) {
         elm.log("link closed")
@@ -40,10 +47,15 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
         is Reading.Read -> read(found.value)
     }
 
-    private suspend fun carForAScan(): Reading<Car> {
+    private suspend fun carForAScan(): CarForAScan {
         scansWaiting.update { it + 1 }
         try {
-            return finding.withLock { car?.let { Reading.Read(it) } ?: remember(elm.findCar()) }
+            return finding.withLock {
+                when (val found = car?.let { Reading.Read(it) } ?: remember(elm.findCar())) {
+                    is Reading.Read -> CarForAScan.Found(found.value)
+                    is Reading.NotRead -> if (elm.answersOnUds()) CarForAScan.NewStandard else CarForAScan.NoCar
+                }
+            }
         } finally {
             scansWaiting.update { it - 1 }
         }

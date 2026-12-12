@@ -82,7 +82,7 @@ class Elm327 internal constructor(
         return exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
     }
 
-    private suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
+    internal suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
         val lines = send(request.joinToString("") { it.hexByte() }, timeout) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
@@ -105,6 +105,7 @@ class Elm327 internal constructor(
         val OBD_REPLY = 5.seconds
         val FIRST_OBD_REPLY = 15.seconds
         val CAR_PROBE = listOf(0x01, 0x00)
+        val UDS_CAR_PROBE = listOf(0x22, 0xF8, 0x10)
         private val LATE_REPLY_GRACE = 1.seconds
         private const val REINIT_AFTER_FAILED_READS = 3
     }

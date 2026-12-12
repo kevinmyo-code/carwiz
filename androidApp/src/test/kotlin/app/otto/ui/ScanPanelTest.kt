@@ -45,6 +45,15 @@ class ScanPanelTest {
     }
 
     @Test
+    fun carOfTheNewStandardOffersNoRetry() {
+        show(ScanState.Failed(ScanProblem.NewStandard, target = null))
+        compose.onNodeWithText("This car uses the newer OBD standard, OBD on UDS. Otto cannot read it yet.").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(listOf("dismiss"), calls)
+    }
+
+    @Test
     fun missingPermissionOffersToAllowIt() {
         show(ScanState.Failed(ScanProblem.NotAllowed, target = null))
         compose.onNodeWithText("Allow").performClick()

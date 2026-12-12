@@ -47,6 +47,7 @@ fun problemText(problem: ScanProblem): ProblemText = when (problem) {
     ScanProblem.NotAnAdapter -> ProblemText(R.string.problem_not_an_adapter, R.string.problem_not_an_adapter_tip)
     ScanProblem.AdapterSilent -> ProblemText(R.string.problem_adapter_silent, R.string.problem_adapter_silent_tip)
     ScanProblem.NoCar -> ProblemText(R.string.problem_no_car, R.string.problem_no_car_tip)
+    ScanProblem.NewStandard -> ProblemText(R.string.problem_new_standard, R.string.problem_new_standard_tip)
     ScanProblem.LinkLost -> ProblemText(R.string.problem_link_lost, R.string.problem_link_lost_tip)
 }
 

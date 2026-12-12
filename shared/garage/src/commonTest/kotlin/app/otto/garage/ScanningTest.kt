@@ -150,11 +150,19 @@ class ScanningTest {
     }
 
     @Test
+    fun anAdapterOnACarOfTheNewStandardStillHasItsProfileKept() = runTest {
+        outcome = ScanOutcome.NewStandard(cloneProfile)
+        scanning().read(obdLink, target = null)
+        assertEquals(mapOf(obdLink.address to cloneProfile), saved.garage.value?.adapters)
+    }
+
+    @Test
     fun eachWayAScanFailsIsNamed() = runTest {
         saved.load()
         val cases = listOf(
             ScanOutcome.AdapterSilent to ScanProblem.AdapterSilent,
             ScanOutcome.NoCar(cloneProfile) to ScanProblem.NoCar,
+            ScanOutcome.NewStandard(cloneProfile) to ScanProblem.NewStandard,
             ScanOutcome.LinkLost to ScanProblem.LinkLost,
         )
         for ((result, problem) in cases) {
