@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -20,6 +21,22 @@ class TurnDetectorTest {
         val events = heard(ScriptedVoice(quiet(320), speech(640), quiet(1_000)), FakeTurnEndModel())
         assertEquals(listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events)
         assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds)), marks.all<TurnMark.EndOfTurn>())
+    }
+
+    @Test
+    fun anUnfinishedScoreHoldsTheTurnPastTheBaseWait() = runTest {
+        val events = heard(ScriptedVoice(speech(640), quiet(3_000)), FakeTurnEndModel(score = 0.1f))
+        assertEquals(TurnEvent.UserFinished(TurnEndReason.Cap), events.last())
+        assertTrue(marks.all<TurnMark.EndOfTurn>().single().afterLastWord > EndOfTurnPolicy.BASE_MS.milliseconds)
+    }
+
+    @Test
+    fun theTurnEndModelHearsTheMomentBeforeTheUserStarted() = runTest {
+        val voice = ScriptedVoice(quiet(320), speech(640), quiet(1_000))
+        val model = FakeTurnEndModel()
+        heard(voice, model)
+        val before = model.lastTurn.takeWhile { voice.probabilityOf(it) < EndOfTurnPolicy.START_PROB }
+        assertTrue(before.size * AudioWindow.MS >= 200)
     }
 
     @Test
