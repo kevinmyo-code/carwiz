@@ -2,7 +2,6 @@ package app.otto.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,10 +29,10 @@ import app.otto.voice.TranscriptLine.Who
 private val fadeHeight = 24.dp
 
 @Composable
-fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier, notices: @Composable ColumnScope.() -> Unit = {}) {
+fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
     LaunchedEffect(lines.size, lines.lastOrNull()?.text?.length) {
-        if (lines.isNotEmpty()) list.animateScrollToItem(lines.size)
+        if (lines.isNotEmpty()) list.animateScrollToItem(lines.lastIndex)
     }
     LazyColumn(
         modifier = modifier
@@ -47,7 +46,6 @@ fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier
         contentPadding = PaddingValues(horizontal = OttoSpace.gutter, vertical = OttoSpace.near),
         verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter, Alignment.Bottom),
     ) {
-        item { Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.row), content = notices) }
         items(lines) { Line(it, thumbnails) }
     }
 }

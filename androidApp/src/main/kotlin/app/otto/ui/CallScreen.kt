@@ -53,6 +53,7 @@ fun CallScreen(
             }
             callTime?.let { Text(it, style = OttoTheme.type.title, color = OttoTheme.colors.muted) }
         }
+        if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
         Column(
             Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -67,8 +68,8 @@ fun CallScreen(
             )
             CallMeter(look.motion)
         }
-        CallTranscript(state.transcript, thumbnails, Modifier.weight(1f)) {
-            if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral)
+        CallTranscript(state.transcript, thumbnails, Modifier.weight(1f))
+        Column(Modifier.padding(horizontal = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
             MicNotice(mic, onOpenAppSettings)
             if (notificationsOff && !state.call.over) NotificationsOffNotice(onOpenAppSettings)
             state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }

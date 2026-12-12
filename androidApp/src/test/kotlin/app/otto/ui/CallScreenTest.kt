@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -224,9 +225,18 @@ class CallScreenTest {
         compose.waitUntil { thumbnails.cached(photo) != null }
         state = state.copy(transcript = state.transcript + List(40) { TranscriptLine(Who.Otto, "Line $it") })
         compose.onNodeWithText(PHOTO_SENT).assertDoesNotExist()
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onNodeWithText(PHOTO_SENT).assertExists()
         assertEquals(1, decodes)
+    }
+
+    @Test
+    fun inALongCallTheNoticesStayInView() {
+        val long = List(20) { TranscriptLine(if (it % 2 == 0) Who.Otto else Who.User, "Line $it about the catalyst.") }
+        show(pickedUp.copy(transcript = long, mode = AudioMode.ChatOnly, photoTrouble = PhotoTrouble.Unreadable), mic = MicAccess.InSettings)
+        compose.onNodeWithText("Line 19 about the catalyst.").assertIsDisplayed()
+        compose.onNodeWithText("Otto could not open that photo", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("App settings").assertIsDisplayed()
     }
 
     @Test
