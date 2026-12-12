@@ -14,6 +14,8 @@ class SpokenQuestion(private val lines: Transcript) {
         lines.userSaying(joined(shown))
     }
 
+    fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
+
     fun paused(scope: CoroutineScope, finalText: suspend () -> String) {
         if (shown.isEmpty()) shown += ""
         val part = shown.lastIndex
