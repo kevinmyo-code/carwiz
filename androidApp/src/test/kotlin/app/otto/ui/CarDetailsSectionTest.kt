@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
@@ -11,6 +12,7 @@ import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.theme.OttoTheme
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -25,50 +27,59 @@ class CarDetailsSectionTest {
 
     private val now = Clock.System.now()
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
+    private var renames = 0
 
-    private fun show(car: SavedCar) = compose.setContent { OttoTheme { CarDetailsSection(car, now) } }
+    private fun show(car: SavedCar) = compose.setContent { OttoTheme { CarDetailsSection(car, onRename = { renames++ }, now = now) } }
 
     private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
         car("Corolla").copy(vin = corollaVin, decode = decode, odometer = odometer)
 
     @Test
-    fun aDecodedCarShowsItsDetailsAndAsksOnlyForTheOdometer() {
+    fun aDecodedCarShowsEachDetailAsFoundFromTheVin() {
         show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false)))
         compose.onNodeWithText("TOYOTA").assertExists()
         compose.onNodeWithText("1.8 L, 4 cylinders").assertExists()
         compose.onNodeWithText("Gasoline").assertExists()
-        compose.onNodeWithText("Otto still needs: odometer.").assertExists()
+        compose.onNodeWithText("NOT ASKED").assertExists()
     }
 
     @Test
-    fun aPartialDecodeNamesTheDetailsStillNeeded() {
-        show(corolla(VinDecode.Decoded(corolla.copy(engine = null, fuel = null), checkDigitWrong = true)))
-        compose.onNodeWithText("Otto still needs: engine, fuel type, odometer.").assertExists()
+    fun aDetailTheVinDidNotGiveIsNotListedAsFound() {
+        show(corolla(VinDecode.Decoded(corolla.copy(engine = null, fuel = null), checkDigitWrong = false)))
+        compose.onNodeWithText("MODEL").assertExists()
+        compose.onNodeWithText("ENGINE").assertDoesNotExist()
+        compose.onNodeWithText("FUEL").assertDoesNotExist()
+    }
+
+    @Test
+    fun aVinThatFailsItsCheckDigitWarnsTheDetailsMayBeWrong() {
+        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = true)))
         compose.onNodeWithText("This VIN fails its check digit, so these details may belong to another car. Check the VIN.").assertExists()
     }
 
     @Test
-    fun aFailedLookupSaysSoAndNeedsEveryDetail() {
+    fun aFailedLookupSaysSo() {
         show(corolla(VinDecode.Failed(LookupProblem.Unreachable)))
         compose.onNodeWithText("Could not reach the VIN lookup. Otto tries again the next time the app opens.").assertExists()
-        compose.onNodeWithText("Otto still needs: make, model, year, engine, fuel type, odometer.").assertExists()
+        compose.onNodeWithText("NOT ASKED").assertDoesNotExist()
     }
 
     @Test
-    fun aStaleOdometerAsksForANewReading() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 45.days)))
-        compose.onNodeWithText("Otto still needs: a new odometer reading.").assertExists()
-    }
-
-    @Test
-    fun aCarWithEveryDetailNeedsNothing() {
+    fun aKnownOdometerShowsItsMiles() {
         show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)))
-        compose.onNodeWithText("Otto has every detail it needs.").assertExists()
+        compose.onNodeWithText("64,000 mi").assertExists()
     }
 
     @Test
     fun aCarWithoutAVinAsksForAScan() {
         show(car("Corolla"))
         compose.onNodeWithText("Scan the car, and Otto reads its VIN to look up the make, model and engine.").assertExists()
+    }
+
+    @Test
+    fun renameAsksForANewName() {
+        show(car("Corolla"))
+        compose.onNodeWithText("Rename").performClick()
+        assertEquals(1, renames)
     }
 }

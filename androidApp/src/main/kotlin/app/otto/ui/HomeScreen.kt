@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -92,14 +91,6 @@ private fun CarSwitcher(name: String, onClick: () -> Unit, modifier: Modifier = 
     ) {
         Text(name, style = OttoTheme.type.strong, color = OttoTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Icon(OttoIcons.ChevronDown, contentDescription = null, modifier = Modifier.padding(start = OttoSpace.near).size(OttoSize.chevron), tint = OttoTheme.colors.ink)
-    }
-}
-
-@Composable
-private fun LinkLine(text: String, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
-        Box(Modifier.size(OttoSize.lamp).background(OttoTheme.colors.ink))
-        Text(text, style = OttoTheme.type.small, color = OttoTheme.colors.muted)
     }
 }
 

@@ -24,6 +24,7 @@ object OttoIcons {
     val Camera = outline("M2 7h5l2-3h6l2 3h5v13H2z", "M8 13a4 4 0 1 0 8 0a4 4 0 1 0-8 0")
     val Home = outline("M3 11 12 3l9 8v10h-6v-6H9v6H3z")
     val Send = outline("M12 20V5M5 12l7-7 7 7")
+    val Delete = outline("M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5")
 }
 
 private const val PHONE = "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"

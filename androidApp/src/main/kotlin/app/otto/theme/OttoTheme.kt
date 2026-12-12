@@ -65,5 +65,7 @@ internal fun materialColors(colors: OttoColors, dark: Boolean): ColorScheme {
         scrim = colors.scrim,
         error = colors.ink,
         onError = colors.onInk,
+        errorContainer = colors.card,
+        onErrorContainer = colors.ink,
     )
 }

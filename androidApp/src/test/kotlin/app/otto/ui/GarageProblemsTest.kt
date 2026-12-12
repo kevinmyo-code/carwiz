@@ -19,7 +19,7 @@ class GarageProblemsTest {
     private var dismissed = 0
 
     private fun show(problems: List<GarageProblem>) = compose.setContent {
-        OttoTheme { GarageProblemsDialog(problems, onDismiss = { dismissed++ }) }
+        OttoTheme { GarageProblemsSheet(problems, onDismiss = { dismissed++ }) }
     }
 
     @Test
