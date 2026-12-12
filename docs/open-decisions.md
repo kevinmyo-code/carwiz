@@ -53,7 +53,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 - 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.
 - 2026-12-12. Otto is first for the everyday driver who does not know what is wrong with their car. The driver keeps a cheap ELM327 adapter plugged in. When the check engine light comes on or something rattles, they call Otto first and ask what is wrong. Otto explains what it can and when a mechanic should look further. The call is the main screen. Advanced and power-user tools sit behind it, for those who want them.
-- 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month.
+- 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month. Every user gets a limited free allowance of voice calls and chat with Otto, so they can try it before they subscribe. The size of the allowance is set with the prices.
 - 2026-12-12. Power-user tooling waits until after v1. Otto does not run a paid head-to-head test of competitor apps.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
