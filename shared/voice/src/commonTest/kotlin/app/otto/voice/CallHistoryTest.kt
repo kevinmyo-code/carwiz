@@ -16,9 +16,10 @@ import kotlinx.coroutines.yield
 
 class CallHistoryTest {
     private val file = FakePastCallsFile()
+    private val copy = FakeUnreadableCallsCopy()
     private val log = mutableListOf<String>()
 
-    private fun history(now: Instant = today) = CallHistory(file, { now }, VoiceLog { log += it })
+    private fun history(now: Instant = today) = CallHistory(file, copy, { now }, VoiceLog { log += it })
 
     @Test
     fun aPhoneWithNoHistoryFileHasNoCallsYet() = runTest {
@@ -85,7 +86,7 @@ class CallHistoryTest {
     }
 
     @Test
-    fun theFirstCallAfterAnUnreadableFileStartsANewHistoryAndKeepsNoCopy() = runTest {
+    fun theFirstCallAfterAnUnreadableFileSetsTheOldFileAsideAndStartsANewHistory() = runTest {
         file.text = "{ not json"
         val history = history()
         history.load()
@@ -93,6 +94,42 @@ class CallHistoryTest {
         assertEquals(CallSave.Saved, history.keep(call))
         assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
         assertFalse("not json" in file.text.orEmpty())
+        assertEquals("{ not json", copy.text)
+    }
+
+    @Test
+    fun onlyTheLatestUnreadableFileIsSetAside() = runTest {
+        file.text = "{ first"
+        history().keep(aCall(today - 1.hours))
+        file.text = "{ second"
+        history().keep(aCall(today))
+        assertEquals("{ second", copy.text)
+    }
+
+    @Test
+    fun anUnreadableFileThatCannotBeSetAsideIsNotOverwritten() = runTest {
+        file.text = "{ not json"
+        copy.fails = true
+        val history = history()
+        history.load()
+        assertEquals(CallSave.NotSaved, history.keep(aCall(today)))
+        assertEquals("{ not json", file.text)
+    }
+
+    @Test
+    fun aCopySetAsideAYearAgoIsDeletedOnLoad() = runTest {
+        copy.text = "{ old"
+        copy.keptAt = today - TRANSCRIPT_KEPT_FOR
+        history().load()
+        assertNull(copy.text)
+    }
+
+    @Test
+    fun aCopySetAsideLessThanAYearAgoStaysOnLoad() = runTest {
+        copy.text = "{ recent"
+        copy.keptAt = today - TRANSCRIPT_KEPT_FOR + 1.hours
+        history().load()
+        assertEquals("{ recent", copy.text)
     }
 
     @Test
@@ -155,6 +192,28 @@ class CallHistoryTest {
         assertTrue(history.deleteAll())
         assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
         assertFalse("not json" in file.text.orEmpty())
+        assertNull(copy.text)
+    }
+
+    @Test
+    fun deletingAllCallsDeletesTheSetAsideCopy() = runTest {
+        copy.text = "{ not json"
+        copy.keptAt = today - 1.hours
+        val history = history()
+        history.keep(aCall(today))
+        assertTrue(history.deleteAll())
+        assertNull(copy.text)
+    }
+
+    @Test
+    fun aSetAsideCopyThatCannotBeDeletedFailsDeleteAll() = runTest {
+        val call = aCall(today)
+        val history = history()
+        history.keep(call)
+        copy.text = "{ not json"
+        copy.fails = true
+        assertFalse(history.deleteAll())
+        assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
     }
 
     @Test

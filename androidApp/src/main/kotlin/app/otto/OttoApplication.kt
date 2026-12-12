@@ -24,6 +24,7 @@ import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.UnreadableCallsFile
 import app.otto.voice.CallHistory
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
@@ -91,7 +92,12 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     val callHistory: CallHistory by lazy {
-        CallHistory(FileText(File(filesDir, "past-calls.json")), Clock.System::now, voiceLog(debugLog))
+        CallHistory(
+            FileText(File(filesDir, "past-calls.json")),
+            UnreadableCallsFile(File(filesDir, "past-calls-unreadable.json")),
+            Clock.System::now,
+            voiceLog(debugLog),
+        )
     }
 
     private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, Clock.System::now) }
