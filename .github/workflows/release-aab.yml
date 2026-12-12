@@ -1,0 +1,119 @@
+name: release-aab
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name shown to testers. Leave empty to use otto.versionName from gradle.properties.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-aab
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the secrets, the variable, and the input
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          missing=0
+          for name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret $name. See docs/release.md."
+              missing=1
+            fi
+          done
+          if [ -z "$OTTO_BACKEND_URL" ]; then
+            echo "::error::Missing repository variable OTTO_BACKEND_URL. A release build calls Gemini only through the backend. See docs/release.md."
+            missing=1
+          fi
+          if [ -n "$VERSION_NAME" ] && ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error::The version name may hold only letters, digits, dots, plus signs, and hyphens, and must start with a letter or digit."
+            missing=1
+          fi
+          exit "$missing"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+        with:
+          cache-read-only: true
+
+      - name: Decode the upload keystore
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          umask 077
+          if ! printf '%s' "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$keystore"; then
+            echo "::error::Secret ANDROID_UPLOAD_KEYSTORE_BASE64 is not valid base64. See docs/release.md."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$keystore" -storepass:env ANDROID_UPLOAD_KEYSTORE_PASSWORD -alias "$ANDROID_UPLOAD_KEY_ALIAS" > /dev/null; then
+            echo "::error::The upload keystore did not open with ANDROID_UPLOAD_KEYSTORE_PASSWORD, or it holds no key named by ANDROID_UPLOAD_KEY_ALIAS."
+            exit 1
+          fi
+          echo "ANDROID_UPLOAD_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
+
+      - name: Build the signed release bundle
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          version_args=("-Potto.versionCode=$GITHUB_RUN_NUMBER")
+          if [ -n "$VERSION_NAME" ]; then
+            version_args+=("-Potto.versionName=$VERSION_NAME")
+          fi
+          ./gradlew :androidApp:bundleRelease "${version_args[@]}"
+
+      - name: Check that the bundle is signed with the upload key
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: |
+          bundle=androidApp/build/outputs/bundle/release/androidApp-release.aab
+          expected=$(keytool -exportcert -rfc -keystore "$ANDROID_UPLOAD_KEYSTORE_FILE" -storepass:env ANDROID_UPLOAD_KEYSTORE_PASSWORD -alias "$ANDROID_UPLOAD_KEY_ALIAS" | openssl x509 -noout -fingerprint -sha256)
+          actual=$(keytool -printcert -rfc -jarfile "$bundle" | openssl x509 -noout -fingerprint -sha256) || actual=""
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::$bundle is not signed with the upload key."
+            exit 1
+          fi
+          echo "Version code $GITHUB_RUN_NUMBER is signed with the upload certificate, $expected"
+
+      - name: Delete the upload keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: otto-release-aab-${{ github.run_number }}
+          path: androidApp/build/outputs/bundle/release/androidApp-release.aab
+          retention-days: 30
+          if-no-files-found: error
