@@ -1,10 +1,14 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.VoiceLog
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancelAndJoin
@@ -23,7 +27,8 @@ import okhttp3.mockwebserver.SocketPolicy
 class OkHttpGeminiStreamTest {
     private val server = MockWebServer().apply { start() }
     private val client = OkHttpClient.Builder().readTimeout(SLOW_S, TimeUnit.SECONDS).build()
-    private val stream = OkHttpGeminiStream(client, "fake-key", server.url("/").toString())
+    private val log = LinkedBlockingQueue<String>()
+    private val stream = OkHttpGeminiStream(client, GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog(log::put))
     private val body = JsonObject(emptyMap())
 
     @AfterTest
@@ -37,6 +42,29 @@ class OkHttpGeminiStreamTest {
         val request = received()
         assertEquals("/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
         assertEquals("fake-key", request.getHeader("x-goog-api-key"))
+        assertNull(request.getHeader(GeminiRoute.TURN_HEADER))
+    }
+
+    @Test
+    fun viaTheBackendTheCallGoesUnderGeminiWithItsTurnAndNoKey() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-7")
+        relayed.events("gemini-test", body).toList()
+        val request = received()
+        assertEquals("/gemini/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
+        assertEquals("call-7", request.getHeader(GeminiRoute.TURN_HEADER))
+        assertNull(request.getHeader("x-goog-api-key"))
+    }
+
+    @Test
+    fun eachCallLogsItsTimingWithTheServersSteps() = runBlocking {
+        server.enqueue(MockResponse().setHeader("server-timing", "admit;dur=2.0, upstream;dur=210.5").setBody("data: {\"n\": 1}\n\n"))
+        stream.events("gemini-test", body).toList()
+        val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
+        assertTrue(line.startsWith("gemini_call model=gemini-test status=200 headers_ms="), line)
+        assertTrue("first_event_ms=" in line && "total_ms=" in line, line)
+        assertTrue(line.endsWith("server_timing=admit;dur=2.0,upstream;dur=210.5"), line)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.VoiceLog
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -24,9 +25,16 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-class OkHttpGeminiStream(private val client: OkHttpClient, private val key: String, private val host: String = HOST) : GeminiStream {
+class OkHttpGeminiStream(private val client: OkHttpClient, private val route: GeminiRoute, private val log: VoiceLog) : GeminiStream {
+    @Volatile
+    private var turn: String? = null
+
+    override fun startTurn(turn: String) {
+        this.turn = turn
+    }
+
     override suspend fun warmUp() {
-        val call = client.newCall(Request.Builder().url(host).head().build())
+        val call = client.newCall(Request.Builder().url(route.warmUpUrl).head().build())
         suspendCancellableCoroutine { answered ->
             answered.invokeOnCancellation { call.cancel() }
             call.enqueue(
@@ -58,11 +66,19 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val key: Stri
     }.flowOn(Dispatchers.IO)
 
     private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String) = call.execute().use { response ->
-        if (!response.isSuccessful) throw GeminiFailed("$model refused: ${GeminiFailed.category(response.code.toString())}")
-        val lines = checkNotNull(response.body) { "$model answered with no body" }.source()
-        while (true) {
-            val line = lines.readUtf8Line() ?: break
-            SseEvents.event(line)?.let { emit(it) }
+        val timing = CallTiming(model, response)
+        try {
+            if (!response.isSuccessful) throw GeminiFailed("$model refused: ${GeminiFailed.category(response.code.toString())}")
+            val lines = checkNotNull(response.body) { "$model answered with no body" }.source()
+            while (true) {
+                val line = lines.readUtf8Line() ?: break
+                SseEvents.event(line)?.let {
+                    timing.event()
+                    emit(it)
+                }
+            }
+        } finally {
+            log.write(timing.line())
         }
     }
 
@@ -74,15 +90,11 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val key: Stri
         }
     }
 
-    private fun request(model: String, body: JsonObject) = Request.Builder()
-        .url("$host$API/models/$model:streamGenerateContent?alt=sse")
-        .header("x-goog-api-key", key)
+    private fun request(model: String, body: JsonObject) = route.sign(Request.Builder().url(route.streamUrl(model)), turn)
         .post(body.toString().toRequestBody(JSON))
         .build()
 
     private companion object {
-        const val HOST = "https://generativelanguage.googleapis.com/"
-        const val API = "v1beta"
         val JSON = "application/json".toMediaType()
     }
 }

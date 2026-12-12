@@ -10,6 +10,7 @@ import app.otto.voice.Recall
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -85,6 +86,33 @@ class GeminiLanguageModelTest {
             Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
             sent[2].parts.single(),
         )
+    }
+
+    @Test
+    fun toolRoundsShareTheirTurnAndTheNextQuestionStartsANewOne() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val toolRound = asked.conversation + listOf(
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp"))),
+            ModelMessage.ToolAnswered("read_live_data", "92 C"),
+        )
+        val nextQuestion = toolRound + listOf(ModelMessage.OttoSaid("It runs at 92 C."), ModelMessage.UserSaid("Is that hot?"))
+        listOf(asked.conversation, toolRound, nextQuestion).forEach { model.stream(asked.copy(conversation = it)).toList() }
+        val (first, round, next) = stream.turns
+        assertEquals(first, round)
+        assertNotEquals(first, next)
+        assertEquals(first.substringBeforeLast('-'), next.substringBeforeLast('-'))
+    }
+
+    @Test
+    fun eachCallNamesItsTurnsApart() = runTest {
+        val turns = List(2) {
+            val stream = FakeGeminiStream("text/reply.sse")
+            GeminiLanguageModel(stream).apply { warmUp(recall) }.stream(asked).toList()
+            stream.turns.single()
+        }
+        assertNotEquals(turns[0], turns[1])
     }
 
     @Test

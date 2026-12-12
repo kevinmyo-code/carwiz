@@ -13,5 +13,5 @@ fun phoneCall(context: Context, car: StateFlow<CarSnapshot>, clips: ClipPicker, 
         AudioTrackSpeaker(VendorWiring.clipSounds, voice),
         callAudioRouting(context.getSystemService(AudioManager::class.java), voice),
     )
-    return OttoCall(first, audio, VendorWiring.vendors(voice, turnModels), clips, SnapshotCarTools(car), VendorWiring.memory, voice)
+    return OttoCall(first, audio, VendorWiring.vendors(context, voice, turnModels), clips, SnapshotCarTools(car), VendorWiring.memory, voice)
 }

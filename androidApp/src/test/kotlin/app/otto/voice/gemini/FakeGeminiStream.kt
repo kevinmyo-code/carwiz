@@ -7,11 +7,16 @@ import kotlinx.serialization.json.JsonObject
 
 class FakeGeminiStream(private val fixture: String) : GeminiStream {
     val asked = mutableListOf<Pair<String, JsonObject>>()
+    val turns = mutableListOf<String>()
     var warmUps = 0
         private set
 
     override suspend fun warmUp() {
         warmUps++
+    }
+
+    override fun startTurn(turn: String) {
+        turns += turn
     }
 
     override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
