@@ -25,7 +25,7 @@ A protocol or format is called **documented** only when its maker's own specific
 
 ## Standalone and aftermarket ECUs
 
-"iPhone" says whether an iPhone can reach the path without a vendor programme. Classic Bluetooth serial is Android only, as [the transport recommendation](../recommendations/obd-adapter-transport.md) found.
+"iPhone" says whether an iPhone can reach the path without a vendor programme. Classic Bluetooth serial is Android only, as [the transport recommendation](../recommendations/obd-adapter-transport.md) found. The legal and warranty risk is the same for every row of this table, and [Legal and warranty risk](#legal-and-warranty-risk) gives it.
 
 | ECU family | Data paths | Open, documented, licensed, or reverse engineered | What a phone needs | iPhone | What Otto could offer |
 | --- | --- | --- | --- | --- | --- |
@@ -85,6 +85,7 @@ Otto would not write a tune, flash an ECU, or change a setting.
 ## Legal and warranty risk
 
 - **Reading is not tampering.** The Clean Air Act cases found here are about products that change or defeat emissions controls. COBB's 2024 settlement covered tunes, and the EPA alleged over 81,000 devices (search) [14]. Otto reading a log changes nothing on the car (inferred, not legal advice).
+- **A standalone ECU replaces the factory engine computer.** On a road car that removes the factory emissions diagnostics, so these ECUs are sold mostly for off-road and competition use, and the car's powertrain warranty is already gone (general knowledge, not checked). Otto reading such an ECU's data adds no risk to that (inferred, not legal advice).
 - **Enforcement moved in 2026, and the law did not.** The Justice Department said in January 2026 that it would stop criminal charges for OBD tampering. Civil penalties stay, at up to $5,911 for each vehicle or device. A presidential memorandum of 2026-06-29 and EPA guidance of 2026-07-01 changed little, by one law firm's reading (all search) [22].
 - **Advice is the exposure.** If Otto tells a user how to delete an emissions control, Otto helps with tampering. The safety limits decision should cover this.
 - **Licences on the sources.** The MegaSquirt serial paper limits its use to MegaSquirt systems [1]. Speeduino, rusEFI, the WiCAN firmware, and the MoTeC parser are GPL, so Otto can read their documents but cannot copy their code into a closed commercial app (inferred). A lawyer should confirm both points before Phase 3.
