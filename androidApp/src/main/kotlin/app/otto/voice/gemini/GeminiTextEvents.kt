@@ -1,6 +1,7 @@
 package app.otto.voice.gemini
 
 import app.otto.voice.ModelEvent
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -24,7 +25,8 @@ object GeminiTextEvents {
 
     private fun toolCall(call: JsonObject): ModelEvent.ToolCall {
         val name = checkNotNull(call.text("name")) { "the model called a tool with no name" }
-        val arguments = call.obj("args").orEmpty().mapValues { (_, value) -> (value as? JsonPrimitive)?.content ?: value.toString() }
+        val arguments = call.obj("args").orEmpty().filterValues { it !is JsonNull }
+            .mapValues { (_, value) -> (value as? JsonPrimitive)?.content ?: value.toString() }
         return ModelEvent.ToolCall(name, arguments)
     }
 }
