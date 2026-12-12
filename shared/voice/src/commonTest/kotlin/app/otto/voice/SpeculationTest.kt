@@ -204,6 +204,30 @@ class SpeculationTest {
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
+    @Test
+    fun aGuessWhoseReplyIsCancelledBeforeItStartsStopsItsStream() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val model = SlowModel()
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(3_200)),
+            ScriptedTurns(
+                1_000L to TurnEvent.UserStarted,
+                2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                2_000L to TurnEvent.UserStarted,
+            ),
+            FakeSpeechToText(clock, interims = listOf("Any codes")),
+            ModelAndTools(model, FakeCarTools(), timer),
+            FakeSpeechOut(clock),
+            FakeMemory(),
+            timer,
+        )
+        coordinator.call()
+        assertEquals(1, model.started)
+        assertEquals(0, model.finished)
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Unused)), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
     private fun echo(failFirst: Boolean = false) = object : LanguageModel {
         private var streams = 0
 
@@ -215,6 +239,22 @@ class SpeculationTest {
             if (failing) throw IllegalStateException("the model refused")
             val asked = request.conversation.last() as ModelMessage.UserSaid
             emit(ModelEvent.Text("You asked: ${asked.text}"))
+        }
+    }
+
+    private class SlowModel : LanguageModel {
+        var started = 0
+            private set
+        var finished = 0
+            private set
+
+        override suspend fun warmUp(recall: Recall) = Unit
+
+        override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
+            started++
+            delay(60_000)
+            finished++
+            emit(ModelEvent.Text("You have one code."))
         }
     }
 }
