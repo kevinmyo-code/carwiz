@@ -6,6 +6,8 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.Pickup -> "pickup after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
             is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
+            is TurnMark.ModelRequest -> "model_request start ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
@@ -15,4 +17,11 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
         },
     )
+
+    private fun tail(step: SpeechToTextStep, ms: Long) = when (step) {
+        SpeechToTextStep.EndSent -> "stt_activity_end sent ms=$ms"
+        is SpeechToTextStep.Interim -> "stt_interim n=${step.n} ms=$ms"
+        is SpeechToTextStep.FinalPiece -> "stt_final_piece ms=$ms chars=${step.chars}"
+        is SpeechToTextStep.Final -> "stt_final ms=$ms chars=${step.chars}"
+    }
 }

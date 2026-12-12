@@ -27,6 +27,7 @@ import app.otto.voice.TranscriptLine.Who
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,7 +39,7 @@ class CallScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val pickedUp = CallScreenState(CallState.Listening, listOf(TranscriptLine(Who.Otto, "Otto here!")), AudioMode.Speaker)
+    private val pickedUp = CallScreenState(CallState.Listening, listOf(TranscriptLine(Who.Otto, "Otto here!")), AudioMode.Speaker, length = { Duration.ZERO })
     private val typed = mutableListOf<String>()
     private val switched = mutableListOf<AudioMode>()
     private var hungUp = 0

@@ -3,6 +3,9 @@ package app.otto
 import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +16,7 @@ import app.otto.garage.CarId
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.ui.assertCorner
+import app.otto.ui.assertTopCorner
 import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
@@ -67,6 +71,18 @@ class OttoAppTest {
         compose.onNodeWithText(CALL_BAR).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
+        app.currentCall.close()
+    }
+
+    @Test
+    fun theCallScreenPaintsTheStatusBarWithTheCallPage() {
+        val activity = launch()
+        compose.runOnUiThread {
+            activity.calls().start(AudioMode.ChatOnly)
+            ViewCompat.dispatchApplyWindowInsets(activity.get().window.decorView, statusBarOnly)
+        }
+        compose.waitForIdle()
+        activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.callPage)
         app.currentCall.close()
     }
 
@@ -154,6 +170,7 @@ class OttoAppTest {
     }
 
     private companion object {
+        val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
         const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"

@@ -1,20 +1,18 @@
 package app.otto.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import kotlin.time.Clock
-import kotlin.time.Instant
+import androidx.compose.runtime.remember
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 
 @Composable
-fun rememberCallTime(startedAt: Instant?): String? {
-    if (startedAt == null) return null
-    val now by produceState(Clock.System.now(), startedAt) {
+fun rememberCallTime(length: () -> Duration): () -> String {
+    val time = produceState(callTime(length()), length) {
         while (true) {
+            value = callTime(length())
             delay(1_000)
-            value = Clock.System.now()
         }
     }
-    return callTime(now - startedAt)
+    return remember(time) { { time.value } }
 }

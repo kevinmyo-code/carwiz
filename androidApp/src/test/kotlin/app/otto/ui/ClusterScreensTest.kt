@@ -19,6 +19,7 @@ import app.otto.voice.CallState
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -91,12 +92,13 @@ class ClusterScreensTest {
             CallState.Speaking,
             listOf(TranscriptLine(Who.Otto, "Otto here."), TranscriptLine(Who.User, "The engine light came on."), TranscriptLine(Who.Otto, "I see P0420. That is the catalyst.")),
             AudioMode.Speaker,
+            length = { 84.seconds },
         ),
         onType = {},
         onSwitch = {},
         onHangUp = {},
         carName = "Mum's Corolla",
-        callTime = "1:24",
+        callTime = { "1:24" },
         photoButton = { PhotoButton(onCamera = {}, onGallery = {}) },
         modifier = Modifier.fillMaxSize(),
     )

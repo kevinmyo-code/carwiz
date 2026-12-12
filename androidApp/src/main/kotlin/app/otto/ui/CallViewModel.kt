@@ -7,8 +7,6 @@ import app.otto.voice.CurrentCall
 import app.otto.voice.Photo
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +18,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CallViewModel(private val current: CurrentCall, private val log: VoiceLog, private val now: () -> Instant = Clock.System::now) : ViewModel() {
+class CallViewModel(private val current: CurrentCall, private val log: VoiceLog) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
 
@@ -29,8 +27,7 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog,
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
         .flatMapLatest { call ->
-            val startedAt = now()
-            call?.let { combine(it.state, it.transcript, it.mode, photoTrouble) { state, lines, mode, trouble -> CallScreenState(state, lines, mode, trouble, startedAt) } } ?: flowOf(null)
+            call?.let { combine(it.state, it.transcript, it.mode, photoTrouble) { state, lines, mode, trouble -> CallScreenState(state, lines, mode, it::length, trouble) } } ?: flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

@@ -4,8 +4,13 @@ import kotlinx.serialization.json.JsonObject
 
 class FakeLiveSockets : LiveSockets {
     val opened = mutableListOf<FakeLiveSocket>()
+    var mostOpenAtOnce = 0
+        private set
 
-    override fun open(listener: LiveListener): LiveSocket = FakeLiveSocket(listener).also { opened += it }
+    override fun open(listener: LiveListener): LiveSocket = FakeLiveSocket(listener).also {
+        opened += it
+        mostOpenAtOnce = maxOf(mostOpenAtOnce, opened.count { socket -> !socket.closed })
+    }
 }
 
 class FakeLiveSocket(private val listener: LiveListener) : LiveSocket {

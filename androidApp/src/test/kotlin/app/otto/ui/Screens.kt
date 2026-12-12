@@ -26,3 +26,7 @@ fun Bitmap.assertShows(expected: Color) {
     val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
     assertTrue(expected.toArgb() in pixels, "no pixel is ${Integer.toHexString(expected.toArgb())}")
 }
+
+fun Bitmap.assertTopCorner(expected: Color) {
+    assertEquals(Integer.toHexString(expected.toArgb()), Integer.toHexString(getPixel(width - 2, 1)))
+}
