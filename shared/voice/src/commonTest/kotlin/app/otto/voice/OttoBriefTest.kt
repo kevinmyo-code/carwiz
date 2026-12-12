@@ -75,6 +75,20 @@ class OttoBriefTest {
     }
 
     @Test
+    fun detailsTheUserDidNotKnowAreListedSoOttoDoesNotAskAgain() {
+        val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, listOf(CriticalGap.Missing(CriticalDetail.Fuel)), listOf(CriticalDetail.Engine, CriticalDetail.Odometer))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered, Units.UsCustomary)
+        assertTrue("- Details you still need: fuel type." in facts, facts)
+        assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer reading." in facts, facts)
+    }
+
+    @Test
+    fun theInstructionsTellOttoToSaveWhatTheUserDoesNotKnowAndStillHelp() {
+        assertTrue("If the user does not know a detail, save it as not known and move on" in instructions)
+        assertTrue("say when a missing detail limits your answer" in instructions)
+    }
+
+    @Test
     fun aPartlyKnownCarListsOnlyWhatIsKnownAndWhatIsMissing() {
         val setup = CarSetup(CarDetails(null, "Outback", 2016, Engine.ElectricMotor, null), null, listOf(CriticalGap.Missing(CriticalDetail.Make)))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered, Units.UsCustomary)

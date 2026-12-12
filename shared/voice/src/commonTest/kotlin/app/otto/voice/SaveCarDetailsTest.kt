@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
@@ -89,6 +90,40 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun detailsTheUserDoesNotKnowAreSavedAsNotKnown() = runTest {
+        val result = save("make" to "Toyota", "not_known" to "Engine, odometer")
+        assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null, setOf(CriticalDetail.Engine, CriticalDetail.Odometer))), book.saved)
+        assertEquals(
+            "Saved make Toyota. Noted that the user does not know the engine, odometer. Do not ask for it again, and say so when it limits your answer.",
+            result,
+        )
+    }
+
+    @Test
+    fun aDetailGivenAndNotKnownInOneCallIsSavedAsGiven() = runTest {
+        save("year" to "2016", "odometer_miles" to "88000", "not_known" to "year, odometer, fuel")
+        assertEquals(listOf(SavedDetails(CarDetails(null, null, 2016, null, null), Miles(88_000), setOf(CriticalDetail.Fuel))), book.saved)
+    }
+
+    @Test
+    fun onlyNotKnownStillSavesAndCanStartTheFirstCar() = runTest {
+        val book = RecordingBook(SavedOn.NewCar)
+        val result = save("not_known" to "make", into = book)
+        assertEquals(listOf(SavedDetails(CarDetails.None, null, setOf(CriticalDetail.Make))), book.saved)
+        assertEquals(
+            "Added the user's first car to the garage. Noted that the user does not know the make. Do not ask for it again, and say so when it limits your answer.",
+            result,
+        )
+    }
+
+    @Test
+    fun anUnknownNotKnownNameIsNamedAndTheRestSaved() = runTest {
+        val result = save("not_known" to "colour, fuel")
+        assertEquals(listOf(SavedDetails(CarDetails.None, null, setOf(CriticalDetail.Fuel))), book.saved)
+        assertTrue(result.endsWith("Not understood, so not saved: not_known \"colour\"."), result)
+    }
+
+    @Test
     fun aWholeNumberSentAsADecimalStillReads() = runTest {
         save("year" to "2018.0", "odometer_miles" to "64000.0")
         assertEquals(listOf(SavedDetails(CarDetails(null, null, 2018, null, null), Miles(64_000))), book.saved)
@@ -131,7 +166,7 @@ class SaveCarDetailsTest {
 
     @Test
     fun ottoHearsWhenTheDetailsStartedTheUsersFirstCar() = runTest {
-        assertEquals("Added the user's first car to the garage and saved make Subaru.", save("make" to "Subaru", into = RecordingBook(SavedOn.NewCar)))
+        assertEquals("Added the user's first car to the garage. Saved make Subaru.", save("make" to "Subaru", into = RecordingBook(SavedOn.NewCar)))
     }
 
     @Test
@@ -145,7 +180,7 @@ class SaveCarDetailsTest {
     fun theToolDeclaresEveryDetailItReadsAndRequiresNone() {
         val parameters = OttoTool.SaveCarDetails.parameters(Units.UsCustomary)
         assertEquals(
-            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed"),
+            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
             parameters.map { it.name },
         )
         assertEquals(emptyList(), parameters.filter { it.required })

@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
@@ -127,6 +128,22 @@ class CarDetailsStoreTest {
         val load = store.load()
         assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "\"lots\"")), load.problems)
         assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
+    fun detailsTheUserDidNotKnowComeBackAfterARestartWithWhenTheySaidSo() = runTest {
+        val car = corolla(null).copy(notKnown = mapOf(CriticalDetail.Engine to at(1_700_000_000), CriticalDetail.Odometer to at(1_700_000_500)))
+        assertEquals(car, roundTrip(car))
+    }
+
+    @Test
+    fun aGarbledNotKnownMarkIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","notKnown":{"Colour":1700000000000}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "{\"Colour\":1700000000000}")), load.problems)
+        assertEquals(emptyMap(), load.garage.cars.single().notKnown)
         assertEquals(listOf(text), kept.texts)
     }
 }

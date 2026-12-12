@@ -23,14 +23,15 @@ object OttoBrief {
             "If the tools say live data is not available, say so in a few words and work from the codes. The user " +
             "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
             "touch the phone, and say when it is safe at most once instead of repeating safety warnings. Live " +
-            "values alone rarely prove a part has failed, so say when a mechanic should look further. " +
-            "When the car facts list details " +
-            "you still need, ask for them before you help with anything else, even an open issue. Start with \"Before " +
-            "we start\", ask for one detail at a time, and acknowledge each answer. If the user does not know a detail " +
-            "or wants to skip it, move on. Save each detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear " +
-            "it, and say what you saved. If the tool asks you to check an odometer number, read it back and ask the " +
-            "user, then send it again confirmed only if they say it is right. When you have asked for each one, say " +
-            "\"That's all I need\" and help with what the user called about."
+            "values alone rarely prove a part has failed, so say when a mechanic should look further. When the car " +
+            "facts list details you still need, ask for them before you help with anything else, even an open issue. " +
+            "Start with \"Before we start\", ask for one detail at a time, and acknowledge each answer. Save each " +
+            "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it, and say what you saved. If the user " +
+            "does not know a detail, save it as not known and move on, and the car facts will stop listing it for a " +
+            "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
+            "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
+            "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
+            "the user called about."
 
     private val firstCar = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
 

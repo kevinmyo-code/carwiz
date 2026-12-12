@@ -1,12 +1,16 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import kotlin.time.Instant
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 
 @Serializable
 internal data class DecodeRecord(
@@ -98,4 +102,15 @@ internal data class OdometerRecord(val miles: Int, val at: Long) {
     companion object {
         fun of(reading: OdometerReading) = OdometerRecord(reading.miles.value, reading.at.toEpochMilliseconds())
     }
+}
+
+internal object NotKnownRecord {
+    val serializer: KSerializer<Map<String, Long>> = MapSerializer(String.serializer(), Long.serializer())
+
+    fun notKnown(record: Map<String, Long>): Map<CriticalDetail, Instant>? = record.entries.associate { (name, at) ->
+        (CriticalDetail.entries.firstOrNull { it.name == name } ?: return null) to Instant.fromEpochMilliseconds(at)
+    }
+
+    fun of(notKnown: Map<CriticalDetail, Instant>): Map<String, Long> =
+        notKnown.entries.associate { (detail, at) -> detail.name to at.toEpochMilliseconds() }
 }

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.OdometerCheck
 import app.otto.model.Units
@@ -20,12 +21,18 @@ internal object CarDetailsTool {
 
     private suspend fun saved(heard: HeardDetails, book: CarDetailsBook, units: Units): String {
         val saved = savedWords(heard, units)
-        if (saved.isEmpty()) return "Nothing was saved."
-        return when (book.save(heard.details, heard.odometer?.miles)) {
-            SavedOn.SelectedCar -> saved.joinToString(", ", "Saved ", ".")
-            SavedOn.NewCar -> saved.joinToString(", ", "Added the user's first car to the garage and saved ", ".")
-        }
+        if (saved.isEmpty() && heard.notKnown.isEmpty()) return "Nothing was saved."
+        val added = book.save(heard.details, heard.odometer?.miles, heard.notKnown) == SavedOn.NewCar
+        return listOfNotNull(
+            "Added the user's first car to the garage.".takeIf { added },
+            saved.takeIf { it.isNotEmpty() }?.joinToString(", ", "Saved ", "."),
+            heard.notKnown.takeIf { it.isNotEmpty() }?.let(::notKnownWords),
+        ).joinToString(" ")
     }
+
+    private fun notKnownWords(details: Set<CriticalDetail>): String =
+        details.sorted().joinToString(", ", "Noted that the user does not know the ", ".") { CarDetailsArguments.detailNames.getValue(it) } +
+            " Do not ask for it again, and say so when it limits your answer."
 
     private fun held(check: OdometerCheck, odometer: HeardOdometer, units: Units): String? {
         val said = "${odometer.said} ${units.distance.spoken}"

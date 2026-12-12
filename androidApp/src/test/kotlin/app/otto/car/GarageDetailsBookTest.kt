@@ -5,7 +5,9 @@ import app.otto.garage.CarId
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile
+import app.otto.garage.criticalGaps
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -58,7 +60,7 @@ class GarageDetailsBookTest {
     @Test
     fun onAFirstInstallTheFirstAnswerAddsTheFirstCar() = runTest {
         val result = tools.run(save("make" to "Subaru", "model" to "Outback"))
-        assertEquals("Added the user's first car to the garage and saved make Subaru, model Outback.", result)
+        assertEquals("Added the user's first car to the garage. Saved make Subaru, model Outback.", result)
         assertEquals("Subaru Outback", savedCar(first).name)
         assertEquals(first, garage.garage.value?.selected)
         assertEquals("Saved year 2016.", tools.run(save("year" to "2016")))
@@ -72,5 +74,13 @@ class GarageDetailsBookTest {
         val result = tools.run(save("odometer_miles" to "8800"))
         assertTrue(result.startsWith("Nothing was saved. The odometer was not saved: 8800 miles is far below the last reading, 88000 miles"), result)
         assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
+    }
+
+    @Test
+    fun aDetailTheUserDoesNotKnowIsMarkedAndNoLongerAskedFor() = runTest {
+        garage.update { it.add(moose, "Moose") }
+        tools.run(save("not_known" to "engine"))
+        assertEquals(mapOf(CriticalDetail.Engine to now), savedCar(moose).notKnown)
+        assertTrue(savedCar(moose).criticalGaps(now).none { it.detail == CriticalDetail.Engine })
     }
 }

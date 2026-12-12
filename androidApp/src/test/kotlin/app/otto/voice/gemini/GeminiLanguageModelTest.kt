@@ -132,7 +132,7 @@ class GeminiLanguageModelTest {
         assertEquals(setOf("type", "properties"), parameters.keys)
         val properties = parameters.getValue("properties").jsonObject
         assertEquals(
-            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed"),
+            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
             properties.keys.toList(),
         )
         assertEquals(

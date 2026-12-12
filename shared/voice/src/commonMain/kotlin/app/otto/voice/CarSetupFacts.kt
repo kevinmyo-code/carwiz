@@ -34,6 +34,8 @@ internal object CarSetupFacts {
         detailsLine(setup.details),
         setup.odometer?.let { "- Odometer: ${spokenReading(it, units)}." },
         gapsLine(setup.gaps, units),
+        setup.notKnown.takeIf { it.isNotEmpty() }
+            ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { detailWords.getValue(it) },
     )
 
     private fun detailsLine(details: CarDetails): String? {

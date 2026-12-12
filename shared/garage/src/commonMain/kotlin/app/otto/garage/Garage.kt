@@ -1,8 +1,10 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.Vin
+import app.otto.model.known
 import app.otto.obd.AdapterProfile
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
@@ -22,6 +24,7 @@ data class SavedCar(
     val decode: VinDecode? = null,
     val odometer: OdometerReading? = null,
     val told: CarDetails = CarDetails.None,
+    val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
 ) {
     val details: CarDetails
         get() = ((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).orElse(told)
@@ -52,11 +55,16 @@ data class Garage(
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
         change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
 
-    fun tell(id: CarId, heard: CarDetails): Garage = change(id) { it.copy(told = heard.orElse(it.told)) }
+    fun tell(id: CarId, heard: CarDetails): Garage =
+        change(id) { it.copy(told = heard.orElse(it.told), notKnown = it.notKnown - heard.known()) }
+
+    fun notKnown(id: CarId, details: Set<CriticalDetail>, at: Instant): Garage =
+        change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
 
     fun correctTold(id: CarId, told: CarDetails): Garage = change(id) { it.copy(told = told) }
 
-    fun readOdometer(id: CarId, reading: OdometerReading): Garage = change(id) { it.copy(odometer = reading) }
+    fun readOdometer(id: CarId, reading: OdometerReading): Garage =
+        change(id) { it.copy(odometer = reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 

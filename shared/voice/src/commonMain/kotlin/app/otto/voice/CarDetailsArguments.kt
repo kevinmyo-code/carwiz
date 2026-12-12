@@ -1,14 +1,21 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.Units
+import app.otto.model.known
 
 internal data class HeardOdometer(val said: Int, val miles: Miles, val confirmed: Boolean)
 
-internal data class HeardDetails(val details: CarDetails, val odometer: HeardOdometer?, val notUnderstood: List<String>)
+internal data class HeardDetails(
+    val details: CarDetails,
+    val odometer: HeardOdometer?,
+    val notKnown: Set<CriticalDetail>,
+    val notUnderstood: List<String>,
+)
 
 internal object CarDetailsArguments {
     private const val MAKE = "make"
@@ -20,6 +27,15 @@ internal object CarDetailsArguments {
     private const val FUEL = "fuel"
     private const val ODOMETER_PREFIX = "odometer_"
     const val ODOMETER_CONFIRMED = "odometer_confirmed"
+    private const val NOT_KNOWN = "not_known"
+    val detailNames = mapOf(
+        CriticalDetail.Make to "make",
+        CriticalDetail.Model to "model",
+        CriticalDetail.Year to "year",
+        CriticalDetail.Engine to "engine",
+        CriticalDetail.Fuel to "fuel",
+        CriticalDetail.Odometer to "odometer",
+    )
     private val YEARS = 1900..2100
 
     private fun odometer(units: Units) = ODOMETER_PREFIX + units.distance.spoken
@@ -37,6 +53,12 @@ internal object CarDetailsArguments {
             ODOMETER_CONFIRMED,
             ParameterType.YesNo,
             "True only when this tool asked you to check an odometer reading and the user confirmed the number.",
+            required = false,
+        ),
+        ToolParameter(
+            NOT_KNOWN,
+            ParameterType.Text,
+            "The details the user said they do not know, separated by commas, from: ${detailNames.values.joinToString()}.",
             required = false,
         ),
     )
@@ -66,8 +88,14 @@ internal object CarDetailsArguments {
         val odometer = read(odometer(units)) { text ->
             wholeNumber(text)?.takeIf { it >= 0 }?.let { HeardOdometer(it, units.distance.toMiles(it), confirmed) }
         }
-        return HeardDetails(details, odometer, notUnderstood)
+        val notKnown = given[NOT_KNOWN]?.split(",").orEmpty().map(String::trim).filter(String::isNotEmpty).mapNotNull { name ->
+            detailNamed(name).also { if (it == null) notUnderstood += "$NOT_KNOWN \"$name\"" }
+        }
+        val toldNow = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { odometer != null })
+        return HeardDetails(details, odometer, notKnown.toSet() - toldNow, notUnderstood)
     }
+
+    private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key
 
     private fun wholeNumber(text: String): Int? = text.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 && it <= Int.MAX_VALUE }?.toInt()
 }

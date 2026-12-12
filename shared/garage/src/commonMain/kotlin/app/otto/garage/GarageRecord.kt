@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
@@ -94,6 +95,7 @@ internal data class CarRecord(
     val decode: JsonElement? = null,
     val odometer: JsonElement? = null,
     val told: JsonElement? = null,
+    val notKnown: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -103,9 +105,10 @@ internal data class CarRecord(
         decode(),
         odometer.readOrNull(OdometerRecord.serializer())?.reading(),
         told() ?: CarDetails.None,
+        notKnown() ?: emptyMap(),
     )
 
-    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead())
+    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead())
 
     fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
 
@@ -119,6 +122,11 @@ internal data class CarRecord(
     private fun toldNotRead(): GarageProblem.DetailsNotRead? =
         told?.takeIf { told() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
+    private fun notKnown(): Map<CriticalDetail, Instant>? = notKnown.readOrNull(NotKnownRecord.serializer)?.let(NotKnownRecord::notKnown)
+
+    private fun notKnownNotRead(): GarageProblem.DetailsNotRead? =
+        notKnown?.takeIf { notKnown() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
     private fun odometerNotRead(): GarageProblem.DetailsNotRead? =
         odometer?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
@@ -131,6 +139,7 @@ internal data class CarRecord(
             car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
             car.odometer?.let { recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(it)) },
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
+            car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
         )
     }
 }
