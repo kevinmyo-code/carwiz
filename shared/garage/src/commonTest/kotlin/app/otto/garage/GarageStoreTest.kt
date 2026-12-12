@@ -10,23 +10,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
-class MemoryFile(var text: String? = null) : TextFile {
-    override suspend fun read(): String? = text
-
-    override suspend fun write(text: String) {
-        this.text = text
-    }
-}
-
-class KeptCopies : SetAside {
-    val texts = mutableListOf<String>()
-
-    override suspend fun keep(text: String) {
-        texts += text
-    }
-}
-
-class CopyFailed : Exception()
+private class CopyFailed : Exception()
 
 class GarageStoreTest {
     private val file = MemoryFile()

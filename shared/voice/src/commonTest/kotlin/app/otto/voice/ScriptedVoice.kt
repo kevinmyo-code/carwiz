@@ -17,8 +17,8 @@ fun echo(ms: Int) = Heard(ms, 0.3f, 4_000)
 class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphone {
     override fun windows(): Flow<AudioWindow> = flow {
         for (part in script) {
-            repeat(part.ms / WINDOW_MS) {
-                delay(WINDOW_MS.toLong())
+            repeat(part.ms / AudioWindow.MS) {
+                delay(AudioWindow.MS.toLong())
                 emit(AudioWindow(shortArrayOf(part.level.toShort(), (part.prob * SCALE).toInt().toShort())))
             }
         }
@@ -27,7 +27,6 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
     override fun speechProbability(window: AudioWindow): Float = window.pcm[1] / SCALE
 
     private companion object {
-        const val WINDOW_MS = 32
         const val SCALE = 1_000f
     }
 }

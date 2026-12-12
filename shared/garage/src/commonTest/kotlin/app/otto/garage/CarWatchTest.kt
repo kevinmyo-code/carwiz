@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -17,7 +18,15 @@ class CarWatchTest {
     private val holdFile = MemoryFile()
     private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch() = CarWatch(backgroundScope, radio, saved, SavedHold(holdFile), foreground, now = { at(1_000) }, newId = { CarId("new") })
+    private fun TestScope.watch(hold: TextFile = holdFile) =
+        CarWatch(backgroundScope, radio, saved, SavedHold(hold), foreground, now = { at(1_000) }, newId = { CarId("new") })
+
+    private class SlowFile(private val file: TextFile) : TextFile by file {
+        override suspend fun read(): String? {
+            delay(1.seconds)
+            return file.read()
+        }
+    }
 
     private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
 
@@ -72,6 +81,28 @@ class CarWatchTest {
         runCurrent()
         assertEquals(LinkState.Lost(obdLink, ScanProblem.LinkLost), after.state.value)
         assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun anAdapterPickedBeforeTheSavedOneIsReadKeepsTheLink() = runTest {
+        val vLink = NearbyAdapter("00:22", "Vgate iCar")
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch(SlowFile(holdFile))
+        watch.scanning.read(vLink, target = null)
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(LinkState.Connected(vLink), watch.state.value)
+        assertEquals(listOf(vLink), radio.connected)
+    }
+
+    @Test
+    fun aLinkLostBeforeTheSavedOneIsReadStaysLost() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.NotAnAdapter
+        val watch = watch(SlowFile(holdFile))
+        watch.scanning.read(obdLink, target = null)
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAnAdapter), watch.state.value)
+        assertEquals(listOf(obdLink), radio.connected)
     }
 
     @Test

@@ -45,7 +45,7 @@ class CurrentCall(
         job.cancel()
     }
 
-    fun hangUp() {
+    fun close() {
         end()
         live.value = null
     }

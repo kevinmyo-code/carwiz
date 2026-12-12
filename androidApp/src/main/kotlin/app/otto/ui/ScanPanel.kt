@@ -53,7 +53,7 @@ fun ScanPanel(state: ScanState, lastScan: Instant?, actions: ScanActions, modifi
             }
             is ScanState.Searching -> Searching(state.adapters, actions)
             is ScanState.ReadingCar -> {
-                Muted(stringResource(R.string.scan_reading, state.adapter.name ?: state.adapter.address))
+                Muted(stringResource(R.string.scan_reading, state.adapter.label))
                 LinearProgressIndicator(Modifier.fillMaxWidth(), color = OttoTheme.colors.ink, trackColor = OttoTheme.colors.quiet)
             }
             is ScanState.Failed -> Failed(state.problem, actions)

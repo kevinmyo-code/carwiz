@@ -23,7 +23,7 @@ class OttoApplicationTest {
         app.currentCall.start(AudioMode.ChatOnly)
         shadowOf(Looper.getMainLooper()).idle()
         val pickup = checkNotNull(app.currentCall.call.value).transcript.value.first().text
-        app.currentCall.hangUp()
+        app.currentCall.close()
         shadowOf(Looper.getMainLooper()).idle()
         return pickup
     }

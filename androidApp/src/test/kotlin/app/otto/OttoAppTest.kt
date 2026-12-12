@@ -58,7 +58,7 @@ class OttoAppTest {
         compose.onNodeWithText(CALL_BAR).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        app.currentCall.hangUp()
+        app.currentCall.close()
     }
 
     @Test
@@ -75,7 +75,7 @@ class OttoAppTest {
         activity.callHiddenBehindTheGarage()
         activity.tapTheNotification()
         compose.onNodeWithText(HANG_UP).assertExists()
-        app.currentCall.hangUp()
+        app.currentCall.close()
     }
 
     @Test

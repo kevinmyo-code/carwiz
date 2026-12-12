@@ -34,7 +34,7 @@ data class BackgroundWork(val call: AudioMode?, val watching: String?) {
 @OptIn(ExperimentalCoroutinesApi::class)
 fun backgroundWork(call: Flow<OttoCall?>, link: Flow<LinkState>, garage: Flow<Garage?>): Flow<BackgroundWork> =
     combine(call.flatMapLatest { it?.openMode() ?: flowOf(null) }, link, garage) { mode, link, garage ->
-        BackgroundWork(mode, link.heldAdapter?.let { adapter -> garage?.selectedName() ?: adapter.name ?: adapter.address })
+        BackgroundWork(mode, link.heldAdapter?.let { adapter -> garage?.selectedName() ?: adapter.label })
     }.distinctUntilChanged()
 
 fun DebugLog.write(work: BackgroundWork, message: String) = write(work.topic, message)

@@ -41,7 +41,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The product brief, the open decisions, the reuse notes, and the cloud guide. |
+| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, and the `proposals/`, `recommendations/`, and `notes/` folders. |
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
@@ -49,11 +49,13 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `.claude/settings.json` | One hook, which blocks destructive commands. |
 | `tools/checks/` | `repo_check.py`, its self-test, and the hook self-test. |
 | `tools/hooks/` | The hook script. |
-| `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack. |
-| `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
+| `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack, and `vendor_obdex_codes.py`, which refreshes the trouble code list. |
+| `scripts/` | `setup-android-sdk.sh`, which installs the Android SDK in a cloud session. |
+| `.github/workflows/` | `checks.yml`, the CI checks and debug APK, and `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. |
+| `androidApp/` | The Android app, in Jetpack Compose, with the Gemini voice adapters under `voice/gemini/` and the background service under `background/`. The application id `app.otto` is a placeholder until the package id decision. |
 | `shared/model/` | Kotlin Multiplatform domain types. |
 | `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |
-| `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. `AdapterLink` keeps the adapter link open and reconnects it. |
+| `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. `AdapterLink` keeps the adapter link open and reconnects it, `CarWatch` holds the link and refreshes the car for the whole app, and `SavedHold` remembers the held adapter across a restart. |
 | `shared/voice/` | Kotlin Multiplatform code for calling Otto: the call coordinator and its one-job parts. It reaches the mic, the speaker, the voice vendors, Otto's memory, and the car's data only through ports that it owns. |
 | `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |

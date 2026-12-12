@@ -82,13 +82,13 @@ class TurnDetector(
         private fun remember(window: AudioWindow) {
             if (policy.inActivity) audio += window
             recent.addLast(window)
-            if (recent.size > BargeInGate.SPAN_WINDOWS + 1) recent.removeFirst()
+            if (recent.size > BargeInGate.PRE_ROLL_WINDOWS) recent.removeFirst()
         }
 
         private suspend fun bargeIn() {
             timer.bargeInHeard()
             out.send(TurnEvent.BargeIn)
-            policy.forceStart()?.let { start(BargeInGate.SPAN_WINDOWS + 1) }
+            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS) }
         }
 
         private suspend fun start(onsetWindows: Int) {

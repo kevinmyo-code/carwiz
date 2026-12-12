@@ -64,12 +64,12 @@ internal class EndOfTurnPolicy(
             silenceMs = 0
             advanceSilence()
         } else {
-            speechMs += WINDOW_MS
+            speechMs += AudioWindow.MS
             emptyList()
         }
         Phase.Silence -> if (prob >= START_PROB) {
             val was = silenceMs
-            speechMs += WINDOW_MS
+            speechMs += AudioWindow.MS
             resetSilence()
             phase = Phase.Speaking
             listOf(Action.SpeechResumed(was))
@@ -119,11 +119,11 @@ internal class EndOfTurnPolicy(
     }
 
     private fun confirmIfLongEnough(): List<Action> {
-        if (candidateWindows * WINDOW_MS < CONFIRM_MS) return emptyList()
+        if (candidateWindows * AudioWindow.MS < CONFIRM_MS) return emptyList()
         phase = Phase.Speaking
         val onset = candidateWindows
         candidateWindows = 0
-        speechMs = onset * WINDOW_MS
+        speechMs = onset * AudioWindow.MS
         shortMayWait = !answerExpected()
         startTurn()
         return listOf(Action.StartActivity(onset))
@@ -138,7 +138,7 @@ internal class EndOfTurnPolicy(
 
     private fun advanceSilence(): List<Action> {
         val before = silenceMs
-        silenceMs += WINDOW_MS
+        silenceMs += AudioWindow.MS
         if (silenceMs > longestSilenceMs) longestSilenceMs = silenceMs
         if (hold && before < BASE_MS && silenceMs >= BASE_MS) extendedThisTurn = true
         val out = mutableListOf<Action>()
@@ -222,7 +222,6 @@ internal class EndOfTurnPolicy(
     }
 
     companion object {
-        const val WINDOW_MS = 32
         const val START_PROB = 0.5f
         const val END_PROB = 0.35f
         const val CONFIRM_MS = 200

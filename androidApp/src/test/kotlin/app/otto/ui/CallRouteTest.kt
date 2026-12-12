@@ -58,7 +58,7 @@ class CallRouteTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.waitForIdle()
         assertFalse(checkNotNull(current.call.value).state.value.over)
-        current.hangUp()
+        current.close()
     }
 
     @Test
@@ -71,7 +71,7 @@ class CallRouteTest {
         compose.waitForIdle()
         assertFalse(calls.shown.value)
         assertFalse(checkNotNull(current.call.value).state.value.over)
-        current.hangUp()
+        current.close()
     }
 
     @Test

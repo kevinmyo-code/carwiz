@@ -32,6 +32,7 @@ class AdapterLink(
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val wanted = MutableStateFlow<Hold?>(null)
     private val linkChange = Mutex()
+    private var restorable = true
 
     val state: StateFlow<LinkState> = current.asStateFlow()
 
@@ -46,8 +47,8 @@ class AdapterLink(
         }
     }
 
-    fun hold(adapter: NearbyAdapter, known: AdapterProfile?) {
-        if (wanted.value?.takeUnless { it.ended }?.adapter?.address == adapter.address) return
+    fun restore(adapter: NearbyAdapter, known: AdapterProfile?) {
+        if (!restorable) return
         log(adapter, "held again after a restart")
         replace(Hold(adapter, known))
     }
@@ -79,6 +80,7 @@ class AdapterLink(
     }
 
     private fun replace(next: Hold?) {
+        restorable = false
         val previous = wanted.value
         wanted.value = next
         previous?.end()

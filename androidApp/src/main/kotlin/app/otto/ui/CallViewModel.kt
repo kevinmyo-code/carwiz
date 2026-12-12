@@ -81,5 +81,5 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
         current.call.value?.switchTo(mode)
     }
 
-    fun hangUp() = current.hangUp()
+    fun hangUp() = current.close()
 }

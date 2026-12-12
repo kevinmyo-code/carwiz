@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.AudioWindow
 import java.net.URLEncoder
 import java.util.Base64
 import kotlinx.serialization.json.Json
@@ -16,7 +17,7 @@ object LiveTranscribeWire {
     const val SEND_BYTES = 3_200
     const val ADDRESS = "wss://generativelanguage.googleapis.com/ws/" +
         "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-    private const val NO_ANSWER = -1
+    const val NO_ANSWER = -1
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 
@@ -36,7 +37,7 @@ object LiveTranscribeWire {
     fun activityEnd(): String = realtime("activityEnd") {}
 
     fun audio(pcm: ByteArray): String = realtime("audio") {
-        put("mimeType", "audio/pcm;rate=16000")
+        put("mimeType", "audio/pcm;rate=${AudioWindow.SAMPLE_RATE_HZ}")
         put("data", Base64.getEncoder().encodeToString(pcm))
     }
 

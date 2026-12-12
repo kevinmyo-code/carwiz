@@ -105,12 +105,12 @@ internal class BargeInGate {
     }
 
     private fun fire(maxProb: Float, maxLevel: Int, threshold: Int, inSpan: Int): Event.Fire {
-        val fire = Event.Fire(maxProb, maxLevel, echoFloor(), threshold, inSpan * WINDOW_MS)
+        val fire = Event.Fire(maxProb, maxLevel, echoFloor(), threshold, inSpan * AudioWindow.MS)
         fireLevel = maxLevel
         fireThreshold = threshold
         armed = false
         span = 0
-        verdictWindowsLeft = VERDICT_MS / WINDOW_MS
+        verdictWindowsLeft = VERDICT_MS / AudioWindow.MS
         speechAfterMs = 0
         userGuardLeft = USER_GUARD_WINDOWS
         return fire
@@ -118,7 +118,7 @@ internal class BargeInGate {
 
     private fun watch(prob: Float): Event? {
         if (prob >= SPEECH_PROB) {
-            speechAfterMs += WINDOW_MS
+            speechAfterMs += AudioWindow.MS
             userGuardLeft = USER_GUARD_WINDOWS
         }
         if (--verdictWindowsLeft > 0) return null
@@ -139,12 +139,12 @@ internal class BargeInGate {
     }
 
     companion object {
-        const val WINDOW_MS = 32
         const val PROB = 0.8f
         const val SPEECH_PROB = 0.5f
         const val SUSTAIN_MS = 256
-        const val SUSTAIN_WINDOWS = SUSTAIN_MS / WINDOW_MS
+        const val SUSTAIN_WINDOWS = SUSTAIN_MS / AudioWindow.MS
         const val SPAN_WINDOWS = 16
+        const val PRE_ROLL_WINDOWS = SPAN_WINDOWS + 1
         private const val SPAN_MASK = (1 shl SPAN_WINDOWS) - 1
         const val ECHO_MARGIN = 1.5f
         const val ECHO_PERCENTILE = 90
@@ -153,13 +153,13 @@ internal class BargeInGate {
         const val MIN_LEVEL = 3_000
         const val LEARN_WINDOWS = 10
         const val USER_GUARD_MS = 1_000
-        const val USER_GUARD_WINDOWS = USER_GUARD_MS / WINDOW_MS
+        const val USER_GUARD_WINDOWS = USER_GUARD_MS / AudioWindow.MS
         private const val MAX_LEARN = 2_000
         const val VERDICT_MS = 1_216
         const val SELF_SPEECH_MS = 160
         const val MAX_SELF_INTERRUPTS = 2
         const val CLEARLY_USER_FACTOR = 2
         const val WARMUP_MS = 3_000
-        const val WARMUP_WINDOWS = (WARMUP_MS + WINDOW_MS - 1) / WINDOW_MS
+        const val WARMUP_WINDOWS = (WARMUP_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }
 }

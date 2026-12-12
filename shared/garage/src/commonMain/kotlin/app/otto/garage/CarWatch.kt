@@ -32,7 +32,7 @@ class CarWatch(
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
-        hold.read()?.let { link.hold(it, garage.load().adapters[it.address]) }
+        hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
         link.state.map { it.heldAdapter }.distinctUntilChanged().collect(hold::write)
     }
 

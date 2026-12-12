@@ -25,7 +25,7 @@ class EndOfTurnPolicyTest {
     }
 
     private fun silence(policy: EndOfTurnPolicy, ms: Int): List<Action> =
-        (0 until ms step EndOfTurnPolicy.WINDOW_MS).flatMap { policy.onWindow(quiet) }
+        (0 until ms step AudioWindow.MS).flatMap { policy.onWindow(quiet) }
 
     private fun ended(policy: EndOfTurnPolicy, ms: Int): Action.EndActivity =
         silence(policy, ms).filterIsInstance<Action.EndActivity>().single()

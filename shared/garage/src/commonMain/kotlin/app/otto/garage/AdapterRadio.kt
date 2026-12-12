@@ -3,7 +3,9 @@ package app.otto.garage
 import app.otto.obd.ByteLink
 import kotlinx.coroutines.flow.Flow
 
-data class NearbyAdapter(val address: String, val name: String?)
+data class NearbyAdapter(val address: String, val name: String?) {
+    val label: String get() = name ?: address
+}
 
 enum class RadioReadiness { Ready, Off, NotAllowed, LocationOff }
 

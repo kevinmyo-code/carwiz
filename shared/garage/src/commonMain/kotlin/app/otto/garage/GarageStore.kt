@@ -5,16 +5,6 @@ import app.otto.obd.LogTopic
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-interface TextFile {
-    suspend fun read(): String?
-
-    suspend fun write(text: String)
-}
-
-fun interface SetAside {
-    suspend fun keep(text: String)
-}
-
 sealed interface GarageProblem {
     data object Unreadable : GarageProblem
     data class VinNotRead(val carName: String, val savedText: String) : GarageProblem
