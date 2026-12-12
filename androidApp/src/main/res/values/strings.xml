@@ -239,6 +239,8 @@
     <string name="past_calls_none">No calls yet.</string>
     <string name="past_calls_none_line">Call Otto and the call lands here.</string>
     <string name="past_calls_unreadable">Otto could not read your past calls.</string>
+    <string name="call_saved">Call saved to Past calls</string>
+    <string name="call_not_saved">Otto could not save this call</string>
     <string name="transcript_title">Call about %1$s</string>
     <string name="transcript_title_no_car">Call with Otto</string>
     <string name="open_past_call">Open the call of %1$s</string>

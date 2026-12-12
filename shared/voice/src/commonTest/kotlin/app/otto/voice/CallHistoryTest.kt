@@ -5,12 +5,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 class CallHistoryTest {
     private val file = FakePastCallsFile()
@@ -29,7 +30,7 @@ class CallHistoryTest {
     @Test
     fun aKeptCallIsStillThereAfterTheAppStartsAgain() = runTest {
         val call = aCall(today - 1.hours)
-        assertTrue(history().keep(call))
+        assertEquals(CallSave.Saved, history().keep(call))
         val restarted = history()
         restarted.load()
         assertEquals(PastCalls.Kept(listOf(call)), restarted.calls.value)
@@ -78,7 +79,7 @@ class CallHistoryTest {
         val history = history()
         history.load()
         assertEquals(PastCalls.Unreadable, history.calls.value)
-        assertFalse(history.keep(aCall(today)))
+        assertEquals(CallSave.NotSaved, history.keep(aCall(today)))
         assertEquals("kept", file.text)
         assertEquals(0, file.writes)
     }
@@ -89,7 +90,7 @@ class CallHistoryTest {
         val history = history()
         history.load()
         val call = aCall(today)
-        assertTrue(history.keep(call))
+        assertEquals(CallSave.Saved, history.keep(call))
         assertEquals(listOf("{ not json"), setAside.texts)
         assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
     }
@@ -99,8 +100,23 @@ class CallHistoryTest {
         file.writeFails = true
         val history = history()
         history.load()
-        assertFalse(history.keep(aCall(today)))
+        assertEquals(CallSave.NotSaved, history.keep(aCall(today)))
         assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
+    }
+
+    @Test
+    fun eachSaveIsAnnouncedSoTheAppCanSaySo() = runTest {
+        val history = history()
+        val heard = mutableListOf<CallSave>()
+        val listening = launch { history.saves.collect { heard += it } }
+        yield()
+        history.keep(aCall(today))
+        yield()
+        file.writeFails = true
+        history.keep(aCall(today - 1.hours))
+        yield()
+        listening.cancel()
+        assertEquals(listOf(CallSave.Saved, CallSave.NotSaved), heard)
     }
 
     @Test

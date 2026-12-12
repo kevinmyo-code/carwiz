@@ -1,10 +1,12 @@
 package app.otto.ui
 
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.voice.CallSave
 import app.otto.voice.PastCall
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -25,3 +27,9 @@ fun callLength(length: Duration): String =
     } else {
         stringResource(R.string.call_length_seconds, length.inWholeSeconds)
     }
+
+@StringRes
+fun saveText(save: CallSave): Int = when (save) {
+    CallSave.Saved -> R.string.call_saved
+    CallSave.NotSaved -> R.string.call_not_saved
+}

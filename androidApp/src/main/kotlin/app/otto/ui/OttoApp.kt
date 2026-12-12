@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +22,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
@@ -58,6 +61,7 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
+    val saved by history.saved.collectAsStateWithLifecycle()
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
@@ -81,82 +85,85 @@ fun OttoApp(
     val car = openCar?.let(garage::car)
     val selected = garage.selected?.let(garage::car)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
-        Column(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
-            val screen = Modifier.fillMaxWidth().weight(1f)
-            if (refused) BackgroundRefusedNotice()
-            if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
-            when {
-                callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
-                transcript != null -> TranscriptScreen(
-                    call = transcript,
-                    callLive = callLive,
-                    onCall = { if (callLive) calls.showLiveCall() else startCall() },
-                    onBack = { route = Route.PastCalls },
-                    modifier = screen,
-                )
-                route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
-                    pastCalls,
-                    onOpen = { route = Route.Transcript(it.started) },
-                    onBack = { route = Route.Home },
-                    modifier = screen,
-                )
-                route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
-                route == Route.AddCar -> AddCarScreen(
-                    onSave = { name, vin ->
-                        viewModel.addCar(name, vin)
-                        route = Route.Garage
-                    },
-                    onBack = { route = Route.Garage },
-                    modifier = screen,
-                )
-                route == Route.Garage -> GarageScreen(
-                    garage = garage,
-                    link = link,
-                    scan = scan,
-                    scanActions = scanActions,
-                    onOpen = {
-                        viewModel.select(it)
-                        route = Route.Car(it)
-                    },
-                    onDelete = viewModel::delete,
-                    onAdd = { route = Route.AddCar },
-                    onShareLog = onShareLog,
-                    onDisconnect = viewModel::disconnect,
-                    onBack = { route = Route.Home },
-                    modifier = screen,
-                    notificationsOff = rememberNotificationsOff(),
-                )
-                car != null -> CarDashboard(
-                    car = car,
-                    scan = scan,
-                    scanActions = scanActions,
-                    callLive = callLive,
-                    onBack = { route = Route.Home },
-                    onSwitch = { route = Route.Garage },
-                    onRename = { viewModel.rename(car.id, it) },
-                    onCall = {
-                        if (callLive) {
-                            calls.showLiveCall()
-                        } else {
-                            viewModel.select(car.id)
-                            startCall()
-                        }
-                    },
-                    modifier = screen,
-                )
-                else -> HomeScreen(
-                    car = selected,
-                    link = link,
-                    callLive = callLive,
-                    onCall = { if (callLive) calls.showLiveCall() else startCall() },
-                    onGarage = { route = Route.Garage },
-                    onSettings = { route = Route.Settings },
-                    onOpenCar = { route = Route.Car(it) },
-                    pastCalls = pastCalls,
-                    onPastCalls = { route = Route.PastCalls },
-                    modifier = screen,
-                )
+        Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize()) {
+                val screen = Modifier.fillMaxWidth().weight(1f)
+                if (refused) BackgroundRefusedNotice()
+                if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
+                when {
+                    callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
+                    transcript != null -> TranscriptScreen(
+                        call = transcript,
+                        callLive = callLive,
+                        onCall = { if (callLive) calls.showLiveCall() else startCall() },
+                        onBack = { route = Route.PastCalls },
+                        modifier = screen,
+                    )
+                    route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
+                        pastCalls,
+                        onOpen = { route = Route.Transcript(it.started) },
+                        onBack = { route = Route.Home },
+                        modifier = screen,
+                    )
+                    route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
+                    route == Route.AddCar -> AddCarScreen(
+                        onSave = { name, vin ->
+                            viewModel.addCar(name, vin)
+                            route = Route.Garage
+                        },
+                        onBack = { route = Route.Garage },
+                        modifier = screen,
+                    )
+                    route == Route.Garage -> GarageScreen(
+                        garage = garage,
+                        link = link,
+                        scan = scan,
+                        scanActions = scanActions,
+                        onOpen = {
+                            viewModel.select(it)
+                            route = Route.Car(it)
+                        },
+                        onDelete = viewModel::delete,
+                        onAdd = { route = Route.AddCar },
+                        onShareLog = onShareLog,
+                        onDisconnect = viewModel::disconnect,
+                        onBack = { route = Route.Home },
+                        modifier = screen,
+                        notificationsOff = rememberNotificationsOff(),
+                    )
+                    car != null -> CarDashboard(
+                        car = car,
+                        scan = scan,
+                        scanActions = scanActions,
+                        callLive = callLive,
+                        onBack = { route = Route.Home },
+                        onSwitch = { route = Route.Garage },
+                        onRename = { viewModel.rename(car.id, it) },
+                        onCall = {
+                            if (callLive) {
+                                calls.showLiveCall()
+                            } else {
+                                viewModel.select(car.id)
+                                startCall()
+                            }
+                        },
+                        modifier = screen,
+                    )
+                    else -> HomeScreen(
+                        car = selected,
+                        link = link,
+                        callLive = callLive,
+                        onCall = { if (callLive) calls.showLiveCall() else startCall() },
+                        onGarage = { route = Route.Garage },
+                        onSettings = { route = Route.Settings },
+                        onOpenCar = { route = Route.Car(it) },
+                        pastCalls = pastCalls,
+                        onPastCalls = { route = Route.PastCalls },
+                        modifier = screen,
+                    )
+                }
             }
+            saved?.let { Toast(stringResource(saveText(it)), onGone = history::savedShown, Modifier.align(Alignment.BottomCenter)) }
         }
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)

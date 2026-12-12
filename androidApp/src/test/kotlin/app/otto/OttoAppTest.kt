@@ -157,6 +157,16 @@ class OttoAppTest {
     }
 
     @Test
+    fun hangingUpSaysTheCallWasSaved() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(CALL_SAVED).assertExists()
+    }
+
+    @Test
     fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
@@ -199,6 +209,7 @@ class OttoAppTest {
         const val HOME = "YOUR MECHANIC"
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"
+        const val CALL_SAVED = "Call saved to Past calls"
         const val OPEN_PAST_CALL = "Open the call of"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }

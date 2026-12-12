@@ -2,9 +2,11 @@ package app.otto.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.otto.garage.CarId
@@ -54,6 +56,12 @@ class ClusterScreensTest {
         onPastCalls = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
+
+    @Composable
+    private fun HomeWithToast() = Box(Modifier.fillMaxSize()) {
+        Home()
+        Toast("Call saved to Past calls", onGone = {}, Modifier.align(Alignment.BottomCenter))
+    }
 
     @Composable
     private fun PastCalls() = PastCallsScreen(
@@ -187,6 +195,24 @@ class ClusterScreensTest {
     fun callInLight() {
         show(dark = false) { Call() }
         compose.activity.screen("call-light").assertCorner(OttoColors.Light.callPage)
+    }
+
+    @Test
+    fun homeWithTheSavedToastInDark() {
+        show(dark = true) { HomeWithToast() }
+        compose.activity.screen("home-toast-dark").apply {
+            assertCorner(OttoColors.Dark.page)
+            assertShows(OttoColors.Dark.ink)
+        }
+    }
+
+    @Test
+    fun homeWithTheSavedToastInLight() {
+        show(dark = false) { HomeWithToast() }
+        compose.activity.screen("home-toast-light").apply {
+            assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.ink)
+        }
     }
 
     @Test

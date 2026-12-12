@@ -3,8 +3,12 @@ package app.otto.voice
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,8 +32,10 @@ class CallHistory(
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Mutex()
     private val state = MutableStateFlow<PastCalls>(PastCalls.Loading)
+    private val outcomes = MutableSharedFlow<CallSave>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     val calls: StateFlow<PastCalls> = state.asStateFlow()
+    val saves: SharedFlow<CallSave> = outcomes.asSharedFlow()
 
     suspend fun load() = lock.withLock {
         state.value = try {
@@ -42,16 +48,20 @@ class CallHistory(
         }
     }
 
-    suspend fun keep(call: PastCall): Boolean = lock.withLock {
-        try {
-            change { it + call }
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.write("call not saved: $e")
-            false
+    suspend fun keep(call: PastCall): CallSave {
+        val outcome = lock.withLock {
+            try {
+                change { it + call }
+                CallSave.Saved
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.write("call not saved: $e")
+                CallSave.NotSaved
+            }
         }
+        outcomes.emit(outcome)
+        return outcome
     }
 
     private suspend fun loaded(): PastCalls = when (val read = read()) {
