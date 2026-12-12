@@ -1,8 +1,22 @@
 require "json"
 require "ripper"
+require "set"
+
+DECLARATIONS = %i[class module].freeze
+SHEBANG = "#!".freeze
+MAGIC_COMMENT_KEYS = %w[frozen_string_literal shareable_constant_value warn_indent].freeze
 
 class RubyTree < Ripper::SexpBuilderPP
-  attr_reader :error_line
+  attr_reader :error_line, :comments, :encoding_lines
+
+  def initialize(source, path)
+    super
+    @comments = []
+    @magic = {}
+    @warned = Set.new
+    @encoding_lines = Set.new
+    @last_encoding = source.encoding
+  end
 
   def on_parse_error(message)
     @error_line ||= lineno
@@ -13,18 +27,30 @@ class RubyTree < Ripper::SexpBuilderPP
     @error_line ||= lineno
     super
   end
-end
 
-LAYOUT_TOKENS = %i[on_sp on_nl on_ignored_nl on_comment on_embdoc_beg on_embdoc on_embdoc_end].freeze
-COMMENT_STARTS = %i[on_comment on_embdoc_beg].freeze
-DECLARATIONS = %i[class module].freeze
+  def warn(*) = @warned << lineno
 
-def comments(source)
-  after_code = false
-  Ripper.lex(source).filter_map do |(line, _column), type, text|
-    found = { line:, text: text.chomp, after_code: } if COMMENT_STARTS.include?(type)
-    after_code ||= !LAYOUT_TOKENS.include?(type)
-    found
+  def warning(*) = @warned << lineno
+
+  def on_magic_comment(key, value)
+    @magic[lineno] = key.downcase
+    super
+  end
+
+  def on_comment(text)
+    @comments << { line: lineno, text: text.chomp }
+    @encoding_lines << lineno unless encoding == @last_encoding
+    @last_encoding = encoding
+    super
+  end
+
+  def on_embdoc_beg(text)
+    @comments << { line: lineno, text: text.chomp }
+    super
+  end
+
+  def honoured_magic?(line)
+    MAGIC_COMMENT_KEYS.include?(@magic[line]) && !@warned.include?(line)
   end
 end
 
@@ -44,6 +70,16 @@ def declared_names(node, found = [])
   found
 end
 
+def encoding_lines(source, tree)
+  binary = RubyTree.new(source.b, "")
+  binary.parse
+  tree.encoding_lines | binary.encoding_lines
+end
+
+def directive?(line, source, tree, encoded)
+  (line == 1 && source.start_with?(SHEBANG)) || encoded.include?(line) || tree.honoured_magic?(line)
+end
+
 def invalid_line(source)
   index = source.each_line.find_index { |line| !line.valid_encoding? }
   index && index + 1
@@ -58,7 +94,9 @@ def reading(path)
   parsed = tree.parse
   return { path:, error: tree.error, error_line: tree.error_line } if tree.error?
 
-  { path:, comments: comments(source), names: declared_names(parsed) }
+  encoded = encoding_lines(source, tree)
+  comments = tree.comments.map { |c| c.merge(directive: directive?(c[:line], source, tree, encoded)) }
+  { path:, comments:, names: declared_names(parsed) }
 end
 
 def record(path)

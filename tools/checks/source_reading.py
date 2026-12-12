@@ -18,7 +18,7 @@ KOTLIN_DECLARATION = re.compile(r"(?<![.:])\b(?:class|object|interface)\s+(`|[A-
 class SourceComment:
 	line: int
 	text: str
-	after_code: bool
+	directive: bool
 
 
 @dataclass(frozen=True)
@@ -46,10 +46,7 @@ def kotlin_name(text, found):
 
 def kotlin_source(path, text):
 	lexed = lex(text)
-	comments = tuple(
-		SourceComment(line_of(text, comment.start), comment.text, bool(lexed.code[: comment.start].strip()))
-		for comment in lexed.comments
-	)
+	comments = tuple(SourceComment(line_of(text, comment.start), comment.text, False) for comment in lexed.comments)
 	names = tuple(
 		DeclaredName(line_of(text, found.start()), kotlin_name(text, found))
 		for found in KOTLIN_DECLARATION.finditer(lexed.code)
@@ -73,7 +70,7 @@ def kotlin_sources(root, paths, fail):
 def ruby_source(record):
 	return Source(
 		record["path"],
-		tuple(SourceComment(c["line"], c["text"], c["after_code"]) for c in record["comments"]),
+		tuple(SourceComment(c["line"], c["text"], c["directive"]) for c in record["comments"]),
 		tuple(DeclaredName(n["line"], n["name"]) for n in record["names"]),
 	)
 

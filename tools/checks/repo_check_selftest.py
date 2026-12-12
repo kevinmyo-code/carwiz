@@ -90,8 +90,8 @@ CASES = [
 	(
 		"backend/app/models/strings.rb",
 		"#!/usr/bin/env ruby\n"
-		"# frozen_string_literal: true\n"
 		"# encoding: utf-8\n"
+		"# frozen_string_literal: true\n"
 		'URL = "https://example.com/#fragment"\n'
 		'NAME = "#{URL} # not a comment"\n'
 		"PLAIN = '# not a comment'\n"
@@ -141,9 +141,21 @@ CASES = [
 		"#!/usr/bin/env ruby\n"
 		"# CONSTRAINT:\n"
 		"=begin CONSTRAINT: Puma reads this block.\n"
-		"=end\n",
-		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3)},
+		"=end\n"
+		"# encoding: utf-8\n"
+		"# TODO: refactor\n"
+		"x = 2 # shareable_constant_value: literal\n",
+		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3, 6, 7, 8)},
 	),
+	("backend/app/models/invalid_value.rb", "# frozen_string_literal: maybe\nX = 1\n", {"backend/app/models/invalid_value.rb:1"}),
+	("backend/app/models/emacs_frozen.rb", "# -*- frozen_string_literal: true -*-\nX = 1\n", set()),
+	("backend/app/models/emacs_coding.rb", "# -*- coding: utf-8 -*-\n# Warn-Indent: true\nX = 1\n", set()),
+	("backend/app/models/spaced_encoding.rb", "# encoding : utf-8\nX = 1\n", set()),
+	("backend/app/models/binary_encoding.rb", "# encoding: binary\nX = 1\n", set()),
+	("backend/app/models/shebang_encoding.rb", "#!/usr/bin/env ruby\n# coding: utf-8\nX = 1\n", set()),
+	("backend/app/models/coding_equals.rb", "# coding=utf-8\nX = 1\n", {"backend/app/models/coding_equals.rb:1"}),
+	("backend/app/models/shareable.rb", "X = 1\n# shareable_constant_value: literal\nY = []\n", set()),
+	("backend/app/models/spaced_shebang.rb", " #!/usr/bin/env ruby\nX = 1\n", {"backend/app/models/spaced_shebang.rb:1"}),
 	("backend/app/models/latin1.rb", b"X = 1\n# caf\xe9\n", {"backend/app/models/latin1.rb:2"}),
 	(f"{MODEL}/Latin1.kt", b"val x = 1\n// caf\xe9\n", {f"{MODEL}/Latin1.kt"}),
 	("backend/app/models/unparseable.rb", "x = 1\ndef (\n", {"backend/app/models/unparseable.rb:2"}),

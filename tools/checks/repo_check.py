@@ -16,7 +16,8 @@ It checks tracked files only (`git ls-files`):
 8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
 10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
-11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker.
+11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker,
+    or a shebang or magic comment that Ruby itself reads.
     Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
 12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
 
@@ -69,9 +70,6 @@ KEPT_COMMENT_MARKER = "CONSTRAINT:"
 GENERATED_SOURCE = ("backend/db/schema.rb",)
 COMMENT_OPENER = re.compile(r"^(//+|/\*+|#|=begin)[ \t]*")
 KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[ \t]*\S")
-RUBY_MAGIC_COMMENT = re.compile(
-	r"#[ \t]*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value):[ \t]*[\w\-]+[ \t]*$"
-)
 
 NAMED_SUFFIXES = {".kt", ".rb"}
 CATCH_ALL_WORDS = {"manager", "managers", "helper", "helpers", "util", "utils", "session", "sessions"}
@@ -300,11 +298,7 @@ def check_relayed_models(files, fail):
 
 
 def comment_is_kept(comment):
-	if comment.line == 1 and not comment.after_code and comment.text.startswith("#!"):
-		return True
-	if RUBY_MAGIC_COMMENT.match(comment.text) and not comment.after_code:
-		return True
-	return bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
+	return comment.directive or bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
 
 
 def check_comments(sources, fail):
