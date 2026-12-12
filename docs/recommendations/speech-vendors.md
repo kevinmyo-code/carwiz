@@ -27,7 +27,7 @@ These numbers come from the phone and relay logs of 2026-12-12, over the Rails r
 | Text-to-speech request to first bytes | 630 ms to 945 ms | 540 ms to 770 ms | measured |
 | Last word to first audio | 2,209 ms to 2,768 ms, median 2,365 ms | | measured |
 
-- The speech-to-text stage took 438 ms, 442 ms, and 504 ms on the three turns in #91. The 1,500 ms tail is not traced. It may come from Gemini, the relay socket, or the socket setup wait (`stt_set_up_wait`). A new vendor fixes the tail only if Gemini causes it.
+- The speech-to-text stage took 438 ms, 442 ms, and 504 ms on the three turns in #91. The 1,500 ms tail is not traced yet. Each turn now logs its steps from the end of turn to the model request (see [the architecture](../architecture.md)), so the next call shows whether the tail is the socket setup, Gemini's final text, or the wait in Otto's own code. A new vendor fixes the tail only if Gemini causes it.
 - The relay and the phone add 90 ms to 175 ms to the text-to-speech call, beyond Gemini's own time (estimate: phone time minus upstream time).
 
 ## The floor that no speech vendor changes
@@ -42,7 +42,7 @@ The levers that reach the gate are not vendor choices:
 
 ## Speech-to-text compared
 
-| | Gemini `gemini-3.5-transcribe-live` (today) | Cartesia Ink-2 | ElevenLabs Scribe v2 Realtime | Deepgram Nova-3 |
+| | Gemini `gemini-3.5-transcribe-live` (until 2026-12-12) | Cartesia Ink-2 | ElevenLabs Scribe v2 Realtime | Deepgram Nova-3 |
 | --- | --- | --- | --- | --- |
 | Streaming | WebSocket (Live API) | WebSocket. `/stt/websocket` with a `finalize` command, or `/stt/turns/websocket` with turn detection. | WebSocket, `/v1/speech-to-text/realtime` | WebSocket, `/v1/listen`. The reference lists a `Finalize` message but does not describe what it does. |
 | Latency to the final text | Part of the 440 ms to 1,500 ms above (measured) | 0.1 s from the end of speech to the final transcript (published, no test conditions given) | About 150 ms median to a committed transcript (published) | 150 ms to 300 ms transcription latency, 200 ms to 500 ms total at the client (published). Time to the final text after `Finalize` is not documented. |
@@ -158,7 +158,7 @@ How each row is built (estimate):
 Kevin kept the whole cascade on Gemini on 2026-12-12. Items 2, 3 and 4 below go ahead inside Gemini. Items 1 and 3's Cartesia step do not.
 
 1. Try Cartesia Sonic 3.6 for text-to-speech behind the existing `TextToSpeech` port, on the Pro plan at $5 a month. Keep Gemini for speech-to-text and the model. Relay it through a new Rails leg for `POST /tts/sse`, which has the same shape as today's `speech` leg. Keep the connection from Rails to Cartesia warm. Measure `first_audio` on a phone against today's 2,365 ms median.
-2. Move Gemini speech-to-text to `gemini-transcribe-live-1`, the replacement that Google names. It costs less. Its latency is not measured.
+2. Move Gemini speech-to-text to `gemini-transcribe-live-1`, the replacement that Google names. It costs less. Its latency is not measured. Done on 2026-12-12 in #106.
 3. Trace the 1,500 ms speech-to-text tail. If the speech-to-text stage stays above about 400 ms on real turns, try Cartesia Ink-2 behind the `SpeechToText` port. Cartesia for both steps means one more vendor, not two.
 4. Work on the model stage in parallel. Starting the model before the final transcript is the lever that can reach 1,000 ms.
 

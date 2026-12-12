@@ -29,6 +29,7 @@ The team tests on the cars that Kevin can reach. Kevin lists them here, with mak
 9. **Inspect a car before buying it.** At a viewing, the user starts buying mode and plugs the adapter into a car that is not in the garage. The app scans it, and the user calls the agent to ask what to check. The agent gives a checklist from the scan, the readiness monitors, the recalls, and the model's known problems.
 10. **Share a build card.** Each car has a card with its photo, specs, and mods. The user shares it as an image on social media. The card leaves out the VIN and the plate.
 11. **Keep a logbook.** Each car has its service intervals and a maintenance checklist. The user ticks an item when it is done, and the app records the date and the mileage. The history lists every entry, and the user can attach a photo of the receipt. When the user sells the car, they share the logbook with the buyer as a read-only link or a PDF, and they choose what it shows, such as the VIN. Kevin sees the logbook as a reason to choose Otto and to stay.
+12. **Diagnose live, on the road.** The user calls Otto whenever something feels wrong, parked or driving. During the call the app reads live data from the car, such as speed, engine speed, coolant temperature, load, fuel trims, oxygen sensors, and misfire counts, together with the trouble codes. Otto explains what the live data and the codes show, how urgent it is, and when a mechanic should look further. The app does not limit the call when the car is moving.
 
 ## Look and feel
 
@@ -43,11 +44,10 @@ The screens use theme tokens for colour, type, and shape from the start, so the 
 
 - Clearing trouble codes. The safety limits decision comes first.
 - Manufacturer-specific codes, enhanced data, and module scans beyond generic OBD-II.
-- Live gauges and continuous logging while driving. Telemetry history comes from scans.
+- Live gauges as a screen of their own, and logging outside a call. Live data is read during a call, for Otto (item 12).
 - Fleets and sharing a car between people.
 - iOS.
 - Recall sources outside the US.
-- Talking to the agent while the car moves. v1 works when the car is parked, until the safety limits decision says more.
 
 ## How we know v1 works
 
