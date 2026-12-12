@@ -12,6 +12,7 @@ import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
+import app.otto.model.Units
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -76,6 +77,7 @@ class ClusterScreensTest {
     private fun Car() = CarDashboard(
         car = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
             .copy(vin = corollaVin),
+        units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
         callLive = false,

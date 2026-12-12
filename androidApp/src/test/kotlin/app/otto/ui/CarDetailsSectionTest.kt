@@ -11,6 +11,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -29,7 +30,8 @@ class CarDetailsSectionTest {
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private var renames = 0
 
-    private fun show(car: SavedCar) = compose.setContent { OttoTheme { CarDetailsSection(car, onRename = { renames++ }, now = now) } }
+    private fun show(car: SavedCar, units: Units = Units.UsCustomary) =
+        compose.setContent { OttoTheme { CarDetailsSection(car, units, onRename = { renames++ }, now = now) } }
 
     private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
         car("Corolla").copy(vin = corollaVin, decode = decode, odometer = odometer)
@@ -65,9 +67,16 @@ class CarDetailsSectionTest {
     }
 
     @Test
-    fun aKnownOdometerShowsItsMiles() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)))
+    fun aKnownOdometerShowsItsMilesOnAUsPhone() {
+        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)), Units.UsCustomary)
         compose.onNodeWithText("64,000 mi").assertExists()
+    }
+
+    @Test
+    fun aKnownOdometerShowsKilometresOnAPhoneElsewhere() {
+        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)), Units.Metric)
+        compose.onNodeWithText("102,998 km").assertExists()
+        compose.onNodeWithText("64,000 mi").assertDoesNotExist()
     }
 
     @Test
