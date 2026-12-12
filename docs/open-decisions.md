@@ -26,7 +26,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
-| Business model and price | Not discussed. [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
+| Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. Still open: the download price, the exact subscription price, a fair-use cap on voice, and the cost of a user who never calls Otto. [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
 ## Cloud agent tooling
@@ -51,6 +51,9 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.
+- 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month.
+- 2026-12-12. Power-user tooling waits until after v1. Otto does not run a paid head-to-head test of competitor apps.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.
