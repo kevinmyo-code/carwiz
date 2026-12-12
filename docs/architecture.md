@@ -170,7 +170,7 @@ Checks on a phone, which unit tests cannot cover:
 
 ## Screen design
 
-Kevin signed off the app's look on 2026-12-12: the Cluster style, in dark and light. [The Cluster design spec](design/cluster.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A Compose change to the look or to a screen follows it. The theme code is `OttoStyle.kt` in `androidApp/src/main/kotlin/app/otto/theme/`.
+Kevin signed off the app's look on 2026-12-12: the Cluster style, in dark and light. [The Cluster design spec](design/cluster.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A Compose change to the look or to a screen follows it. The theme code is in `androidApp/src/main/kotlin/app/otto/theme/`: `OttoColors.kt`, `OttoType.kt`, `OttoShapes.kt`, and `OttoSizes.kt` hold the tokens, and `OttoStyle.kt` bundles them. The user picks dark, light, or the phone's setting in Settings > Appearance, and `settings/SavedAppearance.kt` keeps the choice.
 
 ## Voice module layout (Checkpoint 2)
 

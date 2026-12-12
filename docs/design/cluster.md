@@ -4,14 +4,14 @@ This page is the design spec for Otto's Compose build. It holds every rule, toke
 
 The clickable prototype is Kevin's private artifact: [Otto round 3 Cluster](https://claude.ai/artifact/EXJPjSd5TRHMQj5aJAVYpt). Only Kevin can open it. Its source is on his laptop, not in this repository. A cloud session builds from this page alone.
 
-Sizes are dp and type is sp. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/OttoStyle.kt`. The Status column says how a token compares with that file. Each table header names the class that holds its names.
+Sizes are dp and type is sp. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/`. The Status column says how a token compared with `OttoStyle.kt` before the Cluster build, when that one file held every token. Each table header names the class that holds its names.
 
 | Status | Meaning |
 | --- | --- |
-| Kept | The name exists in `OttoStyle.kt`. Its value may still change. |
-| Changed | The name exists and its role or value changes. |
-| New | The name does not exist yet. Add it. |
-| Removed | Delete it. |
+| Kept | The name existed in `OttoStyle.kt`. Its value may have changed. |
+| Changed | The name existed and its role or value changed. |
+| New | The name did not exist. |
+| Removed | The name is gone. |
 
 All sample data in the prototype is made up. This page uses none. Strings in quotes are the proposed copy.
 
@@ -62,7 +62,7 @@ Amber has two values in light mode.
 
 - Text, icons, and outlines take the dark amber `fault`.
 - The bright amber `warning` is a fill only. It sits under `onWarning` text, or in overdue ticks. It always carries a `warningEdge` keyline and never stands as the only cue.
-- Dark mode uses one amber, `#F5A524`, for text and fills.
+- Dark mode uses one amber for text and fills. `fault`, `warning`, and `warningEdge` hold the same value.
 
 Green and red keep one value in both themes.
 
@@ -94,7 +94,7 @@ A status reads by its word first. Fill against outline is the second cue. Colour
 
 ### Colour
 
-`OttoStyle.kt` has one palette today. Every dark value differs from it. Every light value differs too, except `card` and `onInk`, which are `#FFFFFF` today and stay `#FFFFFF`. `info` and `onInfo` go away. A pending code uses the neutral tag. In Compose, prefix each hex with `0xFF`.
+`OttoStyle.kt` had one palette before the Cluster build. Every dark value differs from it. Every light value differs too, except `card` and `onInk`, which were `#FFFFFF` and stay `#FFFFFF`. `info` and `onInfo` are gone. A pending code uses the neutral tag. In Compose, prefix each hex with `0xFF`.
 
 | `OttoColors` name | Status | Role | Dark | Light |
 | --- | --- | --- | --- | --- |
@@ -131,9 +131,9 @@ The table below says how light differs from dark.
 
 | Part | Dark, a backlit cluster | Light, a printed gauge face |
 | --- | --- | --- |
-| Page | Graphite `#0E1012` | Matte grey-white `#F1F2F2` |
+| Page | Graphite | Matte grey-white |
 | Call screen | Black | White |
-| Rules | Dim, so nothing glares at night. Sections `#3D454D`, rows `#2A3036` | Section rules print in ink `#101214`. Row rules stay pale, `#D0D4D7` |
+| Rules | Dim, so nothing glares at night. `ruleStrong` and `quiet` are both dark greys. | Section rules, `ruleStrong`, print in ink. Row rules, `quiet`, stay pale. |
 | Ticks | Lit ticks glow white. Unlit ticks in a bar are a dim fill. | Lit ticks are solid ink. Unlit ticks in a bar are a hollow outline. |
 | Call keys | Graphite disc with a grey ring. Selected turns white. | White disc with an ink ring. Selected turns ink. |
 | Solid button | White with dark text | Ink with white text |
@@ -142,7 +142,7 @@ The table below says how light differs from dark.
 
 ### Type
 
-Barlow Condensed in 500, 600, and 700. Barlow Semi Condensed in 400, 500, and 600. Turn on tabular and lining numerals for every style, with `fontFeatureSettings = "tnum, lnum"`.
+Barlow Condensed in 500, 600, and 700. Barlow Semi Condensed in 400, 500, and 600. Turn on tabular numerals for every style, with `fontFeatureSettings = "tnum"`. Barlow's numerals are lining by default, and Barlow 1.422 has no `lnum` feature.
 
 The app bundles the fonts as font resources.
 
@@ -151,7 +151,7 @@ The app bundles the fonts as font resources.
 - Licence: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors. The OFL text ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK. [The third-party notices](../../THIRD_PARTY_NOTICES.md) list the fonts.
 - The prototype falls back to Arial Narrow, then the system sans-serif. The app ships the files, so it needs no fallback.
 
-Tracking is in em and line height is in sp.
+Tracking is in em and line height is in sp. `OttoType` stores tracking in sp, as the em value times the size, because Material text fields animate between styles and cannot mix em and sp.
 
 | `OttoType` name | Status | Font | Size | Weight | Tracking | Line | Case | Used for |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -329,7 +329,7 @@ The table below lists the other motion.
 | Sheet | Full width. Up to 94% of the screen height, then it scrolls. 16 dp padding, 16 dp between blocks. Two 52 dp buttons at the foot, 12 dp apart, equal width. | 0 dp. A 2 dp `bezel` rule on top. | `card` over `scrim` | `label`, `title` | Rises in 200 ms. Closes on the X, Cancel, or back. Save stays off until a mileage is typed. |
 | Call bar | 56 dp high, full width, 16 dp side padding, 12 dp between parts. It sits above every screen but the call. | 0 dp. A 10 dp square lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
 | Tick bar | Ticks 8 dp high, 3 dp apart, equal width, leaning 14 degrees. The call meter's ticks are 12 dp high. See Ticks. | 0 dp | Lit `ink`. Unlit `tickOff` fill with a 1 dp `tickOffEdge` outline inside the tick, at full opacity. Overdue `warning` fill with a 1 dp `warningEdge` outline inside the tick. The call meter is different. See Ticks. | none | It always sits beside a number or a word that says the same thing. The call meter sits under the state word. |
-| Switch row | 56 dp row. Track 52 x 30 dp, thumb 21 dp, 3 dp inset. The word On or Off sits left of the track. | 2 dp, 1.5 dp `line` | On, the track is `ink` and the thumb is `onInk`. Off, the thumb is `line`. | `heading`, `label` | The whole row is the target. On or Off is written beside the track. The word is `muted` when off and `ink` when on. |
+| Switch row | 56 dp row. Track 52 x 30 dp, thumb 21 dp. The thumb sits 3 dp inside the 1.5 dp border, so 4.5 dp from the outer edge on each side. The word On or Off sits left of the track. | 2 dp, 1.5 dp `line` | On, the track is `ink` and the thumb is `onInk`. Off, the thumb is `line`. | `heading`, `label` | The whole row is the target. On or Off is written beside the track. The word is `muted` when off and `ink` when on. |
 | Button | 52 dp high. The wide call button is 64 dp. | 2 dp. Outlined, 1.5 dp `line`. | A solid button is `ink` with `onInk`. The wide call button is `call` with `onCall`. | `button` | A disabled button has a `quiet` border, `line` text, and no fill. Chat with Otto on first run is the wide button with no fill, `ink` text, and a 1.5 dp `line` edge. A text button is 48 dp high, underlined 4 dp off, in `strong`. |
 | Segmented choice | 52 dp high. Two or four equal parts. | 2 dp outside, 1.5 dp `line`. Parts split by a 1.5 dp `line` rule. | The selected part has an `ink` fill and `onInk` text. The others have `ink` text. | `strong` | One part selected. In the fuel type choice, a second tap on the selected part clears it. |
 | Field | 56 dp high. A `label` above, 8 dp gap. A unit word in `heading` and `muted` sits to the right when the field has one. | 2 dp, 1.5 dp `line`. 16 dp side padding. | Transparent fill, `ink` text, `muted` placeholder | `lead` with the 24 sp line override | A help line in `small` and `muted` can sit below. The odometer field uses `figure`. |

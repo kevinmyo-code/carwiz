@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -114,11 +113,10 @@ private fun StatusHeader(reads: CarScan?) {
 
 @Composable
 private fun Tile(label: String, value: String, warn: Boolean, modifier: Modifier = Modifier) {
-    val background = if (warn) OttoTheme.colors.warning else OttoTheme.colors.card
-    val text = if (warn) OttoTheme.colors.onWarning else OttoTheme.colors.ink
+    val text = if (warn) OttoTheme.colors.fault else OttoTheme.colors.ink
     Column(
         modifier = modifier
-            .background(background, OttoTheme.shapes.tile)
+            .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -154,8 +152,7 @@ private fun CodeRow(active: ActiveCode) {
             Text(active.code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 active.kinds.sortedBy { it.ordinal }.forEach { kind ->
-                    val (background, foreground) = tagColors(kind)
-                    Tag(stringResource(kindTag(kind)), background, foreground)
+                    Tag(stringResource(kindTag(kind)), tagTone(kind))
                 }
             }
         }
@@ -168,10 +165,9 @@ private fun CodeRow(active: ActiveCode) {
     }
 }
 
-@Composable
-private fun tagColors(kind: CodeKind): Pair<Color, Color> = when (kind) {
-    CodeKind.Pending -> OttoTheme.colors.info to OttoTheme.colors.onInfo
-    CodeKind.Stored, CodeKind.Permanent -> OttoTheme.colors.warning to OttoTheme.colors.onWarning
+private fun tagTone(kind: CodeKind): TagTone = when (kind) {
+    CodeKind.Pending -> TagTone.Neutral
+    CodeKind.Stored, CodeKind.Permanent -> TagTone.Fault
 }
 
 @Composable
@@ -201,7 +197,7 @@ private fun ReadingsSection(reads: CarScan) {
                     Text(
                         stringResource(if (state == MonitorState.Complete) R.string.monitor_complete else R.string.monitor_incomplete),
                         style = OttoTheme.type.label,
-                        color = if (state == MonitorState.Complete) OttoTheme.colors.muted else OttoTheme.colors.onWarning,
+                        color = if (state == MonitorState.Complete) OttoTheme.colors.muted else OttoTheme.colors.ink,
                     )
                 }
             }

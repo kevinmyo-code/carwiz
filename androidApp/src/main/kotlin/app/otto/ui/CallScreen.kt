@@ -57,7 +57,7 @@ fun CallScreen(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
             Muted(stringResource(statusText(state.call, state.mode)))
-            if (demoVoice) Tag(stringResource(R.string.call_demo_voice), OttoTheme.colors.warning, OttoTheme.colors.onWarning)
+            if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral)
         }
         ModeSwitch(state.mode, onSwitch, enabled = !state.call.over)
         MicNotice(mic, onOpenAppSettings)

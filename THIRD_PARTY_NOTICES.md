@@ -28,9 +28,17 @@ The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their lic
 
 ## Barlow fonts
 
-The app will bundle six font files of Barlow Condensed and Barlow Semi Condensed, as font resources in `androidApp/src/main/res/font/`. The Cluster design spec in `docs/design/cluster.md` lists the weights. The font files and the license text are not in the repository yet. The pull request that adds them also adds each file's size and SHA-256 to this entry.
+The app bundles six font files of Barlow Condensed and Barlow Semi Condensed, as font resources in `androidApp/src/main/res/font/`. The Cluster design spec in `docs/design/cluster.md` lists the weights.
 
-- Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, the static TrueType files in `fonts/ttf/`.
-- Files: `BarlowCondensed-Medium`, `BarlowCondensed-SemiBold`, `BarlowCondensed-Bold`, `BarlowSemiCondensed-Regular`, `BarlowSemiCondensed-Medium`, and `BarlowSemiCondensed-SemiBold`.
-- License: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). The license text ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK.
-- Changes: none. carwiz uses the files as released.
+| File | Upstream file | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `barlow_condensed_medium.ttf` | `BarlowCondensed-Medium.ttf` | 160,868 | `ec9eb41e2eb21a78bb645498455664d4d97f2374e60430b5f094e71d43c26a0f` |
+| `barlow_condensed_semibold.ttf` | `BarlowCondensed-SemiBold.ttf` | 166,692 | `0dae49e31a5dd598184b8ed18ed877f9280e07c4cc3fa7c2cad25a5e7d8a3ad4` |
+| `barlow_condensed_bold.ttf` | `BarlowCondensed-Bold.ttf` | 166,928 | `e4fd0ebbc8b4346229f5c409f34e052b5e0d7fbcb7a7c4c30f7c5d334b4953b2` |
+| `barlow_semi_condensed_regular.ttf` | `BarlowSemiCondensed-Regular.ttf` | 164,164 | `306af31a1a6c51cc9221a9da54948777828f9c397e3a78603a58ca8af5d15472` |
+| `barlow_semi_condensed_medium.ttf` | `BarlowSemiCondensed-Medium.ttf` | 163,992 | `ef5c39de3ac1764a24c7495098672ccc034e39679ccd65d76eed752da59e11e1` |
+| `barlow_semi_condensed_semibold.ttf` | `BarlowSemiCondensed-SemiBold.ttf` | 168,500 | `5358c566b2039988c68b4ea2af05270da055110a5d23fbd686d5a11fbecf4e03` |
+
+- Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, tag commit `697600fcece1685b0ba409eb82868546def9a84e`, the static TrueType files in `fonts/ttf/`.
+- License: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). The license text is `OFL.txt` from the same tag. It ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK.
+- Changes: none. carwiz renames each file to an Android resource name and uses it as released.

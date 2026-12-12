@@ -29,6 +29,12 @@ The "What is known" column carries a label where the fact was not checked for th
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
+## Design proposals
+
+| Decision | What is known |
+| --- | --- |
+| The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists twelve choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
+
 ## Cloud agent tooling
 
 | Decision | What is known |

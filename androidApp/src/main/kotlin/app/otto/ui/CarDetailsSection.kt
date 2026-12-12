@@ -61,13 +61,13 @@ private fun DetailRows(details: CarDetails) {
 private fun DetailRow(@StringRes label: Int, value: String?) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(label), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
-        Text(value ?: stringResource(R.string.detail_unknown), style = OttoTheme.type.small, color = if (value == null) OttoTheme.colors.onWarning else OttoTheme.colors.ink)
+        Text(value ?: stringResource(R.string.detail_unknown), style = OttoTheme.type.small, color = if (value == null) OttoTheme.colors.muted else OttoTheme.colors.ink)
     }
 }
 
 @Composable
 private fun Warning(text: String) {
-    Text(text, style = OttoTheme.type.small, color = OttoTheme.colors.onWarning)
+    Text(text, style = OttoTheme.type.small, color = OttoTheme.colors.ink)
 }
 
 @Composable
