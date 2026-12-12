@@ -60,4 +60,11 @@ class NewStandardTest {
         assertIs<StartUp.Ready>(adapter.elm327 { startUp() })
         assertFalse(adapter.sent.any { it == "22F810" || it.startsWith("ATTP") }, adapter.sent.toString())
     }
+
+    @Test
+    fun scanOfANewStandardCarSaysSoAndKeepsTheProfile() = runTest {
+        val adapter = FakeAdapter(backgroundScope, udsCar, onProtocol = mapOf("ATTP6" to udsAnswer))
+        val outcome = assertIs<ScanOutcome.NewStandard>(adapter.oneScan())
+        assertEquals("ELM327 v2.1", outcome.profile.identity)
+    }
 }

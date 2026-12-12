@@ -13,7 +13,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun scan(): ScanOutcome = try {
         when (val found = car?.let { Reading.Read(it) } ?: elm.findCar()) {
-            is Reading.NotRead -> ScanOutcome.NoCar(profile)
+            is Reading.NotRead -> if (elm.answersOnUds()) ScanOutcome.NewStandard(profile) else ScanOutcome.NoCar(profile)
             is Reading.Read -> {
                 car = found.value
                 ScanOutcome.Scanned(profile, found.value.scan())

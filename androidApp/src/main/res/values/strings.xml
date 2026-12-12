@@ -113,6 +113,8 @@
     <string name="problem_adapter_silent_tip">Unplug it, wait a few seconds, plug it back in, and try again.</string>
     <string name="problem_no_car">The adapter could not reach the car.</string>
     <string name="problem_no_car_tip">Turn the ignition on. The engine can stay off. Then try again.</string>
+    <string name="problem_new_standard">This car uses the newer OBD standard, OBD on UDS. Otto cannot read it yet.</string>
+    <string name="problem_new_standard_tip">This scan says nothing about the car\'s health. Otto will add support for these cars.</string>
     <string name="problem_link_lost">The connection dropped during the scan.</string>
     <string name="problem_link_lost_tip">Keep the phone near the car and try again.</string>
 
