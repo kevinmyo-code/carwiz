@@ -22,8 +22,11 @@ class DemoLanguageModelTest {
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
-    fun withNoCarOttoAsksForOne() = runTest {
-        assertEquals("Pick a car in your garage first, then call me about it.", answer(CarSnapshot.NoCar))
+    fun withNoCarTheDemoInvitesTheUserToSetUpTheFirstCar() = runTest {
+        assertEquals(
+            "Let's set up your first car. The demo voice cannot save what you tell it, so open the garage and add the car there, then call me about it.",
+            answer(CarSnapshot.NoCar),
+        )
     }
 
     @Test
