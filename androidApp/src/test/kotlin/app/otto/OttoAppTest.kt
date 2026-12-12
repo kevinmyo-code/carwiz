@@ -157,12 +157,16 @@ class OttoAppTest {
     }
 
     @Test
-    fun aCallThatEndsIsListedInPastCalls() {
+    fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
         waitForPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithText("Call with Otto").assertExists()
+        compose.onNodeWithText("OTTO · 0:00").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
     }
 

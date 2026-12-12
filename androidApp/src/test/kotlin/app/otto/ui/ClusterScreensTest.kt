@@ -69,6 +69,15 @@ class ClusterScreensTest {
     )
 
     @Composable
+    private fun Transcript() = TranscriptScreen(
+        call = pastCall(),
+        callLive = false,
+        onCall = {},
+        onBack = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
     private fun Garage() = GarageScreen(
         garage = Garage(
             cars = listOf(
@@ -190,5 +199,23 @@ class ClusterScreensTest {
     fun pastCallsInLight() {
         show(dark = false) { PastCalls() }
         compose.activity.screen("past-calls-light").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    fun transcriptInDark() {
+        show(dark = true) { Transcript() }
+        compose.activity.screen("transcript-dark").apply {
+            assertShows(OttoColors.Dark.call)
+            assertCorner(OttoColors.Dark.page)
+        }
+    }
+
+    @Test
+    fun transcriptInLight() {
+        show(dark = false) { Transcript() }
+        compose.activity.screen("transcript-light").apply {
+            assertShows(OttoColors.Light.call)
+            assertCorner(OttoColors.Light.page)
+        }
     }
 }

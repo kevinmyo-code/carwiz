@@ -31,7 +31,7 @@ internal data class PastLineRecord(val who: Who, val atMs: Long, val text: Strin
     companion object {
         fun of(line: PastLine) = when (line) {
             is PastLine.Said -> PastLineRecord(line.who, line.at.inWholeMilliseconds, line.text)
-            is PastLine.PhotoSent -> PastLineRecord(Who.User, line.at.inWholeMilliseconds, photo = true)
+            is PastLine.PhotoSent -> PastLineRecord(line.who, line.at.inWholeMilliseconds, photo = true)
         }
     }
 }

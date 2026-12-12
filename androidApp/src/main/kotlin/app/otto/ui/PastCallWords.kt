@@ -9,7 +9,7 @@ import app.otto.voice.PastCall
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-private const val PARTS_APART = " · "
+const val PARTS_APART = " · "
 
 @Composable
 fun pastCallLine(call: PastCall): String = listOfNotNull(callStart(call.started), call.car, callLength(call.length)).joinToString(PARTS_APART)

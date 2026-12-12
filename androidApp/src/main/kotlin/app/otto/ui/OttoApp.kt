@@ -33,7 +33,10 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.PastCall
+import app.otto.voice.PastCalls
 import app.otto.voice.micAllowed
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -74,6 +77,7 @@ fun OttoApp(
         route.back?.let { route = it }
     }
 
+    val transcript = (route as? Route.Transcript)?.let { pastCalls.call(it.started) }
     val car = openCar?.let(garage::car)
     val selected = garage.selected?.let(garage::car)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -83,7 +87,19 @@ fun OttoApp(
             if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
             when {
                 callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
-                route == Route.PastCalls -> PastCallsScreen(pastCalls, onOpen = {}, onBack = { route = Route.Home }, modifier = screen)
+                transcript != null -> TranscriptScreen(
+                    call = transcript,
+                    callLive = callLive,
+                    onCall = { if (callLive) calls.showLiveCall() else startCall() },
+                    onBack = { route = Route.PastCalls },
+                    modifier = screen,
+                )
+                route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
+                    pastCalls,
+                    onOpen = { route = Route.Transcript(it.started) },
+                    onBack = { route = Route.Home },
+                    modifier = screen,
+                )
                 route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
                 route == Route.AddCar -> AddCarScreen(
                     onSave = { name, vin ->
@@ -193,6 +209,8 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
         )
     }
 }
+
+private fun PastCalls.call(started: Instant): PastCall? = (this as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started }
 
 private fun Context.missing(permissions: List<String>): List<String> =
     permissions.filterNot { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
