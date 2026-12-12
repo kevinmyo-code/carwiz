@@ -18,3 +18,14 @@ Questions to answer before any work:
 - How live OBD data reaches the server when the phone app is in the background or the car is off.
 - Whether the server runs in the Rails backend or on the phone.
 - How it fits the consent and retention rules for transcripts and car data, which are still open.
+
+## Diagnosing a noise with no trouble code
+
+Added 2026-12-12 at Kevin's request.
+
+A driver hears a rattle, a squeal, or a clunk, and no trouble code explains it. Otto asks the questions a mechanic asks: at what speed, under braking or acceleration, over bumps, when cold or warm, and from which corner. It may also listen to the noise through the phone's microphone. Otto answers from what it knows about the car, its live data, and the vehicle knowledge base in issue #111.
+
+Questions to answer before any work:
+
+- Whether recording the noise conflicts with the ruling that no audio is kept, or whether a clip used once in the call and then deleted is allowed.
+- How reliable sound-based diagnosis is from a phone in a moving car.
