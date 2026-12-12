@@ -5,12 +5,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.theme.OttoTheme
+import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,8 +24,9 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private val taps = mutableListOf<String>()
+    private val noCalls = PastCalls.Kept(emptyList())
 
-    private fun show(car: SavedCar?, link: LinkState = LinkState.Idle, callLive: Boolean = false) = compose.setContent {
+    private fun show(car: SavedCar?, link: LinkState = LinkState.Idle, callLive: Boolean = false, pastCalls: PastCalls = noCalls) = compose.setContent {
         OttoTheme {
             HomeScreen(
                 car = car,
@@ -32,6 +36,8 @@ class HomeScreenTest {
                 onGarage = { taps += "garage" },
                 onSettings = { taps += "settings" },
                 onOpenCar = { taps += "car ${it.value}" },
+                pastCalls = pastCalls,
+                onPastCalls = { taps += "past calls" },
             )
         }
     }
@@ -96,5 +102,27 @@ class HomeScreenTest {
     fun theLinkLineNamesTheAdapter() {
         show(car = null, link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")))
         compose.onNodeWithText("Connected to OBDLink CX").assertExists()
+    }
+
+    @Test
+    fun thePastCallsRowShowsTheLastCallAndOpensPastCalls() {
+        show(car = null, pastCalls = PastCalls.Kept(listOf(pastCall(car = "GTI", length = 84.seconds), pastCall(car = "Mum's Corolla"))))
+        compose.onNodeWithText("GTI · 1 min", substring = true).assertExists()
+        compose.onNodeWithText("Mum's Corolla", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Past calls").performScrollTo().performClick()
+        assertEquals(listOf("past calls"), taps)
+    }
+
+    @Test
+    fun withNoCallsThePastCallsRowSaysSo() {
+        show(car = null)
+        compose.onNodeWithText("No calls yet.").assertExists()
+    }
+
+    @Test
+    fun anUnreadableHistoryIsNotShownAsNoCalls() {
+        show(car = null, pastCalls = PastCalls.Unreadable)
+        compose.onNodeWithText("Otto could not read your past calls.").assertExists()
+        compose.onNodeWithText("No calls yet.").assertDoesNotExist()
     }
 }

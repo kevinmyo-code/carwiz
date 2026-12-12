@@ -25,7 +25,7 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
-    private val lines = Transcript()
+    private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)

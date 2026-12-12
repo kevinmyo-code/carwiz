@@ -219,6 +219,11 @@
     <string name="fuel_hydrogen">Hydrogen</string>
     <string name="settings">Settings</string>
     <string name="appearance">Appearance</string>
+    <string name="settings_calls">Calls</string>
+    <string name="help_improve">Help improve Otto</string>
+    <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
     <string name="appearance_follow_system">Follow system</string>
     <string name="appearance_follow_system_about">Uses the dark or light setting of your phone</string>
     <string name="appearance_dark">Dark</string>
@@ -236,4 +241,23 @@
         <item quantity="one">%1$d active code. Scanned %2$s</item>
         <item quantity="other">%1$d active codes. Scanned %2$s</item>
     </plurals>
+    <string name="past_calls">Past calls</string>
+    <string name="past_calls_none">No calls yet.</string>
+    <string name="past_calls_none_line">Call Otto and the call lands here.</string>
+    <string name="past_calls_unreadable">Otto could not read your past calls.</string>
+    <string name="call_saved">Call saved to Past calls</string>
+    <string name="call_not_saved">Otto could not save this call</string>
+    <string name="call_not_deleted">Otto could not delete this call</string>
+    <string name="calls_not_deleted">Otto could not delete your calls</string>
+    <string name="delete_call">Delete this call</string>
+    <string name="delete_call_title">Delete this call?</string>
+    <string name="delete_call_body">Otto deletes its transcript from this phone.</string>
+    <string name="delete_all_calls">Delete all calls</string>
+    <string name="delete_all_calls_title">Delete all calls?</string>
+    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone.</string>
+    <string name="transcript_title">Call about %1$s</string>
+    <string name="transcript_title_no_car">Call with Otto</string>
+    <string name="open_past_call">Open the call of %1$s</string>
+    <string name="call_length_minutes">%1$d min</string>
+    <string name="call_length_seconds">%1$d s</string>
 </resources>

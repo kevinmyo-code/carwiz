@@ -22,9 +22,12 @@ import app.otto.log.RollingLogFile
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedHelpImprove
 import app.otto.settings.unitsFor
 import app.otto.storage.FileText
+import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.voice.CallHistory
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
@@ -55,6 +58,8 @@ class OttoApplication : Application(), BackgroundHost {
     val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
@@ -93,10 +98,22 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
+    val callHistory: CallHistory by lazy {
+        val folder = PastCallsFolder(filesDir)
+        CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
+    }
+
     private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, TimeSource.Monotonic) }
 
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(
+            scope,
+            { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) },
+            voiceLog(debugLog),
+            cameraShot(this)::delete,
+            keep = { callHistory.keep(it) },
+            now = Clock.System::now,
+        )
     }
 
     override val background: BackgroundControls by lazy {

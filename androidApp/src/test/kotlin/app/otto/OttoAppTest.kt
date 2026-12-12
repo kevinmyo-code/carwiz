@@ -2,7 +2,9 @@ package app.otto
 
 import android.Manifest
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -14,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
 import app.otto.garage.CarId
 import app.otto.settings.Appearance
+import app.otto.storage.PastCallsFolder
 import app.otto.theme.OttoColors
 import app.otto.ui.assertCorner
 import app.otto.ui.assertTopCorner
@@ -21,6 +24,8 @@ import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.PastCalls
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +63,11 @@ class OttoAppTest {
     private fun endTheCall() {
         compose.runOnUiThread { app.currentCall.end() }
         compose.waitForIdle()
+    }
+
+    private fun waitForPastCalls(count: Int) = compose.waitUntil(5_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size == count
     }
 
     private fun ActivityController<MainActivity>.tapTheNotification() {
@@ -161,6 +171,61 @@ class OttoAppTest {
     }
 
     @Test
+    fun hangingUpSaysTheCallWasSaved() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(CALL_SAVED).assertExists()
+    }
+
+    @Test
+    fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithText("Call with Otto").assertExists()
+        compose.onNodeWithText("OTTO · 0:00").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
+    }
+
+    @Test
+    fun aCallDeletedFromItsTranscriptLeavesPastCalls() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        assertTrue(File(app.filesDir, PastCallsFolder.NAME).walk().filter(File::isFile).none { OTTO_LINE in it.readText() })
+    }
+
+    @Test
+    fun aTranscriptWhoseCallIsDeletedElsewhereGoesBackToPastCalls() {
+        val activity = launch()
+        val calls = activity.calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        runBlocking { app.callHistory.deleteAll() }
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(HOME).assertExists()
+    }
+
+    @Test
     fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
         val activity = launch().get()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
@@ -168,6 +233,15 @@ class OttoAppTest {
         assertEquals(Appearance.Dark, app.savedAppearance.appearance.value)
         compose.waitForIdle()
         activity.screen("app-settings-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun settingsTurnsHelpImproveOttoOffAndKeepsTheChoice() {
+        launch()
+        assertTrue(app.savedHelpImprove.on.value)
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
+        assertFalse(app.savedHelpImprove.on.value)
     }
 
     @Test
@@ -188,6 +262,10 @@ class OttoAppTest {
         const val CLOSE = "Close"
         const val HOME = "YOUR MECHANIC"
         const val SETTINGS = "Settings"
+        const val PAST_CALLS = "Past calls"
+        const val CALL_SAVED = "Call saved to Past calls"
+        const val OTTO_LINE = "Otto here"
+        const val OPEN_PAST_CALL = "Open the call of"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }
 }

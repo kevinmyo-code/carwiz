@@ -135,9 +135,59 @@ class GeminiStreamRelayTest < RelayTestCase
     answer(event("hi"))
     relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
     @gemini.requests.pop(timeout: 5)
-    UsageTurn.where(turn_id: "call-1").update_all(created_at: 11.minutes.ago)
+    UsageTurn.where(turn_id: "call-1").update_all(created_at: 11.minutes.ago, updated_at: 11.minutes.ago)
 
     assert_equal "403", relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY).code
+    assert @gemini.requests.empty?
+  end
+
+  test "a later round of the turn keeps its speech open" do
+    token = register
+    answer(event("hi"))
+    relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    travel 8.minutes
+    answer(event("again"))
+    relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    travel 8.minutes
+
+    answer(event("audio"))
+    spoken = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY)
+
+    assert_equal "200", spoken.code
+  end
+
+  test "a question that reuses a stale turn id is answered and spoken" do
+    travel_to Time.utc(2026, 12, 12, 12)
+    token = register
+    answer(event("guess"))
+    relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-2"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    travel 11.minutes
+
+    answer(event("hi"))
+    answered = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-2"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    answer(event("audio"))
+    spoken = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-2"), BODY)
+
+    assert_equal [ "200", "200" ], [ answered.code, spoken.code ]
+    assert_equal 2, Install.authenticate(token).turns_on(Date.current)
+  end
+
+  test "at the daily limit a turn past its requests gets 429 on the model leg and Gemini hears nothing" do
+    token = register
+    UsageTurn::REQUESTS_PER_TURN.times do
+      answer(event("hi"))
+      relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+      @gemini.requests.pop(timeout: 5)
+    end
+    use_up_today(token)
+
+    response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+
+    assert_equal "429", response.code
     assert @gemini.requests.empty?
   end
 
