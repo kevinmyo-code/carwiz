@@ -403,7 +403,7 @@ This is a dependency. It is not build scope for the first Compose slice.
 - The title is the car's name, with its VIN in `label` and a Switch button.
 - The health word in `state` with a 36 dp icon, and a `body` line under it.
 - The boxed Missing details marker.
-- Three gauges with `figure` numerals: Codes, Monitors with 7 ticks, and Last scan.
+- Three gauges with `figure` numerals: Codes, Monitors with 7 ticks, and Last scan. The gauges stay hidden until the car's first scan.
 - A Codes section with a row for each code. A row has its `code` text, its meaning in `strong`, and a tag. The empty lines are "No codes." and "Not scanned yet."
 - A History section, when a code has history.
 - A Maintenance section (CP3). It lists the first three open items, a line with the odometer and where it came from, and a "Maintenance and logbook" button. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" button that opens the Car details form.
