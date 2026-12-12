@@ -75,4 +75,14 @@ bundle install
 RAILS_ENV=test bin/rails db:prepare test
 ```
 
-The `backend` job in `.github/workflows/checks.yml` runs the same tests against a Postgres container, then builds the `Dockerfile` and checks that the container answers.
+The security checks need no database.
+
+```
+cd backend
+bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+bin/bundler-audit
+```
+
+Brakeman scans the app code. Bundler-audit checks `Gemfile.lock` against the advisory database. Both fail on any finding. A finding that does not apply goes in `config/brakeman.ignore` or `config/bundler-audit.yml` with the reason.
+
+The `backend` job in `.github/workflows/checks.yml` runs both checks, then runs the same tests against a Postgres container, then builds the `Dockerfile` and checks that the container answers.
