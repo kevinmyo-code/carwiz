@@ -210,6 +210,22 @@ class OttoAppTest {
     }
 
     @Test
+    fun aTranscriptWhoseCallIsDeletedElsewhereGoesBackToPastCalls() {
+        val activity = launch()
+        val calls = activity.calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        runBlocking { app.callHistory.deleteAll() }
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(HOME).assertExists()
+    }
+
+    @Test
     fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
         val activity = launch().get()
         compose.onNodeWithContentDescription(SETTINGS).performClick()

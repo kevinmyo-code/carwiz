@@ -84,6 +84,9 @@ fun OttoApp(
     }
 
     val transcript = (route as? Route.Transcript)?.let { pastCalls.call(it.started) }
+    LaunchedEffect(route, pastCalls) {
+        if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
+    }
     val car = openCar?.let(garage::car)
     val selected = garage.selected?.let(garage::car)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
