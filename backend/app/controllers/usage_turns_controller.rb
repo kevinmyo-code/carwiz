@@ -10,8 +10,7 @@ class UsageTurnsController < ApplicationController
 
   def turn_id
     id = params.expect(:turn_id)
-    raise ActionController::BadRequest, "turn_id is not a string" unless id.is_a?(String)
-    raise ActionController::BadRequest, "turn_id is too long" if id.length > UsageTurn::ID_LIMIT
+    raise ActionController::BadRequest, "turn_id is not a valid turn id" unless TurnId.valid?(id)
     id
   end
 end

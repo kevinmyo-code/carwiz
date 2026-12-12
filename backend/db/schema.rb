@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -19,6 +19,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
+  end
+
+  create_table "turn_records", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "turn_id", limit: 100, null: false
+    t.text "user_text", null: false
+    t.text "otto_text", null: false
+    t.jsonb "tool_calls", null: false
+    t.jsonb "step_ms", null: false
+    t.string "model", null: false
+    t.string "prompt_version", null: false
+    t.string "vin_sha256", limit: 64
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["install_id", "turn_id"], name: "index_turn_records_on_install_id_and_turn_id", unique: true
+    t.check_constraint "(vin_sha256)::text ~ '^[0-9a-f]{64}$'::text", name: "vin_sha256_is_a_digest"
   end
 
   create_table "usage_turns", force: :cascade do |t|
@@ -31,5 +47,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000002) do
     t.index ["install_id", "turn_id"], name: "index_usage_turns_on_install_id_and_turn_id", unique: true
   end
 
+  add_foreign_key "turn_records", "installs"
   add_foreign_key "usage_turns", "installs"
 end

@@ -62,7 +62,7 @@ Each turn record holds:
 - The model and the prompt version.
 - The VIN as a hash. No location.
 
-The phone writes each turn on the phone, then uploads the records in batches to Rails after the call, so the upload never slows a conversation. Rails stores them in Postgres.
+The phone writes each turn on the phone, then uploads the records in batches to Rails after the call, so the upload never slows a conversation. Rails stores them in Postgres. The backend side is `POST /turn_records`, described in [the backend readme](../backend/README.md#turn-records). It stores records and deletes none. It must not reach testers until Kevin rules on the open points below.
 
 Recommended, not yet decided:
 

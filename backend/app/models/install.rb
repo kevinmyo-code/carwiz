@@ -29,4 +29,9 @@ class Install < ApplicationRecord
       TurnCount.new(outcome:, used: turns_on(day), limit:)
     end
   end
+
+  def store_turn_records(records)
+    rows = records.uniq { it["turn_id"] }.map { it.merge("install_id" => id) }
+    TurnRecord.insert_all(rows, unique_by: %i[install_id turn_id], returning: :turn_id).length
+  end
 end
