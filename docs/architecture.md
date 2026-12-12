@@ -31,7 +31,7 @@ Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that 
 - Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
 - The phone calls Rails when the app opens, so a cold start of the Rails container is not felt during a call.
 
-The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, and counts voice turns against a daily limit. [The backend readme](../backend/README.md) lists the endpoints. It does not forward Gemini calls yet. #82 builds that.
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, counts voice turns against a daily limit, stores turn records, and relays the cascade's Gemini calls with the key. [The backend readme](../backend/README.md) lists the endpoints, and [the Gemini relay](../backend/README.md#the-gemini-relay) says what each relayed call checks and logs.
 
 ## Accounts and sync
 

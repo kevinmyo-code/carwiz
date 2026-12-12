@@ -5,4 +5,5 @@ Rails.application.routes.draw do
   get "install" => "installs#show"
   post "usage/turns" => "usage_turns#create"
   post "turn_records" => "turn_records#create"
+  mount GeminiRelay => "/gemini"
 end

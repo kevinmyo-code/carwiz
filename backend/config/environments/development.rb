@@ -10,4 +10,5 @@ Rails.application.configure do
   config.action_controller.raise_on_missing_callback_actions = true
   config.x.daily_turn_limit = DailyTurnLimit.parse(ENV.fetch("DAILY_TURN_LIMIT", "20"))
   config.x.vin_hash_key = VinHash.key(ENV.fetch("VIN_HASH_KEY", "development-only-not-a-secret-" * 3))
+  config.x.gemini_api_key = ENV["GEMINI_API_KEY"]
 end

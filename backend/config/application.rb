@@ -19,5 +19,7 @@ module Backend
 
     config.api_only = true
     config.middleware.insert_before 0, RequestBodyLimit
+    config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
+    config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
   end
 end
