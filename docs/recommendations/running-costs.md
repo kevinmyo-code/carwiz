@@ -87,7 +87,7 @@ Rates are $0.023 per GB-month for S3 Standard, $0.005 per 1,000 PUT requests, an
 
 ## Free tiers
 
-- **AWS.** A new customer gets $100 in credits at sign-up and up to $100 more. The Free plan lasts up to 6 months or until the credits run out. It blocks a subset of services. Which subset was not checked, so whether it allows Lightsail containers or Fargate is unverified. Only new customers qualify. LEGION's `docs/aws-setup.md` from 2026-12-07 tells Kevin to create an AWS account. If he did, check which plan that account is on.
+- **AWS.** A new customer gets $100 in credits at sign-up and up to $100 more. The Free plan lasts up to 6 months or until the credits run out. It blocks a subset of services. AWS lists Lightsail containers, RDS, and S3 as usable with credits on both plans. A Free plan account closes when the plan ends, so the backend needs the Paid plan before real users. Only new customers qualify. LEGION's `docs/aws-setup.md` from 2026-12-07 tells Kevin to create an AWS account. [The AWS setup](../aws-setup.md#1-find-out-what-account-you-have) says how to check which plan that account is on.
 - **AWS, conflicting text.** The S3 page says the credits must be used within 12 months. The Free Tier FAQ says 6 months. The RDS page still offers 750 free hours of Single-AZ instances, and the ELB page offers 750 free load balancer hours. Whether those offers apply to a new account under the credit plan is unverified.
 - **Gemini API.** All four Gemini models above are free on the free tier. The free tier is marked "Used to improve our products: Yes", and paid use is marked "No". Context caching for `gemini-3.5-flash-lite` is not available on the free tier. Otto stores user transcripts, so the free tier does not fit real users. Free tier rate limits were not checked.
 - **Cartesia.** The Free plan has 20,000 credits, about 27 minutes of speech, and 2 text-to-speech requests at once. Commercial use needs a paid plan, from $5 a month.
@@ -96,7 +96,7 @@ Rates are $0.023 per GB-month for S3 Standard, $0.005 per 1,000 PUT requests, an
 
 - Gemini's minimum cache size for `gemini-3.5-flash-lite`. The caching page says 4,096 tokens for Gemini 3 models and does not name Flash-Lite.
 - Whether a Lightsail container service or database is charged for public IPv4.
-- Whether a Lightsail container reaches RDS, or a Lightsail database, over a private network.
+- Whether a Lightsail container service reaches RDS over VPC peering. AWS documents peering for Lightsail resources, and only a re:Post answer names container services. [The AWS setup](../aws-setup.md#test-the-private-path) tests it.
 - RDS encryption at rest and backup storage up to the database size at no extra charge. The RDS page text did not include these.
 - The LCU use of the load balancer, the Rails memory need, the turn counts, and the characters per call. These are estimates. Replace them with numbers from LEGION's logs or Otto's first calls.
 - The Fargate hourly rates. They are derived from the per-second rates in the Fargate page examples.
