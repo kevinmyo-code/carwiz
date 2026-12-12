@@ -55,6 +55,14 @@ class OttoToolTest {
     }
 
     @Test
+    fun liveDataThatIsStillStartingTellsOttoToAnswerNowInsteadOfReadingAgain() {
+        assertEquals(
+            "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.",
+            OttoTool.answer(readNow, LiveWindow(secondsIn(0), LiveState.Starting, emptyList())),
+        )
+    }
+
+    @Test
     fun aSilentCarSaysWhyAndThatTheEngineMayBeOff() {
         val answer = OttoTool.answer(readNow, LiveWindow(secondsIn(0), LiveState.CarSilent("no data"), emptyList()))
         assertEquals("The car is not answering live data requests (no data). The engine may be off.", answer)

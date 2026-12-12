@@ -36,7 +36,7 @@ internal object LiveReport {
     private fun stateLine(state: LiveState, hasValues: Boolean): String {
         val last = if (hasValues) " These are the last values read." else ""
         return when (state) {
-            LiveState.Starting -> "Live data is starting. Ask again in a few seconds.$last"
+            LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"
             LiveState.NoAdapter -> "Live data is not available: the adapter is not connected.$last"
             is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The engine may be off.$last"
             is LiveState.Sampling -> if (hasValues) "Live values now, newest reading of each:" else "Live data is on, but no value has been read yet."
