@@ -11,6 +11,7 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.Recall
 import app.otto.voice.ReplyAudio
 import app.otto.voice.SpeechToText
+import app.otto.voice.SpeechToTextStep
 import app.otto.voice.TextToSpeech
 import app.otto.voice.VoiceVendors
 import kotlin.random.Random
@@ -39,7 +40,7 @@ private class HeardNothing : SpeechToText {
 
     override fun send(window: AudioWindow) = Unit
 
-    override suspend fun finishTurn() = ""
+    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit) = ""
 
     override fun close() = Unit
 }

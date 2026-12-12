@@ -66,7 +66,7 @@ class GeminiSpeechToTextTest {
         socketReady()
         speechToText.send(window(5))
         socket().hear("final-first")
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         assertEquals(listOf("setup", "activityStart", "audio", "activityEnd"), socket().sent.map(::kind))
         socket().hear("final-last")
@@ -80,7 +80,7 @@ class GeminiSpeechToTextTest {
         val seen = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { speechToText.heardSoFar.collect { seen += it } }
         socketReady()
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         socket().hear("final-and-complete")
         assertEquals("Is it safe to drive?", words.await())
@@ -90,7 +90,7 @@ class GeminiSpeechToTextTest {
     @Test
     fun aTurnThatEndsBeforeTheSetupSendsItsAudioAndEndOnceSetUp() = runTest {
         speechToText.send(window(1))
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         assertEquals(listOf("setup"), socket().sent.map(::kind))
         socket().hear("setup-complete")
@@ -102,7 +102,7 @@ class GeminiSpeechToTextTest {
     @Test
     fun aSilentTurnCompletesWithNoWords() = runTest {
         socketReady()
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         socket().hear("turn-complete")
         assertEquals("", words.await())
@@ -111,7 +111,7 @@ class GeminiSpeechToTextTest {
     @Test
     fun eachTurnGetsItsOwnSocket() = runTest {
         socketReady()
-        val first = async { speechToText.finishTurn() }
+        val first = async { speechToText.finishTurn {} }
         runCurrent()
         socket().hear("final-and-complete")
         first.await()
@@ -141,7 +141,7 @@ class GeminiSpeechToTextTest {
         speechToText.send(window(1))
         socket().hear("final-and-complete")
         assertEquals(1, sockets.opened.size)
-        val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
         assertEquals("speech to text refused: no_answer", failed.message)
     }
 
@@ -151,7 +151,7 @@ class GeminiSpeechToTextTest {
         socket().hear("error-permission")
         repeat(20) { speechToText.send(window(1)) }
         assertEquals(1, sockets.opened.size)
-        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
         speechToText.send(window(1))
         assertEquals(2, sockets.opened.size)
     }
@@ -160,7 +160,7 @@ class GeminiSpeechToTextTest {
     fun aRefusedSocketFailsTheTurnLoudly() = runTest {
         speechToText.send(window(1))
         socket().hear("error-permission")
-        val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
         assertEquals("speech to text refused: server_error_auth", failed.message)
         assertTrue(socket().closed)
     }
@@ -181,7 +181,7 @@ class GeminiSpeechToTextTest {
         socket().drop(1006)
         speechToText.warmUp()
         assertEquals(1, sockets.opened.size)
-        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
     }
 
     @Test
@@ -204,14 +204,14 @@ class GeminiSpeechToTextTest {
         speechToText.send(window(1))
         socket().drop(403)
         speechToText.awaitSetUp()
-        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
     }
 
     @Test
     fun aWarmUpAfterAFailedTurnOpensAFreshSocket() = runTest {
         speechToText.send(window(1))
         socket().drop(403)
-        assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
+        assertFailsWith<GeminiFailed> { speechToText.finishTurn {} }
         val again = async { speechToText.warmUp() }
         runCurrent()
         assertEquals(2, sockets.opened.size)

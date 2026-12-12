@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.SpeechToTextStep
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -12,6 +13,8 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     private val finals = StringBuilder()
     private var interim = ""
     private var interimSeen = false
+    private var interimsAfterEnd = 0
+    private var steps: (SpeechToTextStep) -> Unit = {}
     private var setUp = false
     private var ending = false
 
@@ -45,8 +48,9 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         }
     }
 
-    suspend fun finish(): String {
+    suspend fun finish(steps: (SpeechToTextStep) -> Unit): String {
         synchronized(this) {
+            this.steps = steps
             ending = true
             if (setUp && heard) end()
         }
@@ -97,9 +101,11 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     private fun end() {
         sendAudio(all = true)
         send(LiveTranscribeWire.activityEnd())
+        if (!broken) steps(SpeechToTextStep.EndSent)
     }
 
     private fun took(message: LiveMessage.Words) {
+        if (ending) traced(message)
         message.final?.let {
             finals.append(it)
             interim = ""
@@ -111,8 +117,14 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         if (!ending) {
             tidy("$finals$interim").takeIf { it.isNotEmpty() }?.let(heardSoFar)
         } else if (message.complete && (finals.isNotEmpty() || !interimSeen)) {
-            words.complete(tidy(finals.toString()))
+            val text = tidy(finals.toString())
+            if (words.complete(text)) steps(SpeechToTextStep.Final(text.length))
         }
+    }
+
+    private fun traced(message: LiveMessage.Words) {
+        message.interim?.let { steps(SpeechToTextStep.Interim(++interimsAfterEnd)) }
+        message.final?.let { steps(SpeechToTextStep.FinalPiece(it.length)) }
     }
 
     private fun sendAudio(all: Boolean) {

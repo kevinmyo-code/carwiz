@@ -29,10 +29,10 @@ class FakeSpeechToText(
         sent += window
     }
 
-    override suspend fun finishTurn(): String {
+    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
         val turn = turns++
         delay(finalTextMs[turn % finalTextMs.size])
-        return heard[turn % heard.size]
+        return heard[turn % heard.size].also { steps(SpeechToTextStep.Final(it.length)) }
     }
 
     override fun close() {

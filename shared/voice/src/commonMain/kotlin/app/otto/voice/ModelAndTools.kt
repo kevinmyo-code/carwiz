@@ -29,6 +29,7 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.round(round: Int): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
+        timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()

@@ -53,7 +53,7 @@ class WarmLiveSocketTest {
         assertEquals(3, sockets.opened.size)
         val fresh = sockets.opened.last()
         fresh.hear("setup-complete")
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         fresh.hear("final-and-complete")
         assertEquals("Is it safe to drive?", words.await())
@@ -77,12 +77,12 @@ class WarmLiveSocketTest {
         speechToText.send(window())
         val first = sockets.opened.single()
         first.hear("setup-complete")
-        val firstPart = async { speechToText.finishTurn() }
+        val firstPart = async { speechToText.finishTurn {} }
         runCurrent()
         speechToText.send(window())
         val second = sockets.opened.last()
         second.hear("setup-complete")
-        val secondPart = async { speechToText.finishTurn() }
+        val secondPart = async { speechToText.finishTurn {} }
         runCurrent()
         assertEquals(2, sockets.opened.size)
         first.hear("final-and-complete")
@@ -118,7 +118,7 @@ class WarmLiveSocketTest {
         speechToText.send(window())
         val carrying = sockets.opened.single()
         carrying.hear("setup-complete")
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         val warm = sockets.opened.last()
         warm.hear("setup-complete")
@@ -147,7 +147,7 @@ class WarmLiveSocketTest {
         speechToText.send(window())
         val socket = sockets.opened.last()
         socket.hear("setup-complete")
-        val words = async { speechToText.finishTurn() }
+        val words = async { speechToText.finishTurn {} }
         runCurrent()
         socket.hear("final-and-complete")
         words.await()

@@ -2,6 +2,7 @@ package app.otto.voice.gemini
 
 import app.otto.voice.AudioWindow
 import app.otto.voice.SpeechToText
+import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
 import app.otto.voice.gemini.TurnSocketMark.Socket
 import kotlin.time.TimeSource
@@ -37,7 +38,7 @@ class GeminiSpeechToText(
 
     override fun send(window: AudioWindow) = synchronized(this) { (usable() ?: open(Socket.Fresh)).hear(window.pcm) }
 
-    override suspend fun finishTurn(): String {
+    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
         val finishing = synchronized(this) {
             val heard = turn?.takeIf { it.heard } ?: return ""
             turn = null
@@ -46,7 +47,7 @@ class GeminiSpeechToText(
             heard
         }
         return try {
-            finishing.finish()
+            finishing.finish(steps)
         } finally {
             synchronized(this) {
                 ending -= finishing
