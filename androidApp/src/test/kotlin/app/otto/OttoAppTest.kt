@@ -96,6 +96,18 @@ class OttoAppTest {
     }
 
     @Test
+    fun everyCallStartedFromACarHangsUpOntoHome() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        val calls = launch().calls()
+        repeat(2) {
+            compose.onNodeWithContentDescription("Open GTI").performClick()
+            compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+            compose.onNodeWithText(HANG_UP).performClick()
+            compose.onNodeWithText(HOME).assertExists()
+        }
+    }
+
+    @Test
     fun anEndedCallShowsNoCallBar() {
         launch().callHiddenBehindHome()
         endTheCall()
