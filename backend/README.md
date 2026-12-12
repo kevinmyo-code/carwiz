@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, limits voice turns per install, and stores voice turn records. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, limits voice turns per install, stores voice turn records, and relays the voice cascade's Gemini calls with the Gemini key. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -10,9 +10,28 @@ A Rails API app. It registers installs of the phone app, checks them, limits voi
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, `200` when that `turn_id` was already counted, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
+| `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
+| `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
+| `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs` and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. A request body over 4,000,000 bytes gets `413` before it is parsed. A day is a UTC day.
+Every request except `POST /installs` and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+
+## The Gemini relay
+
+Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails adds the key, checks the install token, and counts turns. The call loop, the prompts, the tool calls, and the car's data stay on the phone. Rails forwards only these calls, and answers `404` to any other model or path.
+
+| Leg | Model | Transport | Before Rails forwards it |
+| --- | --- | --- | --- |
+| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted is not counted again, so each tool round of a turn passes free. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
+| `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | The turn in `X-Otto-Turn` must be counted already, or `403`. |
+| `live` | `gemini-3.5-transcribe-live` | WebSocket | Today's turns must be under the limit, or `429`. The first frame must be a `setup` for this model, or Rails closes the socket with `1008`. |
+
+- Rails reads a `POST` body whole, then streams Gemini's answer to the phone chunk by chunk. A WebSocket is relayed frame by frame in both directions.
+- Rails relays Gemini's status and body. A Gemini that does not answer gets `504`. A stream that Gemini cuts short is cut short to the phone too, so the phone sees an error and never a clean empty answer. A WebSocket that Gemini refuses gets `502`.
+- Rails pings the phone's WebSocket every 20 seconds, so a quiet socket survives a proxy's idle timeout.
+- The phone never posts `POST /usage/turns` for a relayed turn, because the relay counts it. A post with the same `turn_id` counts as a repeat.
+- Each relayed call writes one log line, `gemini_relay`, with the leg, the status, and the milliseconds spent on each step: `admit` (token and count), `upstream` (until Gemini's headers or the socket opens), `first_byte`, and `total`. The response carries the same steps in `Server-Timing`. No line holds the key, the audio, or the words.
 
 ## Turn records
 
@@ -41,6 +60,8 @@ No string may hold a null byte, because Postgres cannot store one. Consent and r
 | `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. |
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car a new hash, so records from before and after the change no longer match. Development and test use a fixed key that is not a secret. |
+| `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
+| `RAILS_MAX_THREADS` | Puma threads and database connections. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 

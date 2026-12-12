@@ -372,9 +372,10 @@ gh secret set AWS_DEPLOY_ROLE_ARN --repo kevinmyo-code/carwiz
 gh secret set DATABASE_URL --repo kevinmyo-code/carwiz
 openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
+gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these seven names. `DAILY_TURN_LIMIT` is already set to 100.
+`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. `DAILY_TURN_LIMIT` is already set to 100. `GEMINI_API_KEY` was set on 2026-12-12 for the app build, so skip its line unless the key changes.
 
 At Checkpoint 3, set the S3 values the same way:
 
@@ -401,6 +402,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. Already set. |
+| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays the voice cascade's calls with it. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
@@ -410,7 +412,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs only when you start it, and only on `master`, because the deploy role trusts only `master`.
 
-1. Set the seven values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
+1. Set the eight values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
 2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.
 3. Start the workflow on `master`, and watch it:
 
