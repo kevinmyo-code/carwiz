@@ -50,6 +50,27 @@ class HeardDetailsTest {
     }
 
     @Test
+    fun aFirstCarIsNamedOnlyOnceBothMakeAndModelAreKnown() {
+        val makeOnly = Garage().hear(CarDetails("Subaru", null, null, null, null), null, emptySet(), now, fresh)
+        assertEquals("New car", makeOnly.car(fresh)?.name)
+        val both = makeOnly.hear(CarDetails(null, "Outback", null, null, null), null, emptySet(), now, fresh)
+        assertEquals("Subaru Outback", both.car(fresh)?.name)
+    }
+
+    @Test
+    fun aNameTheUserGaveIsNeverReplaced() {
+        val heard = twoCars.hear(CarDetails("Toyota", "Corolla", null, null, null), null, emptySet(), now, fresh)
+        assertEquals("Mum's Corolla", heard.car(corolla)?.name)
+    }
+
+    @Test
+    fun theFirstCarIsNotRenamedOnceItHasAName() {
+        val named = Garage().hear(CarDetails("Subaru", "Outback", null, null, null), null, emptySet(), now, fresh)
+        val corrected = named.hear(CarDetails("Subaru", "Forester", null, null, null), null, emptySet(), now, fresh)
+        assertEquals("Subaru Outback", corrected.car(fresh)?.name)
+    }
+
+    @Test
     fun aDetailTheUserDoesNotKnowIsMarkedWithWhenTheySaidSo() {
         val heard = twoCars.hear(CarDetails("Toyota", null, null, null, null), null, setOf(CriticalDetail.Engine, CriticalDetail.Odometer), now, fresh)
         assertEquals(mapOf(CriticalDetail.Engine to now, CriticalDetail.Odometer to now), heard.car(corolla)?.notKnown)
