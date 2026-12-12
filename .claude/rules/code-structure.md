@@ -6,7 +6,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 
 - Give each file one job, and name the file after that job.
 - Soft cap, proposed: 400 lines per source file. Over it, split the file, or say in the pull request why it stays whole.
-- Hard cap, proposed: 800 lines per `.kt`, `.kts`, `.swift`, or `.py` file (checked). Vendored files under `.claude/` and data files such as CSV are exempt. Build output is untracked, so it is never checked.
+- Hard cap, proposed: 800 lines per `.kt`, `.kts`, `.swift`, `.py`, or `.rb` file (checked). Vendored files under `.claude/` and data files such as CSV are exempt. Build output is untracked, so it is never checked.
 - Give each function one job. A function that needs a section label is two functions.
 - Name a thing for what it means. Do not use catch-all names such as `Manager`, `Helper`, `Utils`, or `Session` for a class that does several jobs.
 

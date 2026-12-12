@@ -48,7 +48,7 @@ CONTENT_RULES = [
 
 TEXT_SUFFIXES = {
 	".md", ".py", ".sh", ".json", ".yml", ".yaml", ".kt", ".kts", ".swift", ".toml", ".xml",
-	".txt", ".properties", ".gradle", ".ps1", ".bat", ".cmd", ".csv", "",
+	".txt", ".properties", ".gradle", ".ps1", ".bat", ".cmd", ".csv", ".rb", ".ru", ".erb", "",
 }
 VENDORED = (".claude/skills/",)
 LINK = re.compile(r"\]\(([^)\s]+)\)")
@@ -56,7 +56,7 @@ HOOK_PATH = re.compile(r"\b((?:tools|scripts)/[\w./\-]+\.\w+)")
 MCP_TOOL = re.compile(r"\bmcp__([A-Za-z0-9\-]+)__")
 
 HARD_CAP_LINES = 800
-SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py"}
+SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".rb"}
 SIZE_CAP_EXEMPT = (".claude/",)
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")

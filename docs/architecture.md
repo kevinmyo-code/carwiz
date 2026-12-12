@@ -31,7 +31,7 @@ Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that 
 - Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
 - The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
 
-The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Recommended, not decided. Nothing in `backend/` is built until the backend checkpoint.
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, and counts voice turns against a daily limit. [The backend readme](../backend/README.md) lists the endpoints. It hands out no vendor key yet, because Gemini offers no short-lived token for the cascade's calls. See "Where vendor API keys live" in [the open decisions](open-decisions.md).
 
 ## Accounts and sync
 
