@@ -19,6 +19,10 @@ if (debugGeminiKey.isNotEmpty()) {
     tasks.configureEach { outputs.doNotCacheIf("its outputs can hold the Gemini key") { true } }
 }
 
+val playVersionCode: Int = providers.gradleProperty("otto.versionCode").get().let { raw ->
+    checkNotNull(raw.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) { "otto.versionCode must be a whole number from 1 to 2100000000, got $raw" }
+}
+
 val releaseApk = "$path:packageRelease"
 val releaseBundle = "$path:packageReleaseBundle"
 val wholeBuild = "$path:build"
@@ -34,11 +38,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.otto"
+        applicationId = providers.gradleProperty("otto.applicationId").get()
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = playVersionCode
+        versionName = providers.gradleProperty("otto.versionName").get()
         buildConfigField("String", "OTTO_BACKEND_URL", "\"$backendUrl\"")
     }
 
