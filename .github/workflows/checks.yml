@@ -85,6 +85,10 @@ jobs:
         with:
           working-directory: backend
           bundler-cache: true
+      - name: Scan the code with Brakeman
+        run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+      - name: Audit the gems for known vulnerabilities
+        run: bin/bundler-audit
       - name: Prepare the database
         run: bin/rails db:prepare
       - name: Test
