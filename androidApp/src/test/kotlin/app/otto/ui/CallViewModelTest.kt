@@ -183,7 +183,7 @@ class CallViewModelTest {
         advanceTimeBy(10.minutes)
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
+        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(1))
         assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()

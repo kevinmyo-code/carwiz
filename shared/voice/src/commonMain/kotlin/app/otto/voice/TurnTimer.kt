@@ -16,6 +16,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         callStart = clock.markNow()
     }
 
+    fun callTime(): Duration = callStart?.elapsedNow() ?: Duration.ZERO
+
     fun pickupHanded() {
         val start = checkNotNull(callStart) { "pickup before the call started" }
         marks.mark(TurnMark.Pickup(start.elapsedNow()))
