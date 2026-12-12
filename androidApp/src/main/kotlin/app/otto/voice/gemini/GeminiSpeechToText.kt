@@ -83,9 +83,10 @@ class GeminiSpeechToText(
 
     private fun rewarmLater(warm: LiveTurn) {
         rewarm?.cancel()
-        val wait = LiveTranscribeWire.WARM_FOR * (1 shl failedWarmOpens.coerceAtMost(MOST_BACK_OFF_DOUBLINGS))
+        val backOff = LiveTranscribeWire.WARM_FOR * ((1 shl failedWarmOpens.coerceAtMost(MOST_BACK_OFF_DOUBLINGS)) - 1)
         rewarm = scope.launch {
-            delay(wait)
+            delay(LiveTranscribeWire.WARM_FOR)
+            if (warm.failedToOpen) delay(backOff)
             replaceIdle(warm)
         }
     }

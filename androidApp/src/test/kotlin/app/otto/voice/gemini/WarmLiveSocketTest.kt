@@ -114,7 +114,7 @@ class WarmLiveSocketTest {
     }
 
     @Test
-    fun aWarmSocketThatFailsToOpenIsRetriedLessOftenEachTimeAndAGoodOneResetsTheWait() = test.runTest {
+    fun aWarmSocketThatFailsToOpenIsRetriedLessOftenEachTimeWhileAGoodOneKeepsTheUsualWait() = test.runTest {
         answerATurn()
         sockets.opened.last().hear("error-permission")
         advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
@@ -125,7 +125,7 @@ class WarmLiveSocketTest {
         advanceTimeBy(2.milliseconds)
         assertEquals(4, sockets.opened.size)
         sockets.opened.last().hear("setup-complete")
-        advanceTimeBy(LiveTranscribeWire.WARM_FOR * 4 + 1.milliseconds)
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
         assertEquals(5, sockets.opened.size)
         sockets.opened.last().hear("setup-complete")
         advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
