@@ -15,15 +15,18 @@ class Install < ApplicationRecord
   end
 
   def turns_on(day)
-    usage_turns.where(day:).count
+    usage_turns.where(day:).sum(:charges)
   end
 
   def count_turn(turn_id, day:, limit:)
     with_lock do
       counted = usage_turns.find_by(turn_id:)
       outcome = TurnCount.decide(counted:, used: turns_on(day), limit:)
-      usage_turns.create!(turn_id:, day:) if outcome == :counted
-      counted.update!(requests: counted.requests + 1) if outcome == :repeated
+      case outcome
+      when :counted then usage_turns.create!(turn_id:, day:)
+      when :repeated then counted.repeat!
+      when :recharged then counted.recharge!(day)
+      end
       TurnCount.new(outcome:, used: turns_on(day), limit:)
     end
   end

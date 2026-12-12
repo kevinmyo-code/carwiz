@@ -44,6 +44,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "requests", default: 1, null: false
+    t.integer "charges", default: 1, null: false
     t.index ["install_id", "day"], name: "index_usage_turns_on_install_id_and_day"
     t.index ["install_id", "turn_id"], name: "index_usage_turns_on_install_id_and_turn_id", unique: true
   end

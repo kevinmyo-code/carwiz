@@ -35,14 +35,16 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 ## Repeated turn ids
 
-The phone sends one turn id for each question, and every model request of that question repeats it: a guess made before the user stops talking, the final request, and each tool round. A repeat is free, but only within these limits, so an app that resends one id cannot get unlimited model calls.
+The phone sends one turn id for each question, and every model request of that question repeats it: a guess made before the user stops talking, the final request, and each tool round. A repeat is free within these limits:
 
-- A turn id answers at most 8 model requests, the first included. The 9th gets `429`.
-- A repeat must come within 10 minutes of the turn's last allowed request, or it gets `429`.
-- An allowed repeat restarts those 10 minutes, and so does the speech leg's 10 minutes. A refused repeat changes nothing.
-- These limits apply at the daily limit too. A turn counted before the limit was reached still repeats, within them.
+- A turn id answers up to 8 model requests for one charge, the first included.
+- A repeat must come within 10 minutes of the turn's last allowed request. An allowed repeat restarts those 10 minutes, and so does the speech leg's 10 minutes.
 
-A repeat is not refused for falling on a new UTC day. A turn that starts just before midnight finishes its tool rounds after it, and the cap and the 10 minutes already bound each id.
+A repeat past either limit is charged as a new turn. It counts against today's limit, restarts the 8 requests and the 10 minutes, and is answered. At the daily limit it gets `429` and changes nothing. A fresh repeat with requests left still answers at the daily limit.
+
+The phone can reuse an id for a real question. It sends its guess under the next id before the final transcript, and if speech to text then fails, the next question reuses that id, perhaps much later. Charging the repeat answers that question. An app that resends one id still spends a daily turn for every 8 requests or every 10 minutes.
+
+A turn's row keeps the day of its latest charge and the number of charges on that day, and today's usage is the sum of today's charges. A charge on a new UTC day moves the row to that day. A free repeat does not, so a turn that starts just before midnight finishes its tool rounds after it.
 
 ## Turn records
 
