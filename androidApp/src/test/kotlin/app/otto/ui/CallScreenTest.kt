@@ -72,13 +72,13 @@ class CallScreenTest {
     @Test
     fun aBuildWithNoVoiceKeyMarksTheCallAsDemoVoice() {
         show(pickedUp, demoVoice = true)
-        compose.onNodeWithText("Demo voice", substring = true).assertExists()
+        compose.onNodeWithText("DEMO VOICE", substring = true).assertExists()
     }
 
     @Test
     fun aRealVoiceCallShowsNoDemoMarker() {
         show(pickedUp)
-        compose.onNodeWithText("Demo voice", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("DEMO VOICE", substring = true).assertDoesNotExist()
     }
 
     @Test

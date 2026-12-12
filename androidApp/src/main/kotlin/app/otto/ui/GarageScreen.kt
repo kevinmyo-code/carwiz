@@ -122,7 +122,7 @@ private fun CarRow(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelet
             Text(
                 healthLine(health),
                 style = OttoTheme.type.label,
-                color = if (health is Health.Trouble) OttoTheme.colors.onWarning else OttoTheme.colors.muted,
+                color = if (health is Health.Trouble) OttoTheme.colors.fault else OttoTheme.colors.muted,
             )
         }
         IconButton(onClick = onDelete) {

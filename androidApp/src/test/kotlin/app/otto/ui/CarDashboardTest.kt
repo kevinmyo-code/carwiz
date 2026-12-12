@@ -58,8 +58,8 @@ class CarDashboardTest {
     fun eachCodeShowsItsKindAndItsMeaning() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
         find("P0420")
-        find("Stored")
-        find("Pending")
+        find("STORED")
+        find("PENDING")
         find((SaeCodeMeanings.of(DtcCode.parse("P0420")!!) as CodeMeaning.Known).text)
     }
 
@@ -79,7 +79,7 @@ class CarDashboardTest {
     @Test
     fun historyListsCodesFromEarlierScans() {
         show(car("Corolla", reads(stored = codes("P0442")), reads()))
-        find("History")
+        find("HISTORY")
         find("P0442")
     }
 

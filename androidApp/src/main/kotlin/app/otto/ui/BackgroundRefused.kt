@@ -17,9 +17,9 @@ fun BackgroundRefusedNotice(modifier: Modifier = Modifier) {
         stringResource(R.string.background_refused),
         modifier = modifier
             .fillMaxWidth()
-            .background(OttoTheme.colors.warning)
+            .background(OttoTheme.colors.card)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         style = OttoTheme.type.small,
-        color = OttoTheme.colors.onWarning,
+        color = OttoTheme.colors.ink,
     )
 }
