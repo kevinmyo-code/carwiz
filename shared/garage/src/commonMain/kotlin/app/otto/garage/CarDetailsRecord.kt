@@ -19,13 +19,19 @@ internal data class DecodeRecord(
     val electricMotor: Boolean = false,
     val fuel: String? = null,
     val checkDigitWrong: Boolean = false,
+    val warnings: List<String> = emptyList(),
     val problem: String? = null,
 ) {
     fun decode(): VinDecode? = when (outcome) {
-        DECODED -> VinDecode.Decoded(CarDetails(make, model, year, engine(), Fuel.entries.firstOrNull { it.name == fuel }), checkDigitWrong)
+        DECODED -> decodeWarnings()?.let { VinDecode.Decoded(CarDetails(make, model, year, engine(), Fuel.entries.firstOrNull { it.name == fuel }), it) }
         UNKNOWN_VIN -> VinDecode.UnknownVin
         FAILED -> VinDecode.Failed(LookupProblem.entries.firstOrNull { it.name == problem } ?: LookupProblem.BadAnswer)
         else -> null
+    }
+
+    private fun decodeWarnings(): Set<DecodeWarning>? {
+        val named = warnings.map { name -> DecodeWarning.entries.firstOrNull { it.name == name } ?: return null }
+        return (named + listOfNotNull(DecodeWarning.CheckDigitWrong.takeIf { checkDigitWrong })).toSet()
     }
 
     private fun engine(): Engine? = when {
@@ -51,7 +57,7 @@ internal data class DecodeRecord(
                     cylinders = combustion?.cylinders,
                     electricMotor = engine == Engine.ElectricMotor,
                     fuel = fuel?.name,
-                    checkDigitWrong = decode.checkDigitWrong,
+                    warnings = decode.warnings.map { it.name }.sorted(),
                 )
             }
             VinDecode.UnknownVin -> DecodeRecord(UNKNOWN_VIN)

@@ -21,13 +21,13 @@ class CarGapsTest {
 
     @Test
     fun aDecodedCarWithARecentOdometerNeedsNothing() {
-        val car = car(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days))
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days))
         assertEquals(emptyList(), car.criticalGaps(now))
     }
 
     @Test
     fun aDecodedCarWithoutAnOdometerNeedsOnlyTheOdometer() {
-        val car = car(VinDecode.Decoded(corolla.copy(engine = null), checkDigitWrong = false))
+        val car = car(VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet()))
         assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.Missing(CriticalDetail.Odometer)), car.criticalGaps(now))
     }
 

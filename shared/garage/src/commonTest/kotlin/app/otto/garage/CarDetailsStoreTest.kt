@@ -29,7 +29,7 @@ class CarDetailsStoreTest {
     @Test
     fun aFullDecodeAndAnOdometerReadingComeBackAfterARestart() = runTest {
         val car = corolla(
-            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false),
+            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
             OdometerReading(Miles(64_000), at(1_700_000_000)),
         )
         assertEquals(car, roundTrip(car))
@@ -37,13 +37,33 @@ class CarDetailsStoreTest {
 
     @Test
     fun aPartialDecodeKeepsItsBlanks() = runTest {
-        val car = corolla(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), checkDigitWrong = true))
+        val car = corolla(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)))
         assertEquals(car, roundTrip(car))
     }
 
     @Test
+    fun everyDecodeWarningComesBack() = runTest {
+        val car = corolla(VinDecode.Decoded(CarDetails("FORD", "Focus", 2012, null, null), setOf(DecodeWarning.CheckDigitWrong, DecodeWarning.ModelYearWrong)))
+        assertEquals(car, roundTrip(car))
+    }
+
+    @Test
+    fun aDecodeSavedBeforeWarningsKeepsItsWrongCheckDigit() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","checkDigitWrong":true}}]}"""
+        val decode = store.load().garage.cars.single().decode
+        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, null, null, null), setOf(DecodeWarning.CheckDigitWrong)), decode)
+    }
+
+    @Test
+    fun aDecodeWithAWarningOttoDoesNotKnowIsDroppedAndLogged() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","warnings":["Haunted"]}}]}"""
+        assertEquals(null, loggedStore.load().garage.cars.single().decode)
+        assertTrue("Haunted" in lines.single())
+    }
+
+    @Test
     fun anElectricMotorComesBackAsAnElectricMotor() = runTest {
-        val car = corolla(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), checkDigitWrong = false))
+        val car = corolla(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), warnings = emptySet()))
         assertEquals(car, roundTrip(car))
     }
 

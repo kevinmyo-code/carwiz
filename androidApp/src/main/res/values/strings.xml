@@ -189,6 +189,7 @@
     <string name="details_bad_answer">The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens.</string>
     <string name="details_unknown_vin">The VIN lookup has no record of this VIN.</string>
     <string name="details_check_digit">This VIN fails its check digit, so these details may belong to another car. Check the VIN.</string>
+    <string name="details_model_year">The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.</string>
     <string name="detail_make">Make</string>
     <string name="detail_model">Model</string>
     <string name="detail_year">Year</string>

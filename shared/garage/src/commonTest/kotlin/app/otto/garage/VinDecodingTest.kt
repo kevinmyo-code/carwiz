@@ -15,8 +15,8 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VinDecodingTest {
-    private val corolla = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false)
-    private val partial = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null), checkDigitWrong = false)
+    private val corolla = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
+    private val partial = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null), warnings = emptySet())
     private val asked = mutableListOf<Vin>()
     private val answers = mutableMapOf<Vin, VinDecode>()
     private val decoder = VinDecoder { vin -> asked += vin; answers.getValue(vin) }

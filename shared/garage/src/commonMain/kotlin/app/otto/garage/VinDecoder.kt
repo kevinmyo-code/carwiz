@@ -8,7 +8,7 @@ fun interface VinDecoder {
 }
 
 sealed interface VinDecode {
-    data class Decoded(val details: CarDetails, val checkDigitWrong: Boolean) : VinDecode
+    data class Decoded(val details: CarDetails, val warnings: Set<DecodeWarning>) : VinDecode
     data object UnknownVin : VinDecode
     data class Failed(val problem: LookupProblem) : VinDecode
 }
@@ -21,5 +21,7 @@ private val VinDecode.worth: Int
         VinDecode.UnknownVin -> 1
         is VinDecode.Decoded -> 2
     }
+
+enum class DecodeWarning { CheckDigitWrong, ModelYearWrong }
 
 enum class LookupProblem { Unreachable, BadAnswer }
