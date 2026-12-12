@@ -8,6 +8,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class StartUpTest {
@@ -85,6 +89,24 @@ class StartUpTest {
         val start = assertIs<StartUp.Ready>(adapter.elm327 { startUp() })
         assertFalse(start.profile.isStn)
         assertEquals(ObdProtocol.Can11Bit500k, start.car.protocol)
+    }
+
+    @Test
+    fun theReplyToACancelledCommandIsNotReadAsTheAnswerToTheNextCommand() = runTest {
+        val adapter = FakeAdapter(
+            backgroundScope,
+            mapOf("ATI" to "ELM327 v1.4b", "ATDPN" to "A6"),
+            delays = mapOf("ATI" to 500.milliseconds, "ATDPN" to 1.seconds),
+        )
+        val answer = adapter.elm327 {
+            coroutineScope {
+                val asking = launch { send("ATI", Elm327.AT_REPLY) }
+                delay(100)
+                asking.cancelAndJoin()
+                send("ATDPN", Elm327.AT_REPLY)
+            }
+        }
+        assertEquals(listOf("A6"), answer)
     }
 
     @Test
