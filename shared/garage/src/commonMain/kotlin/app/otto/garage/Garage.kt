@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
 import app.otto.model.OdometerReading
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
@@ -20,7 +21,11 @@ data class SavedCar(
     val scans: List<Scan>,
     val decode: VinDecode? = null,
     val odometer: OdometerReading? = null,
-)
+    val told: CarDetails = CarDetails.None,
+) {
+    val details: CarDetails
+        get() = ((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).orElse(told)
+}
 
 sealed interface Received {
     data class Saved(val garage: Garage, val car: CarId) : Received
@@ -46,6 +51,12 @@ data class Garage(
 
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
         change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
+
+    fun tell(id: CarId, heard: CarDetails): Garage = change(id) { it.copy(told = heard.orElse(it.told)) }
+
+    fun correctTold(id: CarId, told: CarDetails): Garage = change(id) { it.copy(told = told) }
+
+    fun readOdometer(id: CarId, reading: OdometerReading): Garage = change(id) { it.copy(odometer = reading) }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 

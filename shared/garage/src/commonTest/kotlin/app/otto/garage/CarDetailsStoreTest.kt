@@ -36,6 +36,24 @@ class CarDetailsStoreTest {
     }
 
     @Test
+    fun whatTheUserToldComesBackAfterARestart() = runTest {
+        val car = corolla(VinDecode.UnknownVin).copy(told = CarDetails("Toyota", "Corolla", 2018, Engine.Combustion(1.8, null), Fuel.Hybrid))
+        assertEquals(car, roundTrip(car))
+        val electric = corolla(null).copy(told = CarDetails(null, null, null, Engine.ElectricMotor, Fuel.Electric))
+        assertEquals(electric, roundTrip(electric))
+    }
+
+    @Test
+    fun aGarbledToldDetailIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","told":{"make":"Toyota","fuel":"Steam"}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "{\"make\":\"Toyota\",\"fuel\":\"Steam\"}")), load.problems)
+        assertEquals(CarDetails.None, load.garage.cars.single().told)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
     fun aPartialDecodeKeepsItsBlanks() = runTest {
         val car = corolla(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)))
         assertEquals(car, roundTrip(car))

@@ -5,4 +5,4 @@ import app.otto.model.criticalGaps
 import kotlin.time.Instant
 
 fun SavedCar.criticalGaps(now: Instant): List<CriticalGap> =
-    criticalGaps((decode as? VinDecode.Decoded)?.details, odometer, now, milesNow = null)
+    criticalGaps(details, odometer, now, milesNow = null)

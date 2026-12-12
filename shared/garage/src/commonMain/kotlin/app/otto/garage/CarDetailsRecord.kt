@@ -23,7 +23,7 @@ internal data class DecodeRecord(
     val problem: String? = null,
 ) {
     fun decode(): VinDecode? = when (outcome) {
-        DECODED -> decodeWarnings()?.let { VinDecode.Decoded(CarDetails(make, model, year, engine(), Fuel.entries.firstOrNull { it.name == fuel }), it) }
+        DECODED -> decodeWarnings()?.let { VinDecode.Decoded(CarDetails(make, model, year, engineOf(liters, cylinders, electricMotor), fuelNamed(fuel)), it) }
         UNKNOWN_VIN -> VinDecode.UnknownVin
         FAILED -> VinDecode.Failed(LookupProblem.entries.firstOrNull { it.name == problem } ?: LookupProblem.BadAnswer)
         else -> null
@@ -32,12 +32,6 @@ internal data class DecodeRecord(
     private fun decodeWarnings(): Set<DecodeWarning>? {
         val named = warnings.map { name -> DecodeWarning.entries.firstOrNull { it.name == name } ?: return null }
         return (named + listOfNotNull(DecodeWarning.CheckDigitWrong.takeIf { checkDigitWrong })).toSet()
-    }
-
-    private fun engine(): Engine? = when {
-        electricMotor -> Engine.ElectricMotor
-        liters != null -> Engine.Combustion(liters, cylinders)
-        else -> null
     }
 
     companion object {
@@ -65,6 +59,37 @@ internal data class DecodeRecord(
         }
     }
 }
+
+@Serializable
+internal data class ToldRecord(
+    val make: String? = null,
+    val model: String? = null,
+    val year: Int? = null,
+    val liters: Double? = null,
+    val cylinders: Int? = null,
+    val electricMotor: Boolean = false,
+    val fuel: String? = null,
+) {
+    fun details(): CarDetails? {
+        val known = fuel?.let { fuelNamed(it) ?: return null }
+        return CarDetails(make, model, year, engineOf(liters, cylinders, electricMotor), known)
+    }
+
+    companion object {
+        fun of(details: CarDetails) = with(details) {
+            val combustion = engine as? Engine.Combustion
+            ToldRecord(make, model, year, combustion?.liters, combustion?.cylinders, engine == Engine.ElectricMotor, fuel?.name)
+        }
+    }
+}
+
+private fun engineOf(liters: Double?, cylinders: Int?, electricMotor: Boolean): Engine? = when {
+    electricMotor -> Engine.ElectricMotor
+    liters != null -> Engine.Combustion(liters, cylinders)
+    else -> null
+}
+
+private fun fuelNamed(name: String?): Fuel? = Fuel.entries.firstOrNull { it.name == name }
 
 @Serializable
 internal data class OdometerRecord(val miles: Int, val at: Long) {

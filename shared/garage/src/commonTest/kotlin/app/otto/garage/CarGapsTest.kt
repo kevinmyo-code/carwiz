@@ -32,6 +32,19 @@ class CarGapsTest {
     }
 
     @Test
+    fun whatTheUserToldFillsWhatTheVinDidNotGive() {
+        val car = car(VinDecode.UnknownVin, OdometerReading(Miles(64_000), now - 2.days))
+            .copy(told = CarDetails("Toyota", "Corolla", 2018, null, Fuel.Gasoline))
+        assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine)), car.criticalGaps(now))
+    }
+
+    @Test
+    fun aDetailFoundFromTheVinWinsOverWhatTheUserTold() {
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet())).copy(told = CarDetails("Honda", null, null, null, Fuel.Diesel))
+        assertEquals(corolla, car.details)
+    }
+
+    @Test
     fun aCarTheLookupCouldNotDecodeNeedsEveryDetail() {
         assertEquals(everyDetail, car(VinDecode.Failed(LookupProblem.Unreachable)).criticalGaps(now))
         assertEquals(everyDetail, car(VinDecode.UnknownVin).criticalGaps(now))
