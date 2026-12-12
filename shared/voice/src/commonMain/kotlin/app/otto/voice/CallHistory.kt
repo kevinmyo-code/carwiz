@@ -16,6 +16,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 val TRANSCRIPT_KEPT_FOR = 365.days
+val UNREADABLE_COPY_KEPT_FOR = 30.days
 
 class CallHistory(
     private val file: PastCallsFile,
@@ -47,7 +48,7 @@ class CallHistory(
                 log.write("past calls not read: $e")
                 PastCalls.Unreadable
             }
-            attempt("old unreadable copy not deleted") { dropCopyKeptBefore(oldest()) }
+            attempt("old unreadable copy not deleted") { dropStaleCopy() }
         }
     }
 
@@ -119,9 +120,9 @@ class CallHistory(
         file.write(json.encodeToString(PastCallsRecord.of(calls)))
     }
 
-    private suspend fun dropCopyKeptBefore(oldest: Instant) {
+    private suspend fun dropStaleCopy() {
         val keptAt = unreadable.keptAt() ?: return
-        if (keptAt <= oldest) unreadable.drop()
+        if (keptAt <= now() - UNREADABLE_COPY_KEPT_FOR) unreadable.drop()
     }
 
     private fun oldest(): Instant = now() - TRANSCRIPT_KEPT_FOR

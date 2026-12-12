@@ -117,17 +117,17 @@ class CallHistoryTest {
     }
 
     @Test
-    fun aCopySetAsideAYearAgoIsDeletedOnLoad() = runTest {
+    fun aCopySetAside30DaysAgoIsDeletedOnLoad() = runTest {
         copy.text = "{ old"
-        copy.keptAt = today - TRANSCRIPT_KEPT_FOR
+        copy.keptAt = today - UNREADABLE_COPY_KEPT_FOR
         history().load()
         assertNull(copy.text)
     }
 
     @Test
-    fun aCopySetAsideLessThanAYearAgoStaysOnLoad() = runTest {
+    fun aCopySetAsideLessThan30DaysAgoStaysOnLoad() = runTest {
         copy.text = "{ recent"
-        copy.keptAt = today - TRANSCRIPT_KEPT_FOR + 1.hours
+        copy.keptAt = today - UNREADABLE_COPY_KEPT_FOR + 1.hours
         history().load()
         assertEquals("{ recent", copy.text)
     }
