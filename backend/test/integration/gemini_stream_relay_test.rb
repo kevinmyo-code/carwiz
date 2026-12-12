@@ -3,7 +3,11 @@ require "test_helper"
 class GeminiStreamRelayTest < RelayTestCase
   BODY = { contents: [ { role: "user", parts: [ { text: "my check engine light is on" } ] } ] }.to_json
 
+  PROMPT_S = 0.15
+
   def event(text) = "data: #{{ text: }.to_json}\n\n"
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
   def answer(*events)
     @gemini.reply do |out|
@@ -31,6 +35,28 @@ class GeminiStreamRelayTest < RelayTestCase
     release << :go
     assert_equal event("second"), chunks.pop(timeout: 5)
     assert_equal :done, chunks.pop(timeout: 5)
+  end
+
+  test "a small event reaches the phone while Gemini holds the stream open" do
+    token = register
+    release = Thread::Queue.new
+    sent = Thread::Queue.new
+    @gemini.reply do |out|
+      out.head(200)
+      out.chunk(event("first"))
+      sent << now
+      release.pop
+      out.finish
+    end
+
+    chunks = stream(stream_path(TEXT_MODEL), headers(token), BODY)
+    chunks.pop(timeout: 5)
+    first = chunks.pop(timeout: 5)
+    arrived = now
+    release << :go
+
+    assert_equal event("first"), first
+    assert_operator arrived - sent.pop(timeout: 5), :<, PROMPT_S
   end
 
   test "Gemini gets the request with the key and without the install token" do
