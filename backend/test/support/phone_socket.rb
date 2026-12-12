@@ -10,7 +10,7 @@ class PhoneSocket
     @opened = Thread::Queue.new
     @messages = Thread::Queue.new
     @closes = Thread::Queue.new
-    @driver = WebSocket::Driver.client(SocketEnd.new(@io, url:))
+    @driver = WebSocket::Driver.client(SocketEnd.new(io: @io, url:))
     headers.each { |name, value| @driver.set_header(name, value) }
     @driver.on(:open) { @opened << true }
     @driver.on(:message) { @messages << it.data }

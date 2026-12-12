@@ -36,7 +36,7 @@ class LiveRelay
     uri = URI(@url)
     @upstream_io = Socket.tcp(uri.host, uri.port, connect_timeout: HANDSHAKE_S)
     @upstream_io = tls(@upstream_io, uri.host) if uri.scheme == "wss"
-    @upstream_driver = WebSocket::Driver.client(SocketEnd.new(@upstream_io, url: @url))
+    @upstream_driver = WebSocket::Driver.client(SocketEnd.new(io: @upstream_io, url: @url))
     @upstream_driver.on(:open) { @opened = true }
     @upstream_driver.on(:message) { |event| to_phone(event.data) }
     @upstream_driver.on(:close) { |event| upstream_closed(event) }
@@ -69,7 +69,7 @@ class LiveRelay
 
   def relay
     @phone_io = @env["rack.hijack"].call
-    @phone_driver = WebSocket::Driver.rack(SocketEnd.new(@phone_io, env: @env))
+    @phone_driver = WebSocket::Driver.rack(HijackedEnd.new(io: @phone_io, env: @env))
     @phone_driver.on(:message) { |event| from_phone(event.data) }
     @phone_driver.on(:close) { |event| phone_closed(event) }
     @lock.synchronize do
