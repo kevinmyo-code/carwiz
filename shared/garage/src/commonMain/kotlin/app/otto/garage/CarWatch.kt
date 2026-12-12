@@ -31,6 +31,8 @@ class CarWatch(
 
     val live: StateFlow<CallLive> = recorder.state
 
+    val reads = OnDemandReads(link.ready, log)
+
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state, scanning::refresh) }

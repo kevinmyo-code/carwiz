@@ -28,6 +28,7 @@ val healthyCar = mapOf(
 class FakeElmLink(var replies: Map<String, String> = healthyCar, var dropsOn: String? = null) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
+    var silentOn: Set<String> = emptySet()
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
@@ -35,6 +36,7 @@ class FakeElmLink(var replies: Map<String, String> = healthyCar, var dropsOn: St
         val command = bytes.decodeToString().removeSuffix("\r")
         sent += command
         if (command == dropsOn) drop()
+        if (command in silentOn) return
         val reply = "${replies[command] ?: "?"}\r\r>".encodeToByteArray()
         if (output.trySend(reply).isFailure) throw LinkClosedException()
     }
