@@ -93,7 +93,7 @@ class TurnDetector(
 
         private suspend fun start(onsetWindows: Int) {
             audio.clear()
-            audio += recent.takeLast(onsetWindows)
+            audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
             out.send(TurnEvent.UserStarted)
         }
 
@@ -118,5 +118,10 @@ class TurnDetector(
         }
 
         private fun peakLevel(window: AudioWindow): Int = window.pcm.maxOfOrNull { abs(it.toInt()) } ?: 0
+    }
+
+    private companion object {
+        const val TURN_END_PRE_ROLL_MS = 200
+        const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }
 }

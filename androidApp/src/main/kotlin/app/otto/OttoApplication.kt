@@ -24,6 +24,7 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.VendorWiring
+import app.otto.voice.onnx.TurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
 import java.io.File
@@ -42,6 +43,8 @@ class OttoApplication : Application(), BackgroundHost {
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
     val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
+
+    private val turnModels: TurnModels by lazy { TurnModels({ path -> assets.open(path).use { it.readBytes() } }, scope) }
 
     val garage: SavedGarage by lazy {
         SavedGarage(
@@ -73,7 +76,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, car, clips, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(scope, { mode -> phoneCall(this, car, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
     }
 
     override val background: BackgroundControls by lazy {

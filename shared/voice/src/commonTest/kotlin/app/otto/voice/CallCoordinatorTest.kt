@@ -343,5 +343,5 @@ class CallCoordinatorTest {
         return seen
     }
 
-    private fun Call.speechWindowsSent() = speechToText.sent.count { voice.speechProbability(it) > 0.5f }
+    private fun Call.speechWindowsSent() = speechToText.sent.count { voice.probabilityOf(it) > 0.5f }
 }
