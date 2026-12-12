@@ -54,7 +54,7 @@ Use two long-lived branches. Kevin changed the branching to this model on 2026-1
 - Nobody pushes to `dev` or `master` directly, and nobody force-pushes them.
 - When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
 - Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
-- GitHub holds at most 3 branches: `dev`, `master`, and one ticket branch. A session deletes its own branch when the pull request merges or is abandoned.
+- GitHub holds at most 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised the cap from 3 on 2026-12-12. GitHub deletes a branch when its pull request merges. A session deletes its own branch when its pull request is abandoned. No finished branch stays on GitHub.
 - The repository setting **Automatically delete head branches** removes a branch when its pull request merges. A cloud session cannot delete a branch itself, so it asks Kevin to delete an abandoned one.
 
 The `protect-dev-master` ruleset requires a pull request and a passing `checks` workflow on `dev` and `master`, and blocks force-pushes and deletion. GitHub does not enforce it while the private repository is on GitHub Free. Until then, the `direct-push` workflow fails on any commit on `dev` or `master` that did not come through a merged pull request.
