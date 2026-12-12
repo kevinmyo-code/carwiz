@@ -68,6 +68,25 @@ class SpeculationTest {
     }
 
     @Test
+    fun aGuessThatLostTheFinalWordsMinusSignIsAnsweredAfresh() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of 5 percent bad"))
+        delay(100)
+        val said = answerer.answer(ModelMessage.UserSaid("Is a trim of -5 percent bad?"), speculation).toList()
+        assertEquals(listOf("You asked: Is a trim of -5 percent bad?"), said)
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
+    @Test
+    fun aGuessWithTheSameMinusSignAndADifferentHyphenIsKept() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a short-term trim of -5 bad"))
+        delay(100)
+        answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
+    }
+
+    @Test
     fun aScanThatLandsBetweenTheGuessAndTheFinalWordsIsAnsweredAfresh() = runTest {
         val tools = FakeCarTools()
         val answerer = ModelAndTools(echo(), tools, timer())
