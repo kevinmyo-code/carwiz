@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -23,7 +24,9 @@ class FakeAnswerer(
         recalled = recall
     }
 
-    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+    override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
+
+    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         turns += turn
         askedAtMs = clock.nowMs
         if (timeouts > 0) {

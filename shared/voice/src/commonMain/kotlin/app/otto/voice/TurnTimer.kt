@@ -39,6 +39,15 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.ModelRequest(ended.elapsedNow()))
     }
 
+    fun speculationStarted(chars: Int) {
+        val ended = turnEnd ?: return
+        marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), chars))
+    }
+
+    fun speculationKept(saved: Duration) = marks.mark(TurnMark.SpeculationKept(saved))
+
+    fun speculationDiscarded(loss: SpeculationLoss) = marks.mark(TurnMark.SpeculationDiscarded(loss))
+
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
 
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))

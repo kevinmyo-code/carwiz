@@ -8,9 +8,10 @@ class FakeSpeechToText(
     private val heard: List<String> = listOf("Any codes on my car?"),
     private val warmUpMs: List<Long> = listOf(500),
     private val finalTextMs: List<Long> = listOf(200),
+    private val interims: List<String> = emptyList(),
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
-    override val heardSoFar = MutableSharedFlow<String>()
+    override val heardSoFar = MutableSharedFlow<String>(extraBufferCapacity = INTERIMS_HELD)
     var closes = 0
         private set
     private var turns = 0
@@ -27,6 +28,7 @@ class FakeSpeechToText(
 
     override fun send(window: AudioWindow) {
         sent += window
+        if (interims.isNotEmpty()) heardSoFar.tryEmit(interims[turns % interims.size])
     }
 
     override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
@@ -37,5 +39,9 @@ class FakeSpeechToText(
 
     override fun close() {
         closes++
+    }
+
+    private companion object {
+        const val INTERIMS_HELD = 64
     }
 }
