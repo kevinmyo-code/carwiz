@@ -172,9 +172,32 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     assert_equal 0, TurnRecord.count
   end
 
-  test "records stay out of the request log" do
-    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+  def logged
+    log = StringIO.new
+    capture = ActiveSupport::Logger.new(log, level: :info)
+    Rails.logger.broadcast_to(capture)
+    yield
+    log.string
+  ensure
+    Rails.logger.stop_broadcasting_to(capture)
+  end
 
-    assert_equal "[FILTERED]", filter.filter("records" => [ record("turn-1") ])["records"]
+  test "records stay out of the request log" do
+    log = logged { upload([ record("turn-1", user_text: "sentinel-7c1f") ]) }
+
+    assert_response :created
+    assert_match(/Parameters: .*"records" => "\[FILTERED\]"/, log)
+    refute_match "sentinel-7c1f", log
+  end
+
+  test "a batch sent without the records key stays out of the request log" do
+    log = logged do
+      post "/turn_records", params: [ record("turn-1", user_text: "sentinel-7c1f") ].to_json,
+        headers: bearer(@token).merge("Content-Type" => "application/json")
+    end
+
+    assert_response :bad_request
+    assert_match(/Parameters: .*"_json" => "\[FILTERED\]"/, log)
+    refute_match "sentinel-7c1f", log
   end
 end
