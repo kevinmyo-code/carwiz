@@ -18,8 +18,16 @@ class RegionUnitsTest {
     }
 
     @Test
+    fun aPhoneInTheUnitedKingdomGetsMilesWithCelsius() {
+        val units = unitsFor(Locale.UK)
+        assertEquals(Units.Imperial, units)
+        assertEquals("mi", units.distance.symbol)
+        assertEquals("mph", units.speed.symbol)
+        assertEquals("°C", units.temperature.symbol)
+    }
+
+    @Test
     fun everyOtherRegionGetsMetricUnits() {
-        assertEquals(Units.Metric, unitsFor(Locale.UK))
         assertEquals(Units.Metric, unitsFor(Locale.GERMANY))
         assertEquals(Units.Metric, unitsFor(Locale.forLanguageTag("en-AU")))
     }

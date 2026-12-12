@@ -142,7 +142,7 @@ Checks on a phone, which unit tests cannot cover:
 
 ## Units
 
-Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
+Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. A phone set to the United Kingdom gets miles, mph, and degrees Celsius. Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
 
 - `Units` in `shared/model` is the table of the two choices, US customary and metric. Each distance, speed, and temperature unit holds its symbol, its spoken name, and its conversion from what is stored: the odometer in miles, speed in km/h, and temperature in degrees Celsius.
 - `unitsFor` in `androidApp` reads the region of a `Locale`. Only the region counts, so `es-US` gets miles and `en-CA` gets kilometres. A locale with no region gets metric. `OttoApplication` chooses the units once, from `Locale.getDefault()`, when they are first needed.

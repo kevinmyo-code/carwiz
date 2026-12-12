@@ -4,6 +4,7 @@ import kotlin.math.roundToInt
 
 enum class Units(val distance: DistanceUnit, val speed: SpeedUnit, val temperature: TemperatureUnit) {
     UsCustomary(DistanceUnit.Miles, SpeedUnit.MilesPerHour, TemperatureUnit.Fahrenheit),
+    Imperial(DistanceUnit.Miles, SpeedUnit.MilesPerHour, TemperatureUnit.Celsius),
     Metric(DistanceUnit.Kilometres, SpeedUnit.KilometresPerHour, TemperatureUnit.Celsius),
 }
 
