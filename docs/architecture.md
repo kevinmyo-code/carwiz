@@ -74,7 +74,7 @@ Recommended, not yet decided:
 
 ## Call history on the phone
 
-Past calls and Transcript read `CallHistory` in `shared/voice`. It keeps every ended call in `past-calls.json` on the phone and reaches the file only through its `PastCallsFile` port, which `FileText` in `androidApp` implements. Kevin ruled on 2026-12-12 that call history is stored on the phone first.
+Past calls and Transcript read `CallHistory` in `shared/voice`. It keeps every ended call in `past-calls/calls.json` in the app's files folder and reaches the file only through its `PastCallsFile` port, which `FileText` in `androidApp` implements. `PastCallsFolder` in `androidApp` names the `past-calls` folder, and every file the history writes stays inside it. Kevin ruled on 2026-12-12 that call history is stored on the phone first.
 
 - `CurrentCall` saves a call when it ends, whether by Hang up on the call screen, Hang up in the notification, or a dropped call. The app then shows the toast "Call saved to Past calls", or "Otto could not save this call" when the write fails.
 - A saved call holds its start time, the car's name at the start, its length, and its lines. Each line holds the speaker, the words, and the call time when the line started. A photo is kept only as "Photo sent to Otto". The image and the audio are not kept.
@@ -82,6 +82,7 @@ Past calls and Transcript read `CallHistory` in `shared/voice`. It keeps every e
 - A file that cannot be read shows as an error on Home and Past calls, never as "No calls yet". The next saved call or delete sets the unreadable file aside through the `UnreadableCallsCopy` port, then starts a new history. If the copy cannot be written, the save fails and the unreadable file stays. Only one copy is kept: a later unreadable file replaces it. `UnreadableCallsFile` in `androidApp` implements the port.
 - "Delete all calls" deletes the set-aside copy too. Each load deletes a copy set aside 365 days ago or more. The calls inside a copy cannot be read, so their start times are unknown. A call in a copy can therefore stay on the phone up to a year past the 1-year limit, unless the user deletes all calls.
 - The user deletes one call from its Transcript or every call from Past calls. Each delete rewrites the file at once.
+- Android backup and device transfer leave the `past-calls` folder out, by Kevin's ruling of 2026-12-12. `res/xml/data_extraction_rules.xml` covers Android 12 and later, and `res/xml/full_backup_content.xml` covers older Android. The garage, the scans, and the settings still back up and restore. `PastCallsBackupTest` fails if the history writes a file outside the folder or if either rule file changes what it leaves out.
 - `SavedHelpImprove` in `androidApp` keeps the "Help improve Otto" choice, on for a new install. Nothing uploads a transcript yet, so the choice is only stored.
 
 Call history and the voice turn records hold the same words for different jobs. Call history is the user's copy on the phone, one entry per call, and the user can delete it. A turn record on the backend is one row per turn, for training and audit. The phone does not upload turn records yet. When it does, the upload must skip calls made while "Help improve Otto" is off, and deleting a call on the phone does not reach the backend, which deletes no records and has no call id to match them by.

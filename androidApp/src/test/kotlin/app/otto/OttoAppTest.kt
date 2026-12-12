@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
 import app.otto.garage.CarId
 import app.otto.settings.Appearance
+import app.otto.storage.PastCallsFolder
 import app.otto.theme.OttoColors
 import app.otto.ui.assertCorner
 import app.otto.ui.assertTopCorner
@@ -205,7 +206,7 @@ class OttoAppTest {
         compose.onNodeWithText("Delete").performClick()
         waitForPastCalls(0)
         compose.onNodeWithText("No calls yet.").assertExists()
-        assertFalse(File(app.filesDir, "past-calls.json").readText().contains(OTTO_LINE))
+        assertTrue(File(app.filesDir, PastCallsFolder.NAME).walk().filter(File::isFile).none { OTTO_LINE in it.readText() })
     }
 
     @Test
