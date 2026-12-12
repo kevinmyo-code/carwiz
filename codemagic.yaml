@@ -1,0 +1,87 @@
+workflows:
+  ios-simulator:
+    name: iOS simulator build
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      java: 21
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.konan
+    triggering:
+      events:
+        - push
+      cancel_previous_builds: true
+    when:
+      changeset:
+        includes:
+          - iosApp/
+          - shared/
+          - codemagic.yaml
+    scripts:
+      - name: Install XcodeGen
+        script: command -v xcodegen || brew install xcodegen
+      - name: Generate the Xcode project
+        script: xcodegen generate --spec iosApp/project.yml
+      - name: Build the app for the simulator, unsigned
+        script: |
+          xcodebuild build \
+            -project iosApp/Otto.xcodeproj \
+            -scheme Otto \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath iosApp/build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}"
+      - name: Take screenshots in dark and light
+        script: bash iosApp/scripts/screenshots.sh "$CM_EXPORT_DIR/screenshots"
+    artifacts:
+      - $CM_EXPORT_DIR/screenshots/*.png
+      - shared/ios/build/xcode-frameworks/**/*.framework
+
+#  ios-testflight:
+#    Disabled until Kevin has an Apple Developer account. docs/ios.md says how to turn it on.
+#    name: iOS TestFlight
+#    instance_type: mac_mini_m2
+#    max_build_duration: 60
+#    integrations:
+#      app_store_connect: Otto App Store Connect
+#    environment:
+#      xcode: latest
+#      java: 21
+#      groups:
+#        - otto_backend
+#      ios_signing:
+#        distribution_type: app_store
+#        bundle_identifier: app.otto
+#    cache:
+#      cache_paths:
+#        - $HOME/.gradle/caches
+#        - $HOME/.gradle/wrapper
+#        - $HOME/.konan
+#    scripts:
+#      - name: Install XcodeGen
+#        script: command -v xcodegen || brew install xcodegen
+#      - name: Generate the Xcode project
+#        script: xcodegen generate --spec iosApp/project.yml
+#      - name: Use the signing profiles
+#        script: xcode-project use-profiles --project iosApp/Otto.xcodeproj
+#      - name: Build the signed app
+#        script: |
+#          xcode-project build-ipa \
+#            --project iosApp/Otto.xcodeproj \
+#            --scheme Otto \
+#            --config Release \
+#            -- CURRENT_PROJECT_VERSION="$BUILD_NUMBER" OTTO_BACKEND_URL="$OTTO_BACKEND_URL"
+#    artifacts:
+#      - build/ios/ipa/*.ipa
+#    publishing:
+#      app_store_connect:
+#        auth: integration
+#        submit_to_testflight: true
