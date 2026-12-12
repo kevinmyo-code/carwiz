@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -14,26 +15,31 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
-    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
-        answerCutOffToolCall()
-        forgetPhotoBytes()
+    override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
+        tidyConversation()
+        return Speculation.start(scope, model, ModelRequest(tools.car.value, conversation + guess), timer)
+    }
+
+    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
+        tidyConversation()
         conversation += turn
         ottoSpokeThisTurn = false
         for (round in 1..MAX_ROUNDS) {
-            val calls = round(round)
+            val calls = round(round, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
             calls.forEach { run(it) }
         }
         error("the model still asked for tools after $MAX_ROUNDS rounds")
     }
 
-    private suspend fun FlowCollector<String>.round(round: Int): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<String>.round(round: Int, speculation: Speculation?): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
         timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        model.stream(ModelRequest(tools.car.value, conversation.toList())).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+        val request = ModelRequest(tools.car.value, conversation.toList())
+        (speculation?.take(request) ?: model.stream(request)).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {
@@ -48,6 +54,11 @@ class ModelAndTools(
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
+    }
+
+    private fun tidyConversation() {
+        answerCutOffToolCall()
+        forgetPhotoBytes()
     }
 
     private fun forgetPhotoBytes() {
