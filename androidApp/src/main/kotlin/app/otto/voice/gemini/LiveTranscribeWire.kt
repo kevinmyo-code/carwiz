@@ -17,7 +17,7 @@ object LiveTranscribeWire {
     const val SEND_BYTES = 3_200
     const val ADDRESS = "wss://generativelanguage.googleapis.com/ws/" +
         "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-    private const val NO_ANSWER = -1
+    const val NO_ANSWER = -1
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 

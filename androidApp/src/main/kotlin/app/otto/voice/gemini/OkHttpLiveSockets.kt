@@ -33,11 +33,11 @@ class OkHttpLiveSockets(
             listener.closed(code)
         }
 
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = listener.closed(response?.code ?: NO_ANSWER)
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) =
+            listener.closed(response?.code ?: LiveTranscribeWire.NO_ANSWER)
     }
 
     private companion object {
         const val NORMAL_CLOSE = 1000
-        const val NO_ANSWER = -1
     }
 }
