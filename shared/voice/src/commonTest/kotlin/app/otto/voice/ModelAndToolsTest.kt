@@ -184,11 +184,24 @@ class ModelAndToolsTest {
     }
 
     @Test
-    fun aModelThatNeverStopsCallingToolsFailsLoudly() = runTest {
-        val model = model(listOf(clearCodes))
+    fun theLastRoundSendsTheToolsAnswersAndAsksForAnAnswerWithoutTools() = runTest {
+        val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Both cleared.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
-        assertFailsWith<IllegalStateException> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
-        assertEquals(ModelAndTools.MAX_ROUNDS, tools.ran.size)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Both cleared."), said)
+        assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
+        assertEquals(listOf(true, true, false), model.asked.map { it.toolsAllowed })
+        assertEquals(ModelMessage.ToolAnswered("clear_codes", "cleared"), model.asked.last().conversation.last())
+    }
+
+    @Test
+    fun aModelThatCallsAToolWhenToldToAnswerWithoutFailsAsAVendorFailure() = runTest {
+        val model = model(listOf(ModelEvent.Text("Checking."), clearCodes))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        assertEquals(VendorWait.ModelNextToken, failure.wait)
+        assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
+        assertEquals(VendorWait.ModelNextToken, marks.all<TurnMark.VendorFailed>().single().wait)
     }
 
     @Test

@@ -107,6 +107,17 @@ class GeminiLanguageModelTest {
     }
 
     @Test
+    fun aRequestThatAllowsNoToolsTellsGeminiToCallNoneButStillDeclaresThem() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked.copy(toolsAllowed = false)).toList()
+        val body = stream.asked.single().second
+        assertEquals(Fixtures.parse("""{"functionCallingConfig": {"mode": "NONE"}}"""), body.getValue("toolConfig"))
+        assertEquals(OttoTool.entries.size, body.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray.size)
+    }
+
+    @Test
     fun aToolCallsThoughtSignatureGoesBackWithItInTheNextRound() = runTest {
         val stream = FakeGeminiStream("text/tool-call-signed.sse")
         val model = GeminiLanguageModel(stream)

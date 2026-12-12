@@ -26,6 +26,7 @@ object GeminiTextRequest {
     fun body(request: ModelRequest, recall: Recall, signatures: Map<ModelEvent.ToolCall, String>): JsonObject = buildJsonObject {
         putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.INSTRUCTIONS) } } }
         putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it)) } } } }
+        if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
         val turns = listOf(USER to text(OttoBrief.facts(request.car, recall))) + request.conversation.map { turn(it, signatures) }
         put("contents", JsonArray(merged(turns)))
         putJsonObject("generationConfig") { put("maxOutputTokens", MAX_OUTPUT_TOKENS) }
