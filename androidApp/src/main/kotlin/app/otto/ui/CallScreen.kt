@@ -55,26 +55,12 @@ fun CallScreen(
             CallTimeText(callTime)
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(OttoSpace.row),
-        ) {
-            Text(
-                stringResource(look.word).uppercase(),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = OttoTheme.type.state,
-                color = OttoTheme.colors.ink,
-                textAlign = TextAlign.Center,
-            )
-            CallMeter(look.motion)
-        }
-        CallTranscript(state.transcript, thumbnails, Modifier.weight(1f))
-        Column(Modifier.padding(horizontal = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
-            MicNotice(mic, onOpenAppSettings)
-            if (notificationsOff && !state.call.over) NotificationsOffNotice(onOpenAppSettings)
-            state.photoTrouble?.let { Muted(stringResource(troubleText(it))) }
-        }
+        TranscriptRoom(
+            stateBlock = { StateBlock(look) },
+            transcript = { CallTranscript(state.transcript, thumbnails) },
+            notices = { Notices(mic, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
+            modifier = Modifier.weight(1f),
+        )
         if (state.mode == AudioMode.ChatOnly) MessageField(onType, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.near))
         CallKeys(
             mode = state.mode,
@@ -85,6 +71,33 @@ fun CallScreen(
             photoKey = photoButton,
             modifier = Modifier.padding(top = OttoSpace.gutter, bottom = OttoSpace.section),
         )
+    }
+}
+
+@Composable
+private fun StateBlock(look: CallLook) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(OttoSpace.row),
+    ) {
+        Text(
+            stringResource(look.word).uppercase(),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = OttoTheme.type.state,
+            color = OttoTheme.colors.ink,
+            textAlign = TextAlign.Center,
+        )
+        CallMeter(look.motion)
+    }
+}
+
+@Composable
+private fun Notices(mic: MicAccess, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, onOpenAppSettings: () -> Unit) {
+    Column(Modifier.padding(horizontal = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+        MicNotice(mic, onOpenAppSettings)
+        if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
+        photoTrouble?.let { Muted(stringResource(troubleText(it))) }
     }
 }
 

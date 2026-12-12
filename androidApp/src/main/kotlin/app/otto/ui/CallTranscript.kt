@@ -10,6 +10,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -31,8 +34,12 @@ private val fadeHeight = 24.dp
 @Composable
 fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
+    val newest by rememberUpdatedState(lines.lastIndex)
     LaunchedEffect(lines.size, lines.lastOrNull()?.text?.length) {
         if (lines.isNotEmpty()) list.animateScrollToItem(lines.lastIndex)
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { list.layoutInfo.viewportSize.height }.collect { if (newest >= 0) list.scrollToItem(newest) }
     }
     LazyColumn(
         modifier = modifier
