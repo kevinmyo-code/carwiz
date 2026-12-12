@@ -15,6 +15,7 @@ It checks tracked files only (`git ls-files`):
 7. Every relative link in the skills and in `docs/` points at a file that exists.
 8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
+10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -62,6 +63,9 @@ SIZE_CAP_EXEMPT = (".claude/",)
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
+GEMINI_ADAPTERS = "androidApp/src/main/kotlin/app/otto/voice/gemini/"
+RELAY_ALLOWLIST = "backend/app/gemini/gemini_allowlist.rb"
+MODEL_CONSTANT = re.compile(r'\bconst val MODEL = "([^"]+)"')
 SHARED_MAY_IMPORT = {
 	"model": ("model",),
 	"obd": ("obd", "model"),
@@ -249,6 +253,19 @@ def check_shared_imports(files, fail):
 				fail(path, number, f"imports `{name}`. shared/{module} may import only {', '.join(allowed)}.")
 
 
+def check_relayed_models(files, fail):
+	allowlist = read(RELAY_ALLOWLIST) if RELAY_ALLOWLIST in files else None
+	if allowlist is None:
+		return
+	for path in files:
+		if not (path.startswith(GEMINI_ADAPTERS) and path.endswith(".kt")):
+			continue
+		for number, line in enumerate((read(path) or "").splitlines(), 1):
+			found = MODEL_CONSTANT.search(line)
+			if found and f'"{found.group(1)}"' not in allowlist:
+				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
+
+
 def main():
 	files = tracked_files()
 	failures = []
@@ -265,6 +282,7 @@ def main():
 	check_links(files, fail)
 	check_source_size(files, fail)
 	check_shared_imports(files, fail)
+	check_relayed_models(files, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")

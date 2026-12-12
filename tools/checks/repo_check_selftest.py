@@ -17,6 +17,7 @@ CHECK = Path(__file__).resolve().parent / "repo_check.py"
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
+GEMINI = "androidApp/src/main/kotlin/app/otto/voice/gemini"
 
 CASES = [
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
@@ -43,6 +44,9 @@ CASES = [
 		"import app.otto.model.Vin\nimport app.otto.voice.Turn\nimport app.otto.obd.Car\n",
 		{"shared/voice/src/commonMain/kotlin/app/otto/voice/Tools.kt:3"},
 	),
+	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
+	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
+	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),
 ]
 
 
