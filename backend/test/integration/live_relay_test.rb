@@ -97,6 +97,19 @@ class LiveRelayTest < RelayTestCase
     [ *vanished, phone ].compact.each(&:hang_up)
   end
 
+  test "a quiet phone that answers pings keeps its speech socket past the silence limit" do
+    phone = dial(register)
+    assert phone.opened?
+
+    sleep Rails.configuration.x.speech_socket_silent_s * 2
+    phone.say(SETUP)
+
+    assert_equal SETUP, @gemini.live_in.pop(timeout: 5)
+    assert phone.closes.empty?
+  ensure
+    phone&.hang_up
+  end
+
   test "a phone that answers no ping loses its speech socket and Gemini's" do
     log = capture_log do |io|
       phone = dial(register)
