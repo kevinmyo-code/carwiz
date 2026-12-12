@@ -26,7 +26,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
-| Business model and price | Not discussed. |
+| Business model and price | Not discussed. [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
 ## Cloud agent tooling
