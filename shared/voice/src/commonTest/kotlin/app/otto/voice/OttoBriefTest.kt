@@ -49,4 +49,17 @@ class OttoBriefTest {
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in OttoBrief.INSTRUCTIONS)
     }
+
+    @Test
+    fun theInstructionsNameEveryToolOttoIsGiven() {
+        OttoTool.entries.forEach { assertTrue(it.toolName in OttoBrief.INSTRUCTIONS, it.toolName) }
+    }
+
+    @Test
+    fun theInstructionsLetOttoOfferARoadTestWithoutPolicingTheDriver() {
+        assertTrue("offer a short road test by voice" in OttoBrief.INSTRUCTIONS)
+        assertTrue("never end or refuse the call" in OttoBrief.INSTRUCTIONS)
+        assertTrue("never ask them to look at or touch the phone" in OttoBrief.INSTRUCTIONS)
+        assertTrue("at most once" in OttoBrief.INSTRUCTIONS)
+    }
 }
