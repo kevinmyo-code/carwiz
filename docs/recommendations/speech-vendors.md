@@ -27,7 +27,7 @@ These numbers come from the phone and relay logs of 2026-12-12, over the Rails r
 | Text-to-speech request to first bytes | 630 ms to 945 ms | 540 ms to 770 ms | measured |
 | Last word to first audio | 2,209 ms to 2,768 ms, median 2,365 ms | | measured |
 
-- The speech-to-text stage took 438 ms, 442 ms, and 504 ms on the three turns in #91. The 1,500 ms tail is not traced. It may come from Gemini, the relay socket, or the socket setup wait (`stt_set_up_wait`). A new vendor fixes the tail only if Gemini causes it.
+- The speech-to-text stage took 438 ms, 442 ms, and 504 ms on the three turns in #91. The 1,500 ms tail is not traced yet. Each turn now logs its steps from the end of turn to the model request (see [the architecture](../architecture.md)), so the next call shows whether the tail is the socket setup, Gemini's final text, or the wait in Otto's own code. A new vendor fixes the tail only if Gemini causes it.
 - The relay and the phone add 90 ms to 175 ms to the text-to-speech call, beyond Gemini's own time (estimate: phone time minus upstream time).
 
 ## The floor that no speech vendor changes
