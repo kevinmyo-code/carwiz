@@ -14,7 +14,7 @@ class Car internal constructor(
 ) {
     private val noDataMeansAsleep = protocol?.isCan != true
 
-    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02)).decode(::vinOf).logged("VIN")
+    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02), HiddenReply.Vin).decode(::vinOf).logged("VIN")
 
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> {
         val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("$kind codes")
@@ -41,7 +41,8 @@ class Car internal constructor(
     suspend fun live(pid: LivePid): Reading<Double> =
         ask(listOf(LIVE_SERVICE, pid.pid)).decode { messages -> messages.firstNotNullOfOrNull(pid::valueIn) }
 
-    private suspend fun ask(request: List<Int>) = elm.request(request, noDataMeansAsleep = noDataMeansAsleep)
+    private suspend fun ask(request: List<Int>, hides: HiddenReply? = null) =
+        elm.request(request, noDataMeansAsleep = noDataMeansAsleep, hides = hides)
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
 }

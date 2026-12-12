@@ -9,6 +9,8 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
+private const val vinReply = "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
+
 class ScanLogTest {
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -23,6 +25,21 @@ class ScanLogTest {
         assertContains(lines, "Otto/Elm < \\r\\rELM327 v1.4b\\r\\r (0 ms)")
         assertContains(lines, "Otto/Elm > 03")
         assertContains(lines, "Otto/Elm < 43010133\\r\\r (250 ms)")
+    }
+
+    @Test
+    fun theVinReplyIsLoggedWithoutItsBytes() = runTest {
+        scan(obdLinkCx + ("0902" to vinReply), delays = mapOf("0902" to 120.milliseconds))
+        assertContains(lines, "Otto/Elm > 0902")
+        assertContains(lines, "Otto/Elm < VIN reply hidden, 54 characters (120 ms)")
+        assertTrue(lines.none { "490201" in it || "47503030523535" in it }, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aLateVinReplyIsHiddenToo() = runTest {
+        scan(obdLinkCx + ("0902" to vinReply), delays = mapOf("0902" to 5_500.milliseconds))
+        assertContains(lines, "Otto/Elm < late VIN reply hidden, 54 characters")
+        assertTrue(lines.none { "490201" in it || "47503030523535" in it }, lines.joinToString("\n"))
     }
 
     @Test
