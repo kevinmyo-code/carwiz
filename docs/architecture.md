@@ -65,13 +65,25 @@ Each turn record holds:
 
 The phone writes each turn on the phone, then uploads the records in batches to Rails after the call, so the upload never slows a conversation. Rails stores them in Postgres. The backend side is `POST /turn_records`, described in [the backend readme](../backend/README.md#turn-records). It stores records and deletes none. It must not reach testers until Kevin rules on the open points below.
 
+Kevin ruled on 2026-12-12 that training use is on by default, with a "Help improve Otto" switch to turn it off, that each transcript is deleted after 1 year, and that no audio is kept. The backend does not delete records after 1 year or read the switch yet, so the endpoint still must not reach testers.
+
 Recommended, not yet decided:
 
-- Audit and quality logging is on by default and is stated plainly in the privacy policy and the Play data safety form.
-- Use for training is a separate opt-in.
-- Records are deleted after a set retention period. Kevin sets the period.
 - "Delete my data" removes every record of the user, on the phone and on the backend.
 - A lawyer reviews the training consent before launch.
+
+## Call history on the phone
+
+Past calls and Transcript read `CallHistory` in `shared/voice`. It keeps every ended call in `past-calls.json` on the phone and reaches the file only through its `PastCallsFile` port, which `FileText` in `androidApp` implements. Kevin ruled on 2026-12-12 that call history is stored on the phone first.
+
+- `CurrentCall` saves a call when it ends, whether by Hang up on the call screen, Hang up in the notification, or a dropped call. The app then shows the toast "Call saved to Past calls", or "Otto could not save this call" when the write fails.
+- A saved call holds its start time, the car's name at the start, its length, and its lines. Each line holds the speaker, the words, and the call time when the line started. A photo is kept only as "Photo sent to Otto". The image and the audio are not kept.
+- Each load and each write drops calls that started 365 days ago or more (`TRANSCRIPT_KEPT_FOR`) and rewrites the file. The app loads the history when it starts, so a transcript older than a year stays on the phone only until the app next starts or saves a call.
+- A file that cannot be read shows as an error on Home and Past calls, never as "No calls yet". The next saved call or "Delete all calls" replaces it. No copy is set aside, because a copy would outlive "Delete all calls" and the 1-year limit.
+- The user deletes one call from its Transcript or every call from Past calls. Each delete rewrites the file at once.
+- `SavedHelpImprove` in `androidApp` keeps the "Help improve Otto" choice, on for a new install. Nothing uploads a transcript yet, so the choice is only stored.
+
+Call history and the voice turn records hold the same words for different jobs. Call history is the user's copy on the phone, one entry per call, and the user can delete it. A turn record on the backend is one row per turn, for training and audit. The phone does not upload turn records yet. When it does, the upload must skip calls made while "Help improve Otto" is off, and deleting a call on the phone does not reach the backend, which deletes no records and has no call id to match them by.
 
 ## Fast turns
 

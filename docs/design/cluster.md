@@ -356,28 +356,29 @@ Each screen below has a status.
 
 Every screen has a back button at the left of the top bar unless noted. Back goes to the screen named in the last column.
 
-### Call history is a dependency
+### Call history
 
-Today the app opens on Garage. `OttoApp.kt` routes only between Garage, Car, Call, and Add car. There is no Home, no Past calls, no Transcript, and no Settings screen. `AppSettings.kt` only opens Android's system settings for the app.
+Past calls, Transcript, the toast "Call saved to Past calls", and the Home row with the last call read the call history store. The store is `CallHistory` in `shared/voice`. Kevin ruled on transcript consent and retention on 2026-12-12. See [the open decisions](../open-decisions.md) and [call history in the architecture](../architecture.md#call-history-on-the-phone).
 
-Past calls, Transcript, and the toast "Call saved to Past calls" need a call history store. No module in the repository has one, and nobody has designed it. Transcript consent and how long transcripts are kept are open decisions. See section 6 and [the open decisions](../open-decisions.md).
+The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
-This is a dependency. It is not build scope for the first Compose slice.
-
-- Do not build Past calls, Transcript, or the toast until the store exists.
-- Home leaves out its Past calls row until then.
-- Hang up ends the call and goes to Home without the toast.
+- "Otto could not save this call" in the toast when a save fails.
+- "Otto could not read your past calls." when the history file cannot be read.
+- "No calls yet." on Past calls and on the Home row before the first call.
+- A delete icon on Transcript and a "Delete all calls" text button on Past calls, each behind a sheet that asks first.
+- "Call with Otto" as the Transcript title of a call with no car.
+- A Calls section in Settings with the "Help improve Otto" switch row.
 
 ### App
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | A contact card with the Home call key, the selected car, and the last call. The last call waits on the call history store, as the Past calls row does. See the Home list below. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls, once the call history store exists. |
+| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls. |
 | Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
-| Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". The toast waits on the call history store. |
-| Past calls | New | Needs the call history store. Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
-| Transcript | New | Needs the call history store. Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
+| Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
+| Past calls | New | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
+| Transcript | New | Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
 | Settings | New | Title "Settings". An Appearance section with three radio rows. See section 5. | The title | Back to Home. |
 
 **Home** shows these, top to bottom.
@@ -388,7 +389,7 @@ This is a dependency. It is not build scope for the first Compose slice.
 - The Home call key, with a `heading` under it that says "Call Otto" or "Return to call".
 - A row for the selected car. It has the health icon, the name, the health word in `code`, and a line such as the count of codes and the last scan.
 - The Missing details marker, when a detail is missing.
-- A Past calls row with the last call. It needs the call history store.
+- A Past calls row with the last call.
 
 **Garage** shows these, top to bottom.
 
@@ -630,7 +631,6 @@ The prototype shows a value for each of these so the screens are complete. Each 
 - The starting service intervals, and where they come from.
 - Which share switches start on. The prototype starts with the VIN off, and receipts and notes on.
 - Units. The prototype uses miles.
-- How long transcripts are kept, and the consent for it.
 - First run, which choice sits first. The prototype puts Call Otto first in green, and Chat with Otto second as an outline.
 - First run, whether Add a car by hand is offered there.
 - Whether a detail found from the VIN can be corrected by hand. The prototype shows it read-only.
