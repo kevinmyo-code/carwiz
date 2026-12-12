@@ -120,6 +120,7 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
   end
 
   test "at the daily limit a stale repeat is refused" do
+    travel_to Time.utc(2026, 12, 12, 12)
     limit = Rails.configuration.x.daily_turn_limit
     limit.times { |n| send_turn("turn-#{n}") }
 

@@ -8,7 +8,7 @@ A Rails API app. It registers installs of the phone app, checks them, limits voi
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `POST /usage/turns` with `turn_id` | `201` when the turn is counted, `200` when that `turn_id` was already counted and may repeat, `429` when today's limit is reached or the repeat is refused. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
+| `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
@@ -23,7 +23,7 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 | Leg | Model | Transport | Before Rails forwards it |
 | --- | --- | --- | --- |
-| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted is not counted again, so each tool round of a turn passes free, within the [repeat rules](#repeated-turn-ids). Over the limit or a refused repeat: `429`. No `X-Otto-Turn`: `400`. |
+| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted passes free within the [repeat rules](#repeated-turn-ids), so each tool round of a turn costs nothing. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
 | `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | The turn in `X-Otto-Turn` must have been counted or repeated in the last 10 minutes, or `403`. |
 | `live` | `gemini-transcribe-live-1`, and `gemini-3.5-transcribe-live` until every phone runs the new app | WebSocket | Today's turns must be under the limit, or `429`. The install holds at most 2 sockets at once. A third socket closes the install's oldest one. The first frame must be a `setup` for one of these models, or Rails closes the socket with `1008`. |
 
