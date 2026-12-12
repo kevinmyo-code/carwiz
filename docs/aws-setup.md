@@ -305,7 +305,6 @@ GitHub gives a repository created after 2026-07-15 an immutable subject claim, w
 
 The action list comes from the Lightsail entry in the Service Authorization Reference. The five read and login actions take no resource, so they need `"*"`. `aws lightsail push-container-image` runs the `lightsailctl` plugin, and its v1.0.8 source calls only `CreateContainerServiceRegistryLogin` and `RegisterContainerImage`. It also asks `GetContainerAPIMetadata` for a newer version, and a refusal there is not an error. No real deploy has run yet. If one fails with `AccessDenied`, the error names the missing action.
 
-
 Cost: $0.
 
 Sources:

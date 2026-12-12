@@ -124,7 +124,7 @@ jobs:
             state=$(aws lightsail get-container-service-deployments \
               --service-name "$LIGHTSAIL_SERVICE_NAME" \
               --query "deployments[?version==\`$version\`].state | [0]" \
-              --output text)
+              --output text) || state="unreadable, retrying"
             echo "Deployment $version is $state."
             case "$state" in
               ACTIVE)
