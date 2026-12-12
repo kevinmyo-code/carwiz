@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.LinkState
-import app.otto.garage.NearbyAdapter
 import app.otto.garage.heldAdapter
 import app.otto.theme.OttoTheme
 
@@ -20,11 +19,11 @@ fun LinkStatus(
 ) {
     val line = when (link) {
         LinkState.Idle -> return
-        is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label())
-        is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label())
-        is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label(), link.attempt)
-        is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label())
-        is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label())
+        is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label)
+        is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label)
+        is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label, link.attempt)
+        is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label)
+        is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label)
     }
     Section(modifier) {
         Text(line, style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
@@ -35,5 +34,3 @@ fun LinkStatus(
         }
     }
 }
-
-private fun NearbyAdapter.label(): String = name ?: address
