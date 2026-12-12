@@ -64,7 +64,7 @@ class GeminiLanguageModelTest {
         assertEquals(OttoBrief.instructions(Units.UsCustomary), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, recall), "Any codes?"), first.texts)
+        assertEquals(listOf(OttoBrief.facts(gti, recall, Units.UsCustomary), "Any codes?"), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
@@ -140,6 +140,16 @@ class GeminiLanguageModelTest {
             Fixtures.parse("""{"type": "string", "enum": ["Gasoline", "Diesel", "Hybrid", "PlugInHybrid", "Electric", "FlexFuel", "NaturalGas", "Propane", "Hydrogen"], "description": "The fuel type."}"""),
             properties.getValue("fuel"),
         )
+    }
+
+    @Test
+    fun aMetricPhoneDeclaresTheOdometerInKilometres() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        GeminiLanguageModel(stream, Units.Metric).apply { warmUp(recall) }.stream(asked).toList()
+        val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+            .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
+        val properties = declared.getValue("parameters").jsonObject.getValue("properties").jsonObject
+        assertEquals("What the odometer shows now, in kilometres.", properties.getValue("odometer_kilometres").jsonObject.getValue("description").jsonPrimitive.content)
     }
 
     @Test

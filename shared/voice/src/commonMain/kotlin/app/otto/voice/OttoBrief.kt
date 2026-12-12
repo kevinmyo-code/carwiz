@@ -37,24 +37,24 @@ object OttoBrief {
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
 
-    fun facts(car: CarSnapshot, recall: Recall): String = buildList {
+    fun facts(car: CarSnapshot, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
-        addAll(carLines(car))
+        addAll(carLines(car, units))
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")
         recall.openIssues.forEach { add("- $it") }
     }.joinToString("\n")
 
-    private fun carLines(car: CarSnapshot): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar)
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup)
-        is CarSnapshot.Scanned -> scannedLines(car)
+    private fun carLines(car: CarSnapshot, units: Units): List<String> = when (car) {
+        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
+        is CarSnapshot.Scanned -> scannedLines(car, units)
     }
 
-    private fun scannedLines(car: CarSnapshot.Scanned): List<String> = buildList {
+    private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {
         add("- Car: ${car.car}.")
-        addAll(CarSetupFacts.lines(car.setup))
+        addAll(CarSetupFacts.lines(car.setup, units))
         add("- Last scan: ${car.at}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")

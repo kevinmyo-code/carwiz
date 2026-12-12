@@ -51,7 +51,7 @@ class GeminiPhotoRequestTest {
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)
         assertEquals(
-            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, recall))}}"""), Fixtures.json("text/photo-part.json")),
+            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json")),
             turn.getValue("parts").jsonArray.map { it.jsonObject },
         )
     }

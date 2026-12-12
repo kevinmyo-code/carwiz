@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
@@ -12,8 +13,8 @@ class SaveCarDetailsTest {
     private val book = RecordingBook()
     private val live = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
-    private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), live, into)
+    private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), live, into, units)
 
     @Test
     fun everyDetailTheModelSendsIsSavedAsTheCarsDetailsAndConfirmed() = runTest {
@@ -28,6 +29,19 @@ class SaveCarDetailsTest {
         )
         assertEquals(listOf(SavedDetails(CarDetails("Toyota", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Hybrid), Miles(64_000))), book.saved)
         assertEquals("Saved make Toyota, model Corolla, year 2018, engine 1.8 L with 4 cylinders, fuel Hybrid, odometer 64000 miles.", result)
+    }
+
+    @Test
+    fun aMetricPhoneTakesTheOdometerInKilometresAndSavesItInMiles() = runTest {
+        val result = save("odometer_kilometres" to "100000", units = Units.Metric)
+        assertEquals(listOf(SavedDetails(CarDetails.None, Miles(62_137))), book.saved)
+        assertEquals("Saved odometer 100000 kilometres.", result)
+    }
+
+    @Test
+    fun aMetricPhoneDoesNotReadAnOdometerSentInMiles() = runTest {
+        save("make" to "Toyota", "odometer_miles" to "64000", units = Units.Metric)
+        assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
     }
 
     @Test
@@ -77,8 +91,15 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun theOdometerParameterNamesThePhonesDistanceUnit() {
+        val metric = OttoTool.SaveCarDetails.parameters(Units.Metric).single { it.name.startsWith("odometer_") }
+        assertEquals("odometer_kilometres", metric.name)
+        assertEquals("What the odometer shows now, in kilometres.", metric.description)
+    }
+
+    @Test
     fun theToolDeclaresEveryDetailItReadsAndRequiresNone() {
-        val parameters = OttoTool.SaveCarDetails.parameters
+        val parameters = OttoTool.SaveCarDetails.parameters(Units.UsCustomary)
         assertEquals(listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles"), parameters.map { it.name })
         assertEquals(emptyList(), parameters.filter { it.required })
         assertEquals(ParameterType.OneOf(Fuel.entries.map { it.name }), parameters.single { it.name == "fuel" }.type)

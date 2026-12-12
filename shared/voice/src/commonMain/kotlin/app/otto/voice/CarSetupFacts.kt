@@ -6,6 +6,7 @@ import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.OdometerReading
+import app.otto.model.Units
 
 internal object CarSetupFacts {
     private val detailWords = mapOf(
@@ -29,10 +30,10 @@ internal object CarSetupFacts {
         Fuel.Hydrogen to "hydrogen",
     )
 
-    fun lines(setup: CarSetup): List<String> = listOfNotNull(
+    fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         detailsLine(setup.details),
-        setup.odometer?.let { "- Odometer: ${reading(it)}." },
-        gapsLine(setup.gaps),
+        setup.odometer?.let { "- Odometer: ${spokenReading(it, units)}." },
+        gapsLine(setup.gaps, units),
     )
 
     private fun detailsLine(details: CarDetails): String? {
@@ -46,13 +47,14 @@ internal object CarSetupFacts {
         is Engine.Combustion -> "${engine.liters} L engine" + (engine.cylinders?.let { " with $it cylinders" } ?: "")
     }
 
-    private fun gapsLine(gaps: List<CriticalGap>): String? =
-        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need: ", ".", transform = ::gap)
+    private fun gapsLine(gaps: List<CriticalGap>, units: Units): String? =
+        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need: ", ".") { gap(it, units) }
 
-    private fun gap(gap: CriticalGap): String = when (gap) {
+    private fun gap(gap: CriticalGap, units: Units): String = when (gap) {
         is CriticalGap.Missing -> detailWords.getValue(gap.detail)
-        is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${reading(gap.last)}, is out of date)"
+        is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${spokenReading(gap.last, units)}, is out of date)"
     }
-
-    private fun reading(reading: OdometerReading): String = "${reading.miles.value} miles on ${reading.at.toString().substringBefore('T')}"
 }
+
+internal fun spokenReading(reading: OdometerReading, units: Units): String =
+    "${units.distance.fromMiles(reading.miles)} ${units.distance.spoken} on ${reading.at.toString().substringBefore('T')}"
