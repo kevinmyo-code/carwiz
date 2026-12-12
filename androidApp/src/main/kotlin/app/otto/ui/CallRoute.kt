@@ -50,7 +50,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         modifier = modifier,
         onLeave = leave,
         carName = carName,
-        callTime = rememberCallTime(state.startedAt),
+        callTime = rememberCallTime(state.length),
         mic = mic,
         notificationsOff = rememberNotificationsOff(),
         onOpenAppSettings = activity::openAppSettings,

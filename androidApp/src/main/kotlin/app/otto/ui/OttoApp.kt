@@ -77,7 +77,7 @@ fun OttoApp(
         Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
             val screen = Modifier.fillMaxWidth().weight(1f)
             if (refused) BackgroundRefusedNotice()
-            if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.startedAt), onReturn = calls::showLiveCall)
+            if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
             when {
                 callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
                 route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)

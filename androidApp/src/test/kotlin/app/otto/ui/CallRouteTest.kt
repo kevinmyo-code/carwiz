@@ -18,6 +18,7 @@ import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Duration
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -31,7 +32,7 @@ class CallRouteTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly)
+    private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly, length = { Duration.ZERO })
     private val viewModel = CallViewModel(
         CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}),
         VoiceLog {},

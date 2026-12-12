@@ -26,6 +26,7 @@ import app.otto.voice.CallState
 import app.otto.voice.MicAccess
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun CallScreen(
@@ -103,6 +104,7 @@ private fun CallPreview() {
                 CallState.Speaking,
                 listOf(TranscriptLine(Who.Otto, "Otto here."), TranscriptLine(Who.User, "The engine light came on."), TranscriptLine(Who.Otto, "Let me read the codes.")),
                 AudioMode.Speaker,
+                length = { 84.seconds },
             ),
             onType = {},
             onSwitch = {},
