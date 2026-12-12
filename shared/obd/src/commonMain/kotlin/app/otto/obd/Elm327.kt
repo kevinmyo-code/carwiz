@@ -77,8 +77,8 @@ class Elm327 internal constructor(
 
     private suspend fun reinitProtocol(): Boolean {
         send("ATPC", AT_REPLY)
-        send("ATSP0", AT_REPLY)
-        return exchange(listOf(0x01, 0x00), FIRST_OBD_REPLY) is Reading.Read
+        send(AdapterSetting.AutomaticProtocol.command, AT_REPLY)
+        return exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
     }
 
     private suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
@@ -103,6 +103,7 @@ class Elm327 internal constructor(
         val RESET_REPLY = 5.seconds
         val OBD_REPLY = 5.seconds
         val FIRST_OBD_REPLY = 15.seconds
+        val CAR_PROBE = listOf(0x01, 0x00)
         private val LATE_REPLY_GRACE = 1.seconds
         private const val REINIT_AFTER_FAILED_READS = 3
     }

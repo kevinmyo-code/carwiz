@@ -62,7 +62,7 @@ internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
     return profile
 }
 
-internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(listOf(0x01, 0x00), Elm327.FIRST_OBD_REPLY)) {
+internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(Elm327.CAR_PROBE, Elm327.FIRST_OBD_REPLY)) {
     is Reading.Read -> {
         val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
         log("protocol $protocol")
