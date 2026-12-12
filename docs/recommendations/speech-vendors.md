@@ -1,6 +1,6 @@
 # Recommendation: speech vendors for Otto's voice
 
-Status: recommendation, not decided. Kevin settles it. On 2026-12-11 Kevin ruled that the voice cascade runs on Gemini only, and that Cartesia is a later option "only if Gemini speech feels too slow". This page gives the facts for that choice. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
+Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascade on Gemini, to keep the vendor count low (see #82). The recommendation below is not adopted. Speed work stays inside Gemini. The page keeps the vendor facts in case the choice comes back. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
 
 - **measured**: Otto's own logs.
 - **third-party measured**: a benchmark that the vendor did not run.
@@ -13,11 +13,11 @@ Status: recommendation, not decided. Kevin settles it. On 2026-12-11 Kevin ruled
 - Text-to-speech is the stage that a vendor shrinks most. Gemini takes 630 ms to 945 ms to the first audio bytes (measured). Cartesia Sonic 3.6 would take about 190 ms to 375 ms over the same relay, if Rails keeps a warm connection to Cartesia (estimate).
 - Today's median from the last word to first audio is 2,365 ms (measured). Cartesia text-to-speech alone would bring it to about 1,795 ms to 1,925 ms. Cartesia for both speech steps gives the lowest estimate, about 1,545 ms to 1,800 ms (estimates).
 - The costs are close. At 1,000 users a month, all Gemini costs $719 at the 2027 price, Cartesia for both steps costs $712, and Gemini speech-to-text with Cartesia text-to-speech costs $738 (estimates).
-- Recommended: try Cartesia Sonic 3.6 for text-to-speech first, and keep Gemini speech-to-text. Try Cartesia Ink-2 for speech-to-text only if the speech-to-text stage stays slow on real turns. Work on the model stage in parallel, because that is where the rest of the gap is.
+- The page recommended, before the ruling: try Cartesia Sonic 3.6 for text-to-speech first, and keep Gemini speech-to-text. Try Cartesia Ink-2 for speech-to-text only if the speech-to-text stage stays slow on real turns. Work on the model stage in parallel, because that is where the rest of the gap is.
 
 ## What Otto measures today
 
-These numbers come from the phone and relay logs of 2026-12-12, over the Rails relay in `us-east-2`. They are per turn. The ranges were supplied with the task for this page and are not recorded in the repository. The [evidence comment on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns on a Samsung A25.
+These numbers come from the phone and relay logs of 2026-12-12, over the Rails relay in `us-east-2`. They are per turn. The ranges were supplied with the task for this page and are not recorded in the repository. The [evidence on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns on a Samsung A25.
 
 | Stage | Time | Of which Gemini upstream | Label |
 | --- | --- | --- | --- |
@@ -153,7 +153,9 @@ How each row is built (estimate):
 - **Mixed.** Scribe v2 Realtime costs $0.44, $4.40, and $44 a month. Cartesia text-to-speech costs the same as in the Gemini and Cartesia row.
 - Before 2027-01-01, Gemini text-to-speech costs half as much, and the all-Gemini row is $5, $50, and $503.
 
-## Recommendation
+## Recommendation, not adopted
+
+Kevin kept the whole cascade on Gemini on 2026-12-12. Items 2, 3 and 4 below go ahead inside Gemini. Items 1 and 3's Cartesia step do not.
 
 1. Try Cartesia Sonic 3.6 for text-to-speech behind the existing `TextToSpeech` port, on the Pro plan at $5 a month. Keep Gemini for speech-to-text and the model. Relay it through a new Rails leg for `POST /tts/sse`, which has the same shape as today's `speech` leg. Keep the connection from Rails to Cartesia warm. Measure `first_audio` on a phone against today's 2,365 ms median.
 2. Move Gemini speech-to-text to `gemini-transcribe-live-1`, the replacement that Google names. It costs less. Its latency is not measured.
@@ -176,9 +178,9 @@ Why Cartesia for text-to-speech:
 - Deepgram is the cheapest, about $122 a month less than all Gemini at 1,000 users. It has no third-party text-to-speech latency number, and its training opt-out price is unclear.
 - ElevenLabs measured slower on text-to-speech, trains by default, and needs text normalization on for trouble codes.
 
-### What Kevin decides
+### If the choice comes back
 
-- Whether to try Cartesia text-to-speech now, under the "only if Gemini speech feels too slow" clause.
+- Whether to try Cartesia text-to-speech, under the "only if Gemini speech feels too slow" clause.
 - Whether a new vendor goes through the Rails relay, or the phone streams to it with a short-lived token.
 - Whether sending user audio to a vendor that trains on it by default is acceptable after the opt-out.
 
