@@ -213,7 +213,7 @@ class GeminiLanguageModelTest {
     @Test
     fun aGuessedQuestionAndItsFinalWordsShareOneTurnSoTheDailyLimitCountsItOnce() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream)
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
         val answered = asked.conversation + ModelMessage.OttoSaid("One code, P0420.")
         val guessed = answered + ModelMessage.UserSaid("is it safe")
