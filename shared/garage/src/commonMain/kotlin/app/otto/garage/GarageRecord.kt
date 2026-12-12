@@ -84,14 +84,35 @@ internal data class AdapterRecord(val identity: String?, val stnIdentity: String
 }
 
 @Serializable
-internal data class CarRecord(val id: String, val name: String, val vin: String? = null, val scans: List<ScanRecord> = emptyList()) {
-    fun car() = SavedCar(CarId(id), name, vin?.let(Vin::parse), scans.map(ScanRecord::scan))
+internal data class CarRecord(
+    val id: String,
+    val name: String,
+    val vin: String? = null,
+    val scans: List<ScanRecord> = emptyList(),
+    val decode: JsonElement? = null,
+    val odometer: JsonElement? = null,
+) {
+    fun car() = SavedCar(
+        CarId(id),
+        name,
+        vin?.let(Vin::parse),
+        scans.map(ScanRecord::scan),
+        decode.readOrNull(DecodeRecord.serializer())?.decode(),
+        odometer.readOrNull(OdometerRecord.serializer())?.reading(),
+    )
 
     fun vinNotRead(): GarageProblem.VinNotRead? =
         vin?.takeIf { Vin.parse(it) == null }?.let { GarageProblem.VinNotRead(name, it) }
 
     companion object {
-        fun of(car: SavedCar) = CarRecord(car.id.value, car.name, car.vin?.value, car.scans.map(ScanRecord::of))
+        fun of(car: SavedCar) = CarRecord(
+            car.id.value,
+            car.name,
+            car.vin?.value,
+            car.scans.map(ScanRecord::of),
+            car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
+            car.odometer?.let { recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(it)) },
+        )
     }
 }
 
@@ -183,3 +204,13 @@ private fun codeTexts(codes: List<DtcCode>): List<String> = codes.map { it.value
 
 private fun parseCodes(texts: List<String>): List<DtcCode>? =
     texts.map { DtcCode.parse(it) ?: return null }
+
+private val recordJson = Json { ignoreUnknownKeys = true }
+
+private fun <T> JsonElement?.readOrNull(serializer: KSerializer<T>): T? = this?.let {
+    try {
+        recordJson.decodeFromJsonElement(serializer, it)
+    } catch (_: SerializationException) {
+        null
+    }
+}
