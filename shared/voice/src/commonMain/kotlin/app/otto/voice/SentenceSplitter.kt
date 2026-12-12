@@ -1,6 +1,6 @@
 package app.otto.voice
 
-class SentenceSplitter(private val firstClauseWords: Int = FIRST_CLAUSE_WORDS) {
+class SentenceSplitter {
     private val buffer = StringBuilder()
     private var emitted = 0
 
@@ -53,7 +53,7 @@ class SentenceSplitter(private val firstClauseWords: Int = FIRST_CLAUSE_WORDS) {
                 words++
             }
             val spaceAfter = k + 1 < buffer.length && buffer[k + 1].isWhitespace()
-            if (words >= firstClauseWords && c in CLAUSE_MARKS && spaceAfter) return k + 1
+            if (words >= FIRST_CLAUSE_WORDS && c in CLAUSE_MARKS && spaceAfter) return k + 1
         }
         return null
     }
@@ -68,7 +68,7 @@ class SentenceSplitter(private val firstClauseWords: Int = FIRST_CLAUSE_WORDS) {
     }
 
     companion object {
-        const val FIRST_CLAUSE_WORDS = 6
+        private const val FIRST_CLAUSE_WORDS = 6
         private const val CLOSERS = "\"')]”’"
         private const val SENTENCE_ENDS = ".!?"
         private const val CLAUSE_MARKS = ",;:–—"
