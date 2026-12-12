@@ -96,12 +96,17 @@ fun OttoApp(
                         call = transcript,
                         callLive = callLive,
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
+                        onDelete = {
+                            history.delete(transcript)
+                            route = Route.PastCalls
+                        },
                         onBack = { route = Route.PastCalls },
                         modifier = screen,
                     )
                     route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
                         pastCalls,
                         onOpen = { route = Route.Transcript(it.started) },
+                        onDeleteAll = history::deleteAll,
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )

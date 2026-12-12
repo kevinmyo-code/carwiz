@@ -9,8 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -24,11 +30,19 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @Composable
-fun TranscriptScreen(call: PastCall, callLive: Boolean, onCall: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun TranscriptScreen(
+    call: PastCall,
+    callLive: Boolean,
+    onCall: () -> Unit,
+    onDelete: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val list = rememberLazyListState()
+    var asking by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         TopBar(onBack) {
-            Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
                 Text(
                     call.car?.let { stringResource(R.string.transcript_title, it) } ?: stringResource(R.string.transcript_title_no_car),
                     style = OttoTheme.type.title,
@@ -39,6 +53,9 @@ fun TranscriptScreen(call: PastCall, callLive: Boolean, onCall: () -> Unit, onBa
                     style = OttoTheme.type.label,
                     color = OttoTheme.colors.muted,
                 )
+            }
+            IconButton(onClick = { asking = true }) {
+                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_call), tint = OttoTheme.colors.muted)
             }
         }
         LazyColumn(
@@ -52,6 +69,17 @@ fun TranscriptScreen(call: PastCall, callLive: Boolean, onCall: () -> Unit, onBa
         FootBar {
             CallButton(stringResource(if (callLive) R.string.home_return else R.string.call_otto), onCall)
         }
+    }
+    if (asking) {
+        DeleteSheet(
+            title = stringResource(R.string.delete_call_title),
+            body = stringResource(R.string.delete_call_body),
+            onDelete = {
+                asking = false
+                onDelete()
+            },
+            onDismiss = { asking = false },
+        )
     }
 }
 
@@ -92,6 +120,7 @@ private fun TranscriptPreview() {
             ),
             callLive = false,
             onCall = {},
+            onDelete = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

@@ -72,6 +72,7 @@ class ClusterScreensTest {
             ),
         ),
         onOpen = {},
+        onDeleteAll = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -81,6 +82,7 @@ class ClusterScreensTest {
         call = pastCall(),
         callLive = false,
         onCall = {},
+        onDelete = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

@@ -19,14 +19,13 @@ val TRANSCRIPT_KEPT_FOR = 365.days
 
 class CallHistory(
     private val file: PastCallsFile,
-    private val unreadable: UnreadableCalls,
     private val now: () -> Instant,
     private val log: VoiceLog,
 ) {
     private sealed interface Read {
         data class Good(val calls: List<PastCall>) : Read
 
-        data class Bad(val text: String) : Read
+        data object Bad : Read
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -49,23 +48,35 @@ class CallHistory(
     }
 
     suspend fun keep(call: PastCall): CallSave {
-        val outcome = lock.withLock {
-            try {
-                change { it + call }
-                CallSave.Saved
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.write("call not saved: $e")
-                CallSave.NotSaved
-            }
-        }
+        val saved = lock.withLock { attempt("call not saved") { change { it + call } } }
+        val outcome = if (saved) CallSave.Saved else CallSave.NotSaved
         outcomes.emit(outcome)
         return outcome
     }
 
+    suspend fun delete(started: Instant): Boolean = lock.withLock {
+        attempt("call not deleted") { change { calls -> calls.filterNot { it.started == started } } }
+    }
+
+    suspend fun deleteAll(): Boolean = lock.withLock {
+        attempt("calls not deleted") {
+            save(emptyList())
+            state.value = PastCalls.Kept(emptyList())
+        }
+    }
+
+    private suspend fun attempt(failure: String, work: suspend () -> Unit): Boolean = try {
+        work()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write("$failure: $e")
+        false
+    }
+
     private suspend fun loaded(): PastCalls = when (val read = read()) {
-        is Read.Bad -> {
+        Read.Bad -> {
             log.write("past calls unreadable")
             PastCalls.Unreadable
         }
@@ -79,8 +90,8 @@ class CallHistory(
     private suspend fun change(edit: (List<PastCall>) -> List<PastCall>) {
         val before = (state.value as? PastCalls.Kept)?.calls ?: when (val read = read()) {
             is Read.Good -> read.calls
-            is Read.Bad -> {
-                unreadable.keep(read.text)
+            Read.Bad -> {
+                log.write("unreadable past calls replaced")
                 emptyList()
             }
         }
@@ -94,7 +105,7 @@ class CallHistory(
         return try {
             Read.Good(json.decodeFromString<PastCallsRecord>(text).calls())
         } catch (_: SerializationException) {
-            Read.Bad(text)
+            Read.Bad
         }
     }
 

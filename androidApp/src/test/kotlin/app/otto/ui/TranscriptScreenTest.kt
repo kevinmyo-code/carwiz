@@ -21,7 +21,7 @@ class TranscriptScreenTest {
 
     private fun show(call: PastCall = pastCall(), callLive: Boolean = false) = compose.setContent {
         OttoTheme {
-            TranscriptScreen(call, callLive, onCall = { taps += "call" }, onBack = { taps += "back" })
+            TranscriptScreen(call, callLive, onCall = { taps += "call" }, onDelete = { taps += "delete" }, onBack = { taps += "back" })
         }
     }
 
@@ -67,6 +67,16 @@ class TranscriptScreenTest {
         show(callLive = true)
         compose.onNodeWithText("Return to call").performClick()
         assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun deletingTheCallAsksFirstAndThenDeletes() {
+        show()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        assertEquals(emptyList(), taps)
+        compose.onNodeWithText("Otto deletes its transcript from this phone.").assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(listOf("delete"), taps)
     }
 
     @Test

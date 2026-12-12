@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -15,10 +16,9 @@ import kotlinx.coroutines.yield
 
 class CallHistoryTest {
     private val file = FakePastCallsFile()
-    private val setAside = KeptUnreadableCalls()
     private val log = mutableListOf<String>()
 
-    private fun history(now: Instant = today) = CallHistory(file, setAside, { now }, VoiceLog { log += it })
+    private fun history(now: Instant = today) = CallHistory(file, { now }, VoiceLog { log += it })
 
     @Test
     fun aPhoneWithNoHistoryFileHasNoCallsYet() = runTest {
@@ -85,14 +85,14 @@ class CallHistoryTest {
     }
 
     @Test
-    fun theFirstCallAfterAnUnreadableFileSetsTheFileAsideAndStartsAgain() = runTest {
+    fun theFirstCallAfterAnUnreadableFileStartsANewHistoryAndKeepsNoCopy() = runTest {
         file.text = "{ not json"
         val history = history()
         history.load()
         val call = aCall(today)
         assertEquals(CallSave.Saved, history.keep(call))
-        assertEquals(listOf("{ not json"), setAside.texts)
         assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
+        assertFalse("not json" in file.text.orEmpty())
     }
 
     @Test
@@ -117,6 +117,55 @@ class CallHistoryTest {
         yield()
         listening.cancel()
         assertEquals(listOf(CallSave.Saved, CallSave.NotSaved), heard)
+    }
+
+    @Test
+    fun deletingACallRemovesItFromThePhone() = runTest {
+        val kept = aCall(today - 2.days, question = "Is it safe to drive?")
+        val deleted = aCall(today - 1.hours)
+        history().apply {
+            keep(kept)
+            keep(deleted)
+        }
+        val history = history()
+        history.load()
+        assertTrue(history.delete(deleted.started))
+        assertEquals(PastCalls.Kept(listOf(kept)), history.calls.value)
+        assertFalse("Any codes?" in file.text.orEmpty())
+    }
+
+    @Test
+    fun deletingAllCallsLeavesNoTranscriptOnThePhone() = runTest {
+        val history = history()
+        history.keep(aCall(today - 2.days))
+        history.keep(aCall(today - 1.hours))
+        assertTrue(history.deleteAll())
+        assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
+        val reread = history()
+        reread.load()
+        assertEquals(PastCalls.Kept(emptyList()), reread.calls.value)
+        assertFalse("Any codes?" in file.text.orEmpty())
+    }
+
+    @Test
+    fun deletingAllCallsClearsAnUnreadableHistory() = runTest {
+        file.text = "{ not json"
+        val history = history()
+        history.load()
+        assertTrue(history.deleteAll())
+        assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
+        assertFalse("not json" in file.text.orEmpty())
+    }
+
+    @Test
+    fun aDeleteThatCannotBeWrittenKeepsTheCallAndSaysSo() = runTest {
+        val call = aCall(today)
+        val history = history()
+        history.keep(call)
+        file.writeFails = true
+        assertFalse(history.delete(call.started))
+        assertFalse(history.deleteAll())
+        assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
     }
 
     @Test

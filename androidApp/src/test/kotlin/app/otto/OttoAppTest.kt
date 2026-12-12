@@ -24,6 +24,7 @@ import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.PastCalls
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,6 +182,21 @@ class OttoAppTest {
     }
 
     @Test
+    fun aCallDeletedFromItsTranscriptLeavesPastCalls() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        assertFalse(File(app.filesDir, "past-calls.json").readText().contains(OTTO_LINE))
+    }
+
+    @Test
     fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
         val activity = launch().get()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
@@ -210,6 +226,7 @@ class OttoAppTest {
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"
         const val CALL_SAVED = "Call saved to Past calls"
+        const val OTTO_LINE = "Otto here"
         const val OPEN_PAST_CALL = "Open the call of"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }

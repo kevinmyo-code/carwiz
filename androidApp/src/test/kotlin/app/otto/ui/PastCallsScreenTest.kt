@@ -22,10 +22,11 @@ class PastCallsScreenTest {
 
     private val opened = mutableListOf<PastCall>()
     private var backs = 0
+    private var deletedAll = 0
 
     private fun show(calls: PastCalls) = compose.setContent {
         OttoTheme {
-            PastCallsScreen(calls, onOpen = { opened += it }, onBack = { backs++ })
+            PastCallsScreen(calls, onOpen = { opened += it }, onDeleteAll = { deletedAll++ }, onBack = { backs++ })
         }
     }
 
@@ -62,6 +63,39 @@ class PastCallsScreenTest {
         show(PastCalls.Unreadable)
         compose.onNodeWithText("Otto could not read your past calls.").assertExists()
         compose.onNodeWithText("No calls yet.").assertDoesNotExist()
+    }
+
+    @Test
+    fun deleteAllCallsAsksFirstAndThenDeletes() {
+        show(PastCalls.Kept(listOf(pastCall())))
+        compose.onNodeWithText("Delete all calls").performClick()
+        assertEquals(0, deletedAll)
+        compose.onNodeWithText("Otto deletes every call transcript from this phone.").assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(1, deletedAll)
+    }
+
+    @Test
+    fun cancellingKeepsEveryCall() {
+        show(PastCalls.Kept(listOf(pastCall())))
+        compose.onNodeWithText("Delete all calls").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(0, deletedAll)
+        compose.onNodeWithText("Delete all calls?").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnreadableHistoryCanStillBeDeleted() {
+        show(PastCalls.Unreadable)
+        compose.onNodeWithText("Delete all calls").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(1, deletedAll)
+    }
+
+    @Test
+    fun withNoCallsThereIsNothingToDelete() {
+        show(PastCalls.Kept(emptyList()))
+        compose.onNodeWithText("Delete all calls").assertDoesNotExist()
     }
 
     @Test

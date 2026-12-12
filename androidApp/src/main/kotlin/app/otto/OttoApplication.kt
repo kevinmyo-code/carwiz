@@ -85,12 +85,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     val callHistory: CallHistory by lazy {
-        CallHistory(
-            FileText(File(filesDir, "past-calls.json")),
-            SetAsideFolder(filesDir, "past-calls-unreadable", Clock.System::now),
-            Clock.System::now,
-            voiceLog(debugLog),
-        )
+        CallHistory(FileText(File(filesDir, "past-calls.json")), Clock.System::now, voiceLog(debugLog))
     }
 
     val currentCall: CurrentCall by lazy {
