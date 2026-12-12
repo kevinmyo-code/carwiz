@@ -54,5 +54,5 @@ jobs:
         with:
           name: otto-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: error
