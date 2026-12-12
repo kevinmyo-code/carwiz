@@ -2,7 +2,6 @@ require "socket"
 
 class LiveRelay
   HANDSHAKE_S = 5
-  PING_S = 20
   READ_BYTES = 16_384
   NOT_ALLOWED = 1008
   GONE = 1011
@@ -19,6 +18,8 @@ class LiveRelay
     @early = []
     @frames_in = 0
     @frames_out = 0
+    @ping_s = Rails.configuration.x.speech_socket_ping_s
+    @silent_s = Rails.configuration.x.speech_socket_silent_s
   end
 
   def call
@@ -31,6 +32,13 @@ class LiveRelay
     [ 502, { "content-type" => "application/json" }, [ { error: "gemini did not open the speech socket" }.to_json ] ]
   ensure
     @slot.release unless @relaying
+  end
+
+  def reclaim(reason)
+    @lock.synchronize do
+      @reclaimed = reason
+      dropped(@phone_driver)
+    end
   end
 
   private
@@ -75,6 +83,8 @@ class LiveRelay
     @phone_driver = WebSocket::Driver.rack(HijackedEnd.new(io: @phone_io, env: @env))
     @phone_driver.on(:message) { |event| from_phone(event.data) }
     @phone_driver.on(:close) { |event| phone_closed(event) }
+    @phone_driver.on(:pong) { @answered_at = clock }
+    @answered_at = clock
     @lock.synchronize do
       @phone_driver.start
       @early.each { forward(@phone_driver, it) }
@@ -83,6 +93,7 @@ class LiveRelay
     Thread.new { pump(@upstream_io, @upstream_driver) }
     Thread.new { keep_alive }
     @relaying = true
+    @slot.hold(self)
   end
 
   def pump(io, driver)
@@ -106,8 +117,12 @@ class LiveRelay
 
   def keep_alive
     until @finished
-      sleep PING_S
-      @lock.synchronize { @phone_driver.ping unless @finished }
+      sleep @ping_s
+      @lock.synchronize do
+        next if @finished
+        next reclaim(:phone_silent) if clock - @answered_at > @silent_s
+        @phone_driver.ping
+      end
     end
   end
 
@@ -144,7 +159,7 @@ class LiveRelay
     @finished = true
     [ @phone_io, @upstream_io ].compact.reject(&:closed?).each(&:close)
     @slot.release
-    @timing.log(close: code, frames_in: @frames_in, frames_out: @frames_out)
+    @timing.log(close: code, frames_in: @frames_in, frames_out: @frames_out, **{ reclaimed: @reclaimed }.compact)
   end
 
   def forward(driver, data) = data.is_a?(Array) ? driver.binary(data) : driver.text(data)

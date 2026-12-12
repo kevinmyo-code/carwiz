@@ -9,4 +9,6 @@ Rails.application.configure do
   config.x.daily_turn_limit = 3
   config.x.vin_hash_key = VinHash.key("test-only-not-a-secret-" * 3)
   config.x.gemini_api_key = "test-gemini-key"
+  config.x.speech_socket_ping_s = 0.2
+  config.x.speech_socket_silent_s = 1
 end

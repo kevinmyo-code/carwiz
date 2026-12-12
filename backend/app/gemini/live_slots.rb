@@ -5,33 +5,48 @@ class LiveSlots
     def initialize(slots, install_id)
       @slots = slots
       @install_id = install_id
-      @released = false
       @lock = Mutex.new
     end
 
-    def release
-      first = @lock.synchronize { !@released.tap { @released = true } }
-      @slots.free(@install_id) if first
+    def hold(relay)
+      reclaimed = @lock.synchronize do
+        @relay = relay
+        @reclaimed
+      end
+      relay.reclaim(:newer_socket) if reclaimed
     end
+
+    def reclaim
+      relay = @lock.synchronize do
+        @reclaimed = true
+        @relay
+      end
+      relay&.reclaim(:newer_socket)
+    end
+
+    def release = @slots.free(@install_id, self)
   end
 
   def initialize
     @lock = Mutex.new
-    @open = Hash.new(0)
+    @open = Hash.new { |open, install_id| open[install_id] = [] }
   end
 
   def claim(install_id)
-    @lock.synchronize do
-      return if @open[install_id] >= PER_INSTALL
-      @open[install_id] += 1
+    slot = Slot.new(self, install_id)
+    oldest = @lock.synchronize do
+      held = @open[install_id]
+      held << slot
+      held.shift if held.size > PER_INSTALL
     end
-    Slot.new(self, install_id)
+    Thread.new { oldest.reclaim } if oldest
+    slot
   end
 
-  def free(install_id)
+  def free(install_id, slot)
     @lock.synchronize do
-      @open[install_id] -= 1
-      @open.delete(install_id) if @open[install_id] <= 0
+      @open[install_id].delete(slot)
+      @open.delete(install_id) if @open[install_id].empty?
     end
   end
 

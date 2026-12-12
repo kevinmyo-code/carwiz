@@ -72,8 +72,7 @@ class LiveRelayTest < RelayTestCase
 
   test "a third speech socket closes the install's oldest so at most two stay open" do
     token = register
-    phones = Array.new(LiveSlots::PER_INSTALL) { dial(token) }
-    assert phones.all?(&:opened?)
+    phones = Array.new(LiveSlots::PER_INSTALL) { dial(token).tap { assert it.opened? } }
 
     newest = dial(token)
 

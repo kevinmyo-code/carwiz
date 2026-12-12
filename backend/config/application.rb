@@ -21,5 +21,7 @@ module Backend
     config.middleware.insert_before 0, RequestBodyLimit
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
+    config.x.speech_socket_ping_s = 5
+    config.x.speech_socket_silent_s = 15
   end
 end
