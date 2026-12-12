@@ -175,6 +175,7 @@ These are proposals, ranked by how much the evidence supports them.
 4. **Manufacturer-specific codes.** This is what BlueDriver, Carly, and OBDeleven charge for. It needs a licensed data source or work on the manufacturer protocols, and the data sources decision is open.
 5. **Repair cost estimates and a shop handoff.** FIXD, CARFAX Car Care, and RepairPal all end the diagnosis with a price and a shop. This is also where a referral fee could come from (inferred).
 6. **CarPlay and Android Auto.** OBDeleven, ChatGPT, and Gemini are there. It depends on the safety limits for a moving car.
+7. **A log review for people who tune their cars.** Three small web tools review HP Tuners logs with AI, and none has voice (search). [The power-user tooling proposal](../proposals/power-user-tooling.md) plans a demand check that needs no code.
 
 Not proposed: Otto's own adapter, a human mechanic hotline, and coding or customisation. Each needs stock, staff, or carmaker licences that a team of this size does not have (inferred).
 

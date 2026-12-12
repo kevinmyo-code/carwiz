@@ -37,6 +37,18 @@ The "What is known" column carries a label where the fact was not checked for th
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
+## Proposed: decide before any power-user work
+
+These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
+
+| Decision | What is known |
+| --- | --- |
+| Whether Otto serves people who tune and log their cars | The proposal recommends a demand check with no code first: real logs, interviews, and answers built by hand. Three small web tools already review HP Tuners logs with AI, and none has voice (search, 2026-12-12). |
+| A read-only rule | Proposed: Otto never writes a tune, flashes an ECU, or changes an ECU setting. Reading a log changes nothing on the car. |
+| What Otto may say about a tune | Proposed as part of the safety limits row: Otto explains what a log shows, sends changes to the user's tuner, and refuses help with emissions deletes. |
+| The same app or a separate tier | Not discussed. Kevin ruled on 2026-12-11 that Otto is the only personality. |
+| A licence check before any live ECU link | The MegaSquirt serial protocol paper limits its use to MegaSquirt systems. Speeduino, rusEFI, and the known MoTeC log parser are GPL. No lawyer has looked at either point. |
+
 ## Decided
 
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
