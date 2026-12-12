@@ -33,7 +33,7 @@ module TurnRecordBatch
     unknown = record.keys - RULES.keys
     raise Invalid, "#{where} has unknown fields: #{unknown.join(", ")}" if unknown.any?
     RULES.each { |field, rule| raise Invalid, "#{where}.#{field} is missing or not valid" unless send(rule, record[field]) }
-    raise Invalid, "#{where} holds a VIN outside the vin field" if record.except("vin").to_json.match?(VIN_IN_TEXT)
+    raise Invalid, "#{where} holds a VIN outside the vin field" if holds_vin?(record.except("vin"))
     raise Invalid, "#{where} is larger than #{RECORD_BYTES} bytes" if record.to_json.bytesize > RECORD_BYTES
     row = RULES.keys.excluding("vin").to_h { |field| [ field, record[field] ] }
     row.merge("vin_hmac" => VinHash.of(record["vin"], key: vin_key))
@@ -56,6 +56,14 @@ module TurnRecordBatch
 
   def step_ms?(value)
     value.is_a?(Hash) && value.all? { |step, ms| label?(step) && ms.is_a?(Integer) && ms >= 0 }
+  end
+
+  def holds_vin?(value)
+    case value
+    when Array then value.any? { holds_vin?(it) }
+    when Hash then value.any? { |key, item| holds_vin?(key) || holds_vin?(item) }
+    else value.to_s.match?(VIN_IN_TEXT)
+    end
   end
 
   def json_storable?(value)

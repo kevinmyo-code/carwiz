@@ -111,6 +111,7 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
   test "a record that holds a VIN outside the vin field is refused" do
     [
       record("turn-1", user_text: "My VIN is #{RAW_VIN}."),
+      record("turn-1", user_text: "My VIN is\n#{RAW_VIN}"),
       record("turn-1", vin: nil, otto_text: "Your VIN reads #{RAW_VIN.downcase}."),
       record("turn-1", tool_calls: [ { name: "read_vin", arguments: {}, result: { vin: RAW_VIN } } ]),
       record("turn-1", tool_calls: [ { name: "decode", arguments: { RAW_VIN => true }, result: nil } ]),
