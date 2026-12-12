@@ -19,6 +19,7 @@ object LiveTranscribeWire {
     const val PATH = "ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     const val NO_ANSWER = -1
     val WARM_FOR = 45.seconds
+    val PING_EVERY = 10.seconds
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 
