@@ -1,0 +1,11 @@
+package app.otto.ios
+
+import app.otto.voice.AudioMode
+import app.otto.voice.CallState
+import app.otto.voice.TranscriptLine
+
+class CallView(val state: CallState, val lines: List<CallLine>, val mode: AudioMode)
+
+class CallLine(val fromOtto: Boolean, val text: String, val photo: Boolean) {
+    internal constructor(line: TranscriptLine) : this(line.who == TranscriptLine.Who.Otto, line.text, line.photo != null)
+}

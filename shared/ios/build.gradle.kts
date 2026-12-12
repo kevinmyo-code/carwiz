@@ -1,0 +1,23 @@
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+}
+
+kotlin {
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "OttoShared"
+            isStatic = true
+            export(project(":shared:model"))
+            export(project(":shared:voice"))
+        }
+    }
+
+    sourceSets {
+        iosMain.dependencies {
+            api(project(":shared:model"))
+            api(project(":shared:voice"))
+            implementation(project(":shared:gemini"))
+            implementation(libs.atomicfu)
+        }
+    }
+}

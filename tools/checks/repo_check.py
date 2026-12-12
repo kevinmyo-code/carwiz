@@ -93,6 +93,7 @@ SHARED_MAY_IMPORT = {
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
 	"gemini": ("gemini", "voice", "model"),
+	"ios": ("ios", "voice", "model"),
 }
 
 
