@@ -1,7 +1,8 @@
 require "test_helper"
 
 class LiveRelayTest < RelayTestCase
-  SETUP = { setup: { model: "models/#{GeminiAllowlist::LIVE_MODEL}" } }.to_json
+  SETUP = { setup: { model: "models/gemini-transcribe-live-1" } }.to_json
+  OLD_SETUP = { setup: { model: "models/gemini-3.5-transcribe-live" } }.to_json
   AUDIO = { realtimeInput: { audio: { data: "AAAA" } } }.to_json
 
   def dial(token) = PhoneSocket.new(backend_url(LIVE).sub("http", "ws"), "Authorization" => "Bearer #{token}")
@@ -29,6 +30,16 @@ class LiveRelayTest < RelayTestCase
     handshake = @gemini.requests.pop(timeout: 5)
     assert_equal "#{GeminiAllowlist::LIVE_PATH}?key=test-gemini-key", handshake.target
     assert_nil handshake.headers["authorization"]
+  ensure
+    phone&.hang_up
+  end
+
+  test "a phone not yet updated may still set up the previous model" do
+    phone = dial(register)
+
+    assert phone.opened?
+    phone.say(OLD_SETUP)
+    assert_equal OLD_SETUP, @gemini.live_in.pop(timeout: 5)
   ensure
     phone&.hang_up
   end

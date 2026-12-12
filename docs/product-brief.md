@@ -18,6 +18,19 @@ The app ships on Android first. The iOS app follows.
 - Decode a VIN.
 - Inspect a car before buying it. The user plugs the adapter into the car, asks the agent about the car, and gets a checklist of what to check.
 
+## How Otto should feel
+
+Kevin set simplicity as the rule on 2026-12-12, after the example of Steve Jobs at NeXT and on his return to Apple in 1997. These are the rules that follow from it.
+
+- **One thing first.** The call is the product. Home is the call key. Everything else sits one tap behind it.
+- **Say no.** A feature earns a place only if it helps the call or the car's health. Apple cut its product line to four in 1997. Otto cuts features the same way.
+- **It just works.** The adapter pairs once, stays paired, and reconnects without asking. Otto collects what it needs by asking in the call, not through setup screens.
+- **Plain words.** Otto speaks in plain language. It gives a number only when the number helps or the user asks.
+- **Defaults, not settings.** Settings hold only what a user must choose: appearance, help improve Otto, and deleting history.
+- **Own the whole experience.** Otto owns the adapter link, the voice, and the car's data end to end, so the seams never show.
+- **Care about the parts no one sees.** Turn speed, reconnection, and honest errors matter as much as the screens.
+- **Hide power, do not remove it.** NeXT put a powerful system under a simple surface, and Mac OS X did the same. Otto keeps live data, advanced readings, and power-user tools one level down, for those who want them.
+
 ## The kind of project
 
 carwiz is a product for the public, and the owner wants it run like a software-as-a-service project, not like a hobby project. The team workflow, the management style, and the method (agile, test-first, spec-driven, or a mix) are decided in the first working session in this repository. None of them is decided yet.

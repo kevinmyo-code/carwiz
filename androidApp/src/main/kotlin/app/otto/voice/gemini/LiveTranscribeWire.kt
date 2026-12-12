@@ -13,7 +13,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 object LiveTranscribeWire {
-    const val MODEL = "gemini-3.5-transcribe-live"
+    const val MODEL = "gemini-transcribe-live-1"
     const val SEND_BYTES = 3_200
     const val PATH = "ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     const val NO_ANSWER = -1

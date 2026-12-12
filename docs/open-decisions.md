@@ -19,14 +19,14 @@ The "What is known" column carries a label where the fact was not checked for th
 | Data sources | The app decodes VINs with the free NHTSA vPIC service, checked on 2026-12-12. See [what Otto knows about each car](architecture.md#what-otto-knows-about-each-car). From general knowledge, not checked: NHTSA also publishes a free recall lookup. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
-| Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. The consent rules and the retention period for voice turn transcripts are still open. |
+| Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. Transcript consent and retention were decided on 2026-12-12: training use is on by default with an opt-out, transcripts are deleted after 1 year, and no audio is kept. |
 
 ## Decide before launch
 
 | Decision | What is known |
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
-| Business model and price | Not discussed. |
+| Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
 ## Design proposals
@@ -43,8 +43,24 @@ The "What is known" column carries a label where the fact was not checked for th
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
+## Proposed: decide before any power-user work
+
+These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
+
+| Decision | What is known |
+| --- | --- |
+| Whether Otto serves people who tune and log their cars | The proposal recommends a demand check with no code first: real logs, interviews, and answers built by hand. Three small web tools already review HP Tuners logs with AI, and none has voice (search, 2026-12-12). |
+| A read-only rule | Proposed: Otto never writes a tune, flashes an ECU, or changes an ECU setting. Reading a log changes nothing on the car. |
+| What Otto may say about a tune | Proposed as part of the safety limits row: Otto explains what a log shows, sends changes to the user's tuner, and refuses help with emissions deletes. |
+| The same app or a separate tier | Not discussed. [The v1 requirements](prd-v1.md) say that Otto is the only personality. |
+| A licence check before any live ECU link | The MegaSquirt serial protocol paper limits its use to MegaSquirt systems. Speeduino, rusEFI, and the known MoTeC log parser are GPL. No lawyer has looked at either point. |
+
 ## Decided
 
+- 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.
+- 2026-12-12. Otto is first for the everyday driver who does not know what is wrong with their car. The driver keeps a cheap ELM327 adapter plugged in. When the check engine light comes on or something rattles, they call Otto first and ask what is wrong. Otto explains what it can and when a mechanic should look further. The call is the main screen. Advanced and power-user tools sit behind it, for those who want them.
+- 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month. Every user gets a limited free allowance of voice calls and chat with Otto, so they can try it before they subscribe. The size of the allowance is set with the prices.
+- 2026-12-12. Power-user tooling waits until after v1. Otto does not run a paid head-to-head test of competitor apps.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.
@@ -53,7 +69,8 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. The app and its voice agent are named Otto. The repository keeps the name carwiz. A trademark search on Otto is still needed before the public launch.
 - 2026-12-11. Otto's voice is a cascade on the phone: streaming speech-to-text, a text model, then text-to-speech, reusing LEGION's phone pipeline. It is not speech-to-speech, the Gemini Live API, or LiveKit. This replaces the Gemini Live token part of [the API key recommendation](recommendations/vendor-api-keys.md). See [the architecture](architecture.md).
 - 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
-- 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.
+- 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The 2026-12-12 entry settles consent and retention.
+- 2026-12-12. Otto keeps the text transcript of each call and keeps no audio. Transcripts show in Past calls and are used to train and improve Otto. Training use is on by default: onboarding says so plainly, and a "Help improve Otto" switch in Settings turns it off. Each transcript is deleted after 1 year. The user can delete one call or all calls. The privacy policy and the Google Play Data safety form must say all of this before any beta.
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
 - 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
 - 2026-12-11. Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. See [the architecture](architecture.md) and [the running costs](recommendations/running-costs.md).
