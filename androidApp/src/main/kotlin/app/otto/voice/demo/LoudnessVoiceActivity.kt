@@ -5,7 +5,7 @@ import app.otto.voice.VoiceActivity
 import kotlin.math.sqrt
 
 class LoudnessVoiceActivity : VoiceActivity {
-    override fun speechProbability(window: AudioWindow): Float {
+    override suspend fun speechProbability(window: AudioWindow): Float {
         val power = window.pcm.sumOf { it.toDouble() * it } / window.pcm.size.coerceAtLeast(1)
         return if (sqrt(power) >= SPEECH_RMS) SPEECH else QUIET
     }

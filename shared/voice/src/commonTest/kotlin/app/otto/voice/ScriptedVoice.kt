@@ -24,7 +24,9 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
         }
     }
 
-    override fun speechProbability(window: AudioWindow): Float = window.pcm[1] / SCALE
+    override suspend fun speechProbability(window: AudioWindow): Float = probabilityOf(window)
+
+    fun probabilityOf(window: AudioWindow): Float = window.pcm[1] / SCALE
 
     private companion object {
         const val SCALE = 1_000f
