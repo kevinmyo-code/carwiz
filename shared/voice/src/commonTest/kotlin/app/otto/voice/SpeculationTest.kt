@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -99,6 +100,55 @@ class SpeculationTest {
         answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
         assertEquals(listOf(clearCodes), tools.ran)
         assertEquals(2, model.asked.size)
+    }
+
+    @Test
+    fun aKeptGuessWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
+        val answerer = ModelAndTools(model, tools, timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
+        delay(400)
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        assertEquals(listOf(readCodes, clearCodes), tools.ran)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+            ),
+            model.asked.last().conversation,
+        )
+        assertEquals(2, model.asked.size)
+    }
+
+    @Test
+    fun aGuessAfterATurnCutOffBetweenItsTwoToolsIsKept() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val answerer = ModelAndTools(model, tools, timer())
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        delay(7_000)
+        answering.cancel()
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("hello"))
+        delay(400)
+        assertEquals(listOf("Hi."), answerer.answer(ModelMessage.UserSaid("Hello"), speculation).toList())
+        assertEquals(emptyList(), marks.all<TurnMark.SpeculationDiscarded>())
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("hello"),
+            ),
+            model.asked.last().conversation,
+        )
     }
 
     @Test
