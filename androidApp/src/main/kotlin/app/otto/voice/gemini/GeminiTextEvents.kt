@@ -11,10 +11,8 @@ object GeminiTextEvents {
         return parts(event).mapNotNull(::eventOf)
     }
 
-    fun signatures(event: JsonObject): Map<ModelEvent.ToolCall, String> = parts(event).mapNotNull { part ->
-        val call = part.obj("functionCall") ?: return@mapNotNull null
-        part.text("thoughtSignature")?.let { toolCall(call) to it }
-    }.toMap()
+    fun callSignatures(event: JsonObject): List<String?> =
+        parts(event).filter { it.obj("functionCall") != null }.map { it.text("thoughtSignature") }
 
     private fun parts(event: JsonObject): List<JsonObject> = event.list("candidates").firstOrNull()?.obj("content")?.list("parts").orEmpty()
 
