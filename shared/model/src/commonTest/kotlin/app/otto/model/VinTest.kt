@@ -32,4 +32,9 @@ class VinTest {
     fun rejectsLowercase() {
         assertNull(Vin.parse("1hgcm82633a004352"))
     }
+
+    @Test
+    fun printsOnlyTheLastFourCharactersSoLogsNeverHoldTheWholeVin() {
+        assertEquals("VIN ending 4352", Vin.parse("1HGCM82633A004352").toString())
+    }
 }
