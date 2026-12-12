@@ -9,12 +9,14 @@ import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
 import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.photo.cameraShot
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
@@ -91,6 +94,7 @@ class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch { VinDecoding(garage, VpicVinDecoder(OkHttpClient()), debugLog).run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
