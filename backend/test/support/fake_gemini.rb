@@ -26,6 +26,7 @@ class FakeGemini
     @live_in = Thread::Queue.new
     @live_closed = Thread::Queue.new
     @lock = Monitor.new
+    @clients = []
     @threads = [ Thread.new { accept } ]
   end
 
@@ -42,6 +43,7 @@ class FakeGemini
   def stop
     @server.close
     @threads.each(&:kill)
+    @clients.reject(&:closed?).each(&:close)
   end
 
   private
@@ -49,6 +51,7 @@ class FakeGemini
   def accept
     loop do
       io = @server.accept
+      @clients << io
       @threads << Thread.new { serve(io) }
     end
   rescue IOError

@@ -2,16 +2,14 @@ require "net/http"
 require "puma/server"
 
 class RelayTestCase < ActiveSupport::TestCase
-  ONE_AT_A_TIME = Mutex.new
   TEXT_MODEL = "gemini-3.5-flash-lite"
   SPEECH_MODEL = "gemini-3.8-flash-tts"
   LIVE = "/gemini#{GeminiAllowlist::LIVE_PATH}".freeze
+  CLIENT_WAIT_S = 10
 
-  self.use_transactional_tests = false
+  self.lock_threads = true
 
   setup do
-    ONE_AT_A_TIME.lock
-    @installs = []
     @gemini = FakeGemini.new
     GeminiUpstream.shared = GeminiUpstream.new(rest: @gemini.url, live: @gemini.url("ws"), key: "test-gemini-key")
     @backend = Puma::Server.new(Rails.application, nil, { min_threads: 1, max_threads: 8 })
@@ -20,21 +18,15 @@ class RelayTestCase < ActiveSupport::TestCase
   end
 
   teardown do
-    @backend&.stop(true)
     @gemini&.stop
+    @backend&.stop(true)
     GeminiUpstream.shared = nil
-    UsageTurn.where(install_id: @installs).delete_all
-    Install.where(id: @installs).delete_all
-  ensure
-    ONE_AT_A_TIME.unlock
   end
 
   def backend_url(path) = "http://127.0.0.1:#{@backend.connected_ports.first}#{path}"
 
   def register
-    body = JSON.parse(Net::HTTP.post(URI(backend_url("/installs")), "").body)
-    @installs << body.fetch("install_id")
-    body.fetch("token")
+    JSON.parse(Net::HTTP.post(URI(backend_url("/installs")), "").body).fetch("token")
   end
 
   def use_up_today(token)
@@ -52,7 +44,7 @@ class RelayTestCase < ActiveSupport::TestCase
     uri = URI(backend_url(path))
     request = request_class.new(uri, headers)
     request.body = body
-    Net::HTTP.start(uri.host, uri.port) { it.request(request) }
+    Net::HTTP.start(uri.host, uri.port, read_timeout: CLIENT_WAIT_S) { it.request(request) }
   end
 
   def stream(path, headers, body)
@@ -61,7 +53,7 @@ class RelayTestCase < ActiveSupport::TestCase
       uri = URI(backend_url(path))
       request = Net::HTTP::Post.new(uri, headers)
       request.body = body
-      Net::HTTP.start(uri.host, uri.port) do |http|
+      Net::HTTP.start(uri.host, uri.port, read_timeout: CLIENT_WAIT_S) do |http|
         http.request(request) do |response|
           chunks << response
           response.read_body { chunks << it }
