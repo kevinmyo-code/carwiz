@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -22,7 +23,8 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(ExperimentalCoroutinesApi::class)
 class GeminiSpeechToTextTest {
     private val sockets = FakeLiveSockets()
-    private val speechToText = GeminiSpeechToText(sockets)
+    private val test = TestScope()
+    private val speechToText = GeminiSpeechToText(sockets, test.backgroundScope, test.testScheduler.timeSource) {}
 
     @Test
     fun theFirstAudioOfATurnOpensASocketThatSendsTheSetupFirst() {
@@ -114,6 +116,7 @@ class GeminiSpeechToTextTest {
         socket().hear("final-and-complete")
         first.await()
         speechToText.send(window(1))
+        assertTrue(sockets.opened.first().closed)
         assertEquals(2, sockets.opened.size)
     }
 
@@ -137,9 +140,9 @@ class GeminiSpeechToTextTest {
         socket().drop(1006)
         speechToText.send(window(1))
         socket().hear("final-and-complete")
+        assertEquals(1, sockets.opened.size)
         val failed = assertFailsWith<GeminiFailed> { speechToText.finishTurn() }
         assertEquals("speech to text refused: no_answer", failed.message)
-        assertEquals(1, sockets.opened.size)
     }
 
     @Test
@@ -212,11 +215,11 @@ class GeminiSpeechToTextTest {
         val again = async { speechToText.warmUp() }
         runCurrent()
         assertEquals(2, sockets.opened.size)
-        socket().hear("setup-complete")
+        sockets.opened.last().hear("setup-complete")
         again.await()
     }
 
-    private fun socket() = sockets.opened.last()
+    private fun socket() = sockets.opened.first()
 
     private fun socketReady() {
         speechToText.send(window(0))

@@ -19,7 +19,7 @@ class PausedBeforeSetUpTest {
 
     @Test
     fun aSecondPartWhoseAudioWentOutWithTheFirstLogsNoWordsNotAVendorFailure() = runTest {
-        val feed = SpeechToTextFeed(GeminiSpeechToText(sockets), TurnTimer(testScheduler.timeSource) { marks += it })
+        val feed = SpeechToTextFeed(GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}, TurnTimer(testScheduler.timeSource) { marks += it })
         feed.heard(window())
         feed.userFinished()
         val first = async { feed.finalText() }
@@ -29,9 +29,9 @@ class PausedBeforeSetUpTest {
         feed.userFinished()
         val second = async { runCatching { feed.finalText() } }
         runCurrent()
-        sockets.opened.single().hear("setup-complete")
+        sockets.opened.first().hear("setup-complete")
         runCurrent()
-        sockets.opened.single().hear("final-and-complete")
+        sockets.opened.first().hear("final-and-complete")
         assertEquals("Is it safe to drive?", first.await())
         assertIs<NoWordsHeard>(second.await().exceptionOrNull())
         assertEquals(emptyList(), marks.filterIsInstance<TurnMark.VendorFailed>())

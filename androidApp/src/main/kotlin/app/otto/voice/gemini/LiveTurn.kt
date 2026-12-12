@@ -5,7 +5,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.CompletableDeferred
 
-class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) : LiveListener {
+class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private val heardSoFar: (String) -> Unit) : LiveListener {
     private val ready = CompletableDeferred<Unit>()
     private val words = CompletableDeferred<String>()
     private val unsent = ByteArrayOutputStream()
@@ -17,6 +17,10 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
 
     @Volatile
     var broken = false
+        private set
+
+    @Volatile
+    var heard = false
         private set
 
     private val socket: LiveSocket
@@ -35,13 +39,16 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
     fun hear(pcm: ShortArray) = synchronized(this) {
         if (broken) return@synchronized
         unsent.write(littleEndian(pcm))
-        if (setUp && !ending) sendAudio(all = false)
+        when {
+            !heard -> firstAudio()
+            setUp && !ending -> sendAudio(all = false)
+        }
     }
 
     suspend fun finish(): String {
         synchronized(this) {
             ending = true
-            if (setUp) end()
+            if (setUp && heard) end()
         }
         return try {
             words.await()
@@ -71,9 +78,20 @@ class LiveTurn(sockets: LiveSockets, private val heardSoFar: (String) -> Unit) :
 
     private fun setUpDone() {
         setUp = true
+        mark.setUp()
+        if (heard) begin()
+        ready.complete(Unit)
+    }
+
+    private fun firstAudio() {
+        heard = true
+        mark.heard()
+        if (setUp) begin()
+    }
+
+    private fun begin() {
         send(LiveTranscribeWire.activityStart())
         if (ending) end() else sendAudio(all = false)
-        ready.complete(Unit)
     }
 
     private fun end() {
