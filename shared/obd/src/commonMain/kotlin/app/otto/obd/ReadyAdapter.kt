@@ -1,6 +1,12 @@
 package app.otto.obd
 
 import kotlin.time.TimeSource
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -12,10 +18,11 @@ sealed interface AdapterStart {
 
 class ReadyAdapter internal constructor(private val elm: Elm327, val profile: AdapterProfile) {
     private val finding = Mutex()
+    private val scansWaiting = MutableStateFlow(0)
     private var car: Car? = null
 
     suspend fun scan(): ScanOutcome = try {
-        when (val found = car()) {
+        when (val found = carForAScan()) {
             is Reading.NotRead -> ScanOutcome.NoCar(profile)
             is Reading.Read -> ScanOutcome.Scanned(profile, found.value.scan())
         }
@@ -28,14 +35,47 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun live(pid: LivePid): Reading<Double> = withCar { it.live(pid) }
 
-    private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = car()) {
+    private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = carAfterScans()) {
         is Reading.NotRead -> found
         is Reading.Read -> read(found.value)
     }
 
-    private suspend fun car(): Reading<Car> = finding.withLock {
-        car?.let { Reading.Read(it) } ?: elm.findCar().also { if (it is Reading.Read) car = it.value }
+    private suspend fun carForAScan(): Reading<Car> {
+        scansWaiting.update { it + 1 }
+        try {
+            return finding.withLock { car?.let { Reading.Read(it) } ?: remember(elm.findCar()) }
+        } finally {
+            scansWaiting.update { it - 1 }
+        }
     }
+
+    private suspend fun carAfterScans(): Reading<Car> {
+        while (true) {
+            scansWaiting.first { it == 0 }
+            finding.withLock {
+                car?.let { return Reading.Read(it) }
+                searchUntilAScanWaits()?.let { return remember(it) }
+            }
+        }
+    }
+
+    private suspend fun searchUntilAScanWaits(): Reading<Car>? = coroutineScope {
+        val search = async { elm.findCar() }
+        val scan = async { scansWaiting.first { it > 0 } }
+        select {
+            search.onAwait { found ->
+                scan.cancel()
+                found
+            }
+            scan.onAwait {
+                elm.log("car search stopped for a scan")
+                search.cancel()
+                null
+            }
+        }
+    }
+
+    private fun remember(found: Reading<Car>): Reading<Car> = found.also { if (it is Reading.Read) car = it.value }
 
     suspend fun awaitClosed() = elm.closed.join()
 }
