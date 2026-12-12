@@ -44,7 +44,7 @@ class OttoApplication : Application(), BackgroundHost {
 
     val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
 
-    private val turnModels: TurnModels by lazy { TurnModels(assets, scope) }
+    private val turnModels: TurnModels by lazy { TurnModels({ path -> assets.open(path).use { it.readBytes() } }, scope) }
 
     val garage: SavedGarage by lazy {
         SavedGarage(
