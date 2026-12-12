@@ -11,13 +11,13 @@ The Android app holds everything that a voice turn needs:
 - The garage, the scans, the codes, and the telemetry. OBD data stays on the phone first.
 - The adapter link over Bluetooth Low Energy.
 
-The phone calls each vendor directly, so a turn never waits on a hop through the backend.
+The phone reaches Gemini through the backend, which holds the key and forwards each call. Kevin ruled this on 2026-12-12, because Gemini ephemeral tokens work only with the Live API. The added hop must be measured against the 1,000 ms turn gate once the backend is deployed. See #82.
 
 ## The backend holds keys and limits
 
 The backend is a Rails app. Its first jobs are small:
 
-- Hold the vendor keys. Give the phone a short-lived token where the vendor supports one. Forward the request with the key where it does not. No key ships in the app.
+- Hold the vendor keys and forward the phone's vendor calls with them. Kevin ruled on 2026-12-12 that Rails forwards the cascade's Gemini calls: speech-to-text, the text model, and text-to-speech. No key ships in the app. See #82.
 - Check that a request comes from a real install, with Play Integrity on Android.
 - Count usage per install and enforce limits.
 - Store voice turn transcripts. See the next section.
@@ -29,9 +29,9 @@ Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that 
 - Files are the logbook receipts, their photos, and the shareable logbook. The phone uploads each file straight to S3 with a short-lived presigned URL from Rails Active Storage, so files never pass through the Rails server.
 - Kevin decided on 2026-12-11 that Postgres runs on AWS RDS, `db.t4g.micro`, Single-AZ, encrypted at rest. It costs less than the encrypted $30 Lightsail database plan. A Lightsail container likely reaches RDS privately through Lightsail VPC peering. No AWS page names container services, so it is unverified until [the AWS setup](aws-setup.md#6-create-the-rds-database-and-reach-it-privately) tests the path before the first deploy.
 - Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
-- The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
+- The phone calls Rails when the app opens, so a cold start of the Rails container is not felt during a call.
 
-The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, and counts voice turns against a daily limit. [The backend readme](../backend/README.md) lists the endpoints. It hands out no vendor key yet, because Gemini offers no short-lived token for the cascade's calls. See "Where vendor API keys live" in [the open decisions](open-decisions.md).
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, and counts voice turns against a daily limit. [The backend readme](../backend/README.md) lists the endpoints. It does not forward Gemini calls yet. #82 builds that.
 
 ## Accounts and sync
 
@@ -60,7 +60,8 @@ Each turn record holds:
 - Otto's tool calls and their results.
 - The time spent in each step of the turn.
 - The model and the prompt version.
-- The VIN as a hash. No location.
+- The VIN as a keyed hash. The phone sends the VIN over TLS, and Rails stores only its HMAC-SHA256 under a key that never leaves the server. A plain hash of a VIN can be brute-forced, and this one cannot without the key. Kevin ruled this on 2026-12-12.
+- No location.
 
 The phone writes each turn on the phone, then uploads the records in batches to Rails after the call, so the upload never slows a conversation. Rails stores them in Postgres. The backend side is `POST /turn_records`, described in [the backend readme](../backend/README.md#turn-records). It stores records and deletes none. It must not reach testers until Kevin rules on the open points below.
 
@@ -90,6 +91,7 @@ Short spoken answers help every rule: text-to-speech starts on the first sentenc
 Kevin set the target on 2026-12-11: the average turn takes about 1 second, from the user's last word to the first word of Otto's real answer. Otto is lean and talks only about cars, so the turn can stay that short.
 
 - The speed check in CI gates that average over a scripted call with fake vendors, at 1,000 ms. LEGION's gate timed a recorded acknowledgement clip instead.
+- Each Gemini call goes through Rails, so every turn pays a hop that the fake vendors do not. Measure it on a real phone against the 1,000 ms gate once the backend is deployed. #82 holds the measurement plan.
 - "Otto here!" is pre-recorded audio, with several variants picked at random so it does not sound canned. It plays the moment the user taps call.
 - Where a filler is needed, it is also a pre-recorded clip with variants. A filler never counts as the first word of the answer.
 

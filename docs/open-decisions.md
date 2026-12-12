@@ -11,7 +11,6 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | Why it comes first | What is known |
 | --- | --- | --- |
 | Where decisions are recorded | A cloud session keeps no memory, so a decision that is not in the repository is lost. | Not chosen. LEGION used numbered decision records under `docs/adr/`. [A recommendation](recommendations/decision-records.md) waits for Kevin. |
-| Where vendor API keys live | A key that ships inside a store app can be extracted. | LEGION bakes keys from `local.properties` into the build. That is acceptable for a sideloaded personal app and not for a store app. A backend that holds the keys is the usual answer. [A recommendation](recommendations/vendor-api-keys.md) waits for Kevin. Gemini ephemeral tokens work only with the Live API, per https://aistudio.google.com/docs/live-api/ephemeral-tokens, read on 2026-12-11. The cascade does not use Live, so Rails cannot hand the phone a short-lived key for speech-to-text, the text model, or text-to-speech. The options: Rails forwards each Gemini call and adds a hop to every turn, against the 1,000 ms gate. Or the phone moves to the Live API, which reverses the cascade decision. Or Firebase AI Logic proxies Gemini behind App Check, which is not checked for the cascade's audio calls. Until Kevin picks, the backend hands out no key. |
 
 ## Decide before the first feature
 
@@ -20,7 +19,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
-| Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. |
+| Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. The consent rules and the retention period for voice turn transcripts are still open. |
 
 ## Decide before launch
 
@@ -64,3 +63,6 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. A call keeps running in the background, like a phone call, under one foreground service with a "Call with Otto" notification. See #52.
 - 2026-12-11. The adapter link stays on in the background, with or without a call, so Otto can alert the driver. It stops only when the user disconnects, forgets the adapter, or the link is lost. See #52.
 - 2026-12-11. Otto alerts the driver to a new code or to any value outside its safe range. He watches every value the car exposes over OBD, not only coolant. The user chooses a spoken alert or a notification only. See #53.
+- 2026-12-12. The phone reaches Gemini through the Rails backend. Rails holds the Gemini key and forwards the cascade's calls: speech-to-text, the text model, and text-to-speech. The reason is that Gemini ephemeral tokens work only with the Live API, per https://aistudio.google.com/docs/live-api/ephemeral-tokens, read on 2026-12-11. The added hop must be measured against the 1,000 ms turn gate once the backend is deployed. This replaces "until Rails hands out short-lived tokens" in the 2026-12-11 Gemini line. #82 builds the proxy.
+- 2026-12-12. Stored VIN hashes are keyed with a server secret, HMAC-SHA256, not plain SHA-256, because a plain hash of a VIN can be brute-forced. The phone sends the VIN over TLS, and Rails hashes it with `VIN_HASH_KEY` and never stores or logs the raw VIN. See #83.
+- 2026-12-12. `DAILY_TURN_LIMIT` is 100 for the first testers.
