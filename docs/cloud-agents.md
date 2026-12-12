@@ -34,6 +34,7 @@ A cloud session keeps no memory, so write every durable fact into the repository
 - Ubuntu 24.04 with about 4 CPU cores, 16 GB of memory, and 30 GB of disk.
 - OpenJDK 21 with Gradle and Maven, Node 22, Python 3, Docker, `git`, and `gh`.
 - No Android SDK.
+- Ruby was not on the 2026-12-11 list. `tools/checks/repo_check.py` needs `ruby` on the path to read `.rb` files, so install Ruby before you run it.
 - No device emulator. Run tests that need a phone or an emulator on the laptop. Run unit tests on the JVM in the cloud.
 
 A command in the foreground times out after 2 minutes by default. Set `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` in the environment to raise the limit for Gradle builds.

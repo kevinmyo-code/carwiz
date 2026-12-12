@@ -33,7 +33,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 
 ## Do and do not
 
-- Write no comments in `.kt`, `.kts`, or `.rb` source (checked). A comment that records a constraint the code cannot express starts with `CONSTRAINT:` and the reason. The marker is `KEPT_COMMENT_MARKER` in `repo_check.py`. A shebang and a Ruby magic comment pass. Generated files in `GENERATED_SOURCE` are exempt.
+- Write no comments in `.kt`, `.kts`, or `.rb` source (checked). A comment that records a constraint the code cannot express starts with `CONSTRAINT:` and the reason. The marker is `KEPT_COMMENT_MARKER` in `repo_check.py`. A shebang on line 1 and a Ruby magic comment before any code pass. Generated files in `GENERATED_SOURCE` are exempt. Ruby's own parser reads `.rb` files, so the check needs `ruby` on PATH.
 - Keep each piece of knowledge in one place: a code table, a timeout, a prompt, a command string. Do not copy it into a second file.
 - Build a feature as a thin slice that runs end to end first, such as adapter to domain to screen. Then widen it. Do not finish one layer before the next layer exists.
 - Fail loudly and early. A failed read returns an error value or throws. It never returns an empty result that reads as "no problems". Do not swallow an exception or return a default that hides a failure. See [Fix Root Causes](../skills/principle-fix-root-causes/SKILL.md) and [Type System Discipline](../skills/principle-type-system-discipline/SKILL.md).

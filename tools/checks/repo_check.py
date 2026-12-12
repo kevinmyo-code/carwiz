@@ -17,6 +17,7 @@ It checks tracked files only (`git ls-files`):
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
 10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
 11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker.
+    Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
 12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
@@ -28,7 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from source_lexer import Unterminated, lex
+from source_reading import read_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -65,7 +66,6 @@ SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".rb"}
 VENDORED_SOURCE = (".claude/",)
 
 KEPT_COMMENT_MARKER = "CONSTRAINT:"
-SOURCE_LANGUAGES = {".kt": "kotlin", ".kts": "kotlin", ".rb": "ruby"}
 GENERATED_SOURCE = ("backend/db/schema.rb",)
 COMMENT_OPENER = re.compile(r"^(//+|/\*+|#|=begin)[ \t]*")
 KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[ \t]*\S")
@@ -76,10 +76,6 @@ RUBY_MAGIC_COMMENT = re.compile(
 NAMED_SUFFIXES = {".kt", ".rb"}
 CATCH_ALL_WORDS = {"manager", "helper", "util", "utils", "session"}
 NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
-DECLARATION = {
-	"kotlin": re.compile(r"(?<![.:])\b(?:class|object|interface)\s+([A-Za-z_]\w*)"),
-	"ruby": re.compile(r"(?<![.:])\b(?:class|module)\s+([A-Z][\w:]*)"),
-}
 CATCH_ALL_NAMES_ALLOWED = {
 	"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
 	"test_helper": "Rails tests load their setup with `require \"test_helper\"`.",
@@ -295,36 +291,23 @@ def check_relayed_models(files, fail):
 				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
 
 
-def lexed_source(files, fail):
-	for path in files:
-		if Path(path).suffix not in SOURCE_LANGUAGES or path.startswith(VENDORED_SOURCE):
-			continue
-		text = read(path)
-		if text is None:
-			continue
-		try:
-			yield path, text, lex(text, SOURCE_LANGUAGES[Path(path).suffix])
-		except Unterminated as error:
-			fail(path, text.count("\n", 0, error.start) + 1, "unterminated string or comment. The source checks cannot read past it.")
-
-
-def comment_is_kept(comment, lexed):
-	if comment.start == 0 and comment.text.startswith("#!"):
+def comment_is_kept(comment):
+	if comment.line == 1 and not comment.after_code and comment.text.startswith("#!"):
 		return True
-	if RUBY_MAGIC_COMMENT.match(comment.text) and not lexed.code[: comment.start].strip():
+	if RUBY_MAGIC_COMMENT.match(comment.text) and not comment.after_code:
 		return True
 	return bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
 
 
 def check_comments(sources, fail):
-	for path, text, lexed in sources:
-		if path.startswith(GENERATED_SOURCE):
+	for source in sources:
+		if source.path.startswith(GENERATED_SOURCE):
 			continue
-		for comment in lexed.comments:
-			if not comment_is_kept(comment, lexed):
+		for comment in source.comments:
+			if not comment_is_kept(comment):
 				fail(
-					path,
-					text.count("\n", 0, comment.start) + 1,
+					source.path,
+					comment.line,
 					f"comment. Delete it, or start it with `{KEPT_COMMENT_MARKER}` and the constraint the code cannot express.",
 				)
 
@@ -336,16 +319,14 @@ def catch_all(name):
 
 def check_catch_all_names(sources, fail):
 	advice = "Name it for its one job, or list a vendor's own term in CATCH_ALL_NAMES_ALLOWED."
-	for path, text, lexed in sources:
-		suffix = Path(path).suffix
-		if suffix not in NAMED_SUFFIXES:
+	for source in sources:
+		if Path(source.path).suffix not in NAMED_SUFFIXES:
 			continue
-		if catch_all(Path(path).stem):
-			fail(path, 0, f"file name uses a catch-all word. {advice}")
-		for found in DECLARATION[SOURCE_LANGUAGES[suffix]].finditer(lexed.code):
-			for name in found.group(1).split("::"):
-				if catch_all(name):
-					fail(path, text.count("\n", 0, found.start()) + 1, f"`{name}` uses a catch-all word. {advice}")
+		if catch_all(Path(source.path).stem):
+			fail(source.path, 0, f"file name uses a catch-all word. {advice}")
+		for declared in source.names:
+			if catch_all(declared.name):
+				fail(source.path, declared.line, f"`{declared.name}` uses a catch-all word. {advice}")
 
 
 def main():
@@ -365,7 +346,8 @@ def main():
 	check_source_size(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
-	sources = list(lexed_source(files, fail))
+	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
+	sources = list(read_sources(ROOT, in_scope, fail))
 	check_comments(sources, fail)
 	check_catch_all_names(sources, fail)
 

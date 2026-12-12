@@ -4,6 +4,7 @@
 	python tools/checks/repo_check_selftest.py
 
 The scratch repository holds files on both sides of the size cap, the import rules, the comment rule, and the name rule.
+The Ruby cases need `ruby` on PATH, as `repo_check.py` does.
 Each case is (path, text, the failure locations that `repo_check.py` must list for it).
 """
 
@@ -14,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
-SCRIPTS = ("repo_check.py", "source_lexer.py")
+SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "ruby_source.rb")
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
@@ -102,6 +103,46 @@ CASES = [
 		"# CONSTRAINT: Puma reads this file before the app boots.\n",
 		set(),
 	),
+	(
+		"backend/app/models/literals.rb",
+		"x.split /#/\n"
+		"if /#/ =~ x then 1 end\n"
+		"y = 1 unless /#/ =~ x\n"
+		"if a then 1\n"
+		"elsif /#/.match?(x) then 2\n"
+		"end\n"
+		"a and /#/ =~ x\n"
+		"z = (not /#/ =~ x)\n"
+		"def first(x) = (return /#/)\n"
+		"case x\n"
+		"when /\\A#\\d/ then 1\n"
+		'when /"/ then 1\n'
+		"end\n"
+		"w = (y rescue /#/)\n"
+		"puts %w[a #b]\n"
+		"q = <<~sql\n"
+		"  # not a comment\n"
+		"sql\n"
+		"arr = []\n"
+		"FOO = 1\n"
+		"arr <<FOO\n"
+		"b = 1\n"
+		"Bar = 2\n"
+		"b <<Bar\n"
+		"v = a / b # a comment after a division\n",
+		{"backend/app/models/literals.rb:25"},
+	),
+	(
+		"backend/app/models/placement.rb",
+		"x = 1 # frozen_string_literal: true\n"
+		"#!/usr/bin/env ruby\n"
+		"# CONSTRAINT:\n"
+		"=begin CONSTRAINT: Puma reads this block.\n"
+		"=end\n",
+		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3)},
+	),
+	("backend/app/models/unparseable.rb", "x = 1\ndef (\n", {"backend/app/models/unparseable.rb:2"}),
+	("backend/app/models/unclosed.rb", 'x = 1\ny = "never closed\n', {"backend/app/models/unclosed.rb:2"}),
 	("backend/db/schema.rb", "# This file is auto-generated.\nActiveRecord::Schema.define do\nend\n", set()),
 	(".claude/agents/Vendored.kt", "// a vendored comment\n", set()),
 	(f"{MODEL}/CarManager.kt", "package app.otto.model\nclass CarManager\n", {f"{MODEL}/CarManager.kt", f"{MODEL}/CarManager.kt:2"}),
