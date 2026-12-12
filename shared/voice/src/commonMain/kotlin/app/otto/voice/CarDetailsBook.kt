@@ -2,8 +2,11 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
 
-fun interface CarDetailsBook {
+interface CarDetailsBook {
+    suspend fun lastOdometer(): OdometerReading?
+
     suspend fun save(details: CarDetails, odometer: Miles?): SavedOn
 }
 

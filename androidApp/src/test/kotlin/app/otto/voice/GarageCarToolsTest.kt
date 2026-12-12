@@ -21,7 +21,7 @@ class GarageCarToolsTest {
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
     private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
-        GarageCarTools(car, MutableStateFlow(live), book = { _, _ -> error("a live data test saved car details") }, units, now = { now })
+        GarageCarTools(car, MutableStateFlow(live), NoDetailsBook, units, now = { now })
 
     private fun second(s: Int) = Instant.parse("2026-12-12T09:00:00Z") + s.seconds
 

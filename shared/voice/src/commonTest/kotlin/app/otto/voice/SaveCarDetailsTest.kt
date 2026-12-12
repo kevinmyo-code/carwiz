@@ -4,17 +4,22 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.test.runTest
 
 class SaveCarDetailsTest {
     private val book = RecordingBook()
-    private val live = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
+    private val now = secondsIn(0)
+    private val live = LiveWindow(now, LiveState.NoAdapter, emptyList())
+    private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), live, into, units)
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), live, into, units, now)
 
     @Test
     fun everyDetailTheModelSendsIsSavedAsTheCarsDetailsAndConfirmed() = runTest {
@@ -42,6 +47,45 @@ class SaveCarDetailsTest {
     fun aMetricPhoneDoesNotReadAnOdometerSentInMiles() = runTest {
         save("make" to "Toyota", "odometer_miles" to "64000", units = Units.Metric)
         assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
+    }
+
+    @Test
+    fun anOdometerFarBelowTheLastReadingIsHeldBackWhileTheOtherDetailsSave() = runTest {
+        val book = RecordingBook(last = lastWeek)
+        val result = save("make" to "Toyota", "odometer_miles" to "6400", into = book)
+        assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
+        assertEquals(
+            "Saved make Toyota. The odometer was not saved: 6400 miles is far below the last reading, 64000 miles on " +
+                "2026-12-05. Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
+            result,
+        )
+    }
+
+    @Test
+    fun anOdometerFurtherAboveThanTheCarCouldHaveDrivenIsHeldBackInThePhonesUnit() = runTest {
+        val book = RecordingBook(last = lastWeek)
+        val result = save("odometer_kilometres" to "1030000", into = book, units = Units.Metric)
+        assertEquals(emptyList(), book.saved)
+        assertEquals(
+            "Nothing was saved. The odometer was not saved: 1030000 kilometres is more than the car could have driven since " +
+                "the last reading, 102998 kilometres on 2026-12-05. Check the number with the user. If they confirm it, send it " +
+                "again with odometer_confirmed true.",
+            result,
+        )
+    }
+
+    @Test
+    fun aConfirmedOdometerIsSavedEvenFarBelowTheLastReading() = runTest {
+        val book = RecordingBook(last = lastWeek)
+        assertEquals("Saved odometer 6400 miles.", save("odometer_miles" to "6400", "odometer_confirmed" to "true", into = book))
+        assertEquals(listOf(SavedDetails(CarDetails.None, Miles(6_400))), book.saved)
+    }
+
+    @Test
+    fun aPlausibleOdometerSavesWithoutConfirming() = runTest {
+        val book = RecordingBook(last = lastWeek)
+        assertEquals("Saved odometer 64300 miles.", save("odometer_miles" to "64300", into = book))
+        assertEquals(listOf(SavedDetails(CarDetails.None, Miles(64_300))), book.saved)
     }
 
     @Test
@@ -92,15 +136,18 @@ class SaveCarDetailsTest {
 
     @Test
     fun theOdometerParameterNamesThePhonesDistanceUnit() {
-        val metric = OttoTool.SaveCarDetails.parameters(Units.Metric).single { it.name.startsWith("odometer_") }
-        assertEquals("odometer_kilometres", metric.name)
-        assertEquals("What the odometer shows now, in kilometres.", metric.description)
+        val metric = OttoTool.SaveCarDetails.parameters(Units.Metric)
+        assertEquals("What the odometer shows now, in kilometres.", metric.single { it.name == "odometer_kilometres" }.description)
+        assertTrue(metric.none { it.name == "odometer_miles" })
     }
 
     @Test
     fun theToolDeclaresEveryDetailItReadsAndRequiresNone() {
         val parameters = OttoTool.SaveCarDetails.parameters(Units.UsCustomary)
-        assertEquals(listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles"), parameters.map { it.name })
+        assertEquals(
+            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed"),
+            parameters.map { it.name },
+        )
         assertEquals(emptyList(), parameters.filter { it.required })
         assertEquals(ParameterType.OneOf(Fuel.entries.map { it.name }), parameters.single { it.name == "fuel" }.type)
     }

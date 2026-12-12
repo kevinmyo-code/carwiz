@@ -13,5 +13,8 @@ class GarageCarTools(
     private val units: Units,
     private val now: () -> Instant,
 ) : CarTools {
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, liveWindow(live.value, now(), units), book, units)
+    override suspend fun run(call: ModelEvent.ToolCall): String {
+        val at = now()
+        return OttoTool.answer(call, liveWindow(live.value, at, units), book, units, at)
+    }
 }

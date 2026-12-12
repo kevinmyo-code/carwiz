@@ -15,6 +15,7 @@ import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -62,5 +63,14 @@ class GarageDetailsBookTest {
         assertEquals(first, garage.garage.value?.selected)
         assertEquals("Saved year 2016.", tools.run(save("year" to "2016")))
         assertEquals(CarDetails("Subaru", "Outback", 2016, null, null), savedCar(first).told)
+    }
+
+    @Test
+    fun anOdometerFarBelowTheSelectedCarsLastReadingIsNotSaved() = runTest {
+        garage.update { it.add(moose, "Moose") }
+        tools.run(save("odometer_miles" to "88000"))
+        val result = tools.run(save("odometer_miles" to "8800"))
+        assertTrue(result.startsWith("Nothing was saved. The odometer was not saved: 8800 miles is far below the last reading, 88000 miles"), result)
+        assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
     }
 }

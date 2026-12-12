@@ -11,11 +11,9 @@ import kotlinx.coroutines.test.runTest
 class OttoToolTest {
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
-    private val noBook = CarDetailsBook { _, _ -> error("a live data tool saved car details") }
-
     private fun summarize(seconds: String) = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to seconds))
 
-    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, live, noBook, Units.UsCustomary)
+    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, live, NoBook, Units.UsCustomary, live.at)
 
     @Test
     fun readingNowGivesTheNewestValueOfEachWithItsAgeAndWhatTheCarDoesNotReport() = runTest {

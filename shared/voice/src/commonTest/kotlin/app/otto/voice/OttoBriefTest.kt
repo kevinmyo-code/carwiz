@@ -89,6 +89,7 @@ class OttoBriefTest {
         assertTrue("\"Before we start\"" in instructions)
         assertTrue("\"That's all I need\"" in instructions)
         assertTrue("Save each detail with save_car_details as soon as you hear it" in instructions)
+        assertTrue("send it again confirmed only if they say it is right" in instructions)
     }
 
     @Test

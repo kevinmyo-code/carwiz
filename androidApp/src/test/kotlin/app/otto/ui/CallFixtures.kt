@@ -7,6 +7,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.NoDetailsBook
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import kotlin.time.Instant
@@ -51,7 +52,7 @@ class BrokenSpeaker : Speaker {
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     MutableStateFlow(car),
     MutableStateFlow(CallLive.Off),
-    book = { _, _ -> error("this call saves no car details") },
+    NoDetailsBook,
     Units.UsCustomary,
     now = { Instant.DISTANT_PAST },
 )
