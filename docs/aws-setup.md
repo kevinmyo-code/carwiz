@@ -17,7 +17,7 @@ This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `u
 | 3 | IAM Identity Center | Skipped for now. See step 3. |
 | 4 | Budget `carwiz-monthly` | $40 a month, with email alerts at 50%, 80%, and 100%. |
 | 4 | Cost anomaly monitor | Daily email subscription with a $5 threshold. |
-| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. It runs the private path test deployment until the first backend deploy replaces it. |
+| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. The backend is deployed. The first deploy ran on 2026-12-12 from `master` with `deploy-backend`, and `GET /up` returns 200. The private path test deployment is inactive. |
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
 | 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
@@ -41,7 +41,7 @@ Prices are for US East (Ohio), in USD, for a 730-hour month. The rates come from
 | The deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
 | IAM Identity Center, Single-Region instance | At the upgrade to the Paid plan | $0.00 |
 
-The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. The account has $100 of credits that expire on 2027-06-12. At $23.98 a month they last about 4 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
+The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. On 2026-12-12 the account showed $140 of credits remaining, which expire on 2027-06-12. Credits change, so read the balance again in step 1. At $23.98 a month, $140 lasts about 5.8 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
 
 ## 1. Find out what account you have
 
@@ -114,7 +114,7 @@ Sources:
 
 ## 3. Make an admin user in IAM Identity Center, at the upgrade
 
-This step was skipped on 2026-12-12. It creates an AWS Organization, and a Free plan account that joins an organization moves to the Paid plan and may lose its $100 of credits. Do this step when you upgrade to the Paid plan, before the backend has real users. Until then, sign in with `aws login`, as step 2 says.
+This step was skipped on 2026-12-12. It creates an AWS Organization, and a Free plan account that joins an organization moves to the Paid plan and may lose its credits ($140 on 2026-12-12). Do this step when you upgrade to the Paid plan, before the backend has real users. Until then, sign in with `aws login`, as step 2 says.
 
 Identity Center signs you in with short-lived credentials, so no access key sits on the laptop. An account instance cannot give access to AWS accounts, so you need an organization instance. On a standalone account, the enable flow offers it first. It creates an AWS Organization with your account as the management account. Read the warning at the end of step 1 first.
 
@@ -261,14 +261,14 @@ Cost: $11.68 for the instance and $2.30 for 20 GB of storage, so $13.98 a month.
 
 ### Test the private path
 
-Run this test before the backend's first deploy. It needs no password.
+The test passed on 2026-12-12, before the backend's first deploy. Run it again on a rebuild. It needs no password.
 
 1. In the Lightsail console, open `carwiz-api` and create a deployment.
 2. Add one container named `dbcheck` with the image `public.ecr.aws/docker/library/postgres:17-alpine`.
 3. Set the launch command to `sh`, `-c`, and `pg_isready -h <RDS endpoint> -p 5432; sleep 3600`. The 2026-12-12 test gave the command as the JSON list `["sh", "-c", "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"]`.
 4. Add no public endpoint, and save and deploy.
 5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not. On 2026-12-12 the log showed `accepting connections` 5 times.
-6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
+6. Leave the deployment in place. The next backend deploy replaces it, and it costs nothing beyond the $10.00 for the service.
 
 If the test fails, check the inbound rule against the Lightsail CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. `DATABASE_URL` already ends in `?sslmode=require`.
 
