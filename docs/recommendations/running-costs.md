@@ -1,6 +1,6 @@
 # Running costs at 10, 100, and 1,000 users
 
-Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech. Cartesia is a later option, only if Gemini speech feels too slow. Kevin decided on 2026-12-11 that Rails runs on Lightsail containers, so the Fargate column is a comparison only. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
+Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech. Cartesia is a later option, only if Gemini speech feels too slow. Kevin decided on 2026-12-11 that Rails runs on Lightsail containers, so the Fargate column is a comparison only. He also decided that Postgres runs on RDS `db.t4g.micro`, Single-AZ, encrypted at rest, so the Lightsail database figures are a comparison only. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
 
 ## Summary
 
@@ -14,7 +14,7 @@ Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gem
 - Gemini text-to-speech doubles in price on 2027-01-01. Before then a call costs $0.050, and the voice column is $5, $50, and $503.
 - Text-to-speech is 60% of the voice cost at the 2027 price.
 - The backend stays near $41 a month up to 1,000 users. One small container and one small database carry that load.
-- The backend column uses the $30 Lightsail database plan, because the architecture says that the backend encrypts data at rest. The $15 plan is not encrypted. With it, each backend figure drops by $15.
+- The backend column uses the $30 Lightsail database plan, because the architecture says that the backend encrypts data at rest. The $15 plan is not encrypted. With it, each backend figure drops by $15. The chosen RDS `db.t4g.micro` with 20 GB costs $13.98 a month, so each backend figure drops by about $16 from this column (estimate).
 
 ## Assumptions
 
@@ -96,7 +96,7 @@ Rates are $0.023 per GB-month for S3 Standard, $0.005 per 1,000 PUT requests, an
 
 - Gemini's minimum cache size for `gemini-3.5-flash-lite`. The caching page says 4,096 tokens for Gemini 3 models and does not name Flash-Lite.
 - Whether a Lightsail container service or database is charged for public IPv4.
-- Whether a Lightsail container reaches a Lightsail database over a private network.
+- Whether a Lightsail container reaches RDS, or a Lightsail database, over a private network.
 - RDS encryption at rest and backup storage up to the database size at no extra charge. The RDS page text did not include these.
 - The LCU use of the load balancer, the Rails memory need, the turn counts, and the characters per call. These are estimates. Replace them with numbers from LEGION's logs or Otto's first calls.
 - The Fargate hourly rates. They are derived from the per-second rates in the Fargate page examples.
