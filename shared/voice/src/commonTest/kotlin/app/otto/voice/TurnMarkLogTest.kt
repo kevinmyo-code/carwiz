@@ -20,6 +20,11 @@ class TurnMarkLogTest {
             TurnMark.TimedOut(VendorWait.WarmUp, 10_000.milliseconds),
             TurnMark.VendorFailed(VendorWait.ModelFirstToken, 240.milliseconds, "GeminiFailed: model refused: server_error_auth"),
             TurnMark.HeardNoWords(410.milliseconds),
+            TurnMark.SpeechToTextTail(SpeechToTextStep.EndSent, 12.milliseconds),
+            TurnMark.SpeechToTextTail(SpeechToTextStep.Interim(2), 180.milliseconds),
+            TurnMark.SpeechToTextTail(SpeechToTextStep.FinalPiece(15), 430.milliseconds),
+            TurnMark.SpeechToTextTail(SpeechToTextStep.Final(21), 440.milliseconds),
+            TurnMark.ModelRequest(452.milliseconds),
         ).forEach(log::mark)
         assertEquals(
             listOf(
@@ -33,6 +38,11 @@ class TurnMarkLogTest {
                 "timed_out wait=warm_up ms=10000",
                 "vendor_failed wait=model_first_token ms=240 cause=GeminiFailed: model refused: server_error_auth",
                 "heard_no_words ms=410",
+                "stt_activity_end sent ms=12",
+                "stt_interim n=2 ms=180",
+                "stt_final_piece ms=430 chars=15",
+                "stt_final ms=440 chars=21",
+                "model_request start ms=452",
             ),
             lines,
         )

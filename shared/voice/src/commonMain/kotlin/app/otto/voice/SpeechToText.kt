@@ -11,7 +11,7 @@ interface SpeechToText {
 
     fun send(window: AudioWindow)
 
-    suspend fun finishTurn(): String
+    suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String
 
     fun close()
 }
