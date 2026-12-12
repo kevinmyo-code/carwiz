@@ -123,41 +123,6 @@ class ClusterScreensTest {
     )
 
     @Composable
-    private fun Garage() = GarageScreen(
-        garage = Garage(
-            cars = listOf(
-                car("Daily driver", reads()),
-                car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)).copy(vin = corollaVin),
-            ),
-            selected = CarId("Mum's Corolla"),
-        ),
-        link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
-        onOpen = {},
-        onDelete = {},
-        onAdd = {},
-        onShareLog = {},
-        onDisconnect = {},
-        onBack = {},
-        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-    )
-
-    @Composable
-    private fun Car() = CarDashboard(
-        car = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
-            .copy(vin = corollaVin),
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
-        callLive = false,
-        onBack = {},
-        onSwitch = {},
-        onRename = {},
-        onCall = {},
-        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-    )
-
-    @Composable
     private fun Call() = CallScreen(
         state = CallScreenState(
             CallState.Speaking,
