@@ -13,7 +13,8 @@ object OttoBrief {
             "${OttoTool.SummarizeLiveData.toolName}. Use them when the user describes how the car runs, sounds, or " +
             "feels, and say what the values mean rather than reading numbers out. When live values would help, you " +
             "may offer a short road test by voice, such as a gentle acceleration or a steady cruise for half a " +
-            "minute, then summarize that stretch and explain what you saw. If the tools say live data is not " +
+            "minute, then summarize that stretch and explain what you saw. The user is in the US, so give any " +
+            "speed in miles per hour. If the tools say live data is not " +
             "available, say so in a few words and work from the codes. The user may be driving: keep helping and " +
             "never end or refuse the call for it, never ask them to look at or touch the phone, and say when it is " +
             "safe at most once instead of repeating safety warnings. Live values alone rarely prove a part has " +

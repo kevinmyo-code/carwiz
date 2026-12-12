@@ -135,7 +135,7 @@ class LiveReadTest {
             LivePid.ShortTermFuelTrimBank2 to 0.0,
             LivePid.LongTermFuelTrimBank2 to -100.0,
             LivePid.EngineSpeed to 1726.0,
-            LivePid.VehicleSpeed to 50.0,
+            LivePid.VehicleSpeed to 31.0686,
             LivePid.TimingAdvance to 10.0,
             LivePid.IntakeAirTemperature to 25.0,
             LivePid.MassAirFlow to 4.0,
@@ -157,8 +157,13 @@ class LiveReadTest {
         expected.forEach { (pid, value) ->
             val reading = read.getValue(pid)
             assertTrue(reading is Reading.Read, "$pid read as $reading")
-            assertEquals(value, reading.value, 1e-9, "$pid")
+            assertEquals(value, reading.value, 1e-4, "$pid")
         }
+    }
+
+    @Test
+    fun vehicleSpeedIsGivenInMilesPerHour() {
+        assertEquals("mph", LivePid.VehicleSpeed.unit.symbol)
     }
 
     @Test
@@ -173,7 +178,7 @@ class LiveReadTest {
 
     @Test
     fun theFirstControlUnitToAnswerGivesTheValue() = runTest {
-        assertEquals(Reading.Read(50.0), read(car + ("010D" to "410D32\r410D33")) { live(LivePid.VehicleSpeed) })
+        assertEquals(Reading.Read(83.0), read(car + ("0105" to "41057B\r41057C")) { live(LivePid.CoolantTemperature) })
     }
 
     @Test

@@ -4,7 +4,7 @@ enum class LiveUnit(val symbol: String, val decimals: Int) {
     Percent("%", 1),
     Celsius("°C", 0),
     Rpm("rpm", 0),
-    KmPerHour("km/h", 0),
+    MilesPerHour("mph", 0),
     DegreesBeforeTopDeadCentre("° before top dead centre", 1),
     GramsPerSecond("g/s", 1),
     Volts("V", 2),
@@ -24,7 +24,7 @@ enum class LivePid(
     ShortTermFuelTrimBank2(0x08, Named("short term fuel trim bank 2"), LiveUnit.Percent, 1, ::fuelTrim),
     LongTermFuelTrimBank2(0x09, Named("long term fuel trim bank 2"), LiveUnit.Percent, 1, ::fuelTrim),
     EngineSpeed(0x0C, Named("engine speed"), LiveUnit.Rpm, 2, { word(it) / 4.0 }),
-    VehicleSpeed(0x0D, Named("vehicle speed"), LiveUnit.KmPerHour, 1, { it[0].toDouble() }),
+    VehicleSpeed(0x0D, Named("vehicle speed"), LiveUnit.MilesPerHour, 1, ::milesPerHour),
     TimingAdvance(0x0E, Named("timing advance"), LiveUnit.DegreesBeforeTopDeadCentre, 1, { it[0] / 2.0 - 64 }),
     IntakeAirTemperature(0x0F, Named("intake air temperature"), LiveUnit.Celsius, 1, ::temperature),
     MassAirFlow(0x10, Named("mass air flow"), LiveUnit.GramsPerSecond, 2, { word(it) / 100.0 }),
@@ -60,6 +60,10 @@ internal class Named(private val label: String) : LiveNaming {
 internal class OxygenSensorAt(private val position: Int) : LiveNaming {
     override fun labelIn(oxygenSensors: OxygenSensorLayout) = oxygenSensors.sensorName(position)
 }
+
+private const val KILOMETRES_PER_MILE = 1.609344
+
+private fun milesPerHour(data: List<Int>): Double = data[0] / KILOMETRES_PER_MILE
 
 private fun percent(data: List<Int>): Double = data[0] * 100.0 / 255
 

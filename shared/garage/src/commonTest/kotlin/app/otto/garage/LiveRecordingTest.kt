@@ -90,10 +90,10 @@ class LiveRecordingTest {
         val watch = connectedWatch()
         callUp.value = true
         testScheduler.advanceTimeBy(1.seconds + 500.milliseconds)
-        radio.links.last().replies = liveCar + ("010D" to "NO DATA")
+        radio.links.last().replies = liveCar + ("010C" to "NO DATA")
         testScheduler.advanceTimeBy(1.seconds)
-        val speeds = watch.samplesOf(LivePid.VehicleSpeed).map { it.reading }
-        assertEquals(listOf(Reading.Read(50.0), Reading.Read(50.0), Reading.NotRead.NoData), speeds)
+        val speeds = watch.samplesOf(LivePid.EngineSpeed).map { it.reading }
+        assertEquals(listOf(Reading.Read(1726.0), Reading.Read(1726.0), Reading.NotRead.NoData), speeds)
     }
 
     @Test

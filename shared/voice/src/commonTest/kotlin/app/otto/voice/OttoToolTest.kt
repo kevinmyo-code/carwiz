@@ -33,7 +33,7 @@ class OttoToolTest {
 
     @Test
     fun aNewestReadThatFailedSaysWhyInsteadOfANumber() {
-        val speed = LiveSeries("vehicle speed", "km/h", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
+        val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
         val answer = OttoTool.answer(readNow, LiveWindow(secondsIn(2), LiveState.Sampling(emptyList()), listOf(speed)))
         assertTrue("- vehicle speed: not read (no data), 0 s ago" in answer)
         assertTrue("40" !in answer)
@@ -91,7 +91,7 @@ class OttoToolTest {
 
     @Test
     fun aValueThatNeverReadInTheWindowSaysSo() {
-        val speed = LiveSeries("vehicle speed", "km/h", 0, listOf(LivePoint.Failed(secondsIn(1), "no data"), LivePoint.Failed(secondsIn(2), "timed out")))
+        val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Failed(secondsIn(1), "no data"), LivePoint.Failed(secondsIn(2), "timed out")))
         val answer = OttoTool.answer(summarize("60"), LiveWindow(secondsIn(3), LiveState.Sampling(emptyList()), listOf(speed)))
         assertTrue("- vehicle speed: none of 2 reads worked, the last said timed out" in answer)
     }

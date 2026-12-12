@@ -62,4 +62,9 @@ class OttoBriefTest {
         assertTrue("never ask them to look at or touch the phone" in OttoBrief.INSTRUCTIONS)
         assertTrue("at most once" in OttoBrief.INSTRUCTIONS)
     }
+
+    @Test
+    fun theInstructionsGiveSpeedsInMilesPerHourForUsUsers() {
+        assertTrue("miles per hour" in OttoBrief.INSTRUCTIONS)
+    }
 }
