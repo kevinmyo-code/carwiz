@@ -74,7 +74,7 @@ RUBY_MAGIC_COMMENT = re.compile(
 )
 
 NAMED_SUFFIXES = {".kt", ".rb"}
-CATCH_ALL_WORDS = {"manager", "helper", "util", "utils", "session"}
+CATCH_ALL_WORDS = {"manager", "managers", "helper", "helpers", "util", "utils", "session", "sessions"}
 NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
 CATCH_ALL_NAMES_ALLOWED = {
 	"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",

@@ -163,7 +163,22 @@ CASES = [
 	),
 	("androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt", "fun onnxSession() = Unit\n", set()),
 	("backend/test/test_helper.rb", 'require "rails/test_help"\n', set()),
-	("backend/app/models/sessionless.rb", "class Sessionless\n  class << self\n  end\nend\nself.class\nSessionHelper.call\n", set()),
+	(
+		"backend/app/models/sessionless.rb",
+		"class Sessionless\n  class << self\n  end\nend\nself.class\nSessionHelper.call\nmodule Managerial\nend\n",
+		set(),
+	),
+	(
+		f"{MODEL}/Plurals.kt",
+		"class Sessions\nobject Managers\ninterface Helpers\nclass Managerial\n",
+		{f"{MODEL}/Plurals.kt:{line}" for line in (1, 2, 3)},
+	),
+	(
+		"backend/app/controllers/sessions_controller.rb",
+		"class SessionsController\nend\nmodule Helpers\nend\nclass Managers\nend\n",
+		{"backend/app/controllers/sessions_controller.rb"}
+		| {f"backend/app/controllers/sessions_controller.rb:{line}" for line in (1, 3, 5)},
+	),
 ]
 
 
