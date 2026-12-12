@@ -27,7 +27,7 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 | `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | The turn in `X-Otto-Turn` must have been counted in the last 10 minutes, or `403`. |
 | `live` | `gemini-3.5-transcribe-live` | WebSocket | Today's turns must be under the limit, and the install may hold at most 2 sockets at once, or `429`. The first frame must be a `setup` for this model, or Rails closes the socket with `1008`. |
 
-- Rails reads a `POST` body whole, up to 20,000,000 bytes even when it is chunked, then streams Gemini's answer to the phone chunk by chunk. A WebSocket is relayed frame by frame in both directions.
+- Rails reads a `POST` body whole, up to 20,000,000 bytes even when it is chunked, then streams Gemini's answer to the phone chunk by chunk. Puma corks the socket of a streamed answer on Linux, which holds a small chunk for up to 200 ms, so the relay uncorks it and each chunk leaves at once. A WebSocket is relayed frame by frame in both directions.
 - Rails relays Gemini's status and body. A Gemini that does not answer gets `504`. A stream that Gemini cuts short is cut short to the phone too, so the phone sees an error and never a clean empty answer. A WebSocket that Gemini refuses gets `502`.
 - Rails pings the phone's WebSocket every 20 seconds, so a quiet socket survives a proxy's idle timeout.
 - The phone never posts `POST /usage/turns` for a relayed turn, because the relay counts it. A post with the same `turn_id` counts as a repeat.

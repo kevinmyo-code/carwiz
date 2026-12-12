@@ -3,17 +3,22 @@
 
 	python tools/checks/repo_check_selftest.py
 
-The scratch repository holds files on both sides of the size cap and of the import rules.
-Each case is (path, text, the failure locations that `repo_check.py` must list for it).
+The scratch repository holds files on both sides of the size cap, the import rules, the comment rule, and the name rule.
+The Ruby cases need `ruby` on PATH, as `repo_check.py` does.
+Each case is (path, text or bytes, the failure locations that `repo_check.py` must list for it).
+The MISSING files are tracked, then deleted before the check runs.
+A second scratch repository runs the check with no `ruby` on PATH.
 """
 
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-CHECK = Path(__file__).resolve().parent / "repo_check.py"
+CHECKS = Path(__file__).resolve().parent
+SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "ruby_source.rb")
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
@@ -47,46 +52,245 @@ CASES = [
 	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
 	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
 	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),
+	(
+		f"{OBD}/Commented.kt",
+		"package app.otto.obd\n"
+		"// a line comment\n"
+		"val x = 1 // a trailing comment\n"
+		"/* a block /* nested */ comment */\n"
+		"/** KDoc */\n"
+		"// CONSTRAINT:\n",
+		{f"{OBD}/Commented.kt:{line}" for line in (2, 3, 4, 5, 6)},
+	),
+	(
+		f"{OBD}/Strings.kt",
+		"package app.otto.obd\n"
+		'val url = "https://example.com/a/*b*/"\n'
+		"val quote = '\"'\n"
+		'val after = "// still a string"\n'
+		'val raw = """// raw ${"/* nested */"} text""""\n'
+		'val template = "${mapOf("//" to 1)["//"]}"\n'
+		"fun `reads a // b`() = Unit\n"
+		"// CONSTRAINT: the ELM327 echoes each command before its reply.\n",
+		set(),
+	),
+	(
+		f"{OBD}/Unreasoned.kt",
+		"/* CONSTRAINT: */\n/** CONSTRAINT: */\n// CONSTRAINT: //\nval x = 1 // CONSTRAINT: `ByteLink` echoes each command.\n",
+		{f"{OBD}/Unreasoned.kt:{line}" for line in (1, 2, 3)},
+	),
+	(f"{OBD}/Unterminated.kt", 'val open = "never closed\n', {f"{OBD}/Unterminated.kt:1"}),
+	("scripts/build.main.kts", '#!/usr/bin/env kotlin\nprintln("ok")\n', set()),
+	(
+		"backend/app/models/commented.rb",
+		"x = 1\n"
+		"# a line comment\n"
+		"y = 2 # a trailing comment\n"
+		"=begin\n"
+		"a block comment\n"
+		"=end\n"
+		"# frozen_string_literal: true\n",
+		{f"backend/app/models/commented.rb:{line}" for line in (2, 3, 4, 7)},
+	),
+	(
+		"backend/app/models/strings.rb",
+		"#!/usr/bin/env ruby\n"
+		"# encoding: utf-8\n"
+		"# frozen_string_literal: true\n"
+		'URL = "https://example.com/#fragment"\n'
+		'NAME = "#{URL} # not a comment"\n'
+		"PLAIN = '# not a comment'\n"
+		"WORDS = %w[# not a comment]\n"
+		'BODY = %({"vin": "#{NAME}"})\n'
+		"PATTERN = %r{\\A/v1/#\\z}\n"
+		"MATCH = /#{NAME}#/\n"
+		"TEXT = <<~EOS\n"
+		"  # not a comment\n"
+		"EOS\n"
+		'get "up" => "rails/health#show"\n'
+		"# CONSTRAINT: Puma reads this file before the app boots.\n",
+		set(),
+	),
+	(
+		"backend/app/models/literals.rb",
+		"x.split /#/\n"
+		"if /#/ =~ x then 1 end\n"
+		"y = 1 unless /#/ =~ x\n"
+		"if a then 1\n"
+		"elsif /#/.match?(x) then 2\n"
+		"end\n"
+		"a and /#/ =~ x\n"
+		"z = (not /#/ =~ x)\n"
+		"def first(x) = (return /#/)\n"
+		"case x\n"
+		"when /\\A#\\d/ then 1\n"
+		'when /"/ then 1\n'
+		"end\n"
+		"w = (y rescue /#/)\n"
+		"puts %w[a #b]\n"
+		"q = <<~sql\n"
+		"  # not a comment\n"
+		"sql\n"
+		"arr = []\n"
+		"FOO = 1\n"
+		"arr <<FOO\n"
+		"b = 1\n"
+		"Bar = 2\n"
+		"b <<Bar\n"
+		"v = a / b # a comment after a division\n",
+		{"backend/app/models/literals.rb:25"},
+	),
+	(
+		"backend/app/models/placement.rb",
+		"x = 1 # frozen_string_literal: true\n"
+		"#!/usr/bin/env ruby\n"
+		"# CONSTRAINT:\n"
+		"=begin CONSTRAINT: Puma reads this block.\n"
+		"=end\n"
+		"# encoding: utf-8\n"
+		"# TODO: refactor\n"
+		"x = 2 # shareable_constant_value: literal\n",
+		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3, 6, 7, 8)},
+	),
+	(
+		"backend/app/models/unreasoned.rb",
+		"# CONSTRAINT: #\nX = 1 # CONSTRAINT: \"Puma\" reads this file first.\n",
+		{"backend/app/models/unreasoned.rb:1"},
+	),
+	("backend/app/models/chain.rb", "X = " + " + ".join(["1"] * 20000) + "\n", {"backend/app/models/chain.rb"}),
+	("backend/app/models/invalid_value.rb", "# frozen_string_literal: maybe\nX = 1\n", {"backend/app/models/invalid_value.rb:1"}),
+	("backend/app/models/emacs_frozen.rb", "# -*- frozen_string_literal: true -*-\nX = 1\n", set()),
+	("backend/app/models/emacs_coding.rb", "# -*- coding: utf-8 -*-\n# Warn-Indent: true\nX = 1\n", set()),
+	("backend/app/models/spaced_encoding.rb", "# encoding : utf-8\nX = 1\n", set()),
+	("backend/app/models/binary_encoding.rb", "# encoding: binary\nX = 1\n", set()),
+	("backend/app/models/shebang_encoding.rb", "#!/usr/bin/env ruby\n# coding: utf-8\nX = 1\n", set()),
+	("backend/app/models/coding_equals.rb", "# coding=utf-8\nX = 1\n", {"backend/app/models/coding_equals.rb:1"}),
+	("backend/app/models/shareable.rb", "X = 1\n# shareable_constant_value: literal\nY = []\n", set()),
+	("backend/app/models/spaced_shebang.rb", " #!/usr/bin/env ruby\nX = 1\n", {"backend/app/models/spaced_shebang.rb:1"}),
+	("backend/app/models/latin1.rb", b"X = 1\n# caf\xe9\n", {"backend/app/models/latin1.rb:2"}),
+	(f"{MODEL}/Latin1.kt", b"val x = 1\n// caf\xe9\n", {f"{MODEL}/Latin1.kt"}),
+	("backend/app/models/unparseable.rb", "x = 1\ndef (\n", {"backend/app/models/unparseable.rb:2"}),
+	("backend/app/models/unclosed.rb", 'x = 1\ny = "never closed\n', {"backend/app/models/unclosed.rb:2"}),
+	("backend/db/schema.rb", "# This file is auto-generated.\nActiveRecord::Schema.define do\nend\n", set()),
+	(".claude/agents/Vendored.kt", "// a vendored comment\n", set()),
+	(f"{MODEL}/CarManager.kt", "package app.otto.model\nclass CarManager\n", {f"{MODEL}/CarManager.kt", f"{MODEL}/CarManager.kt:2"}),
+	(
+		f"{MODEL}/Text.kt",
+		"object StringUtils\ninterface ScanHelper\nfun interface ParseUtil\n",
+		{f"{MODEL}/Text.kt:1", f"{MODEL}/Text.kt:2", f"{MODEL}/Text.kt:3"},
+	),
+	(
+		"backend/app/models/token_util.rb",
+		"class Auth::RefreshHelper\nend\n",
+		{"backend/app/models/token_util.rb", "backend/app/models/token_util.rb:1"},
+	),
+	(
+		f"{MODEL}/Utilization.kt",
+		'class Utilization\nval label = "class FooManager"\nval type = OrtSession::class\nsessionUtil.load()\n',
+		set(),
+	),
+	("androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt", "fun onnxSession() = Unit\n", set()),
+	("backend/test/test_helper.rb", 'require "rails/test_help"\n', set()),
+	("backend/app/models/test_helper.rb", "X = 1\n", {"backend/app/models/test_helper.rb"}),
+	(f"{MODEL}/OnnxSession.kt", "class Onnx\n", {f"{MODEL}/OnnxSession.kt"}),
+	(
+		f"{MODEL}/Quoted.kt",
+		"class `SessionX`\nfun `a class SessionY test`() = Unit\nval s = \"class SessionZ\"\n",
+		{f"{MODEL}/Quoted.kt:1"},
+	),
+	(
+		"backend/app/models/sessionless.rb",
+		"class Sessionless\n  class << self\n  end\nend\nself.class\nSessionHelper.call\nmodule Managerial\nend\n",
+		set(),
+	),
+	(
+		f"{MODEL}/Plurals.kt",
+		"class Sessions\nobject Managers\ninterface Helpers\nclass Managerial\n",
+		{f"{MODEL}/Plurals.kt:{line}" for line in (1, 2, 3)},
+	),
+	(
+		f"{MODEL}/Numbered.kt",
+		"class Session2\nobject Util2\ninterface Manager1\nclass Helper3\nclass Http2Client\n",
+		{f"{MODEL}/Numbered.kt:{line}" for line in (1, 2, 3, 4)},
+	),
+	(f"{MODEL}/Session2.kt", "class Two\n", {f"{MODEL}/Session2.kt"}),
+	("backend/app/models/numbered.rb", "class Session2\nend\n", {"backend/app/models/numbered.rb:1"}),
+	(
+		"backend/app/controllers/sessions_controller.rb",
+		"class SessionsController\nend\nmodule Helpers\nend\nclass Managers\nend\n",
+		{"backend/app/controllers/sessions_controller.rb"}
+		| {f"backend/app/controllers/sessions_controller.rb:{line}" for line in (1, 3, 5)},
+	),
 ]
 
 
-def run_check(root):
-	for path, text, _ in CASES:
-		target = root / path
-		target.parent.mkdir(parents=True, exist_ok=True)
+MISSING = ("backend/app/models/gone.rb", f"{MODEL}/Gone.kt")
+WITHOUT_RUBY = [("backend/app/models/plain.rb", "X = 1\n", {"tools/checks/ruby_source.rb"})]
+
+
+def write_case(root, path, text):
+	target = root / path
+	target.parent.mkdir(parents=True, exist_ok=True)
+	if isinstance(text, bytes):
+		target.write_bytes(text)
+	else:
 		target.write_text(text, encoding="utf-8")
+
+
+def run_check(root, cases, missing=(), env=None):
+	for path, text, _ in cases:
+		write_case(root, path, text)
+	for path in missing:
+		write_case(root, path, "X = 1\n")
 	checks = root / "tools" / "checks"
 	checks.mkdir(parents=True, exist_ok=True)
-	shutil.copy(CHECK, checks / "repo_check.py")
+	for script in SCRIPTS:
+		shutil.copy(CHECKS / script, checks / script)
 	subprocess.run(["git", "init", "-q"], cwd=root, check=True)
 	subprocess.run(["git", "add", "."], cwd=root, check=True)
+	for path in missing:
+		(root / path).unlink()
 	return subprocess.run(
-		[sys.executable, str(checks / "repo_check.py")], cwd=root, capture_output=True, text=True
+		[sys.executable, str(checks / "repo_check.py")], cwd=root, capture_output=True, text=True, env=env
 	)
+
+
+def path_without_ruby(shim):
+	kept = [folder for folder in os.environ["PATH"].split(os.pathsep) if not shutil.which("ruby", path=folder)]
+	if shutil.which("git", path=os.pathsep.join(kept)) is None:
+		shim.mkdir()
+		os.symlink(shutil.which("git"), shim / "git")
+		kept.insert(0, str(shim))
+	return os.pathsep.join(kept)
+
+
+def mismatches(result, cases, missing=()):
+	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
+	locations = {line.split(": ", 1)[0] for line in listed}
+	expected = set(missing).union(*(found for _, _, found in cases))
+	found = [f"exit code {result.returncode}, expected 1"] if result.returncode != 1 else []
+	found += [f"`{location}` was not listed" for location in sorted(expected - locations)]
+	found += [f"`{location}` was listed but should pass" for location in sorted(locations - expected)]
+	return found, listed
 
 
 def main():
 	with tempfile.TemporaryDirectory() as scratch:
-		result = run_check(Path(scratch))
-	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
-	locations = {line.split(": ", 1)[0] for line in listed}
-	expected = set().union(*(found for _, _, found in CASES))
-	failures = []
-	if result.returncode != 1:
-		failures.append(f"exit code {result.returncode}, expected 1")
-	for location in sorted(expected - locations):
-		failures.append(f"`{location}` was not listed")
-	for location in sorted(locations - expected):
-		failures.append(f"`{location}` was listed but should pass")
+		scratch = Path(scratch)
+		result = run_check(scratch / "repo", CASES, MISSING)
+		env = {**os.environ, "PATH": path_without_ruby(scratch / "shim")}
+		without_ruby = run_check(scratch / "without_ruby", WITHOUT_RUBY, env=env)
+	failures, listed = mismatches(result, CASES, MISSING)
 	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
 		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
+	failures += [f"without ruby: {line}" for line in mismatches(without_ruby, WITHOUT_RUBY)[0]]
 	if failures:
 		print(f"repo_check_selftest: {len(failures)} failure(s)")
 		for line in failures:
 			print("  " + line)
-		print(result.stdout)
+		print(result.stdout + without_ruby.stdout)
 		return 1
-	print(f"repo_check_selftest: ok, {len(CASES)} cases")
+	print(f"repo_check_selftest: ok, {len(CASES) + len(MISSING) + len(WITHOUT_RUBY)} cases")
 	return 0
 
 

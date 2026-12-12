@@ -61,7 +61,7 @@ class GeminiRelay
     body = @request.body.read(BODY_BYTES + 1).to_s
     return reply(:payload_too_large, { error: "request body is larger than #{BODY_BYTES} bytes" }) if body.bytesize > BODY_BYTES
     upstream = GeminiUpstream.shared.stream("#{@request.path_info}?#{@request.query_string}", body, @timing)
-    [ upstream.status, { "content-type" => upstream.content_type, "cache-control" => "no-store", **timing_header }, upstream ]
+    [ upstream.status, { "content-type" => upstream.content_type, "cache-control" => "no-store", **timing_header }, UncorkedBody.new(upstream, @env["puma.socket"]) ]
   end
 
   def timing_header = { "server-timing" => @timing.server_timing }
