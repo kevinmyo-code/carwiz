@@ -1,0 +1,153 @@
+name: deploy-backend
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the branch, secrets, and variables
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
+          DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::Run this workflow on master. The AWS deploy role trusts only refs/heads/master, and this run is on $GITHUB_REF."
+            exit 1
+          fi
+          missing=0
+          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL SECRET_KEY_BASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret $name. See docs/aws-setup.md, What to hand back."
+              missing=1
+            fi
+          done
+          for name in AWS_REGION LIGHTSAIL_SERVICE_NAME DAILY_TURN_LIMIT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository variable $name. See docs/aws-setup.md, What to hand back."
+              missing=1
+            fi
+          done
+          if [ -n "$DAILY_TURN_LIMIT" ] && ! [[ "$DAILY_TURN_LIMIT" =~ ^[0-9]+$ ]]; then
+            echo "::error::Variable DAILY_TURN_LIMIT must be a whole number."
+            missing=1
+          fi
+          exit "$missing"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Install lightsailctl
+        env:
+          LIGHTSAILCTL_VERSION: 1.0.8
+          LIGHTSAILCTL_SHA256: 73108f256907306ddd7fc90ff9209b8e9b256a14586c31d63222b4f58281d146
+        run: |
+          archive="lightsailctl_${LIGHTSAILCTL_VERSION}_linux_amd64.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/aws/lightsailctl/releases/download/v${LIGHTSAILCTL_VERSION}/$archive"
+          echo "$LIGHTSAILCTL_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP" lightsailctl
+          sudo install "$RUNNER_TEMP/lightsailctl" /usr/local/bin/lightsailctl
+
+      - name: Build the container
+        run: docker build --tag "carwiz-backend:$GITHUB_SHA" backend
+
+      - name: Push the image to Lightsail
+        id: push
+        env:
+          LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
+        run: |
+          aws lightsail push-container-image \
+            --service-name "$LIGHTSAIL_SERVICE_NAME" \
+            --label backend \
+            --image "carwiz-backend:$GITHUB_SHA" | tee "$RUNNER_TEMP/push.log"
+          image=$(sed -n 's/^Refer to this image as "\(.*\)" in deployments\.$/\1/p' "$RUNNER_TEMP/push.log")
+          if [ -z "$image" ]; then
+            echo "::error::push-container-image did not name the registered image."
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy and wait for ACTIVE
+        env:
+          LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
+          IMAGE: ${{ steps.push.outputs.image }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
+        run: |
+          jq --null-input '{backend: {
+            image: env.IMAGE,
+            environment: {
+              RAILS_ENV: "production",
+              DATABASE_URL: env.DATABASE_URL,
+              SECRET_KEY_BASE: env.SECRET_KEY_BASE,
+              DAILY_TURN_LIMIT: env.DAILY_TURN_LIMIT
+            },
+            ports: {"3000": "HTTP"}
+          }}' > "$RUNNER_TEMP/containers.json"
+          started=$(date +%s)
+          version=$(aws lightsail create-container-service-deployment \
+            --service-name "$LIGHTSAIL_SERVICE_NAME" \
+            --containers "file://$RUNNER_TEMP/containers.json" \
+            --public-endpoint '{"containerName": "backend", "containerPort": 3000, "healthCheck": {"path": "/up", "successCodes": "200", "intervalSeconds": 20, "timeoutSeconds": 10, "healthyThreshold": 2, "unhealthyThreshold": 5}}' \
+            --query containerService.nextDeployment.version \
+            --output text)
+          if ! [[ "$version" =~ ^[0-9]+$ ]]; then
+            echo "::error::create-container-service-deployment returned no deployment version: $version"
+            exit 1
+          fi
+          echo "Created deployment $version of $IMAGE."
+          for _ in $(seq 120); do
+            state=$(aws lightsail get-container-service-deployments \
+              --service-name "$LIGHTSAIL_SERVICE_NAME" \
+              --query "deployments[?version==\`$version\`].state | [0]" \
+              --output text)
+            echo "Deployment $version is $state."
+            case "$state" in
+              ACTIVE)
+                url=$(aws lightsail get-container-services \
+                  --service-name "$LIGHTSAIL_SERVICE_NAME" \
+                  --query "containerServices[0].url" \
+                  --output text)
+                curl --fail --silent --show-error --retry 5 --retry-all-errors "${url%/}/up"
+                echo "Deployment $version is live at $url"
+                exit 0
+                ;;
+              FAILED | INACTIVE)
+                echo "::error::Deployment $version ended $state. The backend container log follows."
+                aws lightsail get-container-log \
+                  --service-name "$LIGHTSAIL_SERVICE_NAME" \
+                  --container-name backend \
+                  --start-time "$started" \
+                  --query "logEvents[].message" \
+                  --output text | tr '\t' '\n'
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Deployment $version did not reach ACTIVE in 20 minutes."
+          exit 1
