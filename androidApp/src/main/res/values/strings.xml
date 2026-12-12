@@ -42,23 +42,32 @@
     <string name="rename_title">Rename the car</string>
     <string name="save">Save</string>
     <string name="vin_unknown">VIN not read yet</string>
-    <string name="engine_light">Engine light</string>
-    <string name="engine_light_on">On</string>
-    <string name="engine_light_off">Off</string>
+    <string name="switch_car">Switch</string>
+    <string name="call_otto_about">Call Otto about %1$s</string>
     <string name="codes">Codes</string>
-    <plurals name="codes_active">
-        <item quantity="one">%1$d active</item>
-        <item quantity="other">%1$d active</item>
-    </plurals>
     <string name="monitors">Monitors</string>
-    <string name="monitors_ready">%1$d of %2$d</string>
+    <string name="monitors_figure">%1$d/%2$d</string>
+    <string name="monitors_ready">%1$d of %2$d ready</string>
+    <string name="last_scan">Last scan</string>
+    <plurals name="age_minutes">
+        <item quantity="one">minute ago</item>
+        <item quantity="other">minutes ago</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">hour ago</item>
+        <item quantity="other">hours ago</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">day ago</item>
+        <item quantity="other">days ago</item>
+    </plurals>
     <string name="not_read">Not read</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
     <string name="code_meaning_unknown">No generic meaning. It may be a maker-specific code.</string>
     <string name="no_codes">No codes.</string>
-    <string name="codes_not_scanned">Scan the car to read its codes.</string>
+    <string name="codes_not_scanned">Not scanned yet.</string>
     <string name="codes_no_answer">The car gave no answer for %1$s codes.</string>
     <string name="codes_failed">Could not read the %1$s codes. Scan again.</string>
     <string name="code_kind_stored_lower">stored</string>
@@ -73,7 +82,6 @@
 
     <string name="scan">Scan</string>
     <string name="scan_title">Scan</string>
-    <string name="last_scan">Last scan %1$s</string>
     <string name="scan_idle">Plug the adapter in, turn the ignition on, then scan.</string>
     <string name="scan_searching">Looking for adapters. Keep the ignition on.</string>
     <string name="scan_reading">Reading the VIN, codes and monitors with %1$s. Keep the ignition on.</string>
@@ -191,13 +199,12 @@
     <string name="detail_engine">Engine</string>
     <string name="detail_fuel">Fuel</string>
     <string name="detail_odometer">Odometer</string>
-    <string name="detail_unknown">Not known</string>
+    <string name="found_from_vin">From the VIN</string>
+    <string name="not_asked">Not asked</string>
     <string name="engine_liters">%1$.1f L</string>
     <string name="engine_liters_cylinders">%1$.1f L, %2$d cylinders</string>
     <string name="engine_electric_motor">Electric motor</string>
-    <string name="odometer_reading">%1$,d mi, %2$s</string>
-    <string name="details_needed">Otto still needs: %1$s.</string>
-    <string name="details_complete">Otto has every detail it needs.</string>
+    <string name="odometer_miles">%1$,d mi</string>
     <string name="gap_make">make</string>
     <string name="gap_model">model</string>
     <string name="gap_year">year</string>

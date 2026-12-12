@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
@@ -99,6 +100,31 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         contentPadding = buttonPadding,
     ) {
         Text(text, style = OttoTheme.type.button)
+    }
+}
+
+@Composable
+fun CallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = OttoTheme.colors
+    Button(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().heightIn(min = OttoSize.wideCall),
+        shape = OttoTheme.shapes.button,
+        colors = ButtonDefaults.buttonColors(containerColor = colors.call, contentColor = colors.onCall),
+        contentPadding = buttonPadding,
+    ) {
+        Text(text, style = OttoTheme.type.button, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun FootBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.ruleStrong)
+        Column(
+            Modifier.fillMaxWidth().padding(start = OttoSpace.gutter, end = OttoSpace.gutter, top = OttoSpace.row, bottom = OttoSpace.gutter),
+            content = content,
+        )
     }
 }
 

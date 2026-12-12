@@ -110,11 +110,17 @@ fun OttoApp(
                     car = car,
                     scan = scan,
                     scanActions = scanActions,
+                    callLive = callLive,
                     onBack = { route = Route.Home },
+                    onSwitch = { route = Route.Garage },
                     onRename = { viewModel.rename(car.id, it) },
                     onCall = {
-                        viewModel.select(car.id)
-                        startCall()
+                        if (callLive) {
+                            calls.showLiveCall()
+                        } else {
+                            viewModel.select(car.id)
+                            startCall()
+                        }
                     },
                     modifier = screen,
                 )

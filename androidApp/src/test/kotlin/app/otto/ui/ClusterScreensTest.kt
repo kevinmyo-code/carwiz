@@ -72,6 +72,20 @@ class ClusterScreensTest {
     )
 
     @Composable
+    private fun Car() = CarDashboard(
+        car = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
+            .copy(vin = corollaVin),
+        scan = ScanState.Idle,
+        scanActions = ScanActions({}, {}, {}, {}, {}),
+        callLive = false,
+        onBack = {},
+        onSwitch = {},
+        onRename = {},
+        onCall = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
     private fun Call() = CallScreen(
         state = CallScreenState(
             CallState.Speaking,
@@ -114,6 +128,24 @@ class ClusterScreensTest {
         compose.activity.screen("garage-light").apply {
             assertCorner(OttoColors.Light.page)
             assertShows(OttoColors.Light.fault)
+        }
+    }
+
+    @Test
+    fun carInDark() {
+        show(dark = true) { Car() }
+        compose.activity.screen("car-dark").apply {
+            assertShows(OttoColors.Dark.fault)
+            assertShows(OttoColors.Dark.call)
+        }
+    }
+
+    @Test
+    fun carInLight() {
+        show(dark = false) { Car() }
+        compose.activity.screen("car-light").apply {
+            assertShows(OttoColors.Light.fault)
+            assertShows(OttoColors.Light.call)
         }
     }
 

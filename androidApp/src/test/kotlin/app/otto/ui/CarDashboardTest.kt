@@ -1,15 +1,24 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.VinDecode
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
@@ -17,6 +26,8 @@ import app.otto.obd.SaeCodeMeanings
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,11 +37,20 @@ class CarDashboardTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var calls = 0
+    private val taps = mutableListOf<String>()
 
-    private fun show(car: SavedCar) = compose.setContent {
+    private fun show(car: SavedCar, callLive: Boolean = false) = compose.setContent {
         OttoTheme {
-            CarDashboard(car, ScanState.Idle, ScanActions({}, {}, {}, {}, {}), onBack = {}, onRename = {}, onCall = { calls++ })
+            CarDashboard(
+                car = car,
+                scan = ScanState.Idle,
+                scanActions = ScanActions({}, {}, {}, {}, {}),
+                callLive = callLive,
+                onBack = {},
+                onSwitch = { taps += "switch" },
+                onRename = { taps += "rename $it" },
+                onCall = { taps += "call" },
+            )
         }
     }
 
@@ -39,19 +59,94 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
+    private fun known(car: SavedCar) = car.copy(
+        vin = corollaVin,
+        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false),
+        odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
+    )
+
     @Test
-    fun callOttoStartsACallAboutThisCar() {
+    fun theWideButtonCallsOttoAboutThisCar() {
         show(car("GTI", reads()))
-        compose.onNodeWithText("Call Otto").performClick()
-        assertEquals(1, calls)
+        compose.onNodeWithText("Call Otto about GTI").performClick()
+        assertEquals(listOf("call"), taps)
     }
 
     @Test
-    fun headerShowsTheEngineLightTheActiveCodesAndTheMonitors() {
+    fun duringACallTheWideButtonReturnsToIt() {
+        show(car("GTI", reads()), callLive = true)
+        compose.onNodeWithText("Return to call").performClick()
+        assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun switchOpensTheGarage() {
+        show(car("GTI", reads()))
+        compose.onNodeWithText("Switch").performClick()
+        assertEquals(listOf("switch"), taps)
+    }
+
+    @Test
+    fun theTitleShowsTheNameAndTheVin() {
+        show(known(car("Corolla", reads())))
+        compose.onNodeWithText("Corolla").assertExists()
+        compose.onNodeWithText(corollaVin.value).assertExists()
+    }
+
+    @Test
+    fun theHealthWordLeadsTheScreen() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)))
-        compose.onNodeWithText("On").assertExists()
-        compose.onNodeWithText("2 active").assertExists()
-        compose.onNodeWithText("1 of 2").assertExists()
+        compose.onNodeWithText("ENGINE LIGHT ON").assertExists()
+        compose.onNodeWithText("2 active codes. Scanned", substring = true).assertExists()
+    }
+
+    @Test
+    fun anUnscannedCarSaysSoAndShowsNoGauges() {
+        show(car("Corolla"))
+        compose.onNodeWithText("NOT SCANNED YET").assertExists()
+        compose.onNodeWithText("LAST SCAN").assertDoesNotExist()
+        find("Not scanned yet.")
+    }
+
+    @Test
+    fun theGaugesShowTheCodesTheMonitorsAndTheLastScan() {
+        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
+        compose.onNode(hasText("CODES") and hasText("2")).assertExists()
+        compose.onNode(hasText("MONITORS") and hasText("1/2")).assertExists()
+        compose.onNode(hasContentDescription("1 of 2 ready")).assertExists()
+        compose.onNode(hasText("LAST SCAN") and hasText("1") and hasText("day ago")).assertExists()
+    }
+
+    @Test
+    fun aCarMissingDetailsCarriesTheMarker() {
+        show(car("Corolla", reads()))
+        compose.onNodeWithText("MISSING").assertExists()
+        compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
+    }
+
+    @Test
+    fun aCarWithEveryDetailHasNoMarker() {
+        show(known(car("Corolla", reads())))
+        compose.onNodeWithText("ALL CLEAR").assertExists()
+        compose.onNodeWithText("MISSING").assertDoesNotExist()
+    }
+
+    @Test
+    fun theVinDetailsShowWhatTheVinGave() {
+        show(known(car("Corolla", reads())))
+        find("TOYOTA")
+        find("1.8 L, 4 cylinders")
+        find("From the VIN")
+    }
+
+    @Test
+    fun renamingAsksForTheNewNameInASheet() {
+        show(car("Corolla", reads()))
+        find("Rename")
+        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithContentDescription("Name").performTextReplacement("Daily ")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("rename Daily"), taps)
     }
 
     @Test
@@ -87,6 +182,6 @@ class CarDashboardTest {
     fun lastScanReadingsListTheMonitors() {
         show(car("Corolla", reads()))
         find("Evaporative system")
-        find("Not ready")
+        find("NOT READY")
     }
 }
