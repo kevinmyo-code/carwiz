@@ -106,6 +106,12 @@ class MonitorTestsReadTest {
     }
 
     @Test
+    fun theSystemTestsLeaveOutThePerCylinderMisfireCountsAndKeepTheirOrder() = runTest {
+        val results = results()
+        assertEquals(listOf(0x01, 0x01, 0x21), results.systemTests.map { it.monitor.id })
+    }
+
+    @Test
     fun monitorsAndTestsAreNamedInPlainWords() {
         assertEquals("oxygen sensor monitor bank 1 sensor 1", MonitorId(0x01).label)
         assertEquals("oxygen sensor monitor bank 2 sensor 1", MonitorId(0x05).label)

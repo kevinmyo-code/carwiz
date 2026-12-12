@@ -12,6 +12,10 @@ sealed interface MonitorTests {
                 val tests = (reading as? Reading.Read)?.value ?: return@mapNotNull null
                 CylinderMisfires(cylinder, tests.count(TestId.MISFIRE_THIS_DRIVE), tests.count(TestId.MISFIRE_LAST_TEN_AVERAGE))
             }.sortedBy { it.cylinder }
+
+        val systemTests: List<MonitorTest>
+            get() = results.entries.filter { it.key.misfireCylinder == null }.sortedBy { it.key.id }
+                .flatMap { (_, reading) -> (reading as? Reading.Read)?.value.orEmpty() }
     }
 }
 
