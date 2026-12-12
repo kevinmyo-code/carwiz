@@ -10,7 +10,7 @@ val localProperties = Properties().apply {
 }
 val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
     ?: providers.environmentVariable("GEMINI_API_KEY").orNull.orEmpty()
-check(geminiApiKey.matches(Regex("[A-Za-z0-9_-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
+check(geminiApiKey.matches(Regex("[A-Za-z0-9._-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
 if (geminiApiKey.isNotEmpty()) {
     tasks.configureEach { outputs.doNotCacheIf("its outputs can hold the Gemini key") { true } }
 }
