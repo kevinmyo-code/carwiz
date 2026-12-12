@@ -1,6 +1,6 @@
 # Running costs at 10, 100, and 1,000 users
 
-Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech. Cartesia is a later option, only if Gemini speech feels too slow. Which AWS service runs Rails is open. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
+Status: estimate. Kevin decided on 2026-12-11 that the voice cascade runs on Gemini only: speech-to-text, the text model, and text-to-speech. Cartesia is a later option, only if Gemini speech feels too slow. Kevin decided on 2026-12-11 that Rails runs on Lightsail containers, so the Fargate column is a comparison only. Prices were read on 2026-12-11 from the official pages in [Sources](#sources). AWS prices are for US East (N. Virginia), in USD.
 
 ## Summary
 
