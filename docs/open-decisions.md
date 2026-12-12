@@ -26,7 +26,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
-| Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. Still open: the download price, the exact subscription price, a fair-use cap on voice, and the cost of a user who never calls Otto. [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
+| Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
 ## Cloud agent tooling
