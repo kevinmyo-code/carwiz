@@ -68,7 +68,7 @@ fun CarDashboard(
             }
             item { MainButton(stringResource(R.string.call_otto), onCall, Modifier.fillMaxWidth()) }
             item { StatusHeader(last?.reads) }
-            item { ScanPanel(scan, last?.at, scanActions) }
+            item { ScanPanel(scan, scanActions) }
             item { CarDetailsSection(car) }
             item { CodesSection(last?.reads) }
             item { HistorySection(car) }

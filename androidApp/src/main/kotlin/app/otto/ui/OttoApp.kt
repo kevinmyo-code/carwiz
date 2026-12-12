@@ -131,9 +131,9 @@ fun OttoApp(
             }
         }
     }
-    if (garageProblems.isNotEmpty()) GarageProblemsDialog(garageProblems, onDismiss = viewModel::dismissGarageProblems)
+    if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
-        NewCarDialog(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
+        NewCarSheet(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
     }
 }
 

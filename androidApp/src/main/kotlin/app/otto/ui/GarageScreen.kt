@@ -80,7 +80,7 @@ fun GarageScreen(
                 )
             }
             if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
-            item { ScanPanel(scan, lastScan = null, actions = scanActions) }
+            item { ScanPanel(scan, scanActions) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog) }
         }
     }
