@@ -29,6 +29,12 @@ The "What is known" column carries a label where the fact was not checked for th
 | Business model and price | Not discussed. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
+## Design proposals
+
+| Decision | What is known |
+| --- | --- |
+| The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists twelve choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
+
 ## Cloud agent tooling
 
 | Decision | What is known |
