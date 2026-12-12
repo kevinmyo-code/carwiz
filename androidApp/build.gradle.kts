@@ -38,6 +38,12 @@ android {
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
+    buildTypes {
+        debug {
+            ndk { abiFilters += "arm64-v8a" }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -65,6 +71,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.onnxruntime.android)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
@@ -73,4 +80,5 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.onnxruntime.jvm)
 }
