@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.ClipPicker
@@ -30,6 +31,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import platform.Foundation.NSLocale
+import platform.Foundation.countryCode
+import platform.Foundation.currentLocale
 
 class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val log = VoiceLog { println("Otto/Voice $it") }
@@ -96,6 +100,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
     }
 }
