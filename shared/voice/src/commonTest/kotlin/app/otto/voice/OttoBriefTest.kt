@@ -1,8 +1,15 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+import app.otto.model.Engine
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class OttoBriefTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
@@ -13,6 +20,8 @@ class OttoBriefTest {
             """
             Car facts for this call:
             - Car: GTI.
+            - Details: 2019 VOLKSWAGEN Golf GTI, 2.0 L engine with 4 cylinders, gasoline.
+            - Odometer: 41200 miles on 2026-12-01.
             - Last scan: 2026-12-11T08:00:00Z.
             - Trouble codes: P0420 (Catalyst efficiency below threshold, bank 1).
             """.trimIndent(),
@@ -29,8 +38,39 @@ class OttoBriefTest {
 
     @Test
     fun aCarWithNoScanOrNoCarSaysSo() {
-        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(CarSnapshot.NotScanned("GTI"), nothingRemembered))
+        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, nothingRemembered))
         assertTrue("- The user has not picked a car." in OttoBrief.facts(CarSnapshot.NoCar, nothingRemembered))
+    }
+
+    @Test
+    fun aCarWithNoDetailsListsEveryDetailOttoStillNeeds() {
+        val facts = OttoBrief.facts(gtiNotSetUp, nothingRemembered)
+        assertTrue("- Details you still need: make, model, year, engine, fuel type, odometer reading." in facts, facts)
+        assertTrue("- Details:" !in facts.replace("- Details you", ""), facts)
+    }
+
+    @Test
+    fun anOldOdometerReadingIsNamedAsOutOfDate() {
+        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
+        val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
+        val facts = OttoBrief.facts(car, nothingRemembered)
+        assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles on 2026-10-01, is out of date)." in facts, facts)
+    }
+
+    @Test
+    fun aPartlyKnownCarListsOnlyWhatIsKnownAndWhatIsMissing() {
+        val setup = CarSetup(CarDetails(null, "Outback", 2016, Engine.ElectricMotor, null), null, listOf(CriticalGap.Missing(CriticalDetail.Make)))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered)
+        assertTrue("- Details: 2016 Outback, electric motor." in facts, facts)
+        assertTrue("- Details you still need: make." in facts, facts)
+        assertTrue("- Odometer" !in facts, facts)
+    }
+
+    @Test
+    fun theInstructionsTellOttoToAskForMissingDetailsFirst() {
+        assertTrue("ask for them before you help with anything else" in OttoBrief.INSTRUCTIONS)
+        assertTrue("\"Before we start\"" in OttoBrief.INSTRUCTIONS)
+        assertTrue("\"That's all I need\"" in OttoBrief.INSTRUCTIONS)
     }
 
     @Test

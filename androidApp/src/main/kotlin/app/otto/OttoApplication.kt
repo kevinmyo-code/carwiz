@@ -83,7 +83,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     private val car: StateFlow<CarSnapshot> by lazy {
-        garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
+        garage.garage.map { carSnapshot(it, Clock.System.now()) }.stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
     private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, Clock.System::now) }

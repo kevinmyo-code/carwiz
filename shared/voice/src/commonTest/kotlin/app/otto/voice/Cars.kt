@@ -1,5 +1,12 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import kotlin.time.Instant
 
 val gtiWithACatalystCode = CarSnapshot.Scanned(
@@ -7,6 +14,16 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
     at = Instant.parse("2026-12-11T08:00:00Z"),
     codes = listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
     notRead = emptyList(),
+    setup = CarSetup(
+        CarDetails("VOLKSWAGEN", "Golf GTI", 2019, Engine.Combustion(2.0, 4), Fuel.Gasoline),
+        OdometerReading(Miles(41_200), Instant.parse("2026-12-01T09:00:00Z")),
+        gaps = emptyList(),
+    ),
+)
+
+val gtiNotSetUp = CarSnapshot.NotScanned(
+    "GTI",
+    CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }),
 )
 
 val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), codes = emptyList())

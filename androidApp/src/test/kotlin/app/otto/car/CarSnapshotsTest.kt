@@ -3,28 +3,57 @@ package app.otto.car
 import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Scan
+import app.otto.garage.VinDecode
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
 import app.otto.ui.reads
 import app.otto.voice.CarCode
+import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
+    private val nothingKnown = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
+
+    @Test
+    fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
+        val decoded = CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null)
+        val oldReading = OdometerReading(Miles(64_000), at - 31.days)
+        val corolla = car("Corolla").copy(
+            decode = VinDecode.Decoded(decoded, warnings = emptySet()),
+            told = CarDetails(null, null, null, null, Fuel.Hybrid),
+            odometer = oldReading,
+        )
+        assertEquals(
+            CarSetup(
+                decoded.copy(fuel = Fuel.Hybrid),
+                oldReading,
+                listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
+            ),
+            (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
+        )
+    }
 
     @Test
     fun noGarageOrNoSelectedCarIsNoCar() {
-        assertEquals(CarSnapshot.NoCar, carSnapshot(null))
-        assertEquals(CarSnapshot.NoCar, carSnapshot(Garage(cars = listOf(car("GTI")))))
+        assertEquals(CarSnapshot.NoCar, carSnapshot(null, at))
+        assertEquals(CarSnapshot.NoCar, carSnapshot(Garage(cars = listOf(car("GTI"))), at))
     }
 
     @Test
     fun aSelectedCarWithNoScanIsNotScanned() {
-        assertEquals(CarSnapshot.NotScanned("GTI"), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI"))))
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI")), at))
     }
 
     @Test
@@ -41,8 +70,9 @@ class CarSnapshotsTest {
                     CarCode("P1234", "Meaning not known"),
                 ),
                 notRead = listOf("permanent codes"),
+                setup = nothingKnown,
             ),
-            carSnapshot(Garage(cars = listOf(gti), selected = gti.id)),
+            carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
         )
     }
 
@@ -51,7 +81,7 @@ class CarSnapshotsTest {
         val nothing = reads(stored = Reading.NotRead.TimedOut, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.TimedOut)
             .copy(vin = Reading.NotRead.NoData, readiness = Reading.NotRead.Garbled)
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
-        val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id)) as CarSnapshot.Scanned
+        val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
         assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
     }
 }

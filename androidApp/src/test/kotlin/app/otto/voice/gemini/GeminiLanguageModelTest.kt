@@ -8,6 +8,7 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.Recall
+import app.otto.voice.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,7 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GeminiLanguageModelTest {
-    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
+    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(listOf("does their own oil changes"), emptyList())
     private val asked = ModelRequest(gti, listOf(ModelMessage.UserSaid("Any codes?")))
 

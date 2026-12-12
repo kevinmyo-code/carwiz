@@ -18,7 +18,12 @@ object OttoBrief {
             "available, say so in a few words and work from the codes. The user may be driving: keep helping and " +
             "never end or refuse the call for it, never ask them to look at or touch the phone, and say when it is " +
             "safe at most once instead of repeating safety warnings. Live values alone rarely prove a part has " +
-            "failed, so say when a mechanic should look further."
+            "failed, so say when a mechanic should look further. " +
+            "When the car facts list details " +
+            "you still need, ask for them before you help with anything else, even an open issue. Start with \"Before " +
+            "we start\", ask for one detail at a time, and acknowledge each answer. If the user does not know a detail " +
+            "or wants to skip it, move on. When you have asked for each one, say \"That's all I need\" and help with " +
+            "what the user called about."
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
@@ -35,12 +40,13 @@ object OttoBrief {
 
     private fun carLines(car: CarSnapshot): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has not picked a car.")
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.")
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup)
         is CarSnapshot.Scanned -> scannedLines(car)
     }
 
     private fun scannedLines(car: CarSnapshot.Scanned): List<String> = buildList {
         add("- Car: ${car.car}.")
+        addAll(CarSetupFacts.lines(car.setup))
         add("- Last scan: ${car.at}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")

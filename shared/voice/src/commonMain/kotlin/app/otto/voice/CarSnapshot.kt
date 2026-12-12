@@ -1,11 +1,16 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalGap
+import app.otto.model.OdometerReading
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
     data object NoCar : CarSnapshot
 
-    data class NotScanned(val car: String) : CarSnapshot
+    data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
-    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>) : CarSnapshot
+    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
 }
+
+data class CarSetup(val details: CarDetails, val odometer: OdometerReading?, val gaps: List<CriticalGap>)
