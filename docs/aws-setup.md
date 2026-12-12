@@ -62,7 +62,7 @@ The root user can close the account. Use it only for the few tasks that need it.
 3. Assign an MFA device. AWS recommends a passkey or a security key. An authenticator app also works. AWS requires root MFA within 14 days of the first sign-in.
 4. Create no access keys for the root user.
 5. Open the **Account** page. Find **IAM user and role access to Billing information**, and activate it. Without it, the admin user from step 3 cannot see the bill, even with `AdministratorAccess`.
-6. Sign out. From here on, sign in with the admin user from step 3.
+6. Stay signed in as the root user until you finish step 3, because a new account has no other user that can turn on Identity Center. Then sign out and use the admin user from step 3.
 
 Cost: $0.
 
@@ -83,7 +83,7 @@ If you followed LEGION's setup, Identity Center is already on in `us-east-2`. St
 4. Under **Users**, add yourself with your name and email. Accept the invite, and set up MFA when it asks.
 5. Under **Permission sets**, create a permission set from the predefined `AdministratorAccess` policy.
 6. Under **AWS accounts**, select your account, choose **Assign users or groups**, and assign your user with that permission set.
-7. Note the **AWS access portal URL** from the dashboard. Sign in through it from now on.
+7. Note the **AWS access portal URL** from the dashboard. Sign out of the root user, and sign in through the portal from now on.
 
 Cost: $0 with a Single-Region instance. IAM Identity Center has no extra charge. The organization may void the Free Tier credits, as step 1 warns.
 
@@ -242,6 +242,8 @@ GitHub Actions deploys with a short-lived OIDC token, so no AWS key is stored in
 
 The trust policy below lets only the `master` branch deploy. That branch is proposed, not decided, because no deploy workflow exists yet. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
 
+GitHub gives a repository created after 2026-07-15 an immutable subject claim, which holds the numeric owner and repository IDs. The carwiz repository uses it, so the `sub` value below has the IDs in it. The old form, `repo:kevinmyo-code/carwiz:ref:refs/heads/master`, never matches, and the deploy fails with an `sts:AssumeRoleWithWebIdentity` error. To check the value, run `gh api repos/kevinmyo-code/carwiz/actions/oidc/customization/sub` and read `sub_claim_prefix`.
+
 1. In the [IAM console](https://console.aws.amazon.com/iam/), open **Identity providers** and choose **Add provider**.
 2. Choose **OpenID Connect**. Set the provider URL to `https://token.actions.githubusercontent.com` and the audience to `sts.amazonaws.com`. Choose **Add provider**.
 3. Open **Roles** and choose **Create role**. Choose **Custom trust policy** and paste this policy, with your account ID:
@@ -259,7 +261,7 @@ The trust policy below lets only the `master` branch deploy. That branch is prop
 				"Condition": {
 					"StringEquals": {
 						"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-						"token.actions.githubusercontent.com:sub": "repo:kevinmyo-code/carwiz:ref:refs/heads/master"
+						"token.actions.githubusercontent.com:sub": "repo:kevinmyo-code@230399411/carwiz@1492095470:ref:refs/heads/master"
 					}
 				}
 			}
@@ -309,6 +311,7 @@ Cost: $0.
 Sources:
 
 - GitHub OIDC with AWS: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+- Immutable subject claims: https://docs.github.com/en/actions/reference/security/oidc
 - Create an OIDC provider in IAM: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html
 - Lightsail actions and the `ContainerService` ARN: https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonlightsail.html
 - Pushing images: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-pushing-container-images.html
