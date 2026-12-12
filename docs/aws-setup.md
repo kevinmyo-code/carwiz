@@ -103,7 +103,7 @@ Set these before you create anything that costs money.
 2. Choose **Customize (advanced)**, then **Cost budget**.
 3. Set the period to **Monthly**, the renewal to recurring, and a fixed budgeted amount of $40.
 4. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
-5. If AWS sends a verification email to that address, confirm it. An unverified address gets no alerts.
+5. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
 6. Create the budget.
 
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
@@ -169,7 +169,7 @@ Sources:
 
 ### Can the container reach RDS without a public address?
 
-Probably yes, through Lightsail VPC peering. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services, and one re:Post answer reports that it works. [Test the private path](#test-the-private-path) settles it.
+Probably yes, through Lightsail VPC peering. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services. One re:Post answer reports that it works, but the page refused automated reads, so only a search summary of it was seen. [Test the private path](#test-the-private-path) settles it.
 
 If the test fails, make the database public. That adds a public IPv4 address at $0.005 an hour, or $3.65 a month. Lightsail documents no fixed outbound address for a container service. The security group must then allow port 5432 from anywhere, and only the password and TLS protect the database.
 

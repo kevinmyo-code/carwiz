@@ -41,7 +41,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the AWS setup checklist, the QA review guide, and the `proposals/`, `recommendations/`, and `notes/` folders. |
+| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, and the `proposals/`, `recommendations/`, and `notes/` folders. |
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
