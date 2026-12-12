@@ -17,16 +17,11 @@
     <string name="cancel">Cancel</string>
 
     <string name="health_not_scanned">Not scanned yet</string>
-    <string name="health_clear">All clear. Scanned %1$s</string>
     <string name="health_incomplete">Last scan was incomplete. Scan again</string>
     <string name="health_engine_light">Engine light on</string>
     <plurals name="health_codes">
         <item quantity="one">%1$d active code</item>
         <item quantity="other">%1$d active codes</item>
-    </plurals>
-    <plurals name="health_engine_light_codes">
-        <item quantity="one">Engine light on. %1$d code</item>
-        <item quantity="other">Engine light on. %1$d codes</item>
     </plurals>
 
     <string name="add_car_title">Add a car</string>
