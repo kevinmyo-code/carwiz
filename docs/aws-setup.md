@@ -10,14 +10,14 @@ Commit none of the values that you collect. Passwords and keys go only into GitH
 
 ## What exists
 
-This is the state on 2026-12-12. Everything is in `us-east-2`.
+This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `us-east-2`. Budgets, Cost Anomaly Detection, and IAM are global.
 
 | Step | Resource | State |
 | --- | --- | --- |
 | 3 | IAM Identity Center | Skipped for now. See step 3. |
 | 4 | Budget `carwiz-monthly` | $40 a month, with email alerts at 50%, 80%, and 100%. |
 | 4 | Cost anomaly monitor | Daily email subscription with a $5 threshold. |
-| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. It runs the `dbcheck` deployment from the private path test until the first backend deploy replaces it. |
+| 5 | Lightsail container service `carwiz-api` | Micro, scale 1. It runs the private path test deployment until the first backend deploy replaces it. |
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
 | 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
@@ -28,7 +28,7 @@ This is the state on 2026-12-12. Everything is in `us-east-2`.
 
 ## What it costs
 
-Prices are for US East (Ohio), in USD, for a 730-hour month. They come from the AWS price list files that [the running costs](recommendations/running-costs.md) cite. On 2026-12-12 those files listed the same rates for US East (Ohio) and US East (N. Virginia) for every row in this table.
+Prices are for US East (Ohio), in USD, for a 730-hour month. The rates come from the AWS price list files that [the running costs](recommendations/running-costs.md) cite. On 2026-12-12 those files listed the same rates for US East (Ohio) and US East (N. Virginia) for the Lightsail Micro power, `db.t4g.micro`, gp3 storage, public IPv4, and S3. The free backup storage is not in those files.
 
 | Resource | When | Monthly cost |
 | --- | --- | --- |
@@ -36,12 +36,12 @@ Prices are for US East (Ohio), in USD, for a 730-hour month. They come from the 
 | RDS `db.t4g.micro` Single-AZ, $0.016 an hour | Now | $11.68 |
 | RDS storage, 20 GB of gp3 at $0.115 per GB-month | Now | $2.30 |
 | RDS backups, up to 20 GB | Now | $0.00 |
-| Public IPv4 address on RDS, only if step 6 fails | Only if needed | $3.65 |
+| Public IPv4 address on RDS, only if step 6 fails | Only if needed. The test passed on 2026-12-12. | $3.65 |
 | S3 bucket at 10 users | Checkpoint 3 | $0.03 |
 | The deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
 | IAM Identity Center, Single-Region instance | At the upgrade to the Paid plan | $0.00 |
 
-The total is $23.98 a month, or $27.63 if the database must be public. Credits pay the bill until they run out or expire. The account has $100 of credits that expire on 2027-06-12. At $23.98 a month they last about 4 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
+The total is $23.98 a month, or $27.63 if the database must be public. The private path test passed on 2026-12-12, so carwiz pays $23.98. Credits pay the bill until they run out or expire. The account has $100 of credits that expire on 2027-06-12. At $23.98 a month they last about 4 months. On the Free plan, the account closes when the credits run out, so upgrade to the Paid plan before then. See step 1.
 
 ## 1. Find out what account you have
 
@@ -265,7 +265,7 @@ Run this test before the backend's first deploy. It needs no password.
 
 1. In the Lightsail console, open `carwiz-api` and create a deployment.
 2. Add one container named `dbcheck` with the image `public.ecr.aws/docker/library/postgres:17-alpine`.
-3. Set the launch command to the JSON list `["sh", "-c", "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"]`. The 2026-12-12 test used this form.
+3. Set the launch command to `sh`, `-c`, and `pg_isready -h <RDS endpoint> -p 5432; sleep 3600`. The 2026-12-12 test gave the command as the JSON list `["sh", "-c", "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"]`.
 4. Add no public endpoint, and save and deploy.
 5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not. On 2026-12-12 the log showed `accepting connections` 5 times.
 6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
