@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -103,6 +104,15 @@ class SpeculationTest {
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a short-term trim of -5 bad"))
         delay(100)
         answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
+    }
+
+    @Test
+    fun aGuessWithATypographicMinusSignMatchesTheSameNumberWithAHyphenMinus() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of \u22125 bad"))
+        delay(100)
+        answerer.answer(ModelMessage.UserSaid("Is a trim of -5 bad?"), speculation).toList()
         assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
     }
 
@@ -246,7 +256,7 @@ class SpeculationTest {
     @Test
     fun aGuessWhoseReplyIsCancelledBeforeItStartsStopsItsStream() = runTest {
         val clock = TestClock(testScheduler.timeSource)
-        val model = SlowModel()
+        val model = SlowModel { testScheduler.currentTime }
         val timer = TurnTimer(testScheduler.timeSource, marks)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(3_200)),
@@ -264,6 +274,7 @@ class SpeculationTest {
         coordinator.call()
         assertEquals(1, model.started)
         assertEquals(0, model.finished)
+        assertEquals(listOf(2_000L), model.stoppedAt)
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Unused)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
@@ -281,17 +292,23 @@ class SpeculationTest {
         }
     }
 
-    private class SlowModel : LanguageModel {
+    private class SlowModel(private val now: () -> Long) : LanguageModel {
         var started = 0
             private set
         var finished = 0
             private set
+        val stoppedAt = mutableListOf<Long>()
 
         override suspend fun warmUp(recall: Recall) = Unit
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
             started++
-            delay(60_000)
+            try {
+                delay(60_000)
+            } catch (stopped: CancellationException) {
+                stoppedAt += now()
+                throw stopped
+            }
             finished++
             emit(ModelEvent.Text("You have one code."))
         }
