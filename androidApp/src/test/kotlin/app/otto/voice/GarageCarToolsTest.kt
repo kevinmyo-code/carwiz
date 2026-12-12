@@ -28,8 +28,8 @@ class GarageCarToolsTest {
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {
         val garageCar = MutableStateFlow<CarSnapshot>(CarSnapshot.NoCar)
         val tools = tools(CallLive.Off, garageCar)
-        garageCar.value = CarSnapshot.NotScanned("GTI")
-        assertEquals(CarSnapshot.NotScanned("GTI"), tools.car.value)
+        garageCar.value = CarSnapshot.NotScanned("GTI", nothingMissing)
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing), tools.car.value)
     }
 
     @Test
