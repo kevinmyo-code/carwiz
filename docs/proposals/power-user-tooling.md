@@ -116,7 +116,7 @@ Names follow the rule: no `Manager`, `Helper`, `Util`, or `Session`.
 
 | Phase | What | Proves | Needs |
 | --- | --- | --- | --- |
-| 0. Ask | Collect 20 real logs in at least 4 formats, with their owners' consent. Interview 5 to 8 enthusiasts and 2 tuners. By hand, build a digest for 5 logs, give it to the text model, and have the owners rate the answers. | Whether anyone wants this, and whether the answers are good enough to trust. | No code. A few days. |
+| 0. Ask | Collect 20 real logs in at least 4 formats, with their owners' consent. Keep them out of this repository. Interview 5 to 8 enthusiasts and 2 tuners. By hand, build a digest for 5 logs, give it to the text model, and have the owners rate the answers. | Whether anyone wants this, and whether the answers are good enough to trust. | No code. A few days. |
 | 1. Import and talk | CSV and `.msl` import, the digest, and a call about the log. | That a log call works end to end on a phone. | `shared/datalog`, the file picker, one `CarTools` tool. |
 | 2. More formats | The `.mlg` parser from the published specification. Column maps for HP Tuners, COBB, EcuTek, TuneLogs, Link, and MoTeC exports. | Coverage. | Sample files from Phase 0. |
 | 3. Live, serial | Read-only live values from Speeduino first, then rusEFI and MegaSquirt, over `ByteLink`. Spoken warnings. | That Otto can watch a standalone ECU. | The `ByteLink` ruling, the licence check, a bench ECU, and the safety limits for a moving car. |
