@@ -5,9 +5,12 @@
 
 The scratch repository holds files on both sides of the size cap, the import rules, the comment rule, and the name rule.
 The Ruby cases need `ruby` on PATH, as `repo_check.py` does.
-Each case is (path, text, the failure locations that `repo_check.py` must list for it).
+Each case is (path, text or bytes, the failure locations that `repo_check.py` must list for it).
+The MISSING files are tracked, then deleted before the check runs.
+A second scratch repository runs the check with no `ruby` on PATH.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -141,6 +144,8 @@ CASES = [
 		"=end\n",
 		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3)},
 	),
+	("backend/app/models/latin1.rb", b"X = 1\n# caf\xe9\n", {"backend/app/models/latin1.rb:2"}),
+	(f"{MODEL}/Latin1.kt", b"val x = 1\n// caf\xe9\n", {f"{MODEL}/Latin1.kt"}),
 	("backend/app/models/unparseable.rb", "x = 1\ndef (\n", {"backend/app/models/unparseable.rb:2"}),
 	("backend/app/models/unclosed.rb", 'x = 1\ny = "never closed\n', {"backend/app/models/unclosed.rb:2"}),
 	("backend/db/schema.rb", "# This file is auto-generated.\nActiveRecord::Schema.define do\nend\n", set()),
@@ -189,44 +194,73 @@ CASES = [
 ]
 
 
-def run_check(root):
-	for path, text, _ in CASES:
-		target = root / path
-		target.parent.mkdir(parents=True, exist_ok=True)
+MISSING = ("backend/app/models/gone.rb", f"{MODEL}/Gone.kt")
+WITHOUT_RUBY = [("backend/app/models/plain.rb", "X = 1\n", {"tools/checks/ruby_source.rb"})]
+
+
+def write_case(root, path, text):
+	target = root / path
+	target.parent.mkdir(parents=True, exist_ok=True)
+	if isinstance(text, bytes):
+		target.write_bytes(text)
+	else:
 		target.write_text(text, encoding="utf-8")
+
+
+def run_check(root, cases, missing=(), env=None):
+	for path, text, _ in cases:
+		write_case(root, path, text)
+	for path in missing:
+		write_case(root, path, "X = 1\n")
 	checks = root / "tools" / "checks"
 	checks.mkdir(parents=True, exist_ok=True)
 	for script in SCRIPTS:
 		shutil.copy(CHECKS / script, checks / script)
 	subprocess.run(["git", "init", "-q"], cwd=root, check=True)
 	subprocess.run(["git", "add", "."], cwd=root, check=True)
+	for path in missing:
+		(root / path).unlink()
 	return subprocess.run(
-		[sys.executable, str(checks / "repo_check.py")], cwd=root, capture_output=True, text=True
+		[sys.executable, str(checks / "repo_check.py")], cwd=root, capture_output=True, text=True, env=env
 	)
+
+
+def path_without_ruby(shim):
+	kept = [folder for folder in os.environ["PATH"].split(os.pathsep) if not shutil.which("ruby", path=folder)]
+	if shutil.which("git", path=os.pathsep.join(kept)) is None:
+		shim.mkdir()
+		os.symlink(shutil.which("git"), shim / "git")
+		kept.insert(0, str(shim))
+	return os.pathsep.join(kept)
+
+
+def mismatches(result, cases, missing=()):
+	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
+	locations = {line.split(": ", 1)[0] for line in listed}
+	expected = set(missing).union(*(found for _, _, found in cases))
+	found = [f"exit code {result.returncode}, expected 1"] if result.returncode != 1 else []
+	found += [f"`{location}` was not listed" for location in sorted(expected - locations)]
+	found += [f"`{location}` was listed but should pass" for location in sorted(locations - expected)]
+	return found, listed
 
 
 def main():
 	with tempfile.TemporaryDirectory() as scratch:
-		result = run_check(Path(scratch))
-	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
-	locations = {line.split(": ", 1)[0] for line in listed}
-	expected = set().union(*(found for _, _, found in CASES))
-	failures = []
-	if result.returncode != 1:
-		failures.append(f"exit code {result.returncode}, expected 1")
-	for location in sorted(expected - locations):
-		failures.append(f"`{location}` was not listed")
-	for location in sorted(locations - expected):
-		failures.append(f"`{location}` was listed but should pass")
+		scratch = Path(scratch)
+		result = run_check(scratch / "repo", CASES, MISSING)
+		env = {**os.environ, "PATH": path_without_ruby(scratch / "shim")}
+		without_ruby = run_check(scratch / "without_ruby", WITHOUT_RUBY, env=env)
+	failures, listed = mismatches(result, CASES, MISSING)
 	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
 		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
+	failures += [f"without ruby: {line}" for line in mismatches(without_ruby, WITHOUT_RUBY)[0]]
 	if failures:
 		print(f"repo_check_selftest: {len(failures)} failure(s)")
 		for line in failures:
 			print("  " + line)
-		print(result.stdout)
+		print(result.stdout + without_ruby.stdout)
 		return 1
-	print(f"repo_check_selftest: ok, {len(CASES)} cases")
+	print(f"repo_check_selftest: ok, {len(CASES) + len(MISSING) + len(WITHOUT_RUBY)} cases")
 	return 0
 
 

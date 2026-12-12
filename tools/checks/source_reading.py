@@ -104,7 +104,7 @@ def ruby_sources(root, paths, fail):
 		if record is None:
 			fail(path, 0, "Ruby returned no reading for it.")
 		elif "error" in record:
-			fail(path, record["error_line"] or 0, f"Ruby cannot parse it: {record['error']}")
+			fail(path, record["error_line"] or 0, f"Ruby cannot read it: {record['error']}")
 		else:
 			yield ruby_source(record)
 

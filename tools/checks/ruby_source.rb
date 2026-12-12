@@ -44,17 +44,29 @@ def declared_names(node, found = [])
   found
 end
 
+def invalid_line(source)
+  index = source.each_line.find_index { |line| !line.valid_encoding? }
+  index && index + 1
+end
+
 def reading(path)
   source = File.read(path, encoding: "UTF-8")
+  invalid = invalid_line(source)
+  return { path:, error: "not valid UTF-8", error_line: invalid } if invalid
+
   tree = RubyTree.new(source, path)
   parsed = tree.parse
   return { path:, error: tree.error, error_line: tree.error_line } if tree.error?
 
   { path:, comments: comments(source), names: declared_names(parsed) }
+end
+
+def record(path)
+  JSON.generate(reading(path), ascii_only: true)
 rescue StandardError => error
-  { path:, error: "#{error.class}: #{error.message}", error_line: nil }
+  JSON.generate({ path:, error: "#{error.class}: #{error.message}", error_line: nil }, ascii_only: true)
 end
 
 $stdin.each_line(chomp: true) do |path|
-  puts JSON.generate(reading(path), ascii_only: true) unless path.empty?
+  puts record(path) unless path.empty?
 end
