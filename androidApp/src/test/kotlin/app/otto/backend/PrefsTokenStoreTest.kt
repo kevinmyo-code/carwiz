@@ -41,6 +41,13 @@ class PrefsTokenStoreTest {
     }
 
     @Test
+    fun aGarbledTokenReadsAsNoTokenSoTheAppRegistersAgain() {
+        prefs.edit().putString("install_token", "not base64 !").commit()
+        assertNull(PrefsTokenStore(prefs, Reversed).read())
+        assertNull(prefs.getString("install_token", null))
+    }
+
+    @Test
     fun noTokenReadsAsNull() {
         PrefsTokenStore(prefs, Reversed).clear()
         assertNull(PrefsTokenStore(prefs, Reversed).read())

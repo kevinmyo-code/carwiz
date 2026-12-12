@@ -10,9 +10,15 @@ class PrefsTokenStore(private val prefs: SharedPreferences, private val cipher: 
         return try {
             cipher.open(Base64.getDecoder().decode(sealed)).decodeToString()
         } catch (lostKey: GeneralSecurityException) {
-            clear()
-            null
+            unreadable()
+        } catch (notBase64: IllegalArgumentException) {
+            unreadable()
         }
+    }
+
+    private fun unreadable(): String? {
+        clear()
+        return null
     }
 
     override fun write(token: String) = save(prefs.edit().putString(TOKEN, Base64.getEncoder().encodeToString(cipher.seal(token.encodeToByteArray()))))
