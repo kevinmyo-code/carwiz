@@ -3,7 +3,7 @@
 
 	python tools/checks/repo_check_selftest.py
 
-The scratch repository holds files on both sides of the size cap, the import rules, and the comment rule.
+The scratch repository holds files on both sides of the size cap, the import rules, the comment rule, and the name rule.
 Each case is (path, text, the failure locations that `repo_check.py` must list for it).
 """
 
@@ -104,6 +104,25 @@ CASES = [
 	),
 	("backend/db/schema.rb", "# This file is auto-generated.\nActiveRecord::Schema.define do\nend\n", set()),
 	(".claude/agents/Vendored.kt", "// a vendored comment\n", set()),
+	(f"{MODEL}/CarManager.kt", "package app.otto.model\nclass CarManager\n", {f"{MODEL}/CarManager.kt", f"{MODEL}/CarManager.kt:2"}),
+	(
+		f"{MODEL}/Text.kt",
+		"object StringUtils\ninterface ScanHelper\nfun interface ParseUtil\n",
+		{f"{MODEL}/Text.kt:1", f"{MODEL}/Text.kt:2", f"{MODEL}/Text.kt:3"},
+	),
+	(
+		"backend/app/models/token_util.rb",
+		"class Auth::RefreshHelper\nend\n",
+		{"backend/app/models/token_util.rb", "backend/app/models/token_util.rb:1"},
+	),
+	(
+		f"{MODEL}/Utilization.kt",
+		'class Utilization\nval label = "class FooManager"\nval type = OrtSession::class\nsessionUtil.load()\n',
+		set(),
+	),
+	("androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt", "fun onnxSession() = Unit\n", set()),
+	("backend/test/test_helper.rb", 'require "rails/test_help"\n', set()),
+	("backend/app/models/sessionless.rb", "class Sessionless\n  class << self\n  end\nend\nself.class\nSessionHelper.call\n", set()),
 ]
 
 

@@ -17,6 +17,7 @@ It checks tracked files only (`git ls-files`):
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
 10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
 11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker.
+12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -71,6 +72,22 @@ KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[ \t]*\S")
 RUBY_MAGIC_COMMENT = re.compile(
 	r"#[ \t]*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value):[ \t]*[\w\-]+[ \t]*$"
 )
+
+NAMED_SUFFIXES = {".kt", ".rb"}
+CATCH_ALL_WORDS = {"manager", "helper", "util", "utils", "session"}
+NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
+DECLARATION = {
+	"kotlin": re.compile(r"(?<![.:])\b(?:class|object|interface)\s+([A-Za-z_]\w*)"),
+	"ruby": re.compile(r"(?<![.:])\b(?:class|module)\s+([A-Z][\w:]*)"),
+}
+CATCH_ALL_NAMES_ALLOWED = {
+	"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
+	"test_helper": "Rails tests load their setup with `require \"test_helper\"`.",
+	"AdapterSession": "Predates the check, and shared/garage uses it. Kevin rules on a rename across modules.",
+	"SessionStart": "The result of opening an AdapterSession. It renames with AdapterSession.",
+	"AdapterSessionTest": "Tests AdapterSession. It renames with AdapterSession.",
+	"SessionLogTest": "Predates the check. It tests the shared/obd debug log, and Kevin rules on its name.",
+}
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
@@ -278,9 +295,9 @@ def check_relayed_models(files, fail):
 				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
 
 
-def lexed_source(files, suffixes, fail):
+def lexed_source(files, fail):
 	for path in files:
-		if Path(path).suffix not in suffixes or path.startswith(VENDORED_SOURCE):
+		if Path(path).suffix not in SOURCE_LANGUAGES or path.startswith(VENDORED_SOURCE):
 			continue
 		text = read(path)
 		if text is None:
@@ -299,9 +316,10 @@ def comment_is_kept(comment, lexed):
 	return bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
 
 
-def check_comments(files, fail):
-	sources = [path for path in files if not path.startswith(GENERATED_SOURCE)]
-	for path, text, lexed in lexed_source(sources, SOURCE_LANGUAGES, fail):
+def check_comments(sources, fail):
+	for path, text, lexed in sources:
+		if path.startswith(GENERATED_SOURCE):
+			continue
 		for comment in lexed.comments:
 			if not comment_is_kept(comment, lexed):
 				fail(
@@ -309,6 +327,25 @@ def check_comments(files, fail):
 					text.count("\n", 0, comment.start) + 1,
 					f"comment. Delete it, or start it with `{KEPT_COMMENT_MARKER}` and the constraint the code cannot express.",
 				)
+
+
+def catch_all(name):
+	words = {word.lower() for word in NAME_WORD.findall(name)}
+	return name not in CATCH_ALL_NAMES_ALLOWED and bool(words & CATCH_ALL_WORDS)
+
+
+def check_catch_all_names(sources, fail):
+	advice = "Name it for its one job, or list a vendor's own term in CATCH_ALL_NAMES_ALLOWED."
+	for path, text, lexed in sources:
+		suffix = Path(path).suffix
+		if suffix not in NAMED_SUFFIXES:
+			continue
+		if catch_all(Path(path).stem):
+			fail(path, 0, f"file name uses a catch-all word. {advice}")
+		for found in DECLARATION[SOURCE_LANGUAGES[suffix]].finditer(lexed.code):
+			for name in found.group(1).split("::"):
+				if catch_all(name):
+					fail(path, text.count("\n", 0, found.start()) + 1, f"`{name}` uses a catch-all word. {advice}")
 
 
 def main():
@@ -328,7 +365,9 @@ def main():
 	check_source_size(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
-	check_comments(files, fail)
+	sources = list(lexed_source(files, fail))
+	check_comments(sources, fail)
+	check_catch_all_names(sources, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")

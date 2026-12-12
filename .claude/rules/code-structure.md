@@ -8,7 +8,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 - Soft cap, proposed: 400 lines per source file. Over it, split the file, or say in the pull request why it stays whole.
 - Hard cap, proposed: 800 lines per `.kt`, `.kts`, `.swift`, `.py`, or `.rb` file (checked). Vendored files under `.claude/` and data files such as CSV are exempt. Build output is untracked, so it is never checked.
 - Give each function one job. A function that needs a section label is two functions.
-- Name a thing for what it means. Do not use catch-all names such as `Manager`, `Helper`, `Utils`, or `Session` for a class that does several jobs.
+- Name a thing for what it means. Do not use the catch-all words `Manager`, `Helper`, `Util`, `Utils`, or `Session` in a `.kt` or `.rb` class, object, interface, module, or file name (checked). A vendor's own term, such as ONNX Runtime's `OrtSession`, goes in `CATCH_ALL_NAMES_ALLOWED` in `repo_check.py` with its reason.
 
 ## Modules and the dependency rule
 
