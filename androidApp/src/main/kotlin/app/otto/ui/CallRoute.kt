@@ -19,7 +19,7 @@ import app.otto.voice.micAccess
 import app.otto.voice.micAllowed
 
 @Composable
-fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifier = Modifier) {
+fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifier = Modifier, carName: String? = null) {
     val activity = checkNotNull(LocalActivity.current) { "the call screen needs an activity" }
     var mic by remember { mutableStateOf(activity.micAccess()) }
     var waitingFor by rememberSaveable { mutableStateOf<AudioMode?>(null) }
@@ -32,7 +32,8 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         mic = activity.micAccess()
         onPauseOrDispose {}
     }
-    BackHandler { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
+    val leave = { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
+    BackHandler(onBack = leave)
     KeepScreenOn()
     CallScreen(
         state = state,
@@ -47,6 +48,9 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         },
         onHangUp = viewModel::hangUp,
         modifier = modifier,
+        onLeave = leave,
+        carName = carName,
+        callTime = rememberCallTime(state.length),
         mic = mic,
         notificationsOff = rememberNotificationsOff(),
         onOpenAppSettings = activity::openAppSettings,

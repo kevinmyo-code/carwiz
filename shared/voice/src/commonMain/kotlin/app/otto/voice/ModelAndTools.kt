@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 
 class ModelAndTools(
     private val model: LanguageModel,
@@ -25,21 +26,20 @@ class ModelAndTools(
         conversation += turn
         ottoSpokeThisTurn = false
         for (round in 1..MAX_ROUNDS) {
-            val calls = round(round, speculation.takeIf { round == 1 })
+            val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
             calls.forEach { run(it) }
         }
-        error("the model still asked for tools after $MAX_ROUNDS rounds")
     }
 
-    private suspend fun FlowCollector<String>.round(round: Int, speculation: Speculation?): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<String>.round(round: Int, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
         timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        val request = ModelRequest(tools.car.value, conversation.toList())
-        (speculation?.take(request) ?: model.stream(request)).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+        val request = ModelRequest(tools.car.value, conversation.toList(), toolsAllowed)
+        (speculation?.take(request) ?: model.stream(request)).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {
@@ -80,6 +80,11 @@ class ModelAndTools(
         timer.toolRan(call.name, started)
         conversation += ModelMessage.ToolAnswered(call.name, result)
     }
+
+    private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =
+        if (allowed) this else onEach { if (it is ModelEvent.ToolCall) throw ToolCallNotAllowed(it.name) }
+
+    private class ToolCallNotAllowed(tool: String) : Exception("the model called $tool after it was told to answer without tools")
 
     companion object {
         const val MAX_ROUNDS = 3

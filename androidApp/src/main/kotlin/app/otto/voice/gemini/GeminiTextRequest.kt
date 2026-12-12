@@ -3,10 +3,13 @@ package app.otto.voice.gemini
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
+import app.otto.voice.OttoTool
+import app.otto.voice.ParameterType
 import app.otto.voice.Recall
 import java.util.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -19,14 +22,46 @@ object GeminiTextRequest {
     private const val USER = "user"
     private const val OTTO = "model"
 
-    fun body(request: ModelRequest, recall: Recall): JsonObject = buildJsonObject {
+    fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>): JsonObject = buildJsonObject {
         putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.INSTRUCTIONS) } } }
-        val turns = listOf(USER to text(OttoBrief.facts(request.car, recall))) + request.conversation.map(::turn)
+        putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it)) } } } }
+        if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
+        val turns = listOf(USER to text(OttoBrief.facts(request.car, recall))) + conversationTurns(request.conversation, signatures)
         put("contents", JsonArray(merged(turns)))
         putJsonObject("generationConfig") { put("maxOutputTokens", MAX_OUTPUT_TOKENS) }
     }
 
-    private fun turn(message: ModelMessage): Pair<String, JsonObject> = when (message) {
+    private fun declaration(tool: OttoTool): JsonObject = buildJsonObject {
+        put("name", tool.toolName)
+        put("description", tool.description)
+        if (tool.parameters.isEmpty()) return@buildJsonObject
+        putJsonObject("parameters") {
+            put("type", "object")
+            putJsonObject("properties") {
+                tool.parameters.forEach { parameter ->
+                    putJsonObject(parameter.name) {
+                        put("type", schemaType(parameter.type))
+                        put("description", parameter.description)
+                    }
+                }
+            }
+            putJsonArray("required") { tool.parameters.forEach { add(it.name) } }
+        }
+    }
+
+    private fun schemaType(type: ParameterType): String = when (type) {
+        ParameterType.Integer -> "integer"
+    }
+
+    private fun conversationTurns(conversation: List<ModelMessage>, signatures: Map<Int, String>): List<Pair<String, JsonObject>> {
+        var calls = 0
+        return conversation.map { message ->
+            val signature = if (message is ModelMessage.ToolCalled) signatures[calls++] else null
+            turn(message, signature)
+        }
+    }
+
+    private fun turn(message: ModelMessage, signature: String?): Pair<String, JsonObject> = when (message) {
         is ModelMessage.UserSaid -> USER to text(message.text)
         is ModelMessage.UserShowed -> USER to buildJsonObject {
             putJsonObject("inlineData") {
@@ -40,6 +75,7 @@ object GeminiTextRequest {
                 put("name", message.call.name)
                 putJsonObject("args") { message.call.arguments.forEach { (name, value) -> put(name, value) } }
             }
+            signature?.let { put("thoughtSignature", it) }
         }
         is ModelMessage.ToolAnswered -> USER to buildJsonObject {
             putJsonObject("functionResponse") {

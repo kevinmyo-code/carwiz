@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,30 +50,30 @@ fun CarDashboard(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     val last = car.scans.lastOrNull()
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                QuietButton(stringResource(R.string.garage), onBack)
-                QuietButton(stringResource(R.string.rename), { renaming = true })
-            }
+    Column(modifier) {
+        TopBar(onBack) {
+            Spacer(Modifier.weight(1f))
+            QuietButton(stringResource(R.string.rename), { renaming = true })
         }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                Muted(car.vin?.value ?: stringResource(R.string.vin_unknown))
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                    Muted(car.vin?.value ?: stringResource(R.string.vin_unknown))
+                }
             }
+            item { MainButton(stringResource(R.string.call_otto), onCall, Modifier.fillMaxWidth()) }
+            item { StatusHeader(last?.reads) }
+            item { ScanPanel(scan, last?.at, scanActions) }
+            item { CarDetailsSection(car) }
+            item { CodesSection(last?.reads) }
+            item { HistorySection(car) }
+            last?.let { item { ReadingsSection(it.reads) } }
         }
-        item { MainButton(stringResource(R.string.call_otto), onCall, Modifier.fillMaxWidth()) }
-        item { StatusHeader(last?.reads) }
-        item { ScanPanel(scan, last?.at, scanActions) }
-        item { CarDetailsSection(car) }
-        item { CodesSection(last?.reads) }
-        item { HistorySection(car) }
-        last?.let { item { ReadingsSection(it.reads) } }
     }
     if (renaming) RenameDialog(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
 }

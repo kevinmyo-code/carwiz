@@ -1,0 +1,78 @@
+package app.otto.voice
+
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+internal object LiveReport {
+    private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
+
+    fun now(live: LiveWindow): String {
+        val newest = live.series.mapNotNull { series -> series.points.lastOrNull()?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
+        return buildList {
+            add(stateLine(live.state, hasValues = newest.isNotEmpty()))
+            addAll(newest)
+            notSupportedLine(live.state)?.let(::add)
+            if (newest.isNotEmpty()) add(NOT_SIMULTANEOUS)
+        }.joinToString("\n")
+    }
+
+    fun summary(live: LiveWindow, seconds: Int): String {
+        val since = live.at - seconds.seconds
+        val lines = live.series.mapNotNull { series ->
+            series.points.filter { it.at >= since }.takeIf { it.isNotEmpty() }?.let { "- ${series.name}: ${series.summarized(it, live.at)}" }
+        }
+        return buildList {
+            add(if (lines.isEmpty()) "No live values were recorded in the last $seconds s." else "Live values over the last $seconds s:")
+            addAll(lines)
+            if (live.state !is LiveState.Sampling) add(stateLine(live.state, hasValues = false))
+            notSupportedLine(live.state)?.let(::add)
+            if (lines.isNotEmpty()) add(NOT_SIMULTANEOUS)
+        }.joinToString("\n")
+    }
+
+    private fun stateLine(state: LiveState, hasValues: Boolean): String {
+        val last = if (hasValues) " These are the last values read." else ""
+        return when (state) {
+            LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"
+            LiveState.NoAdapter -> "Live data is not available: the adapter is not connected.$last"
+            is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The engine may be off.$last"
+            LiveState.NothingSupported -> "This car reports none of the live values the app can read, so live data is not available for it.$last"
+            is LiveState.Sampling -> if (hasValues) "Live values now, newest reading of each:" else "Live data is on, but no value has been read yet."
+        }
+    }
+
+    private fun notSupportedLine(state: LiveState): String? =
+        (state as? LiveState.Sampling)?.notSupported?.takeIf { it.isNotEmpty() }?.let { "Not supported by this car: ${it.joinToString()}." }
+
+    private fun LiveSeries.said(point: LivePoint, now: Instant): String = when (point) {
+        is LivePoint.Value -> "${amount(point.value)}, ${ago(point.at, now)}"
+        is LivePoint.Failed -> "not read (${point.reason}), ${ago(point.at, now)}"
+    }
+
+    private fun LiveSeries.summarized(points: List<LivePoint>, now: Instant): String {
+        val values = points.filterIsInstance<LivePoint.Value>()
+        val failed = points.size - values.size
+        if (values.isEmpty()) return "none of ${points.size} reads worked, the last said ${points.filterIsInstance<LivePoint.Failed>().last().reason}"
+        val low = values.minBy { it.value }
+        val high = values.maxBy { it.value }
+        val newest = values.last()
+        val failures = if (failed > 0) ", $failed of ${points.size} reads failed" else ""
+        return "lowest ${amount(low.value)} ${ago(low.at, now)}, highest ${amount(high.value)} ${ago(high.at, now)}, " +
+            "newest ${amount(newest.value)} ${ago(newest.at, now)}, ${values.size} readings$failures"
+    }
+
+    private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals)} $unit"
+
+    private fun ago(at: Instant, now: Instant): String = "${(now - at).inWholeSeconds} s ago"
+}
+
+internal fun Double.rounded(decimals: Int): String {
+    val scaled = (this * 10.0.pow(decimals)).roundToLong()
+    if (decimals == 0) return scaled.toString()
+    val digits = abs(scaled).toString().padStart(decimals + 1, '0')
+    val sign = if (scaled < 0) "-" else ""
+    return "$sign${digits.dropLast(decimals)}.${digits.takeLast(decimals)}"
+}

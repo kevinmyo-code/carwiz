@@ -91,6 +91,19 @@ class SpeculationTest {
     }
 
     @Test
+    fun aKeptGuessThatKeepsCallingToolsStillGetsItsLastRoundWithoutTools() = runTest {
+        val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Both cleared.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val answerer = ModelAndTools(model, tools, timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
+        delay(400)
+        val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        assertEquals(listOf("Both cleared."), said)
+        assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
+        assertEquals(listOf(true, true, false), model.asked.map { it.toolsAllowed })
+    }
+
+    @Test
     fun aGuessThatFailedBeforeTheFinalWordsGivesWayToAFreshRequest() = runTest {
         val model = echo(failFirst = true)
         val answerer = ModelAndTools(model, FakeCarTools(), timer())

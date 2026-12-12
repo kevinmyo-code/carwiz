@@ -15,20 +15,25 @@ class CarWatch(
     garage: SavedGarage,
     hold: SavedHold,
     foreground: Flow<Boolean>,
+    callUp: Flow<Boolean>,
     now: () -> Instant,
     newId: () -> CarId,
     log: DebugLog = DebugLog.Off,
 ) {
     private val link = AdapterLink(radio, log, foreground)
+    private val recorder = LiveRecorder(now, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
 
     val state: StateFlow<LinkState> = link.state
 
+    val live: StateFlow<CallLive> = recorder.state
+
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state, scanning::refresh) }
         scope.launch { keepHeld(hold, garage) }
+        scope.launch { recorder.run(callUp, link.ready) }
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {

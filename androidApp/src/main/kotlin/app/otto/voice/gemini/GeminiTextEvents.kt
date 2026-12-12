@@ -8,9 +8,13 @@ object GeminiTextEvents {
     fun of(event: JsonObject): List<ModelEvent> {
         event.errorCategory()?.let { throw GeminiFailed("model refused: $it") }
         event.blockReason()?.let { throw GeminiFailed("model blocked: $it") }
-        val parts = event.list("candidates").firstOrNull()?.obj("content")?.list("parts").orEmpty()
-        return parts.mapNotNull(::eventOf)
+        return parts(event).mapNotNull(::eventOf)
     }
+
+    fun callSignatures(event: JsonObject): List<String?> =
+        parts(event).filter { it.obj("functionCall") != null }.map { it.text("thoughtSignature") }
+
+    private fun parts(event: JsonObject): List<JsonObject> = event.list("candidates").firstOrNull()?.obj("content")?.list("parts").orEmpty()
 
     private fun eventOf(part: JsonObject): ModelEvent? {
         part.obj("functionCall")?.let { return toolCall(it) }

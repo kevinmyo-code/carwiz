@@ -65,7 +65,9 @@ class Speculation private constructor(private val guessed: ModelRequest, private
     }
 
     private fun asksTheSame(asked: ModelRequest): Boolean =
-        asked.conversation.dropLast(1) == guessed.conversation.dropLast(1) && wordsOf(asked) == wordsOf(guessed)
+        asked.toolsAllowed == guessed.toolsAllowed &&
+            asked.conversation.dropLast(1) == guessed.conversation.dropLast(1) &&
+            wordsOf(asked) == wordsOf(guessed)
 
     companion object {
         fun start(scope: CoroutineScope, model: LanguageModel, guessed: ModelRequest, timer: TurnTimer): Speculation {
