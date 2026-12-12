@@ -104,6 +104,28 @@ class GeminiStreamRelayTest < RelayTestCase
     assert_equal "/v1beta/models/#{SPEECH_MODEL}:streamGenerateContent?alt=sse", @gemini.requests.pop(timeout: 5).target
   end
 
+  test "speech for a turn counted more than ten minutes ago is refused" do
+    token = register
+    answer(event("hi"))
+    relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    UsageTurn.where(turn_id: "call-1").update_all(created_at: 11.minutes.ago)
+
+    assert_equal "403", relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY).code
+    assert @gemini.requests.empty?
+  end
+
+  test "a chunked body over the cap is refused before Gemini hears of it" do
+    uri = URI(backend_url(stream_path(TEXT_MODEL)))
+    request = Net::HTTP::Post.new(uri, headers(register).merge("Transfer-Encoding" => "chunked"))
+    request.body_stream = StringIO.new("x" * (GeminiRelay::BODY_BYTES + 1))
+
+    response = Net::HTTP.start(uri.host, uri.port, read_timeout: CLIENT_WAIT_S) { it.request(request) }
+
+    assert_equal "413", response.code
+    assert @gemini.requests.empty?
+  end
+
   test "only the allowed models and the SSE form are relayed" do
     token = register
     [ stream_path("gemini-9-ultra"), stream_path(TEXT_MODEL).delete_suffix("?alt=sse"), "/gemini/v1beta/models/#{TEXT_MODEL}:generateContent" ].each do |path|

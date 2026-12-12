@@ -13,7 +13,8 @@ class GeminiUpstream
 
     def from_config
       config = Rails.configuration.x
-      new(rest: config.gemini_rest_url, live: config.gemini_live_url, key: config.gemini_api_key)
+      key = config.gemini_api_key.presence || raise(KeyError, "GEMINI_API_KEY is not set, so the Gemini relay cannot run")
+      new(rest: config.gemini_rest_url, live: config.gemini_live_url, key:)
     end
   end
 
