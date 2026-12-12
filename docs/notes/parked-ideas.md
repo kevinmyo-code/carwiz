@@ -29,3 +29,11 @@ Questions to answer before any work:
 
 - Whether recording the noise conflicts with the ruling that no audio is kept, or whether a clip used once in the call and then deleted is allowed.
 - How reliable sound-based diagnosis is from a phone in a moving car.
+
+## Power-user tooling
+
+Parked on 2026-12-12 until after v1. The phased plan is in [the power-user tooling proposal](../proposals/power-user-tooling.md).
+
+## A retro pixel-art theme
+
+Parked on 2026-12-12. An optional theme the user can switch on, with original art only, designed after the regular Cluster style ships. See the rulings on issue #68.
