@@ -12,7 +12,7 @@ class GeminiRelay
   end
 
   def answer
-    return reply(:not_found, error: "not a relayed Gemini call") unless @leg
+    return reply(:not_found, { error: "not a relayed Gemini call" }) unless @leg
     refusal = @timing.measure(:admit) { ActiveRecord::Base.with_connection { admit } }
     return reply(refusal.status, refusal.body) if refusal
     forward
@@ -42,8 +42,7 @@ class GeminiRelay
     else stream
     end
   rescue *UPSTREAM_DOWN => e
-    @timing.log(status: 504, failed: e.class.name)
-    reply(:gateway_timeout, error: "gemini did not answer")
+    reply(:gateway_timeout, { error: "gemini did not answer" }, failed: e.class.name)
   end
 
   def warm_up
@@ -59,9 +58,9 @@ class GeminiRelay
 
   def timing_header = { "server-timing" => @timing.server_timing }
 
-  def reply(status, body)
+  def reply(status, body, **facts)
     code = Rack::Utils.status_code(status)
-    @timing.log(status: code)
+    @timing.log(status: code, **facts)
     [ code, { "content-type" => "application/json", **timing_header }, [ body.to_json ] ]
   end
 end
