@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.model.Units
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.ModelAndTools
@@ -27,7 +28,7 @@ class GeminiToolRoundTest {
     @Test
     fun twoToolCallsInOneResponseGoBackAsOneModelTurnOfCallsAndOneUserTurnOfAnswers() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/reply.sse")
-        val model = GeminiLanguageModel(stream)
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
         val answerer = ModelAndTools(model, idleRpm, TurnTimer(testScheduler.timeSource) {})
         answerer.warmUp(Recall(emptyList(), emptyList()))
         answerer.answer(ModelMessage.UserSaid("What is my idle?")).toList()

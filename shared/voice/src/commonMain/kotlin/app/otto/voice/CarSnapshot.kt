@@ -14,3 +14,10 @@ sealed interface CarSnapshot {
 }
 
 data class CarSetup(val details: CarDetails, val odometer: OdometerReading?, val gaps: List<CriticalGap>)
+
+val CarSnapshot.name: String?
+    get() = when (this) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.NotScanned -> car
+        is CarSnapshot.Scanned -> car
+    }

@@ -8,6 +8,9 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
             is TurnMark.ModelRequest -> "model_request start ms=${mark.afterTurnEnd.inWholeMilliseconds}"
+            is TurnMark.SpeculationStart -> "speculation start ms=${mark.afterTurnEnd.inWholeMilliseconds} chars=${mark.chars}"
+            is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
+            is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"

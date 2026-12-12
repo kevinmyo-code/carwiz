@@ -6,6 +6,7 @@ import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -13,6 +14,7 @@ import kotlin.time.Instant
 
 class OttoBriefTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val instructions = OttoBrief.instructions(Units.UsCustomary)
 
     @Test
     fun aScannedCarListsEachCodeWithItsMeaning() {
@@ -74,10 +76,10 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsTellOttoToAskForMissingDetailsFirst() {
-        assertTrue("ask for them before you help with anything else" in OttoBrief.INSTRUCTIONS)
-        assertTrue("\"Before we start\"" in OttoBrief.INSTRUCTIONS)
-        assertTrue("\"That's all I need\"" in OttoBrief.INSTRUCTIONS)
-        assertTrue("Save each detail with save_car_details as soon as you hear it" in OttoBrief.INSTRUCTIONS)
+        assertTrue("ask for them before you help with anything else" in instructions)
+        assertTrue("\"Before we start\"" in instructions)
+        assertTrue("\"That's all I need\"" in instructions)
+        assertTrue("Save each detail with save_car_details as soon as you hear it" in instructions)
     }
 
     @Test
@@ -88,30 +90,45 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsNeverCarryTheCarSoTheyStayTheSameForEveryCall() {
-        assertTrue("GTI" !in OttoBrief.INSTRUCTIONS)
-        assertTrue(OttoBrief.INSTRUCTIONS.isNotBlank())
+        Units.entries.forEach { units ->
+            assertTrue("GTI" !in OttoBrief.instructions(units))
+            assertTrue(OttoBrief.instructions(units).isNotBlank())
+        }
     }
 
     @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
-        assertTrue("say what you see, how sure you are, and what to do next" in OttoBrief.INSTRUCTIONS)
+        assertTrue("say what you see, how sure you are, and what to do next" in instructions)
     }
 
     @Test
     fun theInstructionsNameEveryToolOttoIsGiven() {
-        OttoTool.entries.forEach { assertTrue(it.toolName in OttoBrief.INSTRUCTIONS, it.toolName) }
+        OttoTool.entries.forEach { assertTrue(it.toolName in instructions, it.toolName) }
     }
 
     @Test
     fun theInstructionsLetOttoOfferARoadTestWithoutPolicingTheDriver() {
-        assertTrue("offer a short road test by voice" in OttoBrief.INSTRUCTIONS)
-        assertTrue("never end or refuse the call" in OttoBrief.INSTRUCTIONS)
-        assertTrue("never ask them to look at or touch the phone" in OttoBrief.INSTRUCTIONS)
-        assertTrue("at most once" in OttoBrief.INSTRUCTIONS)
+        assertTrue("offer a short road test by voice" in instructions)
+        assertTrue("never end or refuse the call" in instructions)
+        assertTrue("never ask them to look at or touch the phone" in instructions)
+        assertTrue("at most once" in instructions)
     }
 
     @Test
-    fun theInstructionsGiveSpeedsInMilesPerHourForUsUsers() {
-        assertTrue("miles per hour" in OttoBrief.INSTRUCTIONS)
+    fun aUsPhoneTellsOttoToUseMilesMilesPerHourAndFahrenheit() {
+        assertTrue("Give distances in miles, speeds in miles per hour, and temperatures in degrees Fahrenheit." in instructions, instructions)
+    }
+
+    @Test
+    fun aPhoneElsewhereTellsOttoToUseKilometresKilometresPerHourAndCelsius() {
+        val metric = OttoBrief.instructions(Units.Metric)
+        assertTrue("Give distances in kilometres, speeds in kilometres per hour, and temperatures in degrees Celsius." in metric, metric)
+        assertTrue("miles" !in metric, metric)
+        assertTrue("Fahrenheit" !in metric, metric)
+    }
+
+    @Test
+    fun theInstructionsNoLongerAssumeTheUserIsInTheUs() {
+        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it)) }
     }
 }

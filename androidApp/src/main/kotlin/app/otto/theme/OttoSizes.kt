@@ -28,6 +28,7 @@ object OttoSize {
     val topBar = 64.dp
     val backInset = 12.dp
     val settingRow = 64.dp
+    val switchRow = 56.dp
     val check = 28.dp
     val callKey = 64.dp
     val callKeyIcon = 26.dp

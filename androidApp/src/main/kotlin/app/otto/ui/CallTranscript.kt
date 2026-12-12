@@ -15,21 +15,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
-
-private val fadeHeight = 24.dp
 
 @Composable
 fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier: Modifier = Modifier) {
@@ -42,13 +33,7 @@ fun CallTranscript(lines: List<TranscriptLine>, thumbnails: Thumbnails, modifier
         snapshotFlow { list.layoutInfo.viewportSize.height }.collect { if (newest >= 0) list.scrollToItem(newest) }
     }
     LazyColumn(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                if (list.canScrollBackward) drawRect(Brush.verticalGradient(0f to Color.Transparent, fadeHeight.toPx() / size.height to Color.Black), blendMode = BlendMode.DstIn)
-            },
+        modifier = modifier.fillMaxWidth().fadeOlderLines(list),
         state = list,
         contentPadding = PaddingValues(horizontal = OttoSpace.gutter, vertical = OttoSpace.near),
         verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter, Alignment.Bottom),

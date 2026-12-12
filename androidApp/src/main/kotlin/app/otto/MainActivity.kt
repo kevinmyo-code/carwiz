@@ -19,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
+import app.otto.ui.PastCallsViewModel
 import app.otto.voice.voiceLog
 
 class MainActivity : ComponentActivity() {
@@ -37,6 +38,12 @@ class MainActivity : ComponentActivity() {
                 val app = application as OttoApplication
                 CallViewModel(app.currentCall, voiceLog(app.debugLog))
             }
+        }
+    }
+
+    private val history: PastCallsViewModel by viewModels {
+        viewModelFactory {
+            initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
         }
     }
 
@@ -60,6 +67,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
+            val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -70,9 +78,13 @@ class MainActivity : ComponentActivity() {
                 OttoApp(
                     garage,
                     calls,
+                    history,
+                    app.units,
                     app.background.refusal.raised,
                     appearance = appearance,
                     onChooseAppearance = app.savedAppearance::choose,
+                    helpImprove = helpImprove,
+                    onHelpImprove = app.savedHelpImprove::choose,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                 )
             }

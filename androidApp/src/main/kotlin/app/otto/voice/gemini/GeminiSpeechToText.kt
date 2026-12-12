@@ -26,6 +26,7 @@ class GeminiSpeechToText(
     private var turn: LiveTurn? = null
     private val ending = mutableSetOf<LiveTurn>()
     private var rewarm: Job? = null
+    private var failedWarmOpens = 0
 
     override suspend fun warmUp() {
         val current = synchronized(this) { usable() ?: open(Socket.Warm) }
@@ -82,8 +83,10 @@ class GeminiSpeechToText(
 
     private fun rewarmLater(warm: LiveTurn) {
         rewarm?.cancel()
+        val backOff = LiveTranscribeWire.WARM_FOR * ((1 shl failedWarmOpens.coerceAtMost(MOST_BACK_OFF_DOUBLINGS)) - 1)
         rewarm = scope.launch {
             delay(LiveTranscribeWire.WARM_FOR)
+            if (warm.failedToOpen) delay(backOff)
             replaceIdle(warm)
         }
     }
@@ -91,7 +94,9 @@ class GeminiSpeechToText(
     private fun replaceIdle(idle: LiveTurn) = synchronized(this) {
         if (turn !== idle || idle.heard) return@synchronized
         if (ending.isNotEmpty()) return@synchronized rewarmLater(idle)
-        log.write("stt_warm replaced reason=idle")
+        val failed = idle.failedToOpen
+        failedWarmOpens = if (failed) failedWarmOpens + 1 else 0
+        log.write("stt_warm replaced reason=${if (failed) "failed" else "idle"}")
         idle.close()
         open(Socket.Warm)
     }
@@ -99,5 +104,6 @@ class GeminiSpeechToText(
     private companion object {
         const val PARTIALS_HELD = 16
         const val RELAY_SOCKETS = 2
+        const val MOST_BACK_OFF_DOUBLINGS = 3
     }
 }

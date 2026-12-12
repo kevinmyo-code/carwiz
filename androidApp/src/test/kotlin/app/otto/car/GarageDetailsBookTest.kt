@@ -9,6 +9,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.Units
 import app.otto.voice.CarSnapshot
 import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
@@ -36,6 +37,7 @@ class GarageDetailsBookTest {
         MutableStateFlow(CarSnapshot.NoCar),
         MutableStateFlow(CallLive.Off),
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),
+        Units.UsCustomary,
         now = { now },
     )
 

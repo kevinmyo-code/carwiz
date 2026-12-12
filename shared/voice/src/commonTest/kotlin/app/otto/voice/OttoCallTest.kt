@@ -65,7 +65,7 @@ class OttoCallTest {
         val asked = parts.model.asked.single()
         assertEquals(gtiWithACatalystCode, asked.car)
         assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
-        assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value[1])
+        assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value.untimed()[1])
         assertEquals(listOf("You have one code, P0420."), parts.textToSpeech.spoken)
     }
 

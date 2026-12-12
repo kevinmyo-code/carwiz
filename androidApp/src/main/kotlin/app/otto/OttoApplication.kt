@@ -20,10 +20,15 @@ import app.otto.garage.SavedHold
 import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedHelpImprove
+import app.otto.settings.unitsFor
 import app.otto.storage.FileText
+import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.voice.CallHistory
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
@@ -34,6 +39,7 @@ import app.otto.voice.onnx.TurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
 import java.io.File
+import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlinx.coroutines.MainScope
@@ -48,7 +54,11 @@ import okhttp3.OkHttpClient
 class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
+    val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
+
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
@@ -86,10 +96,22 @@ class OttoApplication : Application(), BackgroundHost {
         freshCarSnapshots(garage.garage, Clock.System::now).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), Clock.System::now) }
+    val callHistory: CallHistory by lazy {
+        val folder = PastCallsFolder(filesDir)
+        CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
+    }
+
+    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, Clock.System::now) }
 
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(
+            scope,
+            { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) },
+            voiceLog(debugLog),
+            cameraShot(this)::delete,
+            keep = { callHistory.keep(it) },
+            now = Clock.System::now,
+        )
     }
 
     override val background: BackgroundControls by lazy {

@@ -74,24 +74,15 @@ fun GarageScreen(
         }
     }
     garage.cars.firstOrNull { it.id.value == deleting }?.let { car ->
-        DeleteCarSheet(car, onDelete = {
-            deleting = null
-            onDelete(car.id)
-        }, onDismiss = { deleting = null })
-    }
-}
-
-@Composable
-private fun DeleteCarSheet(car: SavedCar, onDelete: () -> Unit, onDismiss: () -> Unit) {
-    Sheet(
-        title = stringResource(R.string.delete_car_title, car.name),
-        onDismiss = onDismiss,
-        buttons = {
-            SecondButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
-            MainButton(stringResource(R.string.delete), onDelete, Modifier.weight(1f))
-        },
-    ) {
-        Text(stringResource(R.string.delete_car_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        DeleteSheet(
+            title = stringResource(R.string.delete_car_title, car.name),
+            body = stringResource(R.string.delete_car_body),
+            onDelete = {
+                deleting = null
+                onDelete(car.id)
+            },
+            onDismiss = { deleting = null },
+        )
     }
 }
 

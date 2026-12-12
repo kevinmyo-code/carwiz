@@ -16,6 +16,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         callStart = clock.markNow()
     }
 
+    fun callTime(): Duration = callStart?.elapsedNow() ?: Duration.ZERO
+
     fun pickupHanded() {
         val start = checkNotNull(callStart) { "pickup before the call started" }
         marks.mark(TurnMark.Pickup(start.elapsedNow()))
@@ -38,6 +40,15 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         turnEnd = null
         marks.mark(TurnMark.ModelRequest(ended.elapsedNow()))
     }
+
+    fun speculationStarted(chars: Int) {
+        val ended = turnEnd ?: return
+        marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), chars))
+    }
+
+    fun speculationKept(saved: Duration) = marks.mark(TurnMark.SpeculationKept(saved))
+
+    fun speculationDiscarded(loss: SpeculationLoss) = marks.mark(TurnMark.SpeculationDiscarded(loss))
 
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
 

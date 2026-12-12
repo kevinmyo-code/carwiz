@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -15,27 +16,31 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
-    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
-        answerCutOffToolCalls()
-        forgetPhotoBytes()
+    override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
+        tidyConversation()
+        return Speculation.start(scope, model, ModelRequest(tools.car.value, conversation + guess), timer)
+    }
+
+    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
+        tidyConversation()
         conversation += turn
         ottoSpokeThisTurn = false
         for (round in 1..MAX_ROUNDS) {
-            val calls = round(round, toolsAllowed = round < MAX_ROUNDS)
+            val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
             conversation += calls.map { ModelMessage.ToolCalled(it) }
             calls.forEach { run(it) }
         }
     }
 
-    private suspend fun FlowCollector<String>.round(round: Int, toolsAllowed: Boolean): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<String>.round(round: Int, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
         timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
         val request = ModelRequest(tools.car.value, conversation.toList(), toolsAllowed)
-        model.stream(request).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+        (speculation?.take(request) ?: model.stream(request)).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {
@@ -50,6 +55,11 @@ class ModelAndTools(
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
+    }
+
+    private fun tidyConversation() {
+        answerCutOffToolCalls()
+        forgetPhotoBytes()
     }
 
     private fun forgetPhotoBytes() {

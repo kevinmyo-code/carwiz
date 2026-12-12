@@ -23,6 +23,7 @@ enum class ScanProblem {
     NotAnAdapter,
     AdapterSilent,
     NoCar,
+    NewStandard,
     LinkLost,
 }
 
@@ -88,6 +89,10 @@ class Scanning(
             is ScanOutcome.NoCar -> {
                 garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
                 fail(ScanProblem.NoCar, target)
+            }
+            is ScanOutcome.NewStandard -> {
+                garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
+                fail(ScanProblem.NewStandard, target)
             }
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
             is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target, adapter, outcome.profile)

@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import app.otto.garage.CallLive
+import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
@@ -51,5 +52,6 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     MutableStateFlow(car),
     MutableStateFlow(CallLive.Off),
     book = { _, _ -> error("this call saves no car details") },
+    Units.UsCustomary,
     now = { Instant.DISTANT_PAST },
 )

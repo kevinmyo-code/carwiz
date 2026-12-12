@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
@@ -19,8 +20,8 @@ class GarageCarToolsTest {
     private val now = Instant.parse("2026-12-12T09:00:10Z")
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
-    private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar)) =
-        GarageCarTools(car, MutableStateFlow(live), book = { _, _ -> error("a live data test saved car details") }, now = { now })
+    private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
+        GarageCarTools(car, MutableStateFlow(live), book = { _, _ -> error("a live data test saved car details") }, units, now = { now })
 
     private fun second(s: Int) = Instant.parse("2026-12-12T09:00:00Z") + s.seconds
 
@@ -73,5 +74,39 @@ class GarageCarToolsTest {
         assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V, 1 s ago" in answer, answer)
         assertTrue("oxygen sensor bank 1 sensor 3" !in answer, answer)
         assertTrue("oxygen sensor bank 4 sensor 2" in answer.lines().single { it.startsWith("Not supported") }, answer)
+    }
+
+    private val drivingWarm = CallLive(
+        LiveStatus.Sampling(setOf(LivePid.VehicleSpeed, LivePid.CoolantTemperature, LivePid.IntakeAirTemperature)),
+        mapOf(
+            LivePid.VehicleSpeed to listOf(LiveSample(second(7), Reading.Read(40.0)), LiveSample(second(9), Reading.Read(50.0))),
+            LivePid.CoolantTemperature to listOf(LiveSample(second(8), Reading.Read(90.0))),
+            LivePid.IntakeAirTemperature to listOf(LiveSample(second(8), Reading.Read(25.0))),
+        ),
+    )
+
+    @Test
+    fun aUsPhoneHearsSpeedInMilesPerHourAndTemperaturesInFahrenheit() = runTest {
+        val answer = tools(drivingWarm, units = Units.UsCustomary).run(readNow)
+        assertTrue("- coolant temperature: 194 °F, 2 s ago" in answer, answer)
+        assertTrue("- vehicle speed: 31 mph, 1 s ago" in answer, answer)
+        assertTrue("- intake air temperature: 77 °F, 2 s ago" in answer, answer)
+    }
+
+    @Test
+    fun aPhoneElsewhereHearsSpeedInKilometresPerHourAndTemperaturesInCelsius() = runTest {
+        val answer = tools(drivingWarm, units = Units.Metric).run(readNow)
+        assertTrue("- coolant temperature: 90 °C, 2 s ago" in answer, answer)
+        assertTrue("- vehicle speed: 50 km/h, 1 s ago" in answer, answer)
+        assertTrue("- intake air temperature: 25 °C, 2 s ago" in answer, answer)
+    }
+
+    @Test
+    fun aSummaryGivesTheLowestAndHighestInThePhonesUnits() = runTest {
+        val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
+        val us = tools(drivingWarm, units = Units.UsCustomary).run(summarize)
+        val metric = tools(drivingWarm, units = Units.Metric).run(summarize)
+        assertTrue("- vehicle speed: lowest 25 mph 3 s ago, highest 31 mph 1 s ago" in us, us)
+        assertTrue("- vehicle speed: lowest 40 km/h 3 s ago, highest 50 km/h 1 s ago" in metric, metric)
     }
 }

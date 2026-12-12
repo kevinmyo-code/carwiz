@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.model.Units
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
@@ -23,8 +24,8 @@ object GeminiTextRequest {
     private const val USER = "user"
     private const val OTTO = "model"
 
-    fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>): JsonObject = buildJsonObject {
-        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.INSTRUCTIONS) } } }
+    fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>, units: Units): JsonObject = buildJsonObject {
+        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units)) } } }
         putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it)) } } } }
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
         val turns = listOf(USER to text(OttoBrief.facts(request.car, recall))) + conversationTurns(request.conversation, signatures)
