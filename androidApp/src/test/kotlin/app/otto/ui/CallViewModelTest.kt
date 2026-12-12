@@ -165,6 +165,17 @@ class CallViewModelTest {
     }
 
     @Test
+    fun aRecreatedScreenCountsTheCallFromItsStart() = runTest(main) {
+        viewModel().start(AudioMode.Speaker)
+        runCurrent()
+        advanceTimeBy(10.minutes)
+        val back = viewModel()
+        runCurrent()
+        assertEquals(10.minutes, back.screen.value?.length?.invoke())
+        back.hangUp()
+    }
+
+    @Test
     fun aPhotoChosenAfterALongTimeAwayStillReachesOtto() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)

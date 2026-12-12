@@ -26,7 +26,9 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
-        .flatMapLatest { call -> call?.let { combine(it.state, it.transcript, it.mode, photoTrouble, ::CallScreenState) } ?: flowOf(null) }
+        .flatMapLatest { call ->
+            call?.let { combine(it.state, it.transcript, it.mode, photoTrouble) { state, lines, mode, trouble -> CallScreenState(state, lines, mode, it::length, trouble) } } ?: flowOf(null)
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun start(mode: AudioMode) {
@@ -81,5 +83,8 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
         current.call.value?.switchTo(mode)
     }
 
-    fun hangUp() = current.close()
+    fun hangUp() {
+        onScreen.value = false
+        current.close()
+    }
 }

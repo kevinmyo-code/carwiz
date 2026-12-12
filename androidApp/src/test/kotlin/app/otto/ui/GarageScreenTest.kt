@@ -51,7 +51,7 @@ class GarageScreenTest {
                 onAdd = {},
                 onShareLog = { shared++ },
                 onDisconnect = { disconnected++ },
-                onSettings = {},
+                onBack = {},
                 notificationsOff = notificationsOff,
             )
         }

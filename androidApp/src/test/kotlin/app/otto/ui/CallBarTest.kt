@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.theme.OttoTheme
+import app.otto.voice.CallState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -18,8 +19,14 @@ class CallBarTest {
     @Test
     fun tappingTheBarReturnsToTheCall() {
         var returned = 0
-        compose.setContent { OttoTheme { CallBar(onReturn = { returned++ }) } }
-        compose.onNodeWithText("On a call with Otto, tap to return").performClick()
+        compose.setContent { OttoTheme { CallBar(CallState.Thinking, { "1:05" }, onReturn = { returned++ }) } }
+        compose.onNodeWithText("On a call with Otto. Tap to return").performClick()
         assertEquals(1, returned)
+    }
+
+    @Test
+    fun theBarSaysWhatOttoIsDoingAndForHowLong() {
+        compose.setContent { OttoTheme { CallBar(CallState.Listening, { "12:40" }, onReturn = {}) } }
+        compose.onNodeWithText("Listening 12:40").assertExists()
     }
 }

@@ -17,14 +17,7 @@ fun LinkStatus(
     onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val line = when (link) {
-        LinkState.Idle -> return
-        is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label)
-        is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label)
-        is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label, link.attempt)
-        is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label)
-        is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label)
-    }
+    val line = linkLine(link) ?: return
     Section(modifier) {
         Text(line, style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
         if (link is LinkState.Lost) Muted(stringResource(problemText(link.problem).what))
@@ -33,4 +26,14 @@ fun LinkStatus(
             SecondButton(stringResource(R.string.disconnect), onDisconnect)
         }
     }
+}
+
+@Composable
+fun linkLine(link: LinkState): String? = when (link) {
+    LinkState.Idle -> null
+    is LinkState.Connecting -> stringResource(R.string.link_connecting, link.adapter.label)
+    is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label)
+    is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label, link.attempt)
+    is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label)
+    is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label)
 }

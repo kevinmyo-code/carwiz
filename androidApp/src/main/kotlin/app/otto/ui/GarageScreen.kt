@@ -51,38 +51,38 @@ fun GarageScreen(
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
     onDisconnect: () -> Unit,
-    onSettings: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
     notificationsOff: Boolean = false,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.garage_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink, modifier = Modifier.weight(1f))
-                MainButton(stringResource(R.string.add_car), onAdd)
-                IconButton(onClick = onSettings) {
-                    Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
+    Column(modifier) {
+        TopBar(onBack)
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.garage_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink, modifier = Modifier.weight(1f))
+                    MainButton(stringResource(R.string.add_car), onAdd)
                 }
             }
+            item { Muted(stringResource(R.string.garage_intro)) }
+            if (link != LinkState.Idle) item { LinkStatus(link, onDisconnect, notificationsOff, scanActions.onOpenAppSettings) }
+            items(garage.cars, key = { it.id.value }) { car ->
+                CarRow(
+                    car = car,
+                    selected = car.id == garage.selected,
+                    onOpen = { onOpen(car.id) },
+                    onDelete = { deleting = car.id.value },
+                )
+            }
+            if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
+            item { ScanPanel(scan, lastScan = null, actions = scanActions) }
+            item { QuietButton(stringResource(R.string.share_debug_log), onShareLog) }
         }
-        item { Muted(stringResource(R.string.garage_intro)) }
-        if (link != LinkState.Idle) item { LinkStatus(link, onDisconnect, notificationsOff, scanActions.onOpenAppSettings) }
-        items(garage.cars, key = { it.id.value }) { car ->
-            CarRow(
-                car = car,
-                selected = car.id == garage.selected,
-                onOpen = { onOpen(car.id) },
-                onDelete = { deleting = car.id.value },
-            )
-        }
-        if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
-        item { ScanPanel(scan, lastScan = null, actions = scanActions) }
-        item { QuietButton(stringResource(R.string.share_debug_log), onShareLog) }
     }
     garage.cars.firstOrNull { it.id.value == deleting }?.let { car ->
         AlertDialog(
