@@ -99,6 +99,7 @@
     <string name="notifications_off_line">Otto keeps going when you leave the app, but you will not see him in the notification shade.</string>
     <string name="try_again">Try again</string>
     <string name="close">Close</string>
+    <string name="close_sheet">Close sheet</string>
     <string name="allow">Allow</string>
     <string name="app_settings">App settings</string>
     <string name="turn_on_bluetooth">Turn on Bluetooth</string>
