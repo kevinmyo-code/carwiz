@@ -24,3 +24,4 @@ gradlew text eol=lf
 *.ttf binary
 *.otf binary
 *.pdf binary
+backend/bin/* text eol=lf

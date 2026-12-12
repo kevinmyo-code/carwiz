@@ -56,3 +56,47 @@ jobs:
           path: androidApp/build/outputs/apk/debug/*.apk
           retention-days: 14
           if-no-files-found: error
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAILS_ENV: test
+      CI: "true"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/backend_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+      - name: Prepare the database
+        run: bin/rails db:prepare
+      - name: Test
+        run: bin/rails test
+      - name: Build the container
+        run: docker build --tag otto-backend .
+      - name: Smoke test the container
+        run: |
+          docker run --detach --network host --name otto-backend \
+            --env DATABASE_URL=postgres://postgres:postgres@localhost:5432/backend_production \
+            --env SECRET_KEY_BASE=ci-only-not-a-secret \
+            --env DAILY_TURN_LIMIT=5 \
+            otto-backend
+          for attempt in $(seq 30); do curl --fail --silent localhost:3000/up && break; sleep 2; done
+          curl --fail --silent --request POST localhost:3000/installs || { docker logs otto-backend; exit 1; }

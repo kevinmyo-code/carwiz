@@ -22,6 +22,8 @@ CASES = [
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
 	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
 	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),
+	("backend/app/models/over_cap.rb", "\n" * 801, {"backend/app/models/over_cap.rb"}),
+	("backend/config/leak.rb", "\nKEY = \"AKIA" + "A" * 16 + "\"\n", {"backend/config/leak.rb:2"}),
 	(".claude/agents/vendored.py", "\n" * 900, set()),
 	("shared/obd/dtc/codes.csv", "\n" * 900, set()),
 	(f"{MODEL}/Leak.kt", "package app.otto.model\nimport app.otto.obd.Car\n", {f"{MODEL}/Leak.kt:2"}),
