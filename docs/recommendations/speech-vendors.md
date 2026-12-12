@@ -10,14 +10,14 @@ Status: recommendation, not decided. Kevin settles it. On 2026-12-11 Kevin ruled
 ## Summary
 
 - No speech vendor alone gets Otto to the 1,000 ms gate. Turn-end detection and the model's first token already take 900 ms to 1,160 ms (measured), and a speech vendor changes neither stage.
-- Text-to-speech is the stage that a vendor shrinks most. Gemini takes 630 ms to 945 ms to the first audio bytes (measured). Cartesia Sonic 3.6 would take about 190 ms to 375 ms over the same relay (estimate).
-- Cartesia for both speech steps gives the lowest estimate, about 1,300 ms to 1,965 ms from the last word to first audio on a typical turn. Today's median is 2,365 ms (measured).
+- Text-to-speech is the stage that a vendor shrinks most. Gemini takes 630 ms to 945 ms to the first audio bytes (measured). Cartesia Sonic 3.6 would take about 190 ms to 375 ms over the same relay, if Rails keeps a warm connection to Cartesia (estimate).
+- Today's median from the last word to first audio is 2,365 ms (measured). Cartesia text-to-speech alone would bring it to about 1,795 ms to 1,925 ms. Cartesia for both speech steps gives the lowest estimate, about 1,545 ms to 1,800 ms (estimates).
 - The costs are close. At 1,000 users a month, all Gemini costs $719 at the 2027 price, Cartesia for both steps costs $712, and Gemini speech-to-text with Cartesia text-to-speech costs $738 (estimates).
 - Recommended: try Cartesia Sonic 3.6 for text-to-speech first, and keep Gemini speech-to-text. Try Cartesia Ink-2 for speech-to-text only if the speech-to-text stage stays slow on real turns. Work on the model stage in parallel, because that is where the rest of the gap is.
 
 ## What Otto measures today
 
-These numbers come from the phone and relay logs of 2026-12-12, on a Samsung A25 over the Rails relay in `us-east-2`. They are per turn. The [evidence comment on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns. The later ranges below come from the lead session's run on the same day and are not yet in the repository.
+These numbers come from the phone and relay logs of 2026-12-12, over the Rails relay in `us-east-2`. They are per turn. The ranges were supplied with the task for this page and are not recorded in the repository. The [evidence comment on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns on a Samsung A25.
 
 | Stage | Time | Of which Gemini upstream | Label |
 | --- | --- | --- | --- |
@@ -44,8 +44,8 @@ The levers that reach the gate are not vendor choices:
 
 | | Gemini `gemini-3.5-transcribe-live` (today) | Cartesia Ink-2 | ElevenLabs Scribe v2 Realtime | Deepgram Nova-3 |
 | --- | --- | --- | --- | --- |
-| Streaming | WebSocket (Live API) | WebSocket. `/stt/websocket` with a `finalize` command, or `/stt/turns/websocket` with turn detection. | WebSocket, `/v1/speech-to-text/realtime` | WebSocket, `/v1/listen`, with a `Finalize` message |
-| Latency to the final text | Part of the 440 ms to 1,500 ms above (measured) | 0.1 s from the end of speech to the final transcript (published, no test conditions given) | About 150 ms median to a committed transcript (published) | 150 ms to 300 ms transcription latency, 200 ms to 500 ms total at the client (published). Time after `Finalize` is not documented. |
+| Streaming | WebSocket (Live API) | WebSocket. `/stt/websocket` with a `finalize` command, or `/stt/turns/websocket` with turn detection. | WebSocket, `/v1/speech-to-text/realtime` | WebSocket, `/v1/listen`. The reference lists a `Finalize` message but does not describe what it does. |
+| Latency to the final text | Part of the 440 ms to 1,500 ms above (measured) | 0.1 s from the end of speech to the final transcript (published, no test conditions given) | About 150 ms median to a committed transcript (published) | 150 ms to 300 ms transcription latency, 200 ms to 500 ms total at the client (published). Time to the final text after `Finalize` is not documented. |
 | Third-party latency number | None found | None found | None found | None found |
 | Price per minute | $0.009 ($0.005 in, $0.004 out) | 180 credits, which is $0.0068 to $0.0117 by plan | $0.0037 ($0.22 an hour) | $0.0048 promo, $0.0077 list, pay as you go |
 | Accuracy | `gemini-transcribe-live-1` is the newer model | Cartesia says it ranks first for streaming word error rate on Artificial Analysis as of June 2026. Not checked on Artificial Analysis. | Succeeded by Scribe v3 Live, which ElevenLabs says has 44% lower semantic word error rate | Artificial Analysis measured 5.18% word error rate for Nova-3, non-streaming. Scribe v2 and Gemini Transcribe 1 measured 2.18%. |
@@ -66,6 +66,7 @@ The levers that reach the gate are not vendor choices:
 | Voice quality | Not compared here. LEGION used it as the default voice. | Cartesia reports first place on both Artificial Analysis voice boards, Elo 1120 and 1285. Vapi gives it a humanness score of 71, provisional, with no votes yet. | Vapi humanness score 69, rank 26 of 32, from 1,079 blind votes. Text normalization is off by default, so a code such as P0420 may be read badly unless `apply_text_normalization` is on. | No third-party score found. Deepgram's newer Flux TTS costs $0.045 per 1,000 characters. |
 
 - The Otto estimates keep the 90 ms to 175 ms of relay and phone time measured on today's text-to-speech call. They replace only Gemini's upstream time with the vendor's figure plus an allowance, because none of these figures was measured from `us-east-2`. The allowance is 100 ms to 200 ms upstream for Cartesia, 200 ms to 300 ms for ElevenLabs, and 150 ms to 300 ms for Deepgram.
+- The estimates assume that Rails keeps a warm connection to the vendor. The 101 ms Cartesia figure excludes connection setup. A new TCP and TLS setup takes about 180 ms from Kevin's laptop to Lightsail, per the #91 comment. A setup of that size on each sentence would add to the text-to-speech stage.
 - ElevenLabs prices conflict. The API pricing page lists Flash at $0.04 per 1,000 characters on every plan. ElevenLabs' price-cut post of 2026-05-07 gives $0.05 on Creator, and Vapi lists $50 per 1M characters pay as you go. This page uses $0.04.
 - LEGION's Cartesia wire spoke ASCII text only (`CartesiaWire.speaks`, per [the Midnight AI review](../notes/midnight-ai-review.md)). Cartesia's `/tts/sse` reference states no such limit.
 
@@ -90,13 +91,13 @@ None of the three vendors publishes the AWS or cloud region behind its default e
 
 ## Relaying through Rails
 
-All three vendors take the key in a header, so Rails can add it as it does for Gemini. Today the relay answers `404` to anything but the three Gemini calls, so each new vendor needs a new leg in `backend/app/gemini/` or a sibling.
+Each vendor takes the key in a request header, so Rails can add it as it does for Gemini. Today the relay answers `404` to anything but the three Gemini calls, so each new vendor needs a new leg in `backend/app/gemini/` or a sibling.
 
 | Vendor | Key header | Short-lived token for the phone |
 | --- | --- | --- |
 | Cartesia | `X-API-Key` on the speech-to-text WebSocket. A bearer key on `POST /tts/sse`. `Cartesia-Version: 2026-08-14` is required. | Yes, an access token passed as `access_token` or as a bearer token |
 | ElevenLabs | `xi-api-key` | Yes, a single-use token for realtime speech-to-text from `POST /v1/single-use-token/realtime_scribe`. It expires after 15 minutes. |
-| Deepgram | `Authorization: Token <key>`, or `Sec-WebSocket-Protocol` where headers cannot be set | Yes, a temporary token from the grant endpoint, 30 seconds by default |
+| Deepgram | An `Authorization` header on `wss://api.deepgram.com/v1/listen`. The reference does not state the format. Search summaries give `Token <key>`. | Yes, a temporary token from the grant endpoint, 30 seconds by default |
 
 There are two routes. This page does not settle either one.
 
@@ -107,20 +108,24 @@ Concurrency limits apply to either route. Cartesia allows 3 text-to-speech reque
 
 ## First audio for each combination
 
-Each figure is the time from the user's last word to the first audio of the answer on a typical turn (estimate). Each figure adds the turn-end mark (320 ms to 480 ms), the speech-to-text stage, the model's first token (580 ms to 680 ms), the gap to the text-to-speech request (20 ms to 55 ms, measured in #91), and the text-to-speech stage.
+Each figure is the time from the user's last word to the first audio of the answer on a typical turn (estimate). Two methods give two columns.
 
-For speech-to-text, a typical Gemini turn takes 440 ms to 500 ms. A new vendor's stage is its published final-text time plus an allowance, plus the 90 ms to 175 ms of relay and phone time measured on the text-to-speech call. The speech-to-text figures for new vendors rest on published numbers only.
+- **Stage sum.** Add the turn-end mark (320 ms to 480 ms), the speech-to-text stage, the model's first token (580 ms to 680 ms), the gap to the text-to-speech request (20 ms to 55 ms, inferred in #91), and the text-to-speech stage. For all Gemini, the stage sum is 1,990 ms to 2,660 ms, while the measured range is 2,209 ms to 2,768 ms. The stage sum misses about 110 ms to 220 ms a turn, so it reads low.
+- **Median after saving.** Subtract each stage's saving from today's measured median of 2,365 ms. This column carries the time that the stage sum misses, so the summary uses it.
 
-| Combination | Speech-to-text | Text-to-speech | First audio, typical turn |
-| --- | --- | --- | --- |
-| All Gemini (today) | 440 ms to 500 ms | 630 ms to 945 ms | 2,209 ms to 2,768 ms (measured) |
-| Gemini speech-to-text, Cartesia text-to-speech | 440 ms to 500 ms | 190 ms to 375 ms | 1,550 ms to 2,090 ms |
-| Cartesia for both | 190 ms to 375 ms | 190 ms to 375 ms | 1,300 ms to 1,965 ms |
-| ElevenLabs for both | 240 ms to 425 ms | 290 ms to 475 ms | 1,450 ms to 2,115 ms |
-| Deepgram for both | 240 ms to 475 ms | 240 ms to 475 ms | 1,400 ms to 2,165 ms |
-| Mixed: ElevenLabs Scribe v2 Realtime, Cartesia Sonic 3.6 | 240 ms to 425 ms | 190 ms to 375 ms | 1,350 ms to 2,015 ms |
+For speech-to-text, a typical Gemini turn takes 440 ms to 500 ms. A new vendor's stage is its published final-text time plus an allowance, plus the 90 ms to 175 ms of relay and phone time measured on the text-to-speech call. The allowance is 100 ms to 200 ms for Cartesia, 150 ms to 250 ms for ElevenLabs, and 150 ms to 300 ms for Deepgram. These figures rest on published numbers only.
 
-A turn that hits the 1,500 ms speech-to-text tail adds up to 1,000 ms to any Gemini speech-to-text row.
+| Combination | Speech-to-text | Text-to-speech | Stage sum | Median after saving |
+| --- | --- | --- | --- | --- |
+| All Gemini (today) | 440 ms to 500 ms | 630 ms to 945 ms | 1,990 ms to 2,660 ms | 2,365 ms (measured) |
+| Gemini speech-to-text, Cartesia text-to-speech | 440 ms to 500 ms | 190 ms to 375 ms | 1,550 ms to 2,090 ms | 1,795 ms to 1,925 ms |
+| Cartesia for both | 190 ms to 375 ms | 190 ms to 375 ms | 1,300 ms to 1,965 ms | 1,545 ms to 1,800 ms |
+| ElevenLabs for both | 240 ms to 425 ms | 290 ms to 475 ms | 1,450 ms to 2,115 ms | 1,695 ms to 1,950 ms |
+| Deepgram for both | 240 ms to 475 ms | 240 ms to 475 ms | 1,400 ms to 2,165 ms | 1,695 ms to 1,950 ms |
+| Mixed: ElevenLabs Scribe v2 Realtime, Cartesia Sonic 3.6 | 240 ms to 425 ms | 190 ms to 375 ms | 1,350 ms to 2,015 ms | 1,595 ms to 1,850 ms |
+
+- The mixed row pairs the cheapest speech-to-text with a published latency figure and the fastest measured text-to-speech. By these estimates it is cheaper than Cartesia for both, not faster.
+- A turn that hits the 1,500 ms speech-to-text tail adds up to 1,000 ms to any Gemini speech-to-text row.
 
 ## Monthly cost
 
@@ -150,7 +155,7 @@ How each row is built (estimate):
 
 ## Recommendation
 
-1. Try Cartesia Sonic 3.6 for text-to-speech behind the existing `TextToSpeech` port, on the Pro plan at $5 a month. Keep Gemini for speech-to-text and the model. Relay it through a new Rails leg for `POST /tts/sse`, which has the same shape as today's `speech` leg. Measure `first_audio` on a phone against today's 2,365 ms median.
+1. Try Cartesia Sonic 3.6 for text-to-speech behind the existing `TextToSpeech` port, on the Pro plan at $5 a month. Keep Gemini for speech-to-text and the model. Relay it through a new Rails leg for `POST /tts/sse`, which has the same shape as today's `speech` leg. Keep the connection from Rails to Cartesia warm. Measure `first_audio` on a phone against today's 2,365 ms median.
 2. Move Gemini speech-to-text to `gemini-transcribe-live-1`, the replacement that Google names. It costs less. Its latency is not measured.
 3. Trace the 1,500 ms speech-to-text tail. If the speech-to-text stage stays above about 400 ms on real turns, try Cartesia Ink-2 behind the `SpeechToText` port. Cartesia for both steps means one more vendor, not two.
 4. Work on the model stage in parallel. Starting the model before the final transcript is the lever that can reach 1,000 ms.
@@ -158,7 +163,7 @@ How each row is built (estimate):
 Why Cartesia for text-to-speech:
 
 - It has the lowest third-party measured first audio found, 101 ms against ElevenLabs' 197 ms. Deepgram has no third-party number.
-- Text-to-speech runs on every turn. The estimated saving is 440 ms to 570 ms a turn.
+- Text-to-speech runs on every turn. The estimated saving is 440 ms to 570 ms a turn, if Rails keeps the connection to Cartesia warm.
 - The cost is about the same: $19 a month more than all Gemini at 1,000 users, at the 2027 Gemini price.
 - LEGION already has `service/cascade/CartesiaTts.kt`, and Kevin's ruling already names Cartesia.
 
@@ -193,6 +198,7 @@ Why Cartesia for text-to-speech:
 - Speech-to-text concurrency limits at Cartesia and ElevenLabs.
 - The ElevenLabs text-to-speech endpoint paths, and Deepgram's text-to-speech WebSocket. These come from search summaries of the vendor docs, not from a page read in full.
 - Whether Deepgram's `mip_opt_out` changes the price today.
+- Deepgram's `Authorization` header format, and what its `Finalize` message does and how fast it returns the final text.
 - Gemini's data retention for abuse monitoring.
 - The 304 ms average first audio for Sonic 3.6 attributed to Artificial Analysis. It came from a secondary write-up and is left out of the tables.
 
