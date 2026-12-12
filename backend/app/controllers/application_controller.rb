@@ -1,0 +1,14 @@
+class ApplicationController < ActionController::API
+  include ActionController::HttpAuthentication::Token::ControllerMethods
+
+  before_action :authenticate_install
+
+  private
+
+  attr_reader :install
+
+  def authenticate_install
+    @install = authenticate_with_http_token { |token| Install.authenticate(token) }
+    head :unauthorized unless install
+  end
+end
