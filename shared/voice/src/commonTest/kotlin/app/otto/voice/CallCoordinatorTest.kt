@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -261,6 +262,34 @@ class CallCoordinatorTest {
             listOf(otto("Otto here!"), user("Is it safe to drive?"), otto("You have one code.")),
             call.coordinator.transcript.value,
         )
+    }
+
+    @Test
+    fun aTypedTurnAfterASpokenTurnThatHeardNoWordsIsNotTimedFromThatTurnsEnd() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val marks = RecordedMarks()
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val turns = TurnDetection { windows, playing ->
+            aTurn.events(windows, playing).onEach { if (it is TurnEvent.UserFinished) timer.turnEnded(it.reason, 300.milliseconds) }
+        }
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("It is safe."))))
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(12_000)),
+            turns,
+            FakeSpeechToText(clock, heard = listOf("")),
+            ModelAndTools(model, FakeCarTools(), timer),
+            FakeSpeechOut(clock),
+            FakeMemory(),
+            timer,
+        )
+        launch {
+            delay(10_000)
+            coordinator.type("Is it safe to drive?")
+        }
+        coordinator.call()
+        assertEquals(1, model.asked.size)
+        assertEquals(1, marks.all<TurnMark.HeardNoWords>().size)
+        assertEquals(emptyList(), marks.all<TurnMark.ModelRequest>())
     }
 
     @Test

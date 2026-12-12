@@ -81,6 +81,7 @@ class CallCoordinator(
                     reply?.cancel()
                     question.forget()
                     speechOut.stop()
+                    timer.typedTurnStarted()
                     lines.userSent(event.turn)
                     reply = answer({ event.turn })
                 }
