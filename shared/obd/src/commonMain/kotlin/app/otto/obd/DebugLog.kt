@@ -6,6 +6,7 @@ enum class LogTopic(val tag: String) {
     Ble("Otto/Ble"),
     Elm("Otto/Elm"),
     Scan("Otto/Scan"),
+    Live("Otto/Live"),
     Garage("Otto/Garage"),
     Voice("Otto/Voice"),
 }

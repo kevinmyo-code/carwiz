@@ -30,11 +30,14 @@ class AdapterLink(
     private val allowed: Flow<Boolean> = flowOf(true),
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
+    private val open = MutableStateFlow<ReadyAdapter?>(null)
     private val wanted = MutableStateFlow<Hold?>(null)
     private val linkChange = Mutex()
     private var restorable = true
 
     val state: StateFlow<LinkState> = current.asStateFlow()
+
+    val ready: StateFlow<ReadyAdapter?> = open.asStateFlow()
 
     suspend fun run() {
         combine(wanted, allowed.distinctUntilChanged(), ::Pair).collectLatest { (hold, open) ->
@@ -132,7 +135,12 @@ class AdapterLink(
                         opened(start.adapter)
                         log(hold.adapter, "connected")
                         current.value = LinkState.Connected(hold.adapter)
-                        hold.serve(start.adapter)
+                        open.value = start.adapter
+                        try {
+                            hold.serve(start.adapter)
+                        } finally {
+                            open.value = null
+                        }
                         log(hold.adapter, "dropped")
                         ScanProblem.LinkLost
                     }

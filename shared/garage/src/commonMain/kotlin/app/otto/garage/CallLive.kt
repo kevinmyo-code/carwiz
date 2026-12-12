@@ -1,0 +1,21 @@
+package app.otto.garage
+
+import app.otto.obd.LivePid
+import app.otto.obd.Reading
+import kotlin.time.Instant
+
+data class LiveSample(val at: Instant, val reading: Reading<Double>)
+
+sealed interface LiveStatus {
+    data object NoCall : LiveStatus
+    data object NoAdapter : LiveStatus
+    data object Asking : LiveStatus
+    data class CarSilent(val reason: Reading.NotRead) : LiveStatus
+    data class Sampling(val supported: Set<LivePid>) : LiveStatus
+}
+
+data class CallLive(val status: LiveStatus, val samples: Map<LivePid, List<LiveSample>>) {
+    companion object {
+        val Off = CallLive(LiveStatus.NoCall, emptyMap())
+    }
+}

@@ -70,6 +70,7 @@ class OttoApplication : Application(), BackgroundHost {
             garage,
             SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog),
             linkGate.open,
+            currentCall.calling,
             Clock.System::now,
             ::newCarId,
             debugLog,
