@@ -3,7 +3,7 @@ require "test_helper"
 class GeminiStreamRelayTest < RelayTestCase
   BODY = { contents: [ { role: "user", parts: [ { text: "my check engine light is on" } ] } ] }.to_json
 
-  PROMPT_S = 0.1
+  PROMPT_S = 0.15
 
   def event(text) = "data: #{{ text: }.to_json}\n\n"
 
