@@ -25,6 +25,10 @@ import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
 import app.otto.voice.onnx.TurnModels
 import java.util.concurrent.TimeUnit
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
 object VendorWiring {
@@ -68,7 +72,8 @@ object VendorWiring {
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).build(), route, log)
-        return voices(GeminiSpeechToText(sockets), GeminiLanguageModel(stream), GeminiTextToSpeech(stream), turnModels)
+        val speechToText = GeminiSpeechToText(sockets, CoroutineScope(SupervisorJob() + Dispatchers.Default), TimeSource.Monotonic, log)
+        return voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream), turnModels)
     }
 
     private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels) = VoiceVendors(

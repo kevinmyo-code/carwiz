@@ -2,18 +2,33 @@ package app.otto.voice.gemini
 
 import app.otto.voice.AudioWindow
 import app.otto.voice.SpeechToText
+import app.otto.voice.VoiceLog
+import app.otto.voice.gemini.TurnSocketMark.Socket
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
-class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
+class GeminiSpeechToText(
+    private val sockets: LiveSockets,
+    private val scope: CoroutineScope,
+    private val clock: TimeSource,
+    private val log: VoiceLog,
+) : SpeechToText {
     private val partials = MutableSharedFlow<String>(extraBufferCapacity = PARTIALS_HELD, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val heardSoFar: Flow<String> = partials.asSharedFlow()
     private var turn: LiveTurn? = null
+    private val ending = mutableSetOf<LiveTurn>()
+    private var rewarm: Job? = null
 
     override suspend fun warmUp() {
-        val current = synchronized(this) { turn ?: open() }
+        val current = synchronized(this) { usable() ?: open(Socket.Warm) }
         if (!current.broken) current.awaitReady()
     }
 
@@ -21,21 +36,67 @@ class GeminiSpeechToText(private val sockets: LiveSockets) : SpeechToText {
         synchronized(this) { turn }?.awaitSettled()
     }
 
-    override fun send(window: AudioWindow) = synchronized(this) { turn ?: open() }.hear(window.pcm)
+    override fun send(window: AudioWindow) = synchronized(this) { (usable() ?: open(Socket.Fresh)).hear(window.pcm) }
 
     override suspend fun finishTurn(): String {
-        val ending = synchronized(this) { turn.also { turn = null } }
-        return ending?.finish() ?: ""
+        val finishing = synchronized(this) {
+            val heard = turn?.takeIf { it.heard } ?: return ""
+            turn = null
+            ending += heard
+            warmIfRoom()
+            heard
+        }
+        return try {
+            finishing.finish()
+        } finally {
+            synchronized(this) {
+                ending -= finishing
+                warmIfRoom()
+            }
+        }
     }
 
     override fun close() = synchronized(this) {
+        rewarm?.cancel()
         turn?.close()
         turn = null
     }
 
-    private fun open(): LiveTurn = LiveTurn(sockets) { partials.tryEmit(it) }.also { turn = it }
+    private fun usable(): LiveTurn? {
+        val current = turn ?: return null
+        if (current.heard || !current.broken) return current
+        log.write("stt_warm replaced reason=closed")
+        return null
+    }
+
+    private fun warmIfRoom() {
+        if (turn == null && ending.size < RELAY_SOCKETS) open(Socket.Warm)
+    }
+
+    private fun open(socket: Socket): LiveTurn {
+        val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log)) { partials.tryEmit(it) }
+        turn = opened
+        if (socket == Socket.Warm) {
+            rewarm?.cancel()
+            rewarm = scope.launch {
+                delay(REWARM_AFTER)
+                replaceIdle(opened)
+            }
+        }
+        return opened
+    }
+
+    private fun replaceIdle(idle: LiveTurn) = synchronized(this) {
+        if (turn === idle && !idle.heard && ending.isEmpty()) {
+            log.write("stt_warm replaced reason=idle")
+            idle.close()
+            open(Socket.Warm)
+        }
+    }
 
     private companion object {
         const val PARTIALS_HELD = 16
+        const val RELAY_SOCKETS = 2
+        val REWARM_AFTER = LiveTranscribeWire.IDLE_LIMIT - 30.seconds
     }
 }
