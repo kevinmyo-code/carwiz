@@ -38,6 +38,82 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "a turn answers a fixed number of requests, then is refused" do
+    UsageTurn::REQUESTS_PER_TURN.times { send_turn("turn-1") }
+    assert_response :ok
+
+    send_turn("turn-1")
+
+    assert_response :too_many_requests
+    assert_equal 1, response.parsed_body["turns_today"]
+  end
+
+  test "a repeat more than ten minutes after the turn's last request is refused" do
+    send_turn("turn-1")
+
+    travel 11.minutes do
+      send_turn("turn-1")
+
+      assert_response :too_many_requests
+    end
+  end
+
+  test "each allowed repeat restarts the ten minutes" do
+    send_turn("turn-1")
+    travel 8.minutes
+    send_turn("turn-1")
+    travel 8.minutes
+
+    send_turn("turn-1")
+
+    assert_response :ok
+  end
+
+  test "a refused repeat does not restart the ten minutes" do
+    send_turn("turn-1")
+    travel 11.minutes
+    send_turn("turn-1")
+    travel 1.minute
+
+    send_turn("turn-1")
+
+    assert_response :too_many_requests
+  end
+
+  test "at the daily limit a repeat answers until its requests run out" do
+    limit = Rails.configuration.x.daily_turn_limit
+    limit.times { |n| send_turn("turn-#{n}") }
+
+    (UsageTurn::REQUESTS_PER_TURN - 1).times { send_turn("turn-0") }
+    assert_response :ok
+
+    send_turn("turn-0")
+
+    assert_response :too_many_requests
+    assert_equal limit, response.parsed_body["turns_today"]
+  end
+
+  test "at the daily limit a stale repeat is refused" do
+    limit = Rails.configuration.x.daily_turn_limit
+    limit.times { |n| send_turn("turn-#{n}") }
+
+    travel 11.minutes do
+      send_turn("turn-0")
+
+      assert_response :too_many_requests
+    end
+  end
+
+  test "a repeat just after midnight UTC still answers" do
+    travel_to Time.utc(2026, 12, 12, 23, 59, 55)
+    send_turn("turn-1")
+    travel 10.seconds
+
+    send_turn("turn-1")
+
+    assert_response :ok
+  end
+
   test "the limit resets the next day" do
     limit = Rails.configuration.x.daily_turn_limit
     limit.times { |n| post "/usage/turns", params: { turn_id: "turn-#{n}" }, headers: bearer(@token), as: :json }
@@ -85,4 +161,8 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
+
+  private
+
+  def send_turn(turn_id) = post("/usage/turns", params: { turn_id: }, headers: bearer(@token), as: :json)
 end

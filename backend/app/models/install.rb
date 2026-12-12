@@ -20,12 +20,10 @@ class Install < ApplicationRecord
 
   def count_turn(turn_id, day:, limit:)
     with_lock do
-      outcome = TurnCount.decide(
-        repeated: usage_turns.exists?(turn_id:),
-        used: turns_on(day),
-        limit:
-      )
+      counted = usage_turns.find_by(turn_id:)
+      outcome = TurnCount.decide(counted:, used: turns_on(day), limit:)
       usage_turns.create!(turn_id:, day:) if outcome == :counted
+      counted.update!(requests: counted.requests + 1) if outcome == :repeated
       TurnCount.new(outcome:, used: turns_on(day), limit:)
     end
   end
