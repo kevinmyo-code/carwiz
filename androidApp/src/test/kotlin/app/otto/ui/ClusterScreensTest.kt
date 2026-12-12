@@ -1,0 +1,89 @@
+package app.otto.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
+import app.otto.theme.OttoColors
+import app.otto.theme.OttoTheme
+import app.otto.voice.AudioMode
+import app.otto.voice.CallState
+import app.otto.voice.TranscriptLine
+import app.otto.voice.TranscriptLine.Who
+import kotlin.test.Test
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp-xhdpi")
+class ClusterScreensTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun show(dark: Boolean, screen: @Composable () -> Unit) = compose.setContent {
+        OttoTheme(dark) {
+            CompositionLocalProvider(LocalReducedMotion provides true) { screen() }
+        }
+    }
+
+    @Composable
+    private fun Home() = HomeScreen(
+        car = car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)),
+        link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
+        callLive = false,
+        onCall = {},
+        onGarage = {},
+        onSettings = {},
+        onOpenCar = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
+    private fun Call() = CallScreen(
+        state = CallScreenState(
+            CallState.Speaking,
+            listOf(TranscriptLine(Who.Otto, "Otto here."), TranscriptLine(Who.User, "The engine light came on."), TranscriptLine(Who.Otto, "I see P0420. That is the catalyst.")),
+            AudioMode.Speaker,
+        ),
+        onType = {},
+        onSwitch = {},
+        onHangUp = {},
+        carName = "Mum's Corolla",
+        callTime = "1:24",
+        photoButton = { PhotoButton(onCamera = {}, onGallery = {}) },
+        modifier = Modifier.fillMaxSize(),
+    )
+
+    @Test
+    fun homeInDark() {
+        show(dark = true) { Home() }
+        compose.activity.screen("home-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun homeInLight() {
+        show(dark = false) { Home() }
+        compose.activity.screen("home-light").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    fun callInDark() {
+        show(dark = true) { Call() }
+        compose.activity.screen("call-dark").assertCorner(OttoColors.Dark.callPage)
+    }
+
+    @Test
+    fun callInLight() {
+        show(dark = false) { Call() }
+        compose.activity.screen("call-light").assertCorner(OttoColors.Light.callPage)
+    }
+}

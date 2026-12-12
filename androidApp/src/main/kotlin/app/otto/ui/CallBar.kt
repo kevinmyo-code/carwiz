@@ -2,29 +2,44 @@ package app.otto.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.otto.R
+import app.otto.theme.OttoSize
+import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.CallState
 
 @Composable
-fun CallBar(onReturn: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        stringResource(R.string.call_bar),
+fun CallBar(state: CallState, callTime: String?, onReturn: () -> Unit, modifier: Modifier = Modifier) {
+    val onCall = OttoTheme.colors.onCall
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .background(OttoTheme.colors.ink)
+            .heightIn(min = OttoSize.callBar)
+            .background(OttoTheme.colors.call)
             .clickable(role = Role.Button, onClick = onReturn)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        style = OttoTheme.type.strong,
-        color = OttoTheme.colors.onInk,
-    )
+            .padding(horizontal = OttoSpace.gutter),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
+    ) {
+        Box(Modifier.size(OttoSize.lamp).background(onCall))
+        Text(stringResource(R.string.call_bar), Modifier.weight(1f), style = OttoTheme.type.strong, color = onCall)
+        Text(
+            listOfNotNull(stringResource(callLook(state).word), callTime).joinToString(" "),
+            style = OttoTheme.type.small,
+            color = onCall,
+        )
+    }
 }

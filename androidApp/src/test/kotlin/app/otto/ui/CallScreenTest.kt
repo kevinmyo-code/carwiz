@@ -29,8 +29,10 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h780dp")
 class CallScreenTest {
     @get:Rule
     val compose = createComposeRule()
@@ -66,7 +68,7 @@ class CallScreenTest {
     fun ottoPicksUpWithHisRecordedWords() {
         show(pickedUp)
         compose.onNodeWithText("Otto here!").assertExists()
-        compose.onNodeWithText("Otto is listening").assertExists()
+        compose.onNodeWithText("LISTENING").assertExists()
     }
 
     @Test
@@ -93,7 +95,7 @@ class CallScreenTest {
         )
         compose.onNodeWithText("Any codes?").assertExists()
         compose.onNodeWithText("The GTI has 1 code.").assertExists()
-        compose.onNodeWithText("Otto is talking").assertExists()
+        compose.onNodeWithText("TALKING").assertExists()
     }
 
     @Test
@@ -110,10 +112,10 @@ class CallScreenTest {
         show(pickedUp.copy(mode = AudioMode.ChatOnly))
         compose.onNodeWithText("Chat only").assertIsSelected()
         compose.onNodeWithText("Message Otto").performTextInput("Is it safe to drive? ")
-        compose.onNodeWithText("Send").performClick()
+        compose.onNodeWithContentDescription("Send").performClick()
         assertEquals(listOf("Is it safe to drive?"), typed)
         compose.onNodeWithText("Is it safe to drive? ").assertDoesNotExist()
-        compose.onNodeWithText("Type a message to Otto").assertExists()
+        compose.onNodeWithText("Message Otto").assertExists()
     }
 
     @Test
@@ -132,7 +134,7 @@ class CallScreenTest {
     @Test
     fun anEndedCallSaysSoAndCloses() {
         show(pickedUp.copy(call = CallState.Ended))
-        compose.onNodeWithText("Call ended").assertExists()
+        compose.onNodeWithText("CALL ENDED").assertExists()
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, hungUp)
     }
@@ -148,8 +150,8 @@ class CallScreenTest {
     @Test
     fun aDroppedCallSaysSoApartFromANormalEnd() {
         show(pickedUp.copy(call = CallState.Dropped))
-        compose.onNodeWithText("Call dropped").assertExists()
-        compose.onNodeWithText("Call ended").assertDoesNotExist()
+        compose.onNodeWithText("CALL DROPPED").assertExists()
+        compose.onNodeWithText("CALL ENDED").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, hungUp)
     }
@@ -206,7 +208,7 @@ class CallScreenTest {
     @Test
     fun aPhotoTheUserSentShowsInTheTranscript() {
         show(pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
-        compose.onNodeWithContentDescription(PHOTO_SENT).assertExists()
+        compose.onNodeWithText(PHOTO_SENT).assertExists()
     }
 
     @Test
@@ -221,9 +223,9 @@ class CallScreenTest {
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}, thumbnails = thumbnails) } }
         compose.waitUntil { thumbnails.cached(photo) != null }
         state = state.copy(transcript = state.transcript + List(40) { TranscriptLine(Who.Otto, "Line $it") })
-        compose.onNodeWithContentDescription(PHOTO_SENT).assertDoesNotExist()
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
-        compose.onNodeWithContentDescription(PHOTO_SENT).assertExists()
+        compose.onNodeWithText(PHOTO_SENT).assertDoesNotExist()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.onNodeWithText(PHOTO_SENT).assertExists()
         assertEquals(1, decodes)
     }
 
