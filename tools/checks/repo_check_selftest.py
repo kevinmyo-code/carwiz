@@ -74,6 +74,11 @@ CASES = [
 		"// CONSTRAINT: the ELM327 echoes each command before its reply.\n",
 		set(),
 	),
+	(
+		f"{OBD}/Unreasoned.kt",
+		"/* CONSTRAINT: */\n/** CONSTRAINT: */\n// CONSTRAINT: //\nval x = 1 // CONSTRAINT: `ByteLink` echoes each command.\n",
+		{f"{OBD}/Unreasoned.kt:{line}" for line in (1, 2, 3)},
+	),
 	(f"{OBD}/Unterminated.kt", 'val open = "never closed\n', {f"{OBD}/Unterminated.kt:1"}),
 	("scripts/build.main.kts", '#!/usr/bin/env kotlin\nprintln("ok")\n', set()),
 	(
@@ -147,6 +152,12 @@ CASES = [
 		"x = 2 # shareable_constant_value: literal\n",
 		{f"backend/app/models/placement.rb:{line}" for line in (1, 2, 3, 6, 7, 8)},
 	),
+	(
+		"backend/app/models/unreasoned.rb",
+		"# CONSTRAINT: #\nX = 1 # CONSTRAINT: \"Puma\" reads this file first.\n",
+		{"backend/app/models/unreasoned.rb:1"},
+	),
+	("backend/app/models/chain.rb", "X = " + " + ".join(["1"] * 20000) + "\n", {"backend/app/models/chain.rb"}),
 	("backend/app/models/invalid_value.rb", "# frozen_string_literal: maybe\nX = 1\n", {"backend/app/models/invalid_value.rb:1"}),
 	("backend/app/models/emacs_frozen.rb", "# -*- frozen_string_literal: true -*-\nX = 1\n", set()),
 	("backend/app/models/emacs_coding.rb", "# -*- coding: utf-8 -*-\n# Warn-Indent: true\nX = 1\n", set()),
@@ -197,6 +208,13 @@ CASES = [
 		"class Sessions\nobject Managers\ninterface Helpers\nclass Managerial\n",
 		{f"{MODEL}/Plurals.kt:{line}" for line in (1, 2, 3)},
 	),
+	(
+		f"{MODEL}/Numbered.kt",
+		"class Session2\nobject Util2\ninterface Manager1\nclass Helper3\nclass Http2Client\n",
+		{f"{MODEL}/Numbered.kt:{line}" for line in (1, 2, 3, 4)},
+	),
+	(f"{MODEL}/Session2.kt", "class Two\n", {f"{MODEL}/Session2.kt"}),
+	("backend/app/models/numbered.rb", "class Session2\nend\n", {"backend/app/models/numbered.rb:1"}),
 	(
 		"backend/app/controllers/sessions_controller.rb",
 		"class SessionsController\nend\nmodule Helpers\nend\nclass Managers\nend\n",

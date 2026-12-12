@@ -101,7 +101,7 @@ end
 
 def record(path)
   JSON.generate(reading(path), ascii_only: true)
-rescue StandardError => error
+rescue StandardError, ScriptError, SecurityError, SystemStackError, NoMemoryError => error
   JSON.generate({ path:, error: "#{error.class}: #{error.message}", error_line: nil }, ascii_only: true)
 end
 

@@ -69,11 +69,11 @@ VENDORED_SOURCE = (".claude/",)
 KEPT_COMMENT_MARKER = "CONSTRAINT:"
 GENERATED_SOURCE = ("backend/db/schema.rb",)
 COMMENT_OPENER = re.compile(r"^(//+|/\*+|#|=begin)[ \t]*")
-KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[ \t]*\S")
+KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[^\w\n]*\w")
 
 NAMED_SUFFIXES = {".kt", ".rb"}
 CATCH_ALL_WORDS = {"manager", "managers", "helper", "helpers", "util", "utils", "session", "sessions"}
-NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
+NAME_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
 CATCH_ALL_NAMES_ALLOWED = {
 	"androidApp/src/main/kotlin/app/otto/voice/onnx/OnnxSession.kt": {
 		"OnnxSession": "Builds an ONNX Runtime `OrtSession`, the vendor's own term.",
