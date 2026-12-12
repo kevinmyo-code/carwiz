@@ -58,6 +58,8 @@ carwiz replaced the list on 2026-12-11. `SaeCodeMeaningsTest` now checks the tit
 | Voice tools for the car | `service/VehicleCodesToolbox.kt`, `service/VehicleSensorToolbox.kt`, `service/VehicleHealthToolbox.kt`, `service/VehicleServiceToolbox.kt`, `service/VehicleRecordsToolbox.kt`, `service/tools/fleet/Declarations.kt` |
 | Wake word | `service/OpenWakeWordDetector.kt`, `service/WakeTwoStageDetector.kt` |
 
+[LEGION greetings and fillers](notes/legion-greetings-and-fillers.md) covers how LEGION opens a call and fills a slow turn, for #68.
+
 ## Research notes
 
 These files are under `.scratch/` in the LEGION repository.
