@@ -11,7 +11,11 @@ val localProperties = Properties().apply {
 val geminiApiKey: String = localProperties.getProperty("GEMINI_API_KEY")
     ?: providers.environmentVariable("GEMINI_API_KEY").orNull.orEmpty()
 check(geminiApiKey.matches(Regex("[A-Za-z0-9._-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
-if (geminiApiKey.isNotEmpty()) {
+val backendUrl: String = localProperties.getProperty("OTTO_BACKEND_URL")
+    ?: providers.environmentVariable("OTTO_BACKEND_URL").orNull.orEmpty()
+check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
+val debugGeminiKey = if (backendUrl.isEmpty()) geminiApiKey else ""
+if (debugGeminiKey.isNotEmpty()) {
     tasks.configureEach { outputs.doNotCacheIf("its outputs can hold the Gemini key") { true } }
 }
 
@@ -20,8 +24,8 @@ val releaseBundle = "$path:packageReleaseBundle"
 val wholeBuild = "$path:build"
 gradle.taskGraph.whenReady {
     val packsDemoRelease = hasTask(releaseBundle) || (hasTask(releaseApk) && !hasTask(wholeBuild))
-    if (geminiApiKey.isBlank() && packsDemoRelease) {
-        throw GradleException("A release build needs GEMINI_API_KEY in local.properties or the environment")
+    if (backendUrl.isEmpty() && packsDemoRelease) {
+        throw GradleException("A release build needs OTTO_BACKEND_URL in local.properties or the environment")
     }
 }
 
@@ -35,12 +39,16 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
+        buildConfigField("String", "OTTO_BACKEND_URL", "\"$backendUrl\"")
     }
 
     buildTypes {
         debug {
             ndk { abiFilters += "arm64-v8a" }
+            buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
+        }
+        release {
+            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
         }
     }
 

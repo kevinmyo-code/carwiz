@@ -20,13 +20,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import app.otto.voice.VoiceLog
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 
 class GeminiPhotoRequestTest {
     private val server = MockWebServer().apply { start() }
-    private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), "fake-key", server.url("/").toString()))
+    private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog {}))
     private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
     private val recall = Recall(emptyList(), emptyList())
     private val tinyJpeg = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)

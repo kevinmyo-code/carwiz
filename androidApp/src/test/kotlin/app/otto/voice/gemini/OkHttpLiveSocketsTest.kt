@@ -1,10 +1,12 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.VoiceLog
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -27,7 +29,7 @@ class OkHttpLiveSocketsTest {
             closedWith.put(code)
         }
     }
-    private val sockets = OkHttpLiveSockets(OkHttpClient(), "fake-key", server.url("/ws").toString().replaceFirst("http", "ws"))
+    private val sockets = OkHttpLiveSockets(OkHttpClient(), GeminiRoute.Direct("fake-key", liveHost = server.url("/").toString().replaceFirst("http", "ws")), VoiceLog {})
 
     @AfterTest
     fun stop() = server.shutdown()
@@ -55,6 +57,15 @@ class OkHttpLiveSocketsTest {
         assertEquals("{\"setupComplete\": {}}", heard.poll(WAIT_S, TimeUnit.SECONDS))
         assertEquals("{\"serverContent\": {}}", heard.poll(WAIT_S, TimeUnit.SECONDS))
         assertEquals("fake-key", received().requestUrl?.queryParameter("key"))
+    }
+
+    @Test
+    fun viaTheBackendTheSocketOpensUnderGeminiWithNoKey() {
+        serverThat {}
+        OkHttpLiveSockets(OkHttpClient(), GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {}).open(listener)
+        val request = received()
+        assertEquals("/gemini/${LiveTranscribeWire.PATH}", request.path)
+        assertNull(request.requestUrl?.queryParameter("key"))
     }
 
     @Test

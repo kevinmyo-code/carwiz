@@ -32,7 +32,7 @@ class LiveTranscribeWireTest {
     fun theKeyRidesOnTheSocketAddressEscaped() {
         assertEquals(
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=a%2Bb",
-            LiveTranscribeWire.url("a+b"),
+            GeminiRoute.Direct("a+b").liveUrl,
         )
     }
 

@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.voice.VoiceLog
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -7,13 +8,9 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 
-class OkHttpLiveSockets(
-    private val client: OkHttpClient,
-    private val key: String,
-    private val address: String = LiveTranscribeWire.ADDRESS,
-) : LiveSockets {
+class OkHttpLiveSockets(private val client: OkHttpClient, private val route: GeminiRoute, private val log: VoiceLog) : LiveSockets {
     override fun open(listener: LiveListener): LiveSocket {
-        val socket = client.newWebSocket(Request.Builder().url(LiveTranscribeWire.url(key, address)).build(), Relay(listener))
+        val socket = client.newWebSocket(Request.Builder().url(route.liveUrl).build(), Relay(listener, log))
         return object : LiveSocket {
             override fun send(text: String) = socket.send(text)
 
@@ -23,7 +20,10 @@ class OkHttpLiveSockets(
         }
     }
 
-    private class Relay(private val listener: LiveListener) : WebSocketListener() {
+    private class Relay(private val listener: LiveListener, private val log: VoiceLog) : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) =
+            log.write("live_open handshake_ms=${response.receivedResponseAtMillis - response.sentRequestAtMillis}")
+
         override fun onMessage(webSocket: WebSocket, text: String) = listener.heard(text)
 
         override fun onMessage(webSocket: WebSocket, bytes: ByteString) = listener.heard(bytes.utf8())
