@@ -50,6 +50,8 @@ fun OttoApp(
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
+    helpImprove: Boolean,
+    onHelpImprove: (Boolean) -> Unit,
     onShareLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,7 +112,14 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
-                    route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
+                    route == Route.Settings -> SettingsScreen(
+                        appearance,
+                        onChooseAppearance,
+                        helpImprove,
+                        onHelpImprove,
+                        onBack = { route = Route.Home },
+                        modifier = screen,
+                    )
                     route == Route.AddCar -> AddCarScreen(
                         onSave = { name, vin ->
                             viewModel.addCar(name, vin)

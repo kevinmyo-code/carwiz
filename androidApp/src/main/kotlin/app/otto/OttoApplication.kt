@@ -21,6 +21,7 @@ import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.photo.cameraShot
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedHelpImprove
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
@@ -48,6 +49,8 @@ class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 

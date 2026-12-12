@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
+            val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -81,6 +82,8 @@ class MainActivity : ComponentActivity() {
                     app.background.refusal.raised,
                     appearance = appearance,
                     onChooseAppearance = app.savedAppearance::choose,
+                    helpImprove = helpImprove,
+                    onHelpImprove = app.savedHelpImprove::choose,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                 )
             }

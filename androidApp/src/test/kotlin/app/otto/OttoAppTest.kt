@@ -207,6 +207,15 @@ class OttoAppTest {
     }
 
     @Test
+    fun settingsTurnsHelpImproveOttoOffAndKeepsTheChoice() {
+        launch()
+        assertTrue(app.savedHelpImprove.on.value)
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
+        assertFalse(app.savedHelpImprove.on.value)
+    }
+
+    @Test
     @Config(qualifiers = "+night")
     fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
         launch().get().screen("app-home-follow-night").assertCorner(OttoColors.Dark.page)
