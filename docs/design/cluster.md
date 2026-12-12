@@ -467,6 +467,7 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 - A `state` headline "Set up your first car" with a `lead` line in `muted`.
 - Three numbered steps: "Plug the adapter in and turn the ignition on", "Otto reads the VIN from the car", and "Otto asks for what the VIN did not give".
 - At the foot, a `label` "Do it with Otto", the wide green "Call Otto", the wide outlined "Chat with Otto", and the text button "Add a car by hand".
+- Under "Call Otto", one `small` line in `muted`: "Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings." Kevin ruled this on 2026-12-12 in #93. Otto does not say it in the call.
 
 **Add car, found by scan** shows these.
 

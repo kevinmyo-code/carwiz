@@ -240,6 +240,7 @@
     <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
     <string name="first_run_with_otto">Do it with Otto</string>
     <string name="first_run_chat">Chat with Otto</string>
+    <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
     <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>

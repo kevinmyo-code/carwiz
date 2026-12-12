@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,6 +43,17 @@ class FirstRunScreenTest {
         show()
         compose.onNodeWithText("Call Otto").performClick()
         assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun theTrainingDefaultIsStatedUnderTheCallButton() {
+        show()
+        val notice = compose.onNodeWithText("Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.")
+        notice.assertExists()
+        val call = compose.onNodeWithText("Call Otto").getUnclippedBoundsInRoot()
+        val chat = compose.onNodeWithText("Chat with Otto").getUnclippedBoundsInRoot()
+        val shown = notice.getUnclippedBoundsInRoot()
+        assertTrue(shown.top >= call.bottom && shown.bottom <= chat.top, "notice at $shown, call at $call, chat at $chat")
     }
 
     @Test

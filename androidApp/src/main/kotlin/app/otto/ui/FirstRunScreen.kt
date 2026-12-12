@@ -55,6 +55,8 @@ fun FirstRunScreen(
             Text(stringResource(R.string.first_run_with_otto).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             Spacer(Modifier.height(OttoSpace.near))
             CallButton(stringResource(R.string.call_otto), onCall)
+            Spacer(Modifier.height(OttoSpace.near))
+            Muted(stringResource(R.string.first_run_transcripts))
             Spacer(Modifier.height(OttoSpace.row))
             SecondButton(stringResource(R.string.first_run_chat), onChat, Modifier.fillMaxWidth().heightIn(min = OttoSize.wideCall))
             QuietButton(stringResource(R.string.first_run_garage), onGarage, Modifier.align(Alignment.CenterHorizontally))

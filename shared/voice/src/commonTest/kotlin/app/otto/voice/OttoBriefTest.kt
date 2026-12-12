@@ -138,6 +138,11 @@ class OttoBriefTest {
     }
 
     @Test
+    fun ottoDoesNotSayTheTranscriptNoticeAloud() {
+        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it)) }
+    }
+
+    @Test
     fun theInstructionsNoLongerAssumeTheUserIsInTheUs() {
         Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it)) }
     }
