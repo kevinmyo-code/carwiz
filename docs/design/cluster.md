@@ -4,7 +4,7 @@ This page is the design spec for Otto's Compose build. It holds every rule, toke
 
 The clickable prototype is Kevin's private artifact: [Otto round 3 Cluster](https://claude.ai/artifact/EXJPjSd5TRHMQj5aJAVYpt). Only Kevin can open it. Its source is on his laptop, not in this repository. A cloud session builds from this page alone.
 
-Sizes are dp and type is sp. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/OttoStyle.kt`. The Status column says how a token compares with that file.
+Sizes are dp and type is sp. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/OttoStyle.kt`. The Status column says how a token compares with that file. Each table header names the class that holds its names.
 
 | Status | Meaning |
 | --- | --- |
@@ -36,6 +36,8 @@ Colour is for status only. Everything else is ink on graphite or ink on grey-whi
 | Green (`call`) | Starting a call, or returning to one | Success, selected, or confirm states |
 | Red (`hangUp`) | Hanging up | Delete, error, or cancel |
 | Ink and greys | Everything else | None |
+
+The first Cluster ruling on [issue #68](https://github.com/kevinmyo-code/carwiz/issues/68) showed amber only for a fault. The round 3 sign-off on the same issue came later. It covers the maintenance screens, so it covers amber for a service that needs attention: the Due and Overdue tags, their due lines, the overdue ticks, and the maintenance summary.
 
 Amber shows on these items only.
 
@@ -92,9 +94,9 @@ A status reads by its word first. Fill against outline is the second cue. Colour
 
 ### Colour
 
-Every value changes from `OttoStyle.kt`, including the kept names. `info` and `onInfo` go away. A pending code uses the neutral tag. In Compose, prefix each hex with `0xFF`.
+`OttoStyle.kt` has one palette today. Every dark value differs from it. Every light value differs too, except `card` and `onInk`, which are `#FFFFFF` today and stay `#FFFFFF`. `info` and `onInfo` go away. A pending code uses the neutral tag. In Compose, prefix each hex with `0xFF`.
 
-| Compose name | Status | Role | Dark | Light |
+| `OttoColors` name | Status | Role | Dark | Light |
 | --- | --- | --- | --- | --- |
 | `page` | Kept | Page face | `#0E1012` | `#F1F2F2` |
 | `card` | Kept | Raised surface, such as a sheet or the menu | `#16191C` | `#FFFFFF` |
@@ -106,13 +108,13 @@ Every value changes from `OttoStyle.kt`, including the kept names. `info` and `o
 | `bezel` | New | Call key ring, sheet top rule | `#737C85` | `#101214` |
 | `ruleStrong` | New | Section rule | `#3D454D` | `#101214` |
 | `quiet` | Kept | Row divider. Decorative | `#2A3036` | `#D0D4D7` |
-| `tickOff` | New | Unlit tick fill | `#2A3036` | none (transparent) |
-| `tickOffEdge` | New | Unlit tick outline | `#2A3036` | `#7A8188` |
+| `tickOff` | New | Unlit tick fill in a tick bar. The call meter does not use it | `#2A3036` | none (transparent) |
+| `tickOffEdge` | New | Unlit tick outline in a tick bar, 1 dp, drawn inside the tick. The call meter does not use it | `#2A3036` | `#7A8188` |
 | `fault` | New | Amber text, icons, and outlines for a fault | `#F5A524` | `#8A4B00` |
 | `warning` | Changed | Amber fill, large areas only. Overdue tag, overdue ticks | `#F5A524` | `#F5A524` |
 | `onWarning` | Changed | Text on the amber fill | `#14110A` | `#14110A` |
 | `warningEdge` | New | Keyline round the amber fill | `#F5A524` | `#8A4B00` |
-| `key` | New | Call key disc | `#1B1F23` | `#FFFFFF` |
+| `key` | New | Call key disc fill. This is the `key` colour. The `key` shape is a different token. | `#1B1F23` | `#FFFFFF` |
 | `call` | New | Call key, wide call button, call bar | `#1A7F45` | `#1A7F45` |
 | `onCall` | New | Icon and text on call green | `#FFFFFF` | `#FFFFFF` |
 | `hangUp` | New | Hang-up key | `#C92A2A` | `#C92A2A` |
@@ -132,7 +134,7 @@ The table below says how light differs from dark.
 | Page | Graphite `#0E1012` | Matte grey-white `#F1F2F2` |
 | Call screen | Black | White |
 | Rules | Dim, so nothing glares at night. Sections `#3D454D`, rows `#2A3036` | Section rules print in ink `#101214`. Row rules stay pale, `#D0D4D7` |
-| Ticks | Lit ticks glow white. Unlit ticks are a dim fill. | Lit ticks are solid ink. Unlit ticks are a hollow outline. |
+| Ticks | Lit ticks glow white. Unlit ticks in a bar are a dim fill. | Lit ticks are solid ink. Unlit ticks in a bar are a hollow outline. |
 | Call keys | Graphite disc with a grey ring. Selected turns white. | White disc with an ink ring. Selected turns ink. |
 | Solid button | White with dark text | Ink with white text |
 | Amber | One amber for text and fills | Dark amber for text, bright amber for fills with a keyline |
@@ -140,11 +142,18 @@ The table below says how light differs from dark.
 
 ### Type
 
-Barlow Condensed in 500, 600, and 700. Barlow Semi Condensed in 400, 500, and 600. Both families are under the SIL Open Font License 1.1. Ship the licence text with the font files and list it in the app's licences. The prototype falls back to Arial Narrow, then the system sans-serif. Turn on tabular and lining numerals for every style.
+Barlow Condensed in 500, 600, and 700. Barlow Semi Condensed in 400, 500, and 600. Turn on tabular and lining numerals for every style, with `fontFeatureSettings = "tnum, lnum"`.
+
+The app bundles the fonts as font resources.
+
+- Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, the static files in `fonts/ttf/`.
+- Files: six, in `androidApp/src/main/res/font/`. They are `BarlowCondensed-Medium` (500), `-SemiBold` (600), and `-Bold` (700), and `BarlowSemiCondensed-Regular` (400), `-Medium` (500), and `-SemiBold` (600). Android resource names are lower case with underscores, such as `barlow_condensed_medium.ttf`.
+- Licence: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors. The OFL text ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK. [The third-party notices](../../THIRD_PARTY_NOTICES.md) list the fonts.
+- The prototype falls back to Arial Narrow, then the system sans-serif. The app ships the files, so it needs no fallback.
 
 Tracking is in em and line height is in sp.
 
-| Compose name | Status | Font | Size | Weight | Tracking | Line | Case | Used for |
+| `OttoType` name | Status | Font | Size | Weight | Tracking | Line | Case | Used for |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `display` | New | Barlow Condensed | 48 | 700 | 0.04 | 48 | Caps | Otto's name on Home |
 | `state` | New | Barlow Condensed | 44 | 700 | 0.01 | 46 | Caps | The one loud line. Car health, call state, maintenance summary, screen headline |
@@ -160,21 +169,35 @@ Tracking is in em and line height is in sp.
 | `small` | Changed | Barlow Semi Condensed | 14 | 500 | 0 | 20 | Sentence | Secondary lines, call key labels |
 | `label` | Changed | Barlow Condensed | 14 | 600 | 0.08 | 16 | Caps | Labels, tags, section heads |
 
-Today's `code` uses `FontFamily.Monospace`. The new `code` uses Barlow Condensed. Call key labels use `small` at 14 sp with an 18 sp line.
+Today's `code` uses `FontFamily.Monospace`. The new `code` uses Barlow Condensed.
+
+Two components need a line height that no token has. They are overrides, not tokens. Copy the token and set the line.
+
+| Where | Token | Override |
+| --- | --- | --- |
+| Field text | `lead` | `lineHeight = 24.sp`. Size 18 sp and weight 400 stay. |
+| Call key label | `small` | `lineHeight = 18.sp`. Size 14 sp and weight 500 stay. |
 
 ### Shape and stroke
 
-| Token | Compose name | Status | Value | Used for |
+| Token | `OttoShapes` name | Status | Value | Used for |
 | --- | --- | --- | --- | --- |
 | Surface | `card`, `tile` | Changed | 0 dp | Screens, sections, sheets, the call bar, ticks, the shared page |
 | Control | `field`, `tag`, and `button` in place of `pill` | Changed | 2 dp | Buttons, fields, tags, tick boxes, switches, thumbnails, the menu, the toast |
-| Key | `key` | New | Circle | The call keys, the hang-up key, the send key, the Home call key, and nothing else |
+| Key | `key` | New | Circle. This is the `key` shape. The disc colour is the `key` colour in `OttoColors`. | The call keys, the hang-up key, the send key, the Home call key, and nothing else |
 | Rule | none | New | 1 dp | Section rules, row dividers, unlit tick outlines, thumbnail borders |
 | Control stroke | none | New | 1.5 dp | Fields, tick boxes, switches, outlined buttons, tags, the call key ring |
 | Sheet rule | none | New | 2 dp | The top edge of a sheet |
 | Focus ring | none | New | 3 dp wide, 3 dp off | Keyboard focus, in `ink` |
 
 Delete `pill`. Add `button` and `key` to `OttoShapes`.
+
+Two names sit in more than one class.
+
+- `key` is a colour in `OttoColors`, the call key disc. It is also a shape in `OttoShapes`, the circle.
+- `button` is a text style in `OttoType`. It is also a shape in `OttoShapes`, the 2 dp control corner.
+
+Each table header says which class its names belong to. Where a sentence could mean either, it says "the `key` colour", "the `key` shape", "the `button` style", or "the `button` shape".
 
 ### Spacing
 
@@ -206,7 +229,7 @@ Delete `pill`. Add `button` and `key` to `OttoShapes`.
 | List row | 76 dp at least |
 | Switch row | 56 dp at least. Track 52 x 30 dp, thumb 21 dp. |
 | Found row | 56 dp at least. Check 24 dp. |
-| Missing details row | 56 dp at least, full width |
+| Missing details marker | 56 dp at least, full width |
 | First-run choice | Two buttons, 64 dp high, full width, 12 dp apart |
 | Call bar | 56 dp high |
 | Status tag | 24 dp high. It is not a target. |
@@ -229,8 +252,28 @@ The table below lists sizes that are not on the prototype's token page. They com
 | Found card | 1.5 dp `line` border, 2 dp radius, 12 dp side padding, 4 dp above and below |
 | First-run step row | 10 dp vertical padding, a 16 dp wide number in `code`, 12 dp gap, 1 dp `quiet` rule on top |
 | Gauge row | Three equal columns. Columns after the first have a 12 dp left padding and a 1 dp `ruleStrong` rule on the left. |
-| Call meter | 24 ticks, each 12 dp high, 3 dp apart, 3 dp side padding |
+| Call meter | 24 ticks, each 12 dp high, 3 dp apart, 3 dp side padding. See Ticks. |
 | Call lamp | 10 x 10 dp square in the text colour |
+
+### Ticks
+
+A tick is a parallelogram that leans 14 degrees to the right. Its top edge sits right of its bottom edge, as in a skew of -14 degrees about the centre. The tick keeps its width. The top moves right and the bottom moves left by half of height times tan 14 degrees. That is 1 dp for an 8 dp tick and 1.5 dp for a 12 dp tick. Compose's `graphicsLayer` has no skew, so draw each tick as a four-point path.
+
+Ticks have no fixed width. Each tick takes an equal share of its row, and the gaps are fixed. Use a `Row` with `Arrangement.spacedBy(3.dp)`, the side padding below, and `Modifier.weight(1f)` on every tick. A tick's width is the row width, less the side padding and the gaps, divided by the tick count. The gaps total 3 dp times the tick count less one.
+
+Example. On a 360 dp wide screen the call meter row is 328 dp, after the 16 dp gutters. Less 6 dp of side padding and 69 dp of gaps, 253 dp remain. Each of the 24 ticks is 10.54 dp wide.
+
+| Bar | Ticks | Height | Gap | Side padding | The row it fills |
+| --- | --- | --- | --- | --- | --- |
+| Call meter | 24 | 12 dp | 3 dp | 3 dp each side | The content width of the call screen, under the state word |
+| Checklist row bar | 12 | 8 dp | 3 dp | 2 dp each side, and 4 dp above the bar | The text column of the row, to the right of the tick box target |
+| Monitors gauge | 7 | 8 dp | 3 dp | 2 dp left, 12 dp right | One gauge column, in a 20 dp high slot, centred up and down |
+
+A tick bar and the call meter draw an unlit tick in different ways.
+
+- In a tick bar, a lit tick is a solid `ink` fill with no outline. An unlit tick is a `tickOff` fill with a 1 dp `tickOffEdge` outline drawn inside the tick. An overdue tick is a `warning` fill with a 1 dp `warningEdge` outline inside the tick. All of them are at 100% opacity. In light, `tickOff` is transparent, so the outline alone shows.
+- In the call meter, a tick is one `ink` fill with no outline. A lit tick is at 100% opacity and an unlit tick is at 16%. The opacity applies to the fill, which is the whole tick. The meter does not use `tickOff` or `tickOffEdge`. In Compose, use `ink.copy(alpha = 0.16f)` for an unlit tick.
+- The call states in section 2 animate only the opacity of a call meter tick. The 16% is its resting value.
 
 ### Icons
 
@@ -258,7 +301,7 @@ Engine and check icons on a car carry the health tone. The engine icon takes `fa
 
 ### Motion on a call
 
-The state word changes. A 24-tick meter under it moves. Ticks lean 14 degrees to the right. An unlit tick sits at 16% opacity and a lit tick at 100%.
+The state word changes. A 24-tick meter under it moves. Ticks lean 14 degrees to the right. An unlit tick is `ink` at 16% opacity and a lit tick is `ink` at 100%. The opacity applies to the whole tick, which is a plain fill with no outline, in dark and in light. See Ticks.
 
 | Call state | Word | Meter | Timing | Reduced motion |
 | --- | --- | --- | --- | --- |
@@ -280,18 +323,18 @@ The table below lists the other motion.
 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
-| Call key | 64 dp disc. Hang-up 76 dp. Home call key 104 dp. The label sits 8 dp below. 3 columns, 16 dp between rows. | Circle. A 1.5 dp `bezel` ring inside the edge. No ring on green or red. | The disc is `key` and the icon is `ink`. Hang-up is `hangUp` with `onHangUp`. The Home key is `call` with `onCall`. | `small` in `muted` | A selected key has an `ink` disc, an `onInk` icon, and no ring. Speaker, Earpiece, and Chat only select, and only one is on. Photo opens the menu. Hang up and App act. |
+| Call key | 64 dp disc. Hang-up 76 dp. Home call key 104 dp. The label sits 8 dp below. 3 columns, 16 dp between rows. | Circle, the `key` shape. A 1.5 dp `bezel` ring inside the edge. No ring on green or red. | The disc is the `key` colour and the icon is `ink`. Hang-up is `hangUp` with `onHangUp`. The Home key is `call` with `onCall`. | `small` with the 18 sp line override, in `muted` | A selected key has an `ink` disc, an `onInk` icon, and no ring. Speaker, Earpiece, and Chat only select, and only one is on. Photo opens the menu. Hang up and App act. |
 | Checklist row | Tick target 48 x 48 dp with a 28 dp box, 10 dp left of the gutter. 4 dp between lines. A 12-tick bar under the text. | The box is 2 dp with a 1.5 dp `line` stroke. The row divider is 1 dp `quiet`. | Title `ink`. Due line `fault` for Due and Overdue, else `muted`. | `heading`, `strong`, `small` | Ticking opens the log sheet. A ticked row has an `ink` box, an `onInk` check, and no tag, and its due line says when it was done. A ticked row tapped again shows the toast "Logged today. Edit it in the logbook." |
 | Status tag | 24 dp high, 8 dp side padding | 2 dp, 1.5 dp border | Overdue uses a `warning` fill, `onWarning` text, and a `warningEdge` border. Due, Stored, and Permanent use `fault` text and border. Soon, Pending, and Selected use `ink` text and a `line` border. Permanent has no screen in the prototype. | `label` | Not a control. |
 | Sheet | Full width. Up to 94% of the screen height, then it scrolls. 16 dp padding, 16 dp between blocks. Two 52 dp buttons at the foot, 12 dp apart, equal width. | 0 dp. A 2 dp `bezel` rule on top. | `card` over `scrim` | `label`, `title` | Rises in 200 ms. Closes on the X, Cancel, or back. Save stays off until a mileage is typed. |
 | Call bar | 56 dp high, full width, 16 dp side padding, 12 dp between parts. It sits above every screen but the call. | 0 dp. A 10 dp square lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
-| Tick bar | Ticks 8 dp high, 3 dp apart, leaning 14 degrees. 12 dp high in the call meter. | 0 dp | Lit `ink`. Unlit `tickOff` with a 1 dp `tickOffEdge` outline. Overdue `warning` with `warningEdge`. | none | It always sits beside a number or a word that says the same thing. |
+| Tick bar | Ticks 8 dp high, 3 dp apart, equal width, leaning 14 degrees. The call meter's ticks are 12 dp high. See Ticks. | 0 dp | Lit `ink`. Unlit `tickOff` fill with a 1 dp `tickOffEdge` outline inside the tick, at full opacity. Overdue `warning` fill with a 1 dp `warningEdge` outline inside the tick. The call meter is different. See Ticks. | none | It always sits beside a number or a word that says the same thing. The call meter sits under the state word. |
 | Switch row | 56 dp row. Track 52 x 30 dp, thumb 21 dp, 3 dp inset. The word On or Off sits left of the track. | 2 dp, 1.5 dp `line` | On, the track is `ink` and the thumb is `onInk`. Off, the thumb is `line`. | `heading`, `label` | The whole row is the target. On or Off is written beside the track. The word is `muted` when off and `ink` when on. |
 | Button | 52 dp high. The wide call button is 64 dp. | 2 dp. Outlined, 1.5 dp `line`. | A solid button is `ink` with `onInk`. The wide call button is `call` with `onCall`. | `button` | A disabled button has a `quiet` border, `line` text, and no fill. Chat with Otto on first run is the wide button with no fill, `ink` text, and a 1.5 dp `line` edge. A text button is 48 dp high, underlined 4 dp off, in `strong`. |
 | Segmented choice | 52 dp high. Two or four equal parts. | 2 dp outside, 1.5 dp `line`. Parts split by a 1.5 dp `line` rule. | The selected part has an `ink` fill and `onInk` text. The others have `ink` text. | `strong` | One part selected. In the fuel type choice, a second tap on the selected part clears it. |
-| Field | 56 dp high. A `label` above, 8 dp gap. A unit word in `heading` and `muted` sits to the right when the field has one. | 2 dp, 1.5 dp `line`. 16 dp side padding. | Transparent fill, `ink` text, `muted` placeholder | 18 sp, weight 400, 24 sp line. That is `lead` with a 24 sp line. | A help line in `small` and `muted` can sit below. The odometer field uses `figure`. |
+| Field | 56 dp high. A `label` above, 8 dp gap. A unit word in `heading` and `muted` sits to the right when the field has one. | 2 dp, 1.5 dp `line`. 16 dp side padding. | Transparent fill, `ink` text, `muted` placeholder | `lead` with the 24 sp line override | A help line in `small` and `muted` can sit below. The odometer field uses `figure`. |
 | Found row | 56 dp at least. A 24 dp check, the label over the value, the source at the right. | 0 dp. Row divider 1 dp `quiet`. | Check and value `ink`. Label and source `muted`. | `label`, `heading` | Not a control. It shows a detail the VIN or the car gave, so the app does not ask for it. |
-| Missing details marker | A 56 dp row, full width. A neutral tag, then the missing details in words, then a chevron. | Plain under a car card. A 2 dp box with a 1.5 dp `line` edge on the car screen. | Tag `ink` on `line`. Words `muted`. | `label`, `small` | Opens the car details form. It goes away when nothing is missing. The words list the missing details, for example "Make, model, odometer". |
+| Missing details marker | A 56 dp row, full width. A neutral tag, then the missing details in words, then a chevron. | Plain under a car card. A 2 dp box with a 1.5 dp `line` edge on the car screen. | The tag has `ink` text and a `line` border. Words `muted`. | `label`, `small` | Opens the car details form. It goes away when nothing is missing. The words list the missing details, for example "Make, model, odometer". |
 | Quick reply | An outlined 52 dp button. Replies wrap above the message field, 8 dp apart. | 2 dp, 1.5 dp `line` | `ink` text. The last step uses the solid button. | `button` | A tap sends it as the user's line. A typed answer does the same. A reply that starts with "Skip" leaves the detail empty. |
 | Chat line | The speaker label over the line, 16 dp between lines. The same as a transcript line. | No bubble | Otto `ink`. The user `muted`. | `label`, `speech`, `lead` | The newest line sits at the bottom. Older lines fade out at the top. |
 | Banner | Full width, 16 dp padding | 2 dp, 1.5 dp `line` | `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Is N mi still right?" when the odometer reading is old. |
@@ -306,23 +349,58 @@ The prototype does not build these controls. Each one shows the toast "Not in th
 
 Each screen below has a status.
 
-- **Restyle** means the screen exists in `androidApp` and gets the new style.
+- **New** means the screen is not in `androidApp` today. Build it from this page.
+- **Restyle** means the screen exists in `androidApp` today and gets the new style. Today that is Garage (`GarageScreen`), Car (`CarDashboard`), and Call (`CallScreen` and `CallRoute`). `AddCarScreen` also exists, and the #93 add car screens grow from it.
 - **#93** means the screen belongs to [issue #93](https://github.com/kevinmyo-code/carwiz/issues/93), first run and missing details. It is not part of Checkpoint 3.
 - **CP3** means Checkpoint 3 work. That is maintenance, logbook, and share.
 
 Every screen has a back button at the left of the top bar unless noted. Back goes to the screen named in the last column.
 
+### Call history is a dependency
+
+Today the app opens on Garage. `OttoApp.kt` routes only between Garage, Car, Call, and Add car. There is no Home, no Past calls, no Transcript, and no Settings screen. `AppSettings.kt` only opens Android's system settings for the app.
+
+Past calls, Transcript, and the toast "Call saved to Past calls" need a call history store. No module in the repository has one, and nobody has designed it. Transcript consent and how long transcripts are kept are open decisions. See section 6 and [the open decisions](../open-decisions.md).
+
+This is a dependency. It is not build scope for the first Compose slice.
+
+- Do not build Past calls, Transcript, or the toast until the store exists.
+- Home leaves out its Past calls row until then.
+- Hang up ends the call and goes to Home without the toast.
+
 ### App
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Restyle | Top bar with the car switcher at the left and a Settings icon button at the right. Then, centred, `display` "Otto", a `label` "Your mechanic", a link line with a lamp and "Connected to" and the adapter's name, the Home call key, and a `heading` under it that says "Call Otto" or "Return to call". Then a row for the selected car, with its health icon, name, health word in `code`, and a line such as the count of codes and the last scan. Then the Missing details marker when a detail is missing. Then a Past calls row with the last call. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls. |
+| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls, once the call history store exists. |
 | Garage | Restyle | Title "My garage" and an Add car button. The line "Pick the car you are working on. Otto talks about the selected car." A row for each car with its name, a Selected tag, its VIN in `label`, and its health word with a lamp. A Missing details marker under a car that needs it. An Adapter section with the link line and a Disconnect button. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
-| Car | Restyle | Title is the car's name, with its VIN in `label` and a Switch button. Then the health word in `state` with a 36 dp icon, and a `body` line under it. The boxed Missing details marker. Then three gauges, Codes, Monitors with 7 ticks, and Last scan, with `figure` numerals. Then a Codes section with a row for each code, its `code` text, its meaning in `strong`, and a tag. The empty lines are "No codes." and "Not scanned yet." Then a History section when a code has history. Then a Maintenance section (CP3). It lists the first three open items, a line with the odometer and where it came from, and a "Maintenance and logbook" button. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" button that opens the Car details form. Then a Scan section with the line "Plug the adapter in, turn the ignition on, then scan." and a Scan button. The foot holds a wide call button, "Call Otto about" and the car's name, or "Return to call". | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
-| Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
-| Past calls | Restyle | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
-| Transcript | Restyle | Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
-| Settings | Restyle, new Appearance section | Title "Settings". An Appearance section with three radio rows. See section 5. | The title | Back to Home. |
+| Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
+| Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". The toast waits on the call history store. |
+| Past calls | New | Needs the call history store. Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
+| Transcript | New | Needs the call history store. Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
+| Settings | New | Title "Settings". An Appearance section with three radio rows. See section 5. | The title | Back to Home. |
+
+**Home** shows these, top to bottom.
+
+- A top bar. The car switcher is at the left and a Settings icon button at the right.
+- Centred, `display` "Otto" and a `label` "Your mechanic".
+- A link line with a lamp, "Connected to", and the adapter's name.
+- The Home call key, with a `heading` under it that says "Call Otto" or "Return to call".
+- A row for the selected car. It has the health icon, the name, the health word in `code`, and a line such as the count of codes and the last scan.
+- The Missing details marker, when a detail is missing.
+- A Past calls row with the last call. It needs the call history store.
+
+**Car** shows these, top to bottom.
+
+- The title is the car's name, with its VIN in `label` and a Switch button.
+- The health word in `state` with a 36 dp icon, and a `body` line under it.
+- The boxed Missing details marker.
+- Three gauges with `figure` numerals: Codes, Monitors with 7 ticks, and Last scan.
+- A Codes section with a row for each code. A row has its `code` text, its meaning in `strong`, and a tag. The empty lines are "No codes." and "Not scanned yet."
+- A History section, when a code has history.
+- A Maintenance section (CP3). It lists the first three open items, a line with the odometer and where it came from, and a "Maintenance and logbook" button. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" button that opens the Car details form.
+- A Scan section with the line "Plug the adapter in, turn the ignition on, then scan." and a Scan button.
+- The foot holds a wide call button, "Call Otto about" and the car's name, or "Return to call".
 
 ### The call screen
 
@@ -359,16 +437,41 @@ The prototype adds these behaviours. No issue rules on them yet, so treat each a
 - A car with a missing detail carries the Missing details marker on Home, in the garage, and on its own screen.
 - During setup and the check, the line under Otto's name on the call counts the details Otto has, out of 6.
 
+Each headline in the Loud thing column is a `state` line. That covers First run, Add car in both forms, and the Car details form.
+
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| First run | #93 | Shown as Home while the garage is empty. A `label` "Otto · your mechanic" and a Settings icon button. A `state` headline "Set up your first car" with a `lead` line in `muted`. Three numbered steps. They are "Plug the adapter in and turn the ignition on", "Otto reads the VIN from the car", and "Otto asks for what the VIN did not give". At the foot, a `label` "Do it with Otto", the wide green "Call Otto", the wide outlined "Chat with Otto", and the text button "Add a car by hand". | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Add a car by hand to Add car, by hand. Settings icon to Settings. |
+| First run | #93 | Home while the garage is empty. A `state` headline, three steps, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Add a car by hand to Add car, by hand. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
 | Set up by call | #93 | The call screen. The sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |
-| Add car, found by scan | #93 | Car details form with the title "New car", the sub line "Found by scan", the headline "New car found", and a `body` line. A Found section lists the VIN, "Read from the car", and the year, "From the VIN". The right of the section head says "Not asked". Then an Otto still needs section with a field for each detail the scan did not give. Then the optional name field. Then the text button "Not this car? Add one by hand". The foot holds the solid "Add car". | The headline | Back to the screen it came from. Text button to Add car, by hand. Add car to Car, with the toast "Car added". |
-| Add car, by hand | #93 | Car details form with the sub line "Added by hand" and the headline "Add a car". It shows a first field "VIN, optional", with 17 characters of capitals and digits, and then every detail field. The text button says "Read the VIN from the car". | The headline | As above. The text button goes to Add car, found by scan. |
-| Car details form | #93 | The title "Car details", the car's name as the sub line, and a headline that says "N details missing", or "All details known". A section titled "Otto still needs", or "What you told Otto" when nothing is missing, with a field for each detail. The right of the section head says "Leave any empty". An optional name field with the help line "What you call the car. Otto uses it on calls." A foot with the solid "Save". | The headline | Back to the screen it came from. Save to Car, with the toast "Details saved". |
+| Add car, found by scan | #93 | Car details form with the sub line "Found by scan", the found details, and the details still needed. See the Add car list below. | The headline | Back to the screen it came from. Text button to Add car, by hand. Add car to Car, with the toast "Car added". |
+| Add car, by hand | #93 | Car details form with the sub line "Added by hand" and the `state` headline "Add a car". It shows a first field "VIN, optional", with 17 characters of capitals and digits, and then every detail field. The text button says "Read the VIN from the car". | The headline | As above. The text button goes to Add car, found by scan. |
+| Car details form | #93 | The car's details as fields. See the Car details form list below. | The headline | Back to the screen it came from. Save to Car, with the toast "Details saved". |
 | Missing details marker | #93 | See the component. It appears on Home, Garage, and Car. | None. It is a marker. | Car details form |
 | Call-start check | #93 | The call screen. One ring, the recorded pickup, then a first question that begins "Before we start" in place of the greeting. One question each turn. Each answer is acknowledged and the next question follows. The last step says "That's all I need" and asks what is wrong with the car. The sub line counts "N of 6 details", except when only the old odometer is asked. | The state word | As Call. |
+
+**First run** shows these.
+
+- A `label` "Otto · your mechanic" and a Settings icon button.
+- A `state` headline "Set up your first car" with a `lead` line in `muted`.
+- Three numbered steps: "Plug the adapter in and turn the ignition on", "Otto reads the VIN from the car", and "Otto asks for what the VIN did not give".
+- At the foot, a `label` "Do it with Otto", the wide green "Call Otto", the wide outlined "Chat with Otto", and the text button "Add a car by hand".
+
+**Add car, found by scan** shows these.
+
+- The title "New car", the sub line "Found by scan", the `state` headline "New car found", and a `body` line.
+- A Found section that lists the VIN, "Read from the car", and the year, "From the VIN". The right of the section head says "Not asked".
+- An "Otto still needs" section with a field for each detail the scan did not give.
+- The optional name field.
+- The text button "Not this car? Add one by hand".
+- At the foot, the solid "Add car".
+
+**Car details form** shows these.
+
+- The title "Car details", the car's name as the sub line, and a `state` headline that says "N details missing", or "All details known".
+- A section titled "Otto still needs", or "What you told Otto" when nothing is missing, with a field for each detail. The right of the section head says "Leave any empty".
+- An optional name field with the help line "What you call the car. Otto uses it on calls."
+- At the foot, the solid "Save".
 
 The form uses these detail fields.
 
@@ -403,13 +506,40 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Maintenance | CP3 | Title "Maintenance" with the car's name. A summary in `state`, either "N overdue, N due", "Nothing due", or "No records yet", in `fault` when something is due. Under it a `body` line, "Next:" with the item and when it is due. An Odometer section with the reading in `title`, a line saying where it came from, and an Update button, or a banner when the reading is old. An Upcoming service section with "Tick when done" and a checklist row for each item. Then three rows, Logbook, Service intervals, and Share logbook. | The summary | Back to Car. Tick opens the Log sheet. Update and the banner open the Odometer sheet. Rows go to Logbook, Service intervals, and Share logbook. |
-| Log sheet | CP3 | A sheet titled with the item. A `label` "Log service" and a close icon button. A Date field that starts on today, with the help "Starts on today. Change it if the work was done earlier." A Mileage field with the unit "mi". An optional receipt photo with buttons "Take a photo" and "Choose a photo", or a thumbnail and a Remove button. An optional note with the placeholder "Oil grade, parts, who did the work". The foot holds Cancel and "Save to logbook". | The item name | Save closes the sheet, ticks the item, adds a logbook entry, and shows "Saved to the logbook". |
+| Maintenance | CP3 | The summary, the odometer, the upcoming service checklist, and three rows. See the Maintenance list below. | The summary | Back to Car. Tick opens the Log sheet. Update and the banner open the Odometer sheet. Rows go to Logbook, Service intervals, and Share logbook. |
+| Log sheet | CP3 | A sheet with the date, the mileage, a receipt photo, and a note. See the Log sheet list below. | The item name | Save closes the sheet, ticks the item, adds a logbook entry, and shows "Saved to the logbook". |
 | Odometer sheet | CP3 | A sheet. A `label` "Odometer". The title "What does the odometer show?" A `body` line that says why Otto asks. A large field in `figure`, the unit "mi", and the line "Last reading" with the miles and where it came from. The foot holds "Not now" and "Save". | The title | Save closes the sheet and shows "Odometer saved". |
 | Logbook | CP3 | Title "Logbook" with the car's name. A line with the count and "newest first", and a Share button. A row for each entry with the date in `label`, the item in `heading`, and the mileage in `code` with its case kept. At the right a receipt thumbnail, or the `label` "No receipt". The empty line is "No entries yet. Tick a service item when it is done, and it lands here." | The title | Back to Maintenance. Share to Share logbook. A row to Logbook entry. |
 | Logbook entry | CP3 | Title is the item's name, with the car's name. Two gauges, Date and Mileage, in `title`. A Note section, or "No note." A Receipt section with the photo, or "No receipt photo." and a button "Add a receipt photo". An "Edit entry" button. | The title | Back to Logbook. |
 | Service intervals | CP3 | Title "Service intervals" with the car's name. The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." A section for each item with its name in `label`, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
-| Share logbook | CP3 | Title "Share logbook" with the car's name. The line "For a buyer. They can read the logbook, and they cannot change it." A Format section with a two-part choice, "Read-only link" and "PDF". A "Show to the buyer" section with three switch rows. They are VIN, Receipt photos with the help "A receipt can show your name and address", and Notes with the help "What you wrote on each entry". A "What the buyer sees" section with the shared page. It holds the label "Service logbook · read only", the car's model, "VIN not shown" or the VIN, a line with the miles, the entry count and the share date, up to three entries, and "and N more entries". The foot holds the solid "Create read-only link" or "Make PDF". | The title | Back to the screen it came from, Maintenance or Logbook. |
+| Share logbook | CP3 | The format, what the buyer sees, and a preview. See the Share logbook list below. | The title | Back to the screen it came from, Maintenance or Logbook. |
+
+**Maintenance** shows these.
+
+- The title "Maintenance" with the car's name.
+- A summary in `state`: "N overdue, N due", "Nothing due", or "No records yet". It is in `fault` when something is due.
+- Under it a `body` line, "Next:" with the item and when it is due.
+- An Odometer section with the reading in `title`, a line saying where it came from, and an Update button, or a banner when the reading is old.
+- An Upcoming service section with "Tick when done" and a checklist row for each item.
+- Three rows: Logbook, Service intervals, and Share logbook.
+
+**Log sheet** shows these.
+
+- A sheet titled with the item. It has a `label` "Log service" and a close icon button.
+- A Date field that starts on today, with the help "Starts on today. Change it if the work was done earlier."
+- A Mileage field with the unit "mi".
+- An optional receipt photo with the buttons "Take a photo" and "Choose a photo", or a thumbnail and a Remove button.
+- An optional note with the placeholder "Oil grade, parts, who did the work".
+- At the foot, Cancel and "Save to logbook".
+
+**Share logbook** shows these.
+
+- The title "Share logbook" with the car's name.
+- The line "For a buyer. They can read the logbook, and they cannot change it."
+- A Format section with a two-part choice, "Read-only link" and "PDF".
+- A "Show to the buyer" section with three switch rows: VIN, Receipt photos with the help "A receipt can show your name and address", and Notes with the help "What you wrote on each entry".
+- A "What the buyer sees" section with the shared page. It holds the label "Service logbook · read only", the car's model, "VIN not shown" or the VIN, a line with the miles, the entry count and the share date, up to three entries, and "and N more entries".
+- At the foot, the solid "Create read-only link" or "Make PDF".
 
 A tick on a checklist row opens the Log sheet. It does not tick the box at once. The box ticks when the user saves.
 
@@ -450,11 +580,21 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge of a control needs 3 
 | `warningEdge` on `page` | Edge of the amber fill against the page | 3.0 | 9.34 | 6.06 |
 | `warningEdge` on `card` | Edge of the amber fill on a sheet | 3.0 | 8.64 | 6.80 |
 
-In light, the unlit tick outline `#7A8188` is 3.51 to 1 on the page and 3.94 to 1 on the call screen. It passes 3 to 1, and a number or a word still carries the value.
+Unlit ticks come in two kinds, and only one passes 3 to 1.
+
+| Unlit tick | How it is drawn | On | Dark | Light |
+| --- | --- | --- | --- | --- |
+| Tick bar | `tickOff` fill and 1 dp `tickOffEdge` outline, at 100% opacity | `page` | 1.42 | 3.51 |
+| Call meter | `ink` fill at 16% opacity, no outline | `callPage` | 1.40 | 1.41 |
+
+- A tick bar sits on `page` only. In light its outline `#7A8188` is 3.51 to 1, so it passes 3 to 1.
+- In dark, the `tickOff` fill `#2A3036` is 1.42 to 1 on the page. It is below 3 to 1.
+- The call meter's resting unlit tick is `ink` at 16% over `callPage`. That is `#272727` on black in dark and `#D9D9D9` on white in light. Both are below 3 to 1.
+- A tick below 3 to 1 is decorative. A number or a word always carries the state. Under the call meter that is the state word. Beside a tick bar it is the count, the figure, or the due line.
 
 These items are not held to 3 to 1.
 
-- The `quiet` and `ruleStrong` rules, and unlit ticks in dark. They decorate. A number or a word beside them carries the value.
+- The `quiet` and `ruleStrong` rules, the dark unlit tick bar, and the unlit call meter in both themes. They decorate. A number or a word beside them carries the value.
 - A disabled button. WCAG exempts it. It uses `line` text on a `quiet` border, so it reads as off in both themes.
 - The bright amber fill in light, which is a fill and not a boundary. It is 1.81 to 1 against the light page. Its `warningEdge` keyline and its `onWarning` label carry it, and both pass.
 
