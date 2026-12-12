@@ -25,3 +25,12 @@ The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their lic
 - `voice/onnx/WhisperLogMel.kt` computes the same features as Hugging Face's `WhisperFeatureExtractor` (Apache-2.0). The code is a port of LEGION's `WhisperLogMel.kt`, which was written from the documented algorithm, not copied from the transformers source.
 - ONNX Runtime runs both models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0, under the MIT license, Copyright (c) Microsoft Corporation.
 - The test vectors in `androidApp/src/test/resources/turn/` are synthetic tones, not recorded voices. LEGION's `tools/turn/make_turn_golden.py` wrote them at LEGION commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`.
+
+## Barlow fonts
+
+The app will bundle six font files of Barlow Condensed and Barlow Semi Condensed, as font resources in `androidApp/src/main/res/font/`. The Cluster design spec in `docs/design/cluster.md` lists the weights. The font files and the license text are not in the repository yet. The pull request that adds them also adds each file's size and SHA-256 to this entry.
+
+- Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, the static TrueType files in `fonts/ttf/`.
+- Files: `BarlowCondensed-Medium`, `BarlowCondensed-SemiBold`, `BarlowCondensed-Bold`, `BarlowSemiCondensed-Regular`, `BarlowSemiCondensed-Medium`, and `BarlowSemiCondensed-SemiBold`.
+- License: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). The license text ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK.
+- Changes: none. carwiz uses the files as released.

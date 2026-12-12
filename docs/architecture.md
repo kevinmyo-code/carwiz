@@ -108,6 +108,18 @@ Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a sc
 - The link talks to the adapter only while the app is on screen or `OttoService` is in the foreground with the `connectedDevice` type. `LinkGate` in `androidApp` tracks both. At any other time the link is `Paused`: it closes the BLE connection, stops the refresh, keeps the saved hold, and reconnects when the app opens or the service reaches the foreground. Only a held link pauses. A link that is `Idle` or `Lost` stays as it is when the app or the service comes and goes, and only a new scan or pick connects it again.
 - `CarWatch` in `shared/garage` holds the link, the scanning, and the 5-minute refresh for as long as its scope lives. `OttoApplication` holds the one `CarWatch`, so the link stays open after the user leaves the app. The garage view model only observes it. See [Calls and the link in the background](#calls-and-the-link-in-the-background).
 
+## What Otto knows about each car
+
+Kevin ruled on 2026-12-12, in #93, that Otto needs a car's critical details before it can diagnose: the make, the model, the year, the engine, the fuel type, and the odometer. Engine and fuel type come from the VIN decode when the decode gives them. Otto asks for the odometer again when the last reading is more than 30 days or more than 1,000 miles old.
+
+- `CarDetails`, `Engine`, `Fuel`, `OdometerReading`, and `criticalGaps` are in `shared/model`, so the call-start check in `shared/voice` can use them. `criticalGaps` lists each critical detail that is missing and marks an old odometer reading as stale. A reading exactly 30 days or 1,000 miles old still counts as fresh.
+- `VinDecoder` in `shared/garage` is the port for a VIN lookup. A lookup ends as `Decoded`, with null for each detail the service has no data for, as `UnknownVin`, or as `Failed` when the service cannot be reached or answers with something unreadable. The port takes a `Vin`, so a VIN that is not 17 valid characters never reaches it.
+- `VinDecoding` in `shared/garage` watches the garage. It looks up each car that has a VIN and no `Decoded` or `UnknownVin` result, once per run. `OttoApplication` starts a new run each time the app comes on screen. A typed VIN, a VIN read by a scan, and a car saved before the lookup existed are all covered. A `Failed` lookup is saved and tried again on the next run. The result and the last odometer reading are saved on the car in the garage file.
+- `VpicVinDecoder` in `androidApp` calls the NHTSA vPIC `DecodeVinValues` endpoint. vPIC needs no key and no registration. It sends only the VIN, and only to vPIC. vPIC answers HTTP 200 even for a VIN it cannot decode, and its error code 1 (a wrong check digit) still comes with full data. The adapter therefore judges the answer by its fields: no make, model, or year means `UnknownVin`. A blank or `Not Applicable` field stays unknown, so Otto asks for it. A wrong check digit is kept on the result and shown on the dashboard, because a typed VIN with a typo can decode as another car.
+- vPIC gives the engine as `DisplacementL` and `EngineCylinders`, and the fuel as `FuelTypePrimary` and `ElectrificationLevel`. A battery or fuel cell car has an electric motor as its engine. A hybrid keeps its combustion engine, and its fuel type is hybrid or plug-in hybrid.
+- vPIC has quotas and rate limits that NHTSA does not publish. vPIC decodes model years from 1981 on.
+- `Vin.toString` prints only the last four characters, so a logged scan or result never holds the whole VIN. The raw ELM327 replies under `Otto/Elm` still carry the VIN as hex.
+
 ## Calls and the link in the background
 
 Kevin ruled on 2026-12-11 that a call keeps running when the user locks the screen or opens another app, like a phone call, and that the adapter link stays on in the background so Otto can alert the driver. See #52.
@@ -136,6 +148,10 @@ Checks on a phone, which unit tests cannot cover:
 - With the link held and no call, leave the app and kill its process on a debug build with `adb shell run-as app.otto kill $(adb shell pidof app.otto)`. The link comes back with its notification, or stays `Paused` with no BLE traffic until the app opens.
 - Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
 
+## Screen design
+
+Kevin signed off the app's look on 2026-12-12: the Cluster style, in dark and light. [The Cluster design spec](design/cluster.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A Compose change to the look or to a screen follows it. The theme code is `OttoStyle.kt` in `androidApp/src/main/kotlin/app/otto/theme/`.
+
 ## Voice module layout (Checkpoint 2)
 
 LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.
@@ -147,7 +163,7 @@ Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfa
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |
 | Audio capture and playback | Mic frames in, reply audio out, audio routing. | All of it, behind `shared/voice` interfaces. | `CascadeMic.kt`, `ReplyPlayer.kt`, `turn/CallAudioMode.kt` |
-| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. The 3 s limit on the final text starts once the vendor link is set up. The wait for that setup has its own 3 s limit from the end of the turn, and each turn logs it as `stt_set_up_wait`. A setup that runs past it closes the link, so the next turn opens a new one, and Otto apologises. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
+| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. The 3 s limit on the final text starts once the vendor link is set up. The wait for that setup has its own 3 s limit from the end of the turn, and each turn logs it as `stt_set_up_wait`. A setup that runs past it closes the link, so the next turn opens a new one, and Otto apologises. Each step after the end of a turn logs its time since the end of turn: `stt_activity_end sent`, each `stt_interim`, each `stt_final_piece`, `stt_final`, and then `model_request start`. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
 | Turn detection | Decides the end of a turn and a barge-in. Silero VAD v6.2 scores each 32 ms window for speech. Pipecat Smart Turn v3.2 scores whether the turn so far is finished, from the last 8 s of the turn and 200 ms before it started. | The two ONNX Runtime adapters in `voice/onnx/`, with Smart Turn's Whisper log-mel features. `TurnModels` loads both models from `assets/turn/` off the main thread when the first call starts, and keeps them for the process. | `turn/EndOfTurnPolicy.kt`, `turn/TurnTaker.kt`, `turn/BargeInGate.kt`, `turn/TurnModels.kt`, `turn/WhisperLogMel.kt` |
 | Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
 | Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |

@@ -1,0 +1,109 @@
+package app.otto.garage
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Vin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VinDecodingTest {
+    private val corolla = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false)
+    private val asked = mutableListOf<Vin>()
+    private val answers = mutableMapOf<Vin, VinDecode>()
+    private val decoder = VinDecoder { vin -> asked += vin; answers.getValue(vin) }
+    private val file = MemoryFile()
+    private val saved = SavedGarage(GarageStore(file, KeptCopies()))
+
+    private fun TestScope.start() = backgroundScope.launch { VinDecoding(saved, decoder).run() }.also { runCurrent() }
+
+    private fun car(id: String): SavedCar = saved.garage.value!!.car(CarId(id))!!
+
+    @Test
+    fun aTypedVinIsDecodedAndSaved() = runTest {
+        answers[corollaVin] = corolla
+        start()
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        runCurrent()
+        assertEquals(corolla, car("a").decode)
+        assertEquals(corolla, GarageStore(file, KeptCopies()).load().garage.car(CarId("a"))?.decode)
+    }
+
+    @Test
+    fun aVinReadByAScanIsDecoded() = runTest {
+        answers[corollaVin] = corolla
+        saved.update { it.add(CarId("a"), "Corolla") }
+        start()
+        saved.update { (it.receive(scan(1_700_000_000, carScan(vin = corollaVin)), CarId("a")) as Received.Saved).garage }
+        runCurrent()
+        assertEquals(corolla, car("a").decode)
+    }
+
+    @Test
+    fun carsAlreadySavedWithAVinAreDecodedAtStart() = runTest {
+        answers[corollaVin] = corolla
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        start()
+        assertEquals(corolla, car("a").decode)
+    }
+
+    @Test
+    fun aCarWithoutAVinIsNotLookedUp() = runTest {
+        saved.update { it.add(CarId("a"), "Corolla") }
+        start()
+        assertEquals(emptyList(), asked)
+        assertEquals(null, car("a").decode)
+    }
+
+    @Test
+    fun aFailedLookupIsSavedAsAFailureAndTriedOncePerRun() = runTest {
+        answers[corollaVin] = VinDecode.Failed(LookupProblem.Unreachable)
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        start()
+        saved.update { it.rename(CarId("a"), "Corolla again") }
+        runCurrent()
+        assertEquals(VinDecode.Failed(LookupProblem.Unreachable), car("a").decode)
+        assertEquals(listOf(corollaVin), asked)
+    }
+
+    @Test
+    fun aFailedLookupIsTriedAgainOnTheNextRun() = runTest {
+        answers[corollaVin] = VinDecode.Failed(LookupProblem.BadAnswer)
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        val first = start()
+        first.cancel()
+        answers[corollaVin] = corolla
+        start()
+        assertEquals(corolla, car("a").decode)
+    }
+
+    @Test
+    fun aSettledDecodeIsNotLookedUpAgain() = runTest {
+        answers[corollaVin] = VinDecode.UnknownVin
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        val first = start()
+        first.cancel()
+        start()
+        assertEquals(listOf(corollaVin), asked)
+    }
+
+    @Test
+    fun aCarDeletedDuringTheLookupStaysDeleted() = runTest {
+        val answer = CompletableDeferred<VinDecode>()
+        val slow = VinDecoder { answer.await() }
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        backgroundScope.launch { VinDecoding(saved, slow).run() }
+        runCurrent()
+        saved.update { it.delete(CarId("a")) }
+        answer.complete(corolla)
+        runCurrent()
+        assertEquals(emptyList(), saved.garage.value!!.cars)
+    }
+}

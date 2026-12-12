@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.test.runTest
 
@@ -43,5 +44,15 @@ class SpeechToTextFeedTest {
         held.forEach { feed.heard(it) }
         feed.userStarted()
         assertEquals(held, speechToText.sent)
+    }
+
+    @Test
+    fun speechToTextStepsAreTimedFromTheEndOfTheTurn() = runTest {
+        val marks = RecordedMarks()
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val feed = SpeechToTextFeed(FakeSpeechToText(TestClock(testScheduler.timeSource)), timer)
+        timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        assertEquals("Any codes on my car?", feed.finalText())
+        assertEquals(listOf(TurnMark.SpeechToTextTail(SpeechToTextStep.Final(20), 200.milliseconds)), marks.all<TurnMark.SpeechToTextTail>())
     }
 }

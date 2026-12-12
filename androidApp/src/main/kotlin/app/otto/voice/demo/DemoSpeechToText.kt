@@ -2,6 +2,7 @@ package app.otto.voice.demo
 
 import app.otto.voice.AudioWindow
 import app.otto.voice.SpeechToText
+import app.otto.voice.SpeechToTextStep
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -14,7 +15,7 @@ class DemoSpeechToText : SpeechToText {
 
     override fun send(window: AudioWindow) = Unit
 
-    override suspend fun finishTurn(): String = HEARD
+    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String = HEARD
 
     override fun close() = Unit
 

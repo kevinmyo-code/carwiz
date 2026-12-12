@@ -3,6 +3,7 @@ package app.otto.voice.gemini
 import app.otto.voice.AudioWindow
 import java.net.URLEncoder
 import java.util.Base64
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -13,10 +14,12 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 object LiveTranscribeWire {
-    const val MODEL = "gemini-3.5-transcribe-live"
+    const val MODEL = "gemini-transcribe-live-1"
     const val SEND_BYTES = 3_200
     const val PATH = "ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     const val NO_ANSWER = -1
+    val WARM_FOR = 45.seconds
+    val PING_EVERY = 10.seconds
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 

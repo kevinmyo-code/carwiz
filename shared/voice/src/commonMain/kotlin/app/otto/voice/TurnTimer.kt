@@ -6,6 +6,7 @@ import kotlin.time.TimeSource
 
 class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     private var callStart: TimeMark? = null
+    private var turnEnd: TimeMark? = null
     private var lastWord: TimeMark? = null
     private var bargeIn: TimeMark? = null
 
@@ -21,8 +22,21 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     }
 
     fun turnEnded(reason: TurnEndReason, silence: Duration) {
-        lastWord = clock.markNow() - silence
+        val ended = clock.markNow()
+        turnEnd = ended
+        lastWord = ended - silence
         marks.mark(TurnMark.EndOfTurn(reason, silence))
+    }
+
+    fun speechToTextSteps(): (SpeechToTextStep) -> Unit {
+        val ended = turnEnd ?: return {}
+        return { step -> marks.mark(TurnMark.SpeechToTextTail(step, ended.elapsedNow())) }
+    }
+
+    fun modelRequested() {
+        val ended = turnEnd ?: return
+        turnEnd = null
+        marks.mark(TurnMark.ModelRequest(ended.elapsedNow()))
     }
 
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))

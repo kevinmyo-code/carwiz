@@ -50,6 +50,16 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun onlyTheFirstModelRequestAfterTheTurnEndIsTimedFromIt() = runTest {
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val model = model(listOf(ModelEvent.Text("Clearing them."), clearCodes), listOf(ModelEvent.Text("Done.")))
+        timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        delay(440)
+        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), timer).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(TurnMark.ModelRequest(440.milliseconds)), marks.all<TurnMark.ModelRequest>())
+    }
+
+    @Test
     fun aToolThatTimesOutIsStillAnsweredInTheConversation() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 60_000)

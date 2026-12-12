@@ -42,10 +42,10 @@ class VendorFailureTest {
             object : SpeechToText by heard {
                 override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
 
-                override suspend fun finishTurn(): String {
+                override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
                     turnsEnded++
                     if (breaks.speechToText) throw Refused()
-                    val words = heard.finishTurn()
+                    val words = heard.finishTurn(steps)
                     return if (breaks.retryLosesTheWords && warmUps > 1) "" else words
                 }
             },

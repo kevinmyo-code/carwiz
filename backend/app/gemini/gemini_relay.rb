@@ -52,9 +52,7 @@ class GeminiRelay
   end
 
   def live
-    slot = LiveSlots::SHARED.claim(@install.id)
-    return reply(:too_many_requests, { error: "#{LiveSlots::PER_INSTALL} speech sockets are already open" }) unless slot
-    LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing, slot).call
+    LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing, LiveSlots::SHARED.claim(@install.id)).call
   end
 
   def stream

@@ -99,7 +99,7 @@ class Scanning(
         val offer = current.value as? ScanState.NewCar ?: return
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
-        log("added car ${id.value} vin=${offer.vin?.value}")
+        log("added car ${id.value} with ${offer.vin}")
         linkedCar = id
         current.value = ScanState.Found(id)
     }

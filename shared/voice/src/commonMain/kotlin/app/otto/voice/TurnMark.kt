@@ -9,6 +9,10 @@ sealed interface TurnMark {
 
     data class SpeechToTextSetUpWait(val took: Duration) : TurnMark
 
+    data class SpeechToTextTail(val step: SpeechToTextStep, val afterTurnEnd: Duration) : TurnMark
+
+    data class ModelRequest(val afterTurnEnd: Duration) : TurnMark
+
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
     data class ToolTime(val tool: String, val took: Duration) : TurnMark

@@ -53,6 +53,44 @@ class TurnTimerTest {
     }
 
     @Test
+    fun theFirstModelRequestAfterATurnEndsIsTimedFromTheEndOfTurn() {
+        timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
+        clock += 450.milliseconds
+        timer.modelRequested()
+        clock += 900.milliseconds
+        timer.modelRequested()
+        assertEquals(
+            listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.ModelRequest(450.milliseconds)),
+            recorded.marks,
+        )
+    }
+
+    @Test
+    fun aModelRequestWithNoTurnEndIsNotTimed() {
+        timer.modelRequested()
+        assertTrue(recorded.marks.isEmpty())
+    }
+
+    @Test
+    fun speechToTextStepsAreTimedFromTheEndOfTheirOwnTurn() {
+        timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
+        val steps = timer.speechToTextSteps()
+        clock += 30.milliseconds
+        steps(SpeechToTextStep.EndSent)
+        clock += 400.milliseconds
+        timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        clock += 20.milliseconds
+        steps(SpeechToTextStep.Final(21))
+        assertEquals(
+            listOf(
+                TurnMark.SpeechToTextTail(SpeechToTextStep.EndSent, 30.milliseconds),
+                TurnMark.SpeechToTextTail(SpeechToTextStep.Final(21), 450.milliseconds),
+            ),
+            recorded.all<TurnMark.SpeechToTextTail>(),
+        )
+    }
+
+    @Test
     fun bargeInStopIsTimedFromTheBargeInToTheSpeakerStopping() {
         timer.bargeInHeard()
         clock += 15.milliseconds

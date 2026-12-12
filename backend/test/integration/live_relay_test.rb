@@ -1,7 +1,8 @@
 require "test_helper"
 
 class LiveRelayTest < RelayTestCase
-  SETUP = { setup: { model: "models/#{GeminiAllowlist::LIVE_MODEL}" } }.to_json
+  SETUP = { setup: { model: "models/gemini-transcribe-live-1" } }.to_json
+  OLD_SETUP = { setup: { model: "models/gemini-3.5-transcribe-live" } }.to_json
   AUDIO = { realtimeInput: { audio: { data: "AAAA" } } }.to_json
 
   def dial(token) = PhoneSocket.new(backend_url(LIVE).sub("http", "ws"), "Authorization" => "Bearer #{token}")
@@ -29,6 +30,16 @@ class LiveRelayTest < RelayTestCase
     handshake = @gemini.requests.pop(timeout: 5)
     assert_equal "#{GeminiAllowlist::LIVE_PATH}?key=test-gemini-key", handshake.target
     assert_nil handshake.headers["authorization"]
+  ensure
+    phone&.hang_up
+  end
+
+  test "a phone not yet updated may still set up the previous model" do
+    phone = dial(register)
+
+    assert phone.opened?
+    phone.say(OLD_SETUP)
+    assert_equal OLD_SETUP, @gemini.live_in.pop(timeout: 5)
   ensure
     phone&.hang_up
   end
@@ -70,18 +81,62 @@ class LiveRelayTest < RelayTestCase
     assert @gemini.requests.empty?
   end
 
-  test "an install holds at most two speech sockets at once" do
+  test "a third speech socket closes the install's oldest so at most two stay open" do
     token = register
-    phones = Array.new(LiveSlots::PER_INSTALL) { dial(token) }
-    assert phones.all?(&:opened?)
+    phones = Array.new(LiveSlots::PER_INSTALL) { dial(token).tap { assert it.opened? } }
 
-    assert_equal "429", relay(Net::HTTP::Get, LIVE, upgrade_headers(token)).code
+    newest = dial(token)
 
-    phones.first.hang_up
-    retried = []
-    assert(5.times.any? { (retried << dial(token)).last.opened? || sleep(0.2).zero? })
+    assert newest.opened?
+    refute_nil phones.first.closes.pop(timeout: 5)
+    assert_equal LiveRelay::GONE, @gemini.live_closed.pop(timeout: 5)
+    assert_nil phones.last.closes.pop(timeout: 0.5)
   ensure
-    [ *phones, *retried ].each(&:hang_up)
+    [ *phones, newest ].compact.each(&:hang_up)
+  end
+
+  test "a phone that vanished twice without a close can still open a speech socket" do
+    token = register
+    vanished = Array.new(LiveSlots::PER_INSTALL) { dial(token) }
+    assert vanished.all?(&:opened?)
+    vanished.each(&:go_silent)
+
+    phone = dial(token)
+
+    assert phone.opened?
+  ensure
+    [ *vanished, phone ].compact.each(&:hang_up)
+  end
+
+  test "a quiet phone that answers pings keeps its speech socket past the silence limit" do
+    phone = dial(register)
+    assert phone.opened?
+
+    sleep Rails.configuration.x.speech_socket_silent_s * 2
+    phone.say(SETUP)
+
+    assert_equal SETUP, @gemini.live_in.pop(timeout: 5)
+    assert phone.closes.empty?
+  ensure
+    phone&.hang_up
+  end
+
+  test "a phone that answers no ping loses its speech socket and Gemini's" do
+    log = capture_log do |io|
+      phone = dial(register)
+      assert phone.opened?
+      phone.say(SETUP)
+      @gemini.live_in.pop(timeout: 5)
+
+      phone.go_silent
+
+      assert_equal LiveRelay::GONE, @gemini.live_closed.pop(timeout: 5)
+      eventually { io.string.include?("gemini_relay leg=live") }
+    ensure
+      phone&.hang_up
+    end
+
+    assert_match(/gemini_relay leg=live .*close=#{LiveRelay::GONE} .*reclaimed=phone_silent/, log)
   end
 
   test "the speech socket logs its timing and none of its audio or words" do

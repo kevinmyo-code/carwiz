@@ -26,6 +26,8 @@ class PhoneSocket
 
   def say(text) = @lock.synchronize { @driver.text(text) }
 
+  def go_silent = @reader.kill
+
   def hang_up
     @reader.kill
     @io.close unless @io.closed?
