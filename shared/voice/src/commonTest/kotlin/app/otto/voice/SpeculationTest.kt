@@ -47,6 +47,26 @@ class SpeculationTest {
     }
 
     @Test
+    fun aKeptGuessLogsItsOwnStartAndNoSecondModelRequestInAnyRound() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
+        val answerer = ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
+        delay(400)
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationStart>().size)
+        assertEquals(emptyList(), marks.all<TurnMark.ModelRequest>())
+    }
+
+    @Test
+    fun aDiscardedGuessLogsOneModelRequestForTheFreshRequest() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
+        delay(200)
+        answerer.answer(final, speculation).toList()
+        assertEquals(listOf(TurnMark.ModelRequest(200.milliseconds)), marks.all<TurnMark.ModelRequest>())
+    }
+
+    @Test
     fun aKeptGuessPutsTheFinalWordsInTheConversation() = runTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")), listOf(ModelEvent.Text("It is the catalyst.")))
         val answerer = ModelAndTools(model, FakeCarTools(), timer())
