@@ -1,5 +1,6 @@
 package app.otto.voice.gemini
 
+import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelMessage
@@ -27,7 +28,7 @@ import okhttp3.mockwebserver.MockWebServer
 
 class GeminiPhotoRequestTest {
     private val server = MockWebServer().apply { start() }
-    private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog {}))
+    private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog {}), Units.UsCustomary)
     private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
     private val recall = Recall(emptyList(), emptyList())
     private val tinyJpeg = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
@@ -44,7 +45,7 @@ class GeminiPhotoRequestTest {
         received()
         val body = Fixtures.parse(received().body.readUtf8())
         val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
-        assertEquals(OttoBrief.INSTRUCTIONS, brief)
+        assertEquals(OttoBrief.instructions(Units.UsCustomary), brief)
         assertTrue("say what you see, how sure you are, and what to do next" in brief)
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)

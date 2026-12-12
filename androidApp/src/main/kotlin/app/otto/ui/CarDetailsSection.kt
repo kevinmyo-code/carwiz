@@ -21,6 +21,8 @@ import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.OdometerReading
+import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
@@ -29,7 +31,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
-fun CarDetailsSection(car: SavedCar, onRename: () -> Unit, modifier: Modifier = Modifier, now: Instant = Clock.System.now()) {
+fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifier: Modifier = Modifier, now: Instant = Clock.System.now()) {
     val decode = car.decode
     Section(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -46,7 +48,7 @@ fun CarDetailsSection(car: SavedCar, onRename: () -> Unit, modifier: Modifier = 
                 foundDetails(decode.details).forEach { (label, value) -> FoundRow(label, value, fromVin) }
             }
         }
-        car.odometer?.let { FoundRow(R.string.detail_odometer, stringResource(R.string.odometer_miles, it.miles.value), whenText(it.at, now)) }
+        car.odometer?.let { FoundRow(R.string.detail_odometer, odometerText(it, units), whenText(it.at, now)) }
         QuietButton(stringResource(R.string.rename), onRename)
     }
 }
@@ -78,6 +80,10 @@ private fun FoundRow(@StringRes label: Int, value: String, source: String) {
         }
     }
 }
+
+@Composable
+private fun odometerText(reading: OdometerReading, units: Units): String =
+    stringResource(R.string.odometer_reading, units.distance.fromMiles(reading.miles), units.distance.symbol)
 
 @Composable
 private fun Note(text: String) {

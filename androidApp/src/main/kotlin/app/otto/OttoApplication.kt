@@ -19,8 +19,10 @@ import app.otto.garage.SavedHold
 import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.settings.SavedAppearance
+import app.otto.settings.unitsFor
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CarSnapshot
@@ -33,6 +35,7 @@ import app.otto.voice.onnx.TurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
 import java.io.File
+import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlinx.coroutines.MainScope
@@ -47,6 +50,8 @@ import okhttp3.OkHttpClient
 
 class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
+
+    val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -86,10 +91,10 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, Clock.System::now) }
+    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, Clock.System::now) }
 
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
     }
 
     override val background: BackgroundControls by lazy {

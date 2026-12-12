@@ -135,7 +135,7 @@ class LiveReadTest {
             LivePid.ShortTermFuelTrimBank2 to 0.0,
             LivePid.LongTermFuelTrimBank2 to -100.0,
             LivePid.EngineSpeed to 1726.0,
-            LivePid.VehicleSpeed to 31.0686,
+            LivePid.VehicleSpeed to 50.0,
             LivePid.TimingAdvance to 10.0,
             LivePid.IntakeAirTemperature to 25.0,
             LivePid.MassAirFlow to 4.0,
@@ -159,11 +159,6 @@ class LiveReadTest {
             assertTrue(reading is Reading.Read, "$pid read as $reading")
             assertEquals(value, reading.value, 1e-4, "$pid")
         }
-    }
-
-    @Test
-    fun vehicleSpeedIsGivenInMilesPerHour() {
-        assertEquals("mph", LivePid.VehicleSpeed.unit.symbol)
     }
 
     @Test

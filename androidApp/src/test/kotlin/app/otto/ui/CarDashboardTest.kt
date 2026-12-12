@@ -19,6 +19,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
@@ -43,6 +44,7 @@ class CarDashboardTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
                 callLive = callLive,

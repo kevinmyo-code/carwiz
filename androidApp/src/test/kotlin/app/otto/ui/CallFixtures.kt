@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import app.otto.garage.CallLive
+import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
@@ -47,4 +48,4 @@ class BrokenSpeaker : Speaker {
     override fun stop() = Unit
 }
 
-fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(MutableStateFlow(car), MutableStateFlow(CallLive.Off), now = { Instant.DISTANT_PAST })
+fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(MutableStateFlow(car), MutableStateFlow(CallLive.Off), Units.UsCustomary, now = { Instant.DISTANT_PAST })
