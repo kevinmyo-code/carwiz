@@ -5,17 +5,22 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.Recall
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.Volatile
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
+@OptIn(ExperimentalUuidApi::class)
 class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
-    private val call = UUID.randomUUID().toString()
+    private val call = Uuid.random().toString()
 
     @Volatile
     private var recall: Recall? = null
-    private val signatures = ConcurrentHashMap<Int, String>()
+    private val lock = SynchronizedObject()
+    private val signatures = mutableMapOf<Int, String>()
 
     override suspend fun warmUp(recall: Recall) {
         this.recall = recall
@@ -25,16 +30,16 @@ class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val remembered = checkNotNull(recall) { "the model was asked before it warmed up" }
         val turn = turnOf(request.conversation)
-        val body = GeminiTextRequest.body(request, remembered, signatures.toMap())
+        val body = GeminiTextRequest.body(request, remembered, synchronized(lock) { signatures.toMap() })
         val firstNewCall = request.conversation.count { it is ModelMessage.ToolCalled }
         return flow {
-            signatures.keys.removeAll { it >= firstNewCall }
+            synchronized(lock) { signatures.keys.removeAll { it >= firstNewCall } }
             var nextCall = firstNewCall
             gemini.startTurn(turn)
             gemini.events(GeminiTextRequest.MODEL, body).collect { event ->
                 val events = GeminiTextEvents.of(event)
                 GeminiTextEvents.callSignatures(event).forEach { signature ->
-                    signature?.let { signatures[nextCall] = it }
+                    signature?.let { synchronized(lock) { signatures[nextCall] = it } }
                     nextCall += 1
                 }
                 events.forEach { emit(it) }

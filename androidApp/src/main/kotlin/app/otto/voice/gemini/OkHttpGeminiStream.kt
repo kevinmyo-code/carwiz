@@ -90,7 +90,8 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }
 
-    private fun request(model: String, body: JsonObject) = route.sign(Request.Builder().url(route.streamUrl(model)), turn)
+    private fun request(model: String, body: JsonObject) = Request.Builder().url(route.streamUrl(model))
+        .apply { route.headers(turn).forEach { (name, value) -> header(name, value) } }
         .post(body.toString().toRequestBody(JSON))
         .build()
 

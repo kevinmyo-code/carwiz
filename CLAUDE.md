@@ -52,11 +52,12 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack, and `vendor_obdex_codes.py`, which refreshes the trouble code list. |
 | `scripts/` | `setup-android-sdk.sh`, which installs the Android SDK in a cloud session. |
 | `.github/workflows/` | `checks.yml`, the CI checks and debug APK. `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. `deploy-backend.yml`, which deploys the backend to Lightsail when started by hand. See [the AWS setup](docs/aws-setup.md#deploy-the-backend). |
-| `androidApp/` | The Android app, in Jetpack Compose, with the Gemini voice adapters under `voice/gemini/` and the background service under `background/`. The application id `app.otto` is a placeholder until the package id decision. |
+| `androidApp/` | The Android app, in Jetpack Compose, with the OkHttp transports for the Gemini voice adapters under `voice/gemini/` and the background service under `background/`. The application id `app.otto` is a placeholder until the package id decision. |
 | `shared/model/` | Kotlin Multiplatform domain types. |
 | `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |
 | `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. `AdapterLink` keeps the adapter link open and reconnects it, `CarWatch` holds the link and refreshes the car for the whole app, and `SavedHold` remembers the held adapter across a restart. |
 | `shared/voice/` | Kotlin Multiplatform code for calling Otto: the call coordinator and its one-job parts. It reaches the mic, the speaker, the voice vendors, Otto's memory, and the car's data only through ports that it owns. |
+| `shared/gemini/` | Kotlin Multiplatform Gemini adapters for the voice ports: speech-to-text, the text model, and speech out. Each app supplies the network through `GeminiStream` and `LiveSockets`. |
 | `backend/` | The Rails API app on Postgres: install registration, the install check, and the daily voice turn limit. Its readme lists the endpoints. The `backend` job in `checks.yml` tests it and builds its container. |
 | `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
