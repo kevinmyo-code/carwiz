@@ -12,25 +12,36 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class PastCallsViewModel(private val history: CallHistory) : ViewModel() {
-    private val lastSave = MutableStateFlow<CallSave?>(null)
+    private val shown = MutableStateFlow<PastCallsToast?>(null)
+    private var toastsShown = 0L
 
     val calls: StateFlow<PastCalls> = history.calls
-    val saved: StateFlow<CallSave?> = lastSave.asStateFlow()
+    val toast: StateFlow<PastCallsToast?> = shown.asStateFlow()
 
     init {
         viewModelScope.launch { history.load() }
-        viewModelScope.launch { history.saves.collect { lastSave.value = it } }
+        viewModelScope.launch { history.saves.collect { show(it.notice()) } }
     }
 
     fun delete(call: PastCall) {
-        viewModelScope.launch { history.delete(call.started) }
+        viewModelScope.launch { if (!history.delete(call.started)) show(PastCallsNotice.CallNotDeleted) }
     }
 
     fun deleteAll() {
-        viewModelScope.launch { history.deleteAll() }
+        viewModelScope.launch { if (!history.deleteAll()) show(PastCallsNotice.CallsNotDeleted) }
     }
 
-    fun savedShown() {
-        lastSave.value = null
+    fun toastGone(toast: PastCallsToast) {
+        shown.compareAndSet(toast, null)
     }
+
+    private fun show(notice: PastCallsNotice) {
+        toastsShown++
+        shown.value = PastCallsToast(toastsShown, notice)
+    }
+}
+
+private fun CallSave.notice(): PastCallsNotice = when (this) {
+    CallSave.Saved -> PastCallsNotice.Saved
+    CallSave.NotSaved -> PastCallsNotice.NotSaved
 }

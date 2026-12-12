@@ -60,7 +60,7 @@ class ClusterScreensTest {
     @Composable
     private fun HomeWithToast() = Box(Modifier.fillMaxSize()) {
         Home()
-        Toast("Call saved to Past calls", onGone = {}, Modifier.align(Alignment.BottomCenter))
+        Toast("Call saved to Past calls", key = 0, shownFor = PastCallsNotice.Saved.shownFor, onGone = {}, Modifier.align(Alignment.BottomCenter))
     }
 
     @Composable

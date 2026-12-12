@@ -15,15 +15,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 
-private const val SHOWN_MS = 2_600L
-
 @Composable
-fun Toast(text: String, onGone: () -> Unit, modifier: Modifier = Modifier) {
+fun Toast(text: String, key: Any, shownFor: Duration, onGone: () -> Unit, modifier: Modifier = Modifier) {
     val gone by rememberUpdatedState(onGone)
-    LaunchedEffect(text) {
-        delay(SHOWN_MS)
+    LaunchedEffect(key) {
+        delay(shownFor)
         gone()
     }
     Text(

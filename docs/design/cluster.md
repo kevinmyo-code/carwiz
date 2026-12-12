@@ -244,7 +244,7 @@ The table below lists sizes that are not on the prototype's token page. They com
 | Foot bar | A `ruleStrong` rule 1 dp on top. 12 dp above and 16 dp below and on each side. |
 | Setting option row | 64 dp at least, 12 dp vertical padding, 1 dp `quiet` rule on top, 28 dp check on the right |
 | Call menu | 220 dp wide at least, 16 dp from the left edge. Rows 52 dp high, 16 dp side padding, 1.5 dp `line` border, `card` fill. |
-| Toast | 16 dp from each side, 24 dp from the bottom. 16 dp padding, `ink` fill, `onInk` `strong` text, centred. Gone after 2.6 s. |
+| Toast | 16 dp from each side, 24 dp from the bottom. 16 dp padding, `ink` fill, `onInk` `strong` text, centred. Gone after 2.6 s, or after 4 s when it reports a failure. |
 | Thumbnail | 56 x 56 dp, 1 dp `line` border, 2 dp radius, white fill |
 | Call photo | 168 x 112 dp, 1 dp `line` border, 2 dp radius |
 | Log entry photo | Full width, height from the aspect ratio, 1 dp `line` border |
@@ -340,7 +340,7 @@ The table below lists the other motion.
 | Banner | Full width, 16 dp padding | 2 dp, 1.5 dp `line` | `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Is N mi still right?" when the odometer reading is old. |
 | Found card | A bordered group of found rows inside a chat line | 2 dp, 1.5 dp `line` | As a found row | `label`, `heading` | Not a control. |
 | Menu | See the sizes table | 2 dp, 1.5 dp `line` | `card` fill, `ink` text | `strong` | Opens above the Photo key. A row sends a photo and closes the menu. |
-| Toast | See the sizes table | 2 dp | `ink` fill, `onInk` text | `strong` | Announces itself as a status. Gone after 2.6 s. |
+| Toast | See the sizes table | 2 dp | `ink` fill, `onInk` text | `strong` | Announces itself as a status. Gone after 2.6 s, or after 4 s when it reports a failure. The same words shown again get the full time. |
 | Shared page | Full width. 16 dp padding, 8 dp between lines. | 0 dp, 1 dp `line` border | `paper` fill, `onPaper` text, `paperMuted` secondary text, `paperRule` rules | `label`, `title`, `strong`, `small` | The same in both themes. It previews what a buyer sees. |
 
 ## 4. Screens
@@ -363,6 +363,8 @@ Past calls, Transcript, the toast "Call saved to Past calls", and the Home row w
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
 - "Otto could not save this call" in the toast when a save fails.
+- "Otto could not delete this call" and "Otto could not delete your calls" in the toast when a delete fails. The calls stay listed.
+- A failure toast stays 4 s, not 2.6 s, so that it can be read.
 - "Otto could not read your past calls." when the history file cannot be read.
 - "No calls yet." on Past calls and on the Home row before the first call.
 - A delete icon on Transcript and a "Delete all calls" text button on Past calls, each behind a sheet that asks first.

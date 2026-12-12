@@ -246,6 +246,8 @@
     <string name="past_calls_unreadable">Otto could not read your past calls.</string>
     <string name="call_saved">Call saved to Past calls</string>
     <string name="call_not_saved">Otto could not save this call</string>
+    <string name="call_not_deleted">Otto could not delete this call</string>
+    <string name="calls_not_deleted">Otto could not delete your calls</string>
     <string name="delete_call">Delete this call</string>
     <string name="delete_call_title">Delete this call?</string>
     <string name="delete_call_body">Otto deletes its transcript from this phone.</string>
