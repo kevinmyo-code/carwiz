@@ -8,6 +8,7 @@ import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.stateIn
@@ -27,7 +28,7 @@ class CurrentCallTest {
 
     @Test
     fun callingFollowsTheCallFromStartToHangUp() = runTest {
-        val calls = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {})
+        val calls = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.fromEpochMilliseconds(0) })
         val calling = calls.calling.stateIn(backgroundScope, SharingStarted.Eagerly, null)
         runCurrent()
         assertEquals(false, calling.value)

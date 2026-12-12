@@ -31,7 +31,14 @@ import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
 @Composable
-fun SettingsScreen(appearance: Appearance, onChoose: (Appearance) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    appearance: Appearance,
+    onChoose: (Appearance) -> Unit,
+    helpImprove: Boolean,
+    onHelpImprove: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.verticalScroll(rememberScrollState())) {
         TopBar(onBack) {
             Text(stringResource(R.string.settings), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
@@ -43,6 +50,10 @@ fun SettingsScreen(appearance: Appearance, onChoose: (Appearance) -> Unit, onBac
                     AppearanceRow(option, selected = option == appearance, onClick = { onChoose(option) })
                 }
             }
+        }
+        Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
+            SectionTitle(stringResource(R.string.settings_calls))
+            SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
         }
     }
 }
@@ -80,6 +91,13 @@ private fun appearanceText(option: Appearance): Pair<Int, Int> = when (option) {
 @Composable
 private fun SettingsPreview() {
     OttoTheme {
-        SettingsScreen(Appearance.FollowSystem, onChoose = {}, onBack = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
+        SettingsScreen(
+            Appearance.FollowSystem,
+            onChoose = {},
+            helpImprove = true,
+            onHelpImprove = {},
+            onBack = {},
+            modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        )
     }
 }

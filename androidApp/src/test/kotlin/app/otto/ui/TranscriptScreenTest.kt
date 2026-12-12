@@ -1,0 +1,88 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.otto.theme.OttoTheme
+import app.otto.voice.PastCall
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class TranscriptScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val taps = mutableListOf<String>()
+
+    private fun show(call: PastCall = pastCall(), callLive: Boolean = false) = compose.setContent {
+        OttoTheme {
+            TranscriptScreen(call, callLive, onCall = { taps += "call" }, onDelete = { taps += "delete" }, onBack = { taps += "back" })
+        }
+    }
+
+    @Test
+    fun theTitleNamesTheCarAndTheLabelGivesTheLength() {
+        show()
+        compose.onNodeWithText("Call about Mum's Corolla").assertExists()
+        compose.onNodeWithText(" · 4 MIN", substring = true).assertExists()
+    }
+
+    @Test
+    fun aCallWithNoCarIsACallWithOtto() {
+        show(pastCall(car = null))
+        compose.onNodeWithText("Call with Otto").assertExists()
+    }
+
+    @Test
+    fun eachLineNamesItsSpeakerAndItsCallTime() {
+        show()
+        compose.onNodeWithText("OTTO · 0:00").assertExists()
+        compose.onNodeWithText("YOU · 0:03").assertExists()
+        compose.onNodeWithText("The engine light came on.").assertExists()
+        compose.onNodeWithText("OTTO · 1:12").assertExists()
+        compose.onNodeWithText("I see P0420. That is the catalyst.").assertExists()
+    }
+
+    @Test
+    fun aPhotoShowsAsSentWithoutTheImage() {
+        show()
+        compose.onNodeWithText("YOU · 0:41").assertExists()
+        compose.onNodeWithText("Photo sent to Otto").assertExists()
+    }
+
+    @Test
+    fun theWideButtonCallsOtto() {
+        show()
+        compose.onNodeWithText("Call Otto").performClick()
+        assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun duringACallTheWideButtonReturnsToIt() {
+        show(callLive = true)
+        compose.onNodeWithText("Return to call").performClick()
+        assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun deletingTheCallAsksFirstAndThenDeletes() {
+        show()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        assertEquals(emptyList(), taps)
+        compose.onNodeWithText("Otto deletes its transcript from this phone.").assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(listOf("delete"), taps)
+    }
+
+    @Test
+    fun backReturnsToPastCalls() {
+        show()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("back"), taps)
+    }
+}

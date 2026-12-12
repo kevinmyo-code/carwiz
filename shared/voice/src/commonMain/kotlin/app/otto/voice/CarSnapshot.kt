@@ -9,3 +9,10 @@ sealed interface CarSnapshot {
 
     data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>) : CarSnapshot
 }
+
+val CarSnapshot.name: String?
+    get() = when (this) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.NotScanned -> car
+        is CarSnapshot.Scanned -> car
+    }

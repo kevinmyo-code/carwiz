@@ -213,7 +213,7 @@ class CallCoordinatorTest {
         call.coordinator.call()
         assertEquals(
             listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 
@@ -234,7 +234,7 @@ class CallCoordinatorTest {
         )
         assertEquals(
             listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 
@@ -259,7 +259,7 @@ class CallCoordinatorTest {
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertEquals(
             listOf(otto("Otto here!"), user("Is it safe to drive?"), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 
@@ -296,7 +296,7 @@ class CallCoordinatorTest {
                 user("Is it safe to drive?"),
                 otto("You have one code."),
             ),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
     }
 
@@ -313,8 +313,19 @@ class CallCoordinatorTest {
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertEquals(
             listOf(otto("Otto here!"), TranscriptLine(TranscriptLine.Who.User, "", aCoolantLeak), otto("You have one code.")),
-            call.coordinator.transcript.value,
+            call.coordinator.transcript.value.untimed(),
         )
+    }
+
+    @Test
+    fun eachLineKeepsTheCallTimeItStartedAt() = runTest {
+        val call = Call(this, ScriptedTurns())
+        launch {
+            delay(1_500)
+            call.coordinator.type("Is it safe to drive?")
+        }
+        call.coordinator.call()
+        assertEquals(listOf(0L, 1_500L, 1_800L), call.coordinator.transcript.value.map { it.at.inWholeMilliseconds })
     }
 
     private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
@@ -326,7 +337,7 @@ class CallCoordinatorTest {
         scope.launch {
             for (at in atMs) {
                 delay(at - clock.nowMs)
-                seen += coordinator.transcript.value
+                seen += coordinator.transcript.value.untimed()
             }
         }
         return seen

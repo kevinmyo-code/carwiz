@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +40,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.PastCalls
 
 @Composable
 fun HomeScreen(
@@ -52,6 +51,8 @@ fun HomeScreen(
     onGarage: () -> Unit,
     onSettings: () -> Unit,
     onOpenCar: (CarId) -> Unit,
+    pastCalls: PastCalls,
+    onPastCalls: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState())) {
@@ -77,6 +78,7 @@ fun HomeScreen(
         }
         Spacer(Modifier.height(OttoSpace.section))
         if (car != null) CarRow(car, onOpen = { onOpenCar(car.id) }) else NoCarRow(onGarage)
+        PastCallsRow(pastCalls, onPastCalls)
     }
 }
 
@@ -142,15 +144,19 @@ private fun NoCarRow(onGarage: () -> Unit) {
 }
 
 @Composable
-private fun ListRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Column(modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = OttoSpace.gutter)) {
-        HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.quiet)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = OttoSize.listRow).padding(vertical = OttoSpace.row),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
-            content = content,
-        )
+private fun PastCallsRow(calls: PastCalls, onOpen: () -> Unit) {
+    val last = when (calls) {
+        PastCalls.Loading -> null
+        PastCalls.Unreadable -> stringResource(R.string.past_calls_unreadable)
+        is PastCalls.Kept -> calls.calls.firstOrNull()?.let { pastCallLine(it) } ?: stringResource(R.string.past_calls_none)
+    }
+    ListRow(onClick = onOpen) {
+        Icon(OttoIcons.PastCalls, contentDescription = null, tint = OttoTheme.colors.ink)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+            Text(stringResource(R.string.past_calls), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            last?.let { Muted(it) }
+        }
+        Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
     }
 }
 
@@ -166,6 +172,8 @@ private fun HomePreview() {
             onGarage = {},
             onSettings = {},
             onOpenCar = {},
+            pastCalls = PastCalls.Kept(emptyList()),
+            onPastCalls = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

@@ -38,6 +38,110 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "a spent repeat under the limit is answered and counted once" do
+    UsageTurn::REQUESTS_PER_TURN.times { send_turn("turn-1") }
+    assert_equal 1, response.parsed_body["turns_today"]
+
+    send_turn("turn-1")
+    assert_response :created
+    assert_equal 2, response.parsed_body["turns_today"]
+
+    send_turn("turn-1")
+    assert_response :ok
+    assert_equal 2, response.parsed_body["turns_today"]
+  end
+
+  test "a stale repeat under the limit is answered and counted once" do
+    travel_to Time.utc(2026, 12, 12, 12)
+    send_turn("turn-1")
+    travel 11.minutes
+
+    send_turn("turn-1")
+    assert_response :created
+    assert_equal 2, response.parsed_body["turns_today"]
+
+    send_turn("turn-1")
+    assert_response :ok
+    assert_equal 2, response.parsed_body["turns_today"]
+  end
+
+  test "each allowed repeat restarts the ten minutes" do
+    travel_to Time.utc(2026, 12, 12, 12)
+    send_turn("turn-1")
+    travel 8.minutes
+    send_turn("turn-1")
+    travel 8.minutes
+
+    send_turn("turn-1")
+
+    assert_response :ok
+    assert_equal 1, response.parsed_body["turns_today"]
+  end
+
+  test "a stale repeat of an earlier day's turn is charged to today" do
+    travel_to Time.utc(2026, 12, 12, 12)
+    limit = Rails.configuration.x.daily_turn_limit
+    limit.times { |n| send_turn("turn-#{n}") }
+    travel 1.day
+
+    send_turn("turn-0")
+    assert_response :created
+    assert_equal 1, response.parsed_body["turns_today"]
+
+    (limit - 1).times { |n| send_turn("today-#{n}") }
+    send_turn("turn-1")
+    assert_response :too_many_requests
+    assert_equal limit, response.parsed_body["turns_today"]
+  end
+
+  test "repeating one id at the limit answers its own requests and nothing more" do
+    limit = Rails.configuration.x.daily_turn_limit
+
+    answered = 100.times.count do
+      send_turn("turn-1")
+      response.successful?
+    end
+
+    assert_equal limit * UsageTurn::REQUESTS_PER_TURN, answered
+    assert_equal limit, response.parsed_body["turns_today"]
+  end
+
+  test "at the daily limit a repeat answers until its requests run out" do
+    limit = Rails.configuration.x.daily_turn_limit
+    limit.times { |n| send_turn("turn-#{n}") }
+
+    (UsageTurn::REQUESTS_PER_TURN - 1).times { send_turn("turn-0") }
+    assert_response :ok
+
+    send_turn("turn-0")
+
+    assert_response :too_many_requests
+    assert_equal limit, response.parsed_body["turns_today"]
+  end
+
+  test "at the daily limit a stale repeat is refused" do
+    travel_to Time.utc(2026, 12, 12, 12)
+    limit = Rails.configuration.x.daily_turn_limit
+    limit.times { |n| send_turn("turn-#{n}") }
+
+    travel 11.minutes do
+      send_turn("turn-0")
+
+      assert_response :too_many_requests
+      assert_equal limit, response.parsed_body["turns_today"]
+    end
+  end
+
+  test "a repeat just after midnight UTC still answers" do
+    travel_to Time.utc(2026, 12, 12, 23, 59, 55)
+    send_turn("turn-1")
+    travel 10.seconds
+
+    send_turn("turn-1")
+
+    assert_response :ok
+  end
+
   test "the limit resets the next day" do
     limit = Rails.configuration.x.daily_turn_limit
     limit.times { |n| post "/usage/turns", params: { turn_id: "turn-#{n}" }, headers: bearer(@token), as: :json }
@@ -85,4 +189,8 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
   end
+
+  private
+
+  def send_turn(turn_id) = post("/usage/turns", params: { turn_id: }, headers: bearer(@token), as: :json)
 end

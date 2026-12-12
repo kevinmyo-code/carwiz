@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.saveable.Saver
 import app.otto.garage.CarId
+import kotlin.time.Instant
 
 sealed interface Route {
     val back: Route?
@@ -26,13 +27,34 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data object PastCalls : Route {
+        override val back: Route = Home
+    }
+
+    data class Transcript(val started: Instant) : Route {
+        override val back: Route = PastCalls
+    }
+
     companion object {
         private const val CAR = "car:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings)
+        private const val TRANSCRIPT = "transcript:"
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
-            save = { route -> if (route is Car) CAR + route.id.value else savedNames.entries.first { it.value == route }.key },
-            restore = { saved -> if (saved.startsWith(CAR)) Car(CarId(saved.removePrefix(CAR))) else savedNames.getValue(saved) },
+            save = { route ->
+                when (route) {
+                    is Car -> CAR + route.id.value
+                    is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
+                    else -> savedNames.entries.first { it.value == route }.key
+                }
+            },
+            restore = { saved ->
+                when {
+                    saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
+                    saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
+                    else -> savedNames.getValue(saved)
+                }
+            },
         )
     }
 }

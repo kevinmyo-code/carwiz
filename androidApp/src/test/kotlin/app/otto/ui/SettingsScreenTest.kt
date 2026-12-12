@@ -5,10 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -26,12 +30,15 @@ class SettingsScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val chosen = mutableListOf<Appearance>()
+    private val helpChoices = mutableListOf<Boolean>()
 
-    private fun show(appearance: Appearance, dark: Boolean = false) = compose.setContent {
+    private fun show(appearance: Appearance, dark: Boolean = false, helpImprove: Boolean = true) = compose.setContent {
         OttoTheme(dark) {
             SettingsScreen(
                 appearance = appearance,
                 onChoose = { chosen += it },
+                helpImprove = helpImprove,
+                onHelpImprove = { helpChoices += it },
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
             )
@@ -59,6 +66,42 @@ class SettingsScreenTest {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("Light").performClick()
         assertEquals(listOf(Appearance.Light), chosen)
+    }
+
+    @Test
+    fun helpImproveOttoSaysWhetherItIsOn() {
+        show(Appearance.FollowSystem, helpImprove = true)
+        compose.onNodeWithText("Help improve Otto").performScrollTo()
+        compose.onNode(isToggleable()).assertIsOn()
+        compose.onNodeWithText("ON").assertExists()
+    }
+
+    @Test
+    fun tappingHelpImproveOttoTurnsItOff() {
+        show(Appearance.FollowSystem, helpImprove = true)
+        compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
+        assertEquals(listOf(false), helpChoices)
+    }
+
+    @Test
+    fun tappingHelpImproveOttoWhenOffTurnsItOn() {
+        show(Appearance.FollowSystem, helpImprove = false)
+        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithText("OFF").assertExists()
+        compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
+        assertEquals(listOf(true), helpChoices)
+    }
+
+    @Test
+    fun theSwitchIsDrawnOnInDark() {
+        show(Appearance.Dark, dark = true, helpImprove = true)
+        compose.activity.screen("settings-help-on-dark").assertShows(OttoColors.Dark.ink)
+    }
+
+    @Test
+    fun theSwitchIsDrawnOffInLight() {
+        show(Appearance.Light, dark = false, helpImprove = false)
+        compose.activity.screen("settings-help-off-light").assertShows(OttoColors.Light.line)
     }
 
     @Test
