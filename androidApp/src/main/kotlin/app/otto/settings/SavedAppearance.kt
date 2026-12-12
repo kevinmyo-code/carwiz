@@ -11,7 +11,7 @@ class SavedAppearance(private val prefs: SharedPreferences) {
     val appearance: StateFlow<Appearance> = chosen.asStateFlow()
 
     fun choose(appearance: Appearance) {
-        check(prefs.edit().putString(KEY, appearance.key).commit()) { "the appearance could not be saved" }
+        prefs.edit().putString(KEY, appearance.key).apply()
         chosen.value = appearance
     }
 
