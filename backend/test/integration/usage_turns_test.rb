@@ -66,6 +66,20 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "a turn id that is not a string is a bad request" do
+    [ { "a" => 1 }, [ "a", "b" ] ].each do |turn_id|
+      post "/usage/turns", params: { turn_id: }, headers: bearer(@token), as: :json
+
+      assert_response :bad_request
+    end
+  end
+
+  test "a turn id longer than the limit is a bad request" do
+    post "/usage/turns", params: { turn_id: "x" * (UsageTurn::ID_LIMIT + 1) }, headers: bearer(@token), as: :json
+
+    assert_response :bad_request
+  end
+
   test "counting needs a token" do
     post "/usage/turns", params: { turn_id: "turn-1" }, as: :json
 

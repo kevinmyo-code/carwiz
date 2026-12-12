@@ -23,7 +23,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000002) do
 
   create_table "usage_turns", force: :cascade do |t|
     t.uuid "install_id", null: false
-    t.string "turn_id", null: false
+    t.string "turn_id", limit: 100, null: false
     t.date "day", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
