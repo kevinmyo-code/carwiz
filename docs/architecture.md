@@ -148,6 +148,10 @@ Checks on a phone, which unit tests cannot cover:
 - With the link held and no call, leave the app and kill its process on a debug build with `adb shell run-as app.otto kill $(adb shell pidof app.otto)`. The link comes back with its notification, or stays `Paused` with no BLE traffic until the app opens.
 - Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
 
+## Screen design
+
+Kevin signed off the app's look on 2026-12-12: the Cluster style, in dark and light. [The Cluster design spec](design/cluster.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A Compose change to the look or to a screen follows it. The theme code is `OttoStyle.kt` in `androidApp/src/main/kotlin/app/otto/theme/`.
+
 ## Voice module layout (Checkpoint 2)
 
 LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.
