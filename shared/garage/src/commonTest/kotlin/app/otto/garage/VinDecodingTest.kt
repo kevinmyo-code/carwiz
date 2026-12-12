@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class VinDecodingTest {
     private val corolla = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false)
+    private val partial = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null), checkDigitWrong = false)
     private val asked = mutableListOf<Vin>()
     private val answers = mutableMapOf<Vin, VinDecode>()
     private val decoder = VinDecoder { vin -> asked += vin; answers.getValue(vin) }
@@ -85,13 +86,60 @@ class VinDecodingTest {
     }
 
     @Test
-    fun aSettledDecodeIsNotLookedUpAgain() = runTest {
-        answers[corollaVin] = VinDecode.UnknownVin
+    fun aFullDecodeIsNotLookedUpAgain() = runTest {
+        answers[corollaVin] = corolla
         saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
         val first = start()
         first.cancel()
         start()
         assertEquals(listOf(corollaVin), asked)
+    }
+
+    @Test
+    fun anUnknownVinIsLookedUpAgainOnTheNextRunOnly() = runTest {
+        answers[corollaVin] = VinDecode.UnknownVin
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        val first = start()
+        saved.update { it.rename(CarId("a"), "Corolla again") }
+        runCurrent()
+        first.cancel()
+        answers[corollaVin] = corolla
+        start()
+        assertEquals(listOf(corollaVin, corollaVin), asked)
+        assertEquals(corolla, car("a").decode)
+    }
+
+    @Test
+    fun aPartialDecodeIsLookedUpAgainOnTheNextRun() = runTest {
+        answers[corollaVin] = partial
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        start().cancel()
+        answers[corollaVin] = corolla
+        start()
+        assertEquals(corolla, car("a").decode)
+    }
+
+    @Test
+    fun aWorseAnswerOnALaterRunKeepsTheEarlierDecode() = runTest {
+        answers[corollaVin] = partial
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        start().cancel()
+        answers[corollaVin] = VinDecode.UnknownVin
+        start().cancel()
+        answers[corollaVin] = VinDecode.Failed(LookupProblem.Unreachable)
+        start()
+        assertEquals(partial, car("a").decode)
+        assertEquals(3, asked.size)
+    }
+
+    @Test
+    fun aFailedLookupDoesNotReplaceAnUnknownVin() = runTest {
+        answers[corollaVin] = VinDecode.UnknownVin
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+        start().cancel()
+        answers[corollaVin] = VinDecode.Failed(LookupProblem.BadAnswer)
+        start()
+        assertEquals(VinDecode.UnknownVin, car("a").decode)
     }
 
     @Test

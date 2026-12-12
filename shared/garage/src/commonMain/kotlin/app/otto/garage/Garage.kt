@@ -45,7 +45,7 @@ data class Garage(
     }
 
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
-        change(id) { if (it.vin == vin) it.copy(decode = decode) else it }
+        change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 

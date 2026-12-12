@@ -13,4 +13,13 @@ sealed interface VinDecode {
     data class Failed(val problem: LookupProblem) : VinDecode
 }
 
+internal fun VinDecode.replaces(earlier: VinDecode?): Boolean = earlier == null || worth >= earlier.worth
+
+private val VinDecode.worth: Int
+    get() = when (this) {
+        is VinDecode.Failed -> 0
+        VinDecode.UnknownVin -> 1
+        is VinDecode.Decoded -> 2
+    }
+
 enum class LookupProblem { Unreachable, BadAnswer }
