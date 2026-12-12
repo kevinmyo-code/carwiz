@@ -99,7 +99,7 @@ Each item is a plan, not a measured result.
 - **Any BLE adapter.** Otto works with an OBDLink adapter or a cheap ELM327 clone. Most of the hardware vendors above name only their own adapter. Among the AI apps, OBDAI, Mike, MECH AI, and CarSense also accept generic adapters.
 - **A call, not a chat window.** Otto picks up with a recorded line, targets a 1,000 ms average turn, and stops when the user interrupts. No competitor's turn time was measured for this page.
 - **Follow-up across calls.** Otto remembers open issues for each car and raises them on the next call. OBDAI lists a vehicle memory, and FIXD keeps chat history. No listing read here describes an assistant that opens the call with a follow-up.
-- **No audio kept, and a plain rule for transcripts.** Otto keeps the text of each call and no audio. It deletes each transcript after 1 year, and a switch turns off training use, as [decided on 2026-12-12](../open-decisions.md). BlueDriver's forced account drew a public complaint page [5].
+- **No audio kept, and a plain rule for transcripts.** Otto keeps the text of each call and no audio. It deletes each transcript after 1 year, and a switch turns off training use, as [decided on 2026-12-12](../open-decisions.md). BlueDriver's forced account drew a public complaint page [5]. No competitor's retention policy was read for this page, so this is a difference only where a competitor keeps more.
 - **One assistant for the whole household garage.** Otto switches cars by name in a call. FIXD and MECH AI also keep several vehicles.
 - **A build card to share.** No listing read here has one.
 
