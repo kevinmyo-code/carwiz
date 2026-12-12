@@ -4,7 +4,6 @@ import app.otto.voice.AudioWindow
 import app.otto.voice.SpeechToText
 import app.otto.voice.VoiceLog
 import app.otto.voice.gemini.TurnSocketMark.Socket
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -76,27 +75,28 @@ class GeminiSpeechToText(
     private fun open(socket: Socket): LiveTurn {
         val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log)) { partials.tryEmit(it) }
         turn = opened
-        if (socket == Socket.Warm) {
-            rewarm?.cancel()
-            rewarm = scope.launch {
-                delay(REWARM_AFTER)
-                replaceIdle(opened)
-            }
-        }
+        if (socket == Socket.Warm) rewarmLater(opened)
         return opened
     }
 
-    private fun replaceIdle(idle: LiveTurn) = synchronized(this) {
-        if (turn === idle && !idle.heard && ending.isEmpty()) {
-            log.write("stt_warm replaced reason=idle")
-            idle.close()
-            open(Socket.Warm)
+    private fun rewarmLater(warm: LiveTurn) {
+        rewarm?.cancel()
+        rewarm = scope.launch {
+            delay(LiveTranscribeWire.WARM_FOR)
+            replaceIdle(warm)
         }
+    }
+
+    private fun replaceIdle(idle: LiveTurn) = synchronized(this) {
+        if (turn !== idle || idle.heard) return@synchronized
+        if (ending.isNotEmpty()) return@synchronized rewarmLater(idle)
+        log.write("stt_warm replaced reason=idle")
+        idle.close()
+        open(Socket.Warm)
     }
 
     private companion object {
         const val PARTIALS_HELD = 16
         const val RELAY_SOCKETS = 2
-        val REWARM_AFTER = LiveTranscribeWire.IDLE_LIMIT - 30.seconds
     }
 }

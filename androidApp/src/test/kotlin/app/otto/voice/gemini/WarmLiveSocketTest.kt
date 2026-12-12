@@ -100,15 +100,35 @@ class WarmLiveSocketTest {
         val first = sockets.opened.single()
         first.hear("setup-complete")
         warming.await()
-        advanceTimeBy(LiveTranscribeWire.IDLE_LIMIT - 1.milliseconds)
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR - 1.milliseconds)
+        assertFalse(first.closed)
+        advanceTimeBy(2.milliseconds)
         assertTrue(first.closed)
         val second = sockets.opened.last()
         assertFalse(second.closed)
         assertEquals(listOf("setup"), second.sent.map(::kind))
         second.hear("setup-complete")
-        advanceTimeBy(LiveTranscribeWire.IDLE_LIMIT - 1.milliseconds)
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
         assertEquals(3, sockets.opened.size)
         assertEquals(2, lines.count { it == "stt_warm replaced reason=idle" })
+    }
+
+    @Test
+    fun aWarmSocketLeftIdleWhileTheLastTurnAwaitsItsWordsIsStillReplacedOnceThoseWordsArrive() = test.runTest {
+        speechToText.send(window())
+        val carrying = sockets.opened.single()
+        carrying.hear("setup-complete")
+        val words = async { speechToText.finishTurn() }
+        runCurrent()
+        val warm = sockets.opened.last()
+        warm.hear("setup-complete")
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        assertFalse(warm.closed)
+        carrying.hear("final-and-complete")
+        words.await()
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        assertTrue(warm.closed)
+        assertEquals(1, lines.count { it == "stt_warm replaced reason=idle" })
     }
 
     @Test
