@@ -106,6 +106,17 @@ class GeminiLanguageModelTest {
     }
 
     @Test
+    fun aQuestionAskedAgainAfterAFailedTurnIsANewTurn() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val retried = asked.conversation + ModelMessage.UserSaid("Is that hot?")
+        val again = retried + ModelMessage.UserSaid("Is that hot?")
+        listOf(retried, again).forEach { model.stream(asked.copy(conversation = it)).toList() }
+        assertNotEquals(stream.turns[0], stream.turns[1])
+    }
+
+    @Test
     fun eachCallNamesItsTurnsApart() = runTest {
         val turns = List(2) {
             val stream = FakeGeminiStream("text/reply.sse")

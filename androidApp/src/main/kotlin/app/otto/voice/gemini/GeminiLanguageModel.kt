@@ -15,6 +15,8 @@ class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
 
     @Volatile
     private var recall: Recall? = null
+    private var asked: ModelMessage? = null
+    private var turns = 0
 
     override suspend fun warmUp(recall: Recall) {
         this.recall = recall
@@ -23,13 +25,18 @@ class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val remembered = checkNotNull(recall) { "the model was asked before it warmed up" }
-        val turn = "$call-${userTurns(request.conversation)}"
+        val turn = turnOf(request.conversation)
         return gemini.events(GeminiTextRequest.MODEL, GeminiTextRequest.body(request, remembered))
             .onStart { gemini.startTurn(turn) }
             .transform { event -> GeminiTextEvents.of(event).forEach { emit(it) } }
     }
 
-    private fun userTurns(conversation: List<ModelMessage>) = conversation.indices.count { at ->
-        conversation[at] is ModelMessage.FromUser && conversation.getOrNull(at - 1) !is ModelMessage.FromUser
+    private fun turnOf(conversation: List<ModelMessage>): String = synchronized(this) {
+        val latest = conversation.lastOrNull { it is ModelMessage.FromUser }
+        if (latest !== asked) {
+            asked = latest
+            turns += 1
+        }
+        "$call-$turns"
     }
 }
