@@ -8,5 +8,5 @@ Rails.application.configure do
   config.active_record.migration_error = :page_load
   config.active_record.verbose_query_logs = true
   config.action_controller.raise_on_missing_callback_actions = true
-  config.x.daily_turn_limit = Integer(ENV.fetch("DAILY_TURN_LIMIT", "20"))
+  config.x.daily_turn_limit = DailyTurnLimit.parse(ENV.fetch("DAILY_TURN_LIMIT", "20"))
 end

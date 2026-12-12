@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/daily_turn_limit"
 
 require "rails"
 require "active_model/railtie"
