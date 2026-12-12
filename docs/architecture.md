@@ -1,0 +1,166 @@
+# Architecture
+
+This page says which part of Otto runs where. Kevin set the main choices on 2026-12-11. They are recorded under "Decided" in [the open decisions](open-decisions.md). Where this page recommends something that is not decided, it says so.
+
+## The phone owns Otto
+
+The Android app holds everything that a voice turn needs:
+
+- The voice cascade: streaming speech-to-text, a text model, and text-to-speech, all on Gemini with one API key. It reuses LEGION's phone pipeline. Otto does not use a speech-to-speech model, the Gemini Live API, or LiveKit.
+- Otto's turn logic, his tools, and his prompt.
+- The garage, the scans, the codes, and the telemetry. OBD data stays on the phone first.
+- The adapter link over Bluetooth Low Energy.
+
+The phone reaches Gemini through the backend, which holds the key and forwards each call. Kevin ruled this on 2026-12-12, because Gemini ephemeral tokens work only with the Live API. The added hop must be measured against the 1,000 ms turn gate once the backend is deployed. See #82.
+
+## The backend holds keys and limits
+
+The backend is a Rails app. Its first jobs are small:
+
+- Hold the vendor keys and forward the phone's vendor calls with them. Kevin ruled on 2026-12-12 that Rails forwards the cascade's Gemini calls: speech-to-text, the text model, and text-to-speech. No key ships in the app. See #82.
+- Check that a request comes from a real install, with Play Integrity on Android.
+- Count usage per install and enforce limits.
+- Store voice turn transcripts. See the next section.
+- Accounts and sync. See the next section.
+- Otto's memory, as part of the synced data.
+
+Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that he learns it: Rails on AWS, with Postgres, and S3 for files.
+
+- Files are the logbook receipts, their photos, and the shareable logbook. The phone uploads each file straight to S3 with a short-lived presigned URL from Rails Active Storage, so files never pass through the Rails server.
+- Kevin decided on 2026-12-11 that Postgres runs on AWS RDS, `db.t4g.micro`, Single-AZ, encrypted at rest. It costs less than the encrypted $30 Lightsail database plan. A Lightsail container likely reaches RDS privately through Lightsail VPC peering. No AWS page names container services, so it is unverified until [the AWS setup](aws-setup.md#6-create-the-rds-database-and-reach-it-privately) tests the path before the first deploy.
+- Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
+- The phone calls Rails when the app opens, so a cold start of the Rails container is not felt during a call.
+
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, counts voice turns against a daily limit, stores turn records, and relays the cascade's Gemini calls with the key. [The backend readme](../backend/README.md) lists the endpoints, and [the Gemini relay](../backend/README.md#the-gemini-relay) says what each relayed call checks and logs.
+
+## Accounts and sync
+
+Kevin decided on 2026-12-11 that users sign in with Google or Apple only. The app stores no passwords. A user who signs in on another device gets everything back: the garage, OBD history, maintenance, Otto's turns, and Otto's memory.
+
+- The phone keeps the main copy. It saves locally first and syncs changes in the background, so Otto stays fast and works offline.
+- Readings may sync at a coarser resolution than the phone keeps. Recommended, not decided.
+- The backend encrypts the data at rest. "Delete my account" wipes everything on the backend and the phone.
+
+## Otto's memory
+
+Kevin decided that Otto has a memory. After each call, Otto saves:
+
+- A few short facts about the user, such as "does their own oil changes".
+- Open issues for each car, such as a vibration that the user reported.
+
+At the start of the next call, Otto follows up on an open issue and checks it against a fresh scan. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
+
+## Voice turn records
+
+Kevin decided to keep voice turn data for training and audit, as transcripts only. No audio is recorded.
+
+Each turn record holds:
+
+- The transcript text of the user and of Otto.
+- Otto's tool calls and their results.
+- The time spent in each step of the turn.
+- The model and the prompt version.
+- The VIN as a keyed hash. The phone sends the VIN over TLS, and Rails stores only its HMAC-SHA256 under a key that never leaves the server. A plain hash of a VIN can be brute-forced, and this one cannot without the key. Kevin ruled this on 2026-12-12.
+- No location.
+
+The phone writes each turn on the phone, then uploads the records in batches to Rails after the call, so the upload never slows a conversation. Rails stores them in Postgres. The backend side is `POST /turn_records`, described in [the backend readme](../backend/README.md#turn-records). It stores records and deletes none. It must not reach testers until Kevin rules on the open points below.
+
+Recommended, not yet decided:
+
+- Audit and quality logging is on by default and is stated plainly in the privacy policy and the Play data safety form.
+- Use for training is a separate opt-in.
+- Records are deleted after a set retention period. Kevin sets the period.
+- "Delete my data" removes every record of the user, on the phone and on the backend.
+- A lawyer reviews the training consent before launch.
+
+## Fast turns
+
+Kevin wants Otto's turns faster than LEGION's. LEGION's median time to first audio was 1.9 s for a chat turn and 2.5 s over all turns. On 2026-12-11 Kevin named where the savings come from, as in LEGION's speed work. The vendor is not the main lever: LEGION's drive logs reportedly put Gemini text-to-speech at about 0.78 s from request to first audio (`DeadAir.CLOUD_FIRST_AUDIO_MS`, not rechecked here).
+
+Every voice ticket is measured against these four speed rules. The phone logs a timing mark at each step of each turn, as LEGION does, and CI gates the total.
+
+| Rule | What it means for Otto | How it is measured |
+| --- | --- | --- |
+| Good end of turn | Detect the end of the user's speech early and start the model then. Barge-in stops Otto at once. | Time from the user's last word to the end-of-turn mark. Barge-in stop time. Both per turn. |
+| Proper model routing | A small, fast model answers most turns. A turn goes to a larger model or a second call only when it needs one. | Share of turns that need a second model request. Model time to first token per turn. |
+| Clean tools and data | About five tools with tight inputs. One short, fixed prompt and tool list that the provider caches. Tool calls read local data without slow queries. | Cache hit rate. Prompt tokens per turn. Time spent inside each tool call. |
+| Preloaded facts | When the adapter connects, the phone reads the codes and looks up their meanings before the user speaks. The car's codes and data stay in the model context and update with each new scan, after the cached fixed prompt. Otto never fetches them mid-turn. | Share of turns answered with no adapter read or car-data fetch during the turn. |
+
+Short spoken answers help every rule: text-to-speech starts on the first sentence, and Otto offers more instead of reading it all.
+
+Kevin set the target on 2026-12-11: the average turn takes about 1 second, from the user's last word to the first word of Otto's real answer. Otto is lean and talks only about cars, so the turn can stay that short.
+
+- The speed check in CI gates that average over a scripted call with fake vendors, at 1,000 ms. LEGION's gate timed a recorded acknowledgement clip instead.
+- Each Gemini call goes through Rails, so every turn pays a hop that the fake vendors do not. Measure it on a real phone against the 1,000 ms gate once the backend is deployed. #82 holds the measurement plan.
+- "Otto here!" is pre-recorded audio, with several variants picked at random so it does not sound canned. It plays the moment the user taps call.
+- Where a filler is needed, it is also a pre-recorded clip with variants. A filler never counts as the first word of the answer.
+
+## The adapter link stays open
+
+Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a scan, as LEGION does. `AdapterLink` in `shared/garage` holds one open link and one ELM327 session for the adapter the user picked.
+
+- A scan reuses the open link and session. The adapter is set up once per connect. The car search runs again only after a scan that found no car.
+- When the link drops, `AdapterLink` reconnects after 5 s and doubles the wait after each failed try, up to 2 min. It logs each try under `Otto/Ble`. A scan during the wait tries at once. The backoff comes from LEGION's `ObdBluetoothManager.reconnectDelayMs`.
+- Reconnects stop when the user picks another adapter, picks Disconnect, or the link is `Lost`. Disconnect is on the garage's link line and in the background notification. It calls `AdapterLink.release()`, which closes the link and sets the state to `Idle`. A first connect that fails ends as `Lost`, and so does a device that turns out not to be an adapter. The app has no way to forget an adapter yet. When it gets one, forgetting calls `release()` too.
+- While the link is connected, the app scans the car every 5 minutes, right after a reconnect, and right after a `Paused` link connects again. A refresh is filed only when it read the stored codes and found something new, so an engine-off read never replaces the last good scan. A refresh only uses a link that is already open. It never connects, cuts a reconnect wait short, or swaps the adapter the user picked.
+- Otto's car context is `carSnapshot` in `androidApp`, built from the selected car's latest scan. It follows the garage, so a voice turn never reads the adapter.
+- `CarWatch` saves the held adapter through `SavedHold`, in `held-adapter.json`, and clears it on Disconnect or `Lost`. When the process starts again with an adapter saved, `CarWatch` holds it again, unless the user has already picked an adapter or picked Disconnect. A restored link that cannot connect ends as `Lost`, like any first connect.
+- The link talks to the adapter only while the app is on screen or `OttoService` is in the foreground with the `connectedDevice` type. `LinkGate` in `androidApp` tracks both. At any other time the link is `Paused`: it closes the BLE connection, stops the refresh, keeps the saved hold, and reconnects when the app opens or the service reaches the foreground. Only a held link pauses. A link that is `Idle` or `Lost` stays as it is when the app or the service comes and goes, and only a new scan or pick connects it again.
+- `CarWatch` in `shared/garage` holds the link, the scanning, and the 5-minute refresh for as long as its scope lives. `OttoApplication` holds the one `CarWatch`, so the link stays open after the user leaves the app. The garage view model only observes it. See [Calls and the link in the background](#calls-and-the-link-in-the-background).
+
+## Calls and the link in the background
+
+Kevin ruled on 2026-12-11 that a call keeps running when the user locks the screen or opens another app, like a phone call, and that the adapter link stays on in the background so Otto can alert the driver. See #52.
+
+- `OttoApplication` owns the live call (`CurrentCall`) and the link (`CarWatch`). The call and garage view models only observe them, so leaving a screen ends neither. The call screen keeps the screen on while it is shown. Kevin ruled on 2026-12-11 that a call behaves like a phone call: Back on the call screen returns to the garage or the dashboard, and the call keeps running. While a call is on and its screen is hidden, the other screens show an "On a call with Otto, tap to return" bar. Only Hang up, on the call screen or in the notification, ends the call. Back on an ended call closes it.
+- One foreground service, `OttoService`, keeps the process alive. `BackgroundWork` derives what it must do from the call and the link. It runs with type `microphone` while a call in Speaker or Earpiece is on, and adds `connectedDevice` while a link is held: connecting, connected, reconnecting, or paused. A chat-only call with no link runs no service, because it needs neither type.
+- Its ongoing notification says "Call with Otto" with a Hang up action during a call, and "Otto is watching <car>" with a Disconnect action otherwise. The car is the selected car. With no car selected, it is the adapter's name, or its address when it has no name. Tapping it opens the app and shows the call screen when a call is on.
+- Hang up in the notification ends the call and keeps its transcript on the call screen. Hang up on the call screen ends the call and closes the screen. Ending the call drops the `microphone` type. Releasing the link with no call on stops the service and removes the notification.
+- The app starts the service only when background work begins, which is always a user action in the app, so Android 12 and later allow the start. A spoken call implies the microphone permission and a held link implies the Bluetooth permission, so the Android 14 type rules hold. A start or type that Android refuses is logged and tried once more. If Android refuses it again, the service stops, and every screen shows a notice that Otto may stop when the user leaves the app. The notice stays until a later start works or the background work ends.
+- On Android 13 and later the app asks for `POST_NOTIFICATIONS` when the user starts a call or a scan. The service runs without it, and Android still lists it in the Task Manager. While notifications are off, the call screen and the held link say so and offer the app settings.
+- The service logs under `Otto/Voice` during a call and `Otto/Ble` otherwise. The notification actions log the same way.
+- The service returns `START_STICKY`, so Android restarts it after it kills the process. Android 12 and later may refuse the foreground start after such a restart. The link then stays `Paused`, and opening the app starts the service again and reconnects.
+- The service creates its notification channel each time it is created, which is safe to repeat. The channel has low importance, so it makes no sound.
+
+Checks on a phone, which unit tests cannot cover:
+
+- Lock the screen and open Maps during a Speaker call on Android 11 or later. Otto keeps hearing and answering.
+- Take a photo during a call. The camera opens, the call carries on, and the photo reaches Otto.
+- Press Back during a call. The garage shows the call bar, Otto keeps listening, and tapping the bar returns to the call.
+- Press Back during a call, then tap the notification. The call screen opens.
+- Hang up and Disconnect from the notification, from the lock screen and from the shade.
+- With the link held and no call, leave the app for 15 minutes. The 5-minute refresh still files scans.
+- Deny notifications on Android 13 or later, then start a call and leave the app. The call carries on, and the Task Manager lists Otto.
+- On Android 14 or later, check that the service starts with both types and that logcat shows no foreground service type error.
+- Swipe Otto away from Recents during a call. The call and the notification stay.
+- With the link held and no call, leave the app and kill its process on a debug build with `adb shell run-as app.otto kill $(adb shell pidof app.otto)`. The link comes back with its notification, or stays `Paused` with no BLE traffic until the app opens.
+- Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
+
+## Voice module layout (Checkpoint 2)
+
+LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 5,803 lines and Android imports. It holds the mic, speech-to-text, turn rules, the model loop, speech out, fillers, and timing in one class. Otto does not port that file. Its jobs are split across a small call coordinator and the parts below, each with one job.
+
+The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
+
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only.
+
+| Part | Job | Platform code | LEGION source to adapt |
+| --- | --- | --- | --- |
+| Audio capture and playback | Mic frames in, reply audio out, audio routing. | All of it, behind `shared/voice` interfaces. | `CascadeMic.kt`, `ReplyPlayer.kt`, `turn/CallAudioMode.kt` |
+| Speech-to-text | Streams the user's audio to the vendor and returns partial and final text. The 3 s limit on the final text starts once the vendor link is set up. The wait for that setup has its own 3 s limit from the end of the turn, and each turn logs it as `stt_set_up_wait`. A setup that runs past it closes the link, so the next turn opens a new one, and Otto apologises. | The vendor adapter. | `StreamingGeminiStt.kt`, `LiveSttWire.kt` |
+| Turn detection | Decides the end of a turn and a barge-in. Silero VAD v6.2 scores each 32 ms window for speech. Pipecat Smart Turn v3.2 scores whether the turn so far is finished, from the last 8 s of the turn and 200 ms before it started. | The two ONNX Runtime adapters in `voice/onnx/`, with Smart Turn's Whisper log-mel features. `TurnModels` loads both models from `assets/turn/` off the main thread when the first call starts, and keeps them for the process. | `turn/EndOfTurnPolicy.kt`, `turn/TurnTaker.kt`, `turn/BargeInGate.kt`, `turn/TurnModels.kt`, `turn/WhisperLogMel.kt` |
+| Model and tools | Sends the fixed prompt and the turn, runs tool calls, and streams the reply text. | The vendor adapter. | `GeminiTextLoop.kt`, `GeminiStream.kt`, `ContextCacheStore.kt`, the rule in `RouterReads.kt` |
+| Speech out | Splits the reply into sentences and speaks each one as it arrives. | The vendor adapter. | `SentenceSplitter.kt`, `CartesiaTts.kt`, `CloudSpeech.kt` |
+| Clips (`ClipPicker`) | Picks a recorded pickup, filler, or apology clip, and never the same one twice in a row, even across calls. `OttoApplication` holds the one picker. | The recorded clips, behind `ClipLibrary`. | None. |
+| Vendor deadlines (`VendorWait`, `VendorDeadline`) | Holds each vendor wait's time limit, fails a wait that runs past it, and turns any error inside a wait into a `VendorFailure`. | None. | None. |
+| Timeout recovery (`TimeoutRecovery`) | Apologises when a vendor wait runs late or the vendor fails, and retries a failed warm-up on the next turn. Only a mic or speaker failure ends the call as dropped. | None. | None. |
+| Audio mode (`AudioModeSwitch`, `AudioRouting`) | Switches a call between speaker, earpiece, and chat only, and routes audio to match. A call whose first mode cannot be routed starts in chat only. | The routing, in `CallAudioRouting.kt`, `CommunicationDeviceRouting.kt` (API 31+) and `SpeakerphoneRouting.kt` (API 26 to 30). | `turn/CallAudioMode.kt` |
+| Spoken question (`SpokenQuestion`) | Holds the parts of a question that the model has not been asked yet. When the user pauses and then keeps talking, the first part's final text still arrives, the model gets the whole question, and the transcript shows it on one line. A question the model was already asked is not carried, so barge-in starts a new one. | None. | None. |
+| Transcript (`Transcript`) | Holds the user's words, the photos they send, and Otto's replies for the call screen, and takes typed turns in chat only. A photo starts a turn on its own in every audio mode, and the model gets it in the same request as the car facts. A photo stays in memory for the call only, and the camera's temp file is deleted once it is read. | Photo capture and shrinking, behind `PhotoReader`. | None. |
+| Call assembly (`OttoCall`) | Builds one call from its ports. | `PhoneCall.kt` and `VendorWiring.kt`, the one file that picks the vendors. It wires the Gemini adapters in `voice/gemini/` through a `GeminiRoute`. A build with `OTTO_BACKEND_URL` reaches Gemini through [the backend relay](../backend/README.md#the-gemini-relay), with the install token from `POST /installs`, kept sealed by an Android Keystore key. A release build never holds the Gemini key. A debug build with no `OTTO_BACKEND_URL` calls Gemini directly with `GEMINI_API_KEY`, for testing before the backend is deployed, and logs `DIRECT GEMINI KEY` under `Otto/Voice`. A build with neither wires the demo fakes in `voice/demo/`, logs that, and shows a "Demo voice" tag on the call screen. Every build takes voice activity and the turn-end model from `voice/onnx/`, and still takes the clips and memory from the stand-ins in `voice/demo/`. Any build that packages release with no `OTTO_BACKEND_URL` fails, whatever task asked for it, unless it is a whole `./gradlew build`. That build packages release too, so it still passes, in CI and in cloud sessions. An app bundle with no `OTTO_BACKEND_URL` always fails. | None. |
+| Timing and metrics | Marks each stage of a turn for the voice turn record. | None. | `TurnTiming.kt`, `TurnMark.kt`, `CascadeTimings.kt`. Drop the Android `Context` that `TurnTimingMarks.kt` needs. |
+| Memory | Loads facts and open issues at call start, and distills the call after it ends. | Storage, behind an interface. | `headunit/.../ai/MemoryConsolidator.kt`, which came from Midnight AI |
+
+The LEGION paths are under `app/src/main/java/com/kevin/legion/service/cascade/` unless they start with `turn/` or `headunit/`. They come from `dev` at `d5d0cd8`. [The Midnight AI review](notes/midnight-ai-review.md) gives the verdict and the caveats for each one. Kevin chose Gemini for speech-to-text, the model, and speech out, on one key.
+
+Each part has its own tests, and each interface has a fake in `commonTest`. The coordinator's tests run a whole turn on fakes, with no phone. LEGION's `service/cascade/` has 127 files for fillers, acknowledgement clips, and call rules. Otto starts with the parts above and adds a part only for a measured need.

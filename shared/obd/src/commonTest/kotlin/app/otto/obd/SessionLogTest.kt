@@ -1,0 +1,57 @@
+package app.otto.obd
+
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SessionLogTest {
+    private val lines = mutableListOf<String>()
+    private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
+
+    private suspend fun TestScope.scan(replies: Map<String, String>, delays: Map<String, Duration> = emptyMap(), dropsOn: String? = null) =
+        FakeAdapter(backgroundScope, replies, delays, dropsOn = dropsOn).oneScan(log = log, time = testScheduler.timeSource)
+
+    @Test
+    fun everyCommandAndItsRawReplyAreLoggedWithTheTimeItTook() = runTest {
+        scan(obdLinkCx + ("03" to "43010133"), delays = mapOf("03" to 250.milliseconds))
+        assertContains(lines, "Otto/Elm > ATZ")
+        assertContains(lines, "Otto/Elm < \\r\\rELM327 v1.4b\\r\\r (0 ms)")
+        assertContains(lines, "Otto/Elm > 03")
+        assertContains(lines, "Otto/Elm < 43010133\\r\\r (250 ms)")
+    }
+
+    @Test
+    fun aCommandWithNoReplyIsLoggedWithItsWait() = runTest {
+        scan(obdLinkCx, delays = mapOf("0902" to 10.minutes))
+        assertContains(lines, "Otto/Elm < no reply after 5000 ms")
+    }
+
+    @Test
+    fun startUpLogsTheAdapterProfileAndTheProtocol() = runTest {
+        scan(cheapClone)
+        assertContains(lines, "Otto/Elm profile identity=ELM327 v2.1 stn=null accepted=EchoOff,SpacesOff,HeadersOff,AutomaticProtocol")
+        assertContains(lines, "Otto/Elm protocol Can11Bit500k")
+    }
+
+    @Test
+    fun eachReadLogsWhatItGot() = runTest {
+        scan(obdLinkCx + mapOf("03" to "43010133", "07" to "NO DATA", "0101" to "41 01 zz"))
+        assertContains(lines, "Otto/Elm read Stored codes: Read(value=[DtcCode(value=P0133)])")
+        assertContains(lines, "Otto/Elm read Pending codes: NoData")
+        assertContains(lines, "Otto/Elm read readiness: Garbled")
+    }
+
+    @Test
+    fun noCarAndALostLinkAreLogged() = runTest {
+        scan(obdLinkCx + ("0100" to "UNABLE TO CONNECT"))
+        assertContains(lines, "Otto/Elm no car: AdapterError(message=UNABLE TO CONNECT)")
+        lines.clear()
+        scan(obdLinkCx, dropsOn = "03")
+        assertTrue(lines.last() == "Otto/Elm link closed", lines.joinToString("\n"))
+    }
+}

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Run `tools/checks/repo_check.py` on a scratch repository and compare the failures it lists.
+
+	python tools/checks/repo_check_selftest.py
+
+The scratch repository holds files on both sides of the size cap and of the import rules.
+Each case is (path, text, the failure locations that `repo_check.py` must list for it).
+"""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+CHECK = Path(__file__).resolve().parent / "repo_check.py"
+
+OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
+MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
+GEMINI = "androidApp/src/main/kotlin/app/otto/voice/gemini"
+
+CASES = [
+	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
+	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
+	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),
+	("backend/app/models/over_cap.rb", "\n" * 801, {"backend/app/models/over_cap.rb"}),
+	("backend/config/leak.rb", "\nKEY = \"AKIA" + "A" * 16 + "\"\n", {"backend/config/leak.rb:2"}),
+	(".claude/agents/vendored.py", "\n" * 900, set()),
+	("shared/obd/dtc/codes.csv", "\n" * 900, set()),
+	(f"{MODEL}/Leak.kt", "package app.otto.model\nimport app.otto.obd.Car\n", {f"{MODEL}/Leak.kt:2"}),
+	(f"{MODEL}/App.kt", "import app.otto.MainActivity\n", {f"{MODEL}/App.kt:1"}),
+	(
+		f"{OBD}/Platform.kt",
+		"import android.bluetooth.BluetoothGatt\n"
+		"import androidx.core.content.ContextCompat\n"
+		"import com.google.genai.Client\n"
+		"import app.otto.model.Vin\n"
+		"import kotlinx.coroutines.flow.Flow\n",
+		{f"{OBD}/Platform.kt:1", f"{OBD}/Platform.kt:2", f"{OBD}/Platform.kt:3"},
+	),
+	("shared/obd/src/androidMain/kotlin/app/otto/obd/Gatt.kt", "import android.bluetooth.BluetoothGatt\n", set()),
+	(
+		"shared/voice/src/commonMain/kotlin/app/otto/voice/Tools.kt",
+		"import app.otto.model.Vin\nimport app.otto.voice.Turn\nimport app.otto.obd.Car\n",
+		{"shared/voice/src/commonMain/kotlin/app/otto/voice/Tools.kt:3"},
+	),
+	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
+	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
+	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),
+]
+
+
+def run_check(root):
+	for path, text, _ in CASES:
+		target = root / path
+		target.parent.mkdir(parents=True, exist_ok=True)
+		target.write_text(text, encoding="utf-8")
+	checks = root / "tools" / "checks"
+	checks.mkdir(parents=True, exist_ok=True)
+	shutil.copy(CHECK, checks / "repo_check.py")
+	subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+	subprocess.run(["git", "add", "."], cwd=root, check=True)
+	return subprocess.run(
+		[sys.executable, str(checks / "repo_check.py")], cwd=root, capture_output=True, text=True
+	)
+
+
+def main():
+	with tempfile.TemporaryDirectory() as scratch:
+		result = run_check(Path(scratch))
+	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
+	locations = {line.split(": ", 1)[0] for line in listed}
+	expected = set().union(*(found for _, _, found in CASES))
+	failures = []
+	if result.returncode != 1:
+		failures.append(f"exit code {result.returncode}, expected 1")
+	for location in sorted(expected - locations):
+		failures.append(f"`{location}` was not listed")
+	for location in sorted(locations - expected):
+		failures.append(f"`{location}` was listed but should pass")
+	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
+		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
+	if failures:
+		print(f"repo_check_selftest: {len(failures)} failure(s)")
+		for line in failures:
+			print("  " + line)
+		print(result.stdout)
+		return 1
+	print(f"repo_check_selftest: ok, {len(CASES)} cases")
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

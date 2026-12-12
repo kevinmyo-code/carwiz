@@ -13,7 +13,7 @@ This page answers the first row of the open decisions. It recommends the method,
 
 | Role | Who | Owns |
 | --- | --- | --- |
-| Product manager | Kevin | Priorities, open decisions, the merge. |
+| Product manager | Kevin | Priorities, open decisions, the merge into `master`. |
 | Lead developer | A cloud session that runs `poteto-mode` | One ticket from start to pull request. It plans, delegates, and reviews its subagents' work. |
 | Junior developers | `poteto-agent` subagents of the lead developer | The tasks that the lead developer hands them, on the models in `.claude/rules/pstack-models.md`. |
 | QA reviewer | A fresh cloud session, one for each review round | A pass or a fail on one pull request. |
@@ -30,9 +30,10 @@ A sprint has no fixed length. It ends at a checkpoint: a build that does somethi
 
 1. Kevin and the lead developer plan the sprint. They write the checkpoint as a few sentences about what the app does at the end, from the user's side.
 2. The sprint is a GitHub milestone named `Checkpoint <n>: <short goal>`. The checkpoint text is the milestone description. Every ticket in the sprint belongs to the milestone.
-3. The sprint ends when every ticket in the milestone is closed and the checkpoint build is on Kevin's phone.
-4. Kevin lives with the build for a few days. He files what he finds as issues.
-5. Kevin plans the next sprint from what he found and from the checkpoint plan in the v1 product requirements.
+3. Before the sprint closes, the lead developer reviews the checkpoint's code and refactors it, so that tech debt stays low. Kevin made this a standing step on 2026-12-11. The review checks the code against [the code structure rule](../../.claude/rules/code-structure.md), removes duplication and dead code, and files what it cannot fix as issues in the next milestone. The refactor lands as its own pull request and goes through the QA round like any other.
+4. The sprint ends when every ticket in the milestone is closed, the review and refactor have merged, and the checkpoint build is on Kevin's phone.
+5. Kevin lives with the build for a few days. He files what he finds as issues.
+6. Kevin plans the next sprint from what he found and from the checkpoint plan in the v1 product requirements.
 
 The team uses no estimates and no velocity. The checkpoint says when a sprint is done.
 
@@ -46,25 +47,26 @@ The team uses no estimates and no velocity. The checkpoint says when a sprint is
 
 ## Branching
 
-Use trunk-based development with short branches.
+Use two long-lived branches. Kevin changed the branching to this model on 2026-12-11.
 
-- `main` is the trunk. It always passes CI.
-- Each ticket gets one branch off `main`, named `claude/<ticket-number>-<slug>`. A cloud session whose branch the platform assigns uses that branch name.
-- A branch lives for one ticket and is deleted after the merge.
-- Merge with squash, so `main` gets one commit for each ticket.
-- Rebase onto `main` before the QA round when `main` has moved. Never force-push `main`.
+- `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
+- `master` is the release branch. It takes only a pull request from `dev`. Kevin approves that merge, and the deploy pipeline releases from `master`.
+- Nobody pushes to `dev` or `master` directly, and nobody force-pushes them.
+- When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
+- Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
+- GitHub holds at most 3 branches: `dev`, `master`, and one ticket branch. A session deletes its own branch when the pull request merges or is abandoned.
+- The repository setting **Automatically delete head branches** removes a branch when its pull request merges. A cloud session cannot delete a branch itself, so it asks Kevin to delete an abandoned one.
 
-Change the `protect-main` ruleset to require a pull request and a passing `checks` workflow. Today it blocks only force-pushes and deletion. With this change, the "Branch protection on `main`" row in the open decisions is answered too.
+The `protect-dev-master` ruleset requires a pull request and a passing `checks` workflow on `dev` and `master`, and blocks force-pushes and deletion. GitHub does not enforce it while the private repository is on GitHub Free. Until then, the `direct-push` workflow fails on any commit on `dev` or `master` that did not come through a merged pull request.
 
 ## Review rules
 
 Every change merges through a pull request. Docs count as a change.
 
-A pull request merges only when all three of these hold:
+Kevin ruled on 2026-12-11 that a CI pass is enough to merge into `dev`.
 
-1. The `checks` workflow passes at the head commit.
-2. The latest QA verdict on the head commit is a pass.
-3. Kevin merges it.
+- Into `dev`: the lead developer merges once the `checks` workflow passes at the head commit. A QA round still runs on sprint pull requests, and a `QA: fail` blocks the merge.
+- Into `master`: Kevin approves every merge.
 
 ### The QA round
 
@@ -89,7 +91,7 @@ The QA session does these checks:
 
 A QA session cannot approve the pull request on GitHub. Every session acts as Kevin's GitHub account, and GitHub does not let an author approve their own pull request. The review comment is the record.
 
-On a fail, the lead developer pushes fixes and Kevin starts a new QA session. A new session is required, because a session that saw the first round knows the developer's answers. After two failed rounds, the ticket goes back to Kevin. He decides whether to split it, change the criteria, or drop it.
+On a fail, the lead developer pushes fixes and Kevin starts a new QA session. A new session is required, because a session that saw the first round knows the developer's answers. Kevin ruled on 2026-12-11 that a ticket keeps going after failed rounds: the lead developer fixes, a new QA session reviews, and the pull request merges into `dev` once QA passes and CI is green. Kevin still decides when a ticket should be split, have its criteria changed, or be dropped.
 
 ### Later, if the manual step costs too much
 
@@ -107,7 +109,7 @@ A ticket is done when every item holds:
 - The code has no comments, checked with `/no-comments`. `/deslop` ran before the commit.
 - A durable fact or decision that the ticket made is written in `docs/`.
 - The QA verdict at the head commit is a pass.
-- Kevin merged the pull request, and the ticket is closed.
+- The lead developer merged the pull request into `dev` once QA passed and CI was green, and the ticket is closed.
 
 ## Tracker
 
@@ -121,7 +123,7 @@ Use GitHub Issues for tickets. Keep wayfinder maps and specs in `.scratch/`.
 | A cloud session reads and writes tickets | Yes, with `gh api`. | Yes. |
 | Wayfinder works without changes | No. | Yes. |
 
-The issues are public while the repository is public, like the code. A ticket holds no personal data, no device logs, and no keys.
+The issues are private, like the code. A ticket still holds no personal data, no device logs, and no keys.
 
 After approval, `.claude/skills/issue-tracker.md` changes to say that tickets are GitHub Issues and that maps and specs stay in `.scratch/`.
 
@@ -129,11 +131,10 @@ After approval, `.claude/skills/issue-tracker.md` changes to say that tickets ar
 
 - Where decisions are recorded. That is its own row in the open decisions.
 - Whether `@claude` runs in issues and pull requests. That is its own row, and the QA round does not need it.
-- Who merges when Kevin is away. This proposal makes Kevin the only person who merges.
 
 ## What changes after approval
 
 1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Not done yet. Update the `protect-main` ruleset to require a pull request and the `checks` workflow.
-3. Not done yet. Add `docs/qa-review.md` with the QA prompt.
+2. Done on 2026-12-11, but not enforced on GitHub Free for a private repository. The `direct-push` workflow stands in. See issue #2.
+3. Done. `docs/qa-review.md` holds the QA prompt.
 4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.

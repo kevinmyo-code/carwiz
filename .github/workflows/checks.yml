@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [dev, master]
   pull_request:
 
 permissions:
@@ -23,5 +23,105 @@ jobs:
           python-version: "3.12"
       - name: Repository check
         run: python tools/checks/repo_check.py
+      - name: Repository check self-test
+        run: python tools/checks/repo_check_selftest.py
       - name: Guard hook self-test
         run: python tools/checks/guard_selftest.py
+
+  gradle-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@9de80aa3c95575db3e2f0b073e31fbed0151b9b6 # v6.5.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+      - name: Build and test
+        run: ./gradlew build
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Check that the release APK holds no Gemini key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "This run has no GEMINI_API_KEY secret, so there is no key to look for."
+            exit 0
+          fi
+          for apk in androidApp/build/outputs/apk/release/*.apk; do
+            if unzip -p "$apk" | grep -qaF "$GEMINI_API_KEY"; then
+              echo "::error::$apk holds the Gemini key."
+              exit 1
+            fi
+          done
+      - name: Point the debug APK at the backend
+        if: vars.OTTO_BACKEND_URL != ''
+        run: ./gradlew :androidApp:assembleDebug
+        env:
+          OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: otto-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 3
+          if-no-files-found: error
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAILS_ENV: test
+      CI: "true"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/backend_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+      - name: Scan the code with Brakeman
+        run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+      - name: Audit the gems for known vulnerabilities
+        run: bin/bundler-audit
+      - name: Prepare the database
+        run: bin/rails db:prepare
+      - name: Test
+        run: bin/rails test
+      - name: Build the container
+        run: docker build --tag otto-backend .
+      - name: Smoke test the container
+        run: |
+          docker run --detach --network host --name otto-backend \
+            --env DATABASE_URL=postgres://postgres:postgres@localhost:5432/backend_production \
+            --env SECRET_KEY_BASE=ci-only-not-a-secret \
+            --env DAILY_TURN_LIMIT=5 \
+            --env VIN_HASH_KEY=ci-only-not-a-secret-ci-only-not-a-secret-ci-only-not-a-secret-ci-only \
+            --env GEMINI_API_KEY=ci-only-not-a-key \
+            otto-backend
+          for _ in $(seq 30); do curl --fail --silent localhost:3000/up && break; sleep 2; done
+          curl --fail --silent --request POST localhost:3000/installs || { docker logs otto-backend; exit 1; }

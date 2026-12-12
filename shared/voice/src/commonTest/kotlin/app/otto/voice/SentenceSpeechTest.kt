@@ -1,0 +1,145 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.random.Random
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SentenceSpeechTest {
+    private val marks = RecordedMarks()
+
+    private class Parts(val timer: TurnTimer, val tts: FakeTextToSpeech, val speaker: FakeSpeaker) {
+        val speech = SentenceSpeech(tts, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer)
+    }
+
+    private fun TestScope.parts(): Parts {
+        val clock = TestClock(testScheduler.timeSource)
+        return Parts(TurnTimer(testScheduler.timeSource, marks), FakeTextToSpeech(clock), FakeSpeaker(clock))
+    }
+
+    @Test
+    fun pickingUpPlaysARecordedOttoHereAtOnceAndMarksIt() = runTest {
+        val parts = parts()
+        parts.timer.callStarted()
+        val pickedUp = parts.speech.pickUp()
+        val played = parts.speaker.played.single()
+        assertEquals(0L, played.atMs)
+        assertTrue(clip(played.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $played")
+        assertEquals(clip(played.what), pickedUp)
+        assertEquals(listOf<TurnMark>(TurnMark.Pickup(0.milliseconds)), marks.marks)
+    }
+
+    @Test
+    fun theNextPickupIsADifferentVariant() = runTest {
+        val parts = parts()
+        parts.timer.callStarted()
+        repeat(2) { parts.speech.pickUp() }
+        val (first, second) = parts.speaker.played.map { it.what }
+        assertNotEquals(first, second)
+    }
+
+    @Test
+    fun eachSentenceIsSpokenAsSoonAsItIsWhole() = runTest {
+        val parts = parts()
+        parts.speech.speak(flowOf("You have one co", "de. It is P0420. Want the", " details?")) {}
+        assertEquals(listOf("You have one code.", "It is P0420.", "Want the details?"), parts.tts.spoken)
+        assertEquals(listOf(250L, 500L, 750L), parts.speaker.played.map { it.atMs })
+    }
+
+    @Test
+    fun eachPieceOfReplyAudioIsReportedAsItReachesTheSpeaker() = runTest {
+        val parts = parts()
+        val reportedAtMs = mutableListOf<Long>()
+        parts.speech.speak(flowOf("One. Two.")) { reportedAtMs += parts.speaker.played.last().atMs }
+        assertEquals(listOf(250L, 500L), reportedAtMs)
+    }
+
+    @Test
+    fun theFirstAnswerAudioIsMarkedOnceFromTheUsersLastWord() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        parts.speech.speak(flowOf("One. Two.")) {}
+        assertEquals(listOf(TurnMark.FirstAudio(550.milliseconds)), marks.all<TurnMark.FirstAudio>())
+    }
+
+    @Test
+    fun aLateAnswerGetsOneRecordedFillerAndTheClockStillWaitsForTheAnswer() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        var answerAudio = 0
+        parts.speech.speak(flow { delay(2_000); emit("One. Two.") }) { answerAudio++ }
+        val filler = parts.speaker.played.first()
+        assertEquals(SentenceSpeech.FILLER_AFTER_TURN_END_MS, filler.atMs)
+        assertTrue(clip(filler.what) in FakeClipLibrary.recorded.getValue(ClipKind.Filler), "played $filler")
+        assertEquals(listOf(2_250L, 2_500L), parts.speaker.played.drop(1).map { it.atMs })
+        assertEquals(2, answerAudio)
+        assertEquals(listOf(TurnMark.FirstAudio(2_550.milliseconds)), marks.all<TurnMark.FirstAudio>())
+    }
+
+    @Test
+    fun aVerySlowAnswerStillGetsOnlyOneFiller() = runTest {
+        val parts = parts()
+        parts.speech.speak(flow { delay(9_000); emit("One.") }) {}
+        assertEquals(listOf(SentenceSpeech.FILLER_AFTER_TURN_END_MS, 9_250L), parts.speaker.played.map { it.atMs })
+    }
+
+    @Test
+    fun anAnswerThatStartsInTimeGetsNoFiller() = runTest {
+        val parts = parts()
+        val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 1
+        parts.speech.speak(flow { delay(audioAtMs - 250); emit("One.") }) {}
+        assertEquals(listOf(FakeSpeaker.Played(audioAtMs, "audio", audioAtMs)), parts.speaker.played)
+    }
+
+    @Test
+    fun answerAudioJustAfterTheFillerStartsCutsTheFillerSoTheAnswerIsHeardWhenMarked() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS + 1
+        parts.speech.speak(flow { delay(audioAtMs - 250); emit("One. Two.") }) {}
+        val (filler, first, second) = parts.speaker.played
+        assertEquals(SentenceSpeech.FILLER_AFTER_TURN_END_MS, filler.atMs)
+        assertEquals(audioAtMs, first.heardAtMs)
+        assertEquals(listOf(TurnMark.FirstAudio((first.heardAtMs + 300).milliseconds)), marks.all<TurnMark.FirstAudio>())
+        assertEquals(first.heardAtMs + 500, second.heardAtMs)
+    }
+
+    @Test
+    fun aReplyThatEndsBeforeTheFillerIsDueLeavesNoFillerBehind() = runTest {
+        val parts = parts()
+        parts.speech.speak(flowOf()) {}
+        delay(10_000)
+        assertEquals(emptyList(), parts.speaker.played)
+    }
+
+    @Test
+    fun anApologyIsARecordedVariantAndNeverTheAnswersFirstWord() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        parts.speech.apologise()
+        parts.speech.apologise()
+        val (first, second) = parts.speaker.played.map { it.what }
+        assertNotEquals(first, second)
+        val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology)
+        assertTrue(clip(first) in apologies && clip(second) in apologies, "played $first, $second")
+        assertEquals(emptyList(), marks.all<TurnMark.FirstAudio>())
+    }
+
+    @Test
+    fun stoppingAfterABargeInSilencesTheSpeakerAndMarksTheStop() = runTest {
+        val parts = parts()
+        parts.speaker.play(clip("pickup_1"))
+        parts.timer.bargeInHeard()
+        parts.speech.stop()
+        assertFalse(parts.speech.playing)
+        assertEquals(listOf<TurnMark>(TurnMark.BargeInStop(0.milliseconds)), marks.marks)
+    }
+}

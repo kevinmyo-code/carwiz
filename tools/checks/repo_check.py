@@ -13,6 +13,9 @@ It checks tracked files only (`git ls-files`):
 5. Every `mcp__<server>__` tool named in `.claude/` has that server in `.mcp.json`.
 6. Every skill folder has a `SKILL.md` whose `name` matches the folder.
 7. Every relative link in the skills and in `docs/` points at a file that exists.
+8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
+9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
+10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -46,12 +49,29 @@ CONTENT_RULES = [
 
 TEXT_SUFFIXES = {
 	".md", ".py", ".sh", ".json", ".yml", ".yaml", ".kt", ".kts", ".swift", ".toml", ".xml",
-	".txt", ".properties", ".gradle", ".ps1", ".bat", ".cmd", ".csv", "",
+	".txt", ".properties", ".gradle", ".ps1", ".bat", ".cmd", ".csv", ".rb", ".ru", ".erb", "",
 }
 VENDORED = (".claude/skills/",)
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 HOOK_PATH = re.compile(r"\b((?:tools|scripts)/[\w./\-]+\.\w+)")
 MCP_TOOL = re.compile(r"\bmcp__([A-Za-z0-9\-]+)__")
+
+HARD_CAP_LINES = 800
+SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".rb"}
+SIZE_CAP_EXEMPT = (".claude/",)
+
+SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
+IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
+PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
+GEMINI_ADAPTERS = "androidApp/src/main/kotlin/app/otto/voice/gemini/"
+RELAY_ALLOWLIST = "backend/app/gemini/gemini_allowlist.rb"
+MODEL_CONSTANT = re.compile(r'\bconst val MODEL = "([^"]+)"')
+SHARED_MAY_IMPORT = {
+	"model": ("model",),
+	"obd": ("obd", "model"),
+	"garage": ("garage", "obd", "model"),
+	"voice": ("voice", "model"),
+}
 
 
 def tracked_files():
@@ -200,6 +220,52 @@ def check_links(files, fail):
 					fail(path, number, f"link target `{target}` does not exist")
 
 
+def check_source_size(files, fail):
+	for path in files:
+		if Path(path).suffix not in SOURCE_SUFFIXES or path.startswith(SIZE_CAP_EXEMPT):
+			continue
+		text = read(path)
+		if text is None:
+			continue
+		lines = len(text.splitlines())
+		if lines > HARD_CAP_LINES:
+			fail(path, 0, f"{lines} lines, over the hard cap of {HARD_CAP_LINES}. Split it by job.")
+
+
+def check_shared_imports(files, fail):
+	for path in files:
+		source = SHARED_SOURCE.match(path)
+		if not source:
+			continue
+		module, source_set = source.groups()
+		allowed = SHARED_MAY_IMPORT.get(module, (module, "model"))
+		text = read(path)
+		if text is None:
+			continue
+		for number, line in enumerate(text.splitlines(), 1):
+			found = IMPORT.match(line)
+			if not found:
+				continue
+			name = found.group(1)
+			if source_set.startswith("common") and name.startswith(PLATFORM_IMPORTS):
+				fail(path, number, f"imports `{name}`. Shared common code takes no Android or vendor SDK import.")
+			elif name.startswith("app.otto.") and name.split(".")[2] not in allowed:
+				fail(path, number, f"imports `{name}`. shared/{module} may import only {', '.join(allowed)}.")
+
+
+def check_relayed_models(files, fail):
+	allowlist = read(RELAY_ALLOWLIST) if RELAY_ALLOWLIST in files else None
+	if allowlist is None:
+		return
+	for path in files:
+		if not (path.startswith(GEMINI_ADAPTERS) and path.endswith(".kt")):
+			continue
+		for number, line in enumerate((read(path) or "").splitlines(), 1):
+			found = MODEL_CONSTANT.search(line)
+			if found and f'"{found.group(1)}"' not in allowlist:
+				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
+
+
 def main():
 	files = tracked_files()
 	failures = []
@@ -214,6 +280,9 @@ def main():
 	check_mcp_tools(files, fail)
 	check_skills(files, fail)
 	check_links(files, fail)
+	check_source_size(files, fail)
+	check_shared_imports(files, fail)
+	check_relayed_models(files, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")

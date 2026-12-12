@@ -1,0 +1,28 @@
+package app.otto.voice
+
+class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500) : Speaker {
+    data class Played(val atMs: Long, val what: String, val heardAtMs: Long)
+
+    val played = mutableListOf<Played>()
+    private var busyUntil = 0L
+
+    override val playing: Boolean get() = clock.nowMs < busyUntil
+
+    override fun play(clip: Clip) = start(clip.id, CLIP_MS)
+
+    override fun play(audio: ReplyAudio) = start("audio", audioMs)
+
+    override fun stop() {
+        busyUntil = clock.nowMs
+    }
+
+    private fun start(what: String, ms: Long) {
+        val heardAtMs = maxOf(busyUntil, clock.nowMs)
+        played += Played(clock.nowMs, what, heardAtMs)
+        busyUntil = heardAtMs + ms
+    }
+
+    private companion object {
+        const val CLIP_MS = 800L
+    }
+}

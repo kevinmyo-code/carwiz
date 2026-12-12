@@ -1,0 +1,25 @@
+require_relative "boot"
+require_relative "../lib/daily_turn_limit"
+require_relative "../lib/request_body_limit"
+require_relative "../lib/vin_hash"
+
+require "rails"
+require "active_model/railtie"
+require "active_job/railtie"
+require "active_record/railtie"
+require "action_controller/railtie"
+require "action_view/railtie"
+require "rails/test_unit/railtie"
+
+Bundler.require(*Rails.groups)
+
+module Backend
+  class Application < Rails::Application
+    config.load_defaults 8.1
+
+    config.api_only = true
+    config.middleware.insert_before 0, RequestBodyLimit
+    config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
+    config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
+  end
+end

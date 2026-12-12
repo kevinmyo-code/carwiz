@@ -1,0 +1,204 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class ModelAndToolsTest {
+    private val marks = RecordedMarks()
+    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+
+    private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
+        ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, marks))
+
+    private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
+
+    @Test
+    fun aTurnWithNoToolIsOneModelRoundStreamedAsItComes() = runTest {
+        val model = model(listOf(ModelEvent.Text("Your car "), ModelEvent.Text("looks fine.")))
+        assertEquals(listOf("Your car ", "looks fine."), answerer(model).answer(ModelMessage.UserSaid("How's my car?")).toList())
+        assertEquals(listOf(TurnMark.ModelFirstToken(1, 350.milliseconds)), marks.all<TurnMark.ModelFirstToken>())
+    }
+
+    @Test
+    fun aToolCallRunsTheToolAndSendsItsResultInASecondRound() = runTest {
+        val model = model(
+            listOf(ModelEvent.Text("Clearing them."), clearCodes),
+            listOf(ModelEvent.Text("Done, the light is off.")),
+        )
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Clearing them.", "\n", "Done, the light is off."), said)
+        assertEquals(listOf(clearCodes), tools.ran)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.OttoSaid("Clearing them."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+            ),
+            model.asked.last().conversation,
+        )
+        assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
+        assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+    }
+
+    @Test
+    fun aToolThatTimesOutIsStillAnsweredInTheConversation() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 60_000)
+        val answerer = answerer(model, tools)
+        assertFailsWith<VendorTimeout> { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aToolCutOffByABargeInIsStillAnsweredInTheConversation() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 5_000)
+        val answerer = answerer(model, tools)
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        delay(1_000)
+        answering.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun theSelectedCarIsInTheFirstRequestWithNoToolRunToFetchIt() = runTest {
+        val model = model(listOf(ModelEvent.Text("One code, P0420.")))
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        answerer(model, tools).answer(ModelMessage.UserSaid("Any codes on my car?")).toList()
+        assertEquals(gtiWithACatalystCode, model.asked.single().car)
+        assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun aPhotoTurnReachesTheModelInTheSameRequestAsTheCarFactsWithNoToolRun() = runTest {
+        val model = model(listOf(ModelEvent.Text("That is coolant on the hose.")))
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        answerer(model, tools).answer(ModelMessage.UserShowed(aCoolantLeak)).toList()
+        val asked = model.asked.single()
+        assertEquals(gtiWithACatalystCode, asked.car)
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
+        assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun aPhotosBytesGoOnlyWithItsOwnTurnAndLaterTurnsCarryAMarker() = runTest {
+        val model = model(listOf(ModelEvent.Text("Coolant on the hose.")))
+        val answerer = answerer(model)
+        answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList()
+        answerer.answer(ModelMessage.UserSaid("Is it bad?")).toList()
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), model.asked.first().conversation)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER),
+                ModelMessage.OttoSaid("Coolant on the hose."),
+                ModelMessage.UserSaid("Is it bad?"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aPhotoTurnCutOffBeforeOttoAnsweredLeavesNoMarker() = runTest {
+        val model = model(listOf(ModelEvent.Text("Hi.")))
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList() }
+        delay(100)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid("Hello")), model.asked.last().conversation)
+    }
+
+    @Test
+    fun aPhotoTurnCutOffAfterOttoBeganSpeakingKeepsItsMarker() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("That is "), ModelEvent.Text("coolant."))), nextTokenMs = 500)
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList() }
+        delay(400)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("Is it bad?")).toList()
+        assertEquals(
+            listOf<ModelMessage>(ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER), ModelMessage.UserSaid("Is it bad?")),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun theRequestCarriesOnePhotosBytesHoweverManyPhotosTheCallHas() = runTest {
+        val model = model(listOf(ModelEvent.Text("I see it.")))
+        val answerer = answerer(model)
+        repeat(20) { answerer.answer(ModelMessage.UserShowed(Photo(ByteArray(Photo.MAX_BYTES), PhotoType.Jpeg))).toList() }
+        val photoBytes = model.asked.map { asked -> asked.conversation.filterIsInstance<ModelMessage.UserShowed>().sumOf { it.photo.bytes.size } }
+        assertEquals(List(20) { Photo.MAX_BYTES }, photoBytes)
+    }
+
+    @Test
+    fun aNewScanReachesTheNextTurnWithoutWarmingTheFixedPromptAgain() = runTest {
+        val model = model(listOf(ModelEvent.Text("Noted.")))
+        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val answerer = answerer(model, tools)
+        answerer.warmUp(FakeMemory().recall())
+        answerer.answer(ModelMessage.UserSaid("Any codes?")).toList()
+        tools.car.value = gtiClearAfterARepair
+        answerer.answer(ModelMessage.UserSaid("And now?")).toList()
+        assertEquals(listOf<CarSnapshot>(gtiWithACatalystCode, gtiClearAfterARepair), model.asked.map { it.car })
+        assertEquals(1, model.warmUps)
+        assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun aModelThatNeverStopsCallingToolsFailsLoudly() = runTest {
+        val model = model(listOf(clearCodes))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        assertFailsWith<IllegalStateException> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        assertEquals(ModelAndTools.MAX_ROUNDS, tools.ran.size)
+    }
+
+    @Test
+    fun theNextTurnCarriesTheConversationSoFar() = runTest {
+        val model = model(listOf(ModelEvent.Text("Hi.")))
+        val answerer = answerer(model)
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        answerer.answer(ModelMessage.UserSaid("And now?")).toList()
+        assertEquals(
+            listOf(ModelMessage.UserSaid("Hello"), ModelMessage.OttoSaid("Hi."), ModelMessage.UserSaid("And now?")),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aModelThatNeverAnswersTimesOutWithANamedErrorAndAMark() = runTest {
+        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("Too late."))), firstTokenMs = listOf(60_000))
+        val timeout = assertFailsWith<VendorTimeout> { answerer(model).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        assertEquals(VendorWait.ModelFirstToken, timeout.wait)
+        val waited = MODEL_FIRST_TOKEN_TIMEOUT_MS.milliseconds
+        assertEquals(listOf(TurnMark.TimedOut(VendorWait.ModelFirstToken, waited)), marks.all<TurnMark.TimedOut>())
+    }
+}

@@ -1,0 +1,68 @@
+package app.otto.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.otto.car.newCarId
+import app.otto.garage.CarId
+import app.otto.garage.CarWatch
+import app.otto.garage.Garage
+import app.otto.garage.LinkState
+import app.otto.garage.GarageProblem
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedGarage
+import app.otto.garage.ScanState
+import app.otto.model.Vin
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch) : ViewModel() {
+    private val scanning = watch.scanning
+    private var scanWork: Job? = null
+
+    val garage: StateFlow<Garage?> = saved.garage
+    val scan: StateFlow<ScanState> = scanning.state
+    val link: StateFlow<LinkState> = watch.state
+    val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
+
+    init {
+        viewModelScope.launch { saved.load() }
+    }
+
+    fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }
+
+    fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
+
+    fun delete(id: CarId) = edit { it.delete(id) }
+
+    fun select(id: CarId) = edit { it.select(id) }
+
+    fun dismissGarageProblems() = saved.dismissProblems()
+
+    fun search(target: CarId?) {
+        scanWork?.cancel()
+        scanWork = viewModelScope.launch { scanning.search(target) }
+    }
+
+    fun pick(adapter: NearbyAdapter) {
+        val searching = scan.value as? ScanState.Searching ?: return
+        scanWork?.cancel()
+        scanWork = viewModelScope.launch { scanning.read(adapter, searching.target) }
+    }
+
+    fun addScannedCar(name: String) {
+        viewModelScope.launch { scanning.addCar(name) }
+    }
+
+    fun dismissScan() {
+        if (scan.value is ScanState.ReadingCar) return
+        scanWork?.cancel()
+        scanning.dismiss()
+    }
+
+    fun disconnect() = watch.disconnect()
+
+    private fun edit(change: (Garage) -> Garage) {
+        viewModelScope.launch { saved.update(change) }
+    }
+}

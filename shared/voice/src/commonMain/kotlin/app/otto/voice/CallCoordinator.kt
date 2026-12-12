@@ -1,0 +1,118 @@
+package app.otto.voice
+
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+class CallCoordinator(
+    private val microphone: Microphone,
+    private val turns: TurnDetection,
+    private val speechToText: SpeechToText,
+    private val answerer: Answerer,
+    private val speechOut: SpeechOut,
+    private val memory: Memory,
+    private val timer: TurnTimer,
+) {
+    private val callState = MutableStateFlow(CallState.PickingUp)
+    val state: StateFlow<CallState> = callState.asStateFlow()
+    private val lines = Transcript()
+    val transcript: StateFlow<List<TranscriptLine>> = lines.lines
+    private val question = SpokenQuestion(lines)
+    private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
+    private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+
+    suspend fun call() {
+        var end = CallState.Ended
+        try {
+            route()
+        } catch (e: Exception) {
+            if (e !is CancellationException) end = CallState.Dropped
+            throw e
+        } finally {
+            speechOut.stop()
+            speechToText.close()
+            callState.value = end
+        }
+    }
+
+    fun type(text: String) {
+        sent.trySend(ModelMessage.UserSaid(text))
+    }
+
+    fun show(photo: Photo) {
+        sent.trySend(ModelMessage.UserShowed(photo))
+    }
+
+    private suspend fun route() = coroutineScope {
+        timer.callStarted()
+        lines.ottoSaid(speechOut.pickUp().words)
+        recovery.warmUp(this)
+        callState.value = CallState.Listening
+        val feed = SpeechToTextFeed(speechToText, timer)
+        var reply: Job? = null
+        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val saying = launch { speechToText.heardSoFar.collect(question::saying) }
+        heardOrSent(heard).collect { event ->
+            when (event) {
+                TurnEvent.BargeIn -> speechOut.stop()
+                TurnEvent.UserStarted -> {
+                    question.resumed(stillUnasked = reply?.isActive == true)
+                    reply?.cancel()
+                    feed.userStarted()
+                    callState.value = CallState.Listening
+                }
+                is TurnEvent.UserFinished -> {
+                    feed.userFinished()
+                    question.paused(this, feed::finalText)
+                    reply = answer(question::whole, question::asked)
+                }
+                is TurnEvent.Sent -> {
+                    reply?.cancel()
+                    question.forget()
+                    speechOut.stop()
+                    lines.userSent(event.turn)
+                    reply = answer({ event.turn })
+                }
+            }
+        }
+        saying.cancel()
+    }
+
+    private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
+        val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
+        heard.collect { send(it) }
+        sending.cancel()
+    }
+
+    private suspend fun CoroutineScope.answer(turn: suspend () -> ModelMessage.FromUser, asking: () -> Unit = {}): Job {
+        val answering = recovery.answerOnceWarm(this, turn) { asked ->
+            asking()
+            answerer.answer(asked)
+        }
+        return launch { reply(lines.ottoSaying(answering)) }
+    }
+
+    private suspend fun warmUp() {
+        coroutineScope {
+            launch { speechToText.warmUp() }
+            launch { speechOut.warmUp() }
+            launch { answerer.warmUp(memory.recall()) }
+        }
+    }
+
+    private suspend fun reply(answer: Flow<String>) {
+        callState.value = CallState.Thinking
+        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        callState.value = CallState.Listening
+    }
+}

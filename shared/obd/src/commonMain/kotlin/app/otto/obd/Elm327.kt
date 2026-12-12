@@ -1,0 +1,110 @@
+package app.otto.obd
+
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+suspend fun <T> ByteLink.elm327(
+    log: DebugLog = DebugLog.Off,
+    time: TimeSource = TimeSource.Monotonic,
+    block: suspend Elm327.() -> T,
+): T = coroutineScope {
+    val inbox = Channel<ByteArray>(Channel.UNLIMITED)
+    val closed = Job()
+    val pump = launch(start = CoroutineStart.UNDISPATCHED) {
+        incoming.collect { inbox.send(it) }
+        inbox.close()
+        closed.complete()
+    }
+    try {
+        Elm327(this@elm327, inbox, closed, log, time).block()
+    } finally {
+        pump.cancel()
+    }
+}
+
+class Elm327 internal constructor(
+    private val link: ByteLink,
+    private val inbox: ReceiveChannel<ByteArray>,
+    internal val closed: Job,
+    private val debugLog: DebugLog,
+    private val time: TimeSource,
+) {
+    private val lock = Mutex()
+    private var lastReplyLate = false
+    private var failedReads = 0
+
+    internal suspend fun send(command: String, timeout: Duration): List<String>? = lock.withLock {
+        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${visible(it)}") }
+        val stale = StringBuilder()
+        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
+        if (stale.isNotEmpty()) log("dropped ${visible(stale.toString())}")
+        log("> $command")
+        val sent = time.markNow()
+        link.write("$command\r".encodeToByteArray())
+        val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
+        val took = sent.elapsedNow().inWholeMilliseconds
+        log(reply?.let { "< ${visible(it)} ($took ms)" } ?: "< no reply after $took ms")
+        lastReplyLate = reply == null
+        reply?.let { replyLines(it, command) }
+    }
+
+    internal suspend fun request(
+        request: List<Int>,
+        timeout: Duration = OBD_REPLY,
+        noDataMeansAsleep: Boolean = true,
+    ): Reading<List<List<Int>>> {
+        val reading = exchange(request, timeout)
+        if (reading is Reading.Read) {
+            failedReads = 0
+            return reading
+        }
+        if (reading == Reading.NotRead.NoData && !noDataMeansAsleep) return reading
+        if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
+        failedReads = 0
+        log("re-init after $REINIT_AFTER_FAILED_READS failed reads")
+        return if (reinitProtocol()) exchange(request, timeout) else reading
+    }
+
+    private suspend fun reinitProtocol(): Boolean {
+        send("ATPC", AT_REPLY)
+        send(AdapterSetting.AutomaticProtocol.command, AT_REPLY)
+        return exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
+    }
+
+    private suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
+        val lines = send(request.joinToString("") { it.hexByte() }, timeout) ?: return Reading.NotRead.TimedOut
+        return obdReply(lines, request)
+    }
+
+    internal fun log(message: String) = debugLog.write(LogTopic.Elm, message)
+
+    private suspend fun readUntilPrompt(): String {
+        val text = StringBuilder()
+        while (true) {
+            val chunk = inbox.receiveCatching().getOrNull()?.decodeToString() ?: throw LinkClosedException()
+            val prompt = chunk.indexOf('>')
+            if (prompt >= 0) return text.append(chunk, 0, prompt).toString()
+            text.append(chunk)
+        }
+    }
+
+    internal companion object {
+        val AT_REPLY = 2.seconds
+        val RESET_REPLY = 5.seconds
+        val OBD_REPLY = 5.seconds
+        val FIRST_OBD_REPLY = 15.seconds
+        val CAR_PROBE = listOf(0x01, 0x00)
+        private val LATE_REPLY_GRACE = 1.seconds
+        private const val REINIT_AFTER_FAILED_READS = 3
+    }
+}

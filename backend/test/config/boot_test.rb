@@ -1,0 +1,82 @@
+require "test_helper"
+require "open3"
+
+class BootTest < ActiveSupport::TestCase
+  PRODUCTION = {
+    "RAILS_ENV" => "production",
+    "DATABASE_URL" => "postgres://postgres@127.0.0.1:1/backend_production",
+    "SECRET_KEY_BASE" => "test-only-not-a-secret",
+    "DAILY_TURN_LIMIT" => "5",
+    "VIN_HASH_KEY" => "test-only-not-a-secret-" * 3,
+    "GEMINI_API_KEY" => "test-only-not-a-key"
+  }.freeze
+
+  def boot(env, script)
+    Open3.capture3({ "CI" => nil, "DATABASE_URL" => nil }.merge(env), RbConfig.ruby, "bin/rails", "runner", script, chdir: Rails.root.to_s)
+  end
+
+  test "development and test boot without DATABASE_URL" do
+    { "development" => "backend_development", "test" => "backend_test" }.each do |environment, database|
+      out, err, status = boot({ "RAILS_ENV" => environment }, "print ActiveRecord::Base.connection_db_config.database")
+
+      assert status.success?, err
+      assert_equal database, out
+    end
+  end
+
+  test "production refuses to boot without DATABASE_URL" do
+    _, err, status = boot(PRODUCTION.merge("DATABASE_URL" => nil), "print ActiveRecord::Base.connection_db_config.database")
+
+    refute status.success?
+    assert_match "DATABASE_URL", err
+  end
+
+  test "production reads the daily turn limit from DAILY_TURN_LIMIT" do
+    out, err, status = boot(PRODUCTION.merge("DAILY_TURN_LIMIT" => "7"), "print Rails.configuration.x.daily_turn_limit")
+
+    assert status.success?, err
+    assert_equal "7", out
+  end
+
+  test "a daily turn limit below 1 refuses to boot" do
+    %w[0 -1].each do |limit|
+      _, err, status = boot(PRODUCTION.merge("DAILY_TURN_LIMIT" => limit), "print Rails.configuration.x.daily_turn_limit")
+
+      refute status.success?, limit
+      assert_match "DAILY_TURN_LIMIT", err
+    end
+  end
+
+  test "production reads the VIN hash key from VIN_HASH_KEY" do
+    out, err, status = boot(PRODUCTION, "print Rails.configuration.x.vin_hash_key")
+
+    assert status.success?, err
+    assert_equal PRODUCTION["VIN_HASH_KEY"], out
+  end
+
+  test "production refuses to boot without a VIN hash key of at least 64 characters" do
+    [ nil, "", "k" * 63 ].each do |key|
+      _, err, status = boot(PRODUCTION.merge("VIN_HASH_KEY" => key), "print Rails.configuration.x.vin_hash_key")
+
+      refute status.success?, key.inspect
+      assert_match "VIN_HASH_KEY", err
+      refute_includes err, key if key.present?
+    end
+  end
+
+  test "production logs at info even when RAILS_LOG_LEVEL asks for debug" do
+    out, err, status = boot(PRODUCTION.merge("RAILS_LOG_LEVEL" => "debug"), "print Rails.logger.level")
+
+    assert status.success?, err
+    assert_equal Logger::INFO.to_s, out
+  end
+
+  test "production refuses to boot without GEMINI_API_KEY" do
+    [ nil, "" ].each do |key|
+      _, err, status = boot(PRODUCTION.merge("GEMINI_API_KEY" => key), "print Rails.configuration.x.gemini_api_key")
+
+      refute status.success?, key.inspect
+      assert_match "GEMINI_API_KEY", err
+    end
+  end
+end

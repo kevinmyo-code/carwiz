@@ -1,0 +1,34 @@
+package app.otto.voice
+
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+data class Heard(val ms: Int, val prob: Float, val level: Int)
+
+val silence = Heard(0, 0.05f, 200)
+
+fun speech(ms: Int, level: Int = 20_000) = Heard(ms, 0.9f, level)
+
+fun quiet(ms: Int) = silence.copy(ms = ms)
+
+fun echo(ms: Int) = Heard(ms, 0.3f, 4_000)
+
+class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphone {
+    override fun windows(): Flow<AudioWindow> = flow {
+        for (part in script) {
+            repeat(part.ms / AudioWindow.MS) {
+                delay(AudioWindow.MS.toLong())
+                emit(AudioWindow(shortArrayOf(part.level.toShort(), (part.prob * SCALE).toInt().toShort())))
+            }
+        }
+    }
+
+    override suspend fun speechProbability(window: AudioWindow): Float = probabilityOf(window)
+
+    fun probabilityOf(window: AudioWindow): Float = window.pcm[1] / SCALE
+
+    private companion object {
+        const val SCALE = 1_000f
+    }
+}

@@ -1,0 +1,15 @@
+package app.otto.voice
+
+sealed interface ModelMessage {
+    sealed interface FromUser : ModelMessage
+
+    data class UserSaid(val text: String) : FromUser
+
+    data class UserShowed(val photo: Photo) : FromUser
+
+    data class OttoSaid(val text: String) : ModelMessage
+
+    data class ToolCalled(val call: ModelEvent.ToolCall) : ModelMessage
+
+    data class ToolAnswered(val tool: String, val result: String) : ModelMessage
+}

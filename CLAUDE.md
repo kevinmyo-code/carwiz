@@ -2,7 +2,7 @@
 
 carwiz is a consumer app that turns a phone and an OBD2 adapter into a mechanic you can talk to. Android comes first, then iOS.
 
-The repository is at the setup stage. It holds agent tooling and planning docs. It holds no app code yet.
+The repository holds agent tooling, planning docs, and the Gradle scaffold for the Android app and the shared Kotlin Multiplatform core. Build and test with `./gradlew build`.
 
 ## Read these first
 
@@ -13,11 +13,11 @@ The repository is at the setup stage. It holds agent tooling and planning docs. 
 
 ## Rules
 
-- The repository is public. Commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
+- The repository is private, and Otto is a paid commercial app. Still commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
 - Everything an agent needs must be in this repository or on GitHub. A cloud session cannot read the owner's laptop, and it keeps no memory between sessions. Write durable facts and decisions into `docs/`.
 - Product direction and the open decisions belong to the owner. Ask before you settle one.
 - Quote the owner only for a deliberate ruling.
-- Never force-push `main`, and never delete it.
+- Never force-push `dev` or `master`, and never delete them.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
 
 ## How we build
@@ -26,6 +26,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 
 - Run every task through the `poteto-mode` skill. It picks the playbook, the principles, and the subagents. Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
 - Spawn subagents as `poteto-agent` with the model and effort from `.claude/rules/pstack-models.md`. Never spawn a subagent on Fable.
+- Follow [the code structure rule](.claude/rules/code-structure.md): one job per file, the line caps, the module boundaries, and ports for every vendor.
 - Code carries no comments. Names, types, and tests carry the meaning. A comment survives only when it records a constraint that the code cannot express and that the team cannot change.
 - Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
 - Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
@@ -33,22 +34,31 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 
 The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
-- In a cloud session, push a branch and open a pull request. Do not push to `main`.
+- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. Delete your branch when its pull request merges or is abandoned. Never leave more than 3 branches on GitHub. If you cannot delete one, ask Kevin to.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 
 ## Where things are
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The product brief, the open decisions, the reuse notes, and the cloud guide. |
+| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, and the `proposals/`, `recommendations/`, and `notes/` folders. |
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
-| `.claude/rules/` | Rules that load in every session: reply style, pull request style, and subagent models. |
+| `.claude/rules/` | Rules that load in every session: reply style, pull request style, subagent models, and code structure. |
 | `.claude/settings.json` | One hook, which blocks destructive commands. |
-| `tools/checks/` | `repo_check.py` and the hook self-test. |
+| `tools/checks/` | `repo_check.py`, its self-test, and the hook self-test. |
 | `tools/hooks/` | The hook script. |
-| `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack. |
+| `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack, and `vendor_obdex_codes.py`, which refreshes the trouble code list. |
+| `scripts/` | `setup-android-sdk.sh`, which installs the Android SDK in a cloud session. |
+| `.github/workflows/` | `checks.yml`, the CI checks and debug APK. `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. `deploy-backend.yml`, which deploys the backend to Lightsail when started by hand. See [the AWS setup](docs/aws-setup.md#deploy-the-backend). |
+| `androidApp/` | The Android app, in Jetpack Compose, with the Gemini voice adapters under `voice/gemini/` and the background service under `background/`. The application id `app.otto` is a placeholder until the package id decision. |
+| `shared/model/` | Kotlin Multiplatform domain types. |
+| `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |
+| `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. `AdapterLink` keeps the adapter link open and reconnects it, `CarWatch` holds the link and refreshes the car for the whole app, and `SavedHold` remembers the held adapter across a restart. |
+| `shared/voice/` | Kotlin Multiplatform code for calling Otto: the call coordinator and its one-job parts. It reaches the mic, the speaker, the voice vendors, Otto's memory, and the car's data only through ports that it owns. |
+| `backend/` | The Rails API app on Postgres: install registration, the install check, and the daily voice turn limit. Its readme lists the endpoints. The `backend` job in `checks.yml` tests it and builds its container. |
+| `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.

@@ -1,0 +1,76 @@
+package app.otto.voice
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+
+class ModelAndTools(
+    private val model: LanguageModel,
+    private val tools: CarTools,
+    private val timer: TurnTimer,
+) : Answerer {
+    private val conversation = mutableListOf<ModelMessage>()
+    private var ottoSpokeThisTurn = false
+
+    override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
+
+    override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
+        answerCutOffToolCall()
+        forgetPhotoBytes()
+        conversation += turn
+        ottoSpokeThisTurn = false
+        for (round in 1..MAX_ROUNDS) {
+            val calls = round(round)
+            if (calls.isEmpty()) return@flow
+            calls.forEach { run(it) }
+        }
+        error("the model still asked for tools after $MAX_ROUNDS rounds")
+    }
+
+    private suspend fun FlowCollector<String>.round(round: Int): List<ModelEvent.ToolCall> {
+        val sent = timer.stopwatch()
+        var firstToken = true
+        val said = StringBuilder()
+        val calls = mutableListOf<ModelEvent.ToolCall>()
+        model.stream(ModelRequest(tools.car.value, conversation.toList())).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+            if (firstToken) timer.firstToken(round, sent)
+            firstToken = false
+            when (event) {
+                is ModelEvent.Text -> {
+                    ottoSpokeThisTurn = true
+                    said.append(event.delta)
+                    emit(event.delta)
+                }
+                is ModelEvent.ToolCall -> calls += event
+            }
+        }
+        if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
+        if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
+        return calls
+    }
+
+    private fun forgetPhotoBytes() {
+        if (conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn) conversation.removeAt(conversation.lastIndex)
+        conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
+            conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
+        }
+    }
+
+    private fun answerCutOffToolCall() {
+        val cutOff = conversation.lastOrNull() as? ModelMessage.ToolCalled ?: return
+        conversation += ModelMessage.ToolAnswered(cutOff.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER)
+    }
+
+    private suspend fun run(call: ModelEvent.ToolCall) {
+        conversation += ModelMessage.ToolCalled(call)
+        val started = timer.stopwatch()
+        val result = timer.within(VendorWait.Tool) { tools.run(call) }
+        timer.toolRan(call.name, started)
+        conversation += ModelMessage.ToolAnswered(call.name, result)
+    }
+
+    companion object {
+        const val MAX_ROUNDS = 3
+        private const val LINE_BREAK = "\n"
+    }
+}

@@ -1,0 +1,60 @@
+package app.otto.ui
+
+import app.otto.voice.AudioWindow
+import app.otto.voice.CarSnapshot
+import app.otto.voice.Clip
+import app.otto.voice.ClipPicker
+import app.otto.voice.LanguageModel
+import app.otto.voice.Memory
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelRequest
+import app.otto.voice.Recall
+import app.otto.voice.ReplyAudio
+import app.otto.voice.SpeechToText
+import app.otto.voice.TextToSpeech
+import app.otto.voice.VoiceVendors
+import kotlin.random.Random
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
+
+fun fakeVendors() = VoiceVendors(
+    speechToText = HeardNothing(),
+    model = ReadsTheCodes(),
+    textToSpeech = SilentVoice(),
+    voiceActivity = { 0f },
+    turnEndModel = { 0f },
+)
+
+fun oneClipEach() = ClipPicker({ kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) }, Random(1))
+
+val rememberNothing = Memory { Recall(facts = emptyList(), openIssues = emptyList()) }
+
+private class HeardNothing : SpeechToText {
+    override val heardSoFar: Flow<String> = emptyFlow()
+
+    override suspend fun warmUp() = Unit
+
+    override suspend fun awaitSetUp() = Unit
+
+    override fun send(window: AudioWindow) = Unit
+
+    override suspend fun finishTurn() = ""
+
+    override fun close() = Unit
+}
+
+private class ReadsTheCodes : LanguageModel {
+    override suspend fun warmUp(recall: Recall) = Unit
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> {
+        val car = request.car as CarSnapshot.Scanned
+        return flowOf(ModelEvent.Text("The ${car.car} has ${car.codes.joinToString { it.code }}."))
+    }
+}
+
+private class SilentVoice : TextToSpeech {
+    override suspend fun warmUp() = Unit
+
+    override fun speak(sentence: String): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+}

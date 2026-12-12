@@ -38,11 +38,13 @@ A cloud session keeps no memory, so write every durable fact into the repository
 
 A command in the foreground times out after 2 minutes by default. Set `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` in the environment to raise the limit for Gradle builds.
 
-## Add the Android toolchain when the project exists
+## Add the Android toolchain
 
-The repository has no Android project yet, so it has no SDK setup script yet. Write the script together with the Android scaffold, and test it in a cloud session.
+`scripts/setup-android-sdk.sh` installs the Android command-line tools, platform-tools, platform 36, and build-tools 36 under `/opt/android-sdk`, and prints `ANDROID_HOME`. It is safe to run again. On 2026-12-11 a cloud session ran it in under a minute, then ran `./gradlew build` with `ANDROID_HOME=/opt/android-sdk`, and the build passed. The build compiles the shared modules for iOS on Linux too.
 
-The script must download the Android command-line tools from `dl.google.com`, accept the SDK licenses, and set `ANDROID_HOME`. The Android Gradle plugin then downloads the platform and the build tools that the project names.
+The current command-line tools say that `sdkmanager` is deprecated in favour of the `android` command, and they no longer need `--licenses`. `sdkmanager` still installs packages.
+
+Maven Central sometimes answers with HTTP 429 during a build. Run the build again.
 
 Two places can run the script.
 
@@ -51,7 +53,7 @@ Two places can run the script.
 
 ## Keep secrets out of the repository and out of the machine
 
-The repository is public. Never commit a key.
+The repository is private. Never commit a key all the same.
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
 
@@ -60,10 +62,10 @@ Everyone who uses a cloud environment can read its environment variables. For a 
 A hook does not load in every kind of cloud session, so the important guards are on GitHub.
 
 - Secret scanning and push protection are on. GitHub rejects a push that contains a known key format.
-- A ruleset on `main` blocks force-pushes and deletion.
-- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `main` and on every pull request.
+- The `protect-dev-master` ruleset is not enforced on GitHub Free for a private repository. The `direct-push` workflow flags any commit on `dev` or `master` that skipped a pull request.
+- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `dev` or `master` and on every pull request.
 
-The cloud git proxy does not limit which branch a session pushes to. Whether `main` requires a pull request is in [the open decisions](open-decisions.md).
+The cloud git proxy does not limit which branch a session pushes to. The branch rules are in [the team workflow](proposals/team-workflow.md).
 
 ## What was tested
 

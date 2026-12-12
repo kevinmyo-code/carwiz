@@ -1,0 +1,2 @@
+data: {"candidates": [{"content": {"role": "model", "parts": [{"text": "Let me look. "}, {"functionCall": {"name": "read_live_data", "args": {"reading": "coolant_temp", "samples": 3, "fresh": true}}}]}, "finishReason": "STOP", "index": 0}], "modelVersion": "gemini-3.5-flash-lite"}
+

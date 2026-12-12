@@ -6,7 +6,7 @@ Android comes first, then iOS.
 
 ## Status
 
-As of 2026-12-10 the repository holds planning docs and agent tooling. It holds no app code yet.
+As of 2026-12-11 the repository holds planning docs, agent tooling, and the scaffold of the Android app and its shared Kotlin core.
 
 ## Start here
 

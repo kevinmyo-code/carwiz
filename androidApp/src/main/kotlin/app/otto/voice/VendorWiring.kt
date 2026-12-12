@@ -1,0 +1,87 @@
+package app.otto.voice
+
+import android.content.Context
+import app.otto.BuildConfig
+import app.otto.backend.BackendRegistration
+import app.otto.backend.InstallBearer
+import app.otto.backend.InstallToken
+import app.otto.backend.KeystoreCipher
+import app.otto.backend.PrefsTokenStore
+import app.otto.voice.demo.DemoLanguageModel
+import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NothingRemembered
+import app.otto.voice.demo.PlaceholderClips
+import app.otto.voice.demo.SilentTextToSpeech
+import app.otto.voice.gemini.GeminiLanguageModel
+import app.otto.voice.gemini.GeminiRoute
+import app.otto.voice.gemini.GeminiSpeechToText
+import app.otto.voice.gemini.GeminiSpeechWire
+import app.otto.voice.gemini.GeminiTextRequest
+import app.otto.voice.gemini.GeminiTextToSpeech
+import app.otto.voice.gemini.LiveTranscribeWire
+import app.otto.voice.gemini.OkHttpGeminiStream
+import app.otto.voice.gemini.OkHttpLiveSockets
+import app.otto.voice.onnx.SileroVoiceActivity
+import app.otto.voice.onnx.SmartTurnEnd
+import app.otto.voice.onnx.TurnModels
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+
+object VendorWiring {
+    private const val CONNECT_TIMEOUT_S = 10L
+    private const val READ_TIMEOUT_S = 30L
+    private const val INSTALL_PREFS = "install"
+    private val route = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+
+    val demoVoice: Boolean = route == null
+
+    private val http by lazy {
+        OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
+    }
+
+    @Volatile
+    private var install: InstallToken? = null
+
+    fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
+        install ?: InstallToken(
+            PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
+            BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL),
+        ).also { install = it }
+    }
+
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels): VoiceVendors {
+        log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
+        val gemini = when (route) {
+            null -> {
+                log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL and no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
+                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), turnModels)
+            }
+            is GeminiRoute.Direct -> {
+                log.write("DIRECT GEMINI KEY: this debug build has no OTTO_BACKEND_URL, so it calls Gemini with the key built into the APK")
+                http
+            }
+            is GeminiRoute.ViaBackend -> {
+                log.write("voice route=backend url=${BuildConfig.OTTO_BACKEND_URL}")
+                http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
+            }
+        }
+        log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
+        val stream = OkHttpGeminiStream(gemini, route, log)
+        val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).build(), route, log)
+        return voices(GeminiSpeechToText(sockets), GeminiLanguageModel(stream), GeminiTextToSpeech(stream), turnModels)
+    }
+
+    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels) = VoiceVendors(
+        speechToText = speechToText,
+        model = model,
+        textToSpeech = textToSpeech,
+        voiceActivity = SileroVoiceActivity(turnModels.silero),
+        turnEndModel = SmartTurnEnd(turnModels.smartTurn),
+    )
+
+    val clips: ClipLibrary = PlaceholderClips
+
+    val clipSounds: ClipSounds = PlaceholderClips
+
+    val memory: Memory = NothingRemembered
+}

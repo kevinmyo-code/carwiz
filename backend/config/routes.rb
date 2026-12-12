@@ -1,0 +1,9 @@
+Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  post "installs" => "installs#create"
+  get "install" => "installs#show"
+  post "usage/turns" => "usage_turns#create"
+  post "turn_records" => "turn_records#create"
+  mount GeminiRelay => "/gemini"
+end

@@ -1,6 +1,6 @@
 # Recommendation: where vendor API keys live
 
-Status: recommendation, not decided. Kevin settles it.
+Status: recommendation, not decided. Kevin settles it. On 2026-12-11 Kevin chose an on-phone cascade, not the Gemini Live API, and a Rails backend. The Gemini Live token parts below no longer apply. On 2026-12-12 Kevin ruled that Rails forwards the cascade's Gemini calls with the key, because Gemini ephemeral tokens work only with the Live API. See "Decided" in [the open decisions](../open-decisions.md) and [the architecture](../architecture.md).
 
 ## Recommendation
 

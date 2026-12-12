@@ -1,0 +1,70 @@
+package app.otto.background
+
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+import androidx.core.app.ServiceCompat
+import app.otto.obd.LogTopic
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+class OttoService : Service() {
+    private val scope = MainScope()
+    private val controls by lazy { (application as BackgroundHost).background }
+    private var shown: BackgroundWork? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        createBackgroundChannel()
+        scope.launch { controls.work.collect(::show) }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (NotificationAction.entries.firstOrNull { it.id == intent?.action }) {
+            NotificationAction.HangUp -> {
+                controls.log.write(LogTopic.Voice, "hang up from the notification")
+                controls.hangUp()
+            }
+            NotificationAction.Disconnect -> {
+                controls.log.write(LogTopic.Ble, "disconnect from the notification")
+                controls.disconnect()
+            }
+            null -> Unit
+        }
+        show(controls.work.value)
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        controls.gate.serviceShows(null)
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun show(work: BackgroundWork) {
+        if (work == shown) return
+        if (!work.running) return stop(work, "background service stopped")
+        val started = controls.refusal.tryTwice(work, "background service") {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, backgroundNotification(work), work.serviceTypes)
+        }
+        if (!started) return stop(work, "background service gave up after a refusal")
+        shown = work
+        controls.gate.serviceShows(work)
+        controls.log.write(work, "background service shows $work")
+    }
+
+    private fun stop(work: BackgroundWork, why: String) {
+        controls.log.write(work, why)
+        shown = null
+        controls.gate.serviceShows(null)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private companion object {
+        const val NOTIFICATION_ID = 52
+    }
+}
