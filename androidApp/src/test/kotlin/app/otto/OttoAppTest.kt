@@ -3,6 +3,9 @@ package app.otto
 import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +16,7 @@ import app.otto.garage.CarId
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.ui.assertCorner
+import app.otto.ui.assertTopCorner
 import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
@@ -34,6 +38,7 @@ import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp")
 class OttoAppTest {
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -44,7 +49,7 @@ class OttoAppTest {
 
     private fun ActivityController<MainActivity>.calls() = ViewModelProvider(get())[CallViewModel::class.java]
 
-    private fun ActivityController<MainActivity>.callHiddenBehindTheGarage(): CallViewModel = calls().also {
+    private fun ActivityController<MainActivity>.callHiddenBehindHome(): CallViewModel = calls().also {
         compose.runOnUiThread { it.start(AudioMode.ChatOnly) }
         compose.runOnUiThread { it.hide() }
         compose.waitForIdle()
@@ -61,8 +66,8 @@ class OttoAppTest {
     }
 
     @Test
-    fun aLiveCallBehindTheGarageShowsTheCallBarWhichReturnsToTheCall() {
-        launch().callHiddenBehindTheGarage()
+    fun aLiveCallBehindHomeShowsTheCallBarWhichReturnsToTheCall() {
+        launch().callHiddenBehindHome()
         compose.onNodeWithText(CALL_BAR).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
@@ -70,29 +75,62 @@ class OttoAppTest {
     }
 
     @Test
+    fun theCallScreenPaintsTheStatusBarWithTheCallPage() {
+        val activity = launch()
+        compose.runOnUiThread {
+            activity.calls().start(AudioMode.ChatOnly)
+            ViewCompat.dispatchApplyWindowInsets(activity.get().window.decorView, statusBarOnly)
+        }
+        compose.waitForIdle()
+        activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.callPage)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun hangingUpReturnsHomeWithNoCallBar() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
+    }
+
+    @Test
+    fun everyCallStartedFromACarHangsUpOntoHome() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        val calls = launch().calls()
+        repeat(2) {
+            compose.onNodeWithContentDescription("Open GTI").performClick()
+            compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+            compose.onNodeWithText(HANG_UP).performClick()
+            compose.onNodeWithText(HOME).assertExists()
+        }
+    }
+
+    @Test
     fun anEndedCallShowsNoCallBar() {
-        launch().callHiddenBehindTheGarage()
+        launch().callHiddenBehindHome()
         endTheCall()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        compose.onNodeWithText(GARAGE).assertExists()
+        compose.onNodeWithText(HOME).assertExists()
     }
 
     @Test
     fun tappingTheNotificationDuringACallOpensTheCallScreen() {
         val activity = launch()
-        activity.callHiddenBehindTheGarage()
+        activity.callHiddenBehindHome()
         activity.tapTheNotification()
         compose.onNodeWithText(HANG_UP).assertExists()
         app.currentCall.close()
     }
 
     @Test
-    fun tappingTheNotificationAfterTheCallEndedKeepsTheGarage() {
+    fun tappingTheNotificationAfterTheCallEndedKeepsHome() {
         val activity = launch()
-        activity.callHiddenBehindTheGarage()
+        activity.callHiddenBehindHome()
         endTheCall()
         activity.tapTheNotification()
-        compose.onNodeWithText(GARAGE).assertExists()
+        compose.onNodeWithText(HOME).assertExists()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
@@ -117,13 +155,13 @@ class OttoAppTest {
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("Call Otto about GTI").performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }
 
     @Test
-    fun theGarageOpensSettingsWhichKeepsTheAppearanceChosen() {
+    fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
         val activity = launch().get()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
         compose.onNodeWithText("Dark").performClick()
@@ -133,21 +171,22 @@ class OttoAppTest {
     }
 
     @Test
-    @Config(qualifiers = "night")
+    @Config(qualifiers = "+night")
     fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
-        launch().get().screen("app-garage-follow-night").assertCorner(OttoColors.Dark.page)
+        launch().get().screen("app-home-follow-night").assertCorner(OttoColors.Dark.page)
     }
 
     @Test
     fun followSystemDrawsTheLightPageWhenThePhoneIsLight() {
-        launch().get().screen("app-garage-follow-day").assertCorner(OttoColors.Light.page)
+        launch().get().screen("app-home-follow-day").assertCorner(OttoColors.Light.page)
     }
 
     private companion object {
-        const val CALL_BAR = "On a call with Otto, tap to return"
+        val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
+        const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
-        const val GARAGE = "My garage"
+        const val HOME = "YOUR MECHANIC"
         const val SETTINGS = "Settings"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }

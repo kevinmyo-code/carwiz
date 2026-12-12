@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 class ModelAndToolsTest {
     private val marks = RecordedMarks()
     private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
         ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, marks))
@@ -47,6 +48,46 @@ class ModelAndToolsTest {
         )
         assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
         assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+    }
+
+    @Test
+    fun aRoundWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(readCodes, clearCodes), tools.ran)
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+            ),
+            model.asked.last().conversation,
+        )
+    }
+
+    @Test
+    fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val answerer = answerer(model, tools)
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        delay(7_000)
+        answering.cancel()
+        answerer.answer(ModelMessage.UserSaid("Hello")).toList()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid("Clear my codes."),
+                ModelMessage.ToolCalled(readCodes),
+                ModelMessage.ToolCalled(clearCodes),
+                ModelMessage.ToolAnswered("read_codes", "P0420"),
+                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.UserSaid("Hello"),
+            ),
+            model.asked.last().conversation,
+        )
     }
 
     @Test
@@ -184,11 +225,24 @@ class ModelAndToolsTest {
     }
 
     @Test
-    fun aModelThatNeverStopsCallingToolsFailsLoudly() = runTest {
-        val model = model(listOf(clearCodes))
+    fun theLastRoundSendsTheToolsAnswersAndAsksForAnAnswerWithoutTools() = runTest {
+        val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Both cleared.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
-        assertFailsWith<IllegalStateException> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
-        assertEquals(ModelAndTools.MAX_ROUNDS, tools.ran.size)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Both cleared."), said)
+        assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
+        assertEquals(listOf(true, true, false), model.asked.map { it.toolsAllowed })
+        assertEquals(ModelMessage.ToolAnswered("clear_codes", "cleared"), model.asked.last().conversation.last())
+    }
+
+    @Test
+    fun aModelThatCallsAToolWhenToldToAnswerWithoutFailsAsAVendorFailure() = runTest {
+        val model = model(listOf(ModelEvent.Text("Checking."), clearCodes))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        assertEquals(VendorWait.ModelNextToken, failure.wait)
+        assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
+        assertEquals(VendorWait.ModelNextToken, marks.all<TurnMark.VendorFailed>().single().wait)
     }
 
     @Test

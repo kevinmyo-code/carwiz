@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 
 class ModelAndTools(
     private val model: LanguageModel,
@@ -15,25 +16,26 @@ class ModelAndTools(
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
     override fun answer(turn: ModelMessage.FromUser): Flow<String> = flow {
-        answerCutOffToolCall()
+        answerCutOffToolCalls()
         forgetPhotoBytes()
         conversation += turn
         ottoSpokeThisTurn = false
         for (round in 1..MAX_ROUNDS) {
-            val calls = round(round)
+            val calls = round(round, toolsAllowed = round < MAX_ROUNDS)
             if (calls.isEmpty()) return@flow
+            conversation += calls.map { ModelMessage.ToolCalled(it) }
             calls.forEach { run(it) }
         }
-        error("the model still asked for tools after $MAX_ROUNDS rounds")
     }
 
-    private suspend fun FlowCollector<String>.round(round: Int): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<String>.round(round: Int, toolsAllowed: Boolean): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
         timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        model.stream(ModelRequest(tools.car.value, conversation.toList())).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+        val request = ModelRequest(tools.car.value, conversation.toList(), toolsAllowed)
+        model.stream(request).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {
@@ -57,18 +59,23 @@ class ModelAndTools(
         }
     }
 
-    private fun answerCutOffToolCall() {
-        val cutOff = conversation.lastOrNull() as? ModelMessage.ToolCalled ?: return
-        conversation += ModelMessage.ToolAnswered(cutOff.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER)
+    private fun answerCutOffToolCalls() {
+        val answered = conversation.count { it is ModelMessage.ToolAnswered }
+        val cutOff = conversation.filterIsInstance<ModelMessage.ToolCalled>().drop(answered)
+        conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
     private suspend fun run(call: ModelEvent.ToolCall) {
-        conversation += ModelMessage.ToolCalled(call)
         val started = timer.stopwatch()
         val result = timer.within(VendorWait.Tool) { tools.run(call) }
         timer.toolRan(call.name, started)
         conversation += ModelMessage.ToolAnswered(call.name, result)
     }
+
+    private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =
+        if (allowed) this else onEach { if (it is ModelEvent.ToolCall) throw ToolCallNotAllowed(it.name) }
+
+    private class ToolCallNotAllowed(tool: String) : Exception("the model called $tool after it was told to answer without tools")
 
     companion object {
         const val MAX_ROUNDS = 3

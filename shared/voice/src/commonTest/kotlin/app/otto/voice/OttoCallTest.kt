@@ -4,6 +4,8 @@ import app.otto.voice.TranscriptLine.Who
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -81,6 +83,18 @@ class OttoCallTest {
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals("pickup", parts.speaker.played.first().what.substringBefore('_'))
         assertEquals(listOf("pickup after_call_start_ms=0"), parts.log)
+    }
+
+    @Test
+    fun theCallLengthCountsFromTheStartAndStopsWhenTheCallEnds() = runTest {
+        val parts = Parts(this, AudioMode.ChatOnly)
+        val calling = launch { parts.call.run() }
+        delay(90.seconds)
+        assertEquals(90.seconds, parts.call.length())
+        calling.cancel()
+        calling.join()
+        delay(1.minutes)
+        assertEquals(90.seconds, parts.call.length())
     }
 
     @Test

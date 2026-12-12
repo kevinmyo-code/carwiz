@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -30,7 +31,7 @@ class ScanPanelTest {
     )
 
     private fun show(state: ScanState) = compose.setContent {
-        OttoTheme { ScanPanel(state, lastScan = null, actions = actions) }
+        OttoTheme { ScanPanel(state, actions) }
     }
 
     @Test
@@ -75,10 +76,10 @@ class ScanPanelTest {
     fun newCarIsAddedUnderTheNameTyped() {
         val added = mutableListOf<String>()
         compose.setContent {
-            OttoTheme { NewCarDialog(corollaVin, onAdd = { added += it }, onDismiss = {}) }
+            OttoTheme { NewCarSheet(corollaVin, onAdd = { added += it }, onDismiss = {}) }
         }
         compose.onNodeWithText("Add").assertIsNotEnabled()
-        compose.onNodeWithText("Name").performTextInput("Mum's Corolla ")
+        compose.onNodeWithContentDescription("Name").performTextInput("Mum's Corolla ")
         compose.onNodeWithText("Add").performClick()
         assertEquals(listOf("Mum's Corolla"), added)
     }

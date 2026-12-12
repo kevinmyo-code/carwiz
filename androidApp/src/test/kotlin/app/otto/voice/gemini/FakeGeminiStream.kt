@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonObject
 
-class FakeGeminiStream(private val fixture: String) : GeminiStream {
+class FakeGeminiStream(private vararg val fixtures: String) : GeminiStream {
     val asked = mutableListOf<Pair<String, JsonObject>>()
     val turns = mutableListOf<String>()
     var warmUps = 0
@@ -20,6 +20,7 @@ class FakeGeminiStream(private val fixture: String) : GeminiStream {
     }
 
     override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
+        val fixture = fixtures[minOf(asked.size, fixtures.lastIndex)]
         asked += model to body
         Fixtures.text(fixture).lines().mapNotNull(SseEvents::event).asFlow().collect { emit(it) }
     }

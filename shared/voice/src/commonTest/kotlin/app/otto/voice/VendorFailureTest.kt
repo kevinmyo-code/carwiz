@@ -19,6 +19,7 @@ class VendorFailureTest {
         val warmUp: Boolean = false,
         val speechToText: Boolean = false,
         val model: Boolean = false,
+        val modelKeepsCallingTools: Boolean = false,
         val textToSpeech: Boolean = false,
         val speaker: Boolean = false,
         val firstWarmUp: Boolean = false,
@@ -35,6 +36,8 @@ class VendorFailureTest {
         var turnsEnded = 0
         private var warmUps = 0
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
+        private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
+        private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readNow)))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
@@ -51,9 +54,13 @@ class VendorFailureTest {
             },
             ModelAndTools(
                 object : LanguageModel by model {
-                    override fun stream(request: ModelRequest): Flow<ModelEvent> = if (breaks.model) refusing() else model.stream(request)
+                    override fun stream(request: ModelRequest): Flow<ModelEvent> = when {
+                        breaks.model -> refusing()
+                        breaks.modelKeepsCallingTools -> toolCaller.stream(request)
+                        else -> model.stream(request)
+                    }
                 },
-                FakeCarTools(emptyMap()),
+                FakeCarTools(mapOf(readNow.name to "engine speed 790 rpm")),
                 timer,
             ),
             SentenceSpeech(
@@ -109,6 +116,11 @@ class VendorFailureTest {
     @Test
     fun aModelThatFailsGetsAnApology() = runTest {
         assertApologisesAndKeepsListening(Breaks(model = true), VendorWait.ModelFirstToken)
+    }
+
+    @Test
+    fun aModelThatKeepsCallingToolsGetsAnApologyAndTheCallGoesOn() = runTest {
+        assertApologisesAndKeepsListening(Breaks(modelKeepsCallingTools = true), VendorWait.ModelFirstToken)
     }
 
     @Test

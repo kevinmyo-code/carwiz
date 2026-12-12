@@ -372,8 +372,8 @@ This is a dependency. It is not build scope for the first Compose slice.
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls, once the call history store exists. |
-| Garage | Restyle | Title "My garage" and an Add car button. The line "Pick the car you are working on. Otto talks about the selected car." A row for each car with its name, a Selected tag, its VIN in `label`, and its health word with a lamp. A Missing details marker under a car that needs it. An Adapter section with the link line and a Disconnect button. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
+| Home | New | A contact card with the Home call key, the selected car, and the last call. The last call waits on the call history store, as the Past calls row does. See the Home list below. | The Home call key. The name Otto above it is the one `display` line, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls, once the call history store exists. |
+| Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
 | Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". The toast waits on the call history store. |
 | Past calls | New | Needs the call history store. Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
@@ -390,12 +390,20 @@ This is a dependency. It is not build scope for the first Compose slice.
 - The Missing details marker, when a detail is missing.
 - A Past calls row with the last call. It needs the call history store.
 
+**Garage** shows these, top to bottom.
+
+- The title "My garage" and an Add car button.
+- The line "Pick the car you are working on. Otto talks about the selected car."
+- A row for each car. It has the name, a Selected tag on the selected car, the VIN in `label`, and the health word with a lamp.
+- The Missing details marker under a car that needs it.
+- An Adapter section with the link line and a Disconnect button.
+
 **Car** shows these, top to bottom.
 
 - The title is the car's name, with its VIN in `label` and a Switch button.
 - The health word in `state` with a 36 dp icon, and a `body` line under it.
 - The boxed Missing details marker.
-- Three gauges with `figure` numerals: Codes, Monitors with 7 ticks, and Last scan.
+- Three gauges with `figure` numerals: Codes, Monitors with 7 ticks, and Last scan. The gauges stay hidden until the car's first scan.
 - A Codes section with a row for each code. A row has its `code` text, its meaning in `strong`, and a tag. The empty lines are "No codes." and "Not scanned yet."
 - A History section, when a code has history.
 - A Maintenance section (CP3). It lists the first three open items, a line with the odometer and where it came from, and a "Maintenance and logbook" button. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" button that opens the Car details form.

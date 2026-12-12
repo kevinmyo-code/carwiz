@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
 
@@ -13,6 +15,8 @@ class OttoCall(
     log: VoiceLog,
     clock: TimeSource = TimeSource.Monotonic,
 ) {
+    private val started = clock.markNow()
+    @Volatile private var lasted: Duration? = null
     private val timer = TurnTimer(clock, TurnMarkLog(log))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker)
     private val coordinator = CallCoordinator(
@@ -34,9 +38,12 @@ class OttoCall(
         try {
             coordinator.call()
         } finally {
+            lasted = started.elapsedNow()
             modes.end()
         }
     }
+
+    fun length(): Duration = lasted ?: started.elapsedNow()
 
     fun type(text: String) = coordinator.type(text)
 
