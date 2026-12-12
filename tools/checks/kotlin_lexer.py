@@ -63,7 +63,7 @@ class Lexer:
 			if opened:
 				opener, quote = opened
 				end = self.string(i + len(opener), quote, i)
-				self.spans.append((i, end))
+				self.spans.append((i + len(opener), end - len(quote.close)))
 				i = end
 				continue
 			if text[i] == "{":

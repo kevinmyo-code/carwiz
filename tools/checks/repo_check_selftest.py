@@ -166,6 +166,11 @@ CASES = [
 	("backend/app/models/test_helper.rb", "X = 1\n", {"backend/app/models/test_helper.rb"}),
 	(f"{MODEL}/OnnxSession.kt", "class Onnx\n", {f"{MODEL}/OnnxSession.kt"}),
 	(
+		f"{MODEL}/Quoted.kt",
+		"class `SessionX`\nfun `a class SessionY test`() = Unit\nval s = \"class SessionZ\"\n",
+		{f"{MODEL}/Quoted.kt:1"},
+	),
+	(
 		"backend/app/models/sessionless.rb",
 		"class Sessionless\n  class << self\n  end\nend\nself.class\nSessionHelper.call\nmodule Managerial\nend\n",
 		set(),

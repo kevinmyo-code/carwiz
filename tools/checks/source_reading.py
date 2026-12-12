@@ -11,7 +11,7 @@ RUBY_READER = Path(__file__).resolve().with_name("ruby_source.rb")
 RUBY_READER_PATH = "tools/checks/ruby_source.rb"
 KOTLIN_SUFFIXES = (".kt", ".kts")
 RUBY_SUFFIX = ".rb"
-KOTLIN_DECLARATION = re.compile(r"(?<![.:])\b(?:class|object|interface)\s+([A-Za-z_]\w*)")
+KOTLIN_DECLARATION = re.compile(r"(?<![.:])\b(?:class|object|interface)\s+(`|[A-Za-z_]\w*)")
 
 
 @dataclass(frozen=True)
@@ -38,6 +38,12 @@ def line_of(text, offset):
 	return text.count("\n", 0, offset) + 1
 
 
+def kotlin_name(text, found):
+	if found.group(1) != "`":
+		return found.group(1)
+	return text[found.end() : text.index("`", found.end())]
+
+
 def kotlin_source(path, text):
 	lexed = lex(text)
 	comments = tuple(
@@ -45,7 +51,7 @@ def kotlin_source(path, text):
 		for comment in lexed.comments
 	)
 	names = tuple(
-		DeclaredName(line_of(text, found.start()), found.group(1))
+		DeclaredName(line_of(text, found.start()), kotlin_name(text, found))
 		for found in KOTLIN_DECLARATION.finditer(lexed.code)
 	)
 	return Source(path, comments, names)
