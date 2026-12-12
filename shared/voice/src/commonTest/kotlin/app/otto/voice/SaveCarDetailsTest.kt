@@ -124,6 +124,18 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun aMakeAndModelLoseControlCharactersAndStopAtFortyCharacters() = runTest {
+        save("make" to "Toy\u0000ota\u202E\n", "model" to "Corolla " + "x".repeat(60))
+        assertEquals(CarDetails("Toyota", "Corolla " + "x".repeat(32), null, null, null), book.saved.single().details)
+    }
+
+    @Test
+    fun aMakeOfOnlyControlCharactersIsNotSaved() = runTest {
+        assertEquals("Nothing was saved.", save("make" to "\u0007\u200B"))
+        assertEquals(emptyList(), book.saved)
+    }
+
+    @Test
     fun aWholeNumberSentAsADecimalStillReads() = runTest {
         save("year" to "2018.0", "odometer_miles" to "64000.0")
         assertEquals(listOf(SavedDetails(CarDetails(null, null, 2018, null, null), Miles(64_000))), book.saved)

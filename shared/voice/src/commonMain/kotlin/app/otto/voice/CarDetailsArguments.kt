@@ -37,6 +37,7 @@ internal object CarDetailsArguments {
         CriticalDetail.Odometer to "odometer",
     )
     private val YEARS = 1900..2100
+    private const val LONGEST_NAME = 40
 
     private fun odometer(units: Units) = ODOMETER_PREFIX + units.distance.spoken
 
@@ -78,8 +79,8 @@ internal object CarDetailsArguments {
             else -> null.also { if (cylinders != null) notUnderstood += "$CYLINDERS without $LITERS" }
         }
         val details = CarDetails(
-            make = given[MAKE],
-            model = given[MODEL],
+            make = given[MAKE]?.let(::cleanName),
+            model = given[MODEL]?.let(::cleanName),
             year = year,
             engine = engine,
             fuel = read(FUEL) { name -> Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } },
@@ -94,6 +95,9 @@ internal object CarDetailsArguments {
         val toldNow = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { odometer != null })
         return HeardDetails(details, odometer, notKnown.toSet() - toldNow, notUnderstood)
     }
+
+    private fun cleanName(text: String): String? =
+        text.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.trim().take(LONGEST_NAME).trimEnd().ifEmpty { null }
 
     private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key
 
