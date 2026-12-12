@@ -1,0 +1,64 @@
+package app.otto.car
+
+import app.otto.garage.CallLive
+import app.otto.garage.CarId
+import app.otto.garage.GarageStore
+import app.otto.garage.SavedGarage
+import app.otto.garage.TextFile
+import app.otto.model.CarDetails
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.voice.CarSnapshot
+import app.otto.voice.GarageCarTools
+import app.otto.voice.ModelEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+
+class GarageDetailsBookTest {
+    private val now = Instant.parse("2026-12-12T10:00:00Z")
+    private val moose = CarId("moose")
+    private val first = CarId("first")
+    private val file = object : TextFile {
+        var text: String? = null
+
+        override suspend fun read() = text
+
+        override suspend fun write(text: String) {
+            this.text = text
+        }
+    }
+    private val garage = SavedGarage(GarageStore(file, setAside = {}))
+    private val tools = GarageCarTools(
+        MutableStateFlow(CarSnapshot.NoCar),
+        MutableStateFlow(CallLive.Off),
+        GarageDetailsBook(garage, now = { now }, newCarId = { first }),
+        now = { now },
+    )
+
+    private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))
+
+    private suspend fun savedCar(id: CarId) = GarageStore(file, setAside = {}).load().garage.car(id)!!
+
+    @Test
+    fun detailsOttoHearsAreSavedOnTheSelectedCarAndConfirmed() = runTest {
+        garage.update { it.add(moose, "Moose") }
+        val result = tools.run(save("make" to "Subaru", "model" to "Outback", "fuel" to "Gasoline", "odometer_miles" to "88000"))
+        assertEquals("Saved make Subaru, model Outback, fuel Gasoline, odometer 88000 miles.", result)
+        assertEquals(CarDetails("Subaru", "Outback", null, null, Fuel.Gasoline), savedCar(moose).told)
+        assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
+    }
+
+    @Test
+    fun onAFirstInstallTheFirstAnswerAddsTheFirstCar() = runTest {
+        val result = tools.run(save("make" to "Subaru", "model" to "Outback"))
+        assertEquals("Added the user's first car to the garage and saved make Subaru, model Outback.", result)
+        assertEquals("Subaru Outback", savedCar(first).name)
+        assertEquals(first, garage.garage.value?.selected)
+        assertEquals("Saved year 2016.", tools.run(save("year" to "2016")))
+        assertEquals(CarDetails("Subaru", "Outback", 2016, null, null), savedCar(first).told)
+    }
+}

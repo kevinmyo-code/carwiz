@@ -108,6 +108,28 @@ class GeminiLanguageModelTest {
     }
 
     @Test
+    fun theSaveDetailsToolDeclaresEachDetailWithItsTypeAndRequiresNone() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked).toList()
+        val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+            .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
+        val parameters = declared.getValue("parameters").jsonObject
+        assertEquals(setOf("type", "properties"), parameters.keys)
+        val properties = parameters.getValue("properties").jsonObject
+        assertEquals(listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles"), properties.keys.toList())
+        assertEquals(
+            listOf("string", "integer", "number", "boolean"),
+            listOf("make", "year", "engine_liters", "electric_motor").map { properties.getValue(it).jsonObject.getValue("type").jsonPrimitive.content },
+        )
+        assertEquals(
+            Fixtures.parse("""{"type": "string", "enum": ["Gasoline", "Diesel", "Hybrid", "PlugInHybrid", "Electric", "FlexFuel", "NaturalGas", "Propane", "Hydrogen"], "description": "The fuel type."}"""),
+            properties.getValue("fuel"),
+        )
+    }
+
+    @Test
     fun aRequestThatAllowsNoToolsTellsGeminiToCallNoneButStillDeclaresThem() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream)

@@ -47,4 +47,9 @@ class BrokenSpeaker : Speaker {
     override fun stop() = Unit
 }
 
-fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(MutableStateFlow(car), MutableStateFlow(CallLive.Off), now = { Instant.DISTANT_PAST })
+fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
+    MutableStateFlow(car),
+    MutableStateFlow(CallLive.Off),
+    book = { _, _ -> error("this call saves no car details") },
+    now = { Instant.DISTANT_PAST },
+)

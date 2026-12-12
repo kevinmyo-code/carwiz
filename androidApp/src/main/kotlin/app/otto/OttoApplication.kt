@@ -9,6 +9,7 @@ import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.car.GarageDetailsBook
 import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
@@ -86,7 +87,7 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map { carSnapshot(it, Clock.System.now()) }.stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, Clock.System::now) }
+    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), Clock.System::now) }
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)

@@ -71,6 +71,7 @@ class OttoBriefTest {
         assertTrue("ask for them before you help with anything else" in OttoBrief.INSTRUCTIONS)
         assertTrue("\"Before we start\"" in OttoBrief.INSTRUCTIONS)
         assertTrue("\"That's all I need\"" in OttoBrief.INSTRUCTIONS)
+        assertTrue("Save each detail with save_car_details as soon as you hear it" in OttoBrief.INSTRUCTIONS)
     }
 
     @Test

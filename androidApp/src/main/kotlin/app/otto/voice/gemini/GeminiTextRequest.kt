@@ -9,6 +9,7 @@ import app.otto.voice.Recall
 import java.util.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -40,17 +41,27 @@ object GeminiTextRequest {
             putJsonObject("properties") {
                 tool.parameters.forEach { parameter ->
                     putJsonObject(parameter.name) {
-                        put("type", schemaType(parameter.type))
+                        schema(parameter.type)
                         put("description", parameter.description)
                     }
                 }
             }
-            putJsonArray("required") { tool.parameters.forEach { add(it.name) } }
+            val required = tool.parameters.filter { it.required }
+            if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(it.name) } }
         }
     }
 
-    private fun schemaType(type: ParameterType): String = when (type) {
-        ParameterType.Integer -> "integer"
+    private fun JsonObjectBuilder.schema(type: ParameterType) {
+        when (type) {
+            ParameterType.Integer -> put("type", "integer")
+            ParameterType.Number -> put("type", "number")
+            ParameterType.Text -> put("type", "string")
+            ParameterType.YesNo -> put("type", "boolean")
+            is ParameterType.OneOf -> {
+                put("type", "string")
+                putJsonArray("enum") { type.values.forEach { add(it) } }
+            }
+        }
     }
 
     private fun conversationTurns(conversation: List<ModelMessage>, signatures: Map<Int, String>): List<Pair<String, JsonObject>> {

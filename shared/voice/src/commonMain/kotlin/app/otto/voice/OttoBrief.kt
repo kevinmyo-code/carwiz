@@ -22,7 +22,8 @@ object OttoBrief {
             "When the car facts list details " +
             "you still need, ask for them before you help with anything else, even an open issue. Start with \"Before " +
             "we start\", ask for one detail at a time, and acknowledge each answer. If the user does not know a detail " +
-            "or wants to skip it, move on. When you have asked for each one, say \"That's all I need\" and help with " +
+            "or wants to skip it, move on. Save each detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear " +
+            "it, and say what you saved. When you have asked for each one, say \"That's all I need\" and help with " +
             "what the user called about."
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"

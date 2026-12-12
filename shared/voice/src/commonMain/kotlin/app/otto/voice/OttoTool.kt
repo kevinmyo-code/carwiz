@@ -1,8 +1,14 @@
 package app.otto.voice
 
-enum class ParameterType { Integer }
+sealed interface ParameterType {
+    data object Integer : ParameterType
+    data object Number : ParameterType
+    data object Text : ParameterType
+    data object YesNo : ParameterType
+    data class OneOf(val values: List<String>) : ParameterType
+}
 
-data class ToolParameter(val name: String, val type: ParameterType, val description: String)
+data class ToolParameter(val name: String, val type: ParameterType, val description: String, val required: Boolean = true)
 
 enum class OttoTool(val toolName: String, val description: String, val parameters: List<ToolParameter>) {
     ReadLiveData(
@@ -18,17 +24,24 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "describes something the car just did.",
         listOf(ToolParameter("seconds", ParameterType.Integer, "How many seconds back to look, from 10 to 300.")),
     ),
+    SaveCarDetails(
+        "save_car_details",
+        "Save details about the user's car that the user just told you, such as its make, model, year, engine, " +
+            "fuel type, or what the odometer shows. Send only the details the user gave.",
+        CarDetailsTool.parameters,
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
 
-        fun answer(call: ModelEvent.ToolCall, live: LiveWindow): String =
+        suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow, book: CarDetailsBook): String =
             when (entries.firstOrNull { it.toolName == call.name } ?: error("Otto has no tool named ${call.name}")) {
                 ReadLiveData -> LiveReport.now(live)
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
                     ?.let { LiveReport.summary(live, it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
+                SaveCarDetails -> CarDetailsTool.save(call.arguments, book)
             }
     }
 }
