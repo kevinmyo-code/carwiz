@@ -17,7 +17,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| AWS service for Rails | Rails on AWS with Postgres and S3 is decided. Which AWS service runs the container is open. [The architecture](architecture.md) recommends Lightsail containers or ECS on Fargate, and [the running costs](recommendations/running-costs.md) compare them. |
 | Data sources | From general knowledge, not checked: the US NHTSA publishes free VIN decode and recall lookups. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
@@ -52,6 +51,8 @@ The "What is known" column carries a label where the fact was not checked for th
 - 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The consent rules and the retention period are open.
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
 - 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
+- 2026-12-11. Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. See [the architecture](architecture.md) and [the running costs](recommendations/running-costs.md).
+- 2026-12-11. Postgres runs on AWS RDS, `db.t4g.micro`, Single-AZ, encrypted at rest. It costs less than the encrypted $30 Lightsail database plan, and the Supabase free-tier egress is already used up. Whether a Lightsail container reaches RDS privately is unverified. See [the architecture](architecture.md) and [the running costs](recommendations/running-costs.md).
 - 2026-12-11. The lead developer merges a pull request into `dev` once CI passes at its head commit. Merges into `master` and releases stay with Kevin. This replaces "Kevin merges every pull request".
 - 2026-12-11. A ticket keeps going after a failed QA round. The lead developer fixes it, a new QA session reviews it, and the lead developer merges it into `dev` once QA passes and CI is green. See [the team workflow](proposals/team-workflow.md).
 - 2026-12-11. The repository is private, and Otto is a paid commercial app. All rights are reserved. Kevin stays on GitHub Free, so GitHub does not enforce the `dev` and `master` ruleset. The `direct-push` workflow flags any commit on `dev` or `master` that did not come through a merged pull request. The Play developer account comes later.

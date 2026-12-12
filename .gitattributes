@@ -6,6 +6,7 @@
 *.md text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
+*.csv text eol=lf
 gradlew text eol=lf
 
 *.bat text eol=crlf
