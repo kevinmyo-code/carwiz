@@ -13,7 +13,7 @@ class LiveTranscribeWireTest {
     @Test
     fun theSetupNamesTheModelTurnsOffServerTurnTakingAndAsksForTheUsersWords() {
         val setup = Fixtures.parse(LiveTranscribeWire.setup()).getValue("setup").jsonObject
-        assertEquals("models/gemini-3.5-transcribe-live", setup.getValue("model").jsonPrimitive.content)
+        assertEquals("models/gemini-transcribe-live-1", setup.getValue("model").jsonPrimitive.content)
         val detection = setup.getValue("realtimeInputConfig").jsonObject.getValue("automaticActivityDetection").jsonObject
         assertEquals(true, detection.getValue("disabled").jsonPrimitive.boolean)
         val languages = setup.getValue("inputAudioTranscription").jsonObject.getValue("languageCodes").jsonArray
