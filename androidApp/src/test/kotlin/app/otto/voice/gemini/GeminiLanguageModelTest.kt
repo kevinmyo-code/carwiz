@@ -6,6 +6,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
+import app.otto.voice.OttoTool
 import app.otto.voice.Recall
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,7 +62,7 @@ class GeminiLanguageModelTest {
         val first = contents(body).first()
         assertEquals("user", first.role)
         assertEquals(listOf(OttoBrief.facts(gti, recall), "Any codes?"), first.texts)
-        assertEquals(setOf("systemInstruction", "contents", "generationConfig"), body.keys)
+        assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
     @Test
@@ -86,6 +87,86 @@ class GeminiLanguageModelTest {
             Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
             sent[2].parts.single(),
         )
+    }
+
+    @Test
+    fun everyRequestDeclaresOttosToolsWithTheirParameters() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked).toList()
+        val declarations = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+        assertEquals(OttoTool.entries.map { it.toolName }, declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
+        assertEquals(setOf("name", "description"), declarations[0].jsonObject.keys)
+        assertEquals(
+            Fixtures.parse(
+                """{"type": "object", "properties": {"seconds": {"type": "integer", "description": "How many seconds back to look, from 10 to 300."}}, "required": ["seconds"]}""",
+            ),
+            declarations[1].jsonObject.getValue("parameters"),
+        )
+    }
+
+    @Test
+    fun aRequestThatAllowsNoToolsTellsGeminiToCallNoneButStillDeclaresThem() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        model.stream(asked.copy(toolsAllowed = false)).toList()
+        val body = stream.asked.single().second
+        assertEquals(Fixtures.parse("""{"functionCallingConfig": {"mode": "NONE"}}"""), body.getValue("toolConfig"))
+        assertEquals(OttoTool.entries.size, body.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray.size)
+    }
+
+    @Test
+    fun aToolCallsThoughtSignatureGoesBackWithItInTheNextRound() = runTest {
+        val stream = FakeGeminiStream("text/tool-call-signed.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val call = model.stream(asked).toList().single() as ModelEvent.ToolCall
+        assertEquals(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), call)
+        val toolRound = asked.conversation + listOf(ModelMessage.ToolCalled(call), ModelMessage.ToolAnswered(call.name, "steady"))
+        model.stream(asked.copy(conversation = toolRound)).toList()
+        val sent = contents(stream.asked.last().second)
+        assertEquals("c2lnbmVkLWJ5LWdlbWluaQ==", sent[1].parts.single().getValue("thoughtSignature").jsonPrimitive.content)
+    }
+
+    @Test
+    fun twoIdenticalToolCallsInOneRoundKeepTheirOwnSignatures() = runTest {
+        val stream = FakeGeminiStream("text/two-tool-calls-signed.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val (first, second) = model.stream(asked).toList().map { it as ModelEvent.ToolCall }
+        assertEquals(first, second)
+        val toolRound = asked.conversation + listOf(
+            ModelMessage.ToolCalled(first),
+            ModelMessage.ToolAnswered(first.name, "790 rpm"),
+            ModelMessage.ToolCalled(second),
+            ModelMessage.ToolAnswered(second.name, "791 rpm"),
+        )
+        model.stream(asked.copy(conversation = toolRound)).toList()
+        val calls = sentCalls(stream.asked.last().second)
+        assertEquals(listOf("Zmlyc3Q=", null), calls.map { it["thoughtSignature"]?.jsonPrimitive?.content })
+    }
+
+    @Test
+    fun aRepeatedToolCallInALaterTurnDoesNotTakeTheEarlierCallsSignature() = runTest {
+        val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/tool-call-signed-again.sse", "text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val (first, second) = model.stream(asked).toList().map { it as ModelEvent.ToolCall }
+        val firstTurn = asked.conversation + listOf(
+            ModelMessage.ToolCalled(first),
+            ModelMessage.ToolAnswered(first.name, "790 rpm"),
+            ModelMessage.ToolCalled(second),
+            ModelMessage.ToolAnswered(second.name, "791 rpm"),
+            ModelMessage.OttoSaid("It idles at 790."),
+            ModelMessage.UserSaid("And now?"),
+        )
+        val third = model.stream(asked.copy(conversation = firstTurn)).toList().single() as ModelEvent.ToolCall
+        val secondTurn = firstTurn + listOf(ModelMessage.ToolCalled(third), ModelMessage.ToolAnswered(third.name, "2100 rpm"))
+        model.stream(asked.copy(conversation = secondTurn)).toList()
+        val calls = sentCalls(stream.asked.last().second)
+        assertEquals(listOf("Zmlyc3Q=", null, "c2Vjb25k"), calls.map { it["thoughtSignature"]?.jsonPrimitive?.content })
     }
 
     @Test
@@ -147,6 +228,8 @@ class GeminiLanguageModelTest {
         val content = it.jsonObject
         Content(content.getValue("role").jsonPrimitive.content, content.getValue("parts").jsonArray.map { part -> part.jsonObject })
     }
+
+    private fun sentCalls(body: JsonObject) = contents(body).flatMap { it.parts }.filter { "functionCall" in it }
 
     private fun texts(content: JsonObject) = content.getValue("parts").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }
 }

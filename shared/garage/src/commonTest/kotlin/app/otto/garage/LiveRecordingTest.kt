@@ -1,0 +1,162 @@
+package app.otto.garage
+
+import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
+import app.otto.obd.Reading
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiveRecordingTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val liveCar = healthyCar + mapOf(
+        "0100" to "410008180000",
+        "0105" to "41057B",
+        "010C" to "410C1AF8",
+        "010D" to "410D32",
+    )
+    private val supported = setOf(LivePid.CoolantTemperature, LivePid.EngineSpeed, LivePid.VehicleSpeed)
+    private val radio = FakeRadio().apply { replies = liveCar }
+    private val callUp = MutableStateFlow(false)
+
+    private fun TestScope.watch() = CarWatch(
+        backgroundScope,
+        radio,
+        SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
+        SavedHold(MemoryFile()),
+        foreground = MutableStateFlow(true),
+        callUp = callUp,
+        now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
+        newId = { CarId("new") },
+    )
+
+    private suspend fun TestScope.connectedWatch(): CarWatch {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        return watch
+    }
+
+    private fun sent(command: String) = radio.links.sumOf { link -> link.sent.count { it == command } }
+
+    private fun CarWatch.samplesOf(pid: LivePid) = live.value.samples[pid].orEmpty()
+
+    @Test
+    fun nothingIsSampledWithoutACall() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        assertEquals(CallLive.Off, watch.live.value)
+        assertEquals(0, sent("010C"))
+    }
+
+    @Test
+    fun aCallSamplesEachSupportedValueAboutOnceASecond() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(10.seconds + 500.milliseconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        val speeds = watch.samplesOf(LivePid.EngineSpeed)
+        assertEquals(11, speeds.size)
+        assertTrue(speeds.all { it.reading == Reading.Read(1726.0) })
+        assertEquals((0L..10L).map { Instant.fromEpochSeconds(it) }, speeds.map { it.at })
+        assertEquals(supported, watch.live.value.samples.keys)
+        assertEquals(0, sent("0110"))
+    }
+
+    @Test
+    fun theWindowKeepsOnlyTheLastFiveMinutesAndScansStillRun() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(12.minutes)
+        val speeds = watch.samplesOf(LivePid.VehicleSpeed)
+        val newest = speeds.last().at
+        assertTrue(speeds.first().at >= newest - 5.minutes)
+        assertEquals(301, speeds.size)
+        assertEquals(1 + 2, sent("03"))
+    }
+
+    @Test
+    fun aValueTheCarStopsAnsweringIsKeptAsAFailedRead() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.seconds + 500.milliseconds)
+        radio.links.last().replies = liveCar + ("010C" to "NO DATA")
+        testScheduler.advanceTimeBy(1.seconds)
+        val speeds = watch.samplesOf(LivePid.EngineSpeed).map { it.reading }
+        assertEquals(listOf(Reading.Read(1726.0), Reading.Read(1726.0), Reading.NotRead.NoData), speeds)
+    }
+
+    @Test
+    fun hangingUpStopsSamplingAndTheNextCallStartsAnEmptyWindow() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(5.seconds + 500.milliseconds)
+        callUp.value = false
+        runCurrent()
+        assertEquals(CallLive.Off, watch.live.value)
+        val readsAtHangUp = sent("010C")
+        testScheduler.advanceTimeBy(30.seconds)
+        assertEquals(readsAtHangUp, sent("010C"))
+        callUp.value = true
+        testScheduler.advanceTimeBy(500.milliseconds)
+        assertEquals(1, watch.samplesOf(LivePid.EngineSpeed).size)
+    }
+
+    @Test
+    fun aCarThatDoesNotAnswerIsSilentAndAskedAgain() = runTest {
+        radio.replies = liveCar + ("0100" to "NO DATA")
+        val watch = connectedWatch()
+        callUp.value = true
+        runCurrent()
+        assertEquals(LiveStatus.CarSilent(Reading.NotRead.NoData), watch.live.value.status)
+        radio.links.last().replies = liveCar
+        testScheduler.advanceTimeBy(LiveRecorder.ASK_AGAIN_AFTER + 500.milliseconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+    }
+
+    @Test
+    fun aCarThatSupportsNoLiveValueSaysSoAndIsNotSampled() = runTest {
+        radio.replies = liveCar + ("0100" to "410000000000")
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(LiveStatus.NothingSupported, watch.live.value.status)
+        assertEquals(emptyMap(), watch.live.value.samples)
+    }
+
+    @Test
+    fun theWindowOutlivesALinkDropAndSamplingResumesAfterTheReconnect() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(3.seconds + 500.milliseconds)
+        radio.links.last().drop()
+        runCurrent()
+        assertEquals(LiveStatus.NoAdapter, watch.live.value.status)
+        assertEquals(4, watch.samplesOf(LivePid.EngineSpeed).size)
+        testScheduler.advanceTimeBy(10.seconds)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        assertTrue(watch.samplesOf(LivePid.EngineSpeed).size > 4)
+    }
+
+    @Test
+    fun theCallKeepsTheCarsOxygenSensorLayoutSoItsSensorsAreNamedRight() = runTest {
+        radio.replies = liveCar + ("0100" to "410008180008")
+        val watch = connectedWatch()
+        assertEquals(OxygenSensorLayout.Unknown, watch.live.value.oxygenSensors)
+        callUp.value = true
+        runCurrent()
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        assertEquals(OxygenSensorLayout.FourBanksOfTwo, watch.live.value.oxygenSensors)
+    }
+}

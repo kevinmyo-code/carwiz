@@ -11,7 +11,6 @@ import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
-import app.otto.voice.SnapshotCarTools
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -33,7 +32,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -82,7 +80,7 @@ class CallViewModelTest {
                 CallAudio(Microphone { microphone }, speaker, routing),
                 fakeVendors(),
                 oneClipEach(),
-                SnapshotCarTools(MutableStateFlow(gti)),
+                carTools(gti),
                 rememberNothing,
                 VoiceLog { log += it },
                 testScheduler.timeSource,
