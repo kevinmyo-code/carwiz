@@ -27,7 +27,7 @@ The backend is a Rails app. Its first jobs are small:
 Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that he learns it: Rails on AWS, with Postgres, and S3 for files.
 
 - Files are the logbook receipts, their photos, and the shareable logbook. The phone uploads each file straight to S3 with a short-lived presigned URL from Rails Active Storage, so files never pass through the Rails server.
-- Kevin decided on 2026-12-11 that Postgres runs on AWS RDS, `db.t4g.micro`, Single-AZ, encrypted at rest. It costs less than the encrypted $30 Lightsail database plan. A Lightsail container reaches RDS privately through Lightsail VPC peering. No AWS page names container services, so [the AWS setup](aws-setup.md#6-create-the-rds-database-and-reach-it-privately) tests the path before the first deploy.
+- Kevin decided on 2026-12-11 that Postgres runs on AWS RDS, `db.t4g.micro`, Single-AZ, encrypted at rest. It costs less than the encrypted $30 Lightsail database plan. A Lightsail container likely reaches RDS privately through Lightsail VPC peering. No AWS page names container services, so it is unverified until [the AWS setup](aws-setup.md#6-create-the-rds-database-and-reach-it-privately) tests the path before the first deploy.
 - Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
 - The phone fetches its token when the app opens, so a cold start of the Rails container is not felt during a call.
 

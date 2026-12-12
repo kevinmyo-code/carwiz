@@ -4,7 +4,7 @@ Follow this checklist in the AWS console to get an account ready for the Rails b
 
 The choices come from "Decided" in [the open decisions](open-decisions.md): Rails on a Lightsail container service with the Micro power, Postgres on RDS `db.t4g.micro` Single-AZ with encryption at rest, S3 for receipt photos, and region `us-east-1`. Each step was checked against the AWS page that it links, read on 2026-12-11. Console labels change, so trust the linked page over this one when they differ.
 
-Commit none of the values that you collect. Account numbers, passwords, and keys go only into GitHub secrets or a password manager. [What to hand back](#what-to-hand-back) lists them.
+Commit none of the values that you collect. Passwords and keys go only into GitHub secrets or a password manager. The AWS account ID is not a secret, but it stays out of the repository. [What to hand back](#what-to-hand-back) lists them.
 
 ## What it costs
 
@@ -43,7 +43,7 @@ What the answers mean:
 - **Paid plan.** AWS charges standard prices for usage beyond the credits. The budget in step 4 is your alarm.
 - **Advanced features.** AWS lists more than one Region as an advanced feature of the 2026 sign-up experience. If your account cannot create resources in `us-east-1`, activate advanced features. Activation costs nothing and cannot be undone, and you cannot go back to the Free plan afterward.
 
-Earn the activity credits that you want before step 3, because step 3 creates an AWS Organization. AWS upgrades a Free plan account to the Paid plan when it joins an organization, and the account stops earning activity credits. The IAM Identity Center guide also says that the credits "expire immediately". The Free Tier FAQ says earned credits carry over. The two pages disagree, and nobody has tested which one is right.
+Earn the activity credits that you want before step 3, because step 3 creates an AWS Organization. A Free plan account that joins an organization moves to the Paid plan. It also stops earning activity credits. The IAM Identity Center guide also says that the credits "expire immediately". The Free Tier FAQ says earned credits carry over. The two pages disagree, and nobody has tested which one is right.
 
 Sources:
 
@@ -78,13 +78,14 @@ Identity Center signs you in with short-lived credentials, so no access key sits
 If LEGION's setup already enabled Identity Center, it is in `us-east-2`. Keep it there. An organization has Identity Center in one Region only, and that Region does not limit where carwiz's resources live. Skip to the user steps.
 
 1. Open the [IAM Identity Center console](https://console.aws.amazon.com/singlesignon) in `us-east-1`.
-2. Choose **Enable**. On the **Enable IAM Identity Center with AWS Organizations** page, choose **Enable**.
-3. Under **Users**, add yourself with your name and email. Accept the invite, and set up MFA when it asks.
-4. Under **Permission sets**, create a permission set from the predefined `AdministratorAccess` policy.
-5. Under **AWS accounts**, select your account, choose **Assign users or groups**, and assign your user with that permission set.
-6. Note the **AWS access portal URL** from the dashboard. Sign in through it from now on.
+2. If the console offers **Instance configuration**, choose **Single-Region instance**. **Multi-Region instance** and **Custom instance** create a customer managed KMS key, and AWS KMS charges for it.
+3. Choose **Enable**. On the **Enable IAM Identity Center with AWS Organizations** page, choose **Enable**.
+4. Under **Users**, add yourself with your name and email. Accept the invite, and set up MFA when it asks.
+5. Under **Permission sets**, create a permission set from the predefined `AdministratorAccess` policy.
+6. Under **AWS accounts**, select your account, choose **Assign users or groups**, and assign your user with that permission set.
+7. Note the **AWS access portal URL** from the dashboard. Sign in through it from now on.
 
-Cost: $0. IAM Identity Center has no extra charge.
+Cost: $0 with a Single-Region instance. IAM Identity Center has no extra charge.
 
 Sources:
 
@@ -152,7 +153,7 @@ Sources:
 	aws lightsail get-container-services --service-name carwiz-api --region us-east-1 --query "containerServices[0].arn" --output text
 	```
 
-Cost: $10.00 a month. AWS charges for the service while it exists, even when it is disabled or has no deployment. Delete it to stop the charge. The service includes 500 GB of data transfer out each month. The Paid plan has a 90-day Lightsail trial, but the trial page names only instance plans, so expect the container service to bill from the first day.
+Cost: $10.00 a month. AWS charges for the service while it exists, even when it is disabled or has no deployment. Delete it to stop the charge. The service includes 500 GB of data transfer out each month. The Paid plan has a 90-day Lightsail trial. The trial page names only instance plans, so expect the container service to bill from the first day.
 
 Sources:
 
@@ -166,9 +167,9 @@ Sources:
 
 ### Can the container reach RDS without a public address?
 
-Yes, through Lightsail VPC peering, with one gap in the evidence. Lightsail peers its own VPC with the default VPC of the same Region. The Lightsail guide says "Everything you create inside Lightsail is inside a VPC" and names an RDS database as the example target. No AWS page names container services. An answer on AWS re:Post describes a container service that reaches RDS this way, after the RDS security group allows the Lightsail CIDR. The test at the end of this step settles it for your account.
+Probably yes, through Lightsail VPC peering. The Lightsail guide peers "your resources in Lightsail" with the default VPC and names RDS as the example. No AWS page names container services, and one re:Post answer reports that it works. [Test the private path](#test-the-private-path) settles it.
 
-If the test fails, make the database public. That adds a public IPv4 address at $0.005 an hour, or $3.65 a month. Lightsail documents no fixed outbound address for a container service, so the security group must then allow port 5432 from anywhere, and only the password and TLS protect the database.
+If the test fails, make the database public. That adds a public IPv4 address at $0.005 an hour, or $3.65 a month. Lightsail documents no fixed outbound address for a container service. The security group must then allow port 5432 from anywhere, and only the password and TLS protect the database.
 
 Sources:
 
@@ -218,7 +219,7 @@ Run this test before the backend's first deploy. It needs no password.
 
 1. In the Lightsail console, open `carwiz-api` and create a deployment.
 2. Add one container named `dbcheck` with the image `public.ecr.aws/docker/library/postgres:17-alpine`.
-3. Set the launch command to `sh -c "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"`.
+3. Set the launch command to `sh -c "pg_isready -h <RDS endpoint> -p 5432; sleep 3600"`. No Lightsail page says how this field splits quoted words, so the first run proves the form.
 4. Add no public endpoint, and save and deploy.
 5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not.
 6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
@@ -234,7 +235,7 @@ Sources:
 
 ## 7. Make the deploy role for GitHub Actions
 
-GitHub Actions deploys with a short-lived OIDC token, so no AWS key is stored in GitHub. The Lightsail actions are ordinary AWS API calls, so the role works the same way it does for any other service. Do this step after step 5, because the policy names the container service's ARN.
+GitHub Actions deploys with a short-lived OIDC token, so no AWS key is stored in GitHub. The Lightsail actions are ordinary AWS API calls, so an OIDC role can make them. Do this step after step 5, because the policy names the container service's ARN.
 
 The trust policy below lets only the `master` branch deploy. Proposed, not decided: no deploy workflow exists yet. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
 
@@ -368,15 +369,15 @@ gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-1
 | Value | Step | Where it goes |
 | --- | --- | --- |
 | Plan type, credit balance, credit expiry, and whether the account has Projects | 1 | Tell the agent. It updates [the running costs](recommendations/running-costs.md). |
-| AWS account ID | 1 | Tell the agent. It appears only inside ARNs. |
+| AWS account ID | 1 | Tell the agent. It is not a secret. It appears inside ARNs. |
 | AWS access portal URL | 3 | Keep it. Nothing in the repository needs it. |
 | Region, `us-east-1` | 5 | Variable `AWS_REGION`. |
 | Container service name, `carwiz-api` | 5 | Variable `LIGHTSAIL_SERVICE_NAME`. |
 | Container service public domain | 5 | Tell the agent. The app calls the backend at this URL. |
 | Container service ARN | 5 | Only in the deploy role's policy. |
-| Requestor CIDR of the peering connection | 6 | Tell the agent. It lives only in the `carwiz-db` security group. |
+| Requestor CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
 | Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. |
-| RDS endpoint | 6 | Tell the agent. It goes inside `DATABASE_URL`. |
+| RDS endpoint | 6 | Only inside `DATABASE_URL`. |
 | RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production`. Add `?sslmode=require` if the database is public. |
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
 | Rails master key, from the backend's `config/master.key` | Backend | Secret `RAILS_MASTER_KEY`, if the backend uses encrypted credentials. |
