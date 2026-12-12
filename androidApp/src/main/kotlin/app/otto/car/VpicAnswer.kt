@@ -1,0 +1,70 @@
+package app.otto.car
+
+import app.otto.garage.LookupProblem
+import app.otto.garage.VinDecode
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import kotlin.math.roundToInt
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+
+private const val CHECK_DIGIT_WRONG = "1"
+
+private val fuelByElectrification = mapOf(
+    "BEV" to Fuel.Electric,
+    "FCEV" to Fuel.Hydrogen,
+    "PHEV" to Fuel.PlugInHybrid,
+    "HEV" to Fuel.Hybrid,
+    "Mild" to Fuel.Hybrid,
+    "Strong" to Fuel.Hybrid,
+)
+
+private val electricOnly = setOf("BEV", "FCEV")
+
+private val fuelByPrimary = mapOf(
+    "Gasoline" to Fuel.Gasoline,
+    "Diesel" to Fuel.Diesel,
+    "Electric" to Fuel.Electric,
+    "Flexible Fuel Vehicle (FFV)" to Fuel.FlexFuel,
+    "Ethanol (E85)" to Fuel.FlexFuel,
+    "Methanol (M85)" to Fuel.FlexFuel,
+    "Compressed Natural Gas (CNG)" to Fuel.NaturalGas,
+    "Liquefied Natural Gas (LNG)" to Fuel.NaturalGas,
+    "Natural Gas" to Fuel.NaturalGas,
+    "Liquefied Petroleum Gas (propane or LPG)" to Fuel.Propane,
+    "Compressed Hydrogen/Hydrogen" to Fuel.Hydrogen,
+    "Fuel Cell" to Fuel.Hydrogen,
+)
+
+internal fun vpicDecode(body: String): VinDecode {
+    val result = try {
+        Json.parseToJsonElement(body).jsonObject["Results"]?.jsonArray?.singleOrNull()?.jsonObject
+    } catch (_: IllegalArgumentException) {
+        null
+    } ?: return VinDecode.Failed(LookupProblem.BadAnswer)
+    val electrification = result.field("ElectrificationLevel")?.substringBefore(' ')
+    val details = CarDetails(
+        make = result.field("Make"),
+        model = result.field("Model"),
+        year = result.field("ModelYear")?.toIntOrNull(),
+        engine = engine(electrification, result.field("DisplacementL"), result.field("EngineCylinders")),
+        fuel = electrification?.let(fuelByElectrification::get) ?: result.field("FuelTypePrimary")?.let(fuelByPrimary::get),
+    )
+    if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
+    val errorCodes = result.field("ErrorCode").orEmpty().split(',').map(String::trim)
+    return VinDecode.Decoded(details, checkDigitWrong = CHECK_DIGIT_WRONG in errorCodes)
+}
+
+private fun JsonObject.field(name: String): String? =
+    (get(name) as? JsonPrimitive)?.contentOrNull?.trim()?.takeUnless { it.isEmpty() || it == "Not Applicable" }
+
+private fun engine(electrification: String?, liters: String?, cylinders: String?): Engine? {
+    if (electrification in electricOnly) return Engine.ElectricMotor
+    val displacement = liters?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null
+    return Engine.Combustion((displacement * 10).roundToInt() / 10.0, cylinders?.toIntOrNull())
+}
