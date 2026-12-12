@@ -4,4 +4,5 @@ Rails.application.routes.draw do
   post "installs" => "installs#create"
   get "install" => "installs#show"
   post "usage/turns" => "usage_turns#create"
+  post "turn_records" => "turn_records#create"
 end
