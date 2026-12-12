@@ -117,6 +117,21 @@ class GeminiLanguageModelTest {
     }
 
     @Test
+    fun aGuessedQuestionAndItsFinalWordsShareOneTurnSoTheDailyLimitCountsItOnce() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream)
+        model.warmUp(recall)
+        val answered = asked.conversation + ModelMessage.OttoSaid("One code, P0420.")
+        val guessed = answered + ModelMessage.UserSaid("is it safe")
+        val heard = answered + ModelMessage.UserSaid("Is it safe to drive?")
+        val next = heard + listOf(ModelMessage.OttoSaid("Yes."), ModelMessage.UserSaid("Thanks."))
+        listOf(guessed, heard, next).forEach { model.stream(asked.copy(conversation = it)).toList() }
+        val (guess, final, after) = stream.turns
+        assertEquals(guess, final)
+        assertNotEquals(final, after)
+    }
+
+    @Test
     fun eachCallNamesItsTurnsApart() = runTest {
         val turns = List(2) {
             val stream = FakeGeminiStream("text/reply.sse")
