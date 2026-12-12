@@ -11,7 +11,7 @@ import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.car.GarageDetailsBook
 import app.otto.car.VpicVinDecoder
-import app.otto.car.carSnapshot
+import app.otto.car.freshCarSnapshots
 import app.otto.car.newCarId
 import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -84,7 +83,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     private val car: StateFlow<CarSnapshot> by lazy {
-        garage.garage.map { carSnapshot(it, Clock.System.now()) }.stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
+        freshCarSnapshots(garage.garage, Clock.System::now).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
     private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), Clock.System::now) }
