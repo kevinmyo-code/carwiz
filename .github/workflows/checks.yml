@@ -50,6 +50,25 @@ jobs:
         run: ./gradlew build
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Check that the release APK holds no Gemini key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "This run has no GEMINI_API_KEY secret, so there is no key to look for."
+            exit 0
+          fi
+          for apk in androidApp/build/outputs/apk/release/*.apk; do
+            if unzip -p "$apk" | grep -qaF "$GEMINI_API_KEY"; then
+              echo "::error::$apk holds the Gemini key."
+              exit 1
+            fi
+          done
+      - name: Point the debug APK at the backend
+        if: vars.OTTO_BACKEND_URL != ''
+        run: ./gradlew :androidApp:assembleDebug
+        env:
+          OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: otto-debug-apk
