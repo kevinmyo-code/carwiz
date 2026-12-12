@@ -1,0 +1,40 @@
+package app.otto.garage
+
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+
+class CarGapsTest {
+    private val now = at(1_700_000_000)
+    private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
+    private val everyDetail = CriticalDetail.entries.map { CriticalGap.Missing(it) }
+
+    private fun car(decode: VinDecode?, odometer: OdometerReading? = null) =
+        SavedCar(CarId("corolla"), "Corolla", corollaVin, emptyList(), decode, odometer)
+
+    @Test
+    fun aDecodedCarWithARecentOdometerNeedsNothing() {
+        val car = car(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days))
+        assertEquals(emptyList(), car.criticalGaps(now))
+    }
+
+    @Test
+    fun aDecodedCarWithoutAnOdometerNeedsOnlyTheOdometer() {
+        val car = car(VinDecode.Decoded(corolla.copy(engine = null), checkDigitWrong = false))
+        assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.Missing(CriticalDetail.Odometer)), car.criticalGaps(now))
+    }
+
+    @Test
+    fun aCarTheLookupCouldNotDecodeNeedsEveryDetail() {
+        assertEquals(everyDetail, car(VinDecode.Failed(LookupProblem.Unreachable)).criticalGaps(now))
+        assertEquals(everyDetail, car(VinDecode.UnknownVin).criticalGaps(now))
+        assertEquals(everyDetail, car(decode = null).criticalGaps(now))
+    }
+}
