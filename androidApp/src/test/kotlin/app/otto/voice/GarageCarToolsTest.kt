@@ -4,6 +4,7 @@ import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,5 +59,18 @@ class GarageCarToolsTest {
         assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).run(readNow).contains("not answering live data requests (no data)"))
         assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).run(readNow).contains("the adapter is not connected"))
         assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).run(readNow).startsWith("Live data is starting"))
+    }
+
+    @Test
+    fun oxygenSensorsReachOttoNamedByTheCarsLayout() = runTest {
+        val live = CallLive(
+            LiveStatus.Sampling(setOf(LivePid.OxygenSensor3)),
+            mapOf(LivePid.OxygenSensor3 to listOf(LiveSample(second(9), Reading.Read(0.45)))),
+            OxygenSensorLayout.FourBanksOfTwo,
+        )
+        val answer = tools(live).run(readNow)
+        assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V, 1 s ago" in answer, answer)
+        assertTrue("oxygen sensor bank 1 sensor 3" !in answer, answer)
+        assertTrue("oxygen sensor bank 4 sensor 2" in answer.lines().single { it.startsWith("Not supported") }, answer)
     }
 }

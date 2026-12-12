@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,5 +137,16 @@ class LiveRecordingTest {
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
         assertTrue(watch.samplesOf(LivePid.EngineSpeed).size > 4)
+    }
+
+    @Test
+    fun theCallKeepsTheCarsOxygenSensorLayoutSoItsSensorsAreNamedRight() = runTest {
+        radio.replies = liveCar + ("0100" to "410008180008")
+        val watch = connectedWatch()
+        assertEquals(OxygenSensorLayout.Unknown, watch.live.value.oxygenSensors)
+        callUp.value = true
+        runCurrent()
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        assertEquals(OxygenSensorLayout.FourBanksOfTwo, watch.live.value.oxygenSensors)
     }
 }

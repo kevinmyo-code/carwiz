@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import kotlin.time.Instant
 
@@ -14,7 +15,11 @@ sealed interface LiveStatus {
     data class Sampling(val supported: Set<LivePid>) : LiveStatus
 }
 
-data class CallLive(val status: LiveStatus, val samples: Map<LivePid, List<LiveSample>>) {
+data class CallLive(
+    val status: LiveStatus,
+    val samples: Map<LivePid, List<LiveSample>>,
+    val oxygenSensors: OxygenSensorLayout = OxygenSensorLayout.Unknown,
+) {
     companion object {
         val Off = CallLive(LiveStatus.NoCall, emptyMap())
     }

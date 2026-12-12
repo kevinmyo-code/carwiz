@@ -30,11 +30,50 @@ class LiveReadTest {
             LivePid.IntakeAirTemperature,
             LivePid.MassAirFlow,
             LivePid.ThrottlePosition,
-            LivePid.OxygenSensorBank1Sensor2,
+            LivePid.OxygenSensor2,
             LivePid.FuelLevel,
             LivePid.ControlModuleVoltage,
         )
-        assertEquals(Reading.Read(expected), supported)
+        assertEquals(Reading.Read(LiveSupport(expected, OxygenSensorLayout.TwoBanksOfFour)), supported)
+    }
+
+    @Test
+    fun oxygenSensorsAreNamedByTwoBanksOfFourWhenTheCarReportsThatLayout() = runTest {
+        val support = supportFrom("4100BE3FB800")
+        assertEquals(OxygenSensorLayout.TwoBanksOfFour, support.oxygenSensors)
+        assertEquals("oxygen sensor bank 1 sensor 3", LivePid.OxygenSensor3.labelIn(support.oxygenSensors))
+        assertEquals("oxygen sensor bank 2 sensor 1", LivePid.OxygenSensor5.labelIn(support.oxygenSensors))
+    }
+
+    @Test
+    fun oxygenSensorsAreNamedByFourBanksOfTwoWhenTheCarReportsThatLayout() = runTest {
+        val support = supportFrom("4100BE3F9E08")
+        assertEquals(OxygenSensorLayout.FourBanksOfTwo, support.oxygenSensors)
+        assertEquals("oxygen sensor bank 1 sensor 2", LivePid.OxygenSensor2.labelIn(support.oxygenSensors))
+        assertEquals("oxygen sensor bank 2 sensor 1", LivePid.OxygenSensor3.labelIn(support.oxygenSensors))
+        assertEquals("oxygen sensor bank 4 sensor 2", LivePid.OxygenSensor8.labelIn(support.oxygenSensors))
+    }
+
+    @Test
+    fun oxygenSensorsGetNeutralNamesWhenTheLayoutIsUnknownOrContradictory() = runTest {
+        listOf("4100BE3F8400", "4100BE3FA408").forEach { reply ->
+            val support = supportFrom(reply)
+            assertEquals(OxygenSensorLayout.Unknown, support.oxygenSensors, reply)
+            assertEquals("oxygen sensor 3", LivePid.OxygenSensor3.labelIn(support.oxygenSensors), reply)
+        }
+    }
+
+    @Test
+    fun aValueThatIsNotAnOxygenSensorKeepsItsNameInEveryLayout() {
+        OxygenSensorLayout.entries.forEach { layout ->
+            assertEquals("engine speed", LivePid.EngineSpeed.labelIn(layout))
+        }
+    }
+
+    private suspend fun TestScope.supportFrom(firstRangeReply: String): LiveSupport {
+        val supported = read(obdLinkCx + ("0100" to firstRangeReply)) { supportedLive() }
+        assertTrue(supported is Reading.Read, "$supported")
+        return supported.value
     }
 
     @Test
@@ -42,7 +81,7 @@ class LiveReadTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + ("0100" to "4100BE3FA812"))
         val supported = adapter.elm327 { (startUp() as StartUp.Ready).car.supportedLive() }
         assertTrue(supported is Reading.Read)
-        assertTrue(LivePid.FuelLevel !in supported.value)
+        assertTrue(LivePid.FuelLevel !in supported.value.pids)
         assertTrue("0120" !in adapter.sent)
     }
 
@@ -51,9 +90,9 @@ class LiveReadTest {
         val twoUnits = obdLinkCx + ("0100" to "4100BE3FA812\r410000000060")
         val supported = read(twoUnits) { supportedLive() }
         assertTrue(supported is Reading.Read)
-        assertTrue(LivePid.OxygenSensorBank2Sensor3 in supported.value)
-        assertTrue(LivePid.OxygenSensorBank2Sensor4 in supported.value)
-        assertTrue(LivePid.EngineSpeed in supported.value)
+        assertTrue(LivePid.OxygenSensor7 in supported.value.pids)
+        assertTrue(LivePid.OxygenSensor8 in supported.value.pids)
+        assertTrue(LivePid.EngineSpeed in supported.value.pids)
     }
 
     @Test
@@ -77,14 +116,14 @@ class LiveReadTest {
             LivePid.IntakeAirTemperature to "410F41",
             LivePid.MassAirFlow to "41100190",
             LivePid.ThrottlePosition to "411133",
-            LivePid.OxygenSensorBank1Sensor1 to "41145AFF",
-            LivePid.OxygenSensorBank1Sensor2 to "4115C880",
-            LivePid.OxygenSensorBank1Sensor3 to "411600FF",
-            LivePid.OxygenSensorBank1Sensor4 to "4117FFFF",
-            LivePid.OxygenSensorBank2Sensor1 to "41180AFF",
-            LivePid.OxygenSensorBank2Sensor2 to "411964FF",
-            LivePid.OxygenSensorBank2Sensor3 to "411A14FF",
-            LivePid.OxygenSensorBank2Sensor4 to "411B28FF",
+            LivePid.OxygenSensor1 to "41145AFF",
+            LivePid.OxygenSensor2 to "4115C880",
+            LivePid.OxygenSensor3 to "411600FF",
+            LivePid.OxygenSensor4 to "4117FFFF",
+            LivePid.OxygenSensor5 to "41180AFF",
+            LivePid.OxygenSensor6 to "411964FF",
+            LivePid.OxygenSensor7 to "411A14FF",
+            LivePid.OxygenSensor8 to "411B28FF",
             LivePid.FuelLevel to "412FCC",
             LivePid.ControlModuleVoltage to "41423840",
         )
@@ -101,14 +140,14 @@ class LiveReadTest {
             LivePid.IntakeAirTemperature to 25.0,
             LivePid.MassAirFlow to 4.0,
             LivePid.ThrottlePosition to 20.0,
-            LivePid.OxygenSensorBank1Sensor1 to 0.45,
-            LivePid.OxygenSensorBank1Sensor2 to 1.0,
-            LivePid.OxygenSensorBank1Sensor3 to 0.0,
-            LivePid.OxygenSensorBank1Sensor4 to 1.275,
-            LivePid.OxygenSensorBank2Sensor1 to 0.05,
-            LivePid.OxygenSensorBank2Sensor2 to 0.5,
-            LivePid.OxygenSensorBank2Sensor3 to 0.1,
-            LivePid.OxygenSensorBank2Sensor4 to 0.2,
+            LivePid.OxygenSensor1 to 0.45,
+            LivePid.OxygenSensor2 to 1.0,
+            LivePid.OxygenSensor3 to 0.0,
+            LivePid.OxygenSensor4 to 1.275,
+            LivePid.OxygenSensor5 to 0.05,
+            LivePid.OxygenSensor6 to 0.5,
+            LivePid.OxygenSensor7 to 0.1,
+            LivePid.OxygenSensor8 to 0.2,
             LivePid.FuelLevel to 80.0,
             LivePid.ControlModuleVoltage to 14.4,
         )

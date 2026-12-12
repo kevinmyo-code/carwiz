@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
 import app.otto.obd.LivePid
+import app.otto.obd.LiveSupport
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
@@ -39,7 +40,7 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
         }
     }
 
-    private suspend fun supported(ready: ReadyAdapter): Set<LivePid> {
+    private suspend fun supported(ready: ReadyAdapter): LiveSupport {
         status(LiveStatus.Asking)
         while (true) {
             when (val found = ready.supportedLive()) {
@@ -53,9 +54,10 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
         }
     }
 
-    private suspend fun sample(ready: ReadyAdapter, supported: Set<LivePid>) {
-        log("sampling ${supported.size} values: ${supported.joinToString()}")
-        status(LiveStatus.Sampling(supported))
+    private suspend fun sample(ready: ReadyAdapter, support: LiveSupport) {
+        val supported = support.pids
+        log("sampling ${supported.size} values: ${supported.joinToString()}, oxygen sensors ${support.oxygenSensors}")
+        current.update { it.copy(status = LiveStatus.Sampling(supported), oxygenSensors = support.oxygenSensors) }
         while (true) {
             val started = now()
             val sweep = supported.associateWith { pid -> LiveSample(now(), ready.live(pid)) }

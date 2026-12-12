@@ -25,7 +25,7 @@ class Car internal constructor(
 
     suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
 
-    suspend fun supportedLive(): Reading<Set<LivePid>> {
+    suspend fun supportedLive(): Reading<LiveSupport> {
         val supported = mutableSetOf<Int>()
         for (range in liveRanges) {
             if (range != 0 && range !in supported) break
@@ -34,7 +34,8 @@ class Car internal constructor(
                 is Reading.Read -> supported += reading.value
             }
         }
-        return Reading.Read(LivePid.entries.filter { it.pid in supported }.toSet()).logged("live support")
+        val pids = LivePid.entries.filter { it.pid in supported }.toSet()
+        return Reading.Read(LiveSupport(pids, OxygenSensorLayout.reportedIn(supported))).logged("live support")
     }
 
     suspend fun live(pid: LivePid): Reading<Double> =

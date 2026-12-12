@@ -24,7 +24,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
         ScanOutcome.LinkLost
     }
 
-    suspend fun supportedLive(): Reading<Set<LivePid>> = withCar { it.supportedLive() }
+    suspend fun supportedLive(): Reading<LiveSupport> = withCar { it.supportedLive() }
 
     suspend fun live(pid: LivePid): Reading<Double> = withCar { it.live(pid) }
 
