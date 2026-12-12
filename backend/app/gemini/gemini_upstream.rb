@@ -1,0 +1,91 @@
+require "net/http"
+
+class GeminiUpstream
+  OPEN_TIMEOUT_S = 5
+  READ_TIMEOUT_S = 30
+  KEEP_ALIVE_S = 30
+  STALE = [ EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE, OpenSSL::SSL::SSLError ].freeze
+
+  class << self
+    attr_writer :shared
+
+    def shared = @shared ||= from_config
+
+    def from_config
+      config = Rails.configuration.x
+      new(rest: config.gemini_rest_url, live: config.gemini_live_url, key: config.gemini_api_key)
+    end
+  end
+
+  def initialize(rest:, live:, key:)
+    @rest = URI(rest)
+    @live = live
+    @key = key
+    @idle = Thread::Queue.new
+  end
+
+  def live_url = "#{@live}#{GeminiAllowlist::LIVE_PATH}?#{URI.encode_www_form(key: @key)}"
+
+  def warm_up
+    attempt do |http|
+      http.head("/")
+      release(http, true)
+    end
+  end
+
+  def stream(path, body, timing)
+    attempt { |http| timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) } }
+  end
+
+  def release(http, reusable)
+    if reusable && http.started?
+      @idle << http
+    elsif http.started?
+      http.finish
+    end
+  end
+
+  private
+
+  def attempt
+    reused, http = session
+    yield http
+  rescue *STALE
+    release(http, false)
+    raise unless reused
+    fresh = start
+    begin
+      yield fresh
+    rescue StandardError
+      release(fresh, false)
+      raise
+    end
+  rescue StandardError
+    release(http, false) if http
+    raise
+  end
+
+  def session
+    [ true, @idle.pop(true) ]
+  rescue ThreadError
+    [ false, start ]
+  end
+
+  def start
+    http = Net::HTTP.new(@rest.host, @rest.port)
+    http.use_ssl = @rest.scheme == "https"
+    http.open_timeout = OPEN_TIMEOUT_S
+    http.read_timeout = READ_TIMEOUT_S
+    http.keep_alive_timeout = KEEP_ALIVE_S
+    http.start
+  end
+
+  def post(path, body)
+    request = Net::HTTP::Post.new(path)
+    request["content-type"] = "application/json"
+    request["accept-encoding"] = "identity"
+    request["x-goog-api-key"] = @key
+    request.body = body
+    request
+  end
+end

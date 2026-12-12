@@ -7,7 +7,8 @@ class BootTest < ActiveSupport::TestCase
     "DATABASE_URL" => "postgres://postgres@127.0.0.1:1/backend_production",
     "SECRET_KEY_BASE" => "test-only-not-a-secret",
     "DAILY_TURN_LIMIT" => "5",
-    "VIN_HASH_KEY" => "test-only-not-a-secret-" * 3
+    "VIN_HASH_KEY" => "test-only-not-a-secret-" * 3,
+    "GEMINI_API_KEY" => "test-only-not-a-key"
   }.freeze
 
   def boot(env, script)
@@ -68,5 +69,14 @@ class BootTest < ActiveSupport::TestCase
 
     assert status.success?, err
     assert_equal Logger::INFO.to_s, out
+  end
+
+  test "production refuses to boot without GEMINI_API_KEY" do
+    [ nil, "" ].each do |key|
+      _, err, status = boot(PRODUCTION.merge("GEMINI_API_KEY" => key), "print Rails.configuration.x.gemini_api_key")
+
+      refute status.success?, key.inspect
+      assert_match "GEMINI_API_KEY", err
+    end
   end
 end

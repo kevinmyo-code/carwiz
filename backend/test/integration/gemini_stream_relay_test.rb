@@ -1,0 +1,176 @@
+require "test_helper"
+
+class GeminiStreamRelayTest < RelayTestCase
+  BODY = { contents: [ { role: "user", parts: [ { text: "my check engine light is on" } ] } ] }.to_json
+
+  def event(text) = "data: #{{ text: }.to_json}\n\n"
+
+  def answer(*events)
+    @gemini.reply do |out|
+      out.head(200)
+      events.each { out.chunk(it) }
+      out.finish
+    end
+  end
+
+  test "the model leg passes each event on before Gemini sends the next" do
+    token = register
+    release = Thread::Queue.new
+    @gemini.reply do |out|
+      out.head(200)
+      out.chunk(event("first"))
+      release.pop
+      out.chunk(event("second"))
+      out.finish
+    end
+
+    chunks = stream(stream_path(TEXT_MODEL), headers(token), BODY)
+
+    assert_equal "200", chunks.pop(timeout: 5).code
+    assert_equal event("first"), chunks.pop(timeout: 5)
+    release << :go
+    assert_equal event("second"), chunks.pop(timeout: 5)
+    assert_equal :done, chunks.pop(timeout: 5)
+  end
+
+  test "Gemini gets the request with the key and without the install token" do
+    token = register
+    answer(event("hi"))
+
+    response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token), BODY)
+
+    assert_equal "200", response.code
+    assert_equal "text/event-stream", response["content-type"]
+    upstream = @gemini.requests.pop(timeout: 5)
+    assert_equal "/v1beta/models/#{TEXT_MODEL}:streamGenerateContent?alt=sse", upstream.target
+    assert_equal "test-gemini-key", upstream.headers["x-goog-api-key"]
+    assert_nil upstream.headers["authorization"]
+    assert_nil upstream.headers["x-otto-turn"]
+    assert_equal BODY, upstream.body
+  end
+
+  test "a call without a known install token is refused before Gemini hears of it" do
+    register
+    [ {}, { "Authorization" => "Bearer not-a-token" } ].each do |auth|
+      response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), auth.merge("X-Otto-Turn" => "call-1"), BODY)
+
+      assert_equal "401", response.code
+    end
+    assert @gemini.requests.empty?
+  end
+
+  test "rounds of one turn count once against the daily limit" do
+    token = register
+    2.times do
+      answer(event("hi"))
+      relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+    end
+
+    assert_equal 1, Install.authenticate(token).turns_on(Date.current)
+  end
+
+  test "a turn past the daily limit gets 429 and Gemini hears nothing" do
+    token = register
+    use_up_today(token)
+
+    response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "one-too-many"), BODY)
+
+    assert_equal "429", response.code
+    assert_equal Rails.configuration.x.daily_turn_limit, response.body.then { JSON.parse(it) }["turns_today"]
+    assert @gemini.requests.empty?
+  end
+
+  test "the model leg needs a turn id" do
+    token = register
+
+    response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: nil), BODY)
+
+    assert_equal "400", response.code
+    assert @gemini.requests.empty?
+  end
+
+  test "speech is relayed only for a counted turn" do
+    token = register
+    answer(event("hi"))
+    relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+    @gemini.requests.pop(timeout: 5)
+
+    refused = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "never-counted"), BODY)
+    answer(event("audio"))
+    spoken = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY)
+
+    assert_equal "403", refused.code
+    assert_equal "200", spoken.code
+    assert_equal "/v1beta/models/#{SPEECH_MODEL}:streamGenerateContent?alt=sse", @gemini.requests.pop(timeout: 5).target
+  end
+
+  test "only the allowed models and the SSE form are relayed" do
+    token = register
+    [ stream_path("gemini-9-ultra"), stream_path(TEXT_MODEL).delete_suffix("?alt=sse"), "/gemini/v1beta/models/#{TEXT_MODEL}:generateContent" ].each do |path|
+      assert_equal "404", relay(Net::HTTP::Post, path, headers(token), BODY).code, path
+    end
+    assert @gemini.requests.empty?
+  end
+
+  test "a Gemini error reaches the phone with its status" do
+    token = register
+    @gemini.reply do |out|
+      out.head(503, "application/json")
+      out.chunk({ error: { status: "UNAVAILABLE" } }.to_json)
+      out.finish
+    end
+
+    response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token), BODY)
+
+    assert_equal "503", response.code
+    assert_match "UNAVAILABLE", response.body
+  end
+
+  test "a stream that Gemini cuts short ends in an error, not a clean end" do
+    token = register
+    @gemini.reply do |out|
+      out.head(200)
+      out.chunk(event("first"))
+      out.cut
+    end
+
+    chunks = stream(stream_path(TEXT_MODEL), headers(token), BODY)
+
+    assert_equal "200", chunks.pop(timeout: 5).code
+    assert_equal event("first"), chunks.pop(timeout: 5)
+    assert_kind_of Exception, chunks.pop(timeout: 10)
+  end
+
+  test "an unreachable Gemini is a gateway timeout" do
+    token = register
+    GeminiUpstream.shared = GeminiUpstream.new(rest: "http://127.0.0.1:1", live: "ws://127.0.0.1:1", key: "test-gemini-key")
+
+    assert_equal "504", relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token), BODY).code
+  end
+
+  test "warm up opens the connection to Gemini" do
+    token = register
+
+    response = relay(Net::HTTP::Head, "/gemini/", headers(token))
+
+    assert_equal "204", response.code
+    assert_equal "HEAD", @gemini.requests.pop(timeout: 5).method
+  end
+
+  test "each relayed call logs its timing and none of its content" do
+    token = register
+    sentinel = "sentinel-#{SecureRandom.hex(8)}"
+    answer(event(sentinel))
+
+    log = capture_log do |io|
+      response = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token), { contents: [ { parts: [ { text: sentinel } ] } ] }.to_json)
+      assert_match(/upstream;dur=[\d.]+/, response["server-timing"])
+      assert_includes response.body, sentinel
+      eventually { io.string.include?("gemini_relay") }
+    end
+
+    assert_match(/gemini_relay leg=model .*upstream_ms=\d+ .*first_byte_ms=\d+/, log)
+    refute_includes log, sentinel
+    refute_includes log, "test-gemini-key"
+  end
+end
