@@ -14,5 +14,6 @@ sealed interface ScanOutcome {
     data class Scanned(val profile: AdapterProfile, val scan: CarScan) : ScanOutcome
     data object AdapterSilent : ScanOutcome
     data class NoCar(val profile: AdapterProfile) : ScanOutcome
+    data class NewStandard(val profile: AdapterProfile) : ScanOutcome
     data object LinkLost : ScanOutcome
 }
