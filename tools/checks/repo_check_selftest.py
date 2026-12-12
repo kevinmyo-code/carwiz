@@ -3,7 +3,7 @@
 
 	python tools/checks/repo_check_selftest.py
 
-The scratch repository holds files on both sides of the size cap and of the import rules.
+The scratch repository holds files on both sides of the size cap, the import rules, and the comment rule.
 Each case is (path, text, the failure locations that `repo_check.py` must list for it).
 """
 
@@ -13,7 +13,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-CHECK = Path(__file__).resolve().parent / "repo_check.py"
+CHECKS = Path(__file__).resolve().parent
+SCRIPTS = ("repo_check.py", "source_lexer.py")
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
@@ -47,6 +48,62 @@ CASES = [
 	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
 	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
 	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),
+	(
+		f"{OBD}/Commented.kt",
+		"package app.otto.obd\n"
+		"// a line comment\n"
+		"val x = 1 // a trailing comment\n"
+		"/* a block /* nested */ comment */\n"
+		"/** KDoc */\n"
+		"// CONSTRAINT:\n",
+		{f"{OBD}/Commented.kt:{line}" for line in (2, 3, 4, 5, 6)},
+	),
+	(
+		f"{OBD}/Strings.kt",
+		"package app.otto.obd\n"
+		'val url = "https://example.com/a/*b*/"\n'
+		"val quote = '\"'\n"
+		'val after = "// still a string"\n'
+		'val raw = """// raw ${"/* nested */"} text""""\n'
+		'val template = "${mapOf("//" to 1)["//"]}"\n'
+		"fun `reads a // b`() = Unit\n"
+		"// CONSTRAINT: the ELM327 echoes each command before its reply.\n",
+		set(),
+	),
+	(f"{OBD}/Unterminated.kt", 'val open = "never closed\n', {f"{OBD}/Unterminated.kt:1"}),
+	("scripts/build.main.kts", '#!/usr/bin/env kotlin\nprintln("ok")\n', set()),
+	(
+		"backend/app/models/commented.rb",
+		"x = 1\n"
+		"# a line comment\n"
+		"y = 2 # a trailing comment\n"
+		"=begin\n"
+		"a block comment\n"
+		"=end\n"
+		"# frozen_string_literal: true\n",
+		{f"backend/app/models/commented.rb:{line}" for line in (2, 3, 4, 7)},
+	),
+	(
+		"backend/app/models/strings.rb",
+		"#!/usr/bin/env ruby\n"
+		"# frozen_string_literal: true\n"
+		"# encoding: utf-8\n"
+		'URL = "https://example.com/#fragment"\n'
+		'NAME = "#{URL} # not a comment"\n'
+		"PLAIN = '# not a comment'\n"
+		"WORDS = %w[# not a comment]\n"
+		'BODY = %({"vin": "#{NAME}"})\n'
+		"PATTERN = %r{\\A/v1/#\\z}\n"
+		"MATCH = /#{NAME}#/\n"
+		"TEXT = <<~EOS\n"
+		"  # not a comment\n"
+		"EOS\n"
+		'get "up" => "rails/health#show"\n'
+		"# CONSTRAINT: Puma reads this file before the app boots.\n",
+		set(),
+	),
+	("backend/db/schema.rb", "# This file is auto-generated.\nActiveRecord::Schema.define do\nend\n", set()),
+	(".claude/agents/Vendored.kt", "// a vendored comment\n", set()),
 ]
 
 
@@ -57,7 +114,8 @@ def run_check(root):
 		target.write_text(text, encoding="utf-8")
 	checks = root / "tools" / "checks"
 	checks.mkdir(parents=True, exist_ok=True)
-	shutil.copy(CHECK, checks / "repo_check.py")
+	for script in SCRIPTS:
+		shutil.copy(CHECKS / script, checks / script)
 	subprocess.run(["git", "init", "-q"], cwd=root, check=True)
 	subprocess.run(["git", "add", "."], cwd=root, check=True)
 	return subprocess.run(

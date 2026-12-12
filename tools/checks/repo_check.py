@@ -16,6 +16,7 @@ It checks tracked files only (`git ls-files`):
 8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
 9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
 10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
+11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -25,6 +26,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from source_lexer import Unterminated, lex
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,7 +61,16 @@ MCP_TOOL = re.compile(r"\bmcp__([A-Za-z0-9\-]+)__")
 
 HARD_CAP_LINES = 800
 SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".rb"}
-SIZE_CAP_EXEMPT = (".claude/",)
+VENDORED_SOURCE = (".claude/",)
+
+KEPT_COMMENT_MARKER = "CONSTRAINT:"
+SOURCE_LANGUAGES = {".kt": "kotlin", ".kts": "kotlin", ".rb": "ruby"}
+GENERATED_SOURCE = ("backend/db/schema.rb",)
+COMMENT_OPENER = re.compile(r"^(//+|/\*+|#|=begin)[ \t]*")
+KEPT_COMMENT = re.compile(rf"{re.escape(KEPT_COMMENT_MARKER)}[ \t]*\S")
+RUBY_MAGIC_COMMENT = re.compile(
+	r"#[ \t]*(?:frozen_string_literal|encoding|coding|warn_indent|shareable_constant_value):[ \t]*[\w\-]+[ \t]*$"
+)
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
@@ -222,7 +234,7 @@ def check_links(files, fail):
 
 def check_source_size(files, fail):
 	for path in files:
-		if Path(path).suffix not in SOURCE_SUFFIXES or path.startswith(SIZE_CAP_EXEMPT):
+		if Path(path).suffix not in SOURCE_SUFFIXES or path.startswith(VENDORED_SOURCE):
 			continue
 		text = read(path)
 		if text is None:
@@ -266,6 +278,39 @@ def check_relayed_models(files, fail):
 				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
 
 
+def lexed_source(files, suffixes, fail):
+	for path in files:
+		if Path(path).suffix not in suffixes or path.startswith(VENDORED_SOURCE):
+			continue
+		text = read(path)
+		if text is None:
+			continue
+		try:
+			yield path, text, lex(text, SOURCE_LANGUAGES[Path(path).suffix])
+		except Unterminated as error:
+			fail(path, text.count("\n", 0, error.start) + 1, "unterminated string or comment. The source checks cannot read past it.")
+
+
+def comment_is_kept(comment, lexed):
+	if comment.start == 0 and comment.text.startswith("#!"):
+		return True
+	if RUBY_MAGIC_COMMENT.match(comment.text) and not lexed.code[: comment.start].strip():
+		return True
+	return bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
+
+
+def check_comments(files, fail):
+	sources = [path for path in files if not path.startswith(GENERATED_SOURCE)]
+	for path, text, lexed in lexed_source(sources, SOURCE_LANGUAGES, fail):
+		for comment in lexed.comments:
+			if not comment_is_kept(comment, lexed):
+				fail(
+					path,
+					text.count("\n", 0, comment.start) + 1,
+					f"comment. Delete it, or start it with `{KEPT_COMMENT_MARKER}` and the constraint the code cannot express.",
+				)
+
+
 def main():
 	files = tracked_files()
 	failures = []
@@ -283,6 +328,7 @@ def main():
 	check_source_size(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
+	check_comments(files, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")
