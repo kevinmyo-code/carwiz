@@ -28,11 +28,11 @@ sealed interface Route {
 
     companion object {
         private const val CAR = "car:"
-        private val named: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings)
 
         val Saver: Saver<Route, String> = Saver(
-            save = { route -> if (route is Car) CAR + route.id.value else named.entries.first { it.value == route }.key },
-            restore = { saved -> if (saved.startsWith(CAR)) Car(CarId(saved.removePrefix(CAR))) else named.getValue(saved) },
+            save = { route -> if (route is Car) CAR + route.id.value else savedNames.entries.first { it.value == route }.key },
+            restore = { saved -> if (saved.startsWith(CAR)) Car(CarId(saved.removePrefix(CAR))) else savedNames.getValue(saved) },
         )
     }
 }

@@ -47,7 +47,7 @@ fun OttoApp(
     modifier: Modifier = Modifier,
 ) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
-    val call by calls.screen.collectAsStateWithLifecycle()
+    val callScreen = calls.screen.collectAsStateWithLifecycle().value
     val callShown by calls.shown.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
@@ -57,8 +57,7 @@ fun OttoApp(
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val startCall = rememberCallStart(calls)
-    val inCall = call
-    val callLive = inCall != null && !inCall.call.over
+    val callLive = callScreen != null && !callScreen.call.over
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
@@ -78,9 +77,9 @@ fun OttoApp(
         Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
             val screen = Modifier.fillMaxWidth().weight(1f)
             if (refused) BackgroundRefusedNotice()
-            if (inCall != null && callLive && !callShown) CallBar(inCall.call, rememberCallTime(inCall.startedAt), onReturn = calls::showLiveCall)
+            if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.startedAt), onReturn = calls::showLiveCall)
             when {
-                inCall != null && callShown -> CallRoute(calls, inCall, modifier = screen, carName = selected?.name)
+                callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
                 route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
                 route == Route.AddCar -> AddCarScreen(
                     onSave = { name, vin ->

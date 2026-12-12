@@ -90,7 +90,7 @@ fun CallKeys(
     photoKey: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val lowered = Modifier.padding(top = (OttoSize.hangUpKey - OttoSize.callKey) / 2)
+    val alignedToHangUp = Modifier.padding(top = (OttoSize.hangUpKey - OttoSize.callKey) / 2)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
         Row(Modifier.fillMaxWidth()) {
             AudioMode.entries.forEach { option ->
@@ -106,7 +106,7 @@ fun CallKeys(
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            Cell(lowered) { if (!over) photoKey() }
+            Cell(alignedToHangUp) { if (!over) photoKey() }
             Cell {
                 CallKey(
                     stringResource(if (over) R.string.close else R.string.hang_up),
@@ -117,7 +117,7 @@ fun CallKeys(
                     iconSize = OttoSize.hangUpIcon,
                 )
             }
-            Cell(lowered) { CallKey(stringResource(R.string.call_app), OttoIcons.Home, onClick = onApp) }
+            Cell(alignedToHangUp) { CallKey(stringResource(R.string.call_app), OttoIcons.Home, onClick = onApp) }
         }
     }
 }

@@ -24,6 +24,14 @@ private const val DIM = 0.16f
 private val listeningTicks = 9..14
 private val thinkingTicks = setOf(4, 12, 20)
 private const val TALKING_LIT = 15
+private const val TALKING_FLOOR = 0.2f
+private const val SHORTEST_BEAT_MS = 800
+private const val BEAT_SPREAD_MS = 501
+private const val SWEEP_WIDTH = 1f
+
+private fun beatLength(tick: Int) = SHORTEST_BEAT_MS + tick * 211 % BEAT_SPREAD_MS
+
+private fun beatStart(tick: Int) = tick * 389 % beatLength(tick)
 
 fun stillLevel(motion: MeterMotion, tick: Int): Float = when (motion) {
     MeterMotion.Ringing, MeterMotion.Still -> DIM
@@ -67,14 +75,13 @@ private fun ringing(): (Int) -> Float {
 private fun talking(): (Int) -> Float {
     val transition = rememberInfiniteTransition("talking")
     val ticks = List(TickRow.CallMeter.count) { tick ->
-        val length = 800 + tick * 211 % 501
         transition.animateFloat(
-            initialValue = 0.2f,
+            initialValue = TALKING_FLOOR,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(length / 2, easing = FastOutSlowInEasing),
+                animation = tween(beatLength(tick) / 2, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse,
-                initialStartOffset = StartOffset(tick * 389 % length, StartOffsetType.FastForward),
+                initialStartOffset = StartOffset(beatStart(tick), StartOffsetType.FastForward),
             ),
             label = "tick $tick",
         )
@@ -102,7 +109,8 @@ private fun thinking(): (Int) -> Float {
         label = "sweep",
     )
     return { tick ->
-        val centre = sweep.value * (TickRow.CallMeter.count + 3) - 1.5f
-        if (abs(tick - centre) <= 1f) 1f else DIM
+        val offEdge = SWEEP_WIDTH + 0.5f
+        val centre = sweep.value * (TickRow.CallMeter.count - 1 + 2 * offEdge) - offEdge
+        if (abs(tick - centre) <= SWEEP_WIDTH) 1f else DIM
     }
 }
