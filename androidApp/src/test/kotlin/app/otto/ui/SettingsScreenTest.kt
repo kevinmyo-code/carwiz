@@ -1,0 +1,75 @@
+package app.otto.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.otto.settings.Appearance
+import app.otto.theme.OttoColors
+import app.otto.theme.OttoTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SettingsScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val chosen = mutableListOf<Appearance>()
+
+    private fun show(appearance: Appearance, dark: Boolean = false) = compose.setContent {
+        OttoTheme(dark) {
+            SettingsScreen(
+                appearance = appearance,
+                onChoose = { chosen += it },
+                onBack = {},
+                modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+            )
+        }
+    }
+
+    @Test
+    fun onlyTheSavedAppearanceIsSelected() {
+        show(Appearance.Dark)
+        compose.onNodeWithText("Dark").assertIsSelected()
+        compose.onNodeWithText("Follow system").assertIsNotSelected()
+        compose.onNodeWithText("Light").assertIsNotSelected()
+    }
+
+    @Test
+    fun eachOptionSaysWhatItLooksLike() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Uses the dark or light setting of your phone").assertExists()
+        compose.onNodeWithText("A backlit cluster, for night and the garage").assertExists()
+        compose.onNodeWithText("A printed gauge face, for daylight").assertExists()
+    }
+
+    @Test
+    fun tappingAnOptionChoosesIt() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Light").performClick()
+        assertEquals(listOf(Appearance.Light), chosen)
+    }
+
+    @Test
+    fun theDarkThemeDrawsTheGraphitePage() {
+        show(Appearance.Dark, dark = true)
+        compose.activity.screen("settings-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun theLightThemeDrawsTheGreyWhitePage() {
+        show(Appearance.Light, dark = false)
+        compose.activity.screen("settings-light").assertCorner(OttoColors.Light.page)
+    }
+}

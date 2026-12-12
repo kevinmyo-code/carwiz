@@ -10,10 +10,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
 import app.otto.garage.CarId
+import app.otto.settings.Appearance
+import app.otto.theme.OttoColors
+import app.otto.ui.assertCorner
+import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -23,9 +28,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class OttoAppTest {
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -114,11 +122,33 @@ class OttoAppTest {
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }
 
+    @Test
+    fun theGarageOpensSettingsWhichKeepsTheAppearanceChosen() {
+        val activity = launch().get()
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Dark").performClick()
+        assertEquals(Appearance.Dark, app.savedAppearance.appearance.value)
+        compose.waitForIdle()
+        activity.screen("app-settings-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
+        launch().get().screen("app-garage-follow-night").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun followSystemDrawsTheLightPageWhenThePhoneIsLight() {
+        launch().get().screen("app-garage-follow-day").assertCorner(OttoColors.Light.page)
+    }
+
     private companion object {
         const val CALL_BAR = "On a call with Otto, tap to return"
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
         const val GARAGE = "My garage"
+        const val SETTINGS = "Settings"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }
 }

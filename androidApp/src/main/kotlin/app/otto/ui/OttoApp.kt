@@ -28,6 +28,7 @@ import app.otto.ble.bluetoothPermissions
 import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
@@ -39,6 +40,8 @@ fun OttoApp(
     viewModel: GarageViewModel,
     calls: CallViewModel,
     backgroundRefused: StateFlow<Boolean>,
+    appearance: Appearance,
+    onChooseAppearance: (Appearance) -> Unit,
     onShareLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -51,6 +54,7 @@ fun OttoApp(
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     var openCar by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     val scanActions = rememberScanActions(viewModel, target = openCar?.let(::CarId))
     val startCall = rememberCallStart(calls)
 
@@ -59,8 +63,12 @@ fun OttoApp(
         openCar = found.car.value
         viewModel.dismissScan()
     }
-    BackHandler(enabled = adding || openCar != null) {
-        if (adding) adding = false else openCar = null
+    BackHandler(enabled = settingsOpen || adding || openCar != null) {
+        when {
+            settingsOpen -> settingsOpen = false
+            adding -> adding = false
+            else -> openCar = null
+        }
     }
 
     val car = openCar?.let { garage.car(CarId(it)) }
@@ -71,6 +79,7 @@ fun OttoApp(
         if (inCall != null && !callShown && !inCall.call.over) CallBar(onReturn = calls::showLiveCall)
         when {
             inCall != null && callShown -> CallRoute(calls, inCall, modifier = screen)
+            settingsOpen -> SettingsScreen(appearance, onChooseAppearance, onBack = { settingsOpen = false }, modifier = screen)
             adding -> AddCarScreen(
                 onSave = { name, vin ->
                     viewModel.addCar(name, vin)
@@ -104,6 +113,7 @@ fun OttoApp(
                 onAdd = { adding = true },
                 onShareLog = onShareLog,
                 onDisconnect = viewModel::disconnect,
+                onSettings = { settingsOpen = true },
                 modifier = screen,
                 notificationsOff = rememberNotificationsOff(),
             )

@@ -1,0 +1,22 @@
+package app.otto.ui
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import java.io.File
+import kotlin.test.assertEquals
+
+fun Activity.screen(name: String): Bitmap {
+    val view = window.decorView
+    val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+    view.draw(Canvas(image))
+    val folder = File("build/screens").apply { mkdirs() }
+    File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    return image
+}
+
+fun Bitmap.assertCorner(expected: Color) {
+    assertEquals(Integer.toHexString(expected.toArgb()), Integer.toHexString(getPixel(width - 2, height - 2)))
+}
