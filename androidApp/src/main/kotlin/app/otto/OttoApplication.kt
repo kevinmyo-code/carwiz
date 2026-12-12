@@ -35,6 +35,8 @@ import kotlin.time.Clock
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -94,7 +96,8 @@ class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { VinDecoding(garage, VpicVinDecoder(OkHttpClient()), debugLog).run() }
+        val vinDecoder = VpicVinDecoder(OkHttpClient())
+        scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
