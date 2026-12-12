@@ -1,12 +1,12 @@
 package app.otto.garage
 
 import app.otto.obd.AdapterProfile
-import app.otto.obd.AdapterSession
+import app.otto.obd.AdapterStart
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanOutcome
-import app.otto.obd.SessionStart
-import app.otto.obd.openSession
+import app.otto.obd.openAdapter
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -98,8 +98,8 @@ class AdapterLink(
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
         while (true) {
-            val problem = connectOnce(hold, profile) { session ->
-                profile = session.profile
+            val problem = connectOnce(hold, profile) { ready ->
+                profile = ready.profile
                 everConnected = true
                 attempt = 0
             }
@@ -122,17 +122,17 @@ class AdapterLink(
         hold.failWaiting(problem)
     }
 
-    private suspend fun connectOnce(hold: Hold, known: AdapterProfile?, opened: (AdapterSession) -> Unit): ScanProblem {
+    private suspend fun connectOnce(hold: Hold, known: AdapterProfile?, opened: (ReadyAdapter) -> Unit): ScanProblem {
         val connection = radio.connect(hold.adapter) { link ->
-            link.openSession(known, log) { start ->
+            link.openAdapter(known, log) { start ->
                 when (start) {
-                    SessionStart.AdapterSilent -> ScanProblem.AdapterSilent
-                    SessionStart.LinkLost -> ScanProblem.LinkLost
-                    is SessionStart.Open -> {
-                        opened(start.session)
+                    AdapterStart.AdapterSilent -> ScanProblem.AdapterSilent
+                    AdapterStart.LinkLost -> ScanProblem.LinkLost
+                    is AdapterStart.Open -> {
+                        opened(start.adapter)
                         log(hold.adapter, "connected")
                         current.value = LinkState.Connected(hold.adapter)
-                        hold.serve(start.session)
+                        hold.serve(start.adapter)
                         log(hold.adapter, "dropped")
                         ScanProblem.LinkLost
                     }
@@ -161,18 +161,18 @@ class AdapterLink(
             return taken
         }
 
-        suspend fun serve(session: AdapterSession) = coroutineScope {
+        suspend fun serve(ready: ReadyAdapter) = coroutineScope {
             val answering = launch {
                 for (reply in requests) {
                     scanAsked.tryReceive()
                     try {
-                        reply.complete(Connection.Open(session.scan()))
+                        reply.complete(Connection.Open(ready.scan()))
                     } finally {
                         reply.complete(Connection.Open(ScanOutcome.LinkLost))
                     }
                 }
             }
-            session.awaitClosed()
+            ready.awaitClosed()
             answering.cancel()
         }
 
