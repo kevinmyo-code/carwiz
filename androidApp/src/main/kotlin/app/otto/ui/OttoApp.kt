@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 fun OttoApp(
     viewModel: GarageViewModel,
     calls: CallViewModel,
+    history: PastCallsViewModel,
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
@@ -53,6 +54,7 @@ fun OttoApp(
     val link by viewModel.link.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
+    val pastCalls by history.calls.collectAsStateWithLifecycle()
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
@@ -81,6 +83,7 @@ fun OttoApp(
             if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
             when {
                 callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
+                route == Route.PastCalls -> PastCallsScreen(pastCalls, onOpen = {}, onBack = { route = Route.Home }, modifier = screen)
                 route == Route.Settings -> SettingsScreen(appearance, onChooseAppearance, onBack = { route = Route.Home }, modifier = screen)
                 route == Route.AddCar -> AddCarScreen(
                     onSave = { name, vin ->
@@ -133,6 +136,8 @@ fun OttoApp(
                     onGarage = { route = Route.Garage },
                     onSettings = { route = Route.Settings },
                     onOpenCar = { route = Route.Car(it) },
+                    pastCalls = pastCalls,
+                    onPastCalls = { route = Route.PastCalls },
                     modifier = screen,
                 )
             }

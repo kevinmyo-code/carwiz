@@ -90,6 +90,8 @@ class CallViewModelTest {
         },
         log = VoiceLog { log += it },
         forgetLeftoverShot = { leftoverShotsForgotten++ },
+        keep = {},
+        now = { Instant.DISTANT_PAST },
     )
 
     @Test

@@ -1,0 +1,138 @@
+package app.otto.voice
+
+import app.otto.voice.TranscriptLine.Who
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+class CallHistoryTest {
+    private val file = FakePastCallsFile()
+    private val setAside = KeptUnreadableCalls()
+    private val log = mutableListOf<String>()
+
+    private fun history(now: Instant = today) = CallHistory(file, setAside, { now }, VoiceLog { log += it })
+
+    @Test
+    fun aPhoneWithNoHistoryFileHasNoCallsYet() = runTest {
+        val history = history()
+        history.load()
+        assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
+    }
+
+    @Test
+    fun aKeptCallIsStillThereAfterTheAppStartsAgain() = runTest {
+        val call = aCall(today - 1.hours)
+        assertTrue(history().keep(call))
+        val restarted = history()
+        restarted.load()
+        assertEquals(PastCalls.Kept(listOf(call)), restarted.calls.value)
+    }
+
+    @Test
+    fun theNewestCallComesFirst() = runTest {
+        val history = history()
+        val older = aCall(today - 2.days, question = "Is it safe to drive?")
+        val newer = aCall(today - 1.hours)
+        history.keep(newer)
+        history.keep(older)
+        assertEquals(PastCalls.Kept(listOf(newer, older)), history.calls.value)
+    }
+
+    @Test
+    fun aTranscriptOlderThanAYearIsDeletedFromTheFileOnLoad() = runTest {
+        val old = aCall(today - 366.days)
+        val recent = aCall(today - 364.days)
+        history(now = today - 300.days).apply {
+            keep(old)
+            keep(recent)
+        }
+        val history = history()
+        history.load()
+        assertEquals(PastCalls.Kept(listOf(recent)), history.calls.value)
+        val reread = history()
+        reread.load()
+        assertEquals(PastCalls.Kept(listOf(recent)), reread.calls.value)
+        assertFalse(old.started.toEpochMilliseconds().toString() in file.text.orEmpty())
+    }
+
+    @Test
+    fun anUnreadableFileIsAnErrorAndNotAnEmptyHistory() = runTest {
+        file.text = "{ not json"
+        val history = history()
+        history.load()
+        assertEquals(PastCalls.Unreadable, history.calls.value)
+        assertEquals("{ not json", file.text)
+    }
+
+    @Test
+    fun aFailedDiskReadIsAnErrorAndWritesNothing() = runTest {
+        file.text = "kept"
+        file.readFails = true
+        val history = history()
+        history.load()
+        assertEquals(PastCalls.Unreadable, history.calls.value)
+        assertFalse(history.keep(aCall(today)))
+        assertEquals("kept", file.text)
+        assertEquals(0, file.writes)
+    }
+
+    @Test
+    fun theFirstCallAfterAnUnreadableFileSetsTheFileAsideAndStartsAgain() = runTest {
+        file.text = "{ not json"
+        val history = history()
+        history.load()
+        val call = aCall(today)
+        assertTrue(history.keep(call))
+        assertEquals(listOf("{ not json"), setAside.texts)
+        assertEquals(PastCalls.Kept(listOf(call)), history.calls.value)
+    }
+
+    @Test
+    fun aCallThatCannotBeWrittenIsReportedAsNotSaved() = runTest {
+        file.writeFails = true
+        val history = history()
+        history.load()
+        assertFalse(history.keep(aCall(today)))
+        assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
+    }
+
+    @Test
+    fun eachLineKeepsItsSpeakerItsWordsAndItsCallTime() = runTest {
+        history().keep(aCall(today))
+        val reread = history()
+        reread.load()
+        val lines = (reread.calls.value as PastCalls.Kept).calls.single().lines
+        assertEquals(
+            listOf(
+                PastLine.Said(Who.Otto, "Otto here.", 0.seconds),
+                PastLine.Said(Who.User, "Any codes?", 3.seconds),
+                PastLine.PhotoSent(9.seconds),
+                PastLine.Said(Who.Otto, "You have one code, P0420.", 12.seconds),
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun theGistIsWhatTheUserAskedFirst() {
+        assertEquals("Any codes?", aCall(today).gist)
+    }
+
+    @Test
+    fun aCallWhereTheUserSaidNothingTakesOttosLastWordsAsItsGist() {
+        val call = aCall(today).let { it.copy(lines = it.lines.filterNot { line -> line is PastLine.Said && line.who == Who.User }) }
+        assertEquals("You have one code, P0420.", call.gist)
+    }
+
+    @Test
+    fun aCallWithNoWordsHasNoGist() {
+        assertNull(aCall(today).copy(lines = listOf(PastLine.PhotoSent(1.seconds))).gist)
+    }
+}

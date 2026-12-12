@@ -26,9 +26,13 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data object PastCalls : Route {
+        override val back: Route = Home
+    }
+
     companion object {
         private const val CAR = "car:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
             save = { route -> if (route is Car) CAR + route.id.value else savedNames.entries.first { it.value == route }.key },

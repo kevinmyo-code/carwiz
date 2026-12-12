@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +39,7 @@ class BackgroundWorkTest {
     private val link = MutableStateFlow<LinkState>(LinkState.Idle)
     private val garage = MutableStateFlow<Garage?>(Garage().add(CarId("gti"), "GTI"))
 
-    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {})
+    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
 
     private fun call(mode: AudioMode) = OttoCall(
         mode,

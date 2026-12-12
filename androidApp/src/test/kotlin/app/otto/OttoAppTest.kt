@@ -2,7 +2,9 @@ package app.otto
 
 import android.Manifest
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -21,6 +23,7 @@ import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +61,11 @@ class OttoAppTest {
     private fun endTheCall() {
         compose.runOnUiThread { app.currentCall.end() }
         compose.waitForIdle()
+    }
+
+    private fun waitForPastCalls(count: Int) = compose.waitUntil(5_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size == count
     }
 
     private fun ActivityController<MainActivity>.tapTheNotification() {
@@ -149,6 +157,16 @@ class OttoAppTest {
     }
 
     @Test
+    fun aCallThatEndsIsListedInPastCalls() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
+    }
+
+    @Test
     fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
         val activity = launch().get()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
@@ -176,6 +194,8 @@ class OttoAppTest {
         const val CLOSE = "Close"
         const val HOME = "YOUR MECHANIC"
         const val SETTINGS = "Settings"
+        const val PAST_CALLS = "Past calls"
+        const val OPEN_PAST_CALL = "Open the call of"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }
 }

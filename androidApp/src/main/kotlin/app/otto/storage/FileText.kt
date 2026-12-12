@@ -1,13 +1,14 @@
 package app.otto.storage
 
 import app.otto.garage.TextFile
+import app.otto.voice.PastCallsFile
 import java.io.File
 import java.nio.file.StandardCopyOption
 import kotlin.io.path.moveTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class FileText(private val file: File) : TextFile {
+class FileText(private val file: File) : TextFile, PastCallsFile {
     override suspend fun read(): String? = withContext(Dispatchers.IO) {
         file.takeIf(File::exists)?.readText()
     }

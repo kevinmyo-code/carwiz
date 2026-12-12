@@ -23,6 +23,7 @@ import app.otto.photo.cameraShot
 import app.otto.settings.SavedAppearance
 import app.otto.storage.FileText
 import app.otto.storage.SetAsideFolder
+import app.otto.voice.CallHistory
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
@@ -83,8 +84,24 @@ class OttoApplication : Application(), BackgroundHost {
         garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
     }
 
+    val callHistory: CallHistory by lazy {
+        CallHistory(
+            FileText(File(filesDir, "past-calls.json")),
+            SetAsideFolder(filesDir, "past-calls-unreadable", Clock.System::now),
+            Clock.System::now,
+            voiceLog(debugLog),
+        )
+    }
+
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, car, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(
+            scope,
+            { mode -> phoneCall(this, car, clips, turnModels, debugLog, mode) },
+            voiceLog(debugLog),
+            cameraShot(this)::delete,
+            keep = { callHistory.keep(it) },
+            now = Clock.System::now,
+        )
     }
 
     override val background: BackgroundControls by lazy {

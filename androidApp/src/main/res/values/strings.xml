@@ -235,4 +235,11 @@
         <item quantity="one">%1$d active code. Scanned %2$s</item>
         <item quantity="other">%1$d active codes. Scanned %2$s</item>
     </plurals>
+    <string name="past_calls">Past calls</string>
+    <string name="past_calls_none">No calls yet.</string>
+    <string name="past_calls_none_line">Call Otto and the call lands here.</string>
+    <string name="past_calls_unreadable">Otto could not read your past calls.</string>
+    <string name="open_past_call">Open the call of %1$s</string>
+    <string name="call_length_minutes">%1$d min</string>
+    <string name="call_length_seconds">%1$d s</string>
 </resources>

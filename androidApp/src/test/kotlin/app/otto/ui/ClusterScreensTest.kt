@@ -16,10 +16,12 @@ import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.PastCalls
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,6 +50,21 @@ class ClusterScreensTest {
         onGarage = {},
         onSettings = {},
         onOpenCar = {},
+        pastCalls = PastCalls.Kept(listOf(pastCall())),
+        onPastCalls = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
+    private fun PastCalls() = PastCallsScreen(
+        calls = PastCalls.Kept(
+            listOf(
+                pastCall(),
+                pastCall(car = "Daily driver", question = "There is a squeal from the front when I brake hard at low speed, mostly in the morning.", started = Instant.parse("2026-12-10T17:30:00Z")),
+            ),
+        ),
+        onOpen = {},
+        onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 
@@ -161,5 +178,17 @@ class ClusterScreensTest {
     fun callInLight() {
         show(dark = false) { Call() }
         compose.activity.screen("call-light").assertCorner(OttoColors.Light.callPage)
+    }
+
+    @Test
+    fun pastCallsInDark() {
+        show(dark = true) { PastCalls() }
+        compose.activity.screen("past-calls-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun pastCallsInLight() {
+        show(dark = false) { PastCalls() }
+        compose.activity.screen("past-calls-light").assertCorner(OttoColors.Light.page)
     }
 }

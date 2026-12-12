@@ -19,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
+import app.otto.ui.PastCallsViewModel
 import app.otto.voice.voiceLog
 
 class MainActivity : ComponentActivity() {
@@ -37,6 +38,12 @@ class MainActivity : ComponentActivity() {
                 val app = application as OttoApplication
                 CallViewModel(app.currentCall, voiceLog(app.debugLog))
             }
+        }
+    }
+
+    private val history: PastCallsViewModel by viewModels {
+        viewModelFactory {
+            initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
         }
     }
 
@@ -70,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 OttoApp(
                     garage,
                     calls,
+                    history,
                     app.background.refusal.raised,
                     appearance = appearance,
                     onChooseAppearance = app.savedAppearance::choose,
