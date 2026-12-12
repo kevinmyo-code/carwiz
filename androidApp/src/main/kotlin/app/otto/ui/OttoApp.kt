@@ -125,6 +125,13 @@ fun OttoApp(
                     },
                     modifier = screen,
                 )
+                garage.cars.isEmpty() -> FirstRunScreen(
+                    onCall = { if (callLive) calls.showLiveCall() else startCall() },
+                    onChat = { if (callLive) calls.showLiveCall() else calls.start(AudioMode.ChatOnly) },
+                    onGarage = { route = Route.Garage },
+                    onSettings = { route = Route.Settings },
+                    modifier = screen,
+                )
                 else -> HomeScreen(
                     car = selected,
                     link = link,

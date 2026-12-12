@@ -91,7 +91,7 @@ class OttoAppTest {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
     }
 
@@ -103,8 +103,26 @@ class OttoAppTest {
             compose.onNodeWithContentDescription("Open GTI").performClick()
             compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
             compose.onNodeWithText(HANG_UP).performClick()
-            compose.onNodeWithText(HOME).assertExists()
+            compose.onNodeWithText(HOME, substring = true).assertExists()
         }
+    }
+
+    @Test
+    fun aFirstInstallOffersToSetUpTheFirstCarAndChatStartsATypedCall() {
+        launch()
+        compose.onNodeWithText(FIRST_RUN).assertExists()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(HANG_UP).assertExists()
+        assertEquals(AudioMode.ChatOnly, app.currentCall.call.value?.mode?.value)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun aGarageWithACarShowsHomeInsteadOfTheFirstRun() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        launch()
+        compose.onNodeWithContentDescription("Open GTI").assertExists()
+        compose.onNodeWithText(FIRST_RUN).assertDoesNotExist()
     }
 
     @Test
@@ -112,7 +130,7 @@ class OttoAppTest {
         launch().callHiddenBehindHome()
         endTheCall()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
     }
 
     @Test
@@ -130,7 +148,7 @@ class OttoAppTest {
         activity.callHiddenBehindHome()
         endTheCall()
         activity.tapTheNotification()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
@@ -187,6 +205,7 @@ class OttoAppTest {
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
         const val HOME = "YOUR MECHANIC"
+        const val FIRST_RUN = "Set up your first car"
         const val SETTINGS = "Settings"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }

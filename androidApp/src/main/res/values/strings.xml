@@ -228,6 +228,12 @@
     <string name="appearance_light_about">A printed gauge face, for daylight</string>
     <string name="home_tagline">Your mechanic</string>
     <string name="home_return">Return to call</string>
+    <string name="first_run_label">Otto · your mechanic</string>
+    <string name="first_run_title">Set up your first car</string>
+    <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
+    <string name="first_run_with_otto">Do it with Otto</string>
+    <string name="first_run_chat">Chat with Otto</string>
+    <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
     <string name="health_word_clear">All clear</string>
