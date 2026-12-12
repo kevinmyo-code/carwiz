@@ -1,6 +1,5 @@
 class RelayAdmission
   Refusal = Data.define(:status, :body)
-  SPEECH_WINDOW = 10.minutes
 
   def initialize(install, turn_id)
     @install = install
@@ -20,8 +19,8 @@ class RelayAdmission
 
   def speech
     return bad_turn unless TurnId.valid?(@turn_id)
-    counted = @install.usage_turns.where(turn_id: @turn_id, created_at: SPEECH_WINDOW.ago..).exists?
-    Refusal.new(:forbidden, { error: "speech belongs to a turn that was not counted in the last #{SPEECH_WINDOW.inspect}" }) unless counted
+    counted = @install.usage_turns.fresh.exists?(turn_id: @turn_id)
+    Refusal.new(:forbidden, { error: "speech belongs to a turn that was not counted in the last #{UsageTurn::FRESH_FOR.inspect}" }) unless counted
   end
 
   def live
