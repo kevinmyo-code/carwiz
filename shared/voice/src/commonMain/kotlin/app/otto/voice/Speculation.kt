@@ -65,9 +65,7 @@ class Speculation private constructor(private val guessed: ModelRequest, private
     }
 
     private fun asksTheSame(asked: ModelRequest): Boolean =
-        asked.toolsAllowed == guessed.toolsAllowed &&
-            asked.conversation.dropLast(1) == guessed.conversation.dropLast(1) &&
-            wordsOf(asked) == wordsOf(guessed)
+        withoutTheQuestion(asked) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
 
     companion object {
         fun start(scope: CoroutineScope, model: LanguageModel, guessed: ModelRequest, timer: TurnTimer): Speculation {
@@ -76,6 +74,8 @@ class Speculation private constructor(private val guessed: ModelRequest, private
             speculation.streaming = scope.launch { speculation.stream(model) }
             return speculation
         }
+
+        private fun withoutTheQuestion(request: ModelRequest) = request.copy(conversation = request.conversation.dropLast(1))
 
         private fun wordsOf(request: ModelRequest): String? {
             val said = request.conversation.lastOrNull() as? ModelMessage.UserSaid ?: return null
