@@ -26,7 +26,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
-| Business model and price | Not discussed. [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
+| Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
 ## Cloud agent tooling
@@ -51,6 +51,10 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.
+- 2026-12-12. Otto is first for the everyday driver who does not know what is wrong with their car. The driver keeps a cheap ELM327 adapter plugged in. When the check engine light comes on or something rattles, they call Otto first and ask what is wrong. Otto explains what it can and when a mechanic should look further. The call is the main screen. Advanced and power-user tools sit behind it, for those who want them.
+- 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month. Every user gets a limited free allowance of voice calls and chat with Otto, so they can try it before they subscribe. The size of the allowance is set with the prices.
+- 2026-12-12. Power-user tooling waits until after v1. Otto does not run a paid head-to-head test of competitor apps.
 - 2026-12-12. Talking to Otto while the car moves is in v1. The app does not detect motion or limit the call when the car moves, as other car apps do not. During a call, Otto reads live data and trouble codes to diagnose what the driver feels on the road. Otto's edge over other OBD apps with AI is a fast, natural voice, so voice speed stays a priority.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
