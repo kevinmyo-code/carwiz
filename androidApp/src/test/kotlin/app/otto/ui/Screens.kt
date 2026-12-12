@@ -20,3 +20,7 @@ fun Activity.screen(name: String): Bitmap {
 fun Bitmap.assertCorner(expected: Color) {
     assertEquals(Integer.toHexString(expected.toArgb()), Integer.toHexString(getPixel(width - 2, height - 2)))
 }
+
+fun Bitmap.assertTopCorner(expected: Color) {
+    assertEquals(Integer.toHexString(expected.toArgb()), Integer.toHexString(getPixel(width - 2, 1)))
+}

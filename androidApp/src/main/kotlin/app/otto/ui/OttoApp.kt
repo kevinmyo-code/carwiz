@@ -58,6 +58,7 @@ fun OttoApp(
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val startCall = rememberCallStart(calls)
     val callLive = callScreen != null && !callScreen.call.over
+    val onCallScreen = callScreen != null && callShown
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
@@ -74,7 +75,7 @@ fun OttoApp(
     val car = openCar?.let(garage::car)
     val selected = garage.selected?.let(garage::car)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
-        Column(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
+        Column(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             val screen = Modifier.fillMaxWidth().weight(1f)
             if (refused) BackgroundRefusedNotice()
             if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
