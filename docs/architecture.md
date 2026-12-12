@@ -118,7 +118,7 @@ Kevin ruled on 2026-12-12, in #93, that Otto needs a car's critical details befo
 - `VpicVinDecoder` in `androidApp` calls the NHTSA vPIC `DecodeVinValues` endpoint. vPIC needs no key and no registration. It sends only the VIN, and only to vPIC. vPIC answers HTTP 200 even for a VIN it cannot decode, and its error code 1 (a wrong check digit) still comes with full data. The adapter therefore judges the answer by its fields: no make, model, or year means `UnknownVin`. A blank or `Not Applicable` field stays unknown, so Otto asks for it. A wrong check digit is kept on the result and shown on the dashboard, because a typed VIN with a typo can decode as another car.
 - vPIC gives the engine as `DisplacementL` and `EngineCylinders`, and the fuel as `FuelTypePrimary` and `ElectrificationLevel`. A battery or fuel cell car has an electric motor as its engine. A hybrid keeps its combustion engine, and its fuel type is hybrid or plug-in hybrid.
 - vPIC has quotas and rate limits that NHTSA does not publish. vPIC decodes model years from 1981 on.
-- `Vin.toString` prints only the last four characters, so a logged scan or result never holds the whole VIN. The raw ELM327 replies under `Otto/Elm` still carry the VIN as hex.
+- `Vin.toString` prints only the last four characters, so a logged scan or result never holds the whole VIN. The raw ELM327 log under `Otto/Elm` hides the VIN reply too: it logs only that the reply was hidden and how long it was, late replies included.
 
 ## Live data in a call
 
