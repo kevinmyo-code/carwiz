@@ -4,12 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +44,11 @@ fun Section(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 @Composable
 fun SectionTitle(text: String) {
     Text(text.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+}
+
+@Composable
+fun Lamp(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(OttoSize.lamp).background(color))
 }
 
 @Composable

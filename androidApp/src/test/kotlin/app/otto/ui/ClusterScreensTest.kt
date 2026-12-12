@@ -7,8 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import app.otto.garage.CarId
+import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.ScanState
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -48,6 +51,27 @@ class ClusterScreensTest {
     )
 
     @Composable
+    private fun Garage() = GarageScreen(
+        garage = Garage(
+            cars = listOf(
+                car("Daily driver", reads()),
+                car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)).copy(vin = corollaVin),
+            ),
+            selected = CarId("Mum's Corolla"),
+        ),
+        link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
+        scan = ScanState.Idle,
+        scanActions = ScanActions({}, {}, {}, {}, {}),
+        onOpen = {},
+        onDelete = {},
+        onAdd = {},
+        onShareLog = {},
+        onDisconnect = {},
+        onBack = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
     private fun Call() = CallScreen(
         state = CallScreenState(
             CallState.Speaking,
@@ -73,6 +97,24 @@ class ClusterScreensTest {
     fun homeInLight() {
         show(dark = false) { Home() }
         compose.activity.screen("home-light").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    fun garageInDark() {
+        show(dark = true) { Garage() }
+        compose.activity.screen("garage-dark").apply {
+            assertCorner(OttoColors.Dark.page)
+            assertShows(OttoColors.Dark.fault)
+        }
+    }
+
+    @Test
+    fun garageInLight() {
+        show(dark = false) { Garage() }
+        compose.activity.screen("garage-light").apply {
+            assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.fault)
+        }
     }
 
     @Test

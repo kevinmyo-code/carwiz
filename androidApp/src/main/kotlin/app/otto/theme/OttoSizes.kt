@@ -38,6 +38,7 @@ object OttoSize {
     val sendKey = 56.dp
     val field = 56.dp
     val listRow = 76.dp
+    val marker = 56.dp
     val callBar = 56.dp
     val lamp = 10.dp
     val switcher = 48.dp

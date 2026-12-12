@@ -6,6 +6,9 @@
     <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
     <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
     <string name="add_car">Add car</string>
+    <string name="selected_tag">Selected</string>
+    <string name="missing_tag">Missing</string>
+    <string name="adapter">Adapter</string>
     <string name="open_car">Open %1$s</string>
     <string name="delete_car">Delete %1$s</string>
     <string name="delete_car_title">Delete %1$s?</string>

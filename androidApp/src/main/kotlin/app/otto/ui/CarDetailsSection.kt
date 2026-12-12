@@ -13,8 +13,6 @@ import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
-import app.otto.model.CriticalDetail
-import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.OdometerReading
@@ -85,19 +83,6 @@ private fun odometerText(reading: OdometerReading, now: Instant): String =
 private fun lookupFailure(problem: LookupProblem): Int = when (problem) {
     LookupProblem.Unreachable -> R.string.details_unreachable
     LookupProblem.BadAnswer -> R.string.details_bad_answer
-}
-
-@StringRes
-private fun gapWord(gap: CriticalGap): Int = when (gap) {
-    is CriticalGap.StaleOdometer -> R.string.gap_stale_odometer
-    is CriticalGap.Missing -> when (gap.detail) {
-        CriticalDetail.Make -> R.string.gap_make
-        CriticalDetail.Model -> R.string.gap_model
-        CriticalDetail.Year -> R.string.gap_year
-        CriticalDetail.Engine -> R.string.gap_engine
-        CriticalDetail.Fuel -> R.string.gap_fuel
-        CriticalDetail.Odometer -> R.string.gap_odometer
-    }
 }
 
 @StringRes
