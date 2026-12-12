@@ -37,6 +37,7 @@ val generateSaeGenericCodes = tasks.register("generateSaeGenericCodes") {
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
             .replace("\$", "\\\$")
+            .replace("\r", "\\r")
             .replace("\n", "\\n")
         val source = output.get().file("app/otto/obd/SaeGenericCodesCsv.kt").asFile
         source.parentFile.mkdirs()
