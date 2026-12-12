@@ -255,7 +255,8 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
       post "/turn_records?vin=#{RAW_VIN}", params: { vin: RAW_VIN, records: [ record("turn-4") ] },
         headers: bearer(@token), as: :json
       post "/turn_records", params: %({"records": [{"vin": "#{RAW_VIN}"}),
-        headers: bearer(@token).merge("Content-Type" => "application/json")
+        headers: bearer(@token).merge("Content-Type" => "application/json", "Accept" => "application/json")
+      assert_response :bad_request
     end
 
     assert_equal 2, TurnRecord.count

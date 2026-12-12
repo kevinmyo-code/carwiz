@@ -30,11 +30,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_000003) do
     t.jsonb "step_ms", null: false
     t.string "model", null: false
     t.string "prompt_version", null: false
-    t.string "vin_sha256", limit: 64
+    t.string "vin_hmac", limit: 64
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["install_id", "turn_id"], name: "index_turn_records_on_install_id_and_turn_id", unique: true
-    t.check_constraint "(vin_sha256)::text ~ '^[0-9a-f]{64}$'::text", name: "vin_sha256_is_a_digest"
+    t.check_constraint "(vin_hmac)::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
   end
 
   create_table "usage_turns", force: :cascade do |t|

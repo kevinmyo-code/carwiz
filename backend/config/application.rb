@@ -1,6 +1,7 @@
 require_relative "boot"
 require_relative "../lib/daily_turn_limit"
 require_relative "../lib/request_body_limit"
+require_relative "../lib/vin_hash"
 
 require "rails"
 require "active_model/railtie"

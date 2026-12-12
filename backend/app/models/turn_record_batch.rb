@@ -2,7 +2,9 @@ module TurnRecordBatch
   LIMIT = 50
   RECORD_BYTES = 64_000
   BODY_BYTES = LIMIT * RECORD_BYTES * 5 / 4
-  VIN_DIGEST = /\A[0-9a-f]{64}\z/
+  VIN_CHARACTER = "[A-HJ-NPR-Z0-9]"
+  VIN = /\A#{VIN_CHARACTER}{17}\z/
+  VIN_IN_TEXT = /(?<![A-Za-z0-9])#{VIN_CHARACTER}{17}(?![A-Za-z0-9])/i
 
   Invalid = Class.new(StandardError)
 
@@ -14,25 +16,27 @@ module TurnRecordBatch
     "step_ms" => :step_ms?,
     "model" => :label?,
     "prompt_version" => :label?,
-    "vin_sha256" => :vin_digest?
+    "vin" => :vin?
   }.freeze
 
   module_function
 
-  def parse(records)
+  def parse(records, vin_key:)
     raise Invalid, "records is not a list" unless records.is_a?(Array)
     raise Invalid, "records is empty" if records.empty?
     raise Invalid, "records holds more than #{LIMIT} records" if records.size > LIMIT
-    records.each_with_index.map { |record, index| parse_record(record, "records[#{index}]") }
+    records.each_with_index.map { |record, index| parse_record(record, "records[#{index}]", vin_key:) }
   end
 
-  def parse_record(record, where)
+  def parse_record(record, where, vin_key:)
     raise Invalid, "#{where} is not an object" unless record.is_a?(Hash)
     unknown = record.keys - RULES.keys
     raise Invalid, "#{where} has unknown fields: #{unknown.join(", ")}" if unknown.any?
     RULES.each { |field, rule| raise Invalid, "#{where}.#{field} is missing or not valid" unless send(rule, record[field]) }
+    raise Invalid, "#{where} holds a VIN outside the vin field" if record.except("vin").to_json.match?(VIN_IN_TEXT)
     raise Invalid, "#{where} is larger than #{RECORD_BYTES} bytes" if record.to_json.bytesize > RECORD_BYTES
-    RULES.keys.to_h { |field| [ field, record[field] ] }
+    row = RULES.keys.excluding("vin").to_h { |field| [ field, record[field] ] }
+    row.merge("vin_hmac" => VinHash.of(record["vin"], key: vin_key))
   end
 
   def turn_id?(value) = TurnId.valid?(value)
@@ -41,7 +45,7 @@ module TurnRecordBatch
 
   def label?(value) = text?(value) && !value.empty?
 
-  def vin_digest?(value) = value.nil? || (value.is_a?(String) && value.match?(VIN_DIGEST))
+  def vin?(value) = value.nil? || (value.is_a?(String) && value.match?(VIN))
 
   def tool_calls?(value) = value.is_a?(Array) && value.all? { tool_call?(it) }
 
