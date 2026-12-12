@@ -14,9 +14,11 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
       step_ms: { end_of_turn: 180, first_token: 420, first_audio: 610 },
       model: "gemini-flash",
       prompt_version: "otto-1",
-      vin_sha256: Digest::SHA256.hexdigest(RAW_VIN)
+      vin: RAW_VIN
     }.merge(fields)
   end
+
+  def vin_hmac(vin) = OpenSSL::HMAC.hexdigest("SHA256", Rails.configuration.x.vin_hash_key, vin)
 
   def record_of_bytes(turn_id, bytes)
     padding = bytes - JSON.generate(record(turn_id, user_text: "")).bytesize
@@ -28,13 +30,23 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
   end
 
   test "a batch is stored with every field" do
-    upload([ record("turn-1"), record("turn-2", vin_sha256: nil) ])
+    upload([ record("turn-1"), record("turn-2", vin: nil), record("turn-3").except(:vin) ])
 
     assert_response :created
-    assert_equal({ "stored" => 2, "repeated" => 0 }, response.parsed_body)
-    sent = record("turn-1").deep_stringify_keys
+    assert_equal({ "stored" => 3, "repeated" => 0 }, response.parsed_body)
+    sent = record("turn-1").except(:vin).deep_stringify_keys
     assert_equal sent, TurnRecord.find_by!(turn_id: "turn-1").attributes.slice(*sent.keys)
-    assert_nil TurnRecord.find_by!(turn_id: "turn-2").vin_sha256
+    assert_nil TurnRecord.find_by!(turn_id: "turn-2").vin_hmac
+    assert_nil TurnRecord.find_by!(turn_id: "turn-3").vin_hmac
+  end
+
+  test "the VIN is stored only as its HMAC-SHA256 under the server key" do
+    upload([ record("turn-1") ])
+
+    stored = TurnRecord.find_by!(turn_id: "turn-1")
+    assert_equal vin_hmac(RAW_VIN), stored.vin_hmac
+    refute_equal Digest::SHA256.hexdigest(RAW_VIN), stored.vin_hmac
+    refute_includes stored.attributes.to_json, RAW_VIN
   end
 
   test "the same turn sent twice is stored once and keeps the first copy" do
@@ -72,17 +84,51 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     assert_equal 0, TurnRecord.count
   end
 
-  test "a raw VIN is refused" do
+  test "a VIN that is not 17 VIN characters is refused" do
+    [ RAW_VIN.downcase, RAW_VIN[0, 16], "#{RAW_VIN}1", RAW_VIN.sub("A", "I"), RAW_VIN.sub("A", "O"),
+      RAW_VIN.sub("A", "Q"), "", 1234, [ RAW_VIN ] ].each do |vin|
+      upload([ record("turn-1", vin:) ])
+
+      assert_response :bad_request, vin.inspect
+      assert_match "records[0].vin", response.parsed_body["error"]
+    end
+    assert_equal 0, TurnRecord.count
+  end
+
+  test "a VIN hash sent by the phone is refused" do
     [
-      record("turn-1", vin_sha256: RAW_VIN),
-      record("turn-1", vin_sha256: Digest::SHA256.hexdigest(RAW_VIN).upcase),
-      record("turn-1", vin: RAW_VIN)
+      record("turn-1", vin_sha256: Digest::SHA256.hexdigest(RAW_VIN)),
+      record("turn-1", vin: nil, vin_hmac: vin_hmac(RAW_VIN))
     ].each do |bad|
       upload([ bad ])
 
       assert_response :bad_request
+      assert_match "unknown fields", response.parsed_body["error"]
     end
     assert_equal 0, TurnRecord.count
+  end
+
+  test "a record that holds a VIN outside the vin field is refused" do
+    [
+      record("turn-1", user_text: "My VIN is #{RAW_VIN}."),
+      record("turn-1", vin: nil, otto_text: "Your VIN reads #{RAW_VIN.downcase}."),
+      record("turn-1", tool_calls: [ { name: "read_vin", arguments: {}, result: { vin: RAW_VIN } } ]),
+      record("turn-1", tool_calls: [ { name: "decode", arguments: { RAW_VIN => true }, result: nil } ]),
+      record("turn-1", step_ms: { RAW_VIN => 1 }),
+      record("turn_#{RAW_VIN}")
+    ].each do |bad|
+      upload([ bad ])
+
+      assert_response :bad_request, bad.inspect
+      assert_equal "records[0] holds a VIN outside the vin field", response.parsed_body["error"]
+    end
+    assert_equal 0, TurnRecord.count
+  end
+
+  test "a longer code that contains VIN characters is not taken for a VIN" do
+    upload([ record("turn-1", tool_calls: [ { name: "lookup", arguments: {}, result: { id: vin_hmac(RAW_VIN) } } ]) ])
+
+    assert_response :created
   end
 
   test "a missing, wrong, or unstorable field refuses the batch" do
@@ -199,5 +245,20 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
     assert_match(/Parameters: .*"_json" => "\[FILTERED\]"/, log)
     refute_match "sentinel-7c1f", log
+  end
+
+  test "the raw VIN stays out of the log, stored or refused" do
+    log = logged do
+      upload([ record("turn-1") ])
+      upload([ record("turn-2", model: "") ])
+      upload([ record("turn-3", user_text: "My VIN is #{RAW_VIN}.") ])
+      post "/turn_records?vin=#{RAW_VIN}", params: { vin: RAW_VIN, records: [ record("turn-4") ] },
+        headers: bearer(@token), as: :json
+      post "/turn_records", params: %({"records": [{"vin": "#{RAW_VIN}"}),
+        headers: bearer(@token).merge("Content-Type" => "application/json")
+    end
+
+    assert_equal 2, TurnRecord.count
+    refute_includes log, RAW_VIN
   end
 end
