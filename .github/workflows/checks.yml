@@ -13,6 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      gradle: ${{ steps.paths.outputs.gradle }}
+      backend: ${{ steps.paths.outputs.backend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Decide which jobs this change needs
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: python tools/checks/ci_paths.py
   repo-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -31,8 +49,12 @@ jobs:
         run: python tools/checks/repo_check_selftest.py
       - name: Guard hook self-test
         run: python tools/checks/guard_selftest.py
+      - name: CI paths self-test
+        run: python tools/checks/ci_paths_selftest.py
 
   gradle-build:
+    needs: changes
+    if: needs.changes.outputs.gradle == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -81,6 +103,8 @@ jobs:
           if-no-files-found: error
 
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
