@@ -13,6 +13,8 @@ import platform.Foundation.NSURLSessionResponseAllow
 import platform.Foundation.NSURLSessionTask
 import platform.darwin.NSObject
 
+private const val NO_STATUS = 0
+
 internal class TaskRoutes : NSObject(), NSURLSessionDataDelegateProtocol {
     private val lock = SynchronizedObject()
     private val listeners = mutableMapOf<ULong, TaskListener>()
@@ -39,9 +41,5 @@ internal class TaskRoutes : NSObject(), NSURLSessionDataDelegateProtocol {
 
     override fun URLSession(session: NSURLSession, task: NSURLSessionTask, didCompleteWithError: NSError?) {
         removed(task)?.finished(didCompleteWithError)
-    }
-
-    private companion object {
-        const val NO_STATUS = 0
     }
 }
