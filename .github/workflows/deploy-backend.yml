@@ -25,6 +25,7 @@ jobs:
           AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
           DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
@@ -34,7 +35,7 @@ jobs:
             exit 1
           fi
           missing=0
-          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL SECRET_KEY_BASE; do
+          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL SECRET_KEY_BASE VIN_HASH_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing repository secret $name. See docs/aws-setup.md, What to hand back."
               missing=1
@@ -48,6 +49,10 @@ jobs:
           done
           if [ -n "$DAILY_TURN_LIMIT" ] && ! [[ "$DAILY_TURN_LIMIT" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::Variable DAILY_TURN_LIMIT must be a whole number of at least 1, with no leading zero. The backend refuses to boot below 1."
+            missing=1
+          fi
+          if [ -n "$VIN_HASH_KEY" ] && [ "${#VIN_HASH_KEY}" -lt 64 ]; then
+            echo "::error::Secret VIN_HASH_KEY must be at least 64 characters. The backend refuses to boot with a shorter key. Make it with openssl rand -hex 32."
             missing=1
           fi
           exit "$missing"
@@ -96,6 +101,7 @@ jobs:
           IMAGE: ${{ steps.push.outputs.image }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+          VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
           DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
         run: |
           jq --null-input '{backend: {
@@ -104,7 +110,8 @@ jobs:
               RAILS_ENV: "production",
               DATABASE_URL: env.DATABASE_URL,
               SECRET_KEY_BASE: env.SECRET_KEY_BASE,
-              DAILY_TURN_LIMIT: env.DAILY_TURN_LIMIT
+              DAILY_TURN_LIMIT: env.DAILY_TURN_LIMIT,
+              VIN_HASH_KEY: env.VIN_HASH_KEY
             },
             ports: {"3000": "HTTP"}
           }}' > "$RUNNER_TEMP/containers.json"

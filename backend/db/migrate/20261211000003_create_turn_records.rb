@@ -9,9 +9,9 @@ class CreateTurnRecords < ActiveRecord::Migration[8.1]
       t.jsonb :step_ms, null: false
       t.string :model, null: false
       t.string :prompt_version, null: false
-      t.string :vin_sha256, limit: 64
+      t.string :vin_hmac, limit: 64
       t.timestamps
-      t.check_constraint "vin_sha256 ~ '^[0-9a-f]{64}$'", name: "vin_sha256_is_a_digest"
+      t.check_constraint "vin_hmac ~ '^[0-9a-f]{64}$'", name: "vin_hmac_is_a_digest"
     end
     add_index :turn_records, [ :install_id, :turn_id ], unique: true
   end

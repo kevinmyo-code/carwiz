@@ -7,4 +7,5 @@ Rails.application.configure do
   config.active_support.deprecation = :stderr
   config.action_controller.raise_on_missing_callback_actions = true
   config.x.daily_turn_limit = 3
+  config.x.vin_hash_key = VinHash.key("test-only-not-a-secret-" * 3)
 end

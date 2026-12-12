@@ -6,7 +6,8 @@ class BootTest < ActiveSupport::TestCase
     "RAILS_ENV" => "production",
     "DATABASE_URL" => "postgres://postgres@127.0.0.1:1/backend_production",
     "SECRET_KEY_BASE" => "test-only-not-a-secret",
-    "DAILY_TURN_LIMIT" => "5"
+    "DAILY_TURN_LIMIT" => "5",
+    "VIN_HASH_KEY" => "test-only-not-a-secret-" * 3
   }.freeze
 
   def boot(env, script)
@@ -43,5 +44,29 @@ class BootTest < ActiveSupport::TestCase
       refute status.success?, limit
       assert_match "DAILY_TURN_LIMIT", err
     end
+  end
+
+  test "production reads the VIN hash key from VIN_HASH_KEY" do
+    out, err, status = boot(PRODUCTION, "print Rails.configuration.x.vin_hash_key")
+
+    assert status.success?, err
+    assert_equal PRODUCTION["VIN_HASH_KEY"], out
+  end
+
+  test "production refuses to boot without a VIN hash key of at least 64 characters" do
+    [ nil, "", "k" * 63 ].each do |key|
+      _, err, status = boot(PRODUCTION.merge("VIN_HASH_KEY" => key), "print Rails.configuration.x.vin_hash_key")
+
+      refute status.success?, key.inspect
+      assert_match "VIN_HASH_KEY", err
+      refute_includes err, key if key.present?
+    end
+  end
+
+  test "production logs at info even when RAILS_LOG_LEVEL asks for debug" do
+    out, err, status = boot(PRODUCTION.merge("RAILS_LOG_LEVEL" => "debug"), "print Rails.logger.level")
+
+    assert status.success?, err
+    assert_equal Logger::INFO.to_s, out
   end
 end
