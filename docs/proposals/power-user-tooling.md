@@ -17,7 +17,7 @@ A protocol or format is called **documented** only when its maker's own specific
 - Importing a log file is the cheapest first step. It needs no hardware, no protocol, and no rule for a moving car. COBB writes CSV natively, and HP Tuners, Link, MoTeC, and Hondata through TuneLogs export it (search). EcuTek is not confirmed. The MegaSquirt family writes `.msl` text and `.mlg` binary logs, and EFI Analytics publishes the `.mlg` format [4].
 - The MegaSquirt family is the most open. Its serial protocol, its CAN broadcast, and its log format are published by their makers [1], [2], [4]. Speeduino is open source under GPL-2.0, and rusEFI calls itself GPL (API).
 - Haltech, Link, ECUMaster, and AEM publish their CAN dash streams, but not their tuning links (opened for Haltech, search for the rest). MoTeC does not publish its `.ld` log format (search) [9].
-- The flash tuners are closed. Otto should read the logs they export and never write to an ECU. The proposed rule is that Otto is read-only everywhere.
+- The flash tuners are closed, and Hondata, COBB, and EcuTek now share one owner [24]. Otto should read the logs they export and never write to an ECU. The proposed rule is that Otto is read-only everywhere.
 - AI review of a datalog already exists for HP Tuners logs, as three small web tools priced from free to $74.99 (search) [21]. None has voice. No tool of this kind was found for MegaSquirt, Speeduino, or rusEFI.
 - The work needs one new module at first, `shared/datalog`, and later a `CanLink` port beside `ByteLink`.
 - Kevin must decide whether power users are in the plan at all, whether Otto is read-only for good, and what Otto may say about a tune.
@@ -44,7 +44,7 @@ A protocol or format is called **documented** only when its maker's own specific
 | HP Tuners (VCM Suite, MPVI4) | Logs as `.hpl`, with CSV export from VCM Scanner. The MPVI4 has Bluetooth to HP Tuners' own app for logging and gauges (search) [13]. | Closed. No third-party link to the interface was found. | Nothing for a CSV file. | High for flashing. None found for reading an exported log. | Log talk-through. This group already has AI tools [21]. |
 | COBB Accessport | The handheld writes `datalog1.csv`, `datalog2.csv`, and so on. The user copies them off with Accessport Manager (search) [14]. | Closed device, plain CSV logs. | Nothing for the file. | COBB paid a $2.9 million civil penalty in 2024 over tunes that the EPA called defeat devices (search) [14]. | Log talk-through. |
 | EcuTek (ProECU, ECU Connect) | A Bluetooth interface to EcuTek's own phone app, which shares a log by email or cloud drive (search) [15]. | Closed. | Nothing for a shared file. | As for any flash tune. | Log talk-through, if the shared file is CSV. Not confirmed. |
-| Hondata (FlashPro, KPro, S300) | Bluetooth to Hondata's app. Hondata says the hardware "supports the ELM327 protocol for text-based datalogging" (search) [16]. TuneLogs, a third-party app, exports CSV (search) [16]. | Closed, with an ELM327-style side door. | Possibly the adapter link Otto already has (inferred, not tested). | As for any flash tune. | Log talk-through. Maybe live values through `shared/obd`. |
+| Hondata (FlashPro, KPro, S300) | Bluetooth to Hondata's app, on iOS and Android. Hondata's page says that "Hondata Mobile supports the Elm 327 protocol, a text based datalogging protocol", and it lists Torque and the OBDLink app among the Android apps it tested (opened) [16]. TuneLogs, a third-party app, exports CSV (search) [16]. | Closed, with an ELM327-style side door. | Possibly the adapter link Otto already has (inferred, not tested). | As for any flash tune. | Log talk-through. Maybe live values through `shared/obd`. |
 
 ## CAN bus and manufacturer data
 
@@ -92,7 +92,7 @@ Otto would not write a tune, flash an ECU, or change a setting.
 
 ## How it fits Otto's architecture
 
-The plan follows [the code structure rule](../../.claude/rules/code-structure.md): each vendor sits behind a port that shared code owns, and a new shared module imports `shared/model` only.
+The plan follows [the code structure rule](../../.claude/rules/code-structure.md). Each vendor sits behind a port that shared code owns, and a new shared module imports `shared/model` only.
 
 | Piece | Where | Job | When |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ The plan follows [the code structure rule](../../.claude/rules/code-structure.md
 Three points need a ruling before the code that depends on them.
 
 - **Where `ByteLink` lives.** A module for standalone ECUs cannot import `shared/obd` under today's table. Either `ByteLink` and `CanLink` move to a small `shared/link` module, or the new module is allowed to import `shared/obd`. Either way, the same pull request edits `SHARED_MAY_IMPORT` in `repo_check.py` and says why. This proposal changes no rule.
-- **How a log reaches the model.** The fast-turn rules allow about five tools, keep the car's data in context, and fetch nothing mid-turn. A log of 100,000 rows cannot go in the prompt. `shared/datalog` reduces it on the phone to a digest: the channel list with units and ranges, each full-throttle pull as a short table at fixed rpm steps, and the events that the rules found. The digest is loaded before the call, like the car's codes. One tool returns a small window of rows from local data. A target of 1,500 tokens for the digest is a guess to measure in Phase 1.
+- **How a log reaches the model.** The fast-turn rules allow about five tools, keep the car's data in context, and fetch nothing mid-turn. A log of 100,000 rows cannot go in the prompt. `shared/datalog` reduces it on the phone to a digest: the channel list with units and ranges, each full-throttle pull as a short table at fixed rpm steps, and the events that the rules found. The digest is loaded before the call, like the car's codes. One tool returns a small window of rows from local data. A target of 1,500 tokens for the digest is a guess to measure in Phase 1. `shared/datalog` and `shared/voice` do not import each other. The `CarTools` adapter in `androidApp`, which is `SnapshotCarTools` today, maps the digest into what `shared/voice` carries.
 - **Who judges a live value.** Code compares the value with its limit, and Otto only speaks the result. The model never watches a stream.
 
 Names follow the rule: no `Manager`, `Helper`, `Util`, or `Session`.
@@ -138,12 +138,30 @@ Phase 0 is the cheapest step that proves demand. It costs no code and can run be
 
 The same questions are proposed as rows in [the open decisions](../open-decisions.md). They are proposals there too.
 
+## News from the last 12 months
+
+Searches on 2026-12-12 looked for shutdown, acquisition, and price-change news for HP Tuners, COBB, EcuTek, Hondata, Haltech, Link, MoTeC, ECUMaster, AEM, Holley, and EFI Analytics. A search that finds nothing does not prove that nothing happened.
+
+- **Hondata has a new owner.** Engineered Performance Technologies bought Hondata in May 2026. The group already held COBB and EcuTek, so three of the four flash tuners on this page share an owner (opened) [24].
+- **HP Tuners is moving toward phones and its own ECU.** Its 2026 announcements include connected datalogging named VCM Telemetry, an ECU named Core, and a display named Render (search, mostly HP Tuners' own articles) [25].
+- **Haltech** has belonged to Race Winning Brands since 2022 (search) [26].
+- No ownership or price news turned up for COBB, EcuTek, Link, MoTeC, ECUMaster, AEM, or EFI Analytics.
+
+No news search ran for Speeduino, rusEFI, WiCAN, CANable, OBDLink, RealDash, or the three AI log tools. The Speeduino and rusEFI repositories both took commits in the two days before 2026-12-12 (API).
+
+The searches were these.
+
+- "2026 news HP Tuners OR COBB Tuning OR EcuTek OR Hondata acquisition OR shutdown OR price increase OR EPA settlement"
+- "HP Tuners 2026 news acquisition OR acquired OR price increase OR credits price OR lawsuit"
+- "2026 news Haltech OR Link ECU OR MoTeC OR ECUMaster OR AEM Electronics Holley OR EFI Analytics TunerStudio acquisition OR acquired OR discontinued OR price increase"
+- "Haltech OR Link Engine Management OR MoTeC OR ECUMaster 2026 acquired OR acquisition OR new owner OR price increase announcement"
+
 ## What was not checked
 
 - The contents of the Link, ECUMaster, and AEM CAN documents, and the MegaSquirt 29-bit CAN paper [3].
 - Whether NSP, ECU Connect, and AEMdata export CSV.
 - Any BLE serial bridge on a real standalone ECU. Whether Otto's BLE layouts fit one is a guess.
-- Hondata's ELM327 mode, the OBDLink MX+ monitor mode, and the STN command manual.
+- Hondata's ELM327 mode on real hardware, the OBDLink MX+ monitor mode, and the STN command manual.
 - Prices of the ECUs and of TunerStudio's paid editions.
 - Reddit and tuner forums for demand. The search tool cannot reach Reddit.
 - California's rules, which are stricter than the federal ones.
@@ -168,7 +186,7 @@ The same questions are proposed as rows in [the open decisions](../open-decision
 | 13 | HP Tuners VCM Suite page and a tuner's logging guide | https://www.hptuners.com/vcm-suite/ and https://5startuning.com/datalog-hptuners/ | Search |
 | 14 | COBB's datalog guide and the EPA's page on the COBB settlement | https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/571899907/How+To+Datalog and https://www.epa.gov/enforcement/cobb-tuning-products-llc-clean-air-act-settlement | Search |
 | 15 | EcuTek's ECU Connect datalogging guide | https://ecutek.atlassian.net/wiki/spaces/SUPPORT/pages/327690/ECU+Connect+Datalogging | Search |
-| 16 | Hondata Mobile and TuneLogs | https://hondata.com/mobile and https://play.google.com/store/apps/details?id=com.tunelogs | Search |
+| 16 | Hondata Mobile and TuneLogs | https://hondata.com/mobile and https://play.google.com/store/apps/details?id=com.tunelogs | Opened for Hondata. Search for TuneLogs. |
 | 17 | WiCAN product page and firmware | https://www.meatpi.com/products/wican-pro/ and https://github.com/meatpiHQ/wican-fw | Search and API |
 | 18 | CANable firmware | https://github.com/normaldotcom/canable-fw | API |
 | 19 | `opendbc`, `cantools`, and OBDb | https://github.com/commaai/opendbc, https://github.com/cantools/cantools, and https://github.com/OBDb | API |
@@ -176,3 +194,6 @@ The same questions are proposed as rows in [the open decisions](../open-decision
 | 21 | StreetTunedAI, TuneVault, and 723 by Travis | https://www.streettunedai.com/, https://gettunevault.com/, and https://www.723bytrav.com/ | Search |
 | 22 | Arnold & Porter and Thompson Hine on tampering enforcement in 2026 | https://www.arnoldporter.com/en/perspectives/blogs/environmental-edge/2026/07/new-presidential-memorandum-and-epa-guidance-on-vehicle-tampering and https://www.thompsonhine.com/insights/mobility-matters-quarterly-march-2026/ | Search |
 | 23 | RealDash on the App Store and DIYAutoTune on displays for MegaSquirt | https://apps.apple.com/us/app/id1088758424 and https://www.diyautotune.com/support/tech/other/displays-data/ | Search |
+| 24 | Motor1 on the sale of Hondata | https://www.motor1.com/news/802188/hondata-honda-acura-engine-tuner-private-equity/ | Opened |
+| 25 | HP Tuners articles, and Off Road Xtreme on the Render display | https://www.hptuners.com/articles/ and https://www.offroadxtreme.com/features/sema-coverage/forget-about-your-laptop-with-hp-tuners-render-display-for-custom-tuning/ | Search |
+| 26 | Business Wire, 2022-05-11, on the sale of Haltech | https://www.businesswire.com/news/home/20220511006064/en | Search |

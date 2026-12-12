@@ -12,14 +12,14 @@ Otto has not shipped. This page compares the competitors with the scope that [th
 
 ## Summary
 
-- The idea of a phone call to an AI mechanic is already on sale. FIXD, which says it has sold over 3 million sensors [1], added an "AI Mechanic Hotline" with voice calls, transcripts, and photos in July 2026 (App Store).
+- The idea of a phone call to an AI mechanic is already on sale. FIXD, which says it has sold over 3 million sensors [1], has an "AI Mechanic Hotline" with voice calls, transcripts, and photos. It was live by July 2026 (App Store). The 25 release notes read here start on 2026-06-26 and do not show its launch.
 - FIXD also covers most of the rest of Otto's v1 list: a used car Buyer's Guide (September 2026), a logbook that reads receipt photos (December 2026), and a logbook PDF to share (Play, App Store).
 - At least five small apps pair an AI assistant with a generic ELM327 adapter: OBDAI, Mike, MECH AI, CarSense, and MechanicAI. OBDAI and Mike have hands-free voice. The largest, MECH AI, has over 100,000 Play downloads and no voice in its listing. OBDAI has 82 Play reviews, and Mike has 1 App Store rating.
 - The most common complaint in this market is billing, not features: trials that renew at $99.99 a year, credits for small jobs, and forced accounts (Play reviews, [5]).
-- The gap that the evidence supports best is a voice mechanic that works with the adapter the user already owns, at a plain price. FIXD, BlueDriver, Carly, OBDeleven, Innova, and Autel each tie the app to their own hardware.
+- The gap that the evidence supports best is a voice mechanic that works with the adapter the user already owns, at a plain price. The pages of FIXD, BlueDriver, Carly, OBDeleven, Innova, and Autel each name only the vendor's own hardware.
 - Several logbook apps are neglected. Fuelly's iPhone app was last updated in June 2024, Simply Auto's Android app in October 2024, and aCar is rated 2.0 after a forced login (Play, App Store). The strong one is CARFAX Car Care, which is free and has 129.7K App Store ratings.
 - Carmaker and platform assistants now talk about the car without an adapter. Gemini answers from the owner's manual in cars with Google built-in [12]. ChatGPT runs in CarPlay but "cannot access maps, vehicle information, or live location" [11].
-- The first proposal is a test, not a feature: run FIXD's AI Mechanic Hotline and OBDAI next to Otto on the same car, and measure where Otto is better.
+- The first proposal is a test, not a feature. Run FIXD's AI Mechanic Hotline and OBDAI next to Otto on the same car, and measure where Otto is better.
 
 ## Consumer OBD apps and adapters
 
@@ -47,7 +47,7 @@ Infocar (Play 4.0, 28.4K reviews, over 10 million downloads) and OBD Auto Doctor
 
 | Product | What it does | Voice | Reads the car | Price | Platforms | Scale | What it does better than Otto v1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| FIXD AI Mechanic | Chat with suggested next steps that open other FIXD tools, and the AI Mechanic Hotline (App Store). | Yes. Version 26.17 of 2026-07-22 lists "improved voice reliability, visual call states, transcripts, and photo support". Version 26.16 lists "conversational interruptions". A competitor's review reads the release notes the same way (search) [21]. | Yes, with the FIXD sensor. | Chat is in Premium, $99.99 a year [2]. Whether the voice hotline needs Premium is not stated (inferred: it does). | Android and iOS. | See FIXD above. | It ships today, inside an app with over 1 million Play downloads. A human hotline backs it. |
+| FIXD AI Mechanic | Chat with suggested next steps that open other FIXD tools, and the AI Mechanic Hotline (App Store). | Yes. Version 26.17 of 2026-07-22 lists "improved voice reliability, visual call states, transcripts, and photo support". Version 26.16 lists "conversational interruptions". Both notes describe improvements, so the hotline is older than these versions. A competitor's review reads the release notes the same way (search) [21]. | Yes, with the FIXD sensor. | Chat is in Premium, $99.99 a year [2]. Whether the voice hotline needs Premium is not stated (inferred: it does). | Android and iOS. | See FIXD above. | It ships today, inside an app with over 1 million Play downloads. A human hotline backs it. |
 | OBDAI | An assistant named ARIA reads codes, live data, and freeze frames, takes photos, keeps a vehicle memory, and looks up recalls [10]. | Yes. Push-to-talk came on 2026-06-22 and a hands-free mode on 2026-07-28 (App Store). | Yes. ELM327 over Bluetooth, Wi-Fi, or USB (search). Its PRO and Ultra tiers read manufacturer modules [10]. | App: $9.99 a month or $99.99 a year (App Store). Kit with its own adapter: $149.99 for the first year, then $115.99 a year [10]. | Android, iOS, and Windows. | Play 4.1 (82 reviews), over 10,000 downloads. App Store 4.7 (20). | Hands-free voice, photos, memory, code clearing, and live data are all live. |
 | Mike: AI mechanic agent | Reads codes and live data, runs a health check, keeps scans, and stores service records with receipt photos (App Store). | Yes. Hands-free, with a voice that runs on the phone (App Store). | Yes. A Bluetooth OBD2 adapter, sold separately. | Pro $19.99 and $199.99. Unlimited $99.99 and $999.99. The listing does not name the periods (inferred: monthly and yearly). | iOS 18 only. | App Store 5.0 from 1 rating. First version 2026-07-01. | Its spoken voice runs on the phone, so it pays no text-to-speech vendor (inferred). |
 | MECH AI | An AI mechanic for typed questions and photos, repair guides, recalls, a garage, and code reading (Play). | Not in the listing. | Yes. Reads codes and the VIN free over a BLE or Wi-Fi ELM327 adapter. "It never clears codes" (Play). | Free tier. Plus $7.99 a month or $66.99 a year. Premium $19.99 a month [4]. | Android, iOS, and web. | Play 4.2 (1.1K reviews), over 100,000 downloads. App Store 4.1 (146). | Seven languages. Repair guides and diagrams. It announced its own OBD2 reader on 2026-11-05 (App Store). |
@@ -59,6 +59,14 @@ Infocar (Play 4.0, 28.4K reviews, over 10 million downloads) and OBD Auto Doctor
 | Carmaker assistants | Mercedes and Volkswagen use ChatGPT, Tesla uses Grok, and BMW is adding Alexa+ (search, sources that disagree on details) [23], [24]. | Yes. | The carmaker's own data. No source read here says that one explains trouble codes. | Bundled or by subscription. Not checked. | In the car. | Not checked. | Built in. |
 | Mechy, Carmy AI, and Wrenchit AI | AI repair help with no adapter. The user types a code or sends a photo or a sound [4]. | Not stated. | No. | Mechy $9.99 a month or $79 a year. Carmy AI from $20 a month. Wrenchit AI sells credit packs from $5 [4]. | Web, and for Mechy also phones. | Not checked. | Step-by-step repair guides. |
 
+Complaints about these products come from the reviews shown on each Play listing.
+
+- **FIXD.** See the first table. No review shown on the listing mentions the AI Mechanic Hotline.
+- **OBDAI.** The adapter does not connect: "Couldn't get it to connect. Other apps can still connect." A second reviewer could not change the units.
+- **MECH AI.** The price for occasional personal use, and a wiring diagram that did not match the car.
+- **Mike and CarSense.** Too few reviews to show a pattern.
+- **SPARQ AI, ChatGPT, Gemini, and the carmaker assistants.** No reviews were sampled. A UK survey reports limits in ChatGPT's repair advice (search) [14].
+
 The comparison sites [3] and [4] belong to Winding AI, which makes Mechy. Their prices were used only where the vendor's own page was not opened.
 
 ## Maintenance and logbook apps
@@ -67,7 +75,7 @@ The comparison sites [3] and [4] belong to Winding AI, which makes Mechy. Their 
 | --- | --- | --- | --- | --- | --- | --- |
 | CARFAX Car Care | Service history, service reminders, recall alerts, repair cost estimates, shop reviews, and the car's value (Play). | Free, with in-app purchases of $49.99 to $119.99 (Play). Those are CARFAX history reports (inferred). | Android and iOS. | Play 4.7 (43K). App Store 4.8 (129.7K). The listing claims over 30 million drivers. | No web access. Cars do not move to a new phone. Frequent sign-in. | Free. Recall alerts, the car's value, and reviews of nearby shops. |
 | Drivvo | Fuel, expenses, and service log with reminders, for personal cars and fleets (Play). | Free for personal use. On iPhone, from $0.99 a month up to $49.90 a year [3]. | Android and iOS. | Play 4.3 (117K), over 5 million downloads. App Store 4.7 (1.0K). | A crash after years of use. A reviewer asks for receipt uploads and OBD2 diagnostics in the same app. | Fuel and cost tracking. Fleet plans. |
-| Fuelly and aCar | Fuel economy and service log. Fuelly bought aCar. | Premium $0.99 a month or $7.99 a year [3]. | Android (aCar) and iOS (Fuelly). | aCar: Play 2.0 (21K). Fuelly: App Store 4.7 (29.8K). | aCar forced a login and dropped paid licences. The Fuelly iPhone app was last updated on 2024-06-03 (App Store). | A long fuel history for existing users. |
+| Fuelly and aCar | Fuel economy and service log. Fuelly bought aCar. aCar's listing says that later this year it "becomes the all-new Fuelly, rebuilt from the ground up" (Play). | Premium $0.99 a month or $7.99 a year [3]. | Android (aCar) and iOS (Fuelly). | aCar: Play 2.0 (21K). Fuelly: App Store 4.7 (29.8K). | aCar forced a login and dropped paid licences. The Fuelly iPhone app was last updated on 2024-06-03 (App Store). | A long fuel history for existing users. |
 | Simply Auto | Mileage, fuel, and service log with cloud sync. | In-app purchases of $1.49 to $29.99 (Play). | Android and iOS. | Play 4.5 (24.5K). App Store 4.1 (876). | Last updated on 2024-10-10 on Android and 2022-03-24 on iPhone. Support does not answer. Sync between drivers fails. | Nothing current. |
 | Fuelio | Fuel log, costs, and fuel prices. Owned by Sygic. | In-app purchases of $4.99 to $15.99 (Play). | Android and iOS. | Play 4.2 (136K), over 5 million downloads. | Reminders from archived vehicles. | Fuel prices and route logging. |
 | AUTOsist | Fleet maintenance records and inspections. | In-app purchases of $9.99 to $49.99 (Play). | Android and iOS. | Play 3.8 (478). | None stood out in the reviews shown. | Fleet inspection forms. |
@@ -123,7 +131,7 @@ Each gap names the complaint evidence behind it.
 1. **A plain price for AI help.** FIXD reviewers describe a charge they did not expect: "I didn't even knowingly sign up for premium" (Play). A search summary reports the same pattern in Trustpilot reviews and on a review site [22]. OBDeleven reviewers object to credits "for simple stuff" (Play). A MECH AI reviewer wants "a couple bucks a month" for occasional personal use (Play).
 2. **A voice mechanic for the adapter the user already has.** Car Scanner, Torque Lite, and Infocar each pass 10 million Play downloads, so generic adapters are common (inferred). None of the three lists AI or voice. The voice product with scale, FIXD, needs its own sensor.
 3. **A connection that works the first time.** This is the top one-star theme for new and old products alike: OBDAI ("Couldn't get it to connect"), TopScan ("Connects occasionally"), BlueDriver after a 2026 update, Infocar ("keeps disconnecting"), and the OBDLink app (all Play).
-4. **A logbook that is maintained and that the owner controls.** aCar, Simply Auto, and the Fuelly iPhone app are stale or resented. CARFAX Car Care reviewers cannot move a car to a new phone and have no web access (Play).
+4. **A logbook that is maintained and that the owner controls.** aCar, Simply Auto, and the Fuelly iPhone app are stale or resented. Fuelly says a rebuilt app is coming, so this gap may narrow (Play). CARFAX Car Care reviewers cannot move a car to a new phone and have no web access (Play).
 5. **No forced account.** BlueDriver made an account mandatory in April 2025 and then added a guest option [5]. Reviewers of aCar and CARFAX Car Care complain about forced or repeated sign-in (Play).
 6. **Help for people who need it twice a year.** The subscriptions above bill yearly for a tool many owners open only when a light comes on (inferred from the reviews in gap 1).
 
@@ -146,12 +154,13 @@ Two caveats apply. Reddit could not be searched from this session, so store revi
 
 ## Risks
 
-- **A large vendor adds voice AI.** This has happened. FIXD shipped it in July 2026. BlueDriver, Carly, Car Scanner, OBD Fusion, and Innova show no AI or voice in their last 25 App Store release notes, and any of them could add it.
+- **A large vendor adds voice AI.** This has happened. FIXD had it live by July 2026. BlueDriver, Carly, Car Scanner, OBD Fusion, and Innova show no AI or voice in their last 25 App Store release notes, and any of them could add it.
 - **The platform owns the conversation.** Gemini is in Android Auto and in GM cars, and ChatGPT is in CarPlay. Neither reads trouble codes today [11], [12]. If Google gives Gemini the car's diagnostic data in cars with Google built-in, no adapter is needed (inferred, not announced).
 - **Adapter lock-in.** The vendors with the most users sell their own sensor, so their users must buy a second adapter to try Otto, unless Otto can talk to the first one. One review reports that the FIXD sensor works with a generic app (search, the page was not identified, not verified).
 - **No hardware of Otto's own.** FIXD and Innova reach buyers through the sensor on a store shelf. Otto depends on adapters it does not control, and clones vary.
 - **Carmaker gateways.** On Stellantis cars from 2018, a generic scanner reads codes but often cannot clear them without an authorised tool (search) [16]. v1 only reads. Clearing codes in v2 meets this limit.
-- **Carmaker data APIs.** Not researched for this page.
+- **Carmaker data APIs.** Two searches gave a partial picture. The EU Data Act lets a car's user send the car's data to a third party of their choice, and Mercedes-Benz runs an interface of that kind for business users in the EU (search) [25]. Smartcar sells one interface across many makes, with pricing by quote. One listing says that its trouble code reads cover GM brands (search, a third party's summary) [26]. No source found here shows a carmaker interface that gives a consumer app the trouble codes of most cars. If one appears, an app could read codes with no adapter (inferred).
+- **A newer OBD standard.** OBDAI's listing says that it reads cars that use SAE J1979-2, also called OBDonUDS, which it calls "the newer emissions diagnostic standard" (Play). A search summary adds that some 2025 and 2026 cars answer only that way, and that 2027 models must (search, not confirmed). Whether `shared/obd` reads those cars was not checked.
 - **Wrong advice.** A UK survey found that 16% of drivers had used a tool such as ChatGPT for a car problem in the past year, and the same firm reported limits in the answers (search, the page refused to open) [14]. Otto's safety limits are an open decision.
 - **Investor attention is elsewhere.** A search for 2026 funding found rounds for shop and dealer tools only, such as a $10 million round for a vehicle inspection service [15]. No consumer AI mechanic round turned up (search). This cuts both ways: fewer funded rivals, and less proof that consumers pay.
 
@@ -193,10 +202,17 @@ Not proposed: Otto's own adapter, a human mechanic hotline, and coding or custom
 - Whether FIXD's AI Mechanic Hotline needs Premium, and how FIXD limits its use.
 - Prices marked "search", and the pages that refused to open: BlueDriver's store, TOPDON, Autel, Trustpilot, and AM Online.
 - Markets outside the US. OBDeleven's prices are in euros because its page gives them that way.
-- Carmaker data APIs, market size reports, and the Otto trademark.
+- Carmaker data APIs beyond the two searches listed below, market size reports, and the Otto trademark.
 - Critical reviews of Car Scanner, which has the highest rating in the category.
 
-No shutdown or acquisition of a product on this page turned up in a search on 2026-12-12. One report site says that Launch bought Innova's diagnostic division, and a second search did not confirm it.
+Searches on 2026-12-12 looked for shutdown, acquisition, and price-change news for these products: FIXD, BlueDriver, Carly, OBDeleven, Carista, Torque, Car Scanner, OBD Fusion, BimmerCode, Innova, Autel, TOPDON, ThinkDiag, OBDAI, MECH AI, SPARQ AI, Mechy, CARFAX Car Care, Drivvo, Fuelly, aCar, Fuelio, and Simply Auto. The searches ran in batches of several names. A search that finds nothing does not prove that nothing happened. They found these items.
+
+- aCar is to become a rebuilt Fuelly app later this year (Play).
+- A third-party site reports that OBDeleven subscriptions renew by card from 2026-09-15 (search, not confirmed on OBDeleven's pages).
+- One report site says that Launch bought Innova's diagnostic division. A second search did not confirm it.
+- BlueDriver's price was unchanged at $99.95 when a comparison site checked it on 2026-10-22 (search).
+
+No shutdown or acquisition turned up for the other products. No news search ran for Mike, CarSense, MechanicAI, Carmy AI, Wrenchit AI, Infocar, OBD Auto Doctor, the OBDLink app, AUTOsist, JustAnswer, RepairPal, Openbay, YourMechanic, Bouncie, Vyncs, ChatGPT, or Gemini.
 
 ## Searches behind the "none found" claims
 
@@ -208,8 +224,16 @@ Each search ran on 2026-12-12.
 - "OBD2 scanner app company acquired OR acquisition OR shut down OR discontinued 2026", with seven product names
 - "AI mechanic startup raises funding 2026 consumer car diagnostics app OBD seed round"
 - "Innova Electronics acquired Launch Tech OR acquisition 2026 OR 2025"
+- "2026 news acquired OR shut down OR price increase OR discontinued", with OBDAI, MECH AI, SPARQ AI, and Mechy
+- "2026 news CARFAX Car Care app changes OR discontinued, Drivvo acquired, Fuelio Sygic, Simply Auto app abandoned, Fuelly aCar shutdown OR pricing"
+- "Fuelly OR Fuelio OR Simply Auto OR aCar app 2026 shut down OR discontinued OR acquired OR subscription price change"
+- "2026 news Innova Electronics OR Autel OR TOPDON OR Thinkcar acquisition OR ban OR tariff OR subscription price change scan tools"
+- "Car Scanner ELM OBD2 OR OBD Fusion OR BimmerCode OR Carista OR Carly OBD 2026 acquired OR acquisition OR price increase OR subscription change OR discontinued"
+- "OBDeleven subscription auto-renew change 2026 OR credits price change", with BlueDriver, FIXD, TOPDON, Autel, Thinkcar, and Innova
+- "connected car data API third-party app access 2026 Smartcar pricing consumer apps EU Data Act vehicle data diagnostic trouble codes API carmakers"
+- "Smartcar API pricing 2026 diagnostic trouble codes endpoint supported brands consumer app"
 
-The claim "no AI or voice in the release notes" means this: the last 25 entries of the product's App Store version history have none of the words AI, voice, chat, assistant, GPT, speak, or talk.
+The claim "no AI or voice in the release notes" means that the last 25 entries of the product's App Store version history have none of the words AI, voice, chat, assistant, GPT, speak, or talk.
 
 ## Store listings
 
@@ -277,3 +301,5 @@ A Google Play address is `https://play.google.com/store/apps/details?id=` follow
 | 22 | TopCrate on FIXD | https://www.topcrate.com/articles/is-fixd-legit | Search |
 | 23 | IEEE Spectrum on in-car AI assistants | https://spectrum.ieee.org/ai-enabled-vehicle-assistant | Search |
 | 24 | Parseur on in-car AI assistants | https://parseur.com/blog/future-in-car-ai-assistants | Search |
+| 25 | Mercedes-Benz developer page on third-party data access, and High Mobility on the EU Data Act | https://developer.mercedes-benz.com/products/3rd_party_data_access_eu_data_act/docs and https://www.high-mobility.com/blog/eu-data-act-one-year-on-what-it-actually-means-for-vehicle-data-access | Search |
+| 26 | A marketplace listing for Smartcar, and Smartcar's documentation | https://www.fibric.io/integrations/c/cn-smartcar and https://smartcar.com/docs/getting-started/tutorials/webhooks-diagnostic | Search |
