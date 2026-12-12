@@ -70,6 +70,44 @@ class LiveRelayTest < RelayTestCase
     assert @gemini.requests.empty?
   end
 
+  test "an install holds at most two speech sockets at once" do
+    token = register
+    phones = Array.new(LiveSlots::PER_INSTALL) { dial(token) }
+    assert phones.all?(&:opened?)
+
+    assert_equal "429", relay(Net::HTTP::Get, LIVE, upgrade_headers(token)).code
+
+    phones.first.hang_up
+    retried = []
+    assert(5.times.any? { (retried << dial(token)).last.opened? || sleep(0.2).zero? })
+  ensure
+    [ *phones, *retried ].each(&:hang_up)
+  end
+
+  test "the speech socket logs its timing and none of its audio or words" do
+    sentinel = "sentinel-#{SecureRandom.hex(8)}"
+
+    log = capture_log do |io|
+      phone = dial(register)
+      assert phone.opened?
+      phone.say(SETUP)
+      phone.say({ realtimeInput: { audio: { data: sentinel } } }.to_json)
+      @gemini.live_in.pop(timeout: 5)
+      assert_includes @gemini.live_in.pop(timeout: 5), sentinel
+      @gemini.live_send({ serverContent: { inputTranscription: { text: sentinel } } }.to_json)
+      assert_includes phone.messages.pop(timeout: 5), sentinel
+      @gemini.live_close(1000, "done")
+      phone.closes.pop(timeout: 5)
+      eventually { io.string.include?("gemini_relay leg=live") }
+    ensure
+      phone&.hang_up
+    end
+
+    assert_match(/gemini_relay leg=live .*upstream_ms=\d+ .*close=1000/, log)
+    refute_includes log, sentinel
+    refute_includes log, "test-gemini-key"
+  end
+
   test "a socket Gemini refuses reaches the phone as a bad gateway" do
     @gemini.refuse_live(403)
 

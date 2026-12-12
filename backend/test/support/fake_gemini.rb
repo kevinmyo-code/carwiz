@@ -80,14 +80,15 @@ class FakeGemini
   def live(io, head)
     @requests << parse(io, head)
     return io.write("HTTP/1.1 #{@live_refusal} Fake\r\ncontent-length: 0\r\n\r\n") if @live_refusal
-    @live = WebSocket::Driver.server(SocketEnd.new(io:, url: nil))
-    @live.on(:connect) { @live.start }
-    @live.on(:message) { @live_in << it.data }
-    @live.on(:close) { @live_closed << it.code }
-    @lock.synchronize { @live.parse(head) }
+    driver = WebSocket::Driver.server(SocketEnd.new(io:, url: nil))
+    @live = driver
+    driver.on(:connect) { driver.start }
+    driver.on(:message) { @live_in << it.data }
+    driver.on(:close) { @live_closed << it.code }
+    @lock.synchronize { driver.parse(head) }
     loop do
       data = io.readpartial(16_384)
-      @lock.synchronize { @live.parse(data) }
+      @lock.synchronize { driver.parse(data) }
     end
   end
 end

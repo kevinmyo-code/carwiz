@@ -10,10 +10,11 @@ class LiveRelay
   Refused = Class.new(StandardError)
   BROKEN = [ Refused, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError ].freeze
 
-  def initialize(env, url, timing)
+  def initialize(env, url, timing, slot)
     @env = env
     @url = url
     @timing = timing
+    @slot = slot
     @lock = Monitor.new
     @early = []
     @frames_in = 0
@@ -28,6 +29,8 @@ class LiveRelay
     @upstream_io&.close
     @timing.log(status: 502, refused: e.class.name)
     [ 502, { "content-type" => "application/json" }, [ { error: "gemini did not open the speech socket" }.to_json ] ]
+  ensure
+    @slot.release unless @relaying
   end
 
   private
@@ -79,6 +82,7 @@ class LiveRelay
     Thread.new { pump(@phone_io, @phone_driver) }
     Thread.new { pump(@upstream_io, @upstream_driver) }
     Thread.new { keep_alive }
+    @relaying = true
   end
 
   def pump(io, driver)
@@ -139,6 +143,7 @@ class LiveRelay
     return if @finished
     @finished = true
     [ @phone_io, @upstream_io ].compact.reject(&:closed?).each(&:close)
+    @slot.release
     @timing.log(close: code, frames_in: @frames_in, frames_out: @frames_out)
   end
 

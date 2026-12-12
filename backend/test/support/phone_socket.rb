@@ -14,7 +14,10 @@ class PhoneSocket
     headers.each { |name, value| @driver.set_header(name, value) }
     @driver.on(:open) { @opened << true }
     @driver.on(:message) { @messages << it.data }
-    @driver.on(:close) { @closes << it.code }
+    @driver.on(:close) do |event|
+      @closes << event.code
+      @opened << false
+    end
     @driver.start
     @reader = Thread.new { read }
   end

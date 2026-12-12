@@ -30,15 +30,15 @@ class GeminiRelay
 
   def admit
     token = ActionController::HttpAuthentication::Token.token_and_options(@request)&.first
-    install = token && Install.authenticate(token)
-    return RelayAdmission::Refusal.new(:unauthorized, { error: "missing or unknown install token" }) unless install
-    RelayAdmission.new(install, @request.headers["X-Otto-Turn"]).refusal(@leg)
+    @install = token && Install.authenticate(token)
+    return RelayAdmission::Refusal.new(:unauthorized, { error: "missing or unknown install token" }) unless @install
+    RelayAdmission.new(@install, @request.headers["X-Otto-Turn"]).refusal(@leg)
   end
 
   def forward
     case @leg
     when :warm_up then warm_up
-    when :live then LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing).call
+    when :live then live
     else stream
     end
   rescue *UPSTREAM_DOWN => e
@@ -51,8 +51,16 @@ class GeminiRelay
     [ 204, timing_header, [] ]
   end
 
+  def live
+    slot = LiveSlots::SHARED.claim(@install.id)
+    return reply(:too_many_requests, { error: "#{LiveSlots::PER_INSTALL} speech sockets are already open" }) unless slot
+    LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing, slot).call
+  end
+
   def stream
-    upstream = GeminiUpstream.shared.stream("#{@request.path_info}?#{@request.query_string}", @request.body.read, @timing)
+    body = @request.body.read(BODY_BYTES + 1).to_s
+    return reply(:payload_too_large, { error: "request body is larger than #{BODY_BYTES} bytes" }) if body.bytesize > BODY_BYTES
+    upstream = GeminiUpstream.shared.stream("#{@request.path_info}?#{@request.query_string}", body, @timing)
     [ upstream.status, { "content-type" => upstream.content_type, "cache-control" => "no-store", **timing_header }, upstream ]
   end
 
