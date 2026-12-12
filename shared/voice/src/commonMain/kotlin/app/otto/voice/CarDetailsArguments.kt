@@ -7,6 +7,7 @@ import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.Units
 import app.otto.model.known
+import kotlin.time.Instant
 
 internal data class HeardOdometer(val said: Int, val miles: Miles, val confirmed: Boolean)
 
@@ -36,7 +37,9 @@ internal object CarDetailsArguments {
         CriticalDetail.Fuel to "fuel",
         CriticalDetail.Odometer to "odometer",
     )
-    private val YEARS = 1900..2100
+    private const val FIRST_VIN_YEAR = 1981
+    private val LITERS_RANGE = 0.5..10.0
+    private val CYLINDER_COUNTS = 1..16
     private const val LONGEST_NAME = 40
 
     private fun odometer(units: Units) = ODOMETER_PREFIX + units.distance.spoken
@@ -45,7 +48,7 @@ internal object CarDetailsArguments {
         ToolParameter(MAKE, ParameterType.Text, "Who built the car, such as Subaru.", required = false),
         ToolParameter(MODEL, ParameterType.Text, "The model, such as Outback.", required = false),
         ToolParameter(YEAR, ParameterType.Integer, "The model year.", required = false),
-        ToolParameter(LITERS, ParameterType.Number, "The engine size in liters, such as 2.5.", required = false),
+        ToolParameter(LITERS, ParameterType.Number, "The engine size in liters, such as 2.5, never cubic centimetres.", required = false),
         ToolParameter(CYLINDERS, ParameterType.Integer, "How many cylinders the engine has. Send it with engine_liters.", required = false),
         ToolParameter(ELECTRIC, ParameterType.YesNo, "True when the car has an electric motor and no combustion engine.", required = false),
         ToolParameter(FUEL, ParameterType.OneOf(Fuel.entries.map { it.name }), "The fuel type.", required = false),
@@ -64,14 +67,20 @@ internal object CarDetailsArguments {
         ),
     )
 
-    fun heard(arguments: Map<String, String>, units: Units): HeardDetails {
+    fun heard(arguments: Map<String, String>, units: Units, now: Instant): HeardDetails {
         val given = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
         val notUnderstood = mutableListOf<String>()
-        fun <T> read(name: String, parse: (String) -> T?): T? =
-            given[name]?.let { text -> parse(text) ?: null.also { notUnderstood += "$name \"$text\"" } }
-        val year = read(YEAR) { wholeNumber(it)?.takeIf { year -> year in YEARS } }
-        val liters = read(LITERS) { it.toDoubleOrNull()?.takeIf { liters -> liters > 0 } }
-        val cylinders = read(CYLINDERS) { wholeNumber(it)?.takeIf { count -> count > 0 } }
+        fun <T> read(name: String, hint: String? = null, parse: (String) -> T?): T? = given[name]?.let { text ->
+            parse(text) ?: null.also { notUnderstood += "$name \"$text\"" + hint?.let { " ($it)" }.orEmpty() }
+        }
+        val years = FIRST_VIN_YEAR..yearOf(now) + 1
+        val year = read(YEAR, "send a model year from ${years.first} to ${years.last}") { wholeNumber(it)?.takeIf { year -> year in years } }
+        val liters = read(LITERS, "send liters from ${LITERS_RANGE.start} to ${LITERS_RANGE.endInclusive}, such as 2.0 for a 1998 cc engine") {
+            it.toDoubleOrNull()?.takeIf { liters -> liters in LITERS_RANGE }
+        }
+        val cylinders = read(CYLINDERS, "send ${CYLINDER_COUNTS.first} to ${CYLINDER_COUNTS.last}") {
+            wholeNumber(it)?.takeIf { count -> count in CYLINDER_COUNTS }
+        }
         val electric = read(ELECTRIC) { it.toBooleanStrictOrNull() }
         val engine = when {
             electric == true -> Engine.ElectricMotor
@@ -95,6 +104,8 @@ internal object CarDetailsArguments {
         val toldNow = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { odometer != null })
         return HeardDetails(details, odometer, notKnown.toSet() - toldNow, notUnderstood)
     }
+
+    private fun yearOf(now: Instant): Int = now.toString().substringBefore('-').toInt()
 
     private fun cleanName(text: String): String? =
         text.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.trim().take(LONGEST_NAME).trimEnd().ifEmpty { null }

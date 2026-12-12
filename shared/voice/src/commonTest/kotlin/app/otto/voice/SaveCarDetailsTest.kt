@@ -136,6 +136,39 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun aModelYearRunsFrom1981ToNextYearByTheClock() = runTest {
+        save("year" to "1981")
+        save("year" to "2027")
+        assertEquals(listOf(1981, 2027), book.saved.map { it.details.year })
+        assertEquals("Nothing was saved. Not understood, so not saved: year \"1980\" (send a model year from 1981 to 2027).", save("year" to "1980"))
+        assertEquals("Nothing was saved. Not understood, so not saved: year \"2028\" (send a model year from 1981 to 2027).", save("year" to "2028"))
+    }
+
+    @Test
+    fun anEngineSizeInCubicCentimetresIsSentBackAsLiters() = runTest {
+        assertEquals(
+            "Nothing was saved. Not understood, so not saved: engine_liters \"1998\" (send liters from 0.5 to 10.0, such as 2.0 for a 1998 cc engine).",
+            save("engine_liters" to "1998"),
+        )
+        assertEquals(emptyList(), book.saved)
+    }
+
+    @Test
+    fun anEngineFrom0Point5To10LitersWith1To16CylindersIsSaved() = runTest {
+        save("engine_liters" to "0.5", "cylinders" to "1")
+        save("engine_liters" to "10", "cylinders" to "16")
+        assertEquals(listOf(Engine.Combustion(0.5, 1), Engine.Combustion(10.0, 16)), book.saved.map { it.details.engine })
+    }
+
+    @Test
+    fun aCylinderCountOutsideOneToSixteenIsNotSaved() = runTest {
+        assertEquals(
+            "Saved engine 2.0 L. Not understood, so not saved: cylinders \"24\" (send 1 to 16).",
+            save("engine_liters" to "2.0", "cylinders" to "24"),
+        )
+    }
+
+    @Test
     fun aWholeNumberSentAsADecimalStillReads() = runTest {
         save("year" to "2018.0", "odometer_miles" to "64000.0")
         assertEquals(listOf(SavedDetails(CarDetails(null, null, 2018, null, null), Miles(64_000))), book.saved)
@@ -158,7 +191,8 @@ class SaveCarDetailsTest {
         val result = save("make" to "Toyota", "year" to "soon", "fuel" to "Steam", "odometer_miles" to "-5", "engine_liters" to "big", "electric_motor" to "maybe")
         assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
         assertEquals(
-            "Saved make Toyota. Not understood, so not saved: year \"soon\", engine_liters \"big\", electric_motor \"maybe\", fuel \"Steam\", odometer_miles \"-5\".",
+            "Saved make Toyota. Not understood, so not saved: year \"soon\" (send a model year from 1981 to 2027), engine_liters \"big\" " +
+                "(send liters from 0.5 to 10.0, such as 2.0 for a 1998 cc engine), electric_motor \"maybe\", fuel \"Steam\", odometer_miles \"-5\".",
             result,
         )
     }
@@ -172,7 +206,7 @@ class SaveCarDetailsTest {
     @Test
     fun withNothingToSaveTheCarIsLeftAlone() = runTest {
         assertEquals("Nothing was saved.", save())
-        assertEquals("Nothing was saved. Not understood, so not saved: year \"soon\".", save("year" to "soon"))
+        assertEquals("Nothing was saved. Not understood, so not saved: year \"soon\" (send a model year from 1981 to 2027).", save("year" to "soon"))
         assertEquals(emptyList(), book.saved)
     }
 
