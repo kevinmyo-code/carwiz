@@ -2,9 +2,6 @@ module TurnRecordBatch
   LIMIT = 50
   RECORD_BYTES = 64_000
   BODY_BYTES = LIMIT * RECORD_BYTES * 5 / 4
-  VIN_CHARACTER = "[A-HJ-NPR-Z0-9]"
-  VIN = /\A#{VIN_CHARACTER}{17}\z/
-  VIN_IN_TEXT = /(?<![A-Za-z0-9])#{VIN_CHARACTER}{17}(?![A-Za-z0-9])/i
 
   Invalid = Class.new(StandardError)
 
@@ -45,7 +42,7 @@ module TurnRecordBatch
 
   def label?(value) = text?(value) && !value.empty?
 
-  def vin?(value) = value.nil? || (value.is_a?(String) && value.match?(VIN))
+  def vin?(value) = value.nil? || (value.is_a?(String) && value.match?(VinHash::FORMAT))
 
   def tool_calls?(value) = value.is_a?(Array) && value.all? { tool_call?(it) }
 
@@ -60,9 +57,10 @@ module TurnRecordBatch
 
   def holds_vin?(value)
     case value
+    when String then VinHash.in_text?(value)
     when Array then value.any? { holds_vin?(it) }
     when Hash then value.any? { |key, item| holds_vin?(key) || holds_vin?(item) }
-    else value.to_s.match?(VIN_IN_TEXT)
+    else false
     end
   end
 

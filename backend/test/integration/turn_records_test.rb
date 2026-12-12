@@ -132,6 +132,14 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "a long number is not taken for a VIN" do
+    numbers = [ 0.30000000000000004, 12345678901234567, 1.2345678901234567e-5 ]
+    upload([ record("turn-1", user_text: "Readings #{numbers.join(" and ")}",
+      tool_calls: [ { name: "read_pids", arguments: {}, result: numbers } ]) ])
+
+    assert_response :created
+  end
+
   test "a missing, wrong, or unstorable field refuses the batch" do
     [
       record("turn-1").except(:model),
@@ -253,7 +261,7 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
       upload([ record("turn-1") ])
       upload([ record("turn-2", model: "") ])
       upload([ record("turn-3", user_text: "My VIN is #{RAW_VIN}.") ])
-      post "/turn_records?vin=#{RAW_VIN}", params: { vin: RAW_VIN, records: [ record("turn-4") ] },
+      post "/turn_records?vin=#{RAW_VIN}&note=#{RAW_VIN}", params: { vin: RAW_VIN, note: "VIN #{RAW_VIN}", records: [ record("turn-4") ] },
         headers: bearer(@token), as: :json
       post "/turn_records", params: %({"records": [{"vin": "#{RAW_VIN}"}),
         headers: bearer(@token).merge("Content-Type" => "application/json", "Accept" => "application/json")

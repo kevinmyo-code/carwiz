@@ -29,7 +29,7 @@ A batch holds 1 to 50 records. Each record is a JSON object with exactly these f
 
 Rails stores the VIN only as `HMAC-SHA256(VIN_HASH_KEY, vin)`, in lowercase hex, in the `vin_hmac` column. It never stores or logs the raw VIN. A plain SHA-256 of a VIN can be brute-forced, so the key stays on the server and the phone sends the VIN over TLS. A `vin_sha256` or `vin_hmac` field from the phone is refused.
 
-A record that holds a VIN anywhere outside the `vin` field is refused, so a VIN cannot reach the database inside a transcript or a tool result. The check takes any run of 17 VIN characters, in either case, that no other letter or digit touches. The phone must keep VINs out of the text it uploads.
+A record that holds a VIN anywhere outside the `vin` field is refused, so a VIN cannot reach the database inside a transcript or a tool result. The check looks in every string, key and value, for a run of 17 VIN characters in either case that holds at least one letter, follows no letter, digit, or dot, and is followed by no letter or digit. Numbers are not checked, so a long reading is never taken for a VIN. The phone must keep VINs out of the text it uploads. The log filter masks any request parameter whose value passes the same check, whatever its name.
 
 No string may hold a null byte, because Postgres cannot store one. Consent and retention are open decisions, so nothing deletes records yet, and the endpoint must not reach testers before Kevin rules on them.
 
