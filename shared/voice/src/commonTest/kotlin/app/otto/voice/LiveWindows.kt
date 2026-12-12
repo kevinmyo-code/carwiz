@@ -1,11 +1,12 @@
 package app.otto.voice
 
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 
-val callStart: Instant = Instant.parse("2026-12-12T09:00:00Z")
+val callStart: ComparableTimeMark = TestTimeSource().markNow()
 
-fun secondsIn(seconds: Int): Instant = callStart + seconds.seconds
+fun secondsIn(seconds: Int): ComparableTimeMark = callStart + seconds.seconds
 
 fun engineSpeed(vararg rpm: Pair<Int, Double>) =
     LiveSeries("engine speed", "rpm", 0, rpm.map { (second, value) -> LivePoint.Value(secondsIn(second), value) })

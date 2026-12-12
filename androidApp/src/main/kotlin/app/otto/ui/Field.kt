@@ -12,8 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import app.otto.theme.OttoSize
@@ -32,7 +33,7 @@ fun Field(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     val colors = OttoTheme.colors
-    val text = fieldText()
+    val style = fieldText()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         label?.let { Text(it.uppercase(), Modifier.clearAndSetSemantics {}, style = OttoTheme.type.label, color = colors.muted) }
         OutlinedTextField(
@@ -41,9 +42,9 @@ fun Field(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = OttoSize.field)
-                .semantics { label?.let { contentDescription = it } },
-            textStyle = text,
-            placeholder = placeholder?.let { { Text(it, style = text) } },
+                .semantics { label?.let { text = AnnotatedString(it) } },
+            textStyle = style,
+            placeholder = placeholder?.let { { Text(it, style = style) } },
             singleLine = singleLine,
             shape = OttoTheme.shapes.field,
             colors = OutlinedTextFieldDefaults.colors(

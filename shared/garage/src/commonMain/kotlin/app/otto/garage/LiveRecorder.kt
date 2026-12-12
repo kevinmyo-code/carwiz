@@ -7,9 +7,10 @@ import app.otto.obd.LiveSupport
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 
-class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = DebugLog.Off) {
+class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
     private val current = MutableStateFlow(CallLive.Off)
 
     val state: StateFlow<CallLive> = current.asStateFlow()
@@ -60,11 +61,11 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
         log("sampling ${supported.size} values: ${supported.joinToString()}, oxygen sensors ${support.oxygenSensors}")
         current.update { it.copy(status = LiveStatus.Sampling(supported), oxygenSensors = support.oxygenSensors) }
         while (true) {
-            val started = now()
-            val sweep = supported.associateWith { pid -> LiveSample(now(), ready.live(pid)) }
-            val took = now() - started
+            val started = time.markNow()
+            val sweep = supported.associateWith { pid -> LiveSample(time.markNow(), ready.live(pid)) }
+            val took = started.elapsedNow()
             log("sweep read ${sweep.values.count { it.reading is Reading.Read }} of ${sweep.size} in ${took.inWholeMilliseconds} ms")
-            current.update { it.copy(samples = it.samples.with(sweep, now() - KEEP_FOR)) }
+            current.update { it.copy(samples = it.samples.with(sweep, time.markNow() - KEEP_FOR)) }
             delay(SAMPLE_EVERY - took)
         }
     }
@@ -85,7 +86,7 @@ class LiveRecorder(private val now: () -> Instant, private val log: DebugLog = D
     }
 }
 
-private fun Map<LivePid, List<LiveSample>>.with(sweep: Map<LivePid, LiveSample>, oldest: Instant): Map<LivePid, List<LiveSample>> =
+private fun Map<LivePid, List<LiveSample>>.with(sweep: Map<LivePid, LiveSample>, oldest: ComparableTimeMark): Map<LivePid, List<LiveSample>> =
     (keys + sweep.keys).associateWith { pid ->
         (getOrElse(pid) { emptyList() } + listOfNotNull(sweep[pid])).dropWhile { it.at < oldest }
     }

@@ -12,9 +12,9 @@ import app.otto.voice.LivePoint
 import app.otto.voice.LiveSeries
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
-import kotlin.time.Instant
+import kotlin.time.ComparableTimeMark
 
-fun liveWindow(live: CallLive, at: Instant, units: Units): LiveWindow = LiveWindow(
+fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow = LiveWindow(
     at = at,
     state = state(live.status, live.oxygenSensors),
     series = live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->

@@ -35,12 +35,11 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.round(round: Int, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
-        timer.modelRequested()
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
         val request = ModelRequest(tools.car.value, conversation.toList(), toolsAllowed)
-        (speculation?.take(request) ?: model.stream(request)).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+        (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false
             when (event) {

@@ -66,6 +66,16 @@ class TurnTimerTest {
     }
 
     @Test
+    fun aTypedTurnIsNotTimedFromASpokenTurnThatNeverReachedTheModel() {
+        timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
+        clock += 8_000.milliseconds
+        timer.typedTurnStarted()
+        timer.modelRequested()
+        timer.answerAudioHanded()
+        assertEquals(listOf<TurnMark>(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds)), recorded.marks)
+    }
+
+    @Test
     fun aModelRequestWithNoTurnEndIsNotTimed() {
         timer.modelRequested()
         assertTrue(recorded.marks.isEmpty())

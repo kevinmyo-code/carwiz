@@ -12,18 +12,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
 class GarageCarToolsTest {
-    private val now = Instant.parse("2026-12-12T09:00:10Z")
+    private val time = TestTimeSource()
+    private val callStart = time.markNow()
+
+    init {
+        time += 10.seconds
+    }
+
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
     private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
-        GarageCarTools(car, MutableStateFlow(live), units, now = { now })
+        GarageCarTools(car, MutableStateFlow(live), units, time)
 
-    private fun second(s: Int) = Instant.parse("2026-12-12T09:00:00Z") + s.seconds
+    private fun second(s: Int) = callStart + s.seconds
 
     @Test
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {

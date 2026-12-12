@@ -9,7 +9,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
-import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class RecordingSpeaker : Speaker {
@@ -48,4 +48,4 @@ class BrokenSpeaker : Speaker {
     override fun stop() = Unit
 }
 
-fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(MutableStateFlow(car), MutableStateFlow(CallLive.Off), Units.UsCustomary, now = { Instant.DISTANT_PAST })
+fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(MutableStateFlow(car), MutableStateFlow(CallLive.Off), Units.UsCustomary, TimeSource.Monotonic)

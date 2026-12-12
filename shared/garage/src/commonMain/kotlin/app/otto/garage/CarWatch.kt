@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,11 +18,12 @@ class CarWatch(
     foreground: Flow<Boolean>,
     callUp: Flow<Boolean>,
     now: () -> Instant,
+    time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
     log: DebugLog = DebugLog.Off,
 ) {
     private val link = AdapterLink(radio, log, foreground)
-    private val recorder = LiveRecorder(now, log)
+    private val recorder = LiveRecorder(time, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
 

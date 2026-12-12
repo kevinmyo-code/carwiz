@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 class FakeAdapter(
     private val scope: CoroutineScope,
     var replies: Map<String, String>,
-    private val delays: Map<String, Duration> = emptyMap(),
+    var delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
     private val dropsOn: String? = null,

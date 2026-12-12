@@ -30,6 +30,11 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.EndOfTurn(reason, silence))
     }
 
+    fun typedTurnStarted() {
+        turnEnd = null
+        lastWord = null
+    }
+
     fun speechToTextSteps(): (SpeechToTextStep) -> Unit {
         val ended = turnEnd ?: return {}
         return { step -> marks.mark(TurnMark.SpeechToTextTail(step, ended.elapsedNow())) }
@@ -46,7 +51,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), chars))
     }
 
-    fun speculationKept(saved: Duration) = marks.mark(TurnMark.SpeculationKept(saved))
+    fun speculationKept(saved: Duration) {
+        turnEnd = null
+        marks.mark(TurnMark.SpeculationKept(saved))
+    }
 
     fun speculationDiscarded(loss: SpeculationLoss) = marks.mark(TurnMark.SpeculationDiscarded(loss))
 
