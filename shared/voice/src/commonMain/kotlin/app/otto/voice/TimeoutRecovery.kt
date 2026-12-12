@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
@@ -13,6 +14,8 @@ class TimeoutRecovery(
     private val warmUp: suspend () -> Unit,
 ) {
     private var warmedUp: Deferred<Boolean>? = null
+    private val warmedUpOnce = MutableStateFlow(false)
+    val warm: Boolean get() = warmedUpOnce.value
 
     fun warmUp(scope: CoroutineScope): Deferred<Boolean> = scope.async { warmedUp() }.also { warmedUp = it }
 
@@ -35,6 +38,7 @@ class TimeoutRecovery(
 
     private suspend fun warmedUp(): Boolean = try {
         timer.within(VendorWait.WarmUp) { warmUp() }
+        warmedUpOnce.value = true
         true
     } catch (trouble: VendorTrouble) {
         speechOut.apologise()

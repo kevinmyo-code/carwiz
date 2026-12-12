@@ -114,6 +114,29 @@ class WarmLiveSocketTest {
     }
 
     @Test
+    fun aWarmSocketThatFailsToOpenIsRetriedLessOftenEachTimeWhileAGoodOneKeepsTheUsualWait() = test.runTest {
+        answerATurn()
+        sockets.opened.last().hear("error-permission")
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        assertEquals(3, sockets.opened.size)
+        sockets.opened.last().drop(NO_NETWORK)
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR * 2 - 2.milliseconds)
+        assertEquals(3, sockets.opened.size)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(4, sockets.opened.size)
+        sockets.opened.last().hear("setup-complete")
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        assertEquals(5, sockets.opened.size)
+        sockets.opened.last().hear("setup-complete")
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        assertEquals(6, sockets.opened.size)
+        assertEquals(
+            listOf("failed", "failed", "idle", "idle"),
+            lines.filter { it.startsWith("stt_warm replaced") }.map { it.substringAfter("reason=") },
+        )
+    }
+
+    @Test
     fun aWarmSocketLeftIdleWhileTheLastTurnAwaitsItsWordsIsStillReplacedOnceThoseWordsArrive() = test.runTest {
         speechToText.send(window())
         val carrying = sockets.opened.single()
@@ -162,6 +185,7 @@ class WarmLiveSocketTest {
 
     private companion object {
         const val IDLE_CLOSE = 1008
+        const val NO_NETWORK = 1006
         const val AUDIO_MESSAGE_WINDOWS = 4
     }
 }

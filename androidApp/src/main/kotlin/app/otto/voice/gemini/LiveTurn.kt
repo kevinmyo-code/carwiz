@@ -26,6 +26,8 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     var heard = false
         private set
 
+    val failedToOpen: Boolean get() = synchronized(this) { broken && !setUp }
+
     private val socket: LiveSocket
 
     init {

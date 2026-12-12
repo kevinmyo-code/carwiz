@@ -13,6 +13,12 @@ sealed interface TurnMark {
 
     data class ModelRequest(val afterTurnEnd: Duration) : TurnMark
 
+    data class SpeculationStart(val afterTurnEnd: Duration, val chars: Int) : TurnMark
+
+    data class SpeculationKept(val saved: Duration) : TurnMark
+
+    data class SpeculationDiscarded(val loss: SpeculationLoss) : TurnMark
+
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
