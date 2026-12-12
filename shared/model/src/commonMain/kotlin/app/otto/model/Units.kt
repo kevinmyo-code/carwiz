@@ -6,6 +6,13 @@ enum class Units(val distance: DistanceUnit, val speed: SpeedUnit, val temperatu
     UsCustomary(DistanceUnit.Miles, SpeedUnit.MilesPerHour, TemperatureUnit.Fahrenheit),
     Imperial(DistanceUnit.Miles, SpeedUnit.MilesPerHour, TemperatureUnit.Celsius),
     Metric(DistanceUnit.Kilometres, SpeedUnit.KilometresPerHour, TemperatureUnit.Celsius),
+    ;
+
+    companion object {
+        private val BY_REGION = mapOf("US" to UsCustomary, "GB" to Imperial)
+
+        fun ofRegion(region: String): Units = BY_REGION[region.uppercase()] ?: Metric
+    }
 }
 
 private const val KILOMETRES_PER_MILE = 1.609344
