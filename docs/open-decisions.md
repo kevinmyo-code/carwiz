@@ -18,7 +18,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | --- | --- |
 | Data sources | The app decodes VINs with the free NHTSA vPIC service, checked on 2026-12-12. See [what Otto knows about each car](architecture.md#what-otto-knows-about-each-car). From general knowledge, not checked: NHTSA also publishes a free recall lookup. carwiz ships the CC0-licensed obdex list of generic trouble codes. See [the third-party notices](../THIRD_PARTY_NOTICES.md). Manufacturer-specific codes and repair guidance need a licensed source. Markets outside the US need their own recall source. |
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
-| Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses, what it warns about, and what it does while the car is moving. |
+| Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses and what it warns about. The app does not limit a call while the car moves, decided on 2026-12-12. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. Transcript consent and retention were decided on 2026-12-12: training use is on by default with an opt-out, transcripts are deleted after 1 year, and no audio is kept. |
 
 ## Decide before launch
@@ -51,6 +51,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-12. Talking to Otto while the car moves is in v1. The app does not detect motion or limit the call when the car moves, as other car apps do not. During a call, Otto reads live data and trouble codes to diagnose what the driver feels on the road. Otto's edge over other OBD apps with AI is a fast, natural voice, so voice speed stays a priority.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.
