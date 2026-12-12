@@ -1,0 +1,70 @@
+package app.otto.garage
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import kotlin.time.Instant
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class DecodeRecord(
+    val outcome: String,
+    val make: String? = null,
+    val model: String? = null,
+    val year: Int? = null,
+    val liters: Double? = null,
+    val cylinders: Int? = null,
+    val electricMotor: Boolean = false,
+    val fuel: String? = null,
+    val checkDigitWrong: Boolean = false,
+    val problem: String? = null,
+) {
+    fun decode(): VinDecode? = when (outcome) {
+        DECODED -> VinDecode.Decoded(CarDetails(make, model, year, engine(), Fuel.entries.firstOrNull { it.name == fuel }), checkDigitWrong)
+        UNKNOWN_VIN -> VinDecode.UnknownVin
+        FAILED -> VinDecode.Failed(LookupProblem.entries.firstOrNull { it.name == problem } ?: LookupProblem.BadAnswer)
+        else -> null
+    }
+
+    private fun engine(): Engine? = when {
+        electricMotor -> Engine.ElectricMotor
+        liters != null -> Engine.Combustion(liters, cylinders)
+        else -> null
+    }
+
+    companion object {
+        private const val DECODED = "Decoded"
+        private const val UNKNOWN_VIN = "UnknownVin"
+        private const val FAILED = "Failed"
+
+        fun of(decode: VinDecode): DecodeRecord = when (decode) {
+            is VinDecode.Decoded -> with(decode.details) {
+                val combustion = engine as? Engine.Combustion
+                DecodeRecord(
+                    outcome = DECODED,
+                    make = make,
+                    model = model,
+                    year = year,
+                    liters = combustion?.liters,
+                    cylinders = combustion?.cylinders,
+                    electricMotor = engine == Engine.ElectricMotor,
+                    fuel = fuel?.name,
+                    checkDigitWrong = decode.checkDigitWrong,
+                )
+            }
+            VinDecode.UnknownVin -> DecodeRecord(UNKNOWN_VIN)
+            is VinDecode.Failed -> DecodeRecord(FAILED, problem = decode.problem.name)
+        }
+    }
+}
+
+@Serializable
+internal data class OdometerRecord(val miles: Int, val at: Long) {
+    fun reading() = OdometerReading(Miles(miles), Instant.fromEpochMilliseconds(at))
+
+    companion object {
+        fun of(reading: OdometerReading) = OdometerRecord(reading.miles.value, reading.at.toEpochMilliseconds())
+    }
+}
