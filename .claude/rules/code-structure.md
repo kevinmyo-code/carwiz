@@ -19,6 +19,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 | `shared/garage` | The user's cars, their scans, and what the scans say about each car's health. | `shared/model`, `shared/obd`, because a scan holds the codes and readiness that `shared/obd` reads. |
 | `shared/voice` | Calling Otto: the call coordinator and its one-job parts. See [the voice module layout](../../docs/architecture.md#voice-module-layout-checkpoint-2). It reaches the car's data only through its own `CarTools` port, not by importing `shared/obd` or `shared/garage`. | `shared/model` |
 | `shared/gemini` | The Gemini adapters for the `shared/voice` ports. It reaches the network only through `GeminiStream` and `LiveSockets`, which each app implements. | `shared/model`, `shared/voice` |
+| `shared/ios` | iOS platform glue and the `OttoShared` framework. iOS targets only. | `shared/model`, `shared/voice`, `shared/gemini` |
 | `androidApp` | UI and Android platform glue. No protocol or domain logic. | Any shared module. |
 
 - Dependencies point inward. `androidApp` depends on `shared/*`. No shared module depends on `androidApp` (checked).

@@ -27,7 +27,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | --- | --- |
 | Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
-| Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
+| Store accounts | A Google Play developer account and an Apple developer account are needed. iOS builds run on Codemagic, so no Mac is needed. See [the iOS build](ios.md). |
 
 ## Design proposals
 
@@ -64,6 +64,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-12. Talking to Otto while the car moves is in v1. The app does not detect motion or limit the call when the car moves, as other car apps do not. During a call, Otto reads live data and trouble codes to diagnose what the driver feels on the road. Otto's edge over other OBD apps with AI is a fast, natural voice, so voice speed stays a priority.
 - 2026-12-12. Road testing has no separate mode, toggle, or screen. It happens inside the normal call. The driver can ask for it or describe what they feel, and Otto can offer it by voice, such as a gentle acceleration or a steady cruise while he watches the live data. Live data is sampled during every call while the adapter is connected. See #108 and [live data in a call](architecture.md#live-data-in-a-call).
 - 2026-12-12. Units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. A phone set to the United Kingdom gets miles, mph, and degrees Celsius, as UK dashboards read (ruled later on 2026-12-12). Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
+- 2026-12-12. iOS moves up and starts now, in parallel with Android. The iPhone app uses SwiftUI screens on the shared Kotlin Multiplatform core. It builds on Codemagic, on the way to a TestFlight build. See [the iOS build](ios.md).
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.

@@ -58,6 +58,9 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `shared/garage/` | Kotlin Multiplatform code for the user's cars, their scans, each car's health, and the saved profile of each adapter. It reads and writes the garage file through `TextFile`, keeps a copy of a bad garage file through `SetAside`, and reaches the radio through `AdapterRadio`. `AdapterLink` keeps the adapter link open and reconnects it, `CarWatch` holds the link and refreshes the car for the whole app, and `SavedHold` remembers the held adapter across a restart. |
 | `shared/voice/` | Kotlin Multiplatform code for calling Otto: the call coordinator and its one-job parts. It reaches the mic, the speaker, the voice vendors, Otto's memory, and the car's data only through ports that it owns. |
 | `shared/gemini/` | Kotlin Multiplatform Gemini adapters for the voice ports: speech-to-text, the text model, and speech out. Each app supplies the network through `GeminiStream` and `LiveSockets`. |
+| `shared/ios/` | The `OttoShared` framework for the iPhone app: the iOS mic, speaker, audio routing, and backend transports, and `OttoPhone`, the one class Swift calls. iOS targets only. |
+| `iosApp/` | The SwiftUI iPhone app. `project.yml` is the XcodeGen spec. See [the iOS build](docs/ios.md). |
+| `codemagic.yaml` | The Codemagic workflow that builds the iPhone app for the simulator. |
 | `backend/` | The Rails API app on Postgres: install registration, the install check, and the daily voice turn limit. Its readme lists the endpoints. The `backend` job in `checks.yml` tests it and builds its container. |
 | `gradle/libs.versions.toml` | The version catalog. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |

@@ -1,0 +1,78 @@
+# The iOS build
+
+Kevin ruled on 2026-12-12 that iOS starts now, in parallel with Android. This page says how the iPhone app is built, what it costs, what Kevin must set up for TestFlight, and what is not built yet.
+
+## What is built
+
+The iPhone app is a thin slice. It shows Home and the call screen in the Cluster style, in dark and light, and it calls Otto through the same voice code as Android.
+
+| Part | Where |
+| --- | --- |
+| SwiftUI screens, the app entry, and the Keychain store for the install token | `iosApp/Otto/` |
+| The XcodeGen spec that makes the Xcode project | `iosApp/project.yml` |
+| The `OttoShared` framework that Swift imports | `shared/ios` |
+| The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
+| The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
+| The Gemini adapters, shared with Android | `shared/gemini` |
+
+Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, takes typed text, and reports the call state and the transcript on the main thread.
+
+A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does, and the call screen shows a "Demo voice" tag. The app never holds a Gemini key.
+
+## How it builds
+
+There is no Mac. iOS builds run on [Codemagic](https://codemagic.io), from `codemagic.yaml` at the root of the repository. GitHub Actions does not build iOS, because its macOS minutes cost ten times its Linux minutes against the private repository's allowance.
+
+The `ios-simulator` workflow does these steps.
+
+1. Installs XcodeGen, then generates `iosApp/Otto.xcodeproj` from `iosApp/project.yml`. The project and `Info.plist` are generated, never committed.
+2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator.
+3. Starts a simulator and saves screenshots of Home and the call screen, in dark and light. The app shows a fixed call screen when it is launched with `-OttoScreen call`.
+
+The workflow runs on a push that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
+
+Not checked: whether Codemagic skips a build started by hand when the push changed none of those paths. If the first manual build is skipped, remove the `when` block from `codemagic.yaml`, start the build, and put the block back.
+
+## Codemagic minutes
+
+Codemagic's free plan for a personal account gives 500 build minutes a month on an M2 Mac mini (from general knowledge, not checked for this account). Estimated cost per build, not measured yet:
+
+| Build | Minutes |
+| --- | --- |
+| First build, with empty caches | about 15 |
+| Later builds, with Gradle and Kotlin/Native cached | about 6 to 8 |
+
+`shared/` changes often, because the voice work lives there. If the minutes run short, narrow `changeset.includes` to `iosApp/`, `shared/ios/`, and `codemagic.yaml`, and start a build by hand after a large shared change.
+
+## Run the first build
+
+Kevin does this once, in the Codemagic web app.
+
+1. Sign in with the GitHub account that owns `kevinmyo-code/carwiz`, and add the repository as an application.
+2. When Codemagic asks for the project type, choose the `codemagic.yaml` option. Codemagic reads the workflows from the file on the branch you build.
+3. Click **Start new build**. Pick the branch `feat/ios-slice` until it merges, then `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
+4. When the build ends, open its **Artifacts** to see the four screenshots.
+
+To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
+
+## TestFlight
+
+The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. It needs these first. Kevin has none of them yet.
+
+1. An Apple Developer Program membership, the individual kind, at $99 a year.
+2. A bundle id registered in the developer account. The app uses `app.otto`, a placeholder, until the package id decision in [the open decisions](open-decisions.md). A bundle id cannot change after the first store release.
+3. An app record in App Store Connect for that bundle id.
+4. An App Store Connect API key with the App Manager role. Add it in Codemagic under **Teams > Integrations > Developer Portal**, named `Otto App Store Connect`. The key stays in Codemagic and is never committed.
+5. An `otto_backend` environment variable group, as above, because a TestFlight build must reach the backend.
+
+Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is a placeholder, a green disc on graphite.
+
+## Not built yet
+
+- Bluetooth OBD on iOS. There is no garage, no scan, and no car screen. `CarTools` tells Otto that no adapter is connected.
+- Live data during a call.
+- Background calls. A call stops when the app leaves the screen.
+- The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
+- Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
+- Photos, Settings, and the Cluster icon glyphs. The keys use SF Symbols that match the meaning, not the Cluster paths.
+- Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
