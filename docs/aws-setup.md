@@ -1,6 +1,6 @@
 # Set up AWS for the carwiz backend
 
-Follow this checklist in the AWS console to get an account ready for the Rails backend. It covers the account, sign-in, billing alarms, the Lightsail container service, the RDS database, the deploy role for GitHub Actions, and, for Checkpoint 3, the S3 bucket. Kevin does every step himself. An agent provisions nothing.
+Follow this checklist in the AWS console to get an account ready for the Rails backend. It covers the account, sign-in, billing alarms, the Lightsail container service, the RDS database, the deploy role for GitHub Actions, and, for Checkpoint 3, the S3 bucket. You do every step yourself. An agent provisions nothing.
 
 The choices come from "Decided" in [the open decisions](open-decisions.md): Rails on a Lightsail container service with the Micro power, Postgres on RDS `db.t4g.micro` Single-AZ with encryption at rest, S3 for receipt photos, and region `us-east-1`. Each step was checked against the AWS page that it links, read on 2026-12-11. Console labels change, so trust the linked page over this one when they differ.
 
@@ -20,7 +20,7 @@ Prices are for US East (N. Virginia), in USD, for a 730-hour month. The RDS figu
 | S3 bucket at 10 users | Checkpoint 3 | $0.03 |
 | IAM Identity Center, the deploy role, Budgets, Cost Anomaly Detection, and Free Tier alerts | Now | $0.00 |
 
-The total is $23.98 a month, or $27.63 if the database must be public. Credits pay the bill until they run out or expire. $100 of credits covers about 4 months at $23.98.
+The total is $23.98 a month, or $27.63 if the database must be public. Credits pay the bill until they run out or expire. $100 of credits covers about 4 months at $23.98, if step 3 does not void them. See the warning at the end of step 1.
 
 ## 1. Find out what account you have
 
@@ -43,7 +43,7 @@ What the answers mean:
 - **Paid plan.** AWS charges standard prices for usage beyond the credits. The budget in step 4 is your alarm.
 - **Advanced features.** AWS lists more than one Region as an advanced feature of the 2026 sign-up experience. If your account cannot create resources in `us-east-1`, activate advanced features. Activation costs nothing and cannot be undone, and you cannot go back to the Free plan afterward.
 
-Earn the activity credits that you want before step 3, because step 3 creates an AWS Organization. A Free plan account that joins an organization moves to the Paid plan. It also stops earning activity credits. The IAM Identity Center guide also says that the credits "expire immediately". The Free Tier FAQ says earned credits carry over. The two pages disagree, and nobody has tested which one is right.
+Earn the activity credits that you want before step 3, because step 3 creates an AWS Organization. A Free plan account that joins an organization moves to the Paid plan. It also stops earning activity credits. The IAM Identity Center guide says that the Free Tier credits "expire immediately". The Free Tier FAQ says that on an upgrade, the remaining credits "apply to future AWS bills until they expire". The two pages disagree, and nobody has tested which one is right.
 
 Sources:
 
@@ -73,9 +73,9 @@ Sources:
 
 ## 3. Make an admin user in IAM Identity Center
 
-Identity Center signs you in with short-lived credentials, so no access key sits on the laptop. A standalone account can only make an account instance, and an account instance cannot give access to AWS accounts. You need an organization instance, so enabling it creates an AWS Organization with your account as the management account. Read the warning at the end of step 1 first.
+Identity Center signs you in with short-lived credentials, so no access key sits on the laptop. An account instance cannot give access to AWS accounts, so you need an organization instance. On a standalone account, the enable flow offers it first. It creates an AWS Organization with your account as the management account. Read the warning at the end of step 1 first.
 
-If LEGION's setup already enabled Identity Center, it is in `us-east-2`. Keep it there. An organization has Identity Center in one Region only, and that Region does not limit where carwiz's resources live. Skip to the user steps.
+If you followed LEGION's setup, Identity Center is already on in `us-east-2`. Step 3 of `docs/aws-setup.md` in `kevinmyo-code/legion` at `d5d0cd8` enables it there. Keep it there. An organization has Identity Center in one Region only, and that Region does not limit where carwiz's resources live. Skip to the user steps.
 
 1. Open the [IAM Identity Center console](https://console.aws.amazon.com/singlesignon) in `us-east-1`.
 2. If the console offers **Instance configuration**, choose **Single-Region instance**. **Multi-Region instance** and **Custom instance** create a customer managed KMS key, and AWS KMS charges for it.
@@ -85,7 +85,7 @@ If LEGION's setup already enabled Identity Center, it is in `us-east-2`. Keep it
 6. Under **AWS accounts**, select your account, choose **Assign users or groups**, and assign your user with that permission set.
 7. Note the **AWS access portal URL** from the dashboard. Sign in through it from now on.
 
-Cost: $0 with a Single-Region instance. IAM Identity Center has no extra charge.
+Cost: $0 with a Single-Region instance. IAM Identity Center has no extra charge. The organization may void the Free Tier credits, as step 1 warns.
 
 Sources:
 
@@ -103,7 +103,8 @@ Set these before you create anything that costs money.
 2. Choose **Customize (advanced)**, then **Cost budget**.
 3. Set the period to **Monthly**, the renewal to recurring, and a fixed budgeted amount of $40.
 4. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
-5. Create the budget.
+5. If AWS sends a verification email to that address, confirm it. An unverified address gets no alerts.
+6. Create the budget.
 
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
 
@@ -132,6 +133,7 @@ On the Paid plan, the 2026 sign-up experience lets you set a monthly spend limit
 Sources:
 
 - Budgets: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html
+- Budget email recipients: https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-email-recipients.html
 - Budgets price: https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/
 - Cost Anomaly Detection: https://docs.aws.amazon.com/cost-management/latest/userguide/getting-started-ad.html
 - Cost Anomaly Detection default setup: https://aws.amazon.com/aws-cost-management/aws-cost-anomaly-detection/faqs/
@@ -174,6 +176,7 @@ If the test fails, make the database public. That adds a public IPv4 address at 
 Sources:
 
 - VPC peering: https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-how-to-set-up-vpc-peering-with-aws-resources.html
+- The Lightsail subnet CIDR, for instances and databases: https://aws.amazon.com/blogs/compute/amazon-lightsail-database-tips-and-tricks/
 - The re:Post answer: https://repost.aws/questions/QUz4umdQk5QuqWoXR25Cf1FA/how-do-i-enable-an-app-in-a-lightsail-container-service-to-connect-to-an-rds-instance
 - Public IPv4 price, which covers RDS: https://aws.amazon.com/vpc/pricing/
 
@@ -182,7 +185,7 @@ Sources:
 1. In the [VPC console](https://console.aws.amazon.com/vpc/) in `us-east-1`, open **Your VPCs**. Check that one VPC shows **Default VPC: Yes**. If none does, choose **Actions**, then **Create default VPC**.
 2. In the Lightsail console, open the account menu, choose **Account**, then the **Advanced** tab.
 3. Turn on VPC peering for Virginia, `us-east-1`.
-4. In the VPC console, open **Peering connections**. Open the new connection and note the **Requestor CIDR**. That is the Lightsail VPC's address range.
+4. In the VPC console, open **Peering connections**. Open the new connection and note the **Requester CIDR**. That is the Lightsail VPC's address range. An AWS blog post gives `172.26.0.0/16` for it, so use that as a cross-check, not as the value.
 
 Cost: $0.
 
@@ -211,7 +214,7 @@ Cost: $11.68 for the instance and $2.30 for 20 GB of storage, so $13.98 a month.
 
 1. In the VPC console, open **Security groups** and select `carwiz-db`.
 2. Edit the inbound rules. Delete any rule that the console added for your own IP address.
-3. Add a rule of type **PostgreSQL**, port 5432, with the Requestor CIDR from the peering connection as the source.
+3. Add a rule of type **PostgreSQL**, port 5432, with the Requester CIDR from the peering connection as the source.
 
 ### Test the private path
 
@@ -224,7 +227,7 @@ Run this test before the backend's first deploy. It needs no password.
 5. Open the container's logs. `accepting connections` means the private path works. `no response` means it does not.
 6. Leave the deployment in place. The backend's first deploy replaces it, and it costs nothing beyond the $10.00 for the service.
 
-If the test fails, check the inbound rule against the Requestor CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
+If the test fails, check the inbound rule against the Requester CIDR first. If it still fails, modify the database to **Public access: Yes**, and change the inbound rule source to `0.0.0.0/0`. Then add `?sslmode=require` to `DATABASE_URL`.
 
 Sources:
 
@@ -237,7 +240,7 @@ Sources:
 
 GitHub Actions deploys with a short-lived OIDC token, so no AWS key is stored in GitHub. The Lightsail actions are ordinary AWS API calls, so an OIDC role can make them. Do this step after step 5, because the policy names the container service's ARN.
 
-The trust policy below lets only the `master` branch deploy. Proposed, not decided: no deploy workflow exists yet. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
+The trust policy below lets only the `master` branch deploy. That branch is proposed, not decided, because no deploy workflow exists yet. GitHub Free allows environments only in public repositories, so the trust policy uses the branch, not an environment.
 
 1. In the [IAM console](https://console.aws.amazon.com/iam/), open **Identity providers** and choose **Add provider**.
 2. Choose **OpenID Connect**. Set the provider URL to `https://token.actions.githubusercontent.com` and the audience to `sts.amazonaws.com`. Choose **Add provider**.
@@ -375,7 +378,7 @@ gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-1
 | Container service name, `carwiz-api` | 5 | Variable `LIGHTSAIL_SERVICE_NAME`. |
 | Container service public domain | 5 | Tell the agent. The app calls the backend at this URL. |
 | Container service ARN | 5 | Only in the deploy role's policy. |
-| Requestor CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
+| Requester CIDR of the peering connection | 6 | Keep it. It goes only in the `carwiz-db` security group. |
 | Result of the private path test | 6 | Tell the agent: `accepting connections`, or public access was needed. |
 | RDS endpoint | 6 | Only inside `DATABASE_URL`. |
 | RDS master password | 6 | Secret `DATABASE_URL`, as `postgres://postgres:<password>@<endpoint>:5432/carwiz_production`. Add `?sslmode=require` if the database is public. |
