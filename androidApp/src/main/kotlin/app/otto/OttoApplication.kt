@@ -94,7 +94,7 @@ class OttoApplication : Application(), BackgroundHost {
     private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, units, Clock.System::now) }
 
     val currentCall: CurrentCall by lazy {
-        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
+        CurrentCall(scope, { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) }, voiceLog(debugLog), cameraShot(this)::delete)
     }
 
     override val background: BackgroundControls by lazy {
