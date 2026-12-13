@@ -105,4 +105,18 @@ class ModelAndToolsHeardTest {
         otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
         assertEquals(2, model.asked.last().conversation.count { it == ModelMessage.OttoSaid("Your coolant is low. Top it up soon.") })
     }
+
+    @Test
+    fun aLineHeardOnlyAsFarAsItsLeadingSpaceLeavesNoOttoLineInTheHistory() = runTest {
+        val model = model(
+            listOf(ModelEvent.Text("Clearing them."), clearCodes),
+            listOf(ModelEvent.Text(" Done.")),
+            okay,
+        )
+        val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
+        otto.answer(clearMyCodes).toList()
+        otto.heard(clearMyCodes, "Clearing them.\n ".length)
+        otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
+        assertEquals(listOf(ModelMessage.OttoSaid("Clearing them.")), model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>())
+    }
 }

@@ -111,13 +111,13 @@ class ModelAndTools(
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->
             if (index !in heard) return@mapIndexedNotNull message
-            heard.getValue(index).takeIf { it.isNotEmpty() }?.let(ModelMessage::OttoSaid)
+            heard.getValue(index).takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
         }
     }
 
     private fun keepOnlyWhatWasHeard() {
         heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
-            if (kept.isEmpty()) conversation.removeAt(index) else conversation[index] = ModelMessage.OttoSaid(kept)
+            if (kept.isBlank()) conversation.removeAt(index) else conversation[index] = ModelMessage.OttoSaid(kept)
         }
         turnSaid.clear()
         turnHeard = null
