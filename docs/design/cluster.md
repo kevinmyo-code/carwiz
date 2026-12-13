@@ -436,10 +436,10 @@ The call states in order for a normal call are Ringing, Recorded pickup (Talking
 
 A deeper look (#158) adds two fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. Both are proposals for Kevin. The spec has no copy for them.
 
-- While a consult runs, Otto says "Let me look into this properly. It takes about ten seconds." It is `OttoBrief.LOOKING_INTO_IT` in `shared/voice`.
-- When a consult fails, Otto says "Sorry, I couldn't finish that deeper look. I can still help from what I see in the car's data." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
+- While a consult runs, Otto says "Let me think this through properly. It takes about ten seconds." It is `OttoBrief.LOOKING_INTO_IT` in `shared/voice`.
+- When a consult fails, Otto says "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
 
-Otto's offer of a deeper look has no fixed copy. The model words it as one short question that says it takes about ten seconds.
+Otto's offer of a deeper look has no fixed copy. The model words it as one short question that says it takes about ten seconds. Neither fixed line may hold a phrase that the app hears as an ask for a deeper look or as a yes, such as "look into this properly" or "sure", because the microphone can pick up Otto's own voice. #158 first proposed "Let me look into this properly", which the app would hear as an ask.
 
 ### First car and missing details (#93)
 
