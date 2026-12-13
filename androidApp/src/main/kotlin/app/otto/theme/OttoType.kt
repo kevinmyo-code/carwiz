@@ -10,7 +10,6 @@ import app.otto.R
 
 @Immutable
 data class OttoType(
-    val display: TextStyle,
     val state: TextStyle,
     val figure: TextStyle,
     val title: TextStyle,
@@ -46,7 +45,6 @@ data class OttoType(
         )
 
         val Cluster = OttoType(
-            display = style(condensed, 48, FontWeight.Bold, 0.04, 48),
             state = style(condensed, 44, FontWeight.Bold, 0.01, 46),
             figure = style(condensed, 40, FontWeight.SemiBold, 0.0, 40),
             title = style(condensed, 28, FontWeight.Bold, 0.0, 32),

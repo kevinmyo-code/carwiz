@@ -79,7 +79,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth().padding(top = OttoSpace.section, start = OttoSpace.gutter, end = OttoSpace.gutter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.call_title).uppercase(), style = OttoTheme.type.display, color = OttoTheme.colors.ink)
+            Wordmark(Modifier.padding(bottom = OttoSpace.near))
             Text(stringResource(R.string.home_tagline).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             linkLine(link)?.let { LinkLine(it, Modifier.padding(top = OttoSpace.row)) }
             Spacer(Modifier.height(OttoSpace.homeKey))
