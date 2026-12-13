@@ -5,6 +5,8 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
 import app.otto.obd.DebugLog
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -46,7 +48,7 @@ class DataDeletionTest {
     @Test
     fun theServerDeletesFirstThenThePhoneThenAFreshInstallIsRegistered() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("DELETE /install Bearer old-token", "${request.method} ${request.path} ${request.getHeader("Authorization")}")
         assertEquals(1, phoneDeletions)
@@ -56,7 +58,7 @@ class DataDeletionTest {
     @Test
     fun anInstallTheServerNoLongerKnowsCountsAsDeleted() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(1, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
     }
@@ -87,11 +89,11 @@ class DataDeletionTest {
     fun aPhoneThatCouldNotClearKeepsTheOldTokenSoATryAgainFinishes() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         phoneClears = false
-        assertEquals(DeletionEnd.NotDone.PhoneNotCleared, deletion.delete())
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
         assertEquals("old-token", store.token)
         server.enqueue(MockResponse().setResponseCode(401))
         phoneClears = true
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(2, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
     }
@@ -100,7 +102,7 @@ class DataDeletionTest {
     fun aFreshInstallThatCannotRegisterYetRegistersOnTheNextUse() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         registrationFails = true
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(null, store.token)
         registrationFails = false
         assertEquals("fresh-token-1", token.value())
@@ -109,9 +111,50 @@ class DataDeletionTest {
     @Test
     fun aPhoneThatNeverRegisteredDeletesOnlyOnThePhone() = runTest {
         store.token = null
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
         assertEquals(0, server.requestCount)
         assertEquals(1, phoneDeletions)
+    }
+
+    @Test
+    fun aPhoneWithNoTokenThatCouldNotClearDoesNotClaimTheServerDeleted() = runTest {
+        store.token = null
+        phoneClears = false
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.NoInstallKnown), deletion.delete())
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun aPhoneWithNoTokenDoesNotSayAnOldTokenStayedWhenTheClearFails() = runTest {
+        store.token = null
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
+    }
+
+    @Test
+    fun aTokenThatCannotBeClearedStillReportsTheDeleteAndSaysTheOldTokenStayed() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted, oldTokenKept = true), deletion.delete())
+        assertEquals(1, phoneDeletions)
+        assertEquals("old-token", store.token)
+        assertEquals(0, registrations)
+    }
+
+    @Test
+    fun aKeystoreFailureWhileSavingTheFreshTokenStillReportsTheDelete() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+        store.writeFails = GeneralSecurityException("keystore key is gone")
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
+        assertEquals(null, store.token)
+    }
+
+    @Test
+    fun aTokenThatCannotBeReadDeletesNothing() = runTest {
+        store.readFails = ProviderException("keystore is locked")
+        assertEquals(DeletionEnd.NotDone.TokenUnreadable, deletion.delete())
+        assertEquals(0, server.requestCount)
+        assertEquals(0, phoneDeletions)
     }
 
     private fun assertNothingDeletedOnThePhone() {

@@ -5,10 +5,12 @@ import kotlin.random.Random
 class ClipPicker(private val library: ClipLibrary, private val random: Random) {
     private val last = mutableMapOf<ClipKind, OttoLine>()
 
-    fun greeting(): OttoLine {
+    fun greeting(opening: Opening): OttoLine {
         val recorded = library.variants(ClipKind.Pickup).map(OttoLine::Recorded)
-        return pick(ClipKind.Pickup, recorded.ifEmpty { SpokenGreetings.lines.map(OttoLine::Spoken) })
+        return pick(ClipKind.Pickup, recorded.ifEmpty { SpokenGreetings.fitting(opening).map(OttoLine::Spoken) })
     }
+
+    fun ring(): Ring = library.variants(ClipKind.Ring).firstOrNull()?.let(Ring::Recorded) ?: Ring.Tone
 
     fun next(kind: ClipKind): Clip {
         val variants = library.variants(kind).map(OttoLine::Recorded)

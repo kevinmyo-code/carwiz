@@ -4,12 +4,20 @@ import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
+import app.otto.garage.logService
+import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -17,32 +25,46 @@ import app.otto.ui.reads
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.OdometerFacts
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
-    private val nothingKnown = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
+    private val nothingKnown =
+        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries)
 
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
         val decoded = CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null)
-        val oldReading = OdometerReading(Miles(64_000), at - 31.days)
+        val oldReading = OdometerReading(Miles(64_000), at - 31.days, OdometerSource.Told)
         val corolla = car("Corolla").copy(
             decode = VinDecode.Decoded(decoded, warnings = emptySet()),
             told = CarDetails(null, null, null, null, Fuel.Hybrid),
-            odometer = oldReading,
+            odometers = OdometerReadings.of(oldReading),
         )
         assertEquals(
             CarSetup(
                 decoded.copy(fuel = Fuel.Hybrid),
-                oldReading,
+                OdometerFacts(OdometerReadings.of(oldReading), asOf = at),
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
+                quickCheck = ServiceItem.entries,
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
         )
+    }
+
+    @Test
+    fun aFreshReadingFromTheCarMeansOttoDoesNotAskForTheOdometer() {
+        val told = OdometerReading(Miles(64_000), at - 90.days, OdometerSource.Told)
+        val fromCar = OdometerReading(Miles(70_000), at - 1.days, OdometerSource.Car)
+        val corolla = car("Corolla").copy(odometers = OdometerReadings.of(told, fromCar))
+        val setup = (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup
+        assertEquals(OdometerFacts(OdometerReadings.of(told, fromCar), asOf = at), setup.odometer)
+        assertTrue(setup.gaps.none { it.detail == CriticalDetail.Odometer }, "${setup.gaps}")
     }
 
     @Test
@@ -83,5 +105,16 @@ class CarSnapshotsTest {
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
         assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
+    }
+
+    @Test
+    fun ottoGetsTheCarsMaintenanceLogAndOnlyTheQuickCheckItemsStillToAsk() {
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
+        val garage = Garage(cars = listOf(car("GTI")), selected = CarId("GTI"))
+            .logService(CarId("GTI"), oil)
+            .serviceNotKnown(CarId("GTI"), ServiceItem.BrakePads, at - 2.days)
+        val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
+        assertEquals(listOf(oil), setup.log)
+        assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
     }
 }

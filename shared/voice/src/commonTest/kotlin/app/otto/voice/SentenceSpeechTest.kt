@@ -28,7 +28,7 @@ class SentenceSpeechTest {
     @Test
     fun aRecordedGreetingPlaysAtOnce() = runTest {
         val parts = parts()
-        val greeting = parts.speech.greeting()
+        val greeting = parts.speech.greeting(Opening.UserLeads(car = null))
         var startedAtMs: Long? = null
         parts.speech.say(greeting) { startedAtMs = parts.speaker.played.last().atMs }
         val played = parts.speaker.played.single()
@@ -41,7 +41,7 @@ class SentenceSpeechTest {
     @Test
     fun theNextGreetingIsADifferentVariant() = runTest {
         val parts = parts()
-        repeat(2) { parts.speech.say(parts.speech.greeting()) {} }
+        repeat(2) { parts.speech.say(parts.speech.greeting(Opening.UserLeads(car = null))) {} }
         val (first, second) = parts.speaker.played.map { it.what }
         assertNotEquals(first, second)
     }
@@ -53,11 +53,11 @@ class SentenceSpeechTest {
         val speaker = FakeSpeaker(clock)
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
         val speech = SentenceSpeech(tts, speaker, ClipPicker(unrecorded, Random(1)), TurnTimer(testScheduler.timeSource, marks))
-        val greeting = speech.greeting()
+        val greeting = speech.greeting(Opening.UserLeads(car = null))
         var startedAtMs: Long? = null
         speech.say(greeting) { startedAtMs = clock.nowMs }
-        assertEquals(listOf(greeting.words), tts.spoken)
-        assertEquals(listOf(FakeSpeaker.Played(250, "audio", 250)), speaker.played)
+        assertEquals(greeting.words, tts.spoken.joinToString(" "))
+        assertEquals(FakeSpeaker.Played(250, "audio", 250), speaker.played.first())
         assertEquals(250L, startedAtMs)
     }
 

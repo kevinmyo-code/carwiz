@@ -23,7 +23,7 @@ class GarageStore(private val file: TextFile, private val setAside: SetAside, pr
         } catch (_: SerializationException) {
             return recover(text, LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)))
         }
-        decoded.dropped.forEach { log.write(LogTopic.Garage, "dropped unreadable ${it.name}: ${it.text}") }
+        decoded.dropped.forEach { log.write(LogTopic.Garage, "dropped unreadable ${it.name}") }
         val loaded = LoadedGarage(decoded.record.garage(), decoded.record.cars.flatMap(CarRecord::problems))
         return if (loaded.problems.isEmpty()) loaded else recover(text, loaded)
     }

@@ -6,8 +6,14 @@ import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.logService
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Vin
 import app.otto.obd.LogTopic
 import app.otto.storage.FileText
@@ -24,7 +30,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,9 +51,11 @@ class SavedPhoneDataTest {
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
-    private var disconnects = 0
+    private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
+    private var lettingGo: suspend () -> Unit = {}
+    private var letGo = 0
 
-    private val phone = SavedPhoneData({ disconnects++ }, garage, hold, garageCopies, history, log, sharedLog)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog, cameraPhoto)
 
     @AfterTest
     fun cleanUp() {
@@ -60,13 +70,14 @@ class SavedPhoneDataTest {
         pastCalls.unreadable.keep("damaged calls")
         log.write(LogTopic.Scan, "connect 00:11 OBDLink CX")
         logFile.exportTo(sharedLog)
+        cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
     }
 
     @Test
     fun everythingTheUserKeptOnThePhoneIsDeleted() = runTest {
         fillThePhone()
         assertTrue(phone.delete())
-        assertEquals(1, disconnects)
+        assertEquals(1, letGo)
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
         assertEquals(null, hold.read())
         assertEquals(emptyList(), folder.listFiles().orEmpty().filter { it.name.startsWith("garage-unreadable") })
@@ -75,6 +86,17 @@ class SavedPhoneDataTest {
         assertEquals(null, pastCalls.unreadable.keptAt())
         assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
         assertFalse(sharedLog.exists())
+        assertFalse(cameraPhoto.exists())
+    }
+
+    @Test
+    fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(now), Miles(61_500), EntrySource.Call)
+        garage.update { it.add(CarId("civic"), "Dad's Civic").logService(CarId("civic"), oil) }
+        assertTrue("OilChange" in garageFile.read().orEmpty())
+        assertTrue(phone.delete())
+        assertFalse("OilChange" in garageFile.read().orEmpty())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
     }
 
     @Test
@@ -86,10 +108,33 @@ class SavedPhoneDataTest {
     }
 
     @Test
+    fun theLinkIsLetGoBeforeAnyStepAndTheDebugLogIsClearedLast() = runTest {
+        fillThePhone()
+        lettingGo = {
+            delay(1.seconds)
+            hold.write(NearbyAdapter("00:11", "OBDLink CX"))
+            log.write(LogTopic.Ble, "link 00:11 released")
+        }
+        assertTrue(phone.delete())
+        assertEquals(null, hold.read())
+        assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
+    }
+
+    @Test
+    fun aLinkThatWillNotLetGoIsReportedAndTheRestIsStillDeleted() = runTest {
+        fillThePhone()
+        lettingGo = { error("the adapter link did not stop") }
+        assertFalse(phone.delete())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+        assertEquals(null, hold.read())
+    }
+
+    @Test
     fun aPartThatCannotBeDeletedIsReportedAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         holdFile.delete()
-        File(holdFile, "blocker").apply { parentFile.mkdirs() }.writeText("")
+        holdFile.mkdirs()
+        File(holdFile, "blocker").writeText("")
         assertFalse(phone.delete())
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
         assertFalse(sharedLog.exists())

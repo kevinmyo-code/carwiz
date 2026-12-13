@@ -2,15 +2,25 @@ package app.otto.gemini
 
 import app.otto.voice.ReplyAudio
 import app.otto.voice.TextToSpeech
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 
 class GeminiTextToSpeech(private val gemini: GeminiStream) : TextToSpeech {
     override suspend fun warmUp() = gemini.warmUp()
 
     override fun speak(sentence: String): Flow<ReplyAudio> = flow {
+        coroutineScope {
+            launch(start = CoroutineStart.UNDISPATCHED) { gemini.countTurn() }
+            emitAll(audioOf(sentence))
+        }
+    }
+
+    private fun audioOf(sentence: String): Flow<ReplyAudio> = flow {
         val samples = SampleJoiner()
-        gemini.countTurn()
         gemini.events(GeminiSpeechWire.MODEL, GeminiSpeechWire.body(sentence)).collect { event ->
             for (audio in GeminiSpeechWire.audioOf(event)) {
                 if (audio.rateHz != ReplyAudio.SAMPLE_RATE_HZ) {

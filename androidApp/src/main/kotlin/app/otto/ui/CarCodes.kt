@@ -108,7 +108,7 @@ fun ReadingsSection(reads: CarScan, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RuledRow(
+fun RuledRow(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     content: @Composable RowScope.() -> Unit,
 ) {

@@ -20,7 +20,7 @@ class VinDecoding(private val garage: SavedGarage, private val decoder: VinDecod
 
     private suspend fun decode(id: CarId, vin: Vin) {
         val decode = decoder.decode(vin)
-        log.write(LogTopic.Garage, "decoded car ${id.value}: $decode")
+        log.write(LogTopic.Garage, "decoded car ${id.value}: ${if (decode is VinDecode.Decoded) "Decoded" else decode}")
         garage.update { it.decoded(id, vin, decode) }
     }
 }

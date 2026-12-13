@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.obd.CarOdometer
 import app.otto.obd.DebugLog
 import app.otto.obd.Monitor
 import app.otto.obd.MonitorState
@@ -113,6 +114,14 @@ class GarageStoreTest {
     }
 
     @Test
+    fun aDroppedPartIsLoggedByWhatItIsAndNotByWhatItHeld() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","decode":{"outcome":"Maybe","make":"Toyota"}}],""" +
+            """"adapters":{"00:11":{"identity":"Mum's adapter"}}}"""
+        store.load()
+        assertEquals(listOf("Otto/Garage dropped unreadable adapter 00:11", "Otto/Garage dropped unreadable VIN decode of car a"), lines)
+    }
+
+    @Test
     fun optionalPartsOfTheWrongShapeAreDroppedAndLoggedAndTheCarsStillLoad() = runTest {
         file.text = """{"cars":[{"id":"civic","name":"Daily driver"}],"selected":5,"adapters":[]}"""
         val civic = SavedCar(CarId("civic"), "Daily driver", vin = null, scans = emptyList())
@@ -124,6 +133,22 @@ class GarageStoreTest {
     fun aCarThatCannotBeReadStillMakesTheGarageUnreadable() = runTest {
         file.text = """{"cars":[{"id":"civic"}]}"""
         assertEquals(listOf(GarageProblem.Unreadable), store.load().problems)
+    }
+
+    @Test
+    fun theOdometerEachScanReadComesBackAfterARestart() = runTest {
+        listOf(kilometres(123_456.7), Reading.Read(CarOdometer.NotSupported), Reading.NotRead.NoData).forEach { odometer ->
+            val garage = Garage().add(CarId("corolla"), "Corolla", corollaVin, listOf(scan(1_700_000_000, carScan(corollaVin, odometer = odometer))))
+            store.save(garage)
+            assertEquals(odometer, GarageStore(file, kept).load().garage.cars.single().scans.single().reads.odometer)
+        }
+    }
+
+    @Test
+    fun aScanSavedBeforeOdometerReadsSaysTheOdometerWasNotAsked() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"A","scans":[{"at":5,"vin":{"failure":"NoData"},""" +
+            """"stored":{"value":[]},"pending":{"value":[]},"permanent":{"value":[]},"readiness":{"failure":"NoData"}}]}]}"""
+        assertEquals(null, store.load().garage.cars.single().scans.single().reads.odometer)
     }
 
     @Test

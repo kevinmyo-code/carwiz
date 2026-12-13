@@ -11,6 +11,7 @@ import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.car.GarageDetailsBook
+import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
 import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
@@ -110,6 +111,7 @@ open class OttoApplication : Application(), BackgroundHost {
             { adapterSeen(garage.garage.value, carWatch.state.value) },
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
+            GarageMaintenanceBook(garage, Clock.System::now),
             GarageAdapterSetup(carWatch.guided::connect),
             GaragePortLocations(checkedPorts),
             units,
@@ -135,7 +137,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             VendorWiring.installToken(this),
             VendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::disconnect, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this)),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
         )

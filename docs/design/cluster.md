@@ -371,6 +371,11 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - "Call with Otto" as the Transcript title of a call with no car.
 - A Calls section in Settings with the "Help improve Otto" switch row.
 - A "Your data" section in Settings with a "Delete my data" outlined button. Kevin placed it in Settings with its own sheet that asks first. The sheet title is "Delete my data?". While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your data is deleted" with a Done button. When it fails, the sheet stays open, says what happened in `strong`, and the solid button says "Try again". A failure that deleted nothing says "Nothing was deleted." first.
+- These Delete my data lines are proposals for Kevin. The spec has no copy for them.
+  - "Otto deleted your data from this phone." (`my_data_deleted_on_phone_body`) when the phone held no install token, so the server was never asked.
+  - "Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again." (`my_data_not_deleted_token`) when the install token cannot be read.
+  - "Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code." (`my_data_old_token_kept`) under "Your data is deleted" when the server deleted the install but the old token could not be cleared.
+  - "Otto could not delete all of your data from this phone. Try again." (`my_data_not_cleared_phone_only`) when the phone held no install token and part of the phone step failed.
 
 ### App
 
@@ -560,6 +565,23 @@ A tick on a checklist row opens the Log sheet. It does not tick the box at once.
 A checklist row shows these tags. Overdue and Due carry amber. Soon is neutral. An item on track shows no tag.
 
 Due lines. Overdue shows the miles over. Due shows a date and how many days away. Other lines show "In" the miles "or by" a date. An item with no record shows "No record yet" and the line "Tick it when it is next done".
+
+#### The maintenance log slice (#154)
+
+Issue #154 builds the first slice of this section: the log, Otto filling it on a call, and the Car screen showing it. The Maintenance screen, the Log sheet, intervals, and sharing are not built yet. Until intervals exist, the Car screen's Maintenance section lists the log entries, newest first, instead of the first three open items. Each row follows the Logbook row: the date in `label`, the item in `heading`, and the mileage in `code`. A row has no receipt column, because the slice keeps no receipts.
+
+The spec gives no copy for these. Each one is a proposal for Kevin.
+
+| Key | Text |
+| --- | --- |
+| `maintenance_empty` | "No entries yet. Tell Otto on a call when a service is done, and it lands here." |
+| `maintenance_about` | "About %1$s", with a month and year, for an entry told as "about N months ago" |
+| `service_oil_change` | "Oil change" |
+| `service_tire_rotation` | "Tire rotation" |
+| `service_brake_pads` | "Brake pads" |
+| `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
+
+Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
 
 ## 5. Contrast and theme
 

@@ -12,7 +12,7 @@
     <string name="open_car">Open %1$s</string>
     <string name="delete_car">Delete %1$s</string>
     <string name="delete_car_title">Delete %1$s?</string>
-    <string name="delete_car_body">Its scans and code history are deleted too.</string>
+    <string name="delete_car_body">Its scans, code history, and maintenance log are deleted too.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
 
@@ -70,6 +70,12 @@
     <string name="code_kind_permanent_lower">permanent</string>
     <string name="history">History</string>
     <string name="history_line">First seen %1$s, last seen %2$s</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
+    <string name="maintenance_about">About %1$s</string>
+    <string name="service_oil_change">Oil change</string>
+    <string name="service_tire_rotation">Tire rotation</string>
+    <string name="service_brake_pads">Brake pads</string>
     <string name="last_scan_readings">Last scan readings</string>
     <string name="readiness_failed">Could not read the readiness monitors. Scan again.</string>
     <string name="monitor_complete">Ready</string>
@@ -238,10 +244,14 @@
     <string name="deleting_my_data">Deleting</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
+    <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>
     <string name="done">Done</string>
     <string name="my_data_not_deleted_call">Nothing was deleted. Hang up the call first, then try again.</string>
+    <string name="my_data_not_deleted_token">Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again.</string>
+    <string name="my_data_old_token_kept">Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.</string>
     <string name="my_data_not_deleted_server">Nothing was deleted. Otto could not reach its server. Check your connection and try again.</string>
     <string name="my_data_not_cleared_on_phone">Otto deleted your data from its server, but could not delete all of it from this phone. Try again.</string>
+    <string name="my_data_not_cleared_phone_only">Otto could not delete all of your data from this phone. Try again.</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="appearance_follow_system">Follow system</string>

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -34,11 +35,22 @@ class GeminiTextToSpeechTest {
     }
 
     @Test
-    fun speechHasItsTurnCountedBeforeItAsksForAudio() = runTest {
-        val stream = FakeGeminiStream("tts/speech.sse")
+    fun aSlowTurnCountNeverHoldsBackTheFirstAudioAndStillCountsTheTurn() = runTest {
+        val stream = FakeGeminiStream("tts/speech.sse").apply { countMs = 2_000 }
         stream.startTurn("call-1")
-        GeminiTextToSpeech(stream).speak("Otto here.").toList()
-        assertEquals(listOf("count call-1", "events ${GeminiSpeechWire.MODEL}"), stream.calls)
+        var firstAudioAtMs: Long? = null
+        GeminiTextToSpeech(stream).speak("Hi, this is Otto.").collect { if (firstAudioAtMs == null) firstAudioAtMs = currentTime }
+        assertEquals(0L, firstAudioAtMs)
+        assertEquals(listOf("events ${GeminiSpeechWire.MODEL}", "count call-1"), stream.calls)
+    }
+
+    @Test
+    fun aRefusedTurnCountStillFailsTheSpeech() = runTest {
+        val stream = object : GeminiStream by FakeGeminiStream("tts/speech.sse") {
+            override suspend fun countTurn() = throw GeminiFailed("turn count refused: server_error_quota")
+        }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream).speak("Hi.").toList() }
+        assertEquals("turn count refused: server_error_quota", failed.message)
     }
 
     @Test

@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.Vin
 import app.otto.model.known
 import app.otto.obd.AdapterProfile
@@ -22,12 +23,23 @@ data class SavedCar(
     val vin: Vin?,
     val scans: List<Scan>,
     val decode: VinDecode? = null,
-    val odometer: OdometerReading? = null,
+    val odometers: OdometerReadings = OdometerReadings.None,
     val told: CarDetails = CarDetails.None,
     val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
+    val maintenance: MaintenanceLog = MaintenanceLog(),
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
+
+    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan).readFromCar(scan)
+
+    internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
+
+    internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
+        if (read.vin != vin) return this
+        val reading = carReading(read.odometer, at) ?: return this
+        return copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+    }
 }
 
 sealed interface Received {
@@ -43,7 +55,7 @@ data class Garage(
     fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
 
     fun add(id: CarId, name: String, vin: Vin? = null, scans: List<Scan> = emptyList()): Garage =
-        copy(cars = cars + SavedCar(id, name, vin, scans), selected = id)
+        copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = id)
 
     fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
 
@@ -62,27 +74,45 @@ data class Garage(
         change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
 
     fun readOdometer(id: CarId, reading: OdometerReading): Garage =
-        change(id) { it.copy(odometer = reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
+        change(id) { it.copy(odometers = it.odometers + reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
+
+    fun readOdometerFromCar(read: OdometerFromCar, at: Instant): Garage {
+        val owner = carWith(read.vin) ?: return this
+        return change(owner.id) { it.readFromCar(read, at) }
+    }
+
+    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
 
-    fun receive(scan: Scan, target: CarId?): Received {
+    fun receive(scan: Scan, target: FilingTarget?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
-        val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
-            ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
-            ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
-        val garage = change(owner.id) { it.copy(vin = it.vin ?: vin, scans = it.scans + scan) }
-        return Received.Saved(garage.copy(selected = owner.id), owner.id)
+        val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
+        val owner = filing.car.id
+        val garage = change(owner) { filing.filed(scan, vin) }
+        return Received.Saved(garage.copy(selected = owner), owner)
     }
 
-    fun refresh(scan: Scan, target: CarId?): Garage {
+    fun refresh(scan: Scan, lastRead: CarId?): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, target) as? Received.Saved ?: return this
-        if (car(saved.car)?.scans?.lastOrNull()?.reads == scan.reads) return this
-        return saved.garage.copy(selected = selected)
+        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved ?: return this
+        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
+        val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
+        return filed.copy(selected = selected)
     }
+
+    private fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
+        vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
+        val car = target?.car?.let(::car)?.takeIf { it.couldTake(vin) } ?: return null
+        return when (target) {
+            is FilingTarget.UserPicked -> Filing.UserPicked(car)
+            is FilingTarget.LastRead -> Filing.LastRead(car).takeIf { vin == null }
+        }
+    }
+
+    private fun CarScan.findings(): CarScan = copy(odometer = null)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
