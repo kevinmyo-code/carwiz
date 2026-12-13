@@ -32,8 +32,13 @@ data class SavedCar(
 
     internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan).readFromCar(scan)
 
-    internal fun readFromCar(scan: Scan): SavedCar =
-        (scan.reads.odometer as? Reading.Read)?.value?.let { carReading(it, scan.at) }?.let { copy(odometers = odometers + it) } ?: this
+    internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
+
+    internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
+        if (read.vin != vin) return this
+        val reading = carReading(read.odometer, at) ?: return this
+        return copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+    }
 }
 
 sealed interface Received {
@@ -72,8 +77,7 @@ data class Garage(
 
     fun readOdometerFromCar(read: OdometerFromCar, at: Instant): Garage {
         val owner = carWith(read.vin) ?: return this
-        val reading = carReading(read.odometer, at) ?: return this
-        return readOdometer(owner.id, reading)
+        return change(owner.id) { it.readFromCar(read, at) }
     }
 
     fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }

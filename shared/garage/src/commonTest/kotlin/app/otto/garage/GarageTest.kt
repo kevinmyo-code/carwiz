@@ -182,6 +182,23 @@ class GarageTest {
     }
 
     @Test
+    fun aRefreshWithoutAVinFromAMovedAdapterNeverSavesItsOdometerOnTheLinkedCar() {
+        val first = (twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(100.0))), target = null) as Received.Saved).garage
+        val before = first.car(civic)?.odometers
+        val otherCar = carScan(stored = codes("P0171"), odometer = kilometres(90_000.0))
+        val refreshed = first.refresh(scan(20, otherCar), target = civic)
+        assertEquals(2, refreshed.car(civic)?.scans?.size)
+        assertEquals(before, refreshed.car(civic)?.odometers)
+        assertEquals(before, first.refresh(scan(30, carScan(odometer = kilometres(90_000.0))), target = civic).car(civic)?.odometers)
+    }
+
+    @Test
+    fun aScanWithoutAVinFiledToItsTargetSavesNoOdometer() {
+        val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(odometer = kilometres(160.9))), target = corolla))
+        assertEquals(OdometerReadings.None, received.garage.car(corolla)?.odometers)
+    }
+
+    @Test
     fun anOdometerBeyondWhatACarCouldShowIsNotSaved() {
         val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(429_496_729.5))), target = null))
         assertEquals(OdometerReadings.None, received.garage.car(civic)?.odometers)

@@ -159,8 +159,3 @@ class CallOdometerTest {
         assertEquals(1, radio.links.last().sent.count { it == "01A6" }, "only the refresh scan after the reconnect reads it")
     }
 }
-
-private fun vinReply(vin: Vin): Pair<String, String> {
-    val hex = vin.value.map { it.code.toString(16).uppercase().padStart(2, '0') }
-    return "0902" to "014\r0:490201${hex.take(3).joinToString("")}\r1:${hex.subList(3, 10).joinToString("")}\r2:${hex.drop(10).joinToString("")}"
-}

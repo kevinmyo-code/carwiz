@@ -159,8 +159,10 @@ class Scanning(
         when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> garage.update {
-                    it.rememberAdapter(adapter.address, outcome.profile).refresh(Scan(now(), outcome.scan), linkedCar)
+                is ScanOutcome.Scanned -> {
+                    val scan = Scan(now(), outcome.scan)
+                    garage.update { it.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) }
+                    logOdometerWithoutVin(scan, linkedCar)
                 }
                 else -> log("refresh got $outcome")
             }
@@ -248,7 +250,10 @@ class Scanning(
                 is Received.UnknownCar -> garage to result
             }
         }
-        if (received is Received.Saved) linkedCar = received.car
+        if (received is Received.Saved) {
+            linkedCar = received.car
+            logOdometerWithoutVin(scan, received.car)
+        }
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> ScanState.NewCar(received.scan, received.couldBe)
@@ -257,6 +262,10 @@ class Scanning(
             is Received.Saved -> ReadEnd.Filed(received.car, scan)
             is Received.UnknownCar -> ReadEnd.Unfiled(scan)
         }
+    }
+
+    private fun logOdometerWithoutVin(scan: Scan, car: CarId?) {
+        if (scan.odometerWithoutVin()) log("odometer from the scan not saved for car ${car?.value}: the VIN was not read")
     }
 
     private fun log(message: String) = log.write(LogTopic.Scan, message)
