@@ -35,6 +35,7 @@ class GuidedConnectTest {
             saved,
             SavedHold(MemoryFile()),
             MutableStateFlow(true),
+            appShown = flowOf(false),
             callUp = flowOf(true),
             now = { at(1_000) },
             time = testScheduler.timeSource,

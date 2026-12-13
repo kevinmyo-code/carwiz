@@ -34,6 +34,7 @@ class RefreshOdometerTest {
         garage,
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
+        appShown = MutableStateFlow(false),
         callUp = MutableStateFlow(false),
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,

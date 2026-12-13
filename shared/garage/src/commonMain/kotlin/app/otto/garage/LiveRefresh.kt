@@ -22,7 +22,7 @@ suspend fun keepFresh(link: Flow<LinkState>, refresh: suspend (NearbyAdapter) ->
 }
 
 private fun cameBackAfter(state: LinkState, wasAway: Boolean) = when (state) {
-    is LinkState.Reconnecting, is LinkState.Paused -> true
+    is LinkState.Reconnecting, is LinkState.Paused, is LinkState.Asleep -> true
     is LinkState.Connecting -> wasAway
     LinkState.Idle, is LinkState.Connected, is LinkState.Lost -> false
 }

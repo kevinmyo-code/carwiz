@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
-import app.otto.garage.heldAdapter
+import app.otto.garage.activeAdapter
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
@@ -31,7 +31,7 @@ fun LinkStatus(
         } else {
             LinkLine(line)
         }
-        if (link.heldAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
+        if (link.activeAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
         if (held != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
     }
 }
@@ -51,5 +51,6 @@ fun linkLine(link: LinkState): String? = when (link) {
     is LinkState.Connected -> stringResource(R.string.link_connected, link.adapter.label)
     is LinkState.Reconnecting -> stringResource(R.string.link_reconnecting, link.adapter.label)
     is LinkState.Paused -> stringResource(R.string.link_paused, link.adapter.label)
+    is LinkState.Asleep -> stringResource(R.string.link_asleep, link.adapter.label)
     is LinkState.Lost -> stringResource(R.string.link_lost, link.adapter.label)
 }
