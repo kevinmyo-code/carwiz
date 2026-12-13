@@ -29,10 +29,10 @@ class MutedPreRollTest {
         val clock = TestClock(testScheduler.timeSource)
         val speechToText = FakeSpeechToText(clock)
         val turns = ScriptedTurns(
-            50L to TurnEvent.UserStarted,
+            50L to TurnEvent.UserStarted(),
             200L to TurnEvent.UserFinished(TurnEndReason.Early),
             700L to TurnEvent.MicCut,
-            2_700L to TurnEvent.UserStarted,
+            2_700L to TurnEvent.UserStarted(),
             3_000L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         CallCoordinator(

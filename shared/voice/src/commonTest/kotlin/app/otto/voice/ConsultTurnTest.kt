@@ -178,7 +178,7 @@ class ConsultTurnTest {
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(3_200)),
-            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, heard = listOf("Yes please.")),
             answerer,
             speechOut,

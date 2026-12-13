@@ -90,10 +90,10 @@ class CallCoordinator(
                     answerer.interrupted()
                     speechOut.stop()
                 }
-                TurnEvent.UserStarted -> {
-                    timer.turnStarted(callState.value)
+                is TurnEvent.UserStarted -> {
+                    timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
                     userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
-                    feed.userStarted()
+                    feed.userStarted(event.preRollWindows)
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()

@@ -62,7 +62,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
 
     @Test
     fun aTurnThatEndsWhileThePipelineWarmsUpWaitsForItThenAnswers() = runTest {
-        val call = CoordinatedCall(this, ScriptedTurns(100L to TurnEvent.UserStarted, 400L to TurnEvent.UserFinished(TurnEndReason.Early)))
+        val call = CoordinatedCall(this, ScriptedTurns(100L to TurnEvent.UserStarted(), 400L to TurnEvent.UserFinished(TurnEndReason.Early)))
         call.coordinator.call()
         assertEquals(900L, call.answerer.askedAtMs)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
@@ -88,10 +88,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aBargeInStopsOttoAndTheUserStartingAgainDropsTheRestOfTheReply() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
         launch {
@@ -108,10 +108,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aBargeInTellsTheModelHowMuchOfTheReplyWasHeard() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
         launch {
@@ -125,10 +125,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aReplyTheUserCutIsNotSaidAgainAfterALaterHold() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."), sentenceAudio = 1.seconds)
         launch {
@@ -146,7 +146,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
 
     @Test
     fun aGreetingTheUserCutBeforeItPlayedIsNotOwedAfterAHold() = runTest {
-        val call = CoordinatedCall(this, ScriptedTurns(500L to TurnEvent.UserStarted), pickupStartsIn = 1.seconds)
+        val call = CoordinatedCall(this, ScriptedTurns(500L to TurnEvent.UserStarted()), pickupStartsIn = 1.seconds)
         launch {
             delay(550)
             call.speechToText.heardSoFar.emit("Wait")
@@ -162,10 +162,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun speechToTextGetsTheUsersFirstWordsAtABargeIn() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, voice = ScriptedVoice(quiet(2_304), speech(512), quiet(384)))
         call.coordinator.call()
@@ -174,7 +174,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
 
     @Test
     fun speechToTextGetsWhatTheUserSaysOverThePickupClip() = runTest {
-        val turns = ScriptedTurns(1_100L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+        val turns = ScriptedTurns(1_100L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
         val call = CoordinatedCall(this, turns, voice = ScriptedVoice(quiet(64), speech(1_024), quiet(2_112)))
         call.coordinator.call()
         assertEquals(32, call.speechWindowsSent())

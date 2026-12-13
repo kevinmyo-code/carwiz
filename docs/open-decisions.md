@@ -122,3 +122,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
   - A mute in the middle of a question answers what was heard before the mute.
 
   See [mute and the Speaker key](design/cluster.md#mute-and-the-speaker-key-220).
+- 2026-12-13. Otto's echo tail stays at 640 ms: for that long after his playback ends, ordinary speech starts no turn, and a short answer that ends inside it is dropped. The tail is tuned later from the `turn_start` and `echo_tail_speech` marks on a bench call. Kevin ruled on #195. See [turn detection](architecture.md#voice-module-layout-checkpoint-2).

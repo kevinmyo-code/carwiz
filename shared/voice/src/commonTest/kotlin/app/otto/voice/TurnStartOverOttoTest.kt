@@ -61,7 +61,7 @@ internal class TurnStartOverOttoTest {
     }
 
     private fun turns(vararg startAndEndMs: Pair<Long, Long>) = ScriptedTurns(
-        *startAndEndMs.flatMap { (start, end) -> listOf(start to TurnEvent.UserStarted, end to TurnEvent.UserFinished(TurnEndReason.Early)) }.toTypedArray(),
+        *startAndEndMs.flatMap { (start, end) -> listOf(start to TurnEvent.UserStarted(), end to TurnEvent.UserFinished(TurnEndReason.Early)) }.toTypedArray(),
     )
 
     @Test

@@ -254,7 +254,7 @@ class SpeculationTest {
         val timer = TurnTimer(testScheduler.timeSource, marks)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(3_200)),
-            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, interims = listOf("Any codes")),
             ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),
             speechOut,
@@ -275,9 +275,9 @@ class SpeculationTest {
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(3_200)),
             ScriptedTurns(
-                1_000L to TurnEvent.UserStarted,
+                1_000L to TurnEvent.UserStarted(),
                 2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-                2_000L to TurnEvent.UserStarted,
+                2_000L to TurnEvent.UserStarted(),
             ),
             FakeSpeechToText(clock, interims = listOf("Any codes")),
             ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),

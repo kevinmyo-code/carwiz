@@ -34,12 +34,12 @@ internal class CoordinatedCall(
 }
 
 internal abstract class CoordinatedCallTest {
-    protected val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+    protected val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     protected val twoTurns = ScriptedTurns(
-        1_000L to TurnEvent.UserStarted,
+        1_000L to TurnEvent.UserStarted(),
         2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-        12_000L to TurnEvent.UserStarted,
+        12_000L to TurnEvent.UserStarted(),
         13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
     )
 

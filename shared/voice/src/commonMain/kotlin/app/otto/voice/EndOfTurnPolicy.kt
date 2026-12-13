@@ -60,6 +60,12 @@ internal class EndOfTurnPolicy {
         }
     }
 
+    fun carrySpeech(windows: Int) {
+        if (phase != Phase.Idle) return
+        phase = Phase.Candidate
+        candidateWindows = windows
+    }
+
     fun micCut(): List<Action> {
         candidateWindows = 0
         if (inActivity) return end(TurnEndReason.Muted)
