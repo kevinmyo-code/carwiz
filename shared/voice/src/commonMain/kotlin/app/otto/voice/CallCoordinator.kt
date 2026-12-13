@@ -169,6 +169,11 @@ class CallCoordinator(
         }
     }
 
+    private fun heardBy(count: TalkCount): (SpokenSentence) -> Unit = { sentence ->
+        val now = timer.stopwatch()
+        count.spoken(sentence.chars, now + sentence.startsIn, now + sentence.endsIn)
+    }
+
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
         val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
         val holding = launch { holds.receiveAsFlow().collect { send(it) } }
@@ -203,7 +208,7 @@ class CallCoordinator(
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
             lateinit var pickupHeard: TimeMark
-            speechOut.say(greeting.pickup, count::spoken) { heardIn ->
+            speechOut.say(greeting.pickup, heardBy(count)) { heardIn ->
                 pickupHeard = timer.stopwatch() + heardIn
                 lines.ottoSaid(greeting.pickup.words)
                 count.shown(greeting.pickup.words)
@@ -218,7 +223,7 @@ class CallCoordinator(
     private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
         var ready = false
         val saying = launch {
-            speechOut.say(line, count::spoken) {
+            speechOut.say(line, heardBy(count)) {
                 ready = true
                 lines.ottoSaid(line.words)
                 count.shown(line.words)
@@ -255,7 +260,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>, count: TalkCount) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, count::spoken) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, heardBy(count)) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 

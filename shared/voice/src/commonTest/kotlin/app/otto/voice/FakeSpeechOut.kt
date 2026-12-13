@@ -18,19 +18,19 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun greeting(opening: Opening): Greeting = Greeting(OttoLine.Recorded(pickup), followUp = null)
 
-    override suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit, onStart: (heardIn: Duration) -> Unit) {
+    override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onSpoken(line.words.length)
+        onSpoken(SpokenSentence(line.words.length, Duration.ZERO, Duration.ZERO))
         onStart(Duration.ZERO)
     }
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<String>, onSpoken: (chars: Int) -> Unit, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         reply.collect {
             spoken += it
-            onSpoken(it.length)
+            onSpoken(SpokenSentence(it.length, Duration.ZERO, Duration.ZERO))
             onAudio()
         }
     }
