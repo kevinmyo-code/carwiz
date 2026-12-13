@@ -36,14 +36,14 @@ internal object MaintenanceFacts {
     fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {
         if (setup.quickCheck.isEmpty()) return null
         if (anyItemAnswered(setup)) return startedLine(setup)
-        if (!setup.quickCheckOfferDue) return null
+        if (!setup.quickCheckOfferDue || setup.vinDecodePending) return null
         val items = setup.quickCheck.joinToString(", ", "- Maintenance quick check still to ask: ", ".") { ServiceWords.spoken(it) }
         val whenToOffer = if (setup.gaps.isEmpty()) "No details are missing, so offer it in this call" else "Offer it once you have the details you still need"
         val adapterFirst = " Do not offer it in the same turn as the adapter offer.".takeIf { adapter == AdapterSeen.Never }.orEmpty()
         return "$items $whenToOffer, in a turn with no other question.$adapterFirst"
     }
 
-    fun offeredNow(setup: CarSetup): Boolean = setup.quickCheck.isNotEmpty() && !anyItemAnswered(setup) && setup.gaps.isEmpty()
+    fun offeredNow(setup: CarSetup): Boolean = setup.quickCheck.isNotEmpty() && !anyItemAnswered(setup) && setup.gaps.isEmpty() && !setup.vinDecodePending
 
     private fun anyItemAnswered(setup: CarSetup): Boolean = setup.quickCheck.toSet() != ServiceItem.entries.toSet()
 

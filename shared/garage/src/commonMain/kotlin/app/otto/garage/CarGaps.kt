@@ -9,9 +9,10 @@ import kotlin.time.Instant
 private val fromTheVin = setOf(CriticalDetail.Make, CriticalDetail.Model, CriticalDetail.Year, CriticalDetail.Engine, CriticalDetail.Fuel)
 
 fun SavedCar.criticalGaps(now: Instant): List<CriticalGap> =
-    criticalGaps(details, odometers, notKnown, now).filterNot { waitingForDecode() && it.detail in fromTheVin }
+    criticalGaps(details, odometers, notKnown, now).filterNot { decodePending && it.detail in fromTheVin }
 
 fun SavedCar.notKnownDetails(now: Instant): List<CriticalDetail> =
     notKnownDetails(details, odometers, notKnown, now)
 
-private fun SavedCar.waitingForDecode(): Boolean = vin != null && decode == null
+val SavedCar.decodePending: Boolean
+    get() = vin != null && decode == null
