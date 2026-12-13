@@ -23,6 +23,12 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
+    override fun openingQuestion(): String? = OpeningQuestion.of(tools.car())
+
+    override fun asked(question: String) {
+        conversation += ModelMessage.OttoSaid(question)
+    }
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
         return Speculation.start(scope, model, ModelRequest(tools.car(), tools.adapter(), conversation + guess), timer)

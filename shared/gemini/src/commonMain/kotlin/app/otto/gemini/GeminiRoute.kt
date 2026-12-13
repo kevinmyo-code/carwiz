@@ -1,8 +1,12 @@
 package app.otto.gemini
 
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
 sealed interface GeminiRoute {
     val warmUpUrl: String
     val liveUrl: String
+    val turnCountUrl: String?
 
     fun streamUrl(model: String): String
 
@@ -11,6 +15,7 @@ sealed interface GeminiRoute {
     class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LIVE_HOST) : GeminiRoute {
         override val warmUpUrl = host
         override val liveUrl get() = LiveTranscribeWire.url(key, "$liveHost${LiveTranscribeWire.PATH}")
+        override val turnCountUrl: String? = null
 
         override fun streamUrl(model: String) = "$host${streamPath(model)}"
 
@@ -21,6 +26,7 @@ sealed interface GeminiRoute {
         private val root = "${backend.trimEnd('/')}/gemini/"
         override val warmUpUrl = root
         override val liveUrl = "${root.replaceFirst("http", "ws")}${LiveTranscribeWire.PATH}"
+        override val turnCountUrl = "${backend.trimEnd('/')}/usage/turns"
 
         override fun streamUrl(model: String) = "$root${streamPath(model)}"
 
@@ -31,6 +37,8 @@ sealed interface GeminiRoute {
         const val TURN_HEADER = "X-Otto-Turn"
         private const val HOST = "https://generativelanguage.googleapis.com/"
         private const val LIVE_HOST = "wss://generativelanguage.googleapis.com/"
+
+        fun turnCountBody(turn: String): String = buildJsonObject { put("turn_id", turn) }.toString()
 
         fun of(backend: String, key: String): GeminiRoute? = when {
             backend.isNotBlank() -> ViaBackend(backend)
