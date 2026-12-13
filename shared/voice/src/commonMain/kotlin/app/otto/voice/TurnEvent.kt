@@ -17,4 +17,6 @@ sealed interface TurnEvent {
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 
     data object Held : TurnEvent
+
+    data object MicCut : TurnEvent
 }

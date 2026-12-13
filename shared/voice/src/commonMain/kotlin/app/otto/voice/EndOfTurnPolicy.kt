@@ -66,6 +66,13 @@ internal class EndOfTurnPolicy {
         candidateWindows = windows
     }
 
+    fun micCut(): List<Action> {
+        candidateWindows = 0
+        if (inActivity) return end(TurnEndReason.Muted)
+        phase = Phase.Idle
+        return emptyList()
+    }
+
     fun forceStart(): Action? {
         if (inActivity) return null
         phase = Phase.Speaking

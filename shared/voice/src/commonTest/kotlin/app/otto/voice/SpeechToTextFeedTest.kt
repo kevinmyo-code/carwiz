@@ -55,4 +55,15 @@ class SpeechToTextFeedTest {
         assertEquals("Any codes on my car?", feed.finalText(overOtto = false) { true })
         assertEquals(listOf(TurnMark.SpeechToTextTail(SpeechToTextStep.Final(20), 200.milliseconds)), marks.all<TurnMark.SpeechToTextTail>())
     }
+
+    @Test
+    fun aMicCutForgetsTheHeldAudioSoItNeverJoinsTheNextTurn() = runTest {
+        feed.userFinished()
+        windows(40).forEach { feed.heard(it) }
+        feed.micCut()
+        feed.userStarted(TurnDetector.MAX_PRE_ROLL_WINDOWS)
+        val live = AudioWindow(shortArrayOf(-1))
+        feed.heard(live)
+        assertEquals(listOf(live), speechToText.sent)
+    }
 }

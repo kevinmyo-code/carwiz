@@ -26,6 +26,8 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun userFinished() = lock.withLock { open = false }
 
+    suspend fun micCut() = lock.withLock { held.clear() }
+
     suspend fun finalText(overOtto: Boolean, interimSeen: () -> Boolean): String {
         val traced = timer.speechToTextSteps()
         val wordsAfterEnd = MutableStateFlow(false)

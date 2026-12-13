@@ -160,5 +160,34 @@ class TurnDetectorTest {
         assertEquals(emptyList(), events)
     }
 
+    @Test
+    fun aMicCutJustAfterSpeechEndsTheTurnAsMutedAndTheNextTurnStartsFresh() = runTest {
+        val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
+            delay(1_120)
+            emit(Unit)
+        })
+        val windows = flow {
+            emitAll(ScriptedVoice(quiet(320), speech(640)).windows())
+            delay(1_000)
+            emitAll(ScriptedVoice(speech(640), quiet(1_000)).windows())
+        }
+        val events = detector.events(windows) { false }.toList()
+        assertEquals(
+            listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)),
+            events,
+        )
+        assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
+    }
+
+    @Test
+    fun aMicCutWithNoTurnOpenEndsNoTurnButIsStillPassedOn() = runTest {
+        val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
+            delay(500)
+            emit(Unit)
+        })
+        val events = detector.events(ScriptedVoice(quiet(1_000), speech(640), quiet(1_000)).windows()) { false }.toList()
+        assertEquals(listOf(TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)), events)
+    }
+
     private fun TestScope.playingUntil(ms: Long): () -> Boolean = { testScheduler.currentTime < ms }
 }

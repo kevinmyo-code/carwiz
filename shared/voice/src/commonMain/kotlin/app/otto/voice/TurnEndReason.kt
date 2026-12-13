@@ -8,4 +8,5 @@ enum class TurnEndReason(val wire: String) {
     Finished("finished"),
     Early("early"),
     Short("short"),
+    Muted("muted"),
 }

@@ -13,6 +13,25 @@ data class CallScreenState(
     val length: () -> Duration,
     val photoTrouble: PhotoTrouble? = null,
     val hold: HoldCause? = null,
+    val muted: Boolean = false,
+    val voiceMode: AudioMode = AudioMode.Speaker,
 ) {
     val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
+
+    val resumesOnTap: Boolean get() = when (heldCause) {
+        HoldCause.Loss, HoldCause.Refused -> true
+        HoldCause.LossTransient, null -> false
+    }
+
+    val showsMuted: Boolean get() = muted && mode.spoken && !call.over
+
+    val typing: Boolean get() = mode == AudioMode.ChatOnly || showsMuted
+
+    val speakerTap: AudioMode get() = when {
+        resumesOnTap -> mode
+        mode == AudioMode.Speaker -> AudioMode.Handset
+        else -> AudioMode.Speaker
+    }
+
+    val chatTap: AudioMode get() = if (mode == AudioMode.ChatOnly) voiceMode else AudioMode.ChatOnly
 }
