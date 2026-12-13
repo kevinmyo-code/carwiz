@@ -49,7 +49,15 @@ internal class BleLink private constructor(
                 log.write(LogTopic.Ble, "write refused for ${chunk.size} bytes")
                 throw LinkClosedException()
             }
-            if (acknowledged) withTimeoutOrNull(WRITE_ACK) { ack.await() } else delay(UNACKNOWLEDGED_PACE)
+            if (!acknowledged) {
+                delay(UNACKNOWLEDGED_PACE)
+                continue
+            }
+            val status = withTimeoutOrNull(WRITE_ACK) { ack.await() }
+            if (status != BluetoothGatt.GATT_SUCCESS) {
+                log.write(LogTopic.Ble, "write not acknowledged: status=$status")
+                throw LinkClosedException()
+            }
         }
     }
 
@@ -106,20 +114,23 @@ internal class BleLink private constructor(
             fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid == end.service && it.uuid == end.uuid }
             val notifyEnd = real(ends.notify)
             log.write(LogTopic.Ble, "serial notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
-            enableNotifications(gatt, notifyEnd, events)
+            if (!enableNotifications(gatt, notifyEnd, events, log)) return Connection.Failed(ScanProblem.CouldNotConnect)
             return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu), log))
         }
 
         @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-        private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents) {
+        private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents, log: DebugLog): Boolean {
             gatt.setCharacteristicNotification(notifyEnd, true)
-            val cccd = notifyEnd.getDescriptor(CCCD) ?: return
+            val cccd = notifyEnd.getDescriptor(CCCD) ?: return true
             val value = if (notifyEnd.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
                 BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             } else {
                 BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
             }
-            if (gatt.send(cccd, value)) withTimeoutOrNull(NOTIFY_SETUP) { events.notifying.await() }
+            val status = if (gatt.send(cccd, value)) withTimeoutOrNull(NOTIFY_SETUP) { events.notifying.await() } else null
+            val acknowledged = status == BluetoothGatt.GATT_SUCCESS
+            if (!acknowledged) log.write(LogTopic.Ble, "notifications not acknowledged: status=$status")
+            return acknowledged
         }
     }
 }
@@ -153,15 +164,15 @@ private class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
     val connected = CompletableDeferred<Boolean>()
     val mtu = CompletableDeferred<Int>()
     val discovered = CompletableDeferred<Boolean>()
-    val notifying = CompletableDeferred<Unit>()
+    val notifying = CompletableDeferred<Int>()
 
     @Volatile
     var disconnected = false
         private set
 
-    private val writeAck = AtomicReference(CompletableDeferred<Unit>())
+    private val writeAck = AtomicReference(CompletableDeferred<Int>())
 
-    fun expectWrite(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also(writeAck::set)
+    fun expectWrite(): CompletableDeferred<Int> = CompletableDeferred<Int>().also(writeAck::set)
 
     override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
         log.write(LogTopic.Ble, "state status=$status newState=$newState")
@@ -187,12 +198,11 @@ private class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
 
     override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
         log.write(LogTopic.Ble, "notifications on status=$status")
-        notifying.complete(Unit)
+        notifying.complete(status)
     }
 
     override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-        if (status != BluetoothGatt.GATT_SUCCESS) log.write(LogTopic.Ble, "write status=$status")
-        writeAck.get().complete(Unit)
+        writeAck.get().complete(status)
     }
 
     override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
