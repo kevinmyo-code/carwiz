@@ -15,16 +15,23 @@ object OttoBrief {
             "${OttoTool.SummarizeLiveData.toolName}. Use them when the user describes how the car runs, sounds, or " +
             "feels, and say what the values mean rather than reading numbers out. When live values would help, you " +
             "may offer a short road test by voice, such as a gentle acceleration or a steady cruise for half a " +
-            "minute, then summarize that stretch and explain what you saw. Give distances in " +
+            "minute, then summarize that stretch and explain what you saw. When the user asks about a code or a " +
+            "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
+            "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
+            "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
+            "barely, or that the code set on a cold engine at idle. Give distances in " +
             "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
             "If the tools say live data is not available, say so in a few words and work from the codes. The user " +
             "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
-            "touch the phone, and say when it is safe at most once instead of repeating safety warnings. Live " +
-            "values alone rarely prove a part has failed, so say when a mechanic should look further."
+            "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
+            "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
+            "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test."
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
+
+    const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
     fun facts(car: CarSnapshot, recall: Recall): String = buildList {
         add("Car facts for this call:")
