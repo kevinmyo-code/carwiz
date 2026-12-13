@@ -56,9 +56,10 @@ class KnownIssuesGlanceTest {
     }
 
     @Test
-    fun recordsThatCouldNotLoadSaySo() = runTest {
+    fun recordsThatCouldNotLoadSaySoAndSendOttoToTryAgain() = runTest {
         assertEquals(
-            "- Recalls and owner reports for the 2011 BMW M3: could not be loaded in this call. Do not say the car has no recalls.",
+            "- Recalls and owner reports for the 2011 BMW M3: could not be loaded yet. Call look_up_known_issues to try again. " +
+                "Do not say the car has no recalls.",
             lookedUp(KnowledgeLookup.Unavailable("the backend could not be reached")).glance(m3Car),
         )
     }

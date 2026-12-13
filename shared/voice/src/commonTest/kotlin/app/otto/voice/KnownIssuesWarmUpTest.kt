@@ -25,12 +25,33 @@ class KnownIssuesWarmUpTest {
 
     @Test
     fun aCarIsLookedUpOnceHoweverOftenItIsWantedOrAskedAbout() = runTest {
-        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("the backend could not be reached"))
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack))
         val issues = looking(knowledge)
         repeat(3) { issues.want(m3Car) }
         runCurrent()
         repeat(2) { answer(issues) }
         assertEquals(listOf(m3), knowledge.asked)
+    }
+
+    @Test
+    fun wantingACarAgainDoesNotRetryALookupThatCouldNotLoad() = runTest {
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"))
+        val issues = looking(knowledge)
+        repeat(3) {
+            issues.want(m3Car)
+            runCurrent()
+        }
+        assertEquals(listOf(m3), knowledge.asked)
+    }
+
+    @Test
+    fun aLookupThatCouldNotLoadIsTriedAgainWhenOttoAsks() = runTest {
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"), askedAgain = KnowledgeLookup.Found(m3Pack))
+        val issues = looking(knowledge)
+        issues.want(m3Car)
+        runCurrent()
+        assertTrue(answer(issues).startsWith("Records for the 2011 BMW M3"))
+        assertEquals(listOf(m3, m3), knowledge.asked)
     }
 
     @Test

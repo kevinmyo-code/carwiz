@@ -42,6 +42,7 @@ enum class ScanProblem {
     NoCar,
     NewStandard,
     LinkLost,
+    Paused,
 }
 
 sealed interface ScanState {
@@ -62,6 +63,7 @@ class Scanning(
     private val newId: () -> CarId,
     private val read: suspend (NearbyAdapter, AdapterProfile?) -> Connection<ScanOutcome>,
     private val readOpenLink: suspend (NearbyAdapter) -> Connection<ScanOutcome>,
+    private val decodeVin: suspend (Vin) -> VinDecode,
     private val log: DebugLog = DebugLog.Off,
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
@@ -167,16 +169,35 @@ class Scanning(
         when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> {
-                    val scan = Scan(now(), outcome.scan)
-                    val unknownVin = garage.editUnlessErasedSince(mark) { before ->
-                        before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) to before.hasNoCarWithVinOf(scan)
-                    } ?: return
-                    if (unknownVin) log("refresh dropped: its VIN matches no car") else logOdometerWithoutVin(scan, linkedCar)
-                }
+                is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark)
                 else -> log("refresh got ${outcome::class.simpleName}")
             }
         }
+    }
+
+    private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
+        val scan = Scan(now(), outcome.scan)
+        val firstScanDecode = garage.load().firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
+        val unknownVin = garage.editUnlessErasedSince(mark) { before ->
+            val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar, firstScanDecode)
+            after to after.hasNoCarWithVinOf(scan)
+        } ?: return
+        when {
+            !unknownVin -> logOdometerWithoutVin(scan, linkedCar)
+            firstScanDecode != null -> offer(scan, firstScanDecode)
+            else -> log("refresh dropped: its VIN matches no car")
+        }
+    }
+
+    private suspend fun offer(scan: Scan, decode: VinDecode) {
+        val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
+        val offered = turn.withLock {
+            val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }
+            if (free) current.value = ScanState.NewCar(scan, couldBe)
+            free
+        }
+        val why = if (decode is VinDecode.Decoded) "its VIN decodes to another car than the one the user told" else "its VIN could not be decoded"
+        log(if (offered) "first refresh offered as a new car: $why" else "first refresh dropped while a scan is under way: $why")
     }
 
     suspend fun readFromCar(read: OdometerFromCar) {

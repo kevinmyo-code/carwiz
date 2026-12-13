@@ -26,7 +26,7 @@ class OttoCall(
     @Volatile private var lasted: Duration? = null
     private val timer = TurnTimer(clock, TurnMarkLog(log))
     private val carTools = car
-    private val issues = KnownIssues(knowledge)
+    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,

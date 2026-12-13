@@ -57,6 +57,7 @@ class ScanningTest {
         readOpenLink = {
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
+        decodeVin = { vinNeverDecodes.decode(it) },
         log = log,
     )
 
