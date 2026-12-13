@@ -106,7 +106,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 2. Otto deletes from your phone: your garage, with your cars, their scans and code history, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
-If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.
+If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server, even when part of the phone step fails. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.
 
 Delete my data keeps your appearance setting and your **Help improve Otto** choice, so that it never turns training use back on.
 

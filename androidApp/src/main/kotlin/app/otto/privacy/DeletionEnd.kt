@@ -5,5 +5,13 @@ enum class ServerPart { Deleted, NoInstallKnown }
 sealed interface DeletionEnd {
     data class Deleted(val server: ServerPart, val oldTokenKept: Boolean = false) : DeletionEnd
 
-    enum class NotDone : DeletionEnd { CallRunning, TokenUnreadable, ServerNotReached, PhoneNotCleared }
+    sealed interface NotDone : DeletionEnd {
+        data object CallRunning : NotDone
+
+        data object TokenUnreadable : NotDone
+
+        data object ServerNotReached : NotDone
+
+        data class PhoneNotCleared(val server: ServerPart) : NotDone
+    }
 }

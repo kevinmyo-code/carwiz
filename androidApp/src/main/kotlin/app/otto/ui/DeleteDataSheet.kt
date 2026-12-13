@@ -72,5 +72,8 @@ private val DeletionEnd.NotDone.text: Int
         DeletionEnd.NotDone.CallRunning -> R.string.my_data_not_deleted_call
         DeletionEnd.NotDone.TokenUnreadable -> R.string.my_data_not_deleted_token
         DeletionEnd.NotDone.ServerNotReached -> R.string.my_data_not_deleted_server
-        DeletionEnd.NotDone.PhoneNotCleared -> R.string.my_data_not_cleared_on_phone
+        is DeletionEnd.NotDone.PhoneNotCleared -> when (server) {
+            ServerPart.Deleted -> R.string.my_data_not_cleared_on_phone
+            ServerPart.NoInstallKnown -> R.string.my_data_not_cleared_phone_only
+        }
     }

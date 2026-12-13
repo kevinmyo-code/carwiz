@@ -89,7 +89,7 @@ class DataDeletionTest {
     fun aPhoneThatCouldNotClearKeepsTheOldTokenSoATryAgainFinishes() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         phoneClears = false
-        assertEquals(DeletionEnd.NotDone.PhoneNotCleared, deletion.delete())
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
         assertEquals("old-token", store.token)
         server.enqueue(MockResponse().setResponseCode(401))
         phoneClears = true
@@ -114,6 +114,14 @@ class DataDeletionTest {
         assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
         assertEquals(0, server.requestCount)
         assertEquals(1, phoneDeletions)
+    }
+
+    @Test
+    fun aPhoneWithNoTokenThatCouldNotClearDoesNotClaimTheServerDeleted() = runTest {
+        store.token = null
+        phoneClears = false
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.NoInstallKnown), deletion.delete())
+        assertEquals(0, server.requestCount)
     }
 
     @Test

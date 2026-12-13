@@ -34,7 +34,7 @@ class DataDeletion(
             Stored.Unreadable -> return DeletionEnd.NotDone.TokenUnreadable
         }
         val server = removedFromServer(stored) ?: return DeletionEnd.NotDone.ServerNotReached
-        if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared
+        if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared(server)
         val forgotten = attempt("old install token not cleared") { token.forget() } != null
         if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
         return DeletionEnd.Deleted(server, oldTokenKept = !forgotten)
