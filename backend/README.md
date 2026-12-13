@@ -119,7 +119,7 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemi
 
 | Field | Type |
 | --- | --- |
-| `why` | The ground of the spoken offer that the user said yes to: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
+| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes` or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
 | `question` | String, up to 1,000 characters, may be empty. |
 | `car` | The car's name as the user gave it, 1 to 100 characters. |
 | `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
