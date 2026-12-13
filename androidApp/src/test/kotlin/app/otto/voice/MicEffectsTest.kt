@@ -34,7 +34,7 @@ class MicEffectsTest {
         offer(AudioEffect.EFFECT_TYPE_NS)
         offer(AudioEffect.EFFECT_TYPE_AGC)
         attach()
-        assertEquals(listOf("mic_effects aec=on ns=on agc=off"), lines)
+        assertEquals(listOf("mic_effects aec=on(was=off) ns=on(was=off) agc=off"), lines)
         assertEquals(mapOf(MicEffect.EchoCanceling to true, MicEffect.NoiseSuppression to true, MicEffect.GainControl to false), created.mapValues { it.value.enabled })
     }
 
@@ -43,7 +43,14 @@ class MicEffectsTest {
         offer(AudioEffect.EFFECT_TYPE_AEC)
         offer(AudioEffect.EFFECT_TYPE_NS)
         MicEffects.attach(SESSION, lines::add) { effect, session -> if (effect == MicEffect.EchoCanceling) null else effect.create(session) }
-        assertEquals(listOf("mic_effects aec=failed ns=on agc=unavailable"), lines)
+        assertEquals(listOf("mic_effects aec=failed ns=on(was=off) agc=unavailable"), lines)
+    }
+
+    @Test
+    fun anEffectThePhoneAlreadyTurnedOnIsLoggedAsWasOn() {
+        offer(AudioEffect.EFFECT_TYPE_AEC)
+        MicEffects.attach(SESSION, lines::add) { effect, session -> effect.create(session)?.also { it.enabled = true } }
+        assertEquals(listOf("mic_effects aec=on(was=on) ns=unavailable agc=unavailable"), lines)
     }
 
     @Test

@@ -30,8 +30,12 @@ internal class MicEffects private constructor(private val attached: List<AudioEf
         }
 
         private fun AudioEffect.turnedOnIfWanted(effect: MicEffect): String {
-            if (effect.turnOn) setEnabled(true)
-            return if (enabled) "on" else "off"
+            if (!effect.turnOn) return wire(enabled)
+            val was = enabled
+            setEnabled(true)
+            return "${wire(enabled)}(was=${wire(was)})"
         }
+
+        private fun wire(on: Boolean) = if (on) "on" else "off"
     }
 }
