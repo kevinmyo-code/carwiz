@@ -70,13 +70,21 @@ data class Garage(
     fun readOdometer(id: CarId, reading: OdometerReading): Garage =
         change(id) { it.copy(odometers = it.odometers + reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
 
+    fun readOdometerFromCar(read: OdometerFromCar, at: Instant): Garage {
+        val owner = carWith(read.vin) ?: return this
+        val reading = carReading(read.odometer, at) ?: return this
+        return readOdometer(owner.id, reading)
+    }
+
+    fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
+
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
 
     fun receive(scan: Scan, target: CarId?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
-        val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
+        val owner = vin?.let(::carWith)
             ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
             ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val garage = change(owner.id) { it.copy(vin = it.vin ?: vin).scanned(scan) }

@@ -2,7 +2,6 @@ package app.otto.garage
 
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
-import app.otto.obd.CarOdometer
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import app.otto.obd.Reading
@@ -168,10 +167,12 @@ class Scanning(
         }
     }
 
-    suspend fun readFromCar(odometer: CarOdometer) {
-        val reading = carReading(odometer, now()) ?: return log("odometer not saved: $odometer")
-        val car = linkedCar ?: return log("odometer not saved: no car is linked to this link")
-        garage.update { it.readOdometer(car, reading) }
+    suspend fun readFromCar(read: OdometerFromCar) {
+        val owner = garage.edit { before ->
+            val after = before.readOdometerFromCar(read, now())
+            after to before.carWith(read.vin)?.id?.takeIf { after != before }
+        }
+        log(owner?.let { "odometer from the car filed for car ${it.value}" } ?: "odometer from the car not saved: no car has its VIN, or the reading is implausible")
     }
 
     suspend fun dismiss() = turn.withLock {
