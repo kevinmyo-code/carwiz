@@ -181,6 +181,19 @@ No string may hold a null byte, because Postgres cannot store one. `DELETE /inst
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 
+## Request logs
+
+Kevin ruled on 2026-12-13, in #186, that no log line holds an IP address.
+
+- `RequestLogger`, in `lib/request_logger.rb`, replaces `Rails::Rack::Logger`. Its `Started` line keeps the method, the filtered path, and the time, and drops the client address. The request id is the tag on each line. The speech socket's upgrade request gets the same line.
+- Nothing reads `request.remote_ip`, so Rails never raises its IP spoofing error, whose message names the addresses in `Client-IP` and `X-Forwarded-For`. Code that reads `remote_ip` must not log it.
+- `config/puma.rb` prepends `PumaErrorTitle`, in `lib/puma_error_title.rb`, to Puma's error logger. A Puma error line keeps the time, the method, the path, and the error class. It drops the address and the error message, because a parse error's message repeats the request headers.
+- With `PUMA_DEBUG` set, Puma also dumps each failed request's headers, `X-Forwarded-For` among them. Production does not set it.
+- The path keeps its query string. `GET /vehicle_knowledge` puts the car's make, model, and year in it, which the log filter does not hide.
+- `test/integration/request_log_privacy_test.rb` sends IPv4 and IPv6 addresses through a real Puma server and checks that no line holds them.
+
+Lightsail keeps the container log for 3 to 4 days. See [how long the container log is kept](../docs/aws-setup.md#how-long-the-container-log-is-kept).
+
 ## Run the tests
 
 Start Postgres on localhost, then run the commands below. Set `DATABASE_URL` when Postgres runs elsewhere.
