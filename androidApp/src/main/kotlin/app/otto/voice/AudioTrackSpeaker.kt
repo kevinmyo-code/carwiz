@@ -7,6 +7,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -18,11 +19,18 @@ class AudioTrackSpeaker(
     private val writer: Executor = oneWriterThread(),
     private val openTrack: () -> AudioTrack = ::voiceTrack,
 ) : Speaker {
+    private class OpenTrack(val track: AudioTrack, val generation: Int)
+
     private val generation = AtomicInteger()
-    private var track: AudioTrack? = null
+    private val trackLock = Any()
+    private var track: OpenTrack? = null
+    private val firstEndLogged = AtomicBoolean()
 
     @Volatile
     private var playingUntilMs = 0L
+
+    @Volatile
+    private var queuedFrames = 0L
 
     @Volatile
     private var failure: Exception? = null
@@ -30,7 +38,10 @@ class AudioTrackSpeaker(
     override val playing: Boolean
         get() {
             throwIfFailed()
-            return now() < playingUntilMs
+            val queued = queuedFrames
+            val endedBy = endedBy(queued) ?: return true
+            if (queued > 0 && firstEndLogged.compareAndSet(false, true)) log.write("playback_end source=${endedBy.wire}")
+            return false
         }
 
     override val untilQuiet: Duration
@@ -45,6 +56,7 @@ class AudioTrackSpeaker(
 
     override fun stop() {
         generation.incrementAndGet()
+        queuedFrames = 0
         playingUntilMs = now()
         writer.execute { guarded(::close) }
     }
@@ -53,8 +65,19 @@ class AudioTrackSpeaker(
         throwIfFailed()
         val from = maxOf(now(), playingUntilMs)
         playingUntilMs = from + pcm.size * MS_PER_SECOND / ReplyAudio.SAMPLE_RATE_HZ
+        queuedFrames += pcm.size
         val queuedIn = generation.get()
         writer.execute { guarded { write(pcm, queuedIn) } }
+    }
+
+    private fun endedBy(queued: Long): PlaybackEndSource? {
+        val played = presented() ?: return PlaybackEndSource.Estimate.takeIf { now() >= playingUntilMs }
+        if (now() >= playingUntilMs + LATE_LIMIT_MS) return PlaybackEndSource.LateLimit
+        return played.source.takeIf { played.frames >= queued }
+    }
+
+    private fun presented(): PlayedFrames? = synchronized(trackLock) {
+        track?.takeIf { it.generation == generation.get() }?.track?.playedFrames()
     }
 
     private fun guarded(task: () -> Unit) {
@@ -72,7 +95,7 @@ class AudioTrackSpeaker(
 
     private fun write(pcm: ShortArray, queuedIn: Int) {
         if (queuedIn != generation.get()) return
-        val out = track ?: open()
+        val out = track?.track ?: open(queuedIn)
         var at = 0
         while (at < pcm.size && queuedIn == generation.get()) {
             val wrote = out.write(pcm, at, minOf(CHUNK_SAMPLES, pcm.size - at))
@@ -81,15 +104,14 @@ class AudioTrackSpeaker(
         }
     }
 
-    private fun open(): AudioTrack = openTrack().also {
-        track = it
+    private fun open(queuedIn: Int): AudioTrack = openTrack().also {
+        synchronized(trackLock) { track = OpenTrack(it, queuedIn) }
         it.play()
         log.write("speaker on rate=${ReplyAudio.SAMPLE_RATE_HZ}")
     }
 
     private fun close() {
-        val out = track ?: return
-        track = null
+        val out = synchronized(trackLock) { track.also { track = null } }?.track ?: return
         out.pause()
         out.flush()
         out.release()
@@ -99,6 +121,7 @@ class AudioTrackSpeaker(
 
 private const val CHUNK_SAMPLES = ReplyAudio.SAMPLE_RATE_HZ / 50
 private const val MS_PER_SECOND = 1_000L
+private const val LATE_LIMIT_MS = 1_000L
 private const val BYTES_PER_SAMPLE = 2
 private const val IDLE_SECONDS = 5L
 private const val BUFFERED_CHUNKS = 2
