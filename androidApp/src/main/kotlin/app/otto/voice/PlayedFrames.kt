@@ -3,7 +3,12 @@ package app.otto.voice
 import android.media.AudioTimestamp
 import android.media.AudioTrack
 
-data class PlayedFrames(val frames: Long, val source: PlaybackEndSource)
+data class PlayedFrames(val frames: Long, val source: FrameSource)
+
+enum class FrameSource(val end: PlaybackEndSource) {
+    Timestamp(PlaybackEndSource.Timestamp),
+    Head(PlaybackEndSource.Head),
+}
 
 enum class PlaybackEndSource(val wire: String) {
     Timestamp("timestamp"),
@@ -14,6 +19,6 @@ enum class PlaybackEndSource(val wire: String) {
 
 fun AudioTrack.playedFrames(): PlayedFrames {
     val stamp = AudioTimestamp()
-    if (getTimestamp(stamp)) return PlayedFrames(stamp.framePosition, PlaybackEndSource.Timestamp)
-    return PlayedFrames(playbackHeadPosition.toUInt().toLong(), PlaybackEndSource.Head)
+    if (getTimestamp(stamp)) return PlayedFrames(stamp.framePosition, FrameSource.Timestamp)
+    return PlayedFrames(playbackHeadPosition.toUInt().toLong(), FrameSource.Head)
 }
