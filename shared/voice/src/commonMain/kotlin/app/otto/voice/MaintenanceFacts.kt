@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.model.newestFirst
 
@@ -32,9 +33,17 @@ internal object MaintenanceFacts {
 
     fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {
         if (setup.quickCheck.isEmpty()) return null
+        if (anyItemAnswered(setup)) return startedLine(setup)
         val items = setup.quickCheck.joinToString(", ", "- Maintenance quick check still to ask: ", ".") { ServiceWords.spoken(it) }
         val whenToOffer = if (setup.gaps.isEmpty()) "No details are missing, so offer it in this call" else "Offer it once you have the details you still need"
         val adapterFirst = " Do not offer it in the same turn as the adapter offer.".takeIf { adapter == AdapterSeen.Never }.orEmpty()
         return "$items $whenToOffer, in a turn with no other question.$adapterFirst"
     }
+
+    private fun anyItemAnswered(setup: CarSetup): Boolean = setup.quickCheck.toSet() != ServiceItem.entries.toSet()
+
+    private fun startedLine(setup: CarSetup): String =
+        setup.quickCheck.joinToString(", ", "- Maintenance items not in the log yet: ", ".") { ServiceWords.spoken(it) } +
+            " The user already started the maintenance quick check, so do not offer it again. If you are partway through it in this " +
+            "call, ask the next of these, one at a time."
 }
