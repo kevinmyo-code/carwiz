@@ -39,6 +39,15 @@ class MaintenanceFactsTest {
     }
 
     @Test
+    fun aQuickCheckLeftPartwayIsFinishedWhenTheUserAsks() {
+        val facts = facts(gtiWithACatalystCode.setup.copy(log = listOf(oil), quickCheck = listOf(ServiceItem.TireRotation)))
+        assertTrue(
+            "If you are partway through it in this call, or the user asks to finish it, ask the next of these, one at a time." in facts,
+            facts,
+        )
+    }
+
+    @Test
     fun theLogIsListedNewestFirstInThePhonesUnit() {
         val facts = facts(gtiNotSetUp.setup.copy(log = listOf(tires, oil)), Units.Metric)
         assertTrue(
