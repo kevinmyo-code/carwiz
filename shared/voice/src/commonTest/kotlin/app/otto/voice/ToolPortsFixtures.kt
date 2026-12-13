@@ -6,4 +6,5 @@ fun toolPorts(
     setup: AdapterSetup = NoSetup,
     locations: PortLocations = NoPortLocations,
     car: CarSnapshot = CarSnapshot.NoCar,
-) = ToolPorts(readings, book, setup, locations) { car }
+    maintenance: MaintenanceBook = NoMaintenance,
+) = ToolPorts(readings, book, maintenance, setup, locations) { car }

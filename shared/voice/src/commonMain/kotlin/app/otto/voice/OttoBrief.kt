@@ -38,7 +38,7 @@ object OttoBrief {
             "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
-            "the user called about. " + ADAPTER_GUIDE
+            "the user called about. " + MaintenanceFacts.GUIDE + " " + ADAPTER_GUIDE
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
