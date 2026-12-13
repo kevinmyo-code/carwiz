@@ -32,7 +32,8 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, snapshot), units, now())
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

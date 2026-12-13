@@ -7,6 +7,7 @@ import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
@@ -63,6 +64,13 @@ object VendorWiring {
 
     fun installRemoval(): InstallRemoval =
         if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, BuildConfig.OTTO_BACKEND_URL) else InstallRemoval { throw noBackend() }
+
+    fun vehicleKnowledge(context: Context): VehicleKnowledge =
+        if (route is GeminiRoute.ViaBackend) {
+            BackendVehicleKnowledge(http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build(), BuildConfig.OTTO_BACKEND_URL)
+        } else {
+            VehicleKnowledge { KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls") }
+        }
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 

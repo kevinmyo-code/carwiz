@@ -43,7 +43,7 @@ class GarageCarToolsTest {
 
     @Test
     fun aToolOttoDoesNotHaveFailsLoudly() = runTest {
-        assertFailsWith<IllegalStateException> { tools(CallLive.Off).run(ModelEvent.ToolCall("switch_car", mapOf("name" to "Civic"))) }
+        assertFailsWith<IllegalStateException> { tools(CallLive.Off).run(ModelEvent.ToolCall("switch_car", mapOf("name" to "Civic")), KnownIssues(NoKnowledge)) }
     }
 
     @Test
@@ -55,7 +55,7 @@ class GarageCarToolsTest {
                 LivePid.EngineSpeed to listOf(LiveSample(second(8), Reading.Read(1726.0))),
             ),
         )
-        val answer = tools(live).run(readNow)
+        val answer = tools(live).run(readNow, KnownIssues(NoKnowledge))
         val lines = answer.lines()
         assertEquals("- engine speed: 1726 rpm, 2 s ago", lines[1])
         assertEquals("- vehicle speed: not read (timed out), 1 s ago", lines[2])
@@ -65,10 +65,10 @@ class GarageCarToolsTest {
 
     @Test
     fun aSilentCarAndAMissingAdapterAreToldApart() = runTest {
-        assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).run(readNow).contains("not answering live data requests (no data)"))
-        assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).run(readNow).contains("the adapter is not connected"))
-        assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).run(readNow).startsWith("Live data is still starting"))
-        assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).run(readNow).startsWith("This car reports none of the live values"))
+        assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).run(readNow, KnownIssues(NoKnowledge)).contains("not answering live data requests (no data)"))
+        assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).run(readNow, KnownIssues(NoKnowledge)).contains("the adapter is not connected"))
+        assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).run(readNow, KnownIssues(NoKnowledge)).startsWith("Live data is still starting"))
+        assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).run(readNow, KnownIssues(NoKnowledge)).startsWith("This car reports none of the live values"))
     }
 
     @Test
@@ -78,7 +78,7 @@ class GarageCarToolsTest {
             mapOf(LivePid.OxygenSensor3 to listOf(LiveSample(second(9), Reading.Read(0.45)))),
             OxygenSensorLayout.FourBanksOfTwo,
         )
-        val answer = tools(live).run(readNow)
+        val answer = tools(live).run(readNow, KnownIssues(NoKnowledge))
         assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V, 1 s ago" in answer, answer)
         assertTrue("oxygen sensor bank 1 sensor 3" !in answer, answer)
         assertTrue("oxygen sensor bank 4 sensor 2" in answer.lines().single { it.startsWith("Not supported") }, answer)
@@ -95,7 +95,7 @@ class GarageCarToolsTest {
 
     @Test
     fun aUsPhoneHearsSpeedInMilesPerHourAndTemperaturesInFahrenheit() = runTest {
-        val answer = tools(drivingWarm, units = Units.UsCustomary).run(readNow)
+        val answer = tools(drivingWarm, units = Units.UsCustomary).run(readNow, KnownIssues(NoKnowledge))
         assertTrue("- coolant temperature: 194 °F, 2 s ago" in answer, answer)
         assertTrue("- vehicle speed: 31 mph, 1 s ago" in answer, answer)
         assertTrue("- intake air temperature: 77 °F, 2 s ago" in answer, answer)
@@ -103,7 +103,7 @@ class GarageCarToolsTest {
 
     @Test
     fun aPhoneElsewhereHearsSpeedInKilometresPerHourAndTemperaturesInCelsius() = runTest {
-        val answer = tools(drivingWarm, units = Units.Metric).run(readNow)
+        val answer = tools(drivingWarm, units = Units.Metric).run(readNow, KnownIssues(NoKnowledge))
         assertTrue("- coolant temperature: 90 °C, 2 s ago" in answer, answer)
         assertTrue("- vehicle speed: 50 km/h, 1 s ago" in answer, answer)
         assertTrue("- intake air temperature: 25 °C, 2 s ago" in answer, answer)
@@ -112,8 +112,8 @@ class GarageCarToolsTest {
     @Test
     fun aSummaryGivesTheLowestAndHighestInThePhonesUnits() = runTest {
         val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
-        val us = tools(drivingWarm, units = Units.UsCustomary).run(summarize)
-        val metric = tools(drivingWarm, units = Units.Metric).run(summarize)
+        val us = tools(drivingWarm, units = Units.UsCustomary).run(summarize, KnownIssues(NoKnowledge))
+        val metric = tools(drivingWarm, units = Units.Metric).run(summarize, KnownIssues(NoKnowledge))
         assertTrue("- vehicle speed: lowest 25 mph 3 s ago, highest 31 mph 1 s ago" in us, us)
         assertTrue("- vehicle speed: lowest 40 km/h 3 s ago, highest 50 km/h 1 s ago" in metric, metric)
     }

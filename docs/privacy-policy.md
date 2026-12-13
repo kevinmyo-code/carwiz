@@ -16,6 +16,7 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
 - Otto keeps no recordings of your voice.
+- To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
 - **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
@@ -75,6 +76,12 @@ Otto offers a deeper look when you ask for one, when your car shows two or more 
 
 When a car in your garage has a VIN, Otto sends the VIN straight from your phone to the vPIC service of the US National Highway Traffic Safety Administration (NHTSA). NHTSA returns details of the car. Otto keeps the make, model, year, fuel, the engine's size, cylinders, engine code, and induction (turbocharged or supercharged), and the trim, series, body style, drive type, and transmission. It also keeps any warning from NHTSA that the VIN's check digit or model year looks wrong. This request does not go through our server. [KEVIN: link NHTSA's privacy policy.]
 
+### Recall lookups, through our server to the US government
+
+During a call, Otto looks up the safety recalls and owner complaint counts for your car, so that it can tell you about known issues. The app sends only the car's make, model, and year to our server, with your install token. It does not send the VIN, the car's name, the odometer reading, the trouble codes, or anything you said. Our server asks the API of the US National Highway Traffic Safety Administration (NHTSA) with the make, model, and year, a generic client name, and nothing about your install. [KEVIN: link NHTSA's privacy policy.]
+
+The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
+
 ### A debug log, only when you choose
 
 The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log on its own.
@@ -89,7 +96,9 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
 | Turn records: the install id, a random turn id, what you said, what Otto said, the tools Otto used with their results, the time each step took, the model and prompt version, and a keyed one-way code made from the VIN | To study and improve Otto's answers. The server never stores the VIN itself. [KEVIN: confirm the purpose.] | Until the install is deleted. [KEVIN: the server can store turn records, but the app sends none yet. Decide consent and retention before the app sends them.] |
 | For each deeper look: the install id, why it ran, the day, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | 7 days. Older ones are deleted at the install's next deeper look. [KEVIN: an install that never asks again keeps its last answers until it is deleted.] |
+| For each recall lookup: the install id, the hour, and how many lookups the install made in that hour | To limit recall lookups to 30 an hour for each install. | Until the install's next lookup in a later hour, or until the install is deleted. |
 | Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
+| NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
 
 The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini, or the car's facts, the question, or the answer of a deeper look.
 
@@ -118,7 +127,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every turn record, and every deeper look.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every turn record, every deeper look, and the count of recall lookups.
 2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 

@@ -6,5 +6,6 @@ data class ToolPorts(
     val maintenance: MaintenanceBook,
     val setup: AdapterSetup,
     val locations: PortLocations,
+    val issues: KnownIssues,
     val car: () -> CarSnapshot,
 )

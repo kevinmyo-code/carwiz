@@ -40,3 +40,10 @@ val CarSnapshot.name: String?
         is CarSnapshot.NotScanned -> car
         is CarSnapshot.Scanned -> car
     }
+
+internal val CarSnapshot.details: CarDetails
+    get() = when (this) {
+        CarSnapshot.NoCar -> CarDetails.None
+        is CarSnapshot.NotScanned -> setup.details
+        is CarSnapshot.Scanned -> setup.details
+    }
