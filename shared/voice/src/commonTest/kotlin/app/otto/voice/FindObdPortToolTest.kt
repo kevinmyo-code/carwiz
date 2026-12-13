@@ -30,6 +30,7 @@ class FindObdPortToolTest {
         assertTrue(said.startsWith("The 2019 VOLKSWAGEN Golf GTI is not in the app's table of checked port locations."), said)
         assertTrue("say it with a hedge" in said, said)
         assertTrue("If you are not sure, say so and describe the usual spot: under the dashboard on the driver's side" in said, said)
+        assertTrue("a flashlight helps" in said && "torch" !in said, said)
     }
 
     @Test

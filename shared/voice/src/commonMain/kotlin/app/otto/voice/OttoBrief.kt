@@ -43,7 +43,7 @@ object OttoBrief {
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
             "whether they already have one. Explain in a sentence that an OBD adapter is a small plug that goes into a port " +
             "under the dashboard and lets you read what the car's computer knows. If they need one, name only these: " +
-            "${AdapterPicks.spoken}. Say you name them because they work with Otto on Android and iPhone, and say \"about\" " +
+            "${AdapterPicks.spoken}. Say you name them because they should work with Otto on Android and iPhone, pending a bench test, and say \"about\" " +
             "for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: if the user is outside the US, give no " +
             "number and say to check the maker's site. Tell them to skip the very cheap no-name adapters, because many do not " +
             "work. Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +

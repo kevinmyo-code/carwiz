@@ -80,6 +80,12 @@ class ConnectAdapterToolTest {
     }
 
     @Test
+    fun theMissingPermissionIsNamedForEachAndroidVersion() {
+        val step = SetupStop.PermissionMissing.nextStep
+        assertTrue("Nearby devices on Android 12 and later, and location on older versions" in step, step)
+    }
+
+    @Test
     fun eachStopTellsOttoWhatToDoNext() {
         assertTrue(SetupStop.entries.all { it.nextStep.isNotBlank() })
         assertEquals(SetupStop.entries.size, SetupStop.entries.map { it.nextStep }.toSet().size)

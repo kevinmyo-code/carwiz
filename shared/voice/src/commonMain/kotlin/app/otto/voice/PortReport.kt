@@ -5,7 +5,7 @@ import app.otto.model.CarDetails
 internal object PortReport {
     const val USUAL_SPOT =
         "under the dashboard on the driver's side, within reach of the steering column. It is a flat trapezoid plug about " +
-            "two fingers wide with two rows of pins, sometimes behind a small cover marked OBD or DLC, and a torch helps."
+            "two fingers wide with two rows of pins, sometimes behind a small cover marked OBD or DLC, and a flashlight helps."
 
     fun of(car: CarSnapshot, locations: PortLocations): String {
         val details = car.setupDetails()

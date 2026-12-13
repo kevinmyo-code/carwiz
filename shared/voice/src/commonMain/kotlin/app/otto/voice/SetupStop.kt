@@ -3,8 +3,9 @@ package app.otto.voice
 enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false) {
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
-        "The app is not allowed to find nearby devices. Once the car is parked, the user can start a scan in the app and " +
-            "tap Allow, or allow Nearby devices in the app settings. Then try again.",
+        "The app does not have the permission Android needs to find Bluetooth devices: Nearby devices on Android 12 and " +
+            "later, and location on older versions. Once the car is parked, the user can start a scan in the app and tap " +
+            "Allow, or allow it in the app settings. Then try again.",
     ),
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
     NoAdapterFound(

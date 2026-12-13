@@ -183,7 +183,7 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
-        assertTrue("you name them because they work with Otto on Android and iPhone" in instructions)
+        assertTrue("you name them because they should work with Otto on Android and iPhone, pending a bench test" in instructions)
         assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
         assertTrue("if the user is outside the US, give no number" in instructions)
     }
