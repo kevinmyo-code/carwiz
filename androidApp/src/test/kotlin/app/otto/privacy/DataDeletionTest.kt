@@ -46,7 +46,7 @@ class DataDeletionTest {
     @Test
     fun theServerDeletesFirstThenThePhoneThenAFreshInstallIsRegistered() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("DELETE /install Bearer old-token", "${request.method} ${request.path} ${request.getHeader("Authorization")}")
         assertEquals(1, phoneDeletions)
@@ -56,7 +56,7 @@ class DataDeletionTest {
     @Test
     fun anInstallTheServerNoLongerKnowsCountsAsDeleted() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(1, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
     }
@@ -91,7 +91,7 @@ class DataDeletionTest {
         assertEquals("old-token", store.token)
         server.enqueue(MockResponse().setResponseCode(401))
         phoneClears = true
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(2, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
     }
@@ -100,7 +100,7 @@ class DataDeletionTest {
     fun aFreshInstallThatCannotRegisterYetRegistersOnTheNextUse() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         registrationFails = true
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(null, store.token)
         registrationFails = false
         assertEquals("fresh-token-1", token.value())
@@ -109,7 +109,7 @@ class DataDeletionTest {
     @Test
     fun aPhoneThatNeverRegisteredDeletesOnlyOnThePhone() = runTest {
         store.token = null
-        assertEquals(DeletionEnd.Deleted, deletion.delete())
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
         assertEquals(0, server.requestCount)
         assertEquals(1, phoneDeletions)
     }

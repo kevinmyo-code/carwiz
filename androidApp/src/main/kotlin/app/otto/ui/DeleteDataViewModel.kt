@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.DeletionEnd
+import app.otto.privacy.ServerPart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +17,7 @@ sealed interface DeleteData {
 
     data object Deleting : DeleteData
 
-    data object Deleted : DeleteData
+    data class Deleted(val server: ServerPart) : DeleteData
 }
 
 class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
@@ -33,7 +34,7 @@ class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
         current.value = DeleteData.Deleting
         viewModelScope.launch {
             current.value = when (val end = deletion.delete()) {
-                DeletionEnd.Deleted -> DeleteData.Deleted
+                is DeletionEnd.Deleted -> DeleteData.Deleted(end.server)
                 is DeletionEnd.NotDone -> DeleteData.Asking(end)
             }
         }

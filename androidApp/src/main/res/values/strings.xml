@@ -238,6 +238,7 @@
     <string name="deleting_my_data">Deleting</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
+    <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>
     <string name="done">Done</string>
     <string name="my_data_not_deleted_call">Nothing was deleted. Hang up the call first, then try again.</string>
     <string name="my_data_not_deleted_server">Nothing was deleted. Otto could not reach its server. Check your connection and try again.</string>

@@ -20,21 +20,24 @@ class DataDeletion(
 ) {
     suspend fun delete(): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
-        if (!removedFromServer()) return DeletionEnd.NotDone.ServerNotReached
+        val server = removedFromServer() ?: return DeletionEnd.NotDone.ServerNotReached
         if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared
         token.forget()
         registerFresh()
-        return DeletionEnd.Deleted
+        return DeletionEnd.Deleted(server)
     }
 
-    private suspend fun removedFromServer(): Boolean = try {
-        withContext(io) { token.stored()?.let(server::remove) }
-        true
+    private suspend fun removedFromServer(): ServerPart? = try {
+        withContext(io) {
+            val stored = token.stored() ?: return@withContext ServerPart.NoInstallKnown
+            server.remove(stored)
+            ServerPart.Deleted
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         log.write(LogTopic.Garage, "delete my data: server not reached: ${e::class.simpleName}")
-        false
+        null
     }
 
     private suspend fun registerFresh() {

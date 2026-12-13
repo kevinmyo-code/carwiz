@@ -126,6 +126,16 @@ class DeleteDataSheetTest {
     }
 
     @Test
+    fun aPhoneThatNeverUsedTheServerIsNotToldItsServerDataWasDeleted() {
+        store.token = null
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Otto deleted your data from this phone.").assertExists()
+        compose.onNodeWithText("Otto deleted your data from its server and from this phone.").assertDoesNotExist()
+        assertEquals(1, phoneDeletions)
+    }
+
+    @Test
     fun aRunningCallSaysToHangUpFirst() {
         callRunning = true
         show()
