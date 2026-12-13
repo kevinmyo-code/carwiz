@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import kotlin.jvm.JvmInline
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +11,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+
+@JvmInline
+value class EraseMark internal constructor(internal val erasesAsked: Int)
 
 class SavedGarage(private val store: GarageStore, private val log: DebugLog = DebugLog.Off) {
     private val lock = Mutex()
@@ -32,6 +36,14 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     }
 
     suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked { saved(change) }
+
+    fun eraseMark(): EraseMark = EraseMark(erasesAsked.value)
+
+    suspend fun <T> editUnlessErasedSince(mark: EraseMark, change: (Garage) -> Pair<Garage, T>): T? = locked {
+        if (erasesAsked.value == mark.erasesAsked) return@locked saved(change)
+        log.write(LogTopic.Garage, "a garage save from a read that began before the erase was dropped")
+        null
+    }
 
     suspend fun erase() {
         erasesAsked.update { it + 1 }

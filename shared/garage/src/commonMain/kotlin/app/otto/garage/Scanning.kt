@@ -99,18 +99,19 @@ class Scanning(
     }
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd {
+        val mark = garage.eraseMark()
         turn.withLock {
             readsInFlight.value++
             cut(SearchCut.Read)
         }
         try {
-            return oneRead.withLock { readUnlessNamePending(adapter, target) }
+            return oneRead.withLock { readUnlessNamePending(adapter, target, mark) }
         } finally {
             withContext(NonCancellable) { turn.withLock { readsInFlight.value-- } }
         }
     }
 
-    private suspend fun readUnlessNamePending(adapter: NearbyAdapter, target: CarId?): ReadEnd {
+    private suspend fun readUnlessNamePending(adapter: NearbyAdapter, target: CarId?, mark: EraseMark): ReadEnd {
         val pending = turn.withLock {
             (current.value as? ScanState.NewCar).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
         }
@@ -127,16 +128,10 @@ class Scanning(
         }
         val end = when (outcome) {
             ScanOutcome.AdapterSilent -> fail(ScanProblem.AdapterSilent, target)
-            is ScanOutcome.NoCar -> {
-                garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
-                fail(ScanProblem.NoCar, target)
-            }
-            is ScanOutcome.NewStandard -> {
-                garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
-                fail(ScanProblem.NewStandard, target)
-            }
+            is ScanOutcome.NoCar -> fail(if (remembered(adapter, outcome.profile, mark)) ScanProblem.NoCar else ScanProblem.LinkLost, target)
+            is ScanOutcome.NewStandard -> fail(if (remembered(adapter, outcome.profile, mark)) ScanProblem.NewStandard else ScanProblem.LinkLost, target)
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
-            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target) { it.rememberAdapter(adapter.address, outcome.profile) }
+            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target, mark) { it.rememberAdapter(adapter.address, outcome.profile) }
         }
         log("scan ended: ${current.value::class.simpleName}")
         return end
@@ -158,23 +153,24 @@ class Scanning(
     }
 
     suspend fun refresh(adapter: NearbyAdapter) {
+        val mark = garage.eraseMark()
         turn.withLock { refreshesInFlight.value++ }
         try {
-            refreshOpenLink(adapter)
+            refreshOpenLink(adapter, mark)
         } finally {
             withContext(NonCancellable) { turn.withLock { refreshesInFlight.value-- } }
         }
     }
 
-    private suspend fun refreshOpenLink(adapter: NearbyAdapter) {
+    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark) {
         when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> {
                     val scan = Scan(now(), outcome.scan)
-                    val unknownVin = garage.edit { before ->
+                    val unknownVin = garage.editUnlessErasedSince(mark) { before ->
                         before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) to before.hasNoCarWithVinOf(scan)
-                    }
+                    } ?: return
                     if (unknownVin) log("refresh dropped: its VIN matches no car") else logOdometerWithoutVin(scan, linkedCar)
                 }
                 else -> log("refresh got ${outcome::class.simpleName}")
@@ -273,14 +269,17 @@ class Scanning(
         var cutBy: SearchCut? = null
     }
 
-    private suspend fun file(scan: Scan, target: CarId?, prepare: (Garage) -> Garage = { it }): ReadEnd {
-        val received = garage.edit { before ->
+    private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =
+        garage.editUnlessErasedSince(mark) { it.rememberAdapter(adapter.address, profile) to Unit } != null
+
+    private suspend fun file(scan: Scan, target: CarId?, mark: EraseMark = garage.eraseMark(), prepare: (Garage) -> Garage = { it }): ReadEnd {
+        val received = garage.editUnlessErasedSince(mark) { before ->
             val garage = prepare(before)
             when (val result = garage.receive(scan, target?.let(FilingTarget::UserPicked))) {
                 is Received.Saved -> result.garage to result
                 is Received.UnknownCar -> garage to result
             }
-        }
+        } ?: return fail(ScanProblem.LinkLost, target)
         if (received is Received.Saved) {
             linkedCar = received.car
             logOdometerWithoutVin(scan, received.car)
