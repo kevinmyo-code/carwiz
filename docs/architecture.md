@@ -207,7 +207,7 @@ Kevin ruled on #198, on 2026-12-13, that a clean save from `save_car_details` or
 - `ModelAndTools` speaks the fixed line only when every tool call in the round is a clean save. A save beside any other tool still goes back to the model, because the model must read the other answer. A line the tool itself speaks, such as an apology or a deeper look offer, still wins.
 - `SaveConfirmations` builds the line from the saved values, in the phone's units. A reading is grouped by thousands, such as 48,200 miles, and a date is spoken in words, such as September 1, 2026. When one call saves several things, the line leads with the first car, the odometer alone, or the list of details, then adds the other details of a new car as "Also saved your ...", then the details the user does not know. Several clean saves in one round are joined, and only the first keeps its opener.
 - In setup, while the car still has gaps after the save, Otto then asks the next gap with the question from `GapQuestion`, the same table the call's opening uses. With no gaps left, or outside setup, he stops and waits for the user. The line and the question enter the model's conversation as Otto's words, after the tool call and its answer, so the next round knows what was asked.
-- When the model spoke in the same round as the save, such as "Got it.", the fixed line drops its opener, so Otto never says "got it" twice. When those words already asked a question, Otto asks no gap question. `RoundWords` says which case applies.
+- When the model spoke any words in the same round as the save, the fixed line drops its opener, so Otto never says "got it" twice, and Otto asks no gap question. This is a fixed rule, not safety detection: the brief puts a possible safety problem before any setup question, so when the model gives safety advice and saves the odometer in one round, the advice stays the last thing Otto asks of the user. Only a round with no model words, such as a plain answer to a setup question, gets the next gap question. `RoundWords` says which case applies.
 - Each confirmation logs `confirm_fixed tool= next=`, with the tool names and `gap_question` or `wait`. It logs no values.
 - Each line rotates among three wordings, picked with the call's `Random` from `ClipPicker`, and never the same wording twice in a row. The first wording of each line is Kevin's. The others are proposed. [KEVIN: sign off copy]
 
@@ -228,7 +228,8 @@ Checks on a phone, which unit tests cannot cover:
 - Set up a new car by voice. After each answer, Otto confirms it and asks the next detail with no pause for a second model round. The phone log shows one `model_first_token` line and one `confirm_fixed tool=save_car_details next=gap_question` line for each of those turns.
 - Tell Otto about an oil change outside setup. He reads it back and waits. The log shows `confirm_fixed tool=log_service next=wait`.
 - Give an odometer reading far above the last one. Otto still checks the number with you, through a second model round.
-- Listen for "Got it." from the model followed by a confirmation that starts with the value, and for a question from the model followed by no second question.
+- Listen for "Got it." from the model followed by a confirmation that starts with the value and asks nothing more.
+- Say "my check engine light is flashing, and it's at 48,000 miles" during setup. Otto gives safety advice, reads back the mileage, and asks no setup question.
 
 ### Freeze frame and monitor tests
 

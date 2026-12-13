@@ -64,12 +64,12 @@ class SaveConfirmationsTest {
     }
 
     @Test
-    fun wordsFromTheModelBeforeTheSaveDropTheOpenerAndAQuestionFromItIsNotAskedAgain() {
-        assertEquals(Confirmation("48,200 miles. What fuel does your car take?", ConfirmNext.GapQuestion), said(details(odometer = miles), car = needsFuel, before = RoundWords.Said))
-        assertEquals(Confirmation("We'll skip the engine.", ConfirmNext.Wait), said(details(skipped = setOf(CriticalDetail.Engine)), car = needsFuel, before = RoundWords.Asked))
-        assertEquals(RoundWords.Asked, RoundWords.of("Got it. What fuel does it take? "))
-        assertEquals(RoundWords.Said, RoundWords.of("Got it."))
-        assertEquals(RoundWords.None, RoundWords.of(""))
+    fun anyWordsFromTheModelBeforeTheSaveDropTheOpenerAndEveryQuestion() {
+        assertEquals(Confirmation("48,200 miles.", ConfirmNext.Wait), said(details(odometer = miles), car = needsFuel, before = RoundWords.Said))
+        assertEquals(Confirmation("We'll skip the engine.", ConfirmNext.Wait), said(details(skipped = setOf(CriticalDetail.Engine)), car = needsFuel, before = RoundWords.Said))
+        assertEquals(RoundWords.Said, RoundWords.of("Pull over when it's safe."))
+        assertEquals(RoundWords.Said, RoundWords.of("Got it. What fuel does it take?"))
+        assertEquals(RoundWords.None, RoundWords.of(" "))
     }
 
     @Test

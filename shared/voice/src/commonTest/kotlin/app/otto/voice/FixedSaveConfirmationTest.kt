@@ -101,7 +101,7 @@ class FixedSaveConfirmationTest {
     }
 
     @Test
-    fun wordsTheModelSaidBeforeTheSaveAreNotSaidTwice() = runTest {
+    fun wordsTheModelSaidBeforeTheSaveAreNotSaidTwiceAndNoGapQuestionFollows() = runTest {
         val parts = setUpCall(listOf(listOf(ModelEvent.Text("Got it."), saveOdometer), modelConfirms))
         val calling = launch { parts.call.run() }
         parts.typed("48,200")
@@ -111,7 +111,7 @@ class FixedSaveConfirmationTest {
         val confirmation = reply.lines().last()
         assertTrue(reply.startsWith("Got it.\n"), reply)
         assertTrue(listOf("Got it", "Okay", "Thanks").none { it in confirmation }, reply)
-        assertTrue("48,200 miles" in confirmation && confirmation.endsWith("What engine does your car have?"), reply)
+        assertTrue("48,200 miles" in confirmation && "What engine" !in confirmation, reply)
     }
 
     @Test
@@ -123,5 +123,19 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         assertEquals(2, parts.model.asked.size)
         assertEquals("Saved, 48,200 miles.", parts.ottoLines().last())
+    }
+
+    @Test
+    fun afterSafetyAdviceFromTheModelTheSaveIsReadBackWithNoGapQuestion() = runTest {
+        val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe and don't drive it hard.")
+        val parts = setUpCall(listOf(listOf(advice, saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), modelConfirms))
+        val calling = launch { parts.call.run() }
+        parts.typed("My check engine light is flashing, and it's at 48,000 miles.")
+        calling.cancel()
+        val reply = parts.ottoLines().last()
+        assertEquals(1, parts.model.asked.size)
+        assertTrue("48,000 miles" in reply.lines().last(), reply)
+        assertTrue("What engine" !in reply && "That's all I need" !in reply, reply)
+        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=wait") }, parts.log.joinToString("\n"))
     }
 }

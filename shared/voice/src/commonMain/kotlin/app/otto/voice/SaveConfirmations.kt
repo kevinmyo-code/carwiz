@@ -13,7 +13,7 @@ class SaveConfirmations(private val random: Random) {
 
     fun confirm(saves: List<CleanSave>, car: CarSnapshot, before: RoundWords): Confirmation {
         val said = saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == RoundWords.None) }
-        val question = GapQuestion.first(car)?.takeIf { before != RoundWords.Asked }?.let { GapQuestion.of(it).replaceFirstChar(Char::uppercaseChar) }
+        val question = GapQuestion.first(car)?.takeIf { before == RoundWords.None }?.let { GapQuestion.of(it).replaceFirstChar(Char::uppercaseChar) }
         val next = if (question == null) ConfirmNext.Wait else ConfirmNext.GapQuestion
         return Confirmation((said + listOfNotNull(question)).joinToString(" "), next)
     }
