@@ -20,6 +20,11 @@ class SentenceSpeech(
 ) : SpeechOut {
     override val playing: Boolean get() = speaker.playing
 
+    override fun ring() = when (val ring = clips.ring()) {
+        is Ring.Recorded -> speaker.play(ring.clip)
+        Ring.Tone -> speaker.play(RingTone.audio)
+    }
+
     override fun greeting(opening: Opening): OttoLine = clips.greeting(opening)
 
     override suspend fun say(line: OttoLine, onStart: () -> Unit) = when (line) {

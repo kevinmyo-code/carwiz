@@ -110,6 +110,7 @@ class CallCoordinator(
     }
 
     private suspend fun open() {
+        speechOut.ring()
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)

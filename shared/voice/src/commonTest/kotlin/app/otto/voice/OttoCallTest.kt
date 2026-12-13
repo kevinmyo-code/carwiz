@@ -86,7 +86,7 @@ class OttoCallTest {
         assertEquals(listOf(AudioMode.Speaker, AudioMode.Earpiece, null), parts.routing.routed)
         assertEquals(AudioMode.Earpiece, parts.call.mode.value)
         assertEquals(CallState.Ended, parts.call.state.value)
-        assertEquals("pickup", parts.speaker.played.first().what.substringBefore('_'))
+        assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
         assertEquals(listOf("pickup after_call_start_ms=0"), parts.log)
     }
 
@@ -111,7 +111,7 @@ class OttoCallTest {
             delay(100)
             calling.cancel()
             calling.join()
-            parts.speaker.played.first().what
+            parts.speaker.played.first { it.what.startsWith("pickup") }.what
         }
         assertEquals(emptyList(), pickups.zipWithNext().filter { (a, b) -> a == b })
     }
@@ -124,6 +124,17 @@ class OttoCallTest {
         calling.cancel()
         assertEquals(listOf("pickup after_call_start_ms=250"), parts.log)
         assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.joinToString(" "))
+    }
+
+    @Test
+    fun aChatOnlyCallNeverRings() = runTest {
+        val noRecordings = ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup - ClipKind.Ring), Random(1))
+        val parts = Parts(this, AudioMode.ChatOnly, noRecordings)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        calling.cancel()
+        assertEquals(emptyList(), parts.speaker.played)
+        assertEquals(listOf(Who.Otto), parts.call.transcript.value.map { it.who })
     }
 
     @Test

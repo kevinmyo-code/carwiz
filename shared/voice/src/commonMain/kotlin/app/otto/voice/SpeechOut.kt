@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 interface SpeechOut {
     val playing: Boolean
 
+    fun ring()
+
     fun greeting(opening: Opening): OttoLine
 
     suspend fun say(line: OttoLine, onStart: () -> Unit)
