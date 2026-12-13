@@ -316,6 +316,39 @@ class OttoCallTest {
     }
 
     @Test
+    fun aMutedCallHearsNoTurnAndOttoStillSpeaksHisAnswerToATypedMessage() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, microphone = ScriptedVoice(quiet(4_000), speech(1_024), quiet(3_000)))
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.call.mute(true)
+        delay(9_000)
+        assertEquals(emptyList(), parts.model.asked)
+        parts.call.type("Any codes?")
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf("Any codes?", "You have one code, P0420."), parts.call.transcript.value.drop(2).map { it.text })
+        assertEquals("You have one code, P0420.", parts.textToSpeech.spoken.last())
+        assertEquals(listOf("mute_on"), parts.log.filter { it.startsWith("mute_") })
+    }
+
+    @Test
+    fun unmutingLetsOttoHearTheUserAgain() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, microphone = ScriptedVoice(quiet(4_000), speech(1_024), quiet(3_000)))
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.call.mute(true)
+        delay(400)
+        parts.call.mute(false)
+        delay(12_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(1, parts.model.asked.size)
+        assertEquals(TranscriptLine(Who.User, "Any codes on my car?"), parts.call.transcript.value.untimed()[2])
+        assertEquals(listOf("mute_on", "mute_off"), parts.log.filter { it.startsWith("mute_") })
+    }
+
+    @Test
     fun aCarConnectedAtTheStartTakesTheCallAndOneThatDropsHandsItToTheSpeaker() = runTest {
         val parts = Parts(this, AudioMode.Speaker, bluetooth = MutableStateFlow(true))
         val calling = launch { parts.call.run() }

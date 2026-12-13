@@ -24,6 +24,8 @@ class AudioModeSwitch(
     val mode: StateFlow<AudioMode> = current.asStateFlow()
     private val held = MutableStateFlow<HoldCause?>(null)
     val onHold: StateFlow<HoldCause?> = held.asStateFlow()
+    private val micOff = MutableStateFlow(false)
+    val muted: StateFlow<Boolean> = micOff.asStateFlow()
     private var bluetoothSeen = bluetoothAtStart
     private val voiceWay = MutableStateFlow(AudioMode.Speaker.afterBluetooth(bluetoothSeen))
     val voiceMode: StateFlow<AudioMode> = voiceWay.asStateFlow()
@@ -33,7 +35,9 @@ class AudioModeSwitch(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        combine(current, held) { mode, cause -> mode.spoken && cause == null }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
+        combine(current, held, micOff) { mode, cause, muted -> mode.spoken && cause == null && !muted }
+            .distinctUntilChanged()
+            .flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
 
     val textToSpeech = object : TextToSpeech {
@@ -73,6 +77,12 @@ class AudioModeSwitch(
         }
         current.value = mode
         if (!mode.spoken) out.stop()
+    }
+
+    fun mute(on: Boolean) {
+        if (ended || micOff.value == on) return
+        micOff.value = on
+        log.write(if (on) "mute_on" else "mute_off")
     }
 
     fun bluetooth(connected: Boolean) {

@@ -43,6 +43,7 @@ class OttoCall(
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
     val onHold: StateFlow<HoldCause?> = modes.onHold
+    val muted: StateFlow<Boolean> = modes.muted
     val voiceMode: StateFlow<AudioMode> = modes.voiceMode
 
     suspend fun run() {
@@ -75,4 +76,6 @@ class OttoCall(
     fun show(photo: Photo) = coordinator.show(photo)
 
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
+
+    fun mute(on: Boolean) = modes.mute(on)
 }

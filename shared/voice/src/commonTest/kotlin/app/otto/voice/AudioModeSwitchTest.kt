@@ -183,6 +183,56 @@ class AudioModeSwitchTest {
     }
 
     @Test
+    fun muteTurnsTheMicOffAndOttoKeepsTalking() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        val heardAtMs = mutableListOf<Long>()
+        val hearing = launch { parts.switch.microphone.windows().collect { heardAtMs += parts.clock.nowMs } }
+        delay(100)
+        parts.switch.mute(true)
+        delay(1)
+        assertEquals(0, parts.listening)
+        assertTrue(parts.switch.muted.value)
+        val audio = parts.switch.textToSpeech.speak("You have one code.").toList()
+        parts.switch.speaker.play(audio.single())
+        assertTrue(parts.switch.speaker.playing)
+        delay(400)
+        parts.switch.mute(false)
+        delay(100)
+        hearing.cancel()
+        assertEquals(listOf(32L, 64L, 96L, 533L, 565L, 597L), heardAtMs)
+        assertEquals(listOf("mute_on", "mute_off"), parts.log)
+    }
+
+    @Test
+    fun muteOutlastsAHoldAndAModeSwitch() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        val hearing = launch { parts.switch.microphone.windows().collect {} }
+        parts.switch.mute(true)
+        parts.switch.mute(true)
+        parts.switch.hold(HoldCause.LossTransient)
+        parts.switch.resume()
+        parts.switch.switchTo(AudioMode.ChatOnly)
+        parts.switch.switchTo(AudioMode.Handset)
+        delay(100)
+        assertEquals(0, parts.listening)
+        hearing.cancel()
+        assertTrue(parts.switch.muted.value)
+        assertEquals(listOf("mute_on", "hold_start reason=loss_transient", "hold_end reason=gain"), parts.log)
+    }
+
+    @Test
+    fun afterTheCallEndsMuteChangesNothing() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        parts.switch.end()
+        parts.switch.mute(true)
+        assertFalse(parts.switch.muted.value)
+        assertEquals(emptyList(), parts.log)
+    }
+
+    @Test
     fun aVoiceCallStartsOnTheCarWhenItsBluetoothIsUpAndOnTheSpeakerWhenNot() = runTest {
         val inTheCar = Parts(this, car = true)
         inTheCar.switch.begin()
