@@ -101,16 +101,14 @@ class AdapterLink(
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
-        var everConnected = false
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
-                everConnected = true
                 attempt = 0
             }
-            if (!everConnected || problem in lastingProblems) {
+            if (problem in lastingProblems) {
                 log(adapter, "lost: $problem")
                 settle(hold, problem, LinkState.Lost(adapter, problem))
                 hold.end()
