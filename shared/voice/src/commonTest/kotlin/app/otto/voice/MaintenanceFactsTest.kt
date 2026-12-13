@@ -23,9 +23,19 @@ class MaintenanceFactsTest {
         OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, issuesNotLookedUp, nothingRemembered, units)
 
     @Test
-    fun theItemsStillToAskAreListedAsTheQuickCheck() {
-        val facts = facts(gtiNotSetUp.setup.copy(quickCheck = listOf(ServiceItem.TireRotation, ServiceItem.BrakePads)))
-        assertTrue("- Maintenance quick check still to ask: tire rotation, brake pad replacement." in facts, facts)
+    fun aCarWithNoItemAnsweredListsEveryItemAsTheQuickCheck() {
+        val facts = facts(gtiNotSetUp.setup.copy(quickCheck = everyItem))
+        assertTrue("- Maintenance quick check still to ask: oil change, tire rotation, brake pad replacement." in facts, facts)
+    }
+
+    @Test
+    fun aQuickCheckLeftPartwayIsNeverOfferedAgain() {
+        val facts = facts(gtiWithACatalystCode.setup.copy(log = listOf(oil), quickCheck = listOf(ServiceItem.TireRotation)))
+        assertFalse("offer it in this call" in facts, facts)
+        assertTrue(
+            "- Maintenance items not in the log yet: tire rotation. The user already started the maintenance quick check, so do not offer it again." in facts,
+            facts,
+        )
     }
 
     @Test
