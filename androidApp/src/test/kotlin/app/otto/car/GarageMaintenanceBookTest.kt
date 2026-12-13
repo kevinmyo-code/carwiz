@@ -2,10 +2,10 @@ package app.otto.car
 
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
-import app.otto.garage.CarId
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile
+import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles

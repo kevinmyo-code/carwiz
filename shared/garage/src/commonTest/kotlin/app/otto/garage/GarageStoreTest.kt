@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.CarOdometer
 import app.otto.obd.DebugLog
 import app.otto.obd.Monitor
@@ -161,5 +162,13 @@ class GarageStoreTest {
         assertEquals(Reading.NotRead.Garbled, reads.stored)
         assertEquals(Reading.NotRead.NoData, reads.permanent)
         assertEquals(Reading.NotRead.Garbled, reads.readiness)
+    }
+
+    @Test
+    fun aSavedGarageFileWritesBackByteForByte() = runTest {
+        val text = """{"cars":[{"id":"corolla","name":"Corolla"},{"id":"civic","name":"Civic"}],"selected":"civic"}"""
+        file.text = text
+        store.save(store.load().garage)
+        assertEquals(text, file.text)
     }
 }

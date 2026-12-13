@@ -1,6 +1,5 @@
 package app.otto.privacy
 
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
@@ -10,6 +9,7 @@ import app.otto.garage.TextFile
 import app.otto.garage.logService
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
