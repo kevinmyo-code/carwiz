@@ -434,6 +434,14 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
+A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
+
+- To offer a deeper look, Otto says "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?" and the turn ends. It is `OttoBrief.DEEPER_LOOK_OFFER` in `shared/voice`.
+- While a consult runs, Otto says "Let me think this through properly. It takes about ten seconds." It is `OttoBrief.LOOKING_INTO_IT`.
+- When a consult fails, Otto says "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
+
+No fixed line Otto speaks may hold a phrase that the app hears as an ask for a deeper look, such as "look into this properly" or "deeper look", or be a whole yes, such as "sure". #158 first proposed "Let me look into this properly", which the app would hear as an ask.
+
 ### First car and missing details (#93)
 
 Issue #93 ruled these points on 2026-12-12.
@@ -565,6 +573,23 @@ A tick on a checklist row opens the Log sheet. It does not tick the box at once.
 A checklist row shows these tags. Overdue and Due carry amber. Soon is neutral. An item on track shows no tag.
 
 Due lines. Overdue shows the miles over. Due shows a date and how many days away. Other lines show "In" the miles "or by" a date. An item with no record shows "No record yet" and the line "Tick it when it is next done".
+
+#### The maintenance log slice (#154)
+
+Issue #154 builds the first slice of this section: the log, Otto filling it on a call, and the Car screen showing it. The Maintenance screen, the Log sheet, intervals, and sharing are not built yet. Until intervals exist, the Car screen's Maintenance section lists the log entries, newest first, instead of the first three open items. Each row follows the Logbook row: the date in `label`, the item in `heading`, and the mileage in `code`. A row has no receipt column, because the slice keeps no receipts.
+
+The spec gives no copy for these. Each one is a proposal for Kevin.
+
+| Key | Text |
+| --- | --- |
+| `maintenance_empty` | "No entries yet. Tell Otto on a call when a service is done, and it lands here." |
+| `maintenance_about` | "About %1$s", with a month and year, for an entry told as "about N months ago" |
+| `service_oil_change` | "Oil change" |
+| `service_tire_rotation` | "Tire rotation" |
+| `service_brake_pads` | "Brake pads" |
+| `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
+
+Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
 
 ## 5. Contrast and theme
 

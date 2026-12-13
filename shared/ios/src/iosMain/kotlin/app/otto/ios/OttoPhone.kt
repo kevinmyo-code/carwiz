@@ -15,6 +15,7 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
@@ -96,11 +97,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         val token = install
         if (via == null || token == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
         }
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
     }
 }

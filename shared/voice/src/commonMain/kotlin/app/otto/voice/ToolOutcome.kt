@@ -1,0 +1,20 @@
+package app.otto.voice
+
+sealed interface ToolOutcome {
+    val result: String
+
+    data class Told(override val result: String) : ToolOutcome
+
+    sealed interface Spoken : ToolOutcome {
+        val line: String
+    }
+
+    data class Apology(override val line: String) : Spoken {
+        override val result: String get() = "(no result: the tool failed, and the user was told so)"
+    }
+
+    data class Offer(val ground: ConsultWhy) : Spoken {
+        override val line: String get() = OttoBrief.DEEPER_LOOK_OFFER
+        override val result: String get() = "(no result yet: a deeper look was offered to the user in the line below. Call this tool again on their next turn.)"
+    }
+}

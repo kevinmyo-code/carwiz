@@ -19,6 +19,7 @@ class GarageCarTools(
     private val adapterSeen: () -> AdapterSeen,
     private val live: StateFlow<CallLive>,
     private val book: CarDetailsBook,
+    private val maintenance: MaintenanceBook,
     private val setup: AdapterSetup,
     private val locations: PortLocations,
     private val units: Units,
@@ -31,7 +32,7 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book, setup, locations, snapshot), units, now())
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, snapshot), units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

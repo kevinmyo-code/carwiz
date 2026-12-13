@@ -33,6 +33,12 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "fuel type, or what the odometer shows. Send only the details the user gave.",
         CarDetailsArguments::parameters,
     ),
+    LogService(
+        "log_service",
+        "Save a service to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
+            "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
+        ServiceArguments::parameters,
+    ),
     ReadFreezeFrame(
         "read_freeze_frame",
         "Read the freeze frame: the snapshot of engine values the car saved when a trouble code set, such as engine " +
@@ -60,6 +66,13 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "is checked, or that the car is not in the table.",
         { emptyList() },
     ),
+    Consult(
+        "consult",
+        "Get a deeper look at a hard diagnosis from a stronger model that reasons over all the car's facts together. It takes " +
+            "about ten seconds. It reads the user's own words. When a deeper look may help, it speaks a short offer to the user and " +
+            "ends your turn. It runs only when the user answers that offer with a plain yes on their next turn.",
+        { ConsultAsked.parameters },
+    ),
     ;
 
     companion object {
@@ -72,10 +85,12 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                     ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
+                LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
                 ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
                 ConnectAdapter -> SetupReport.of(setup.connect())
                 FindObdPort -> PortReport.of(car(), locations)
+                Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
             }
         }
     }

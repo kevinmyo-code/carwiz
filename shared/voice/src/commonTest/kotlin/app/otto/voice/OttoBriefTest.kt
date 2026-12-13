@@ -6,9 +6,12 @@ import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -23,7 +26,7 @@ class OttoBriefTest {
             Car facts for this call:
             - Car: GTI.
             - Details: 2019 VOLKSWAGEN Golf GTI, 2.0 L engine with 4 cylinders, gasoline.
-            - Odometer: 41200 miles on 2026-12-01.
+            - Odometer: 41200 miles told by the user on 2026-12-01, 10 days ago.
             - Last scan: 2026-12-11T08:00:00Z.
             - Trouble codes: P0420 (Catalyst efficiency below threshold, bank 1).
             - OBD adapter: OBDLink CX is connected now.
@@ -60,20 +63,58 @@ class OttoBriefTest {
 
     @Test
     fun anOldOdometerReadingIsNamedAsOutOfDate() {
-        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
-        val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
+        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"), OdometerSource.Told)
+        val car = withOdometer(OdometerReadings.of(old), listOf(CriticalGap.StaleOdometer(old)))
         val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles on 2026-10-01, is out of date)." in facts, facts)
+        assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles told by the user on 2026-10-01, is out of date)." in facts, facts)
     }
 
     @Test
     fun aMetricPhoneGivesOttoTheOdometerInKilometres() {
-        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
-        val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
+        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"), OdometerSource.Told)
+        val car = withOdometer(OdometerReadings.of(old), listOf(CriticalGap.StaleOdometer(old)))
         val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.Metric)
-        assertTrue("- Odometer: 61155 kilometres on 2026-10-01." in facts, facts)
-        assertTrue("(the last, 61155 kilometres on 2026-10-01, is out of date)" in facts, facts)
+        assertTrue("- Odometer: 61155 kilometres told by the user on 2026-10-01, 71 days ago." in facts, facts)
+        assertTrue("(the last, 61155 kilometres told by the user on 2026-10-01, is out of date)" in facts, facts)
     }
+
+    @Test
+    fun aReadingFromTheCarIsNamedAsFromTheCarWithItsAge() {
+        val fromCar = OdometerReading(Miles(41_300), Instant.parse("2026-12-11T08:00:00Z"), OdometerSource.Car)
+        val facts = OttoBrief.facts(withOdometer(OdometerReadings.of(fromCar)), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        assertTrue("- Odometer: 41300 miles read from the car on 2026-12-11, today." in facts, facts)
+        assertTrue("disagree" !in facts, facts)
+    }
+
+    @Test
+    fun readingsThatDisagreeAreBothGivenWithTheCarsReadingFirstSoOttoCanAsk() {
+        val told = OdometerReading(Miles(80_000), Instant.parse("2026-12-10T08:00:00Z"), OdometerSource.Told)
+        val fromCar = OdometerReading(Miles(30_000), Instant.parse("2026-12-11T08:00:00Z"), OdometerSource.Car)
+        val facts = OttoBrief.facts(withOdometer(OdometerReadings.of(told, fromCar)), AdapterSeen.Before, nothingRemembered, Units.Metric)
+        assertTrue("- Odometer: 48280 kilometres read from the car on 2026-12-11, today." in facts, facts)
+        assertTrue(
+            "- The odometer readings disagree: 48280 kilometres read from the car on 2026-12-11, and 128748 kilometres told by the " +
+                "user on 2026-12-10. Go by the car's reading. Mention this once and ask the user which is right: the instrument " +
+                "cluster may have been replaced, or miles and kilometres may have been mixed up." in facts,
+            facts,
+        )
+    }
+
+    @Test
+    fun onceTheUserConfirmsAReadingOttoIsToldNotToRaiseTheDisagreementAgain() {
+        val fromCar = OdometerReading(Miles(30_000), Instant.parse("2026-12-10T08:00:00Z"), OdometerSource.Car)
+        val told = OdometerReading(Miles(80_000), Instant.parse("2026-12-11T08:00:00Z"), OdometerSource.Told)
+        val facts = OttoBrief.facts(withOdometer(OdometerReadings.of(fromCar, told)), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        assertTrue("disagree" !in facts, facts)
+        assertTrue(
+            "- The user confirmed 80000 miles told by the user on 2026-12-11, though the car reports 30000 miles read from the car " +
+                "on 2026-12-10. Do not raise it again." in facts,
+            facts,
+        )
+    }
+
+    private fun withOdometer(readings: OdometerReadings, gaps: List<CriticalGap> = emptyList()) =
+        gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = OdometerFacts(readings, asOf = Instant.parse("2026-12-11T09:30:00Z")), gaps = gaps))
 
     @Test
     fun detailsTheUserDidNotKnowAreListedSoOttoDoesNotAskAgain() {
@@ -156,6 +197,23 @@ class OttoBriefTest {
     @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
+    }
+
+    @Test
+    fun theFactsOpenADeeperLookOnlyForTwoCodesWhileConnected() {
+        val line = "- A deeper look may be offered for these codes: call consult to offer one."
+        assertTrue(line in OttoBrief.facts(civicWithTwoCodes, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(civicWithTwoCodes, AdapterSeen.Before, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(gtiWithACatalystCode, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+    }
+
+    @Test
+    fun theInstructionsLeaveTheOfferToTheConsultTool() {
+        assertTrue("Never offer one in your own words: the tool speaks the offer for you" in instructions)
+        assertTrue("a deeper look runs only when the user answers that offer with a plain yes" in instructions)
+        assertTrue("A request to check the car again is not a deeper look." in instructions)
+        assertTrue("accepted_offer" !in instructions)
+        assertTrue("Never call it for small things." in instructions)
     }
 
     @Test

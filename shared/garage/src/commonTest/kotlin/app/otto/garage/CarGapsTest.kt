@@ -7,6 +7,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
@@ -17,11 +19,11 @@ class CarGapsTest {
     private val everyDetail = CriticalDetail.entries.map { CriticalGap.Missing(it) }
 
     private fun car(decode: VinDecode?, odometer: OdometerReading? = null) =
-        SavedCar(CarId("corolla"), "Corolla", corollaVin, emptyList(), decode, odometer)
+        SavedCar(CarId("corolla"), "Corolla", corollaVin, emptyList(), decode, OdometerReadings.of(odometer))
 
     @Test
     fun aDecodedCarWithARecentOdometerNeedsNothing() {
-        val car = car(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days))
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days, OdometerSource.Told))
         assertEquals(emptyList(), car.criticalGaps(now))
     }
 
@@ -33,7 +35,7 @@ class CarGapsTest {
 
     @Test
     fun whatTheUserToldFillsWhatTheVinDidNotGive() {
-        val car = car(VinDecode.UnknownVin, OdometerReading(Miles(64_000), now - 2.days))
+        val car = car(VinDecode.UnknownVin, OdometerReading(Miles(64_000), now - 2.days, OdometerSource.Told))
             .copy(told = CarDetails("Toyota", "Corolla", 2018, null, Fuel.Gasoline))
         assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine)), car.criticalGaps(now))
     }

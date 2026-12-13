@@ -62,8 +62,12 @@ class CallCoordinator(
         val saying = launch { speechToText.heardSoFar.collect(question::saying) }
         heardOrSent(heard).collect { event ->
             when (event) {
-                TurnEvent.BargeIn -> speechOut.stop()
+                TurnEvent.BargeIn -> {
+                    answerer.interrupted()
+                    speechOut.stop()
+                }
                 TurnEvent.UserStarted -> {
+                    cutOff(reply)
                     question.resumed(stillUnasked = reply?.isActive == true)
                     reply?.cancel()
                     feed.userStarted()
@@ -76,6 +80,7 @@ class CallCoordinator(
                     reply = answer(question::whole, question::asked, guess)
                 }
                 is TurnEvent.Sent -> {
+                    cutOff(reply)
                     reply?.cancel()
                     question.forget()
                     speechOut.stop()
@@ -86,6 +91,10 @@ class CallCoordinator(
             }
         }
         saying.cancel()
+    }
+
+    private fun cutOff(reply: Job?) {
+        if (reply?.isActive == true || speechOut.playing) answerer.interrupted()
     }
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
@@ -110,6 +119,7 @@ class CallCoordinator(
     }
 
     private suspend fun open() {
+        speechOut.ring()
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
@@ -138,7 +148,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }

@@ -19,6 +19,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -64,7 +66,7 @@ class CarDashboardTest {
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
-        odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
+        odometers = OdometerReadings.of(OdometerReading(Miles(64_000), Clock.System.now() - 2.days, OdometerSource.Told)),
     )
 
     @Test

@@ -7,6 +7,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import kotlin.time.Instant
 
 val gtiWithACatalystCode = CarSnapshot.Scanned(
@@ -16,7 +18,10 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
     notRead = emptyList(),
     setup = CarSetup(
         CarDetails("VOLKSWAGEN", "Golf GTI", 2019, Engine.Combustion(2.0, 4), Fuel.Gasoline),
-        OdometerReading(Miles(41_200), Instant.parse("2026-12-01T09:00:00Z")),
+        OdometerFacts(
+            OdometerReadings.of(OdometerReading(Miles(41_200), Instant.parse("2026-12-01T09:00:00Z"), OdometerSource.Told)),
+            asOf = Instant.parse("2026-12-11T09:30:00Z"),
+        ),
         gaps = emptyList(),
     ),
 )
@@ -27,3 +32,12 @@ val gtiNotSetUp = CarSnapshot.NotScanned(
 )
 
 val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), codes = emptyList())
+
+val civicWithTwoCodes = gtiWithACatalystCode.copy(
+    car = "Civic",
+    codes = listOf(CarCode("P0301", "Cylinder 1 misfire detected"), CarCode("P0171", "System too lean, bank 1")),
+)
+
+val gtiWithTheSameCodeTwice = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes + gtiWithACatalystCode.codes)
+
+val obdLinkConnected = AdapterSeen.ConnectedNow("OBDLink CX")

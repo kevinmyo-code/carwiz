@@ -11,9 +11,10 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 ## The short version
 
 - You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
-- Your cars, scans, and call transcripts are stored on your phone. Our server does not keep them today.
-- Android backup copies your cars and scans to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
+- Your cars, scans, maintenance log, and call transcripts are stored on your phone. Our server does not keep them today. It keeps the answer to a deeper look for up to 7 days.
+- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
+- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
 - Otto keeps no recordings of your voice.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
@@ -25,7 +26,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 
 | What | What it holds |
 | --- | --- |
-| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the odometer reading, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, and the readiness monitors. |
+| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
@@ -48,6 +49,7 @@ Otto's voice runs on Google's Gemini service. The app sends each request to our 
 | The sound from your microphone during a call | Gemini turns your speech into text. |
 | Your words and Otto's earlier replies in the call | Gemini's language model writes Otto's answer. |
 | The car's name that you chose, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
+| The car's maintenance log, and which services Otto has not asked about yet | Otto answers about your car's upkeep and asks about the services it does not know. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Otto explains how the car runs, including on the road. |
 | Photos that you send in the call, from the camera or from your gallery | Otto says what it sees. |
 | Otto's replies, one sentence at a time | Gemini turns the text into Otto's voice. |
@@ -55,6 +57,19 @@ Otto's voice runs on Google's Gemini service. The app sends each request to our 
 Otto sends microphone sound only while a call is on. [KEVIN: the code sends sound from the start of a call, and after your first question it sends sound only while it hears you talk, plus a moment before. Decide whether the policy should say this in more detail.]
 
 [KEVIN: Google's data terms for our Gemini plan. Say whether Google uses API inputs and outputs to train or improve its models, how long Google keeps them, and whether a human at Google may review them. Link Google's terms.]
+
+### A deeper look, through our server to Google Gemini
+
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+
+| What is sent | Why |
+| --- | --- |
+| The car's name that you chose, its make, model, year, engine, fuel type, and odometer reading | The model reasons about your exact car. Otto does not send the VIN, and our server refuses a request that holds one. |
+| The trouble codes with their meanings, the freeze frame, the on-board monitor test results, and a summary of the live readings from the last minute | The model reasons over all of the car's facts together. |
+| Your question, in one sentence | The model answers what you asked. |
+| Why the deeper look ran, such as that you asked for it | Our server counts deeper looks and records why each one ran. |
+
+[KEVIN: Google's data terms for `gemini-4-neon`, as for the other Gemini calls above.]
 
 ### VIN decoding, from your phone to the US government
 
@@ -73,11 +88,12 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | A random install id, a fingerprint of your install token, and the time the install was registered | To check that requests come from the Otto app. The install id is a random code that the server gives each copy of the app. The fingerprint is a one-way code made from the token. The server can check a token against it, but cannot turn it back into the token. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
 | For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
 | Turn records: the install id, a random turn id, what you said, what Otto said, the tools Otto used with their results, the time each step took, the model and prompt version, and a keyed one-way code made from the VIN | To study and improve Otto's answers. The server never stores the VIN itself. [KEVIN: confirm the purpose.] | Until the install is deleted. [KEVIN: the server can store turn records, but the app sends none yet. Decide consent and retention before the app sends them.] |
+| For each deeper look: the install id, why it ran, the day, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | 7 days. Older ones are deleted at the install's next deeper look. [KEVIN: an install that never asks again keeps its last answers until it is deleted.] |
 | Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
 
-The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini.
+The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini, or the car's facts, the question, or the answer of a deeper look.
 
-**Delete my data** in Settings deletes your install, with all of its voice turns and turn records, in one step. Request logs are not part of that deletion. See [Delete my data](#delete-my-data).
+**Delete my data** in Settings deletes your install, with all of its voice turns, turn records, and deeper looks, in one step. Request logs are not part of that deletion. See [Delete my data](#delete-my-data).
 
 ## Call transcripts and "Help improve Otto"
 
@@ -94,7 +110,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 - **Call transcripts.** Otto deletes each call once it is 1 year old. The deletion runs the next time you open the app or a call ends.
 - **One call.** Open the call and tap **Delete this call**.
 - **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one.
-- **A car.** Deleting a car deletes its scans and code history too.
+- **A car.** Deleting a car deletes its scans, code history, and maintenance log too.
 - **Everything on the phone.** Uninstalling Otto, or clearing its storage in Android settings, deletes everything that Otto stores on the phone.
 - **Your data on the server and the phone.** In **Settings**, tap **Delete my data**. See below.
 
@@ -102,8 +118,8 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, and every turn record.
-2. Otto deletes from your phone: your garage, with your cars, their scans and code history, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every turn record, and every deeper look.
+2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
 If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server, even when part of the phone step fails. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.

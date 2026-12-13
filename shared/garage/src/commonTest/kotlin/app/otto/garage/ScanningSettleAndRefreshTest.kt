@@ -126,4 +126,19 @@ class ScanningSettleAndRefreshTest {
         scanning.refresh(obdLink)
         assertEquals(1, saved.garage.value?.car(CarId("corolla"))?.scans?.size)
     }
+
+    @Test
+    fun aRefreshWhoseVinMatchesNoCarIsLoggedAsDroppedWithoutTheVin() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("corolla"), "Corolla") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = CarId("corolla"))
+        val before = saved.garage.value?.cars
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(before, saved.garage.value?.cars)
+        assertEquals(listOf("Otto/Scan refresh dropped: its VIN matches no car"), lines.filter { it.startsWith("Otto/Scan refresh") })
+        assertEquals(emptyList(), lines.filter { civicVin.value in it || civicVin.value.takeLast(4) in it })
+    }
 }

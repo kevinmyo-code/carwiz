@@ -6,4 +6,5 @@ class VoiceVendors(
     val textToSpeech: TextToSpeech,
     val voiceActivity: VoiceActivity,
     val turnEndModel: TurnEndModel,
+    val consultant: Consultant,
 )

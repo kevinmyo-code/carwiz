@@ -1,0 +1,144 @@
+package app.otto.voice
+
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.Units
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+class LogServiceTest {
+    private val now = Instant.parse("2026-12-13T09:00:00Z")
+    private val book = RecordingMaintenance()
+    private val lastWeek = RecordingBook(last = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told))
+
+    private suspend fun log(
+        vararg arguments: Pair<String, String>,
+        into: MaintenanceBook = book,
+        details: CarDetailsBook = lastWeek,
+        units: Units = Units.UsCustomary,
+    ) = OttoTool.answer(ModelEvent.ToolCall("log_service", mapOf(*arguments)), toolPorts(book = details, maintenance = into), units, now)
+
+    @Test
+    fun aClearEntrySavesOnTheFirstCall() = runTest {
+        val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500")
+        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
+        assertEquals(listOf(entry), book.entries)
+        assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
+    }
+
+    @Test
+    fun aRoughTimeIsKeptAsAboutSoManyMonthsAgoWithNoMileage() = runTest {
+        val result = log("item" to "tire_rotation", "months_ago" to "3")
+        assertEquals(listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
+        assertEquals("Saved to the maintenance log: tire rotation about 3 months ago.", result)
+    }
+
+    @Test
+    fun aMileageAboveWhatTheCarCouldShowIsReadBackAndSavedOnlyOnceConfirmed() = runTest {
+        val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "164000")
+        assertEquals(emptyList(), book.entries)
+        assertEquals(
+            "Not saved yet: 164000 miles is more than the car could show, since the odometer read 64000 miles told by the user on 2026-12-06. " +
+                "Read the entry back to the user: oil change on 2026-09-01, at 164000 miles. Ask whether it is right. " +
+                "If they confirm it, send it again with confirmed true.",
+            result,
+        )
+        log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "164000", "confirmed" to "true")
+        assertEquals(Miles(164_000), book.entries.single().mileage)
+    }
+
+    @Test
+    fun aMileageAboveTheReadingTakenAfterTheServiceIsHeldEvenWhenTodayCouldReachIt() = runTest {
+        val lastMonth = RecordingBook(last = OdometerReading(Miles(64_000), now - 30.days, OdometerSource.Told))
+        val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "70000", details = lastMonth)
+        assertEquals(emptyList(), book.entries)
+        assertEquals(
+            "Not saved yet: 70000 miles is more than the car could show, since the odometer read 64000 miles told by the user on 2026-11-13. " +
+                "Read the entry back to the user: oil change on 2026-09-01, at 70000 miles. Ask whether it is right. " +
+                "If they confirm it, send it again with confirmed true.",
+            result,
+        )
+    }
+
+    @Test
+    fun aDateMoreThanFiveYearsBackIsReadBackAndSavedOnlyOnceConfirmed() = runTest {
+        val result = log("item" to "brake_pads", "done_on" to "2016-03-01")
+        assertEquals(emptyList(), book.entries)
+        assertEquals(
+            "Not saved yet: it was done on 2016-03-01, more than 5 years ago. Read the entry back to the user: brake pad replacement on 2016-03-01. " +
+                "Ask whether it is right. If they confirm it, send it again with confirmed true.",
+            result,
+        )
+        log("item" to "brake_pads", "done_on" to "2016-03-01", "confirmed" to "true")
+        assertEquals(DoneWhen.On(Instant.parse("2016-03-01T00:00:00Z")), book.entries.single().done)
+    }
+
+    @Test
+    fun aRoughTimeMoreThanFiveYearsBackIsUnsureToo() = runTest {
+        val result = log("item" to "tire_rotation", "months_ago" to "72")
+        assertEquals(emptyList(), book.entries)
+        assertTrue(result.startsWith("Not saved yet: it was done about 72 months ago, more than 5 years ago."), result)
+    }
+
+    @Test
+    fun aMetricPhoneTakesTheMileageInKilometresAndSavesItInMiles() = runTest {
+        val result = log("item" to "brake_pads", "months_ago" to "0", "mileage_kilometres" to "100000", units = Units.Metric)
+        assertEquals("Saved to the maintenance log: brake pad replacement this month, at 100000 kilometres.", result)
+        assertEquals(Miles(62_137), book.entries.single().mileage)
+    }
+
+    @Test
+    fun anItemTheUserDoesNotKnowOrSkipsIsNotedAtOnce() = runTest {
+        val result = log("item" to "brake_pads", "not_known" to "true")
+        assertEquals(listOf(ServiceItem.BrakePads), book.notKnown)
+        assertEquals("Noted that the user does not know or skipped the brake pad replacement. Do not ask about it again in this call.", result)
+    }
+
+    @Test
+    fun aFutureDateOrAnUnknownItemIsNotUnderstoodAndNothingIsSaved() = runTest {
+        assertEquals(
+            "Nothing was saved. Not understood: done_on \"2027-01-05\" (send a past date as YYYY-MM-DD).",
+            log("item" to "oil_change", "done_on" to "2027-01-05"),
+        )
+        assertEquals(
+            "Nothing was saved. Not understood: item \"wipers\" (send one of oil_change, tire_rotation, brake_pads).",
+            log("item" to "wipers", "months_ago" to "2"),
+        )
+        assertEquals(
+            "Nothing was saved. Not understood: done_on \"last spring\" (send a past date as YYYY-MM-DD).",
+            log("item" to "oil_change", "done_on" to "last spring"),
+        )
+        assertEquals(emptyList(), book.entries)
+    }
+
+    @Test
+    fun anEntryWithNoTimeAsksForOneInsteadOfSaving() = runTest {
+        assertEquals(
+            "Nothing was saved. Send done_on or months_ago, or not_known true if the user does not know.",
+            log("item" to "oil_change", "mileage_miles" to "61500"),
+        )
+        assertEquals(emptyList(), book.entries)
+    }
+
+    @Test
+    fun withNoCarInTheGarageTheEntryIsNotSavedAndTheReplySaysWhy() = runTest {
+        val result = log("item" to "oil_change", "months_ago" to "1", into = RecordingMaintenance(Logged.NoCar))
+        assertEquals("Not saved: the user has no car in the garage yet. Save the car's details first.", result)
+    }
+
+    @Test
+    fun theInstructionsSaveAServiceAtOnceAndReadBackOnlyWhatTheToolHolds() {
+        val instructions = OttoBrief.instructions(Units.UsCustomary)
+        assertTrue("save it with log_service" in instructions)
+        assertTrue("If the tool holds an entry, read it back" in instructions)
+    }
+}

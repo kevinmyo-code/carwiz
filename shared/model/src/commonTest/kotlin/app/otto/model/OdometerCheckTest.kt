@@ -8,7 +8,7 @@ import kotlin.time.Instant
 
 class OdometerCheckTest {
     private val now = Instant.parse("2026-12-12T09:00:00Z")
-    private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
+    private val lastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told)
 
     @Test
     fun aFirstReadingUpToTheCapIsPlausible() {
@@ -45,7 +45,7 @@ class OdometerCheckTest {
 
     @Test
     fun aReadingTheSameDayAllowsADaysDriving() {
-        val thisMorning = OdometerReading(Miles(64_000), now - 2.hours)
+        val thisMorning = OdometerReading(Miles(64_000), now - 2.hours, OdometerSource.Told)
         assertEquals(OdometerCheck.Plausible, checkOdometer(Miles(64_900), thisMorning, now))
         assertEquals(OdometerCheck.TooFarAboveLast(thisMorning), checkOdometer(Miles(65_001), thisMorning, now))
     }

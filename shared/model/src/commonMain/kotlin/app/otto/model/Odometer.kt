@@ -6,4 +6,6 @@ import kotlin.time.Instant
 @JvmInline
 value class Miles(val value: Int)
 
-data class OdometerReading(val miles: Miles, val at: Instant)
+enum class OdometerSource { Car, Told }
+
+data class OdometerReading(val miles: Miles, val at: Instant, val source: OdometerSource)
