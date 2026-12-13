@@ -1,0 +1,6 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Puck",
+  "rate": 24000,
+  "clips": []
+}
