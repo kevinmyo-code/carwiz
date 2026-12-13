@@ -42,7 +42,7 @@ class VinDecodingTest {
         answers[corollaVin] = corolla
         saved.update { it.add(CarId("a"), "Corolla") }
         start()
-        saved.update { (it.receive(scan(1_700_000_000, carScan(vin = corollaVin)), CarId("a")) as Received.Saved).garage }
+        saved.update { (it.receive(scan(1_700_000_000, carScan(vin = corollaVin)), FilingTarget.UserPicked(CarId("a"))) as Received.Saved).garage }
         runCurrent()
         assertEquals(corolla, car("a").decode)
     }

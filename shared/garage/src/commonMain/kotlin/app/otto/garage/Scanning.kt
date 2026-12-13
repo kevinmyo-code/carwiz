@@ -245,7 +245,7 @@ class Scanning(
     private suspend fun file(scan: Scan, target: CarId?, prepare: (Garage) -> Garage = { it }): ReadEnd {
         val received = garage.edit { before ->
             val garage = prepare(before)
-            when (val result = garage.receive(scan, target)) {
+            when (val result = garage.receive(scan, target?.let(FilingTarget::UserPicked))) {
                 is Received.Saved -> result.garage to result
                 is Received.UnknownCar -> garage to result
             }

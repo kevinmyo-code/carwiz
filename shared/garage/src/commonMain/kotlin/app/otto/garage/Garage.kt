@@ -86,21 +86,29 @@ data class Garage(
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
 
-    fun receive(scan: Scan, target: CarId?): Received {
+    fun receive(scan: Scan, target: FilingTarget?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
-        val owner = vin?.let(::carWith)
-            ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
-            ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
-        val garage = change(owner.id) { it.copy(vin = it.vin ?: vin).scanned(scan) }
-        return Received.Saved(garage.copy(selected = owner.id), owner.id)
+        val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
+        val owner = filing.car.id
+        val garage = change(owner) { filing.filed(scan, vin) }
+        return Received.Saved(garage.copy(selected = owner), owner)
     }
 
-    fun refresh(scan: Scan, target: CarId?): Garage {
+    fun refresh(scan: Scan, lastRead: CarId?): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, target) as? Received.Saved ?: return this
+        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved ?: return this
         val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
+    }
+
+    private fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
+        vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
+        val car = target?.car?.let(::car)?.takeIf { it.couldTake(vin) } ?: return null
+        return when (target) {
+            is FilingTarget.UserPicked -> Filing.UserPicked(car)
+            is FilingTarget.LastRead -> Filing.LastRead(car).takeIf { vin == null }
+        }
     }
 
     private fun CarScan.findings(): CarScan = copy(odometer = null)
