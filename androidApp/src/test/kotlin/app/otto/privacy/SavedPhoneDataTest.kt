@@ -6,6 +6,7 @@ import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.TextFile
 import app.otto.garage.logService
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -32,11 +33,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class SavedPhoneDataTest {
     private val folder = createTempDirectory("phone").toFile()
@@ -56,6 +63,10 @@ class SavedPhoneDataTest {
     private var letGo = 0
 
     private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog, cameraPhoto)
+
+    private class StuckWrites(private val file: TextFile) : TextFile by file {
+        override suspend fun write(text: String): Unit = awaitCancellation()
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -137,6 +148,20 @@ class SavedPhoneDataTest {
         File(holdFile, "blocker").writeText("")
         assertFalse(phone.delete())
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+        assertFalse(sharedLog.exists())
+    }
+
+    @Test
+    fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
+        fillThePhone()
+        val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
+        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, log, sharedLog, cameraPhoto)
+        backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
+        runCurrent()
+        val started = currentTime
+        assertFalse(stuckPhone.delete())
+        assertEquals(5_000, currentTime - started)
+        assertEquals(null, hold.read())
         assertFalse(sharedLog.exists())
     }
 }
