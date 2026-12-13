@@ -1,0 +1,60 @@
+package app.otto.garage
+
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+
+class MaintenanceLogTest {
+    private val now = at(1_800_000_000)
+    private val civic = CarId("civic")
+    private val corolla = CarId("corolla")
+    private val garage = Garage().add(corolla, "Corolla").add(civic, "Civic")
+    private val oilInMarch = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(now - 270.days), Miles(58_000), EntrySource.Call)
+    private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, now), mileage = null, EntrySource.Call)
+
+    private fun Garage.log(id: CarId) = checkNotNull(car(id)).maintenance
+
+    @Test
+    fun aNewCarHasAnEmptyLogAndTheQuickCheckAsksEveryItem() {
+        assertEquals(emptyList(), garage.log(civic).entries)
+        assertEquals(ServiceItem.entries, garage.log(civic).quickCheck(now))
+    }
+
+    @Test
+    fun anEntryLandsOnItsOwnCarOnly() {
+        val logged = garage.logService(civic, oilInMarch)
+        assertEquals(listOf(oilInMarch), logged.log(civic).entries)
+        assertEquals(emptyList(), logged.log(corolla).entries)
+    }
+
+    @Test
+    fun theLogListsTheNewestWorkFirstWhateverOrderItWasTold() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, tiresAboutTwoMonthsAgo)
+        assertEquals(listOf(tiresAboutTwoMonthsAgo, oilInMarch), logged.log(civic).newestFirst())
+    }
+
+    @Test
+    fun theQuickCheckDoesNotAskAgainForAnItemAlreadyInTheLog() {
+        val logged = garage.logService(civic, oilInMarch)
+        assertEquals(listOf(ServiceItem.TireRotation, ServiceItem.BrakePads), logged.log(civic).quickCheck(now))
+    }
+
+    @Test
+    fun anItemTheUserSkippedOrDidNotKnowIsNotAskedForThirtyDays() {
+        val skipped = garage.serviceNotKnown(civic, ServiceItem.BrakePads, now)
+        assertEquals(listOf(ServiceItem.OilChange, ServiceItem.TireRotation), skipped.log(civic).quickCheck(now + 30.days))
+        assertEquals(ServiceItem.entries, skipped.log(civic).quickCheck(now + 30.days + 1.seconds))
+    }
+
+    @Test
+    fun anEntryForASkippedItemClearsTheSkip() {
+        val skipped = garage.serviceNotKnown(civic, ServiceItem.OilChange, now).logService(civic, oilInMarch)
+        assertEquals(emptyMap(), skipped.log(civic).notKnown)
+    }
+}

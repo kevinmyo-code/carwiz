@@ -4,6 +4,8 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.voice.AdapterSeen
 import app.otto.voice.AdapterSetup
@@ -13,6 +15,7 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
+import app.otto.voice.MaintenanceBook
 import app.otto.voice.ModelEvent
 import app.otto.voice.OttoTool
 import app.otto.voice.PortLocation
@@ -31,7 +34,7 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
     override fun adapter(): AdapterSeen = AdapterSeen.Unknown
 
     override suspend fun run(call: ModelEvent.ToolCall): String =
-        if (call.name == OttoTool.SaveCarDetails.toolName) NOT_SAVED
+        if (call.name in SAVING_TOOLS) NOT_SAVED
         else OttoTool.answer(call, PORTS, units, Clock.System.now())
 
     private object NoAdapterReadings : CarReadings {
@@ -42,11 +45,15 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         override suspend fun monitorTests(): TestResults = TestResults.Unavailable(NO_ADAPTER)
     }
 
-    private object NoGarage : CarDetailsBook {
+    private object NoGarage : CarDetailsBook, MaintenanceBook {
         override suspend fun lastOdometer(): OdometerReading? = null
 
         override suspend fun save(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDetail>): Nothing =
             error(NOT_SAVED)
+
+        override suspend fun log(entry: ServiceEntry): Nothing = error(NOT_SAVED)
+
+        override suspend fun notKnown(item: ServiceItem): Nothing = error(NOT_SAVED)
     }
 
     private object NoAdapterSetup : AdapterSetup {
@@ -58,9 +65,10 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
     }
 
     private companion object {
-        val PORTS = ToolPorts(NoAdapterReadings, NoGarage, NoAdapterSetup, NoPortTable) { CarSnapshot.NoCar }
+        val PORTS = ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable) { CarSnapshot.NoCar }
 
         const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
+        val SAVING_TOOLS = setOf(OttoTool.SaveCarDetails.toolName, OttoTool.LogService.toolName)
         const val NOT_SAVED = "Not saved: this iPhone build cannot store car details yet."
     }
 }
