@@ -43,9 +43,9 @@ class OttoCall(
     val mode: StateFlow<AudioMode> = modes.mode
 
     suspend fun run() {
-        modes.begin()
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
+            modes.begin()
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()

@@ -4,6 +4,7 @@ import app.otto.voice.TranscriptLine.Who
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -23,9 +24,9 @@ class OttoCallTest {
         tools: CarTools = FakeCarTools(snapshot = car),
         val knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(),
         rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
+        val routing: FakeAudioRouting = FakeAudioRouting(),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
-        val routing = FakeAudioRouting()
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock)
         val model = FakeLanguageModel(clock, rounds)
@@ -140,6 +141,14 @@ class OttoCallTest {
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
         assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log)
+    }
+
+    @Test
+    fun aRouteThatThrowsAtTheStartStillReleasesTheAudio() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, routing = FakeAudioRouting(broken = setOf(AudioMode.Speaker)))
+        val failure = assertFailsWith<IllegalStateException> { parts.call.run() }
+        assertEquals("route Speaker failed", failure.message)
+        assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
     }
 
     @Test
