@@ -18,8 +18,7 @@ object OttoBrief {
             "minute, then summarize that stretch and explain what you saw. When the user asks about a code or a " +
             "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
             "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
-            "which include misfire counts per cylinder. Each asks the car and takes a few seconds, so say you are " +
-            "checking first. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
+            "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
             "barely, or that the code set on a cold engine at idle. Give distances in " +
             "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
             "If the tools say live data is not available, say so in a few words and work from the codes. The user " +
@@ -31,6 +30,8 @@ object OttoBrief {
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
+
+    const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
     fun facts(car: CarSnapshot, recall: Recall): String = buildList {
         add("Car facts for this call:")

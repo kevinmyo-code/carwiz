@@ -21,15 +21,15 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     ReadFreezeFrame(
         "read_freeze_frame",
         "Read the freeze frame: the snapshot of engine values the car saved when a trouble code set, such as engine " +
-            "speed, load, coolant temperature, fuel trims, and vehicle speed at that moment. It asks the car now and " +
-            "can take a few seconds.",
+            "speed, load, coolant temperature, fuel trims, and vehicle speed at that moment. It is read from the car " +
+            "when the call starts.",
         emptyList(),
     ),
     ReadMonitorTests(
         "read_monitor_tests",
         "Read the car's on-board monitor test results: misfire counts per cylinder, and the catalyst, oxygen sensor, " +
-            "EGR, and EVAP tests with their limits and whether each passed. It asks the car now and can take a few " +
-            "seconds. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
+            "EGR, and EVAP tests with their limits and whether each passed. It is read from the car when the call " +
+            "starts. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
         emptyList(),
     ),
     ;

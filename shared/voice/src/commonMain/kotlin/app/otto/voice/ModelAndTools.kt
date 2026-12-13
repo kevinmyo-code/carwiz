@@ -1,10 +1,14 @@
 package app.otto.voice
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withTimeoutOrNull
 
 class ModelAndTools(
     private val model: LanguageModel,
@@ -13,6 +17,7 @@ class ModelAndTools(
 ) : Answerer {
     private val conversation = mutableListOf<ModelMessage>()
     private var ottoSpokeThisTurn = false
+    private var ottoSpokeThisRound = false
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -29,7 +34,7 @@ class ModelAndTools(
             val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
             conversation += calls.map { ModelMessage.ToolCalled(it) }
-            calls.forEach { run(it) }
+            runAll(calls)
         }
     }
 
@@ -51,6 +56,7 @@ class ModelAndTools(
                 is ModelEvent.ToolCall -> calls += event
             }
         }
+        ottoSpokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
@@ -74,6 +80,16 @@ class ModelAndTools(
         conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
+    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>) = coroutineScope {
+        val answers = async { calls.forEach { run(it) } }
+        if (!ottoSpokeThisRound && withTimeoutOrNull(CHECK_IN_AFTER) { answers.await() } == null) {
+            ottoSpokeThisTurn = true
+            emit(OttoBrief.CHECKING_THE_CAR)
+            emit(LINE_BREAK)
+        }
+        answers.await()
+    }
+
     private suspend fun run(call: ModelEvent.ToolCall) {
         val started = timer.stopwatch()
         val result = timer.within(VendorWait.Tool) { tools.run(call) }
@@ -88,6 +104,7 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
+        private val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }
 }

@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
@@ -48,6 +49,29 @@ class ModelAndToolsTest {
         )
         assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
         assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+    }
+
+    @Test
+    fun aToolStillRunningAfterAMomentGetsAShortCheckingLineSoTheTurnIsNotSilent() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done, the light is off.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done, the light is off."), said)
+        assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(OttoBrief.CHECKING_THE_CAR) })
+    }
+
+    @Test
+    fun aToolThatAnswersAtOnceGetsNoCheckingLine() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
+        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 50)).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Done."), said)
+    }
+
+    @Test
+    fun ottoWhoAlreadySaidSomethingThisRoundGetsNoCheckingLine() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me look."), clearCodes), listOf(ModelEvent.Text("Done.")))
+        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Let me look.", "\n", "Done."), said)
     }
 
     @Test
