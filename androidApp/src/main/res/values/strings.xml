@@ -160,20 +160,21 @@
     <string name="call_talking">Talking</string>
     <string name="call_on_hold">On hold</string>
     <string name="call_hold_tap_speaker">Tap Speaker to resume</string>
+    <string name="call_muted">Muted</string>
+    <string name="call_mute">Mute</string>
     <string name="call_you">You</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
     <string name="audio_mode_speaker">Speaker</string>
-    <string name="audio_mode_earpiece">Earpiece</string>
     <string name="audio_mode_chat_only">Chat only</string>
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>
     <string name="call_bar">On a call with Otto. Tap to return</string>
-    <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker and Earpiece need the microphone.</string>
-    <string name="call_mic_ask_again">Tap Speaker or Earpiece to allow it.</string>
+    <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone.</string>
+    <string name="call_mic_ask_again">Tap Speaker to allow it.</string>
     <string name="call_photo">Photo</string>
     <string name="call_photo_camera">Take a photo</string>
     <string name="call_photo_gallery">Choose a photo</string>
@@ -181,7 +182,7 @@
     <string name="call_photo_unreadable">Otto could not open that photo. Try another one.</string>
     <string name="call_photo_call_over">The call ended before the photo reached Otto. Call him again to send it.</string>
     <string name="call_photo_no_app">No app on this phone can do that. Try the other photo option.</string>
-    <string name="call_mic_in_settings">Tap Speaker or Earpiece to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again.</string>
+    <string name="call_mic_in_settings">Tap Speaker to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again.</string>
 
     <string name="monitor_misfire">Misfire</string>
     <string name="monitor_fuel_system">Fuel system</string>

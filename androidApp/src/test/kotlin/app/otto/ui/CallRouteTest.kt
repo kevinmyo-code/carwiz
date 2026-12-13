@@ -98,6 +98,6 @@ class CallRouteTest {
     )
 
     private companion object {
-        const val MIC_OFF = "Speaker and Earpiece need the microphone"
+        const val MIC_OFF = "Speaker needs the microphone"
     }
 }

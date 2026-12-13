@@ -8,7 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -43,6 +44,7 @@ class CallScreenTest {
     private val pickedUp = CallScreenState(CallState.Listening, listOf(TranscriptLine(Who.Otto, "Otto here!")), AudioMode.Speaker, length = { Duration.ZERO })
     private val typed = mutableListOf<String>()
     private val switched = mutableListOf<AudioMode>()
+    private val mutes = mutableListOf<Boolean>()
     private var hungUp = 0
     private var openedSettings = 0
 
@@ -59,6 +61,7 @@ class CallScreenTest {
                 onType = { typed += it },
                 onSwitch = { switched += it },
                 onHangUp = { hungUp++ },
+                onMute = { mutes += it },
                 mic = mic,
                 notificationsOff = notificationsOff,
                 onOpenAppSettings = { openedSettings++ },
@@ -102,18 +105,117 @@ class CallScreenTest {
     }
 
     @Test
-    fun theUserSwitchesBetweenSpeakerEarpieceAndChatOnly() {
+    fun theSpeakerKeyTurnsTheSpeakerOff() {
         show(pickedUp)
-        compose.onNodeWithText("Speaker").assertIsSelected()
-        compose.onNodeWithText("Earpiece").performClick()
+        compose.onNodeWithText("Speaker").assertIsOn()
+        compose.onNodeWithText("Speaker").performClick()
+        assertEquals(listOf(AudioMode.Handset), switched)
+        compose.onNodeWithText("Earpiece").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSpeakerKeyTurnsTheSpeakerBackOn() {
+        show(pickedUp.copy(mode = AudioMode.Handset))
+        compose.onNodeWithText("Speaker").assertIsOff()
+        compose.onNodeWithText("Speaker").performClick()
+        assertEquals(listOf(AudioMode.Speaker), switched)
+    }
+
+    @Test
+    fun theSpeakerKeyInChatOnlyTurnsTheSpeakerOn() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly, voiceMode = AudioMode.Handset))
+        compose.onNodeWithText("Speaker").assertIsOff()
+        compose.onNodeWithText("Speaker").performClick()
+        assertEquals(listOf(AudioMode.Speaker), switched)
+    }
+
+    @Test
+    fun theChatOnlyKeyTurnsChatOnlyOn() {
+        show(pickedUp)
+        compose.onNodeWithText("Chat only").assertIsOff()
         compose.onNodeWithText("Chat only").performClick()
-        assertEquals(listOf(AudioMode.Handset, AudioMode.ChatOnly), switched)
+        assertEquals(listOf(AudioMode.ChatOnly), switched)
+    }
+
+    @Test
+    fun theChatOnlyKeyTurnedOffGoesBackToTheCarWhenItIsConnected() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly, voiceMode = AudioMode.Handset))
+        compose.onNodeWithText("Chat only").performClick()
+        assertEquals(listOf(AudioMode.Handset), switched)
+    }
+
+    @Test
+    fun aTapOnSpeakerWhileHeldForGoodResumesWithoutTogglingTheSpeaker() {
+        show(pickedUp.copy(mode = AudioMode.Handset, hold = HoldCause.Loss))
+        compose.onNodeWithText("Speaker").performClick()
+        assertEquals(listOf(AudioMode.Handset), switched)
+    }
+
+    @Test
+    fun aTapOnSpeakerDuringAPhoneCallStillToggles() {
+        show(pickedUp.copy(hold = HoldCause.LossTransient))
+        compose.onNodeWithText("Speaker").performClick()
+        assertEquals(listOf(AudioMode.Handset), switched)
+    }
+
+    @Test
+    fun theMuteKeyMutes() {
+        show(pickedUp)
+        compose.onNodeWithText("Mute").assertIsOff()
+        compose.onNodeWithText("Mute").performClick()
+        assertEquals(listOf(true), mutes)
+    }
+
+    @Test
+    fun theMuteKeyUnmutes() {
+        show(pickedUp.copy(muted = true))
+        compose.onNodeWithText("Mute").assertIsOn()
+        compose.onNodeWithText("Mute").performClick()
+        assertEquals(listOf(false), mutes)
+    }
+
+    @Test
+    fun aMutedCallSaysMutedWhereOttoWouldListen() {
+        show(pickedUp.copy(muted = true))
+        compose.onNodeWithText("MUTED").assertExists()
+        compose.onNodeWithText("LISTENING").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMutedCallStillSaysWhenOttoTalks() {
+        show(pickedUp.copy(call = CallState.Speaking, muted = true))
+        compose.onNodeWithText("TALKING").assertExists()
+        compose.onNodeWithText("Mute").assertIsOn()
+    }
+
+    @Test
+    fun aMutedCallLetsTheUserTypeToOtto() {
+        show(pickedUp.copy(muted = true))
+        compose.onNodeWithText("Message Otto").performTextInput("Is it safe to drive?")
+        compose.onNodeWithContentDescription("Send").performClick()
+        assertEquals(listOf("Is it safe to drive?"), typed)
+    }
+
+    @Test
+    fun inChatOnlyMuteIsOffAndCannotBeTapped() {
+        show(pickedUp.copy(mode = AudioMode.ChatOnly, muted = true))
+        compose.onNodeWithText("Mute").assertIsNotEnabled()
+        compose.onNodeWithText("Mute").assertIsOff()
+        compose.onNodeWithText("LISTENING").assertExists()
+    }
+
+    @Test
+    fun aHoldWinsOverMuteAndMuteStaysOn() {
+        show(pickedUp.copy(muted = true, hold = HoldCause.LossTransient))
+        compose.onNodeWithText("ON HOLD").assertExists()
+        compose.onNodeWithText("MUTED").assertDoesNotExist()
+        compose.onNodeWithText("Mute").assertIsOn()
     }
 
     @Test
     fun chatOnlyLetsTheUserTypeToOtto() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly))
-        compose.onNodeWithText("Chat only").assertIsSelected()
+        compose.onNodeWithText("Chat only").assertIsOn()
         compose.onNodeWithText("Message Otto").performTextInput("Is it safe to drive? ")
         compose.onNodeWithContentDescription("Send").performClick()
         assertEquals(listOf("Is it safe to drive?"), typed)
@@ -145,9 +247,12 @@ class CallScreenTest {
     @Test
     fun anEndedCallCannotSwitchMode() {
         show(pickedUp.copy(call = CallState.Ended))
-        compose.onNodeWithText("Earpiece").assertIsNotEnabled()
-        compose.onNodeWithText("Earpiece").performClick()
+        compose.onNodeWithText("Speaker").assertIsNotEnabled()
+        compose.onNodeWithText("Speaker").performClick()
+        compose.onNodeWithText("Mute").assertIsNotEnabled()
+        compose.onNodeWithText("Mute").performClick()
         assertEquals(emptyList(), switched)
+        assertEquals(emptyList(), mutes)
     }
 
     @Test
@@ -198,7 +303,7 @@ class CallScreenTest {
     fun withTheMicrophoneDeniedTheCallSaysWhyItIsChatOnly() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.AskAgain)
         compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
-        compose.onNodeWithText("Tap Speaker or Earpiece to allow it.", substring = true).assertExists()
+        compose.onNodeWithText("Tap Speaker to allow it.", substring = true).assertExists()
         compose.onNodeWithText("App settings").assertDoesNotExist()
     }
 
@@ -206,7 +311,7 @@ class CallScreenTest {
     fun aMicrophoneThatMayBeDeniedForGoodOffersTheDialogAndTheAppSettings() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly), mic = MicAccess.InSettings)
         compose.onNodeWithText(MIC_OFF, substring = true).assertExists()
-        compose.onNodeWithText("Tap Speaker or Earpiece to allow it. If Android does not ask", substring = true).assertExists()
+        compose.onNodeWithText("Tap Speaker to allow it. If Android does not ask", substring = true).assertExists()
         compose.onNodeWithText("App settings").performClick()
         assertEquals(1, openedSettings)
     }
@@ -300,7 +405,7 @@ class CallScreenTest {
     }
 
     private companion object {
-        const val MIC_OFF = "Speaker and Earpiece need the microphone"
+        const val MIC_OFF = "Speaker needs the microphone"
         const val NOTIFICATIONS_OFF = "Notifications are off"
         const val PHOTO_SENT = "Photo sent to Otto"
     }
