@@ -9,6 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.toJavaDuration
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -86,27 +88,47 @@ class SpeakerphoneRoutingTest {
     }
 
     @Test
-    fun scoThatNeverConnectsFallsBackToTheSpeakerAfterTheWait() {
+    fun scoThatNeverConnectsFallsBackToTheSpeakerAfterTheWait() = runTest {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
         val route = route()
+        val refusals = refusalsSeen(route)
         route.routing.route(AudioMode.Handset)
         shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
         assertTrue(audio.isSpeakerphoneOn)
         assertFalse(audio.isBluetoothScoOn)
-        assertFalse(route.bluetooth.value)
         assertTrue(log.any { it.startsWith("route mode=Handset device=speaker sco=no_connect_after_ms=") }, "log $log")
+        runCurrent()
+        assertEquals(1, refusals.size)
     }
 
     @Test
-    fun scoThatDropsWhileConnectingFallsBackToTheSpeaker() {
+    fun scoThatFailsAgainAfterSpeakerOffSaysSoAgain() = runTest {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
         val route = route()
+        val refusals = refusalsSeen(route)
+        route.routing.route(AudioMode.Handset)
+        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
+        route.routing.route(AudioMode.Speaker)
+        route.routing.route(AudioMode.Handset)
+        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
+        runCurrent()
+        assertEquals(2, refusals.size)
+        assertTrue(audio.isSpeakerphoneOn)
+        assertTrue(route.bluetooth.value)
+    }
+
+    @Test
+    fun scoThatDropsWhileConnectingFallsBackToTheSpeaker() = runTest {
+        shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
+        val route = route()
+        val refusals = refusalsSeen(route)
         route.routing.route(AudioMode.Handset)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTING)
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
         assertTrue(audio.isSpeakerphoneOn)
-        assertFalse(route.bluetooth.value)
         assertTrue("route mode=Handset device=speaker sco=disconnected" in log, "log $log")
+        runCurrent()
+        assertEquals(1, refusals.size)
     }
 
     @Test

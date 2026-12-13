@@ -7,6 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -86,11 +88,12 @@ class CallAudioRoutingTest {
     }
 
     @Test
-    fun aRefusedRouteIsLoggedWithTheMissingBluetoothPermission() {
+    fun aRefusedRouteIsLoggedWithTheMissingBluetoothPermission() = runTest {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
         bluetoothAllowed = false
         shadowOf(audio).lockCommunicationDevice(true)
         val route = route()
+        val refusals = refusalsSeen(route)
         try {
             assertFalse(route.routing.route(AudioMode.Handset))
         } finally {
@@ -99,7 +102,27 @@ class CallAudioRoutingTest {
         assertTrue("route mode=Handset device=bluetooth_sco ok=false bluetooth_connect=denied" in log, "log $log")
         assertTrue("route mode=Handset device=speaker ok=false bluetooth_connect=denied" in log, "log $log")
         assertTrue(log.none { "device=earpiece" in it }, "log $log")
-        assertFalse(route.bluetooth.value)
+        runCurrent()
+        assertEquals(1, refusals.size)
+    }
+
+    @Test
+    fun aCarThatRefusesTheCallAgainSaysSoAgain() = runTest {
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
+        bluetoothAllowed = false
+        shadowOf(audio).lockCommunicationDevice(true)
+        val route = route()
+        val refusals = refusalsSeen(route)
+        try {
+            route.routing.route(AudioMode.Handset)
+            route.routing.route(AudioMode.Speaker)
+            route.routing.route(AudioMode.Handset)
+        } finally {
+            shadowOf(audio).lockCommunicationDevice(false)
+        }
+        runCurrent()
+        assertEquals(2, refusals.size)
+        assertTrue(route.bluetooth.value)
     }
 
     @Test

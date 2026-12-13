@@ -6,8 +6,11 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class BluetoothWatch(
@@ -18,6 +21,8 @@ class BluetoothWatch(
 ) : AudioRouting {
     private val listed = MutableStateFlow(bluetoothListed())
     val connected: StateFlow<Boolean> = listed.asStateFlow()
+    private val refusedCalls = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+    val refusals: SharedFlow<Unit> = refusedCalls.asSharedFlow()
     private var watching = false
     private var spokenMode: AudioMode? = null
 
@@ -36,7 +41,7 @@ class BluetoothWatch(
 
     fun refused() {
         log.write("bluetooth refused the call")
-        listed.value = false
+        refusedCalls.tryEmit(Unit)
     }
 
     @Synchronized
