@@ -188,7 +188,10 @@ class CallCoordinator(
             answerer.answer(asked, early)
         }
         val count = TalkCount()
-        val onCut = trimOnCut(timer::replyCut)
+        val onCut = trimOnCut { reason, shownChars, spokenChars ->
+            timer.replyCut(reason, shownChars, spokenChars)
+            answerer.heard(spokenChars)
+        }
         val replying = launch { reply(lines.ottoSaying(answering).onEach(count::shown), count) }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         return OttoTalk(replying, count, onCut)

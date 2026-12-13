@@ -24,6 +24,9 @@ class ModelAndTools(
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
     private val conversation = mutableListOf<ModelMessage>()
+    private val turnSaid = mutableListOf<SaidAt>()
+    private val heardText = mutableMapOf<Int, String>()
+    private var emitted = 0
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
     private var checkedInThisTurn = false
@@ -41,12 +44,14 @@ class ModelAndTools(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
-        return Speculation.start(scope, model, request(conversation + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
+        return Speculation.start(scope, model, request(heardConversation() + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         conversation += turn
+        turnSaid.clear()
+        emitted = 0
         userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
@@ -66,31 +71,60 @@ class ModelAndTools(
         val sent = timer.stopwatch()
         var firstToken = true
         val said = StringBuilder()
+        val saidFrom = emitted
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = request(conversation.toList(), live, toolsAllowed)
-        (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
-            if (firstToken && event !is ModelEvent.Finished) {
-                timer.firstToken(round, sent)
-                firstToken = false
-            }
-            when (event) {
-                is ModelEvent.Text -> {
-                    ottoSpokeThisTurn = true
-                    said.append(event.delta)
-                    emit(event.delta)
+        val request = request(heardConversation(), live, toolsAllowed)
+        try {
+            (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+                if (firstToken && event !is ModelEvent.Finished) {
+                    timer.firstToken(round, sent)
+                    firstToken = false
                 }
-                is ModelEvent.ToolCall -> calls += event
-                is ModelEvent.Finished -> finish = event.reason
+                when (event) {
+                    is ModelEvent.Text -> {
+                        ottoSpokeThisTurn = true
+                        said.append(event.delta)
+                        say(event.delta)
+                    }
+                    is ModelEvent.ToolCall -> calls += event
+                    is ModelEvent.Finished -> finish = event.reason
+                }
             }
+        } finally {
+            if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         ottoSpokeThisRound = said.isNotEmpty()
-        if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
-        if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
+        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
         return calls
     }
+
+    override fun heard(chars: Int) {
+        turnSaid.forEach { said ->
+            val full = (conversation[said.index] as ModelMessage.OttoSaid).text
+            val kept = full.take((chars - said.from).coerceIn(0, full.length))
+            if (kept.length == full.length) heardText.remove(said.index) else heardText[said.index] = kept
+        }
+    }
+
+    private fun heardConversation(): List<ModelMessage> = conversation.mapIndexedNotNull { index, message ->
+        val heard = heardText[index] ?: return@mapIndexedNotNull message
+        ModelMessage.OttoSaid(heard).takeIf { heard.isNotEmpty() }
+    }
+
+    private suspend fun FlowCollector<String>.say(text: String) {
+        emitted += text.length
+        emit(text)
+    }
+
+    private fun addSaid(text: String, from: Int) {
+        turnSaid += SaidAt(conversation.size, from)
+        conversation += ModelMessage.OttoSaid(text)
+    }
+
+    private class SaidAt(val index: Int, val from: Int)
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean): ModelRequest {
         val car = tools.car()
@@ -137,8 +171,9 @@ class ModelAndTools(
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
         }
         val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return false
-        emit(spoken.line)
-        conversation += ModelMessage.OttoSaid(spoken.line)
+        val from = emitted
+        say(spoken.line)
+        addSaid(spoken.line, from)
         if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
         return true
     }
@@ -146,8 +181,8 @@ class ModelAndTools(
     private suspend fun FlowCollector<String>.checkIn(line: String) {
         ottoSpokeThisTurn = true
         checkedInThisTurn = true
-        emit(line)
-        emit(LINE_BREAK)
+        say(line)
+        say(LINE_BREAK)
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {

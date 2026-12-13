@@ -105,6 +105,23 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aBargeInTellsTheModelHowMuchOfTheReplyWasHeard() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted,
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            2_600L to TurnEvent.BargeIn,
+            2_600L to TurnEvent.UserStarted,
+        )
+        val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
+        launch {
+            delay(2_650)
+            call.speechToText.heardSoFar.emit("Wait")
+        }
+        call.coordinator.call()
+        assertEquals(listOf("One.".length), call.answerer.heard)
+    }
+
+    @Test
     fun speechToTextGetsTheUsersFirstWordsAtABargeIn() = runTest {
         val turns = ScriptedTurns(
             1_000L to TurnEvent.UserStarted,
