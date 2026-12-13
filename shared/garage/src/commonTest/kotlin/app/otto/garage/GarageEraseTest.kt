@@ -30,6 +30,13 @@ class GarageEraseTest {
     private fun TestScope.watch() =
         CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
+    private class SlowReads(private val file: TextFile) : TextFile by file {
+        override suspend fun read(): String? {
+            delay(10.seconds)
+            return file.read()
+        }
+    }
+
     private suspend fun onThePhone() = GarageStore(file, KeptCopies()).load().garage
 
     private suspend fun TestScope.eraseWhileASaveIsStuck(stuck: suspend () -> Unit): Job {
@@ -113,6 +120,26 @@ class GarageEraseTest {
     }
 
     @Test
+    fun anEraseClearsTheProblemsOfAnUnreadableGarage() = runTest {
+        file.text = "{ not json"
+        saved.load()
+        assertEquals(listOf(GarageProblem.Unreadable), saved.problems.value)
+        saved.erase()
+        assertEquals(emptyList(), saved.problems.value)
+    }
+
+    @Test
+    fun aFirstLoadThatEndsAfterTheEraseLeavesNoProblemsAndNoGarage() = runTest {
+        file.text = "{ not json"
+        eraseWhileASaveIsStuck { saved.load() }
+        writes.release()
+        runCurrent()
+        assertEquals(emptyList(), saved.problems.value)
+        assertEquals(Garage(), saved.garage.value)
+        assertEquals(Garage(), onThePhone())
+    }
+
+    @Test
     fun nothingWatchingTheGarageSeesThePreDeleteGarageAfterTheErase() = runTest {
         saved.update { it.add(civic, "Dad's Civic") }
         eraseWhileASaveIsStuck { saved.update { it.rename(civic, "Old Civic") } }
@@ -122,5 +149,20 @@ class GarageEraseTest {
         runCurrent()
         assertEquals(Garage(), seen.last())
         assertEquals(emptyList(), seen.filter { it?.cars.orEmpty().any { car -> car.name == "Old Civic" } })
+    }
+
+    @Test
+    fun aFirstLoadThatReadsAfterTheEraseNeverShowsTheOldGarage() = runTest {
+        GarageStore(file, KeptCopies()).save(Garage().add(civic, "Dad's Civic"))
+        val slow = SavedGarage(GarageStore(SlowReads(file), KeptCopies()))
+        val seen = mutableListOf<Garage?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { slow.garage.collect { seen += it } }
+        backgroundScope.launch { slow.load() }
+        runCurrent()
+        assertFailsWith<IllegalStateException> { slow.erase() }
+        testScheduler.advanceTimeBy(10.seconds)
+        runCurrent()
+        assertEquals(listOf(null, Garage()), seen)
+        assertEquals(Garage(), onThePhone())
     }
 }

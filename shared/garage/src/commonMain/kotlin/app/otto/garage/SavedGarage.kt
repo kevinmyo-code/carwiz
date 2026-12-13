@@ -31,17 +31,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         edit { change(it) to Unit }
     }
 
-    suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked {
-        val (next, result) = change(loaded())
-        store.save(next)
-        if (eraseOwed()) {
-            log.write(LogTopic.Garage, "a garage save that began before the erase was erased again")
-            eraseNow()
-        } else {
-            current.value = next
-        }
-        result
-    }
+    suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked { saved(change) }
 
     suspend fun erase() {
         erasesAsked.update { it + 1 }
@@ -64,19 +54,38 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         work()
     }
 
+    private suspend fun <T> saved(change: (Garage) -> Pair<Garage, T>): T {
+        val (next, result) = change(loaded())
+        store.save(next)
+        if (eraseOwed()) eraseAgain("save") else current.value = next
+        return result
+    }
+
     private fun eraseOwed() = erasesDone != erasesAsked.value
+
+    private suspend fun eraseAgain(what: String) {
+        log.write(LogTopic.Garage, "a garage $what that began before the erase was erased again")
+        eraseNow()
+    }
 
     private suspend fun eraseNow() {
         val asked = erasesAsked.value
         store.save(Garage())
         current.value = Garage()
+        loadProblems.value = emptyList()
         erasesDone = asked
     }
 
-    private suspend fun loaded(): Garage = current.value ?: store.load().let { load ->
+    private suspend fun loaded(): Garage {
+        current.value?.let { return it }
+        val load = store.load()
+        if (eraseOwed()) {
+            eraseAgain("load")
+            return Garage()
+        }
         loadProblems.value = load.problems
         current.value = load.garage
-        load.garage
+        return load.garage
     }
 
     private companion object {
