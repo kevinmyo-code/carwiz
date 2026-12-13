@@ -17,6 +17,8 @@ The iPhone app is a thin slice. It shows Home and the call screen in the Cluster
 
 Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, takes typed text, and reports the call state and the transcript on the main thread.
 
+Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
+
 A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does, and the call screen shows a "Demo voice" tag. The app never holds a Gemini key.
 
 ## How it builds
