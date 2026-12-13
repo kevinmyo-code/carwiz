@@ -36,7 +36,7 @@ internal object CarSetupFacts {
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
     ) + MaintenanceFacts.lines(setup, units)
 
-    private const val ENGINE_NOT_KNOWN = "- Engine: not known from the VIN."
+    private const val ENGINE_NOT_KNOWN = "- Engine: not known."
 
     fun detailsLine(details: CarDetails): String? {
         val parts = listOfNotNull(name(details), details.engine?.let(ExactCarFacts::engine), details.fuel?.let(fuelWords::getValue))
