@@ -12,8 +12,9 @@ class ConsultToolTest {
         "summarize_live_data" to "Live values over the last 60 s: short term fuel trim 18 %.",
     )
     private val log = mutableListOf<String>()
-    private val yes = ModelEvent.ToolCall("consult", mapOf("ask" to "accepted_offer", "pushback" to "false", "question" to " Why does it shake at idle? "))
-    private val unasked = ModelEvent.ToolCall("consult", mapOf("pushback" to "false", "question" to "Is it bad?"))
+    private val yes = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "true", "pushback" to "false", "question" to " Why does it shake at idle? "))
+    private val unasked = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "false", "pushback" to "false", "question" to "Is it bad?"))
+    private val askedDeeper = "Can you take a deeper look?"
 
     private fun tool(consultant: Consultant, car: CarSnapshot = civicWithTwoCodes, adapter: AdapterSeen = obdLinkConnected) =
         ConsultTool(consultant, FakeCarTools(readings, snapshot = car, adapter = adapter), log::add)
@@ -22,7 +23,8 @@ class ConsultToolTest {
     fun aConsultSendsTheCarCodesQuestionAndEveryReadingToThePort() = runTest {
         val consultant = FakeConsultant()
         val tool = tool(consultant)
-        assertEquals(ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), tool.admit(yes))
+        assertEquals(ConsultGate.OfferInstead(ConsultWhy.OfferAfterCodes), tool.admit(unasked, turn = 1, userSaid = "Why does it shake?"))
+        assertEquals(ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), tool.admit(yes, turn = 2, userSaid = "Yes please."))
         tool.run(yes, ConsultWhy.OfferAfterCodes)
         val request = consultant.asked.single()
         assertEquals(ConsultWhy.OfferAfterCodes, request.why)
@@ -56,25 +58,55 @@ class ConsultToolTest {
 
     @Test
     fun eachConsultLogsWhyItRanAndHowItEndedWithNoCarName() = runTest {
-        val tool = tool(FakeConsultant(ConsultReply.Answered("Likely a vacuum leak.", reused = true)))
-        tool.admit(unasked)
-        tool.run(yes, ConsultWhy.OfferAfterCodes)
-        assertEquals(listOf("consult refused reason=no_explicit_ask", "consult ran why=offer_after_codes outcome=answered reused=true"), log)
-        assertTrue(log.none { "Civic" in it || "P0301" in it }, "$log")
+        val tool = tool(FakeConsultant(ConsultReply.Answered("Likely a vacuum leak.", reused = true)), car = gtiClearAfterARepair, adapter = AdapterSeen.Never)
+        tool.admit(unasked, turn = 1, userSaid = "Is it bad?")
+        tool.admit(unasked, turn = 2, userSaid = "Are you sure?")
+        tool.admit(yes, turn = 3, userSaid = "Yes.")
+        tool.run(yes, ConsultWhy.OfferAfterPushback)
+        assertEquals(
+            listOf(
+                "consult refused reason=no_explicit_ask",
+                "consult offered ground=offer_after_pushback",
+                "consult ran why=offer_after_pushback outcome=answered reused=true",
+            ),
+            log,
+        )
+        assertTrue(log.none { "GTI" in it || "P0420" in it }, "$log")
+    }
+
+    @Test
+    fun aYesCountsOnlyOnTheUserTurnRightAfterTheOffer() = runTest {
+        val tool = tool(FakeConsultant())
+        tool.admit(unasked, turn = 1, userSaid = "What does that mean?")
+        assertEquals(ConsultGate.Refused(ConsultRefusal.NoOfferMade), tool.admit(yes, turn = 1, userSaid = "What does that mean?"))
+        assertEquals(ConsultGate.Refused(ConsultRefusal.NoOfferMade), tool.admit(yes, turn = 3, userSaid = "Yes."))
+    }
+
+    @Test
+    fun aYesWithNoOfferRecordedIsRefusedEvenWhenTheModelSaysTheUserAgreed() = runTest {
+        assertEquals(ConsultGate.Refused(ConsultRefusal.NoOfferMade), tool(FakeConsultant()).admit(yes, turn = 1, userSaid = "Yes please."))
+    }
+
+    @Test
+    fun anAcceptedOfferIsSpentOnce() = runTest {
+        val tool = tool(FakeConsultant())
+        tool.admit(unasked, turn = 1, userSaid = "Why?")
+        assertEquals(ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), tool.admit(yes, turn = 2, userSaid = "Yes."))
+        assertEquals(ConsultGate.Refused(ConsultRefusal.NoOfferMade), tool.admit(yes, turn = 3, userSaid = "Yes."))
     }
 
     @Test
     fun aThirdAdmittedConsultInOneCallIsRefused() = runTest {
         val tool = tool(FakeConsultant())
-        val gates = List(3) { tool.admit(yes) }
-        assertEquals(listOf(ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), ConsultGate.Refused(ConsultRefusal.CallCapReached)), gates)
+        val gates = (1..3).map { tool.admit(unasked, turn = it, userSaid = "Check again.") }
+        assertEquals(listOf(ConsultGate.Eligible(ConsultWhy.UserAsked), ConsultGate.Eligible(ConsultWhy.UserAsked), ConsultGate.Refused(ConsultRefusal.CallCapReached)), gates)
     }
 
     @Test
     fun aRefusedConsultDoesNotUseUpTheCallsConsults() = runTest {
-        val tool = tool(FakeConsultant())
-        repeat(3) { tool.admit(unasked) }
-        assertEquals(ConsultGate.Eligible(ConsultWhy.OfferAfterCodes), tool.admit(yes))
+        val tool = tool(FakeConsultant(), car = gtiWithACatalystCode)
+        repeat(3) { tool.admit(unasked, turn = it + 1, userSaid = "Is it bad?") }
+        assertEquals(ConsultGate.Eligible(ConsultWhy.UserAsked), tool.admit(unasked, turn = 4, userSaid = askedDeeper))
     }
 
     @Test

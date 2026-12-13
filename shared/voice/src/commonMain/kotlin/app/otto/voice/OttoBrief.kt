@@ -44,11 +44,12 @@ object OttoBrief {
             "the user called about. " + MaintenanceFacts.GUIDE + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
     private val CONSULT_GUIDE =
-        "For a hard diagnosis you can get a deeper look with ${OttoTool.Consult.toolName}. Offer one only when the car facts say a deeper " +
-            "look is open, or when the user pushes back on your answer, such as asking whether you are sure, and offer it in one short " +
-            "question. Never offer it for small things. Call it only after the user asks for a deeper look or says yes to your offer, and " +
-            "say nothing before you call it, because a waiting line is spoken for you. Then say what it found in two to four short " +
-            "sentences, in your own words. "
+        "For a hard diagnosis you can get a deeper look with ${OttoTool.Consult.toolName}. Never offer a deeper look in your own words. " +
+            "Call it when the user asks for a deeper look, a second opinion, or a check again, or when one would help with a hard " +
+            "diagnosis, such as after the user pushes back on your answer. It runs only when the user asked, and otherwise tells you " +
+            "whether you may offer one. If it tells you to offer, ask in one short question, and call it again with accepted_offer true " +
+            "only if the user says yes on their next turn. Never call it for small things. Say nothing before a deeper look runs, " +
+            "because a waiting line is spoken for you. Then say what it found in two to four short sentences, in your own words. "
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -77,7 +78,7 @@ object OttoBrief {
 
     const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
-    private const val DEEPER_LOOK_OPEN = "- A deeper look is open: you may offer one for these codes."
+    private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
     const val LOOKING_INTO_IT = "Let me look into this properly. It takes about ten seconds."
 

@@ -50,7 +50,7 @@ class FirstPersonTest {
         listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
     }
 
-    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } +
+    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ConsultReport.OFFER_IT +
         listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.Failed("no answer")).map(ConsultReport::of)
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->

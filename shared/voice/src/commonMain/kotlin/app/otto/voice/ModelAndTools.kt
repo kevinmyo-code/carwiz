@@ -25,6 +25,8 @@ class ModelAndTools(
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
     private var checkedInThisTurn = false
+    private var userTurns = 0
+    private var userSaid: String? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -42,6 +44,8 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         conversation += turn
+        userTurns++
+        userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
         for (round in 1..MAX_ROUNDS) {
@@ -113,8 +117,9 @@ class ModelAndTools(
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
         if (call.name != OttoTool.Consult.toolName) return Answering(consulting = false, async { answerOf(call, VendorWait.Tool) { tools.run(call) } })
-        return when (val gate = consult.admit(call)) {
+        return when (val gate = consult.admit(call, userTurns, userSaid)) {
             is ConsultGate.Eligible -> Answering(consulting = true, async { answerOf(call, VendorWait.Consult) { consult.run(call, gate.why) } })
+            is ConsultGate.OfferInstead -> Answering(consulting = false, CompletableDeferred(ConsultReport.OFFER_IT))
             is ConsultGate.Refused -> Answering(consulting = false, CompletableDeferred(gate.reason.told))
         }
     }
