@@ -10,7 +10,7 @@ class FirstPersonTest {
     private val nameAlone = Regex("\\bOtto\\b")
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
     private val adapters = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before, AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.ConnectedNow(null))
-    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode)
+    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, civicWithTwoCodes)
     private val codes = gtiWithACatalystCode.codes
 
     private val setupAnswers: List<String> = (
@@ -32,19 +32,22 @@ class FirstPersonTest {
         listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
     }
 
+    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } +
+        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.Failed("no answer")).map(ConsultReport::of)
+
     private val factTexts: List<String> = Units.entries.flatMap { units ->
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
     }
 
     private val spokenLines: List<String> =
-        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
+        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
 
     @Test
     fun noFixedTextOttoSaysOrIsToldNamesHimInTheThirdPerson() {
-        val texts = setupAnswers + portAnswers + toolTexts + factTexts + spokenLines
+        val texts = setupAnswers + portAnswers + consultAnswers + toolTexts + factTexts + spokenLines
         assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
     }
 

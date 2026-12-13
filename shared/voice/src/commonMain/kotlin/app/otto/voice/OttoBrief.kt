@@ -41,7 +41,14 @@ object OttoBrief {
             "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
-            "the user called about. " + ADAPTER_GUIDE
+            "the user called about. " + CONSULT_GUIDE + ADAPTER_GUIDE
+
+    private val CONSULT_GUIDE =
+        "For a hard diagnosis you can get a deeper look with ${OttoTool.Consult.toolName}. Offer one only when the car facts say a deeper " +
+            "look is open, or when the user pushes back on your answer, such as asking whether you are sure, and offer it in one short " +
+            "question. Never offer it for small things. Call it only after the user asks for a deeper look or says yes to your offer, and " +
+            "say nothing before you call it, because a waiting line is spoken for you. Then say what it found in two to four short " +
+            "sentences, in your own words. "
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -70,10 +77,15 @@ object OttoBrief {
 
     const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
+    private const val DEEPER_LOOK_OPEN = "- A deeper look is open: you may offer one for these codes."
+
+    const val LOOKING_INTO_IT = "Let me look into this properly. It takes about ten seconds."
+
     fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
+        if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")

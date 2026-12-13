@@ -1,0 +1,58 @@
+package app.otto.voice
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class ConsultTurnTest {
+    private val log = mutableListOf<String>()
+    private val readings = mapOf("read_freeze_frame" to "frame", "read_monitor_tests" to "tests", "summarize_live_data" to "live")
+    private val saidYes = ModelEvent.ToolCall("consult", mapOf("ask" to "accepted_offer", "pushback" to "false", "question" to "Why the misfire?"))
+    private val unasked = ModelEvent.ToolCall("consult", mapOf("pushback" to "false", "question" to "Is it bad?"))
+
+    private fun TestScope.answerer(model: FakeLanguageModel, consultant: Consultant) =
+        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
+
+    private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
+
+    @Test
+    fun anAdmittedConsultSaysOneWaitingLineAtOnceThenTheAnswer() = runTest {
+        val model = model(listOf(saidYes), listOf(ModelEvent.Text("I think it is the cylinder 1 injector.")))
+        val said = answerer(model, FakeConsultant(takesMs = 10_600)).answer(ModelMessage.UserSaid("Yes please.")).toList()
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n", "I think it is the cylinder 1 injector."), said)
+        val answered = model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single()
+        assertEquals("consult", answered.tool)
+        assertTrue("It is most likely the cylinder 1 injector." in answered.result, answered.result)
+        assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(OttoBrief.LOOKING_INTO_IT) })
+    }
+
+    @Test
+    fun aRefusedConsultSaysNoWaitingLineAndNeverReachesThePort() = runTest {
+        val consultant = FakeConsultant()
+        val model = model(listOf(unasked), listOf(ModelEvent.Text("It is a lean code.")))
+        val said = answerer(model, consultant).answer(ModelMessage.UserSaid("Is it bad?")).toList()
+        assertEquals(listOf("It is a lean code."), said)
+        assertEquals(emptyList(), consultant.asked)
+        val answered = model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single()
+        assertEquals(ConsultRefusal.NoExplicitAsk.told, answered.result)
+    }
+
+    @Test
+    fun aConsultLongerThanTheToolWaitStillAnswers() = runTest {
+        val model = model(listOf(saidYes), listOf(ModelEvent.Text("Done.")))
+        answerer(model, FakeConsultant(takesMs = 25_000)).answer(ModelMessage.UserSaid("Yes.")).toList()
+        assertTrue(testScheduler.currentTime > TOOL_TIMEOUT_MS)
+        assertEquals(listOf("consult ran why=offer_after_codes outcome=answered reused=false"), log)
+    }
+
+    @Test
+    fun aConsultThatNeverAnswersTimesOutAsAConsult() = runTest {
+        val model = model(listOf(saidYes), listOf(ModelEvent.Text("Done.")))
+        val trouble = assertFailsWith<VendorTimeout> { answerer(model, FakeConsultant(takesMs = 120_000)).answer(ModelMessage.UserSaid("Yes.")).toList() }
+        assertEquals(VendorWait.Consult, trouble.wait)
+    }
+}

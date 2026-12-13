@@ -35,6 +35,8 @@ class VendorHangTest {
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),
                 FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = vendors.toolMs),
                 timer,
+                unusedConsultant,
+                {},
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),

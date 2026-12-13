@@ -11,3 +11,5 @@ class FakeConsultant(private val reply: ConsultReply = ConsultReply.Answered("It
         return reply
     }
 }
+
+val unusedConsultant = Consultant { error("this test runs no consult") }

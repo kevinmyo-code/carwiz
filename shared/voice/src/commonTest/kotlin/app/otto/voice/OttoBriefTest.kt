@@ -9,6 +9,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -156,6 +157,21 @@ class OttoBriefTest {
     @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
+    }
+
+    @Test
+    fun theFactsOpenADeeperLookOnlyForTwoCodesWhileConnected() {
+        val line = "- A deeper look is open: you may offer one for these codes."
+        assertTrue(line in OttoBrief.facts(civicWithTwoCodes, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(civicWithTwoCodes, AdapterSeen.Before, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(gtiWithACatalystCode, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+    }
+
+    @Test
+    fun theInstructionsLetOttoOfferADeeperLookOnlyWhenItIsOpenOrAfterPushback() {
+        assertTrue("Offer one only when the car facts say a deeper look is open, or when the user pushes back on your answer" in instructions)
+        assertTrue("Never offer it for small things." in instructions)
+        assertTrue("Call it only after the user asks for a deeper look or says yes to your offer" in instructions)
     }
 
     @Test

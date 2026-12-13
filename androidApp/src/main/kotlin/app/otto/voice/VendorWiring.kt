@@ -24,6 +24,7 @@ import app.otto.gemini.OkHttpLiveSockets
 import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
@@ -93,6 +94,7 @@ object VendorWiring {
         textToSpeech = textToSpeech,
         voiceActivity = SileroVoiceActivity(turnModels.silero),
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
+        consultant = NoConsultant,
     )
 
     val clips: ClipLibrary = PlaceholderClips
