@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class ClipPickerTest {
     private fun picks(seed: Int, kind: ClipKind, count: Int = 200): List<Clip> {
@@ -44,5 +45,23 @@ class ClipPickerTest {
     fun aKindWithNoRecordingFailsLoudly() {
         val picker = ClipPicker(FakeClipLibrary(emptyMap()), Random(1))
         assertFailsWith<IllegalStateException> { picker.next(ClipKind.Filler) }
+    }
+
+    @Test
+    fun aRecordedPickupThatAsksAQuestionIsNeverPlayedBeforeTheSetupQuestion() {
+        val hello = Clip("pickup_hello", "Otto here.")
+        val offer = Clip("pickup_offer", "Otto here. How can I help?")
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(hello, offer))), Random(1))
+        val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
+        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello)), List(50) { picker.greeting(setup) }.toSet())
+        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello), OttoLine.Recorded(offer)), List(50) { picker.greeting(Opening.UserLeads(car = null)) }.toSet())
+    }
+
+    @Test
+    fun withOnlyQuestionPickupsRecordedTheSetupOpensWithASpokenHello() {
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(Clip("pickup_offer", "Otto here. How can I help?")))), Random(1))
+        val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
+        val greeting = picker.greeting(setup)
+        assertTrue(greeting is OttoLine.Spoken && greeting.words in SpokenGreetings.fitting(setup), "greeted with $greeting")
     }
 }

@@ -20,6 +20,8 @@ It checks tracked files only (`git ls-files`):
     or a shebang or magic comment that Ruby itself reads.
     Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
 12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
+13. No string literal in `shared/voice` common code names Otto in the third person, except the phrases in
+    `THIRD_PERSON_ALLOWED` in `third_person.py`.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
@@ -31,6 +33,7 @@ import sys
 from pathlib import Path
 
 from source_reading import read_sources
+from third_person import check_third_person
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -362,6 +365,7 @@ def main():
 	sources = list(read_sources(ROOT, in_scope, fail))
 	check_comments(sources, fail)
 	check_catch_all_names(sources, fail)
+	check_third_person(ROOT, in_scope, fail)
 
 	if failures:
 		print(f"repo_check: {len(failures)} failure(s) in {len(files)} tracked files")

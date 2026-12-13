@@ -85,9 +85,10 @@ object VendorWiring {
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
-        val speechToText = GeminiSpeechToText(sockets, CoroutineScope(SupervisorJob() + Dispatchers.Default), TimeSource.Monotonic, log)
+        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
         val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), consultant, turnModels)
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background), consultant, turnModels)
     }
 
     private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, consultant: Consultant, turnModels: TurnModels<OrtSession>) = VoiceVendors(

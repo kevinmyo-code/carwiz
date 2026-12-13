@@ -14,6 +14,7 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
     private val placeholders = mapOf(
         ClipKind.Filler to listOf(Placeholder(Clip("placeholder_filler_1", "One sec."), listOf(520))),
         ClipKind.Apology to listOf(Placeholder(Clip("placeholder_apology_1", "Sorry, I lost you there. Say that again?"), listOf(660, 440))),
+        ClipKind.LimitReached to listOf(Placeholder(Clip("placeholder_limit_reached_1", "Sorry, you've reached today's limit. I can help again tomorrow."), listOf(440, 330))),
     )
     private val notesById = placeholders.values.flatten().associate { it.clip.id to it.notesHz }
 

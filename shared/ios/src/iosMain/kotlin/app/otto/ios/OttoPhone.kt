@@ -102,6 +102,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
     }
 }

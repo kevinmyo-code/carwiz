@@ -35,6 +35,8 @@ class CallCoordinator(
         var end = CallState.Ended
         try {
             route()
+        } catch (limit: DailyLimitReached) {
+            sayLimitReached()
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e
@@ -124,8 +126,8 @@ class CallCoordinator(
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
             lines.ottoSaid(greeting.words)
-            speechOut.say(greeting) {
-                timer.pickupHanded()
+            speechOut.say(greeting) { heardIn ->
+                timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
             if (opening is Opening.OttoAsks) {
@@ -136,6 +138,14 @@ class CallCoordinator(
             }
         }
         callState.value = CallState.Listening
+    }
+
+    private suspend fun sayLimitReached() {
+        val line = speechOut.limitReached()
+        lines.ottoSaid(line.words)
+        callState.value = CallState.Speaking
+        speechOut.say(line) {}
+        speechOut.finishPlaying()
     }
 
     private suspend fun warmUp() {

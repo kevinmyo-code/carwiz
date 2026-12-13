@@ -79,7 +79,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         private val SECONDS = 10..300
 
         suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
-            when (entries.firstOrNull { it.toolName == call.name } ?: error("Otto has no tool named ${call.name}")) {
+            when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
                 ReadLiveData -> LiveReport.now(readings.live())
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
                     ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
