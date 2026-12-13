@@ -12,7 +12,8 @@ class RelayTestCase < ActiveSupport::TestCase
   setup do
     @gemini = FakeGemini.new
     GeminiUpstream.shared = GeminiUpstream.new(rest: @gemini.url, live: @gemini.url("ws"), key: "test-gemini-key")
-    @backend = Puma::Server.new(Rails.application, nil, { min_threads: 1, max_threads: 8 })
+    @puma_log = StringIO.new
+    @backend = Puma::Server.new(Rails.application, nil, { min_threads: 1, max_threads: 8, log_writer: Puma::LogWriter.new(@puma_log, @puma_log) })
     @backend.add_tcp_listener("127.0.0.1", 0)
     @backend.run
   end
@@ -20,6 +21,7 @@ class RelayTestCase < ActiveSupport::TestCase
   teardown do
     @gemini&.stop
     @backend&.stop(true)
+    $stderr.write(@puma_log.string) if @puma_log
     GeminiUpstream.shared = nil
   end
 
@@ -78,7 +80,7 @@ class RelayTestCase < ActiveSupport::TestCase
 
   def capture_log
     io = StringIO.new
-    logger = ActiveSupport::Logger.new(io)
+    logger = ActiveSupport::TaggedLogging.logger(io)
     Rails.logger.broadcast_to(logger)
     yield io
     io.string
