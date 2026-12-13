@@ -47,20 +47,36 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "starts. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
         { emptyList() },
     ),
+    ConnectAdapter(
+        "connect_adapter",
+        "Find the user's OBD adapter, connect to it, and read the car once to check that it works. Call it once the adapter " +
+            "is plugged in and the ignition is on. It says whether the first read worked and what it found, or why it stopped " +
+            "and what to do next.",
+        { emptyList() },
+    ),
+    FindObdPort(
+        "find_obd_port",
+        "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
+            "is checked, or that the car is not in the table.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
 
-        suspend fun answer(call: ModelEvent.ToolCall, car: CarReadings, book: CarDetailsBook, units: Units, now: Instant): String =
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("Otto has no tool named ${call.name}")) {
-                ReadLiveData -> LiveReport.now(car.live())
+                ReadLiveData -> LiveReport.now(readings.live())
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(car.live(), it.coerceIn(SECONDS)) }
+                    ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
-                ReadFreezeFrame -> FreezeFrameReport.of(car.freezeFrame())
-                ReadMonitorTests -> MonitorTestsReport.of(car.monitorTests())
+                ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
+                ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
+                ConnectAdapter -> SetupReport.of(setup.connect())
+                FindObdPort -> PortReport.of(car(), locations)
             }
+        }
     }
 }

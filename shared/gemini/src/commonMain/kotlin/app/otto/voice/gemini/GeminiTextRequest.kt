@@ -28,7 +28,7 @@ object GeminiTextRequest {
         putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units)) } } }
         putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it, units)) } } } }
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
-        val turns = listOf(USER to text(OttoBrief.facts(request.car, recall, units))) + conversationTurns(request.conversation, signatures)
+        val turns = listOf(USER to text(OttoBrief.facts(request.car, request.adapter, recall, units))) + conversationTurns(request.conversation, signatures)
         put("contents", JsonArray(merged(turns)))
         putJsonObject("generationConfig") { put("maxOutputTokens", MAX_OUTPUT_TOKENS) }
     }

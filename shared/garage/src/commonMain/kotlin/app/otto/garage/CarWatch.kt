@@ -27,6 +27,8 @@ class CarWatch(
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
 
+    val guided = GuidedConnect(scope, scanning, link.state, garage, time)
+
     val state: StateFlow<LinkState> = link.state
 
     val live: StateFlow<CallLive> = recorder.state

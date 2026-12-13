@@ -1,0 +1,93 @@
+package app.otto.voice
+
+import app.otto.model.Units
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+class ConnectAdapterToolTest {
+    private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
+
+    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST)
+
+    @Test
+    fun aFirstReadNamesTheAdapterAndEachCodeItFound() = runTest {
+        val codes = listOf(CarCode("P0133", "O2 sensor circuit slow response, bank 1 sensor 1"))
+        assertEquals(
+            "Connected to OBDLink CX, and the first read worked. Trouble codes: P0133 (O2 sensor circuit slow response, bank 1 sensor 1).",
+            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", codes, savedOnACar = true))),
+        )
+    }
+
+    @Test
+    fun anUnnamedAdapterIsCalledTheAdapter() = runTest {
+        assertTrue(answer(FakeAdapterSetup(SetupResult.Connected(null, emptyList(), savedOnACar = true))).startsWith("Connected to the adapter, and the first read worked."))
+    }
+
+    @Test
+    fun aCleanFirstReadSaysNoCodesAreStored() = runTest {
+        assertEquals(
+            "Connected to OBDLink CX, and the first read worked. No trouble codes are stored.",
+            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), savedOnACar = true))),
+        )
+    }
+
+    @Test
+    fun aReadFromACarTheGarageDoesNotKnowAsksTheUserToAddItOnceParked() = runTest {
+        val said = answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), savedOnACar = false)))
+        assertTrue(said.endsWith("The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked."), said)
+    }
+
+    @Test
+    fun aSetupStillRunningTellsOttoToSaySoAndAskAgain() = runTest {
+        assertEquals(
+            "Still looking for the adapter. Tell the user in a few words, then call connect_adapter again.",
+            answer(FakeAdapterSetup(SetupResult.StillTrying(SetupStage.Searching))),
+        )
+        assertEquals(
+            "Found the adapter and reading the car now. Tell the user in a few words, then call connect_adapter again.",
+            answer(FakeAdapterSetup(SetupResult.StillTrying(SetupStage.Reading))),
+        )
+    }
+
+    @Test
+    fun aStopSaysTheAdapterIsNotConnectedAndGivesTheNextStep() = runTest {
+        assertEquals(
+            "The adapter is not connected. ${SetupStop.BluetoothOff.nextStep}",
+            answer(FakeAdapterSetup(SetupResult.Stopped(SetupStop.BluetoothOff))),
+        )
+    }
+
+    @Test
+    fun noStopReadsAsAWorkingConnection() = runTest {
+        SetupStop.entries.forEach { stop ->
+            val said = answer(FakeAdapterSetup(SetupResult.Stopped(stop)))
+            assertTrue("worked" !in said.replace("did not work", ""), "$stop: $said")
+        }
+    }
+
+    @Test
+    fun aStopAfterTheAdapterAnsweredSaysItIsConnectedSoTheCarFactsAgree() = runTest {
+        listOf(SetupStop.CarSilent, SetupStop.NewStandard, SetupStop.CodesNotRead).forEach { stop ->
+            val said = answer(FakeAdapterSetup(SetupResult.Stopped(stop)))
+            assertTrue(said.startsWith("The adapter is connected, but the first read did not work."), "$stop: $said")
+        }
+        listOf(SetupStop.AdapterSilent, SetupStop.NoAdapterFound, SetupStop.LinkLost).forEach { stop ->
+            assertTrue(answer(FakeAdapterSetup(SetupResult.Stopped(stop))).startsWith("The adapter is not connected."), "$stop")
+        }
+    }
+
+    @Test
+    fun theMissingPermissionIsNamedForEachAndroidVersion() {
+        val step = SetupStop.PermissionMissing.nextStep
+        assertTrue("Nearby devices on Android 12 and later, and location on older versions" in step, step)
+    }
+
+    @Test
+    fun eachStopTellsOttoWhatToDoNext() {
+        assertTrue(SetupStop.entries.all { it.nextStep.isNotBlank() })
+        assertEquals(SetupStop.entries.size, SetupStop.entries.map { it.nextStep }.toSet().size)
+    }
+}

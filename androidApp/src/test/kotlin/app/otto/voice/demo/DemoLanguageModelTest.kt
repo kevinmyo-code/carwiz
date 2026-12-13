@@ -1,5 +1,6 @@
 package app.otto.voice.demo
 
+import app.otto.voice.AdapterSeen
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelEvent
@@ -18,7 +19,7 @@ class DemoLanguageModelTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
 
     private suspend fun answer(car: CarSnapshot): String =
-        DemoLanguageModel().stream(ModelRequest(car, listOf(ModelMessage.UserSaid("Any codes?")))).toList()
+        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, listOf(ModelMessage.UserSaid("Any codes?")))).toList()
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
@@ -65,7 +66,7 @@ class DemoLanguageModelTest {
     fun aPhotoTurnGetsTheCannedPhotoLine() = runTest {
         val photo = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
         val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One."), ModelMessage.UserShowed(photo))
-        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, conversation)).toList().joinToString("") { (it as ModelEvent.Text).delta }
+        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, conversation)).toList().joinToString("") { (it as ModelEvent.Text).delta }
         assertEquals(DemoLanguageModel.PHOTO_LINE, said)
     }
 }

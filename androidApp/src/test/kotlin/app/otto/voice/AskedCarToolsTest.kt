@@ -38,8 +38,11 @@ class AskedCarToolsTest {
         units: Units = Units.UsCustomary,
     ) = GarageCarTools(
         { CarSnapshot.NoCar },
+        { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
+        NoAdapterSetup,
+        NoPortLocations,
         units,
         TimeSource.Monotonic,
         frame = { within -> frame.also { asked += within } },
