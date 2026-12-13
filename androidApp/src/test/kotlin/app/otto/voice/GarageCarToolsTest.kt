@@ -28,17 +28,17 @@ class GarageCarToolsTest {
 
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
-    private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
+    private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
         GarageCarTools(car, MutableStateFlow(live), NoDetailsBook, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST })
 
     private fun second(s: Int) = callStart + s.seconds
 
     @Test
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {
-        val garageCar = MutableStateFlow<CarSnapshot>(CarSnapshot.NoCar)
-        val tools = tools(CallLive.Off, garageCar)
-        garageCar.value = CarSnapshot.NotScanned("GTI", nothingMissing)
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing), tools.car.value)
+        var garageCar: CarSnapshot = CarSnapshot.NoCar
+        val tools = tools(CallLive.Off, { garageCar })
+        garageCar = CarSnapshot.NotScanned("GTI", nothingMissing)
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing), tools.car())
     }
 
     @Test

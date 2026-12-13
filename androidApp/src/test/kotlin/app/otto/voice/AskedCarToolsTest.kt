@@ -37,7 +37,7 @@ class AskedCarToolsTest {
         tests: CallRead<MonitorTests> = CallRead.NoAdapter,
         units: Units = Units.UsCustomary,
     ) = GarageCarTools(
-        MutableStateFlow(CarSnapshot.NoCar),
+        { CarSnapshot.NoCar },
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
         units,

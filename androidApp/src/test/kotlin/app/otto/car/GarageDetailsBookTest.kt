@@ -20,6 +20,7 @@ import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -41,7 +42,7 @@ class GarageDetailsBookTest {
     }
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
     private val tools = GarageCarTools(
-        MutableStateFlow(CarSnapshot.NoCar),
+        { carSnapshot(garage.garage.value, now) },
         MutableStateFlow(CallLive.Off),
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),
         Units.UsCustomary,
@@ -62,6 +63,15 @@ class GarageDetailsBookTest {
         assertEquals("Saved make Subaru, model Outback, fuel Gasoline, odometer 88000 miles.", result)
         assertEquals(CarDetails("Subaru", "Outback", null, null, Fuel.Gasoline), savedCar(moose).told)
         assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
+    }
+
+    @Test
+    fun ottoSeesASavedDetailAsKnownAsSoonAsTheSaveReturns() = runTest {
+        tools.run(save("make" to "Subaru", "model" to "Outback", "not_known" to "engine"))
+        val setup = assertIs<CarSnapshot.NotScanned>(tools.car()).setup
+        assertEquals(CarDetails("Subaru", "Outback", null, null, null), setup.details)
+        assertEquals(listOf(CriticalDetail.Year, CriticalDetail.Fuel, CriticalDetail.Odometer), setup.gaps.map { it.detail })
+        assertEquals(listOf(CriticalDetail.Engine), setup.notKnown)
     }
 
     @Test

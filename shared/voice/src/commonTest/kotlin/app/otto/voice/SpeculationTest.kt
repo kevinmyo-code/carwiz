@@ -121,7 +121,7 @@ class SpeculationTest {
         val tools = FakeCarTools()
         val answerer = ModelAndTools(echo(), tools, timer())
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
-        tools.car.value = gtiWithACatalystCode
+        tools.snapshot = gtiWithACatalystCode
         delay(100)
         answerer.answer(final, speculation).toList()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())

@@ -35,7 +35,7 @@ class CurrentCallTest {
                 turnEndModel = FakeTurnEndModel(),
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
-            FakeCarTools(car = car),
+            FakeCarTools(snapshot = car),
             FakeMemory(),
             VoiceLog {},
             testScheduler.timeSource,

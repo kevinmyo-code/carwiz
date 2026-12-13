@@ -52,7 +52,7 @@ class BrokenSpeaker : Speaker {
 }
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
-    MutableStateFlow(car),
+    { car },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     Units.UsCustomary,

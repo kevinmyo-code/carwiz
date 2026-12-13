@@ -15,7 +15,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
 
 class GarageCarTools(
-    override val car: StateFlow<CarSnapshot>,
+    private val snapshot: () -> CarSnapshot,
     private val live: StateFlow<CallLive>,
     private val book: CarDetailsBook,
     private val units: Units,
@@ -24,6 +24,8 @@ class GarageCarTools(
     private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
 ) : CarTools, CarReadings {
+    override fun car(): CarSnapshot = snapshot()
+
     override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this, book, units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
