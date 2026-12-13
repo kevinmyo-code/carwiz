@@ -28,6 +28,8 @@ class OttosEchoTailTest {
         )
 
         fun windowsSentAt(level: Int) = speechToText.sent.count { it.pcm[0].toInt() == level }
+
+        fun leadInBefore(level: Int, turn: Int) = speechToText.sentPerTurn[turn].indexOfFirst { it.pcm[0].toInt() == level }
     }
 
     private fun scripted(vararg heard: Heard): (Speaker) -> ScriptedVoice = { ScriptedVoice(*heard) }
@@ -76,6 +78,16 @@ class OttosEchoTailTest {
         assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
         assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(ANSWER_LEVEL))
         assertEquals(TurnStartVia.Vad, call.marks.all<TurnMark.TurnStart>().last().via)
+    }
+
+    @Test
+    fun anAnswerAtNormalVolumeFromTheMomentOttoStopsReachesSpeechToTextWholeAndWithALeadIn() = runTest {
+        val answer = Heard(800, 0.6f, ANSWER_LEVEL)
+        val call = Call(this, listOf(QUESTION, ANSWER), afterTheReply(waitMs = 0, answer))
+        call.coordinator.call()
+        assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
+        assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(ANSWER_LEVEL))
+        assertEquals(TurnDetector.LEAD_IN_WINDOWS, call.leadInBefore(ANSWER_LEVEL, turn = 1))
     }
 
     private companion object {

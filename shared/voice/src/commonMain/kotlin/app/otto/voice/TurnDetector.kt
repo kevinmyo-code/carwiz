@@ -130,10 +130,10 @@ class TurnDetector(
         }
 
         private suspend fun forceStart() {
-            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, TurnStartVia.Gate, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech)) }
+            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, TurnStartVia.Gate, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech + LEAD_IN_WINDOWS)) }
         }
 
-        private suspend fun start(onsetWindows: Int, via: TurnStartVia, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows)) {
+        private suspend fun start(onsetWindows: Int, via: TurnStartVia, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows + LEAD_IN_WINDOWS)) {
             echoTailSpeech = 0
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
@@ -165,6 +165,7 @@ class TurnDetector(
 
     companion object {
         const val ECHO_TAIL_MS = 640
+        const val LEAD_IN_WINDOWS = 3
         private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
         internal const val MAX_PRE_ROLL_WINDOWS = BargeInGate.PRE_ROLL_WINDOWS + ECHO_TAIL_WINDOWS
         private const val TURN_END_PRE_ROLL_MS = 200
