@@ -3,6 +3,8 @@ class VehicleKnowledgeController < ApplicationController
   FIRST_MODEL_YEAR = 1950
   MODEL_YEARS_AHEAD = 2
 
+  before_action :count_lookup
+
   def show
     case VehicleKnowledgeLookup.new(NhtsaApi.shared).call(**vehicle)
     in VehicleKnowledgeLookup::Found(match:, pack:)
@@ -16,6 +18,13 @@ class VehicleKnowledgeController < ApplicationController
   end
 
   private
+
+  def count_lookup
+    now = Time.current
+    return if install.count_knowledge_lookup(at: now) <= KnowledgeLookupHour::PER_HOUR
+    response.set_header("Retry-After", (now.beginning_of_hour + 1.hour - now).ceil.to_s)
+    render json: { error: "Too many lookups this hour", lookups_per_hour: KnowledgeLookupHour::PER_HOUR }, status: :too_many_requests
+  end
 
   def vehicle
     make, model, model_year = params.expect(:make, :model, :model_year)

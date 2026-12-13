@@ -120,6 +120,23 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     assert_not NhtsaModelList.exists?(make: "NOTAMAKE")
   end
 
+  test "an install gets a set number of lookups an hour, then waits for the next hour" do
+    KnowledgeLookupHour::PER_HOUR.times { look_up("BMW", "M3", 2011) }
+    assert_response :ok
+
+    look_up("BMW", "M3", 2011)
+
+    assert_response :too_many_requests
+    assert_equal KnowledgeLookupHour::PER_HOUR, response.parsed_body["lookups_per_hour"]
+    assert_includes 1..3600, Integer(response.headers["Retry-After"])
+    look_up("BMW", "M3", 2011, token: register)
+    assert_response :ok
+    travel 1.hour
+    look_up("BMW", "M3", 2011)
+    assert_response :ok
+    assert_equal [ 1 ], KnowledgeLookupHour.where(install_id: Install.authenticate(@token).id).pluck(:lookups)
+  end
+
   test "a lookup is not a voice turn" do
     look_up("BMW", "M3", 2011)
     get "/install", headers: bearer(@token)

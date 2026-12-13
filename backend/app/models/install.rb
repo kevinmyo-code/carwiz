@@ -3,6 +3,7 @@ class Install < ApplicationRecord
 
   has_many :usage_turns, dependent: :delete_all
   has_many :turn_records, dependent: :delete_all
+  has_many :knowledge_lookup_hours, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -40,6 +41,12 @@ class Install < ApplicationRecord
       end
       TurnCount.new(outcome:, used: turns_on(day), limit:)
     end
+  end
+
+  def count_knowledge_lookup(at:)
+    KnowledgeLookupHour.count!(id, at:)
+  rescue ActiveRecord::InvalidForeignKey
+    raise Gone
   end
 
   def store_turn_records(records)

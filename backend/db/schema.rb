@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -19,6 +19,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
+  end
+
+  create_table "knowledge_lookup_hours", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.datetime "hour", null: false
+    t.integer "lookups", default: 1, null: false
+    t.index ["install_id", "hour"], name: "index_knowledge_lookup_hours_on_install_id_and_hour", unique: true
   end
 
   create_table "nhtsa_model_lists", force: :cascade do |t|
@@ -70,7 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000002) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["install_id", "turn_id"], name: "index_turn_records_on_install_id_and_turn_id", unique: true
-    t.check_constraint "(vin_hmac)::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
+    t.check_constraint "vin_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
   end
 
   create_table "usage_turns", force: :cascade do |t|
@@ -96,6 +103,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000002) do
     t.index ["make", "model_year", "nhtsa_models"], name: "index_vehicle_knowledge_packs_on_vehicle", unique: true
   end
 
+  add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "turn_records", "installs"

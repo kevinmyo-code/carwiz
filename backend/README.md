@@ -11,7 +11,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `DELETE /install` | `204` after the install, its usage turns, and its turn records are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
-| `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and no copy is cached. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
+| `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and no copy is cached. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
@@ -38,6 +38,10 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 ## Vehicle knowledge
 
 Kevin ruled on 2026-12-13, in #153, that Rails calls the NHTSA API for recalls and complaint counts and caches each car for 7 days. Maker bulletins come in a later slice. [The vehicle knowledge recommendation](../docs/recommendations/vehicle-knowledge-sources.md) holds the wider design.
+
+### The limit
+
+An install may look up 30 cars in each UTC hour, counted in `knowledge_lookup_hours`, one row for each install and hour. `KnowledgeLookupHour::PER_HOUR` holds the number. A lookup past it answers `429`, with `Retry-After` set to the seconds until the next hour. Every lookup counts, whether or not NHTSA is called, so the limit also bounds the lookups that miss the cache. A count drops its older hours, and `DELETE /install` deletes the counts with the install.
 
 ### The answer
 
