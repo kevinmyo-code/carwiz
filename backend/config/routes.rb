@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   delete "install" => "installs#destroy"
   post "usage/turns" => "usage_turns#create"
   post "turn_records" => "turn_records#create"
+  get "vehicle_knowledge" => "vehicle_knowledge#show"
   post "consults" => "consults#create"
   mount GeminiRelay => "/gemini"
 end

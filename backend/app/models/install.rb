@@ -3,6 +3,7 @@ class Install < ApplicationRecord
 
   has_many :usage_turns, dependent: :delete_all
   has_many :turn_records, dependent: :delete_all
+  has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
 
   def self.register
@@ -41,6 +42,12 @@ class Install < ApplicationRecord
       end
       TurnCount.new(outcome:, used: turns_on(day), limit:)
     end
+  end
+
+  def count_knowledge_lookup(at:)
+    KnowledgeLookupHour.count!(id, at:)
+  rescue ActiveRecord::InvalidForeignKey
+    raise Gone
   end
 
   def reserve_consult(findings_hmac, why:, day:)

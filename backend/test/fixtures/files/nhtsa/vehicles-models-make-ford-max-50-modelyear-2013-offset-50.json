@@ -1,0 +1,34 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 2,
+        "max": 50,
+        "offset": 50,
+        "sort": "id",
+        "order": null,
+        "total": 52,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=50&max=50&sort=id&make=FORD&modelYear=2013",
+        "nextUrl": null,
+        "previousUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=FORD&modelYear=2013"
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "TAURUS"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "TRANSIT CONNECT"
+      }
+    ]
+  }
+}
