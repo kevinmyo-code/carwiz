@@ -132,6 +132,14 @@ class CarDetailsStoreTest {
     }
 
     @Test
+    fun aConflictTheUserConfirmedStaysConfirmedAfterARestart() = runTest {
+        val fromCar = OdometerReading(Miles(30_000), at(1_700_000_000), OdometerSource.Car)
+        val told = OdometerReading(Miles(80_000), at(1_700_000_500), OdometerSource.Told)
+        val car = corolla(null, OdometerReadings.of(fromCar, told))
+        assertEquals(true, roundTrip(car)?.odometers?.conflict?.confirmed)
+    }
+
+    @Test
     fun anOdometerReadingSavedBeforeReadingsHadASourceComesBackAsTold() = runTest {
         file.text = """{"cars":[{"id":"a","name":"Corolla","odometer":{"miles":64000,"at":1700000000000}}]}"""
         val odometers = store.load().garage.cars.single().odometers

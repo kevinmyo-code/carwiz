@@ -43,6 +43,13 @@ internal object CarSetupFacts {
         odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units)}, ${age(it.at, odometer.asOf)}." }
 
     private fun conflictLine(conflict: OdometerConflict, units: Units): String =
+        if (conflict.confirmed) confirmedLine(conflict, units) else disagreeLine(conflict, units)
+
+    private fun confirmedLine(conflict: OdometerConflict, units: Units): String =
+        "- The user confirmed ${spokenReading(conflict.told, units)}, though the car reports ${spokenReading(conflict.car, units)}. " +
+            "Do not raise it again."
+
+    private fun disagreeLine(conflict: OdometerConflict, units: Units): String =
         "- The odometer readings disagree: ${spokenReading(conflict.car, units)}, and ${spokenReading(conflict.told, units)}. " +
             "Go by the car's reading. Mention this once and ask the user which is right: the instrument cluster may have " +
             "been replaced, or miles and kilometres may have been mixed up."

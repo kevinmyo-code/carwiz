@@ -99,6 +99,7 @@ internal data class CarRecord(
     val decode: JsonElement? = null,
     val odometer: JsonElement? = null,
     val carOdometer: JsonElement? = null,
+    val odometerConflictConfirmed: Boolean = false,
     val told: JsonElement? = null,
     val notKnown: JsonElement? = null,
 ) {
@@ -108,7 +109,7 @@ internal data class CarRecord(
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
         decode(),
-        OdometerReadings.of(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car)),
+        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
     )
@@ -145,6 +146,7 @@ internal data class CarRecord(
             car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
             car.odometers.told?.let(::odometerElement),
             car.odometers.car?.let(::odometerElement),
+            car.odometers.conflictConfirmed,
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
             car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
         )

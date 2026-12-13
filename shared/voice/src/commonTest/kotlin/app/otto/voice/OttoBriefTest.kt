@@ -99,6 +99,19 @@ class OttoBriefTest {
         )
     }
 
+    @Test
+    fun onceTheUserConfirmsAReadingOttoIsToldNotToRaiseTheDisagreementAgain() {
+        val fromCar = OdometerReading(Miles(30_000), Instant.parse("2026-12-10T08:00:00Z"), OdometerSource.Car)
+        val told = OdometerReading(Miles(80_000), Instant.parse("2026-12-11T08:00:00Z"), OdometerSource.Told)
+        val facts = OttoBrief.facts(withOdometer(OdometerReadings.of(fromCar, told)), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        assertTrue("disagree" !in facts, facts)
+        assertTrue(
+            "- The user confirmed 80000 miles told by the user on 2026-12-11, though the car reports 30000 miles read from the car " +
+                "on 2026-12-10. Do not raise it again." in facts,
+            facts,
+        )
+    }
+
     private fun withOdometer(readings: OdometerReadings, gaps: List<CriticalGap> = emptyList()) =
         gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = OdometerFacts(readings, asOf = Instant.parse("2026-12-11T09:30:00Z")), gaps = gaps))
 
