@@ -24,6 +24,9 @@ class BluetoothWatch(
     private val refusedCalls = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     val refusals: SharedFlow<Unit> = refusedCalls.asSharedFlow()
     private var watching = false
+    @Volatile
+    var refusedBefore = false
+        private set
     private var spokenMode: AudioMode? = null
 
     private val watch = object : AudioDeviceCallback() {
@@ -40,6 +43,7 @@ class BluetoothWatch(
     }
 
     fun refused() {
+        refusedBefore = true
         log.write("bluetooth refused the call")
         refusedCalls.tryEmit(Unit)
     }
@@ -53,6 +57,7 @@ class BluetoothWatch(
     private fun startWatching() {
         if (watching) return
         watching = true
+        refusedBefore = false
         listed.value = bluetoothListed()
         audio.registerAudioDeviceCallback(watch, handler)
     }
@@ -70,6 +75,7 @@ class BluetoothWatch(
         val bluetooth = devices.filter { it.type in bluetoothCallDevices }
         if (bluetooth.isEmpty()) return
         log.write("bluetooth $what device=${bluetooth.joinToString(",") { deviceName(it.type) }}")
+        refusedBefore = false
         val stillListed = bluetoothListed()
         if (stillListed && listed.value && spokenMode == AudioMode.Handset) inner.route(AudioMode.Handset)
         listed.value = stillListed

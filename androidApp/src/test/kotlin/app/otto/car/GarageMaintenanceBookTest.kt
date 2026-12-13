@@ -63,7 +63,7 @@ class GarageMaintenanceBookTest {
     @Test
     fun aConfirmedServiceIsSavedOnTheSelectedCarOnly() = runTest {
         garage.update { it.add(civic, "Civic").add(moose, "Moose") }
-        val result = tools.run(log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500", "confirmed" to "true"), KnownIssues(NoKnowledge))
+        val result = tools.run(log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500", "confirmed" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
         val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), savedLog(moose).entries)
@@ -73,13 +73,13 @@ class GarageMaintenanceBookTest {
     @Test
     fun aSkippedItemIsSavedWithWhenTheUserSkippedIt() = runTest {
         garage.update { it.add(moose, "Moose") }
-        tools.run(log("item" to "brake_pads", "not_known" to "true"), KnownIssues(NoKnowledge))
+        tools.run(log("item" to "brake_pads", "not_known" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals(mapOf(ServiceItem.BrakePads to now), savedLog(moose).notKnown)
     }
 
     @Test
     fun withNoCarInTheGarageNothingIsSavedAndOttoIsTold() = runTest {
-        val result = tools.run(log("item" to "oil_change", "months_ago" to "2", "confirmed" to "true"), KnownIssues(NoKnowledge))
+        val result = tools.run(log("item" to "oil_change", "months_ago" to "2", "confirmed" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals("Not saved: the user has no car in the garage yet. Save the car's details first.", result)
         assertEquals(emptyList(), GarageStore(file, setAside = {}).load().garage.cars)
     }

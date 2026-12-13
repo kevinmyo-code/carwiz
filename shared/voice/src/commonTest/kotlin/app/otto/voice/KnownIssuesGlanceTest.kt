@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.toList
@@ -82,7 +83,7 @@ class KnownIssuesGlanceTest {
     fun eachModelRoundCarriesTheGlanceInItsCarFacts() = runTest {
         val issues = lookedUp(KnowledgeLookup.Found(m3Pack))
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("One recall."))))
-        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {})
+        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)))
             .answer(ModelMessage.UserSaid("Any recalls?")).toList()
         assertEquals(issues.glance(m3Car), model.asked.single().knownIssues)
     }

@@ -71,7 +71,7 @@ class GarageDetailsBookTest {
     @Test
     fun detailsOttoHearsAreSavedOnTheSelectedCarAndConfirmed() = runTest {
         garage.update { it.add(moose, "Moose") }
-        val result = tools.run(save("make" to "Subaru", "model" to "Outback", "fuel" to "Gasoline", "odometer_miles" to "88000"), KnownIssues(NoKnowledge))
+        val result = tools.run(save("make" to "Subaru", "model" to "Outback", "fuel" to "Gasoline", "odometer_miles" to "88000"), KnownIssues(NoKnowledge)).told
         assertEquals("Saved make Subaru, model Outback, fuel Gasoline, odometer 88000 miles.", result)
         assertEquals(CarDetails("Subaru", "Outback", null, null, Fuel.Gasoline), savedCar(moose).told)
         assertEquals(OdometerReading(Miles(88_000), now, OdometerSource.Told), savedCar(moose).odometers.told)
@@ -79,7 +79,7 @@ class GarageDetailsBookTest {
 
     @Test
     fun ottoSeesASavedDetailAsKnownAsSoonAsTheSaveReturns() = runTest {
-        tools.run(save("make" to "Subaru", "model" to "Outback", "not_known" to "engine"), KnownIssues(NoKnowledge))
+        tools.run(save("make" to "Subaru", "model" to "Outback", "not_known" to "engine"), KnownIssues(NoKnowledge)).told
         val setup = assertIs<CarSnapshot.NotScanned>(tools.car()).setup
         assertEquals(CarDetails("Subaru", "Outback", null, null, null), setup.details)
         assertEquals(listOf(CriticalDetail.Year, CriticalDetail.Fuel, CriticalDetail.Odometer), setup.gaps.map { it.detail })
@@ -88,19 +88,19 @@ class GarageDetailsBookTest {
 
     @Test
     fun onAFirstInstallTheFirstAnswerAddsTheFirstCar() = runTest {
-        val result = tools.run(save("make" to "Subaru", "model" to "Outback"), KnownIssues(NoKnowledge))
+        val result = tools.run(save("make" to "Subaru", "model" to "Outback"), KnownIssues(NoKnowledge)).told
         assertEquals("Added the user's first car to the garage. Saved make Subaru, model Outback.", result)
         assertEquals("Subaru Outback", savedCar(first).name)
         assertEquals(first, garage.garage.value?.selected)
-        assertEquals("Saved year 2016.", tools.run(save("year" to "2016"), KnownIssues(NoKnowledge)))
+        assertEquals("Saved year 2016.", tools.run(save("year" to "2016"), KnownIssues(NoKnowledge)).told)
         assertEquals(CarDetails("Subaru", "Outback", 2016, null, null), savedCar(first).told)
     }
 
     @Test
     fun anOdometerFarBelowTheSelectedCarsLastReadingIsNotSaved() = runTest {
         garage.update { it.add(moose, "Moose") }
-        tools.run(save("odometer_miles" to "88000"), KnownIssues(NoKnowledge))
-        val result = tools.run(save("odometer_miles" to "8800"), KnownIssues(NoKnowledge))
+        tools.run(save("odometer_miles" to "88000"), KnownIssues(NoKnowledge)).told
+        val result = tools.run(save("odometer_miles" to "8800"), KnownIssues(NoKnowledge)).told
         assertTrue(result.startsWith("Nothing was saved. The odometer was not saved: 8800 miles is far below the last reading, 88000 miles"), result)
         assertEquals(OdometerReading(Miles(88_000), now, OdometerSource.Told), savedCar(moose).odometers.told)
     }
@@ -110,14 +110,14 @@ class GarageDetailsBookTest {
         val fromCar = OdometerReading(Miles(30_000), now - 2.days, OdometerSource.Car)
         val told = OdometerReading(Miles(80_000), now - 1.days, OdometerSource.Told)
         garage.update { it.add(moose, "Moose").readOdometer(moose, fromCar).readOdometer(moose, told) }
-        assertEquals("Saved odometer 30500 miles.", tools.run(save("odometer_miles" to "30500"), KnownIssues(NoKnowledge)))
+        assertEquals("Saved odometer 30500 miles.", tools.run(save("odometer_miles" to "30500"), KnownIssues(NoKnowledge)).told)
         assertEquals(Miles(30_500), savedCar(moose).odometers.told?.miles)
     }
 
     @Test
     fun aDetailTheUserDoesNotKnowIsMarkedAndNoLongerAskedFor() = runTest {
         garage.update { it.add(moose, "Moose") }
-        tools.run(save("not_known" to "engine"), KnownIssues(NoKnowledge))
+        tools.run(save("not_known" to "engine"), KnownIssues(NoKnowledge)).told
         assertEquals(mapOf(CriticalDetail.Engine to now), savedCar(moose).notKnown)
         assertTrue(savedCar(moose).criticalGaps(now).none { it.detail == CriticalDetail.Engine })
     }
@@ -127,7 +127,7 @@ class GarageDetailsBookTest {
         val decoded = CarDetails("SUBARU", "Outback", 2016, null, Fuel.Gasoline)
         val vin = Vin.parse("4S4BSANC0G3000001")!!
         garage.update { it.add(moose, "Moose", vin).decoded(moose, vin, VinDecode.Decoded(decoded, emptySet())) }
-        assertEquals("Saved year 2017.", tools.run(save("year" to "2017"), KnownIssues(NoKnowledge)))
+        assertEquals("Saved year 2017.", tools.run(save("year" to "2017"), KnownIssues(NoKnowledge)).told)
         assertEquals(2017, savedCar(moose).details.year)
     }
 }

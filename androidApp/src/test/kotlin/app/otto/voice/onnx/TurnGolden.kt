@@ -5,6 +5,7 @@ import app.otto.voice.AudioWindow
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.time.TimeSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -19,7 +20,7 @@ object TurnGolden {
         return ShortArray(samples.remaining()).also { samples.get(it) }
     }
 
-    fun windows(name: String): List<AudioWindow> = pcm(name).toList().chunked(AudioWindow.SAMPLES) { AudioWindow(it.toShortArray()) }
+    fun windows(name: String): List<AudioWindow> = pcm(name).toList().chunked(AudioWindow.SAMPLES) { AudioWindow(it.toShortArray(), TimeSource.Monotonic.markNow()) }
 
     fun features(name: String): FloatArray {
         val values = ByteBuffer.wrap(bytes("golden_$name.f32")).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()

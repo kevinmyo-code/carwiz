@@ -34,8 +34,16 @@ object OttoBrief {
             "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
-            KnownIssuesGuide.TEXT + " " +
+            KnownIssuesGuide.TEXT + " " + SAVE_REPLY + " " +
             (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + ADAPTER_GUIDE
+
+    fun alreadyTold(line: String): String =
+        "The app already told the user: $line Do not repeat it. Add only safety advice or an answer to anything else the user " +
+            "asked. If there is nothing to add, reply with no words."
+
+    private val SAVE_REPLY =
+        "When you call ${OttoTool.SaveCarDetails.toolName} or ${OttoTool.LogService.toolName}, do not read the saved values back: " +
+            "the app reads them back to the user."
 
     private val SETUP_GUIDE =
         "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +
@@ -44,8 +52,8 @@ object OttoBrief {
             "with anything else, even an open issue. Ask only for the details the car facts list, never for others such as the user's name or a detail the " +
             "car facts already give. " +
             "If you have not asked for one yet in this call, start with \"Before we start\". Ask for one detail at a " +
-            "time, and acknowledge each answer. Save each " +
-            "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it, and say what you saved. If the user " +
+            "time. Save each " +
+            "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it. If the user " +
             "does not know a detail, save it as not known and move on, and the car facts will stop listing it for a " +
             "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +

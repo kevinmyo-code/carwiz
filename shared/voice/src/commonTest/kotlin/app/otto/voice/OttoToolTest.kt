@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runTest
 class OttoToolTest {
     private fun summarize(seconds: String) = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to seconds))
 
-    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST).told
 
     @Test
     fun aSummaryForACarThatSupportsNoLiveValueSaysSoPlainly() = runTest {

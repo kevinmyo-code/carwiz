@@ -25,7 +25,7 @@ class AudioModeSwitchTest {
                 try {
                     while (true) {
                         delay(32)
-                        emit(AudioWindow(ShortArray(0)))
+                        emit(AudioWindow(ShortArray(0), ScriptedVoice.capturedNow()))
                     }
                 } finally {
                     listening--

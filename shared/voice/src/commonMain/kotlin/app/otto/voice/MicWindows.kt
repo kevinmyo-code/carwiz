@@ -1,8 +1,10 @@
 package app.otto.voice
 
 import kotlin.math.roundToInt
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.nanoseconds
 
-class MicWindows(fromHz: Int) {
+class MicWindows(private val fromHz: Int) {
     private val step = fromHz.toDouble() / AudioWindow.SAMPLE_RATE_HZ
     private var phase = 0.0
     private var sum = 0f
@@ -15,9 +17,9 @@ class MicWindows(fromHz: Int) {
         require(fromHz > 0) { "the mic rate must be above zero, got $fromHz" }
     }
 
-    fun feed(samples: FloatArray): List<AudioWindow> {
+    fun feed(samples: FloatArray, lastHeardAt: ComparableTimeMark): List<AudioWindow> {
         val out = mutableListOf<AudioWindow>()
-        for (sample in samples) {
+        for ((index, sample) in samples.withIndex()) {
             sum += sample
             count += 1
             phase += 1.0
@@ -28,7 +30,7 @@ class MicWindows(fromHz: Int) {
                 count = 0
                 window[filled++] = pcm(level)
                 if (filled == window.size) {
-                    out += AudioWindow(window.copyOf())
+                    out += AudioWindow(window.copyOf(), lastHeardAt - heardFor(samples.size - 1 - index))
                     filled = 0
                 }
             }
@@ -36,5 +38,11 @@ class MicWindows(fromHz: Int) {
         return out
     }
 
+    private fun heardFor(samples: Int) = (samples * NANOS_PER_SECOND / fromHz).nanoseconds
+
     private fun pcm(level: Float): Short = (level.coerceIn(-1f, 1f) * Short.MAX_VALUE).roundToInt().toShort()
+
+    private companion object {
+        const val NANOS_PER_SECOND = 1_000_000_000L
+    }
 }

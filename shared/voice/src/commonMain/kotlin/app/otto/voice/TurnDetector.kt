@@ -3,8 +3,8 @@ package app.otto.voice
 import app.otto.voice.EndOfTurnPolicy.Action
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
-import kotlin.time.TimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
@@ -32,10 +32,10 @@ class TurnDetector(
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
         val inputs = Channel<Input>(Channel.UNLIMITED)
         launch {
-            var last: TimeMark? = null
+            var last: ComparableTimeMark? = null
             windows.collect {
-                val afterMicGap = last?.let { heard -> heard.elapsedNow() > MIC_GAP } ?: false
-                last = timer.stopwatch()
+                val afterMicGap = last?.let { previous -> it.capturedAt - previous > MIC_GAP } ?: false
+                last = it.capturedAt
                 inputs.send(Input.Window(it, afterMicGap))
             }
             inputs.close()
@@ -60,20 +60,21 @@ class TurnDetector(
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
         private var heardReply = false
-        private var echoTailLeft = 0
+        private var lastPlayed: ComparableTimeMark? = null
+        private var quiet: Duration? = null
         private var echoTailSpeech = 0
         private var echoTailPeak = 0
         private var echoTailAt = Duration.ZERO
         private var carried: EchoTailStart? = null
-        private var quietWindows: Int? = null
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
+            if (playing) lastPlayed = window.capturedAt
+            val sincePlayed = lastPlayed?.let { window.capturedAt - it }
+            quiet = sincePlayed
             val prob = voiceActivity.speechProbability(window)
             val level = peakLevel(window)
-            val audible = playing || echoTailLeft > 0
-            echoTailLeft = if (playing) ECHO_TAIL_WINDOWS else maxOf(0, echoTailLeft - 1)
-            quietWindows = if (playing) 0 else quietWindows?.plus(1)
+            val audible = sincePlayed != null && sincePlayed <= ECHO_TAIL
             followPlayback(audible)
             remember(window)
             followEchoTailSpeech(prob, level, playing, audible)
@@ -136,17 +137,17 @@ class TurnDetector(
         }
 
         private fun forgetEchoTail() {
-            echoTailLeft = 0
+            lastPlayed = null
+            quiet = null
             echoTailSpeech = 0
             echoTailPeak = 0
-            quietWindows = null
             carried = null
         }
 
         private fun growEchoTailSpeech(level: Int) {
             if (echoTailSpeech == 0) {
                 echoTailPeak = level
-                echoTailAt = windowsMs(checkNotNull(quietWindows) - 1)
+                echoTailAt = (checkNotNull(quiet) - AudioWindow.MS.milliseconds).coerceAtLeast(Duration.ZERO)
             }
             echoTailPeak = maxOf(echoTailPeak, level)
             echoTailSpeech++
@@ -179,7 +180,7 @@ class TurnDetector(
             carried = null
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
-            out.send(TurnEvent.UserStarted(preRollWindows, via, quietWindows?.let(::windowsMs), fromEchoTail))
+            out.send(TurnEvent.UserStarted(preRollWindows, via, quiet, fromEchoTail))
         }
 
         private fun check(checkId: Int) {
@@ -211,6 +212,7 @@ class TurnDetector(
         const val ECHO_TAIL_MS = 640
         const val LEAD_IN_WINDOWS = 3
         private val MIC_GAP = 500.milliseconds
+        private val ECHO_TAIL = ECHO_TAIL_MS.milliseconds
         private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
         internal const val MAX_PRE_ROLL_WINDOWS = BargeInGate.PRE_ROLL_WINDOWS + ECHO_TAIL_WINDOWS
         private const val TURN_END_PRE_ROLL_MS = 200

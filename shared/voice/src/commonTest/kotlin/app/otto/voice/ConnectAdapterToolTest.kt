@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 class ConnectAdapterToolTest {
     private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
 
-    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST).told
 
     @Test
     fun aFirstReadNamesTheAdapterAndEachCodeItFound() = runTest {

@@ -110,8 +110,8 @@ class GarageCarToolsTest {
     @Test
     fun aSummaryGivesTheLowestAndHighestInThePhonesUnits() = runTest {
         val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
-        val us = tools(drivingWarm, units = Units.UsCustomary).run(summarize, KnownIssues(NoKnowledge))
-        val metric = tools(drivingWarm, units = Units.Metric).run(summarize, KnownIssues(NoKnowledge))
+        val us = tools(drivingWarm, units = Units.UsCustomary).run(summarize, KnownIssues(NoKnowledge)).told
+        val metric = tools(drivingWarm, units = Units.Metric).run(summarize, KnownIssues(NoKnowledge)).told
         assertTrue("- vehicle speed: lowest 25 mph 3 s ago, highest 31 mph 1 s ago" in us, us)
         assertTrue("- vehicle speed: lowest 40 km/h 3 s ago, highest 50 km/h 1 s ago" in metric, metric)
     }

@@ -7,5 +7,5 @@ interface CarTools {
 
     fun live(): LiveWindow
 
-    suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String
+    suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 }

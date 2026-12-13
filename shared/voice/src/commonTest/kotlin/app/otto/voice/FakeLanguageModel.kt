@@ -10,6 +10,7 @@ class FakeLanguageModel(
     private val warmUpMs: Long = 900,
     private val firstTokenMs: List<Long> = listOf(350),
     private val nextTokenMs: Long = 0,
+    private val failingRounds: Map<Int, Exception> = emptyMap(),
 ) : LanguageModel {
     val asked = mutableListOf<ModelRequest>()
     var warmUps = 0
@@ -26,8 +27,10 @@ class FakeLanguageModel(
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
         val round = rounds[asked.size % rounds.size]
         val waitMs = firstTokenMs[asked.size % firstTokenMs.size]
+        val failure = failingRounds[asked.size]
         asked += request
         delay(waitMs)
+        if (failure != null) throw failure
         round.forEachIndexed { index, event ->
             if (index > 0) delay(nextTokenMs)
             emit(event)

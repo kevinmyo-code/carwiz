@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.DistanceUnit
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
@@ -20,12 +21,36 @@ class LogServiceTest {
     private val book = RecordingMaintenance()
     private val lastWeek = RecordingBook(last = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told))
 
-    private suspend fun log(
+    private suspend fun answer(
         vararg arguments: Pair<String, String>,
         into: MaintenanceBook = book,
         details: CarDetailsBook = lastWeek,
         units: Units = Units.UsCustomary,
     ) = OttoTool.answer(ModelEvent.ToolCall("log_service", mapOf(*arguments)), toolPorts(book = details, maintenance = into), units, now)
+
+    private suspend fun log(vararg arguments: Pair<String, String>, into: MaintenanceBook = book, details: CarDetailsBook = lastWeek, units: Units = Units.UsCustomary) =
+        answer(*arguments, into = into, details = details, units = units).told
+
+    @Test
+    fun aCleanEntryOrSkipComesBackAsWhatWasSavedInThePhonesUnit() = runTest {
+        val logged = answer("item" to "brake_pads", "months_ago" to "2", "mileage_kilometres" to "90000", units = Units.Metric)
+        val skipped = answer("item" to "tire_rotation", "not_known" to "true")
+        assertEquals(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.About(2, now), SaidDistance(90_000, DistanceUnit.Kilometres)), (logged as ToolAnswer.Saved).save)
+        assertEquals(CleanSave.ServiceSkipped(ServiceItem.TireRotation), (skipped as ToolAnswer.Saved).save)
+    }
+
+    @Test
+    fun anEntryWithAnythingToAskTheUserIsNotClean() = runTest {
+        val asks = listOf(
+            answer("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "164000"),
+            answer("item" to "brake_pads", "done_on" to "2016-03-01"),
+            answer("item" to "wipers", "months_ago" to "2"),
+            answer("item" to "oil_change"),
+            answer("item" to "oil_change", "months_ago" to "1", into = RecordingMaintenance(Logged.NoCar)),
+            answer("item" to "oil_change", "not_known" to "true", into = RecordingMaintenance(Logged.NoCar)),
+        )
+        assertEquals(emptyList(), asks.filterIsInstance<ToolAnswer.Saved>())
+    }
 
     @Test
     fun aClearEntrySavesOnTheFirstCall() = runTest {

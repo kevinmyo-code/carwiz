@@ -71,4 +71,6 @@ sealed interface TurnMark {
     data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark
 
     data class ApologyPlayed(val reason: ApologyReason) : TurnMark
+
+    data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 }

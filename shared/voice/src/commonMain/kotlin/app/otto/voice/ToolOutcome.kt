@@ -5,6 +5,8 @@ sealed interface ToolOutcome {
 
     data class Told(override val result: String) : ToolOutcome
 
+    data class Saved(override val result: String, val save: CleanSave) : ToolOutcome
+
     sealed interface Spoken : ToolOutcome {
         val line: String
     }

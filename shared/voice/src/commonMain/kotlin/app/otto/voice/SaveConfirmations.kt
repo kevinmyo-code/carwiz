@@ -1,0 +1,62 @@
+package app.otto.voice
+
+import app.otto.model.CriticalDetail
+import app.otto.model.DoneWhen
+import kotlin.random.Random
+
+enum class ConfirmNext(val wire: String) { ModelWords("model_words"), GapQuestion("gap_question"), CloseOut("close_out"), Wait("wait"), Cut("cut") }
+
+data class FollowUp(val words: String?, val next: ConfirmNext)
+
+class SaveConfirmations(private val random: Random) {
+    private val last = mutableMapOf<SaveLine, Wording>()
+
+    fun line(saves: List<CleanSave>, before: TurnWords): String =
+        saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == TurnWords.None) }.joinToString(" ")
+
+    fun followUp(carBefore: CarSnapshot, carAfter: CarSnapshot): FollowUp {
+        val gap = GapQuestion.first(carAfter)
+        return when {
+            gap != null -> FollowUp(GapQuestion.of(gap).replaceFirstChar(Char::uppercaseChar), ConfirmNext.GapQuestion)
+            GapQuestion.inSetup(carBefore) -> FollowUp(say(SaveLine.CloseOut, "", opened = false), ConfirmNext.CloseOut)
+            else -> FollowUp(null, ConfirmNext.Wait)
+        }
+    }
+
+    private fun sentences(save: CleanSave, opened: Boolean): List<String> = when (save) {
+        is CleanSave.Details -> details(save, opened)
+        is CleanSave.ServiceLogged -> listOf(say(SaveLine.ServiceLogged, serviceWords(save), opened))
+        is CleanSave.ServiceSkipped -> listOf(say(SaveLine.ServiceSkipped, ServiceWords.spoken(save.item), opened))
+    }
+
+    private fun details(save: CleanSave.Details, opened: Boolean): List<String> {
+        val items = SavedDetailWords.items(save)
+        val lead = when {
+            save.newCar -> SaveLine.FirstCar to SavedDetailWords.carName(save.details)
+            items.keys == setOf(CriticalDetail.Odometer) -> SaveLine.Odometer to items.getValue(CriticalDetail.Odometer)
+            items.isNotEmpty() -> SaveLine.Details to SavedDetailWords.listed(items)
+            else -> null
+        }
+        val alsoSaved = items.filterKeys { save.newCar && it !in SavedDetailWords.nameDetails }
+        return listOfNotNull(
+            lead?.let { (line, fill) -> say(line, fill, opened) },
+            alsoSaved.takeIf { it.isNotEmpty() }?.let { "Also saved your ${SavedDetailWords.listed(it)}." },
+            save.skipped.takeIf { it.isNotEmpty() }?.let { say(SaveLine.DetailsSkipped, SavedDetailWords.skipped(it), opened && lead == null) },
+        )
+    }
+
+    private fun serviceWords(save: CleanSave.ServiceLogged): String =
+        "${ServiceWords.spoken(save.item)}, ${spokenWhen(save.done)}" + save.mileage?.let { ", at ${it.spoken}" }.orEmpty()
+
+    private fun spokenWhen(done: DoneWhen): String = when (done) {
+        is DoneWhen.On -> "on ${SpokenDay.of(done.day)}"
+        is DoneWhen.About -> ServiceWords.toldNow(done)
+    }
+
+    private fun say(line: SaveLine, fill: String, opened: Boolean): String = pick(line).said(fill, opened)
+
+    private fun pick(line: SaveLine): Wording {
+        val fresh = line.wordings.filter { it != last[line] }.ifEmpty { line.wordings }
+        return fresh[random.nextInt(fresh.size)].also { last[line] = it }
+    }
+}
