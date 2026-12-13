@@ -14,7 +14,7 @@ class GeminiRelay
   def answer
     return reply(:not_found, { error: "not a relayed Gemini call" }) unless @leg
     refusal = @timing.measure(:admit) { ActiveRecord::Base.with_connection { admit } }
-    return reply(refusal.status, refusal.body) if refusal
+    return refused(refusal) if refusal
     forward
   end
 
@@ -56,7 +56,10 @@ class GeminiRelay
   end
 
   def live
-    LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing, LiveSlots::SHARED.claim(@install.id)).call
+    slot = ActiveRecord::Base.with_connection { @install.held { LiveSlots::SHARED.claim(@install.id) } }
+    LiveRelay.new(@env, GeminiUpstream.shared.live_url, @timing, slot).call
+  rescue Install::Gone
+    refused(unknown_install)
   end
 
   def stream
@@ -67,6 +70,8 @@ class GeminiRelay
   end
 
   def timing_header = { "server-timing" => @timing.server_timing }
+
+  def refused(refusal) = reply(refusal.status, refusal.body)
 
   def reply(status, body, **facts)
     code = Rack::Utils.status_code(status)
