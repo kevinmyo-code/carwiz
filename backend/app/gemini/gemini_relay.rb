@@ -31,9 +31,13 @@ class GeminiRelay
   def admit
     token = ActionController::HttpAuthentication::Token.token_and_options(@request)&.first
     @install = token && Install.authenticate(token)
-    return RelayAdmission::Refusal.new(:unauthorized, { error: "missing or unknown install token" }) unless @install
+    return unknown_install unless @install
     RelayAdmission.new(@install, @request.headers["X-Otto-Turn"]).refusal(@leg)
+  rescue Install::Gone
+    unknown_install
   end
+
+  def unknown_install = RelayAdmission::Refusal.new(:unauthorized, { error: "missing or unknown install token" })
 
   def forward
     case @leg
