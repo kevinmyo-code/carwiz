@@ -136,7 +136,7 @@ class SaveCarDetailsTest {
 
     @Test
     fun everyDetailTheFactsSayOttoStillNeedsCanBeSentBackAsNotKnown() = runTest {
-        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
+        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
             .lines().single { it.startsWith(STILL_NEED) }.removePrefix(STILL_NEED).removeSuffix(".")
         val result = save("not_known" to needed)
         assertEquals(CriticalDetail.entries.toSet(), book.saved.single().notKnown)
