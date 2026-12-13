@@ -65,4 +65,13 @@ class HeardDetailsTest {
         val heard = twoCars.hear(CarDetails("Toyota", null, null, null, null), null, setOf(CriticalDetail.Make), now, fresh)
         assertEquals(emptyMap(), heard.car(corolla)?.notKnown)
     }
+
+    @Test
+    fun aNotKnownNeverMarksADetailTheCarAlreadyHas() {
+        val heard = twoCars
+            .hear(CarDetails("Toyota", null, null, null, null), null, emptySet(), now, fresh)
+            .hear(CarDetails.None, null, setOf(CriticalDetail.Make, CriticalDetail.Model), now, fresh)
+        assertEquals("Toyota", heard.car(corolla)?.details?.make)
+        assertEquals(mapOf(CriticalDetail.Model to now), heard.car(corolla)?.notKnown)
+    }
 }
