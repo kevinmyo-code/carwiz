@@ -11,6 +11,11 @@ data class ScanHistory<C>(
     val odometer: OdometerSpan?,
 ) {
     fun <D> withCodes(name: (C) -> D): ScanHistory<D> = ScanHistory(scans, first, last, codes.map { it.withCode(name(it.code)) }, odometer)
+
+    companion object {
+        fun <C> ofOneScan(at: Instant, codes: List<C>): ScanHistory<C> =
+            ScanHistory(1, at, at, codes.map { CodeHistory(it, at, at, cameBack = null, InLatestScan.Present) }, odometer = null)
+    }
 }
 
 data class CodeHistory<C>(

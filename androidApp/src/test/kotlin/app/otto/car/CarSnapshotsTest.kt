@@ -32,7 +32,6 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.OdometerFacts
-import app.otto.voice.oneScan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -100,7 +99,7 @@ class CarSnapshotsTest {
         val gti = car("GTI").copy(scans = listOf(latest))
         val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
-            CarSnapshot.Scanned(car = "GTI", at = at, codes = active, notRead = listOf("permanent codes"), setup = nothingKnown, history = oneScan(at, active)),
+            CarSnapshot.Scanned(car = "GTI", at = at, codes = active, notRead = listOf("permanent codes"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
         )
     }

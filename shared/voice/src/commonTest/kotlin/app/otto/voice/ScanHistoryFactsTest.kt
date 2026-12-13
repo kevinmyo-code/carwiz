@@ -91,7 +91,7 @@ class ScanHistoryFactsTest {
 
     @Test
     fun aSingleScanAddsNoHistoryBeyondTheLatestScan() {
-        val facts = factLines(oneScan(last, listOf(catalyst)))
+        val facts = factLines(ScanHistory.ofOneScan(last, listOf(catalyst)))
         assertTrue(facts.none { it.startsWith("- Scan history:") || it.startsWith("- Odometer across scans:") }, "$facts")
     }
 

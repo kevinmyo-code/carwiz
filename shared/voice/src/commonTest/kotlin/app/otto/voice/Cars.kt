@@ -9,6 +9,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ScanHistory
 import kotlin.time.Instant
 
 val gtiWithACatalystCode = CarSnapshot.Scanned(
@@ -24,7 +25,7 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
         ),
         gaps = emptyList(),
     ),
-    history = oneScan(Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"))),
+    history = ScanHistory.ofOneScan(Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"))),
 )
 
 val gtiNotSetUp = CarSnapshot.NotScanned(

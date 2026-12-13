@@ -13,7 +13,6 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.scannedWithNothingMissing
 import app.otto.voice.noIssueRecords
 import app.otto.voice.noLiveData
-import app.otto.voice.nothingMissing
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
