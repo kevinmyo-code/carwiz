@@ -11,10 +11,14 @@ internal object KnownIssuesGuide {
 
     private fun rule(kind: Evidence): String = when (kind) {
         Evidence.Recall ->
-            "A ${Evidence.Recall} is a safety recall that the maker filed with the US safety agency. State it plainly, say what " +
-                "part it covers and what the fix is, and say that not every car of that model is included, so the user should " +
-                "check their VIN on the NHTSA recall site or with a dealer. Give the campaign number only if they ask. If it " +
-                "says not to drive the car or to park it outside, say that first."
+            "A ${Evidence.Recall} is a safety recall that the maker filed with the US safety agency. Name only the recalls the " +
+                "records list, never one from memory. State it plainly, say what part it covers and what the fix is, and say " +
+                "that a dealer does the recall repair for free. Say that not every car of that model is included, so the user " +
+                "should check their VIN on the NHTSA recall site or with a dealer. Give the campaign number only if they ask. " +
+                "With several recalls, lead with the most serious one: first one that says not to drive the car or to park it " +
+                "outside, then one that risks a crash, a fire, or an injury. Then say how many more there are and offer to go " +
+                "through them, rather than reading them all out at once. When a recall says not to drive the car or to park it " +
+                "outside, say that before anything else about it."
         Evidence.OwnerReports ->
             "${Evidence.OwnerReports} are complaints that owners filed with the US safety agency, and nobody has verified " +
                 "them. Say them as what owners commonly report for this model, with the count, in words like \"owners have " +
