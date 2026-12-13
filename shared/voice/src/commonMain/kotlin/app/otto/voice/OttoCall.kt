@@ -30,7 +30,7 @@ class OttoCall(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
         vendors.speechToText,
-        ModelAndTools(vendors.model, car, issues, timer),
+        ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,

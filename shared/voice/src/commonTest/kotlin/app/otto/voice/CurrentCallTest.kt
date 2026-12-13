@@ -33,6 +33,7 @@ class CurrentCallTest {
                 textToSpeech = FakeTextToSpeech(clock),
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
+                consultant = unusedConsultant,
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = car),

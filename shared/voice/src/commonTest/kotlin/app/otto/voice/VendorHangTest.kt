@@ -36,6 +36,8 @@ class VendorHangTest {
                 FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = vendors.toolMs),
                 KnownIssues(FakeVehicleKnowledge()),
                 timer,
+                unusedConsultant,
+                {},
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),

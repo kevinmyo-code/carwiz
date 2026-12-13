@@ -18,9 +18,11 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun callTime(): Duration = callStart?.elapsedNow() ?: Duration.ZERO
 
-    fun pickupHanded() {
+    fun pickupHanded(heardIn: Duration) {
         val start = checkNotNull(callStart) { "pickup before the call started" }
-        marks.mark(TurnMark.Pickup(start.elapsedNow()))
+        val handed = start.elapsedNow()
+        marks.mark(TurnMark.Pickup(handed))
+        marks.mark(TurnMark.GreetingHeard(handed + heardIn))
     }
 
     fun openingSkipped(wait: VendorWait) = marks.mark(TurnMark.OpeningSkipped(wait))

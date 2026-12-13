@@ -15,9 +15,17 @@ class Comment:
 
 
 @dataclass(frozen=True)
+class Literal:
+	start: int
+	text: str
+	opener: str
+
+
+@dataclass(frozen=True)
 class Lexed:
 	comments: list
 	code: str
+	literals: list
 
 
 class Unterminated(ValueError):
@@ -39,6 +47,7 @@ class Lexer:
 	def __init__(self, text):
 		self.text = text
 		self.comments = []
+		self.literals = []
 		self.spans = []
 
 	def lex(self):
@@ -48,7 +57,7 @@ class Lexer:
 			for index in range(start, end):
 				if chars[index] != "\n":
 					chars[index] = " "
-		return Lexed(self.comments, "".join(chars))
+		return Lexed(self.comments, "".join(chars), self.literals)
 
 	def code(self, i, nested):
 		text, depth = self.text, 0
@@ -62,8 +71,10 @@ class Lexer:
 			opened = self.quote_at(i)
 			if opened:
 				opener, quote = opened
-				end = self.string(i + len(opener), quote, i)
-				self.spans.append((i + len(opener), end - len(quote.close)))
+				start = i + len(opener)
+				end = self.string(start, quote, i)
+				self.spans.append((start, end - len(quote.close)))
+				self.literals.append(Literal(start, text[start : end - len(quote.close)], opener))
 				i = end
 				continue
 			if text[i] == "{":

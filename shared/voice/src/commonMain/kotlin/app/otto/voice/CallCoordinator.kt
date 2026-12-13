@@ -35,6 +35,8 @@ class CallCoordinator(
         var end = CallState.Ended
         try {
             route()
+        } catch (limit: DailyLimitReached) {
+            sayLimitReached()
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e
@@ -62,8 +64,12 @@ class CallCoordinator(
         val saying = launch { speechToText.heardSoFar.collect(question::saying) }
         heardOrSent(heard).collect { event ->
             when (event) {
-                TurnEvent.BargeIn -> speechOut.stop()
+                TurnEvent.BargeIn -> {
+                    answerer.interrupted()
+                    speechOut.stop()
+                }
                 TurnEvent.UserStarted -> {
+                    cutOff(reply)
                     question.resumed(stillUnasked = reply?.isActive == true)
                     reply?.cancel()
                     feed.userStarted()
@@ -76,6 +82,7 @@ class CallCoordinator(
                     reply = answer(question::whole, question::asked, guess)
                 }
                 is TurnEvent.Sent -> {
+                    cutOff(reply)
                     reply?.cancel()
                     question.forget()
                     speechOut.stop()
@@ -86,6 +93,10 @@ class CallCoordinator(
             }
         }
         saying.cancel()
+    }
+
+    private fun cutOff(reply: Job?) {
+        if (reply?.isActive == true || speechOut.playing) answerer.interrupted()
     }
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
@@ -114,9 +125,9 @@ class CallCoordinator(
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
-            lines.ottoSaid(greeting.words)
-            speechOut.say(greeting) {
-                timer.pickupHanded()
+            speechOut.say(greeting) { heardIn ->
+                lines.ottoSaid(greeting.words)
+                timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
             if (opening is Opening.OttoAsks) {
@@ -129,6 +140,14 @@ class CallCoordinator(
         callState.value = CallState.Listening
     }
 
+    private suspend fun sayLimitReached() {
+        val line = speechOut.limitReached()
+        lines.ottoSaid(line.words)
+        callState.value = CallState.Speaking
+        speechOut.say(line) {}
+        speechOut.finishPlaying()
+    }
+
     private suspend fun warmUp() {
         coroutineScope {
             launch { speechToText.warmUp() }
@@ -139,7 +158,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }

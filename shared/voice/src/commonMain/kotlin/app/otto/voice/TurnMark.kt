@@ -5,6 +5,8 @@ import kotlin.time.Duration
 sealed interface TurnMark {
     data class Pickup(val afterCallStart: Duration) : TurnMark
 
+    data class GreetingHeard(val afterCallStart: Duration) : TurnMark
+
     data class OpeningSkipped(val wait: VendorWait) : TurnMark
 
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark

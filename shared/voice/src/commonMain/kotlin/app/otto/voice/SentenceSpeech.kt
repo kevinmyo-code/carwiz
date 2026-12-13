@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -27,10 +28,11 @@ class SentenceSpeech(
 
     override fun greeting(opening: Opening): OttoLine = clips.greeting(opening)
 
-    override suspend fun say(line: OttoLine, onStart: () -> Unit) = when (line) {
+    override suspend fun say(line: OttoLine, onStart: (heardIn: Duration) -> Unit) = when (line) {
         is OttoLine.Recorded -> {
+            val heardIn = speaker.untilQuiet
             speaker.play(line.clip)
-            onStart()
+            onStart(heardIn)
         }
         is OttoLine.Spoken -> say(line.words, onStart)
     }
@@ -56,19 +58,24 @@ class SentenceSpeech(
 
     override fun apologise() = speaker.play(clips.next(ClipKind.Apology))
 
+    override fun limitReached(): OttoLine = OttoLine.Recorded(clips.next(ClipKind.LimitReached))
+
+    override suspend fun finishPlaying() = delay(speaker.untilQuiet)
+
     override fun stop() {
         speaker.stop()
         timer.speechStopped()
     }
 
-    private suspend fun say(words: String, onStart: () -> Unit) {
+    private suspend fun say(words: String, onStart: (heardIn: Duration) -> Unit) {
         var started = false
         spokenAudio(flowOf(words)).collect { audio ->
+            val heardIn = speaker.untilQuiet
             speaker.play(audio)
-            if (!started) onStart()
+            if (!started) onStart(heardIn)
             started = true
         }
-        if (!started) onStart()
+        if (!started) onStart(Duration.ZERO)
     }
 
     private fun spokenAudio(reply: Flow<String>): Flow<ReplyAudio> = flow {

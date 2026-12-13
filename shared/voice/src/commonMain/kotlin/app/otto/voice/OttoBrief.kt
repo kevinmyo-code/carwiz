@@ -42,7 +42,15 @@ object OttoBrief {
             "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
-            "the user called about. " + MaintenanceFacts.GUIDE + " " + ADAPTER_GUIDE
+            "the user called about. " + MaintenanceFacts.GUIDE + " " + CONSULT_GUIDE + ADAPTER_GUIDE
+
+    private val CONSULT_GUIDE =
+        "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
+            "for a deeper look or a second opinion, when the user pushes back on your answer, when the car facts say one may be offered, " +
+            "and on the user's next turn after a deeper look was offered. Never offer one in your own words: the tool speaks the offer for " +
+            "you, and a deeper look runs only when the user answers that offer with a plain yes. A request to check the car again is not a " +
+            "deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
+            "Then say what it found in two to four short sentences, in your own words. "
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -71,11 +79,20 @@ object OttoBrief {
 
     const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
+    private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
+
+    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data."
+
+    const val DEEPER_LOOK_OFFER = "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?"
+
+    const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
+
     fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
+        if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")
