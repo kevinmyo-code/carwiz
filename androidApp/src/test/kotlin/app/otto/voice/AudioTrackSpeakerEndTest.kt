@@ -122,6 +122,17 @@ class AudioTrackSpeakerEndTest {
     }
 
     @Test
+    fun aTrackThatEndedNormallyIsNotLoggedAsLateASecondLater() {
+        speaker.play(ReplyAudio(halfASecond))
+        nowMs = 500
+        tracks.single().presented = frames
+        assertFalse(speaker.playing)
+        nowMs = 1_600
+        assertFalse(speaker.playing)
+        assertEquals(listOf("playback_end source=timestamp"), ends)
+    }
+
+    @Test
     fun everyEndAtTheLateLimitIsLoggedOnce() {
         speaker.play(ReplyAudio(halfASecond))
         tracks.single().presented = 0
