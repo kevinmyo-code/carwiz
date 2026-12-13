@@ -1,17 +1,16 @@
 package app.otto.voice.onnx
 
-import ai.onnxruntime.OrtSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 
-class TurnModels(read: (String) -> ByteArray, scope: CoroutineScope) {
-    val smartTurn: Deferred<OrtSession> = scope.async(Dispatchers.IO) { onnxSession(read(SMART_TURN), SMART_TURN_THREADS) }
+class TurnModels<S>(open: (path: String, threads: Int) -> S, scope: CoroutineScope) {
+    val smartTurn: Deferred<S> = scope.async(Dispatchers.IO) { open(SMART_TURN, SMART_TURN_THREADS) }
 
-    private val sileroSession: Deferred<OrtSession> = scope.async(Dispatchers.IO) { onnxSession(read(SILERO), SILERO_THREADS) }
+    private val sileroSession: Deferred<S> = scope.async(Dispatchers.IO) { open(SILERO, SILERO_THREADS) }
 
-    val silero: Deferred<OrtSession> = scope.async {
+    val silero: Deferred<S> = scope.async {
         smartTurn.await()
         sileroSession.await()
     }
