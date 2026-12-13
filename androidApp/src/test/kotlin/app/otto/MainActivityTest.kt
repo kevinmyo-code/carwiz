@@ -25,6 +25,14 @@ class MainActivityTest {
 
     private fun collectGarbage() {
         val sentinel = WeakReference(Any())
-        while (sentinel.get() != null) System.gc()
+        repeat(GC_ATTEMPTS) {
+            if (sentinel.get() == null) return
+            System.gc()
+        }
+        error("the garbage collector did not run within $GC_ATTEMPTS attempts")
+    }
+
+    private companion object {
+        const val GC_ATTEMPTS = 50
     }
 }
