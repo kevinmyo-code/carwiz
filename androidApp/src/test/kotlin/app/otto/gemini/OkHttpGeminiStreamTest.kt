@@ -63,7 +63,8 @@ class OkHttpGeminiStreamTest {
         server.enqueue(MockResponse().setHeader("server-timing", "admit;dur=2.0, upstream;dur=210.5").setBody("data: {\"n\": 1}\n\n"))
         stream.events("gemini-test", body).toList()
         val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
-        assertTrue(line.startsWith("gemini_call model=gemini-test status=200 headers_ms="), line)
+        assertTrue(line.startsWith("gemini_call model=gemini-test status=200 connect_ms="), line)
+        assertTrue(" headers_ms=" in line, line)
         assertTrue("first_event_ms=" in line && "total_ms=" in line, line)
         assertTrue(line.endsWith("server_timing=admit;dur=2.0,upstream;dur=210.5"), line)
     }

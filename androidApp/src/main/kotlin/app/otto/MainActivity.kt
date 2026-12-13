@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     helpImprove = helpImprove,
                     onHelpImprove = app.savedHelpImprove::choose,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
+                    onHomeShown = app.homeWarmUp::homeShown,
                 )
             }
         }

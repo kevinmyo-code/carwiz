@@ -55,6 +55,7 @@ class ClusterScreensTest {
         onOpenCar = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
+        onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 

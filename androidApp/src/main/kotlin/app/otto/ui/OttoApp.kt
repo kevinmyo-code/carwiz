@@ -56,6 +56,7 @@ fun OttoApp(
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
     onShareLog: () -> Unit,
+    onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
@@ -192,6 +193,7 @@ fun OttoApp(
                         onOpenCar = { route = Route.Car(it) },
                         pastCalls = pastCalls,
                         onPastCalls = { route = Route.PastCalls },
+                        onShown = onHomeShown,
                         modifier = screen,
                     )
                 }
