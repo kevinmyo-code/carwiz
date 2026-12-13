@@ -70,6 +70,33 @@ class OkHttpGeminiStreamTest {
     }
 
     @Test
+    fun eachCallLogsTheTokensFromTheLastUsageGeminiSent() = runBlocking {
+        val early = "data: {\"usageMetadata\": {\"promptTokenCount\": 1200}}\n\n"
+        val last = "data: {\"usageMetadata\": {\"promptTokenCount\": 1200, \"cachedContentTokenCount\": 1024, " +
+            "\"candidatesTokenCount\": 18, \"thoughtsTokenCount\": 40}}\n\n"
+        server.enqueue(MockResponse().setBody(early + last))
+        stream.events("gemini-test", body).toList()
+        val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
+        assertTrue(" prompt_tokens=1200 cached_tokens=1024 output_tokens=18 thought_tokens=40 " in line, line)
+    }
+
+    @Test
+    fun aCallWithNoUsageLogsItsTokensAsNone() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
+        stream.events("gemini-test", body).toList()
+        val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
+        assertTrue(" prompt_tokens=none cached_tokens=none output_tokens=none thought_tokens=none " in line, line)
+    }
+
+    @Test
+    fun aCountGeminiLeftOutOfItsUsageIsZero() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"usageMetadata\": {\"promptTokenCount\": 900, \"candidatesTokenCount\": 7}}\n\n"))
+        stream.events("gemini-test", body).toList()
+        val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
+        assertTrue(" prompt_tokens=900 cached_tokens=0 output_tokens=7 thought_tokens=0 " in line, line)
+    }
+
+    @Test
     fun aRefusedRequestFailsWithItsCategoryAndNotTheBody() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(403).setBody("{\"error\": {\"message\": \"bad key fake-key\"}}"))
         val failed = assertFailsWith<GeminiFailed> { stream.events("gemini-test", body).toList() }
