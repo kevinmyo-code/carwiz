@@ -64,7 +64,11 @@ class ModelAndTools(
         confirming = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
-        if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
+        try {
+            if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
+        } finally {
+            confirming?.takeUnless { it.marked }?.let { timer.confirmFixed(it.tools, ConfirmNext.Cut) }
+        }
     }
 
     private suspend fun FlowCollector<String>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
@@ -243,12 +247,14 @@ class ModelAndTools(
             confirming.before == TurnWords.Said -> FollowUp(null, ConfirmNext.Wait)
             else -> confirmations.followUp(confirming.carBefore, tools.car())
         }
-        followUp.words?.let { speak(it) }
+        confirming.marked = true
         timer.confirmFixed(confirming.tools, followUp.next)
+        followUp.words?.let { speak(it) }
     }
 
     private class Confirming(val tools: List<OttoTool>, val carBefore: CarSnapshot, val before: TurnWords) {
         var modelAdded = false
+        var marked = false
 
         fun plus(saves: List<CleanSave>) = Confirming(tools + saves.map { it.tool }, carBefore, before).also { it.modelAdded = modelAdded }
     }

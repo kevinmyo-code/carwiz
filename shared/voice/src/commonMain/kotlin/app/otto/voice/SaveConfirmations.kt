@@ -4,7 +4,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
 import kotlin.random.Random
 
-enum class ConfirmNext(val wire: String) { ModelWords("model_words"), GapQuestion("gap_question"), CloseOut("close_out"), Wait("wait") }
+enum class ConfirmNext(val wire: String) { ModelWords("model_words"), GapQuestion("gap_question"), CloseOut("close_out"), Wait("wait"), Cut("cut") }
 
 data class FollowUp(val words: String?, val next: ConfirmNext)
 

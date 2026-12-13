@@ -28,11 +28,13 @@ class SaveBesideRoundTwoTest {
     private val advice = listOf(ModelEvent.Text("A flashing light means a misfire, so pull over when it's safe."))
     private val flashing = ModelMessage.UserSaid("My check engine light is flashing, and it's at 48,000 miles.")
 
+    private val marks = RecordedMarks()
+
     private fun TestScope.otto(model: LanguageModel) = ModelAndTools(
         model,
         SavingCarTools(needsOdometerThenEngine, needsEngine, now),
         KnownIssues(FakeVehicleKnowledge()),
-        TurnTimer(testScheduler.timeSource, RecordedMarks()),
+        TurnTimer(testScheduler.timeSource, marks),
         unusedConsultant,
         {},
         SaveConfirmations(Random(1)),
@@ -62,6 +64,8 @@ class SaveBesideRoundTwoTest {
         val answering = launch { otto.answer(flashing).collect { said += it } }
         runCurrent()
         answering.cancel()
+        answering.join()
+        assertEquals(listOf(TurnMark.ConfirmFixed(listOf(OttoTool.SaveCarDetails), ConfirmNext.Cut)), marks.all<TurnMark.ConfirmFixed>())
         val line = said.first()
         val heard = line.substringBefore(" ") + " "
         otto.heard(flashing, heard.length)
