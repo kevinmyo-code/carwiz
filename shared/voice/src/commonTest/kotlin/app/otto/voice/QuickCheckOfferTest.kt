@@ -100,7 +100,7 @@ class QuickCheckOfferTest {
         otto.say("No idea.")
         val facts = facts(model.asked.last())
         assertTrue(
-            "- Maintenance items not in the log yet: tire rotation, brake pad replacement. An item was answered in this call, so do not offer the quick check again: ask the next of these, one at a time." in facts,
+            "- Maintenance items not in the log yet: tire rotation, brake pad replacement. An item was answered in this call. If the user agreed to the quick check, ask the next of these, one at a time. If you have not offered it yet, offer it once, for these items only." in facts,
             facts,
         )
     }
