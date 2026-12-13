@@ -162,6 +162,7 @@
     <string name="call_hold_tap_speaker">Tap Speaker to resume</string>
     <string name="call_muted">Muted</string>
     <string name="call_mute">Mute</string>
+    <string name="call_resume">Resume</string>
     <string name="call_you">You</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>

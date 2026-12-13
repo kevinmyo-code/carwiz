@@ -1,5 +1,9 @@
 package app.otto.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -92,4 +96,18 @@ class CallKeysTest : CallScreenRig() {
         assertEquals(emptyList(), switched)
         assertEquals(emptyList(), mutes)
     }
+
+    @Test
+    fun whileATapResumesTheCallSpeakerSaysSo() {
+        show(pickedUp.copy(hold = HoldCause.Loss))
+        compose.onNodeWithText("Speaker").assert(clickLabel("Resume"))
+    }
+
+    @Test
+    fun otherwiseSpeakerHasNoResumeLabel() {
+        show(pickedUp.copy(hold = HoldCause.LossTransient))
+        compose.onNodeWithText("Speaker").assert(clickLabel(null))
+    }
+
+    private fun clickLabel(label: String?) = SemanticsMatcher("click label $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
 }

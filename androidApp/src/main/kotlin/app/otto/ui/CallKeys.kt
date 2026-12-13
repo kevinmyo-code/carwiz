@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import app.otto.R
@@ -61,6 +63,7 @@ fun CallKey(
     modifier: Modifier = Modifier,
     look: KeyLook = KeyLook.Plain,
     on: Boolean? = null,
+    clickLabel: String? = null,
     enabled: Boolean = true,
     size: Dp = OttoSize.callKey,
     iconSize: Dp = OttoSize.callKeyIcon,
@@ -68,7 +71,9 @@ fun CallKey(
     val press = if (on == null) {
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     } else {
-        Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
+        Modifier
+            .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
+            .semantics { if (clickLabel != null) onClick(label = clickLabel) { onClick().let { true } } }
     }
     Column(modifier.then(press), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         KeyDisc(icon, if (on == true) KeyLook.Selected else look, size, iconSize, enabled = enabled)
@@ -109,6 +114,7 @@ fun CallKeys(
                     OttoIcons.Speaker,
                     onClick = { onSwitch(state.speakerTap) },
                     on = state.mode == AudioMode.Speaker,
+                    clickLabel = if (state.resumesOnTap) stringResource(R.string.call_resume) else null,
                     enabled = !over,
                 )
             }
