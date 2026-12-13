@@ -16,7 +16,7 @@ Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are f
 - Name the Veepeak OBDCheck BLE+ as the cheaper choice. It runs BLE on both phones and lists every OBD-II protocol, J1850 included. It draws up to 15 mA on standby, and Veepeak tells owners to unplug it if the car sits for more than a week.
 - Do not name the Vgate iCar Pro BLE4.0 until a bench test passes. Its GATT layout is not in Otto's list of known layouts, so it depends on the fallback path.
 - Do not name any classic-only adapter. Otto has no classic Bluetooth code today, so the OBDLink MX+, the OBDLink LX, the BAFX 34t5, and classic clones do not connect on either phone.
-- Do not name a generic "ELM327 v1.5" or "v2.1" mini adapter. Otto can say that any BLE adapter from a known brand will likely work, and that the cheapest no-name ones often fail.
+- Do not name a generic "ELM327 v1.5" or "v2.1" mini adapter. Kevin ruled on 2026-12-13 on #137 that Otto mentions cheap ELM327 clones when he recommends adapters: they are not recommended, but they work, with limits. They are slower and less reliable, and they may miss some data. The note is `AdapterPicks.CLONES`, beside the picks.
 - `[KEVIN: which adapters Otto names. Proposed: OBDLink CX first, Veepeak OBDCheck BLE+ second, Vgate iCar Pro BLE4.0 only after a bench test.]`
 
 ## What the app supports today
@@ -199,7 +199,7 @@ Without an adapter, Otto still diagnoses from what the user describes, and says 
 
 Otto names two adapters, one price band each, and one place to buy. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase.
 
-> "You'll need a small plug-in Bluetooth adapter. Two that should work with me on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Skip the very cheap no-name ones. Many don't work."
+> "You'll need a small plug-in Bluetooth adapter. Two that should work with me on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Cheap ELM327 clones aren't recommended, but they work, with limits: they're slower and less reliable, and they may miss some data."
 
 - Otto says "about", because prices drift. The picks table holds the date each price was read.
 - Otto says why it names these two: they should work with him on both phones. He says it in the first person, such as "these should work with me", by Kevin's ruling of 2026-12-13 on #151. That is a fact about Otto, not an advert.
