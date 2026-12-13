@@ -124,6 +124,21 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun tailSpeechQuieterThanTheEchoFloorThatRunsJustPastTheTailStartsNoTurn() = runTest {
+        val events = heard(lateTailSpeech(level = 3_000), FakeTurnEndModel(), playing = playingUntil(3_200))
+        assertEquals(emptyList(), events)
+        assertEquals(1, marks.all<TurnMark.EchoTailSpeech>().size)
+    }
+
+    @Test
+    fun tailSpeechAsLoudAsTheEchoFloorThatRunsJustPastTheTailStartsATurn() = runTest {
+        val events = heard(lateTailSpeech(level = 4_000), FakeTurnEndModel(), playing = playingUntil(3_200))
+        assertEquals(TurnStartVia.Vad, (events.first() as TurnEvent.UserStarted).via)
+    }
+
+    private fun lateTailSpeech(level: Int) = ScriptedVoice(echo(3_200), quiet(416), Heard(224, 0.6f, level), quiet(1_000))
+
+    @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)

@@ -107,7 +107,7 @@ class TurnDetector(
             val inTail = audible && !playing
             when {
                 policy.inActivity -> echoTailSpeech = 0
-                echoTailSpeech > 0 && !playing && prob >= EndOfTurnPolicy.END_PROB -> if (inTail) growEchoTailSpeech(level) else carryEchoTailSpeech()
+                echoTailSpeech > 0 && !playing && prob >= EndOfTurnPolicy.END_PROB -> if (inTail) growEchoTailSpeech(level) else carryOrEndEchoTailSpeech()
                 echoTailSpeech == 0 && inTail && prob >= EndOfTurnPolicy.START_PROB -> growEchoTailSpeech(level)
                 else -> endEchoTailSpeech()
             }
@@ -127,7 +127,8 @@ class TurnDetector(
             echoTailSpeech = 0
         }
 
-        private fun carryEchoTailSpeech() {
+        private fun carryOrEndEchoTailSpeech() {
+            if (echoTailPeak < gate.echoFloor()) return endEchoTailSpeech()
             carried = EchoTailStart(echoTailAt, echoTailPeak, gate.echoFloor())
             policy.carrySpeech(echoTailSpeech)
             echoTailSpeech = 0
