@@ -38,4 +38,3 @@ class LoggedKnowledgeTest {
         assertEquals(listOf("known_issues lookup=timeout ms=5000"), lines)
     }
 }
-

@@ -45,4 +45,3 @@ class AdapterLinkPauseTest {
         assertEquals(Connection.Failed(ScanProblem.Paused), scan.await())
     }
 }
-
