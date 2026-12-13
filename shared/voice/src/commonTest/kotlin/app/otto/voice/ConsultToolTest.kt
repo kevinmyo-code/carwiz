@@ -1,5 +1,10 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -165,5 +170,17 @@ class ConsultToolTest {
         assertEquals(emptyList(), request.codes)
         assertTrue("not been scanned" in request.facts, request.facts)
         assertTrue("none" !in request.facts, request.facts)
+    }
+
+    @Test
+    fun aDoubtfulDecodeReachesTheConsultWithItsCaveatAndNoSettledEngine() = runTest {
+        val prius = CarDetails("TOYOTA", "Prius", 2012, Engine.Combustion(1.8, 4, code = "2ZR-FXE", induction = null), Fuel.Hybrid)
+        val car = CarSnapshot.NotScanned("Prius", CarSetup(prius, null, emptyList(), decodeWarnings = setOf(DecodeWarning.CheckDigitWrong)))
+        val consultant = FakeConsultant()
+        tool(consultant, car = car).run(call, ConsultWhy.UserAsked)
+        val facts = consultant.asked.single().facts
+        assertTrue("The VIN decode may be wrong: the VIN's check digit does not match the rest of it." in facts, facts)
+        assertTrue("the exact engine is not certain" in facts, facts)
+        assertTrue("The exact engine is known" !in facts, facts)
     }
 }

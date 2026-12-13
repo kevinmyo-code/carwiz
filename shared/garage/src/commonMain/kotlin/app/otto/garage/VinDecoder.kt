@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
 import app.otto.model.Vin
 
 fun interface VinDecoder {
@@ -21,7 +22,5 @@ private val VinDecode.worth: Int
         VinDecode.UnknownVin -> 1
         is VinDecode.Decoded -> 2
     }
-
-enum class DecodeWarning { CheckDigitWrong, ModelYearWrong }
 
 enum class LookupProblem { Unreachable, BadAnswer }

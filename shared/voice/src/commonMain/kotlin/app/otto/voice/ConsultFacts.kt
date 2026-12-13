@@ -28,6 +28,8 @@ internal object ConsultFacts {
 
     private fun setupLines(setup: CarSetup): List<String> = listOfNotNull(
         CarSetupFacts.detailsLine(setup.details),
+        ExactCarFacts.decodeLine(setup.decodeWarnings),
+        ExactCarFacts.exactLine(setup.exact, setup.details),
         setup.odometer?.readings?.current?.let { "- Odometer: ${spokenReading(it, Units.UsCustomary)}." },
     )
 

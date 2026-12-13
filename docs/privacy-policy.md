@@ -27,7 +27,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 
 | What | What it holds |
 | --- | --- |
-| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
+| Your garage | Each car's name, its VIN, the make, model, year, fuel, engine, trim, series, body style, drive type, and transmission decoded from the VIN, with any warning that the decode may be wrong, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
@@ -49,7 +49,7 @@ Otto's voice runs on Google's Gemini service. The app sends each request to our 
 | --- | --- |
 | The sound from your microphone during a call | Gemini turns your speech into text. |
 | Your words and Otto's earlier replies in the call | Gemini's language model writes Otto's answer. |
-| The car's name that you chose, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
+| The car's name that you chose, its make, model, year, fuel, engine, trim, series, body style, drive type, and transmission, any warning that the VIN decode may be wrong, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
 | The car's maintenance log, and which services Otto has not asked about yet | Otto answers about your car's upkeep and asks about the services it does not know. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Otto explains how the car runs, including on the road. |
 | Photos that you send in the call, from the camera or from your gallery | Otto says what it sees. |
@@ -74,7 +74,7 @@ Otto offers a deeper look when you ask for one, when your car shows two or more 
 
 ### VIN decoding, from your phone to the US government
 
-When a car in your garage has a VIN, Otto sends the VIN straight from your phone to the vPIC service of the US National Highway Traffic Safety Administration (NHTSA). NHTSA returns the make, model, year, and engine. This request does not go through our server. [KEVIN: link NHTSA's privacy policy.]
+When a car in your garage has a VIN, Otto sends the VIN straight from your phone to the vPIC service of the US National Highway Traffic Safety Administration (NHTSA). NHTSA returns details of the car. Otto keeps the make, model, year, fuel, the engine's size, cylinders, engine code, and induction (turbocharged or supercharged), and the trim, series, body style, drive type, and transmission. It also keeps any warning from NHTSA that the VIN's check digit or model year looks wrong. This request does not go through our server. [KEVIN: link NHTSA's privacy policy.]
 
 ### Recall lookups, through our server to the US government
 

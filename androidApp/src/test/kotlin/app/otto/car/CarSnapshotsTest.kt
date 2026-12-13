@@ -9,8 +9,11 @@ import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.DecodeWarning
 import app.otto.model.DoneWhen
+import app.otto.model.Engine
 import app.otto.model.EntrySource
+import app.otto.model.ExactCar
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -55,6 +58,15 @@ class CarSnapshotsTest {
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
         )
+    }
+
+    @Test
+    fun aDecodeWithAWrongCheckDigitReachesOttoAsADoubtfulEngine() {
+        val prius = CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4, code = "2ZR-FXE"), Fuel.Hybrid)
+        val car = car("Prius").copy(decode = VinDecode.Decoded(prius, warnings = setOf(DecodeWarning.CheckDigitWrong)))
+        val setup = (carSnapshot(Garage(cars = listOf(car), selected = car.id), at) as CarSnapshot.NotScanned).setup
+        assertEquals(setOf(DecodeWarning.CheckDigitWrong), setup.decodeWarnings)
+        assertEquals(ExactCar.Doubtful, setup.exact)
     }
 
     @Test

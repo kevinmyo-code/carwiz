@@ -1,8 +1,11 @@
 package app.otto.voice
 
+import app.otto.model.Candidate
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.DecodeWarning
+import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -23,7 +26,11 @@ data class CarSetup(
     val notKnown: List<CriticalDetail> = emptyList(),
     val log: List<ServiceEntry> = emptyList(),
     val quickCheck: List<ServiceItem> = emptyList(),
-)
+    val candidates: List<Candidate> = emptyList(),
+    val decodeWarnings: Set<DecodeWarning> = emptySet(),
+) {
+    val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
+}
 
 data class OdometerFacts(val readings: OdometerReadings, val asOf: Instant)
 

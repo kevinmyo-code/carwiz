@@ -20,7 +20,7 @@ class TurnDetector(
 
         class Checked(val checkId: Int, val score: Float) : Input
 
-        class CheckFailed(val checkId: Int) : Input
+        class CheckFailed(val checkId: Int, val cause: String) : Input
     }
 
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
@@ -34,13 +34,13 @@ class TurnDetector(
             when (input) {
                 is Input.Window -> turn.hear(input.window, playing())
                 is Input.Checked -> turn.checked(input.checkId, input.score)
-                is Input.CheckFailed -> turn.checkFailed(input.checkId)
+                is Input.CheckFailed -> turn.checkFailed(input.checkId, input.cause)
             }
         }
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
-        private val policy = EndOfTurnPolicy(smartAvailable = true)
+        private val policy = EndOfTurnPolicy()
         private val gate = BargeInGate()
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
@@ -51,13 +51,16 @@ class TurnDetector(
             val prob = voiceActivity.speechProbability(window)
             followPlayback(playing)
             remember(window)
-            if (gate.onWindow(prob, peakLevel(window), playing) is BargeInGate.Event.Fire) bargeIn()
+            if (gate.firesOn(prob, peakLevel(window), playing)) bargeIn()
             if (!playing || policy.inActivity) handle(policy.onWindow(prob))
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
 
-        suspend fun checkFailed(checkId: Int) = handle(policy.onCheckFailed(checkId))
+        suspend fun checkFailed(checkId: Int, cause: String) {
+            timer.turnEndCheckFailed(cause)
+            handle(policy.onCheckFailed(checkId))
+        }
 
         private suspend fun handle(actions: List<Action>) {
             for (action in actions) {
@@ -65,7 +68,6 @@ class TurnDetector(
                     is Action.StartActivity -> start(action.onsetWindows)
                     is Action.RequestCheck -> check(action.checkId)
                     is Action.EndActivity -> finish(action)
-                    is Action.SpeechResumed -> Unit
                 }
             }
         }
@@ -105,7 +107,7 @@ class TurnDetector(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Input.CheckFailed(checkId)
+                    Input.CheckFailed(checkId, VendorFailure.describe(e))
                 }
                 inputs.trySend(result)
             }

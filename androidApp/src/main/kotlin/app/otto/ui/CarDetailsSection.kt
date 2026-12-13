@@ -15,11 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.OdometerReading

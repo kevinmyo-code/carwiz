@@ -6,6 +6,7 @@ data class CarDetails(
     val year: Int?,
     val engine: Engine?,
     val fuel: Fuel?,
+    val build: Build = Build.None,
 ) {
     fun orElse(other: CarDetails) = CarDetails(
         make ?: other.make,
@@ -13,6 +14,7 @@ data class CarDetails(
         year ?: other.year,
         engine ?: other.engine,
         fuel ?: other.fuel,
+        build.orElse(other.build),
     )
 
     companion object {
@@ -21,9 +23,11 @@ data class CarDetails(
 }
 
 sealed interface Engine {
-    data class Combustion(val liters: Double, val cylinders: Int?) : Engine
+    data class Combustion(val liters: Double, val cylinders: Int?, val code: String? = null, val induction: Induction? = null) : Engine
     data object ElectricMotor : Engine
 }
+
+enum class Induction { Turbocharged, Supercharged, Twincharged }
 
 enum class Fuel {
     Gasoline,
