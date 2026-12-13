@@ -172,8 +172,10 @@ class Scanning(
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> {
                     val scan = Scan(now(), outcome.scan)
-                    garage.update { it.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) }
-                    logOdometerWithoutVin(scan, linkedCar)
+                    val unknownVin = garage.edit { before ->
+                        before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) to before.hasNoCarWithVinOf(scan)
+                    }
+                    if (unknownVin) log("refresh dropped: its VIN matches no car") else logOdometerWithoutVin(scan, linkedCar)
                 }
                 else -> log("refresh got ${outcome::class.simpleName}")
             }
@@ -289,6 +291,11 @@ class Scanning(
             is Received.Saved -> ReadEnd.Filed(received.car, scan)
             is Received.UnknownCar -> ReadEnd.Unfiled(scan)
         }
+    }
+
+    private fun Garage.hasNoCarWithVinOf(scan: Scan): Boolean {
+        val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
+        return scan.reads.stored is Reading.Read && carWith(vin) == null
     }
 
     private fun logOdometerWithoutVin(scan: Scan, car: CarId?) {
