@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.model.Units
@@ -53,6 +54,7 @@ class BrokenSpeaker : Speaker {
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     { car },
+    { AdapterSeen.Never },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     Units.UsCustomary,

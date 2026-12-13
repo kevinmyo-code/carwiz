@@ -38,6 +38,7 @@ class AskedCarToolsTest {
         units: Units = Units.UsCustomary,
     ) = GarageCarTools(
         { CarSnapshot.NoCar },
+        { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
         units,

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 class GarageCarTools(
     private val snapshot: () -> CarSnapshot,
+    private val adapterSeen: () -> AdapterSeen,
     private val live: StateFlow<CallLive>,
     private val book: CarDetailsBook,
     private val units: Units,
@@ -25,6 +26,8 @@ class GarageCarTools(
     private val now: () -> Instant,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
+
+    override fun adapter(): AdapterSeen = adapterSeen()
 
     override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this, book, units, now())
 

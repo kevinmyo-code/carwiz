@@ -47,9 +47,10 @@ object OttoBrief {
 
     const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
-    fun facts(car: CarSnapshot, recall: Recall, units: Units): String = buildList {
+    fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car, units))
+        add(adapterLine(adapter))
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")
@@ -60,6 +61,12 @@ object OttoBrief {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
         is CarSnapshot.Scanned -> scannedLines(car, units)
+    }
+
+    private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
+        AdapterSeen.Never -> "- OBD adapter: none has ever connected to this phone."
+        AdapterSeen.Before -> "- OBD adapter: one has connected before, but none is connected now."
+        is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name} is connected now."
     }
 
     private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {

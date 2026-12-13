@@ -26,33 +26,34 @@ class OttoBriefTest {
             - Odometer: 41200 miles on 2026-12-01.
             - Last scan: 2026-12-11T08:00:00Z.
             - Trouble codes: P0420 (Catalyst efficiency below threshold, bank 1).
+            - OBD adapter: OBDLink CX is connected now.
             """.trimIndent(),
-            OttoBrief.facts(gtiWithACatalystCode, nothingRemembered, Units.UsCustomary),
+            OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX"), nothingRemembered, Units.UsCustomary),
         )
     }
 
     @Test
     fun aCleanScanSaysNoCodesAndWhatItCouldNotRead() {
-        val facts = OttoBrief.facts(gtiClearAfterARepair.copy(notRead = listOf("readiness monitors")), nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(gtiClearAfterARepair.copy(notRead = listOf("readiness monitors")), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Trouble codes: none." in facts)
         assertTrue("- Not read in that scan: readiness monitors." in facts)
     }
 
     @Test
     fun aCarWithNoScanSaysSo() {
-        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, nothingRemembered, Units.UsCustomary))
+        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, nothingRemembered, Units.UsCustomary))
     }
 
     @Test
     fun withNoCarOttoSetsUpTheFirstCarAndNeedsEveryDetail() {
-        val facts = OttoBrief.facts(CarSnapshot.NoCar, nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- The user has no car in the app yet. This call sets up their first car." in facts, facts)
         assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
     }
 
     @Test
     fun aCarWithNoDetailsListsEveryDetailOttoStillNeeds() {
-        val facts = OttoBrief.facts(gtiNotSetUp, nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
         assertTrue("- Details:" !in facts.replace("- Details you", ""), facts)
     }
@@ -61,7 +62,7 @@ class OttoBriefTest {
     fun anOldOdometerReadingIsNamedAsOutOfDate() {
         val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
         val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
-        val facts = OttoBrief.facts(car, nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles on 2026-10-01, is out of date)." in facts, facts)
     }
 
@@ -69,7 +70,7 @@ class OttoBriefTest {
     fun aMetricPhoneGivesOttoTheOdometerInKilometres() {
         val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
         val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
-        val facts = OttoBrief.facts(car, nothingRemembered, Units.Metric)
+        val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.Metric)
         assertTrue("- Odometer: 61155 kilometres on 2026-10-01." in facts, facts)
         assertTrue("(the last, 61155 kilometres on 2026-10-01, is out of date)" in facts, facts)
     }
@@ -77,7 +78,7 @@ class OttoBriefTest {
     @Test
     fun detailsTheUserDidNotKnowAreListedSoOttoDoesNotAskAgain() {
         val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, listOf(CriticalGap.Missing(CriticalDetail.Fuel)), listOf(CriticalDetail.Engine, CriticalDetail.Odometer))
-        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details you still need: fuel." in facts, facts)
         assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer." in facts, facts)
     }
@@ -91,7 +92,7 @@ class OttoBriefTest {
     @Test
     fun aPartlyKnownCarListsOnlyWhatIsKnownAndWhatIsMissing() {
         val setup = CarSetup(CarDetails(null, "Outback", 2016, Engine.ElectricMotor, null), null, listOf(CriticalGap.Missing(CriticalDetail.Make)))
-        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered, Units.UsCustomary)
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details: 2016 Outback, electric motor." in facts, facts)
         assertTrue("- Details you still need: make." in facts, facts)
         assertTrue("- Odometer" !in facts, facts)
@@ -107,8 +108,20 @@ class OttoBriefTest {
     }
 
     @Test
+    fun ottoHearsWhenNoAdapterHasEverConnected() {
+        val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Never, nothingRemembered, Units.UsCustomary)
+        assertTrue("- OBD adapter: none has ever connected to this phone." in facts, facts)
+    }
+
+    @Test
+    fun ottoHearsWhenAnAdapterConnectedBeforeButIsNotConnectedNow() {
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        assertTrue("- OBD adapter: one has connected before, but none is connected now." in facts, facts)
+    }
+
+    @Test
     fun whatOttoRemembersFollowsTheCar() {
-        val facts = OttoBrief.facts(CarSnapshot.NoCar, Recall(listOf("does their own oil changes"), listOf("vibration on the GTI")), Units.UsCustomary)
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, Recall(listOf("does their own oil changes"), listOf("vibration on the GTI")), Units.UsCustomary)
         assertTrue(facts.endsWith("What you remember about the user:\n- does their own oil changes\nOpen issues:\n- vibration on the GTI"))
     }
 
