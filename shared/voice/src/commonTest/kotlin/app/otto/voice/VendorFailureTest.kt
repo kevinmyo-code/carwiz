@@ -24,6 +24,7 @@ class VendorFailureTest {
         val speaker: Boolean = false,
         val firstWarmUp: Boolean = false,
         val retryLosesTheWords: Boolean = false,
+        val interimBeforeFailure: Boolean = false,
         val heardText: String? = null,
         val modelRounds: List<List<ModelEvent>>? = null,
     )
@@ -47,6 +48,7 @@ class VendorFailureTest {
 
                 override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
                     turnsEnded++
+                    if (breaks.interimBeforeFailure) steps(SpeechToTextStep.Interim(1))
                     if (breaks.speechToText) throw Refused()
                     val words = heard.finishTurn(steps)
                     return if (breaks.retryLosesTheWords && warmUps > 1) "" else words
@@ -112,8 +114,8 @@ class VendorFailureTest {
     }
 
     @Test
-    fun speechToTextThatFailsGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Breaks(speechToText = true), VendorWait.SpeechToTextFinal)
+    fun speechToTextThatFailsAfterItHeardWordsGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Breaks(speechToText = true, interimBeforeFailure = true), VendorWait.SpeechToTextFinal)
     }
 
     @Test
@@ -146,20 +148,21 @@ class VendorFailureTest {
     }
 
     @Test
-    fun aTurnWithNoInterimWordsWhoseSpeechToTextFailsGetsAnApology() = runTest {
+    fun aTurnWithNoInterimWordsWhoseSpeechToTextFailsEndsQuietly() = runTest {
         val call = BrokenCall(this, Breaks(speechToText = true))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
-        assertEquals(1, call.apologies())
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.Failed)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 
     @Test
-    fun aTurnWhoseWordsAWarmUpRetryLostGetsAnApologyAndNoModelCall() = runTest {
+    fun aTurnWhoseWordsAWarmUpRetryLostGetsOnlyTheWarmUpApologyAndNoModelCall() = runTest {
         val call = BrokenCall(this, Breaks(firstWarmUp = true, retryLosesTheWords = true))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
-        assertEquals(2, call.apologies())
+        assertEquals(1, call.apologies())
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
@@ -176,7 +179,7 @@ class VendorFailureTest {
         val call = BrokenCall(this, Breaks(heardText = " "))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
-        assertEquals(1, call.apologies())
+        assertEquals(0, call.apologies())
         assertEquals(listOf(TurnMark.HeardNoWords(200.milliseconds)), call.marks.all<TurnMark.HeardNoWords>())
         assertEquals(emptyList(), call.marks.all<TurnMark.VendorFailed>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })

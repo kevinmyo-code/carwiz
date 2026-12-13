@@ -90,7 +90,7 @@ class CallCoordinator(
                     feed.userFinished()
                     val guess = question.guess()
                     val overOtto = held != null
-                    question.paused(this) { interimSeen -> feed.finalText { overOtto || interimSeen() } }
+                    question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
                     if (!overOtto) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
                 }
                 TurnEvent.Held -> {
