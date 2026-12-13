@@ -106,7 +106,7 @@ class CallCoordinator(
                     settling?.cancel()
                     held = null
                     question.forget()
-                    openingOwed = openingOwed || (reply?.let { it === greeting && it.spokenChars == 0 } ?: false)
+                    openingOwed = openingOwed || (reply?.let { it === greeting && !it.cut && it.spokenChars == 0 } ?: false)
                     pauseOrCut()
                     speechOut.stop()
                 }

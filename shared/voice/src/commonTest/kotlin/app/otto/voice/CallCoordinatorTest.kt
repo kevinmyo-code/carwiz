@@ -145,6 +145,21 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aGreetingTheUserCutBeforeItPlayedIsNotOwedAfterAHold() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(500L to TurnEvent.UserStarted), pickupStartsIn = 1.seconds)
+        launch {
+            delay(550)
+            call.speechToText.heardSoFar.emit("Wait")
+            delay(50)
+            call.coordinator.hold()
+            delay(300)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(0L, call.speechOut.pickedUpAtMs)
+    }
+
+    @Test
     fun speechToTextGetsTheUsersFirstWordsAtABargeIn() = runTest {
         val turns = ScriptedTurns(
             1_000L to TurnEvent.UserStarted,

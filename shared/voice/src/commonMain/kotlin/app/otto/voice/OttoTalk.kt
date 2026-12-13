@@ -14,7 +14,8 @@ class OttoTalk(
     val tellHeard: (chars: Int) -> Unit = {},
 ) {
     private var pausedAt: TimeMark? = null
-    private var cut = false
+    var cut = false
+        private set
     val resumable: Boolean get() = canResume && !cut
     val active: Boolean get() = job.isActive
     val paused: Boolean get() = pausedAt != null

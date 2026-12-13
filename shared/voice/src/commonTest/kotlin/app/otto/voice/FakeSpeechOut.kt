@@ -3,7 +3,11 @@ package app.otto.voice
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
-class FakeSpeechOut(private val clock: TestClock, private val sentenceAudio: Duration = Duration.ZERO) : SpeechOut {
+class FakeSpeechOut(
+    private val clock: TestClock,
+    private val sentenceAudio: Duration = Duration.ZERO,
+    private val pickupStartsIn: Duration = Duration.ZERO,
+) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
     val spoken = mutableListOf<String>()
@@ -20,7 +24,7 @@ class FakeSpeechOut(private val clock: TestClock, private val sentenceAudio: Dur
 
     override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now, now) })
+        onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now + pickupStartsIn, now + pickupStartsIn) })
         onStart(Duration.ZERO)
     }
 
