@@ -16,7 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
-import app.otto.garage.CarId
+import app.otto.model.CarId
 import app.otto.settings.Appearance
 import app.otto.storage.PastCallsFolder
 import app.otto.theme.OttoColors

@@ -33,12 +33,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
-import app.otto.garage.CarId
 import app.otto.garage.Health
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.health
+import app.otto.model.CarId
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke

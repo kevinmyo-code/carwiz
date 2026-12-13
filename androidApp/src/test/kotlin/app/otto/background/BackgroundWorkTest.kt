@@ -1,11 +1,11 @@
 package app.otto.background
 
 import android.content.pm.ServiceInfo
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
+import app.otto.model.CarId
 import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
 import app.otto.ui.carTools

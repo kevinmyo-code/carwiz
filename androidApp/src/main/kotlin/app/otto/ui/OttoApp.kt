@@ -29,9 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
-import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
