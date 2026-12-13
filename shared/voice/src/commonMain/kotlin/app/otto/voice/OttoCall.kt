@@ -30,7 +30,7 @@ class OttoCall(
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
+        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
         ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),

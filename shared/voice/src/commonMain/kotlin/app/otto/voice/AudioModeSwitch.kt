@@ -8,8 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 class AudioModeSwitch(
     first: AudioMode,
@@ -26,6 +29,7 @@ class AudioModeSwitch(
     val onHold: StateFlow<HoldCause?> = held.asStateFlow()
     private val micOff = MutableStateFlow(false)
     val muted: StateFlow<Boolean> = micOff.asStateFlow()
+    val mutes: Flow<Unit> = micOff.drop(1).filter { it }.map {}
     private var bluetoothSeen = bluetoothAtStart
     private val voiceWay = MutableStateFlow(AudioMode.Speaker.afterBluetooth(bluetoothSeen))
     val voiceMode: StateFlow<AudioMode> = voiceWay.asStateFlow()

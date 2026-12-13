@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -77,5 +80,34 @@ class TurnDetectorTest {
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun aMicCutJustAfterSpeechEndsTheTurnAsMutedAndTheNextTurnStartsFresh() = runTest {
+        val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
+            delay(1_120)
+            emit(Unit)
+        })
+        val windows = flow {
+            emitAll(ScriptedVoice(quiet(320), speech(640)).windows())
+            delay(1_000)
+            emitAll(ScriptedVoice(speech(640), quiet(1_000)).windows())
+        }
+        val events = detector.events(windows) { false }.toList()
+        assertEquals(
+            listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)),
+            events,
+        )
+        assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
+    }
+
+    @Test
+    fun aMicCutWithNoTurnOpenEndsNothing() = runTest {
+        val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
+            delay(500)
+            emit(Unit)
+        })
+        val events = detector.events(ScriptedVoice(quiet(1_000), speech(640), quiet(1_000)).windows()) { false }.toList()
+        assertEquals(listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events)
     }
 }
