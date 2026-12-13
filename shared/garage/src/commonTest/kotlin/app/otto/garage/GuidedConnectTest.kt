@@ -136,7 +136,7 @@ class GuidedConnectTest {
         val watch = watch(withCar = false)
         val screen = launch { watch.scanning.search(target = null) }
         testScheduler.advanceTimeBy(500)
-        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), watch.guided.connect(within = 8.seconds))
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), watch.guided.connect(within = 8.seconds))
         testScheduler.advanceTimeBy(40.seconds)
         assertIs<ScanState.NewCar>(watch.scanning.state.value)
         assertTrue(screen.isCompleted)
@@ -151,7 +151,7 @@ class GuidedConnectTest {
         testScheduler.advanceTimeBy(1_500)
         assertIs<ScanState.ReadingCar>(watch.scanning.state.value)
         watch.scanning.search(target = null)
-        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), guided.await())
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), guided.await())
         testScheduler.advanceTimeBy(40.seconds)
         assertIs<ScanState.NewCar>(watch.scanning.state.value)
     }
@@ -221,8 +221,29 @@ class GuidedConnectTest {
         assertEquals(GuidedStep.CutShort(SearchCut.Read), guided.await())
         testScheduler.advanceTimeBy(10.seconds)
         val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
-        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), watch.guided.connect(within = 8.seconds))
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), watch.guided.connect(within = 8.seconds))
         assertEquals(offer, watch.scanning.state.value)
         assertEquals(1, codeReads())
+    }
+
+    @Test
+    fun aNewCarWhoseCodesCouldNotBeReadNeedsANameAndSaysTheCodesAreUnknown() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        radio.replies = healthyCar + ("03" to "NO DATA")
+        assertEquals(GuidedStep.NeedsName(obdLink, codes = null), watch(withCar = false).guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aGuidedCallWithACarWaitingForANameAndNoHeldLinkDoesNotSearchOverTheSheet() = runTest {
+        val watch = watch(withCar = false)
+        watch.scanning.read(obdLink, target = null)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        radio.refuse = ScanProblem.NotAnAdapter
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<LinkState.Lost>(watch.state.value)
+        radio.sightings = flow { error("a car waiting for a name needs no search") }
+        assertEquals(GuidedStep.NeedsName(adapter = null, codes = emptyList()), watch.guided.connect(within = 8.seconds))
+        assertEquals(offer, watch.scanning.state.value)
     }
 }
