@@ -126,7 +126,7 @@ class OttoCallHoldTest {
     }
 
     @Test
-    fun aCallStartedHeldPutsItsFollowUpIntoTheHistoryOnce() = runTest {
+    fun aCallStartedHeldHasOneOpeningLineInTheHistoryAfterTheHold() = runTest {
         val parts = OttoCallParts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.LossTransient)))
         val calling = launch { parts.call.run() }
         delay(2_000)
