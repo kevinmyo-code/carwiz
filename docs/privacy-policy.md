@@ -82,6 +82,10 @@ During a call, Otto looks up the safety recalls and owner complaint counts for y
 
 The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
+### When you open the home screen, to our server
+
+When the home screen opens, the app sends our server one small request with your install token, so that your next call connects faster. It sends nothing about you, your car, or your calls, and it sends nothing before the app has an install token. Our server answers the request itself and does not pass it on to Google. Its request logs record the time and the address requested, with no IP address.
+
 ### A debug log, only when you choose
 
 The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log on its own.

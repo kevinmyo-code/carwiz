@@ -84,6 +84,14 @@ class HomeWarmUpTest {
     }
 
     @Test
+    fun aWarmUpTheServerRefusedLogsItsStatusAsAFailure() = test.runTest {
+        answer = { Preconnect.Refused(401) }
+        warmUp.homeShown()
+        runCurrent()
+        assertEquals(listOf("speech_warm failed reason=http_401"), lines)
+    }
+
+    @Test
     fun aFailedWarmUpLogsOneLineAndThrowsNothingSoTheCallConnectsTheUsualWay() = test.runTest {
         answer = { throw NoNetwork() }
         warmUp.homeShown()
