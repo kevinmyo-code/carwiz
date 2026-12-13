@@ -96,4 +96,11 @@ class TurnMarkLogTest {
             lines,
         )
     }
+
+    @Test
+    fun anEmptyModelRoundIsLoggedWithWhyItFinishedAndWhichRound() {
+        val lines = mutableListOf<String>()
+        TurnMarkLog { lines += it }.mark(TurnMark.ModelRoundEmpty(2, ModelFinish.MaxTokens))
+        assertEquals(listOf("model_round_empty finish_reason=max_tokens round=2"), lines)
+    }
 }

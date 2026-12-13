@@ -25,6 +25,7 @@ class VendorFailureTest {
         val firstWarmUp: Boolean = false,
         val retryLosesTheWords: Boolean = false,
         val heardText: String? = null,
+        val modelRounds: List<List<ModelEvent>>? = null,
     )
 
     private class BrokenCall(scope: TestScope, breaks: Breaks) {
@@ -35,8 +36,7 @@ class VendorFailureTest {
         val heard = FakeSpeechToText(clock, heard = listOf(breaks.heardText ?: "Any codes on my car?"))
         var turnsEnded = 0
         private var warmUps = 0
-        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
-        private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
+        val model = FakeLanguageModel(clock, breaks.modelRounds ?: listOf(listOf(ModelEvent.Text("Your car looks fine."))))
         private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readNow)))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
@@ -184,7 +184,61 @@ class VendorFailureTest {
         assertEquals(CallState.Dropped, call.coordinator.state.value)
     }
 
+    private fun TestScope.emptyRounds(vararg rounds: List<ModelEvent>): BrokenCall = BrokenCall(this, Breaks(modelRounds = rounds.toList()))
+
+    @Test
+    fun anEmptyFirstRoundGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(emptyList())
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun aRoundOfOnlySpacesGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("  "), ModelEvent.Text("\n"), ModelEvent.Finished(ModelFinish.Stop)))
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.Stop)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun anEmptyRoundAfterAToolCallGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(readNow), emptyList())
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun anEmptyRoundAfterOttoAnsweredEndsTheTurnQuietlyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), readNow), emptyList())
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals("Your car looks fine.", call.coordinator.transcript.value.last { it.who == TranscriptLine.Who.Otto }.text.trim())
+    }
+
+    @Test
+    fun aRoundCutOffByTheTokenLimitLogsThatReason() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Finished(ModelFinish.MaxTokens)))
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.MaxTokens)), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ModelFirstToken>())
+    }
+
+    @Test
+    fun aRoundWithWordsIsSpokenWithNoApology() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), ModelEvent.Finished(ModelFinish.Stop)))
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals(TranscriptLine(TranscriptLine.Who.Otto, "Your car looks fine."), call.coordinator.transcript.value.untimed().last())
+    }
+
     private companion object {
         const val AFTER_THE_TURN_MS = 20_000L
+        val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
     }
 }

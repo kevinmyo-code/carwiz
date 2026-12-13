@@ -27,6 +27,8 @@ sealed interface TurnMark {
 
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
+    data class ModelRoundEmpty(val round: Int, val finish: ModelFinish) : TurnMark
+
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
 
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
