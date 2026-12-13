@@ -20,7 +20,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses and what it warns about. The app does not limit a call while the car moves, decided on 2026-12-12. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. Transcript consent and retention were decided on 2026-12-12: training use is on by default with an opt-out, transcripts are deleted after 1 year, and no audio is kept. |
-| Server request logs | [KEVIN] Rails writes each request to the container log with its IP address (`backend/config/environments/production.rb:7-8`), and Delete my data does not remove those lines. Two choices: filter IP addresses out of the request log, and set how long Amazon Lightsail keeps container logs. Not checked: Lightsail's default log retention. The privacy policy draft marks both at `privacy-policy.md:100` and `:140`. Raised in #133. |
+| Container log retention | [KEVIN] The 2026-12-13 ruling keeps the container logs for 7 days. Amazon Lightsail keeps 3 to 4 days and cannot be set longer or send its log elsewhere, checked on 2026-12-13. That meets a 7-day ceiling. A full 7 days needs a copy in CloudWatch Logs, which [the AWS setup](aws-setup.md#how-long-the-container-log-is-kept) proposes. Raised in #186. |
 
 ## Decide before launch
 
@@ -70,6 +70,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-13. The server request logs hold no IP address, and the container logs are kept for 7 days. Ruled in #186. The backend drops the IP from the Rails request line and from Puma's error lines. See [the backend readme](../backend/README.md#request-logs). Lightsail keeps only 3 to 4 days, so a full 7 days stays open as "Container log retention".
 - 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.
 - 2026-12-12. Otto is first for the everyday driver who does not know what is wrong with their car. The driver keeps a cheap ELM327 adapter plugged in. When the check engine light comes on or something rattles, they call Otto first and ask what is wrong. Otto explains what it can and when a mechanic should look further. The call is the main screen. Advanced and power-user tools sit behind it, for those who want them.
 - 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month. Every user gets a limited free allowance of voice calls and chat with Otto, so they can try it before they subscribe. The size of the allowance is set with the prices.
