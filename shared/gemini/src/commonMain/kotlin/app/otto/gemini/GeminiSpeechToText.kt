@@ -79,7 +79,7 @@ class GeminiSpeechToText(
     }
 
     private fun open(socket: Socket): LiveTurn {
-        val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log)) { partials.tryEmit(it) }
+        val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log), log) { partials.tryEmit(it) }
         turn = opened
         if (socket == Socket.Warm) rewarmLater(opened)
         return opened
