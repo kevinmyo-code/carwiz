@@ -7,7 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.AfterClass
 
-class SmartTurnEndTest {
+class SmartTurnEndGoldenTest {
     private val model = SmartTurnEnd(CompletableDeferred(session))
 
     private val firstCheckPause = List(6) { AudioWindow(ShortArray(AudioWindow.SAMPLES)) }

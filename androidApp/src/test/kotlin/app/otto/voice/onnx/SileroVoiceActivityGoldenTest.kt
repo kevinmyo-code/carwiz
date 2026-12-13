@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 
-class SileroVoiceActivityTest {
+class SileroVoiceActivityGoldenTest {
     @Test
     fun eachWindowGetsTheSpeechProbabilityThePythonReferenceGives() = runTest {
         TurnGolden.session(TurnModels.SILERO, TurnModels.SILERO_THREADS).use { session ->
