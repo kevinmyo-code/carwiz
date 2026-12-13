@@ -102,7 +102,8 @@ class CallViewModelTest {
         val screen = checkNotNull(calls.screen.value)
         assertEquals(CallState.Listening, screen.call)
         assertEquals(AudioMode.Speaker, screen.mode)
-        assertEquals(listOf(TranscriptLine(Who.Otto, speaker.clips.single().words)), screen.transcript)
+        assertEquals(listOf("ring_1", "pickup_1"), speaker.clips.map { it.id })
+        assertEquals(listOf(TranscriptLine(Who.Otto, speaker.clips.last().words)), screen.transcript)
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
     }

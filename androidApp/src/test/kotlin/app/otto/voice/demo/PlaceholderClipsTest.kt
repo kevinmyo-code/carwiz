@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 
 class PlaceholderClipsTest {
     @Test
-    fun everyKindButThePickupHasAPlaceholderWithWordsAndAShortChime() {
-        for (kind in ClipKind.entries - ClipKind.Pickup) {
+    fun everyKindButThePickupAndTheRingHasAPlaceholderWithWordsAndAShortChime() {
+        for (kind in ClipKind.entries - ClipKind.Pickup - ClipKind.Ring) {
             val variants = PlaceholderClips.variants(kind)
             assertTrue(variants.isNotEmpty(), "no $kind placeholder")
             for (clip in variants) {
@@ -23,5 +23,10 @@ class PlaceholderClipsTest {
     @Test
     fun thePickupHasNoPlaceholderSoOttoSpeaksHisGreeting() {
         assertEquals(emptyList(), PlaceholderClips.variants(ClipKind.Pickup))
+    }
+
+    @Test
+    fun theRingHasNoPlaceholderSoTheCallRingsWithItsOwnTone() {
+        assertEquals(emptyList(), PlaceholderClips.variants(ClipKind.Ring))
     }
 }

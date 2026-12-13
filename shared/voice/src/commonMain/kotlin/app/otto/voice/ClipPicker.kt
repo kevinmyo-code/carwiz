@@ -10,6 +10,8 @@ class ClipPicker(private val library: ClipLibrary, private val random: Random) {
         return pick(ClipKind.Pickup, recorded.ifEmpty { SpokenGreetings.fitting(opening).map(OttoLine::Spoken) })
     }
 
+    fun ring(): Ring = library.variants(ClipKind.Ring).firstOrNull()?.let(Ring::Recorded) ?: Ring.Tone
+
     fun next(kind: ClipKind): Clip {
         val variants = library.variants(kind).map(OttoLine::Recorded)
         check(variants.isNotEmpty()) { "no recorded $kind clip" }

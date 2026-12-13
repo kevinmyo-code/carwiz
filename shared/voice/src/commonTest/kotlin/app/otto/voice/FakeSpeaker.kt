@@ -10,7 +10,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
 
     override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 
-    override fun play(audio: ReplyAudio) = start("audio", audioMs)
+    override fun play(audio: ReplyAudio) = start("audio", lengthMs(audio))
 
     override fun stop() {
         busyUntil = clock.nowMs
@@ -21,6 +21,9 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
         played += Played(clock.nowMs, what, heardAtMs)
         busyUntil = heardAtMs + ms
     }
+
+    private fun lengthMs(audio: ReplyAudio): Long =
+        if (audio.pcm.isEmpty()) audioMs else audio.pcm.size * 1_000L / ReplyAudio.SAMPLE_RATE_HZ
 
     private companion object {
         const val CLIP_MS = 800L
