@@ -197,6 +197,26 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsKeepASteadyCheckEngineLightFromBeingAPullOverEmergency() {
+        assertTrue(
+            "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
+                "normally unless the car also overheats, shows low oil pressure, smells of burning or fuel, or loses power." in instructions,
+            instructions,
+        )
+        assertTrue(
+            "A flashing check engine light is urgent: it means a misfire that can damage the catalytic converter, so tell the " +
+                "user to ease off and pull over when it is safe." in instructions,
+            instructions,
+        )
+        assertTrue("If the user does not say whether the light is steady or flashing, ask." in instructions, instructions)
+        assertTrue(
+            "Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
+                "when it is safe, and to turn off the engine for overheating or low oil pressure." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
     }
