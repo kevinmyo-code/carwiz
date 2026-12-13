@@ -64,13 +64,22 @@ class ModelAndTools(
         confirming = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
+        if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
+    }
+
+    private suspend fun FlowCollector<String>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
         for (round in 1..MAX_ROUNDS) {
-            val calls = round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
-            if (calls.isEmpty()) break
+            val calls = try {
+                round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
+            } catch (trouble: VendorTrouble) {
+                if (confirming == null) throw trouble
+                return true
+            }
+            if (calls.isEmpty()) return true
             conversation += calls.map { ModelMessage.ToolCalled(it) }
-            if (runAll(calls)) return@flow
+            if (runAll(calls)) return false
         }
-        confirming?.let { followUp(it) }
+        return true
     }
 
     private suspend fun FlowCollector<String>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
@@ -100,7 +109,7 @@ class ModelAndTools(
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
         }
-        if (said.isBlank() && calls.isEmpty() && confirming == null) emptyRound(round, finish)
+        if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
