@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Nothing here is built or decided. Each decision marked [KEVIN] carries a proposed pick for Kevin to accept or change. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Nothing here is built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -80,9 +80,9 @@ From the model page [1], the speech guide [2], and the API reference [3], all op
 
 The guide's REST examples use the Interactions API. The API reference gives the `generateContent` field as `speechMetadata` on a `Part` [3]. No example of that exact shape was opened, and no live call was made. The first pull request proves it.
 
-## Decisions for Kevin
+## Decisions
 
-| Decision | [KEVIN] pick | Reason |
+| Decision | Kevin's ruling, 2026-12-13 | Reason |
 | --- | --- | --- |
 | The tag set | Six tones: `Advisor` (the default), `Concerned`, `Steady`, `Relaxed`, `Sorry`, and `Slower`. | It covers the three moods in the issue and the two from Kevin's comment, with one default under them all. |
 | Who picks the tag for each sentence | Both. The model writes one tag per reply. Rules override it for a repeat or a frustrated user, and for app-written lines. | The model knows what the reply is about. Rules see what the model may miss, at no latency cost. |
