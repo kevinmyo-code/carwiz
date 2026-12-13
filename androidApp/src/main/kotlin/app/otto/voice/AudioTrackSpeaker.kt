@@ -9,6 +9,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -25,6 +26,8 @@ class AudioTrackSpeaker(
     private val trackLock = Any()
     private var track: OpenTrack? = null
     private val firstEndLogged = AtomicBoolean()
+    private val queues = AtomicLong()
+    private val lateEndLoggedFor = AtomicLong(-1)
 
     @Volatile
     private var playingUntilMs = 0L
@@ -40,7 +43,7 @@ class AudioTrackSpeaker(
             throwIfFailed()
             val queued = queuedFrames
             val endedBy = endedBy(queued) ?: return true
-            if (queued > 0 && firstEndLogged.compareAndSet(false, true)) log.write("playback_end source=${endedBy.wire}")
+            if (queued > 0 && worthLogging(endedBy)) log.write("playback_end source=${endedBy.wire}")
             return false
         }
 
@@ -66,6 +69,7 @@ class AudioTrackSpeaker(
         val from = maxOf(now(), playingUntilMs)
         playingUntilMs = from + pcm.size * MS_PER_SECOND / ReplyAudio.SAMPLE_RATE_HZ
         queuedFrames += pcm.size
+        queues.incrementAndGet()
         val queuedIn = generation.get()
         writer.execute { guarded { write(pcm, queuedIn) } }
     }
@@ -74,6 +78,13 @@ class AudioTrackSpeaker(
         val played = presented() ?: return PlaybackEndSource.Estimate.takeIf { now() >= playingUntilMs }
         if (now() >= playingUntilMs + LATE_LIMIT_MS) return PlaybackEndSource.LateLimit
         return played.source.takeIf { played.frames >= queued && now() >= playingUntilMs }
+    }
+
+    private fun worthLogging(endedBy: PlaybackEndSource): Boolean {
+        val first = firstEndLogged.compareAndSet(false, true)
+        val lastQueued = queues.get()
+        val newLateEnd = endedBy == PlaybackEndSource.LateLimit && lateEndLoggedFor.getAndSet(lastQueued) != lastQueued
+        return first || newLateEnd
     }
 
     private fun presented(): PlayedFrames? = synchronized(trackLock) {
