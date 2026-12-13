@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
+import kotlin.math.roundToInt
 
 internal object SavedDetailWords {
     val nameDetails = setOf(CriticalDetail.Year, CriticalDetail.Make, CriticalDetail.Model)
@@ -32,6 +33,6 @@ internal object SavedDetailWords {
 
     private fun engineWords(engine: Engine): String = when (engine) {
         Engine.ElectricMotor -> "electric motor"
-        is Engine.Combustion -> "${engine.liters} litre" + engine.cylinders?.let { " $it-cylinder" }.orEmpty()
+        is Engine.Combustion -> "${(engine.liters * 10).roundToInt() / 10.0} litre" + engine.cylinders?.let { " $it-cylinder" }.orEmpty()
     }
 }

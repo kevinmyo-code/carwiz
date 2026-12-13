@@ -86,6 +86,12 @@ class SaveConfirmationsTest {
     }
 
     @Test
+    fun anEngineSizeIsSpokenToOneDecimal() {
+        assertEquals("Got it, saved your engine, 1.6 litre 4-cylinder.", said(details(CarDetails(null, null, null, Engine.Combustion(1.598, 4), null))).words)
+        assertEquals("Got it, saved your engine, 2.0 litre.", said(details(CarDetails(null, null, null, Engine.Combustion(2.0, null), null))).words)
+    }
+
+    @Test
     fun everyLineUsesEachOfItsWordings() {
         val confirmations = SaveConfirmations(Random(11))
         val saves = listOf(details(civic, newCar = true), details(yearAndEngine), details(skipped = setOf(CriticalDetail.Engine)), CleanSave.ServiceSkipped(ServiceItem.OilChange))
