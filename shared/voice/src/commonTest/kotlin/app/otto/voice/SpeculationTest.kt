@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -253,6 +254,7 @@ class SpeculationTest {
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aGuessWhoseReplyIsCancelledBeforeItStartsStopsItsStream() = runTest {
         val clock = TestClock(testScheduler.timeSource)

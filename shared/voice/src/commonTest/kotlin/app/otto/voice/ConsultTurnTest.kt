@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -41,6 +42,7 @@ class ConsultTurnTest {
         assertEquals(ConsultRefusal.NoExplicitAsk.told, answered.result)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aConsultLongerThanTheToolWaitStillAnswers() = runTest {
         val model = model(listOf(saidYes), listOf(ModelEvent.Text("Done.")))
