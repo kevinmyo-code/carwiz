@@ -8,12 +8,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 class TurnDetector(
     private val voiceActivity: VoiceActivity,
     private val turnEndModel: TurnEndModel,
     private val timer: TurnTimer,
+    private val micCuts: Flow<Unit> = emptyFlow(),
 ) : TurnDetection {
     private sealed interface Input {
         class Window(val window: AudioWindow) : Input
@@ -21,6 +23,8 @@ class TurnDetector(
         class Checked(val checkId: Int, val score: Float) : Input
 
         class CheckFailed(val checkId: Int, val cause: String) : Input
+
+        data object MicCut : Input
     }
 
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
@@ -29,14 +33,17 @@ class TurnDetector(
             windows.collect { inputs.send(Input.Window(it)) }
             inputs.close()
         }
+        val cuts = launch { micCuts.collect { inputs.trySend(Input.MicCut) } }
         val turn = Turn(this, inputs)
         for (input in inputs) {
             when (input) {
                 is Input.Window -> turn.hear(input.window, playing())
                 is Input.Checked -> turn.checked(input.checkId, input.score)
                 is Input.CheckFailed -> turn.checkFailed(input.checkId, input.cause)
+                Input.MicCut -> turn.micCut()
             }
         }
+        cuts.cancel()
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
@@ -53,6 +60,13 @@ class TurnDetector(
             remember(window)
             if (gate.firesOn(prob, peakLevel(window), playing)) bargeIn()
             if (!playing || policy.inActivity) handle(policy.onWindow(prob))
+        }
+
+        suspend fun micCut() {
+            handle(policy.micCut())
+            audio.clear()
+            recent.clear()
+            out.send(TurnEvent.MicCut)
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))

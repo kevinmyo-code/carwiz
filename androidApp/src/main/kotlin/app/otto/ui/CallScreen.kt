@@ -35,6 +35,7 @@ fun CallScreen(
     onSwitch: (AudioMode) -> Unit,
     onHangUp: () -> Unit,
     modifier: Modifier = Modifier,
+    onMute: (Boolean) -> Unit = {},
     onLeave: () -> Unit = {},
     carName: String? = null,
     callTime: () -> String? = { null },
@@ -61,11 +62,11 @@ fun CallScreen(
             notices = { Notices(mic, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
-        if (state.mode == AudioMode.ChatOnly) MessageField(onType, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.near))
+        if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.near))
         CallKeys(
-            mode = state.mode,
-            over = state.call.over,
+            state = state,
             onSwitch = onSwitch,
+            onMute = onMute,
             onHangUp = onHangUp,
             onApp = onLeave,
             photoKey = photoButton,

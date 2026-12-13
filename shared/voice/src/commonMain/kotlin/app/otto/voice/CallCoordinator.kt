@@ -101,6 +101,7 @@ class CallCoordinator(
                     question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
                     if (!overOtto) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
                 }
+                TurnEvent.MicCut -> feed.micCut()
                 TurnEvent.Held -> {
                     onHold = true
                     settling?.cancel()

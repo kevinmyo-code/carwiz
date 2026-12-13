@@ -16,6 +16,7 @@ class SpeakerphoneRouting(
     private val context: Context,
     private val audio: AudioManager,
     private val log: VoiceLog,
+    private val bluetoothRefused: () -> Unit,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) : AudioRouting {
     private var sco = Sco.Off
@@ -32,7 +33,7 @@ class SpeakerphoneRouting(
             return true
         }
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
-        val carListed = mode == AudioMode.Speaker &&
+        val carListed = mode == AudioMode.Handset &&
             audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
         if (carListed) {
             startSco()
@@ -61,7 +62,7 @@ class SpeakerphoneRouting(
         context.registerReceiver(scoState, IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED))
         handler.postDelayed(giveUp, scoConnectWait.inWholeMilliseconds)
         audio.startBluetoothSco()
-        log.write("route mode=Speaker device=bluetooth_sco sco=asked")
+        log.write("route mode=Handset device=bluetooth_sco sco=asked")
     }
 
     @Suppress("DEPRECATION")
@@ -92,7 +93,7 @@ class SpeakerphoneRouting(
         handler.removeCallbacks(giveUp)
         audio.isBluetoothScoOn = true
         setSpeakerphone(false)
-        log.write("route mode=Speaker device=bluetooth_sco sco=connected")
+        log.write("route mode=Handset device=bluetooth_sco sco=connected")
     }
 
     @Synchronized
@@ -100,7 +101,8 @@ class SpeakerphoneRouting(
         if (sco == Sco.Off) return
         stopSco()
         setSpeakerphone(true)
-        log.write("route mode=Speaker device=speaker sco=$why")
+        log.write("route mode=Handset device=speaker sco=$why")
+        bluetoothRefused()
     }
 
     @Suppress("DEPRECATION")

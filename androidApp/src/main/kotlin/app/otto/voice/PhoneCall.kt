@@ -11,8 +11,8 @@ import app.otto.voice.onnx.TurnModels
 
 fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, sounds: ClipSounds, turnModels: TurnModels<OrtSession>, units: Units, log: DebugLog, first: AudioMode): OttoCall {
     val voice = voiceLog(log)
-    val routing = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
-    val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(sounds, voice), routing, routing.holds)
+    val route = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
+    val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(sounds, voice), route.routing, route.routing.holds, route.bluetooth, route.refusals)
     val vendors = VendorWiring.vendors(context, voice, turnModels, units)
     return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice)
 }
