@@ -112,7 +112,7 @@ private fun HomeCallKey(callLive: Boolean, onCall: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
     ) {
-        KeyDisc(OttoIcons.Phone, KeyLook.Call, OttoSize.homeKey, OttoSize.homeKeyIcon)
+        KeyDisc(OttoIcons.Dial, KeyLook.Call, OttoSize.homeKey, OttoSize.homeKeyIcon)
         Text(
             stringResource(if (callLive) R.string.home_return else R.string.call_otto),
             style = OttoTheme.type.heading,
