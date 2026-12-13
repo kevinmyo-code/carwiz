@@ -3,11 +3,11 @@ package app.otto.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles

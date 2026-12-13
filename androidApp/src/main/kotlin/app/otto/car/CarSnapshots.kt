@@ -1,6 +1,7 @@
 package app.otto.car
 
 import app.otto.garage.Garage
+import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
 import app.otto.garage.notKnownDetails
@@ -25,6 +26,7 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         car.notKnownDetails(now),
         car.maintenance.newestFirst(),
         car.maintenance.quickCheck(now),
+        decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
     )
     val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
     return CarSnapshot.Scanned(

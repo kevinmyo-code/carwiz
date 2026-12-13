@@ -12,6 +12,13 @@ class CarDetailsTest {
     }
 
     @Test
+    fun eachBlankPartOfTheBuildIsFilledFromTheOther() {
+        val fromVin = CarDetails.None.copy(build = Build(trim = "EX-V6", body = BodyStyle.Coupe))
+        val told = CarDetails.None.copy(build = Build(trim = "LX", transmission = Transmission(Gearbox.Manual, 5)))
+        assertEquals(Build(trim = "EX-V6", body = BodyStyle.Coupe, transmission = Transmission(Gearbox.Manual, 5)), fromVin.orElse(told).build)
+    }
+
+    @Test
     fun noDetailsFillNothing() {
         val told = CarDetails("Toyota", null, 2018, null, null)
         assertEquals(told, CarDetails.None.orElse(told))
