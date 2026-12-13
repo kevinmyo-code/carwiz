@@ -83,9 +83,11 @@ class AudioTrackSpeakerEndTest {
     @Test
     fun theSourceIsLoggedOnlyForTheFirstEndOfTheCall() {
         speaker.play(ReplyAudio(halfASecond))
+        nowMs = 500
         tracks.single().presented = frames
         assertFalse(speaker.playing)
         speaker.play(ReplyAudio(halfASecond))
+        nowMs = 1_000
         tracks.single().presented = null
         tracks.single().head = 2 * halfASecond.size
         assertFalse(speaker.playing)
@@ -100,11 +102,60 @@ class AudioTrackSpeakerEndTest {
         speaker.stop()
         assertFalse(speaker.playing)
         speaker.play(ReplyAudio(halfASecond))
-        nowMs = 200
+        nowMs = 600
         tracks.last().presented = 0
         assertTrue(speaker.playing)
         tracks.last().presented = frames
         assertFalse(speaker.playing)
         assertEquals(2, tracks.size)
+    }
+
+    @Test
+    fun aTrackThatPresentedEverythingEarlyStillPlaysUntilTheEstimate() {
+        speaker.play(ReplyAudio(halfASecond))
+        nowMs = 300
+        tracks.single().presented = frames
+        assertTrue(speaker.playing)
+        nowMs = 500
+        assertFalse(speaker.playing)
+        assertEquals(listOf("playback_end source=timestamp"), ends)
+    }
+
+    @Test
+    fun everyEndAtTheLateLimitIsLoggedOnce() {
+        speaker.play(ReplyAudio(halfASecond))
+        tracks.single().presented = 0
+        nowMs = 1_500
+        assertFalse(speaker.playing)
+        assertFalse(speaker.playing)
+        speaker.play(ReplyAudio(halfASecond))
+        nowMs = 3_000
+        assertFalse(speaker.playing)
+        assertFalse(speaker.playing)
+        assertEquals(List(2) { "playback_end source=late_limit" }, ends)
+    }
+
+    @Test
+    fun aReplyWrittenBeforeTheStoppedTrackClosesGetsATrackOfItsOwn() {
+        val tasks = mutableListOf<Runnable>()
+        val racing = AudioTrackSpeaker(
+            { halfASecond },
+            { log += it },
+            now = { nowMs },
+            writer = Executor { tasks += it },
+            openTrack = { PresentingTrack().also { tracks += it } },
+        )
+        racing.play(ReplyAudio(halfASecond))
+        tasks.removeAt(0).run()
+        racing.stop()
+        racing.play(ReplyAudio(halfASecond))
+        tasks.removeAt(1).run()
+        tasks.removeAt(0).run()
+        assertEquals(2, tracks.size)
+        nowMs = 700
+        tracks.last().presented = frames - 1
+        assertTrue(racing.playing)
+        tracks.last().presented = frames
+        assertFalse(racing.playing)
     }
 }
