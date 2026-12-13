@@ -18,10 +18,10 @@ internal sealed interface HeardService {
 
 internal object ServiceArguments {
     private const val ITEM = "item"
-    private const val DONE_ON = "done_on"
-    private const val MONTHS_AGO = "months_ago"
+    const val DONE_ON = "done_on"
+    const val MONTHS_AGO = "months_ago"
     private const val MILEAGE_PREFIX = "mileage_"
-    private const val NOT_KNOWN = "not_known"
+    const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private val MONTHS = 0..240
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")

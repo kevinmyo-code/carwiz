@@ -9,7 +9,7 @@ internal object LogServiceTool {
     suspend fun log(arguments: Map<String, String>, book: MaintenanceBook, units: Units, now: Instant): String =
         when (val heard = ServiceArguments.heard(arguments, units, now)) {
             is HeardService.NotUnderstood -> heard.parts.joinToString("; ", "Nothing was saved. Not understood: ", ".")
-            HeardService.NoTime -> "Nothing was saved. Send done_on or months_ago, or not_known true if the user does not know."
+            HeardService.NoTime -> with(ServiceArguments) { "Nothing was saved. Send $DONE_ON or $MONTHS_AGO, or $NOT_KNOWN true if the user does not know." }
             is HeardService.NotKnown -> saved(book.notKnown(heard.item)) {
                 "Noted that the user does not know or skipped the ${ServiceWords.spoken(heard.item)}. Do not ask about it again in this call."
             }
