@@ -4,11 +4,13 @@ import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Looper
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.toJavaDuration
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -27,6 +29,8 @@ class SpeakerphoneRoutingTest {
     private val log = mutableListOf<String>()
     private val speaker = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER).build()
     private val carKit = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
+
+    private val scoAsked = "route mode=Handset device=bluetooth_sco sco=asked"
 
     private fun route() = callAudioRouting(app, { log += it }) { true }
 
@@ -102,19 +106,63 @@ class SpeakerphoneRoutingTest {
     }
 
     @Test
-    fun scoThatFailsAgainAfterSpeakerOffSaysSoAgain() = runTest {
+    fun aCarThatRefusedScoGoesStraightToTheSpeakerWhenTheSpeakerTurnsOff() = runTest {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
         val route = route()
+        val refusals = refusalsSeen(route)
+        route.routing.route(AudioMode.Handset)
+        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration().minusMillis(1))
+        runCurrent()
+        assertFalse(audio.isSpeakerphoneOn)
+        assertEquals(0, refusals.size)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+        runCurrent()
+        assertTrue(audio.isSpeakerphoneOn)
+        assertEquals(1, refusals.size)
+        route.routing.route(AudioMode.Speaker)
+        route.routing.route(AudioMode.Handset)
+        runCurrent()
+        assertTrue(audio.isSpeakerphoneOn)
+        assertFalse(audio.isBluetoothScoOn)
+        assertEquals(2, refusals.size)
+        assertEquals(1, log.count { it == scoAsked }, "log $log")
+        assertTrue("route mode=Handset device=speaker sco skipped=refused_before" in log, "log $log")
+        assertTrue(route.bluetooth.value)
+    }
+
+    @Test
+    fun aCarThatReconnectsIsAskedForScoAgain() = runTest {
+        shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
+        val route = route()
+        refuseThenSkip(route)
+        shadowOf(audio).removeOutputDevice(carKit, true)
+        shadowOf(audio).addOutputDevice(carKit, true)
+        route.routing.route(AudioMode.Speaker)
+        route.routing.route(AudioMode.Handset)
+        assertFalse(audio.isSpeakerphoneOn)
+        assertEquals(2, log.count { it == scoAsked }, "log $log")
+    }
+
+    @Test
+    fun aNewCallAsksACarThatRefusedTheLastCallForScoAgain() = runTest {
+        shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
+        val first = route()
+        refuseThenSkip(first)
+        first.routing.release()
+        route().routing.route(AudioMode.Handset)
+        assertFalse(audio.isSpeakerphoneOn)
+        assertEquals(2, log.count { it == scoAsked }, "log $log")
+    }
+
+    private fun TestScope.refuseThenSkip(route: CallAudioRoute) {
         val refusals = refusalsSeen(route)
         route.routing.route(AudioMode.Handset)
         shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
         route.routing.route(AudioMode.Speaker)
         route.routing.route(AudioMode.Handset)
-        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
         runCurrent()
-        assertEquals(2, refusals.size)
         assertTrue(audio.isSpeakerphoneOn)
-        assertTrue(route.bluetooth.value)
+        assertEquals(2, refusals.size)
     }
 
     @Test

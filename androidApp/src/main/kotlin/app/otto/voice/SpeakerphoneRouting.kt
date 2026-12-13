@@ -17,6 +17,7 @@ class SpeakerphoneRouting(
     private val audio: AudioManager,
     private val log: VoiceLog,
     private val bluetoothRefused: () -> Unit,
+    private val refusedBefore: () -> Boolean,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) : AudioRouting {
     private var sco = Sco.Off
@@ -36,7 +37,7 @@ class SpeakerphoneRouting(
         val carListed = mode == AudioMode.Handset &&
             audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
         if (carListed) {
-            startSco()
+            if (refusedBefore()) skipSco() else startSco()
             return true
         }
         stopSco()
@@ -63,6 +64,13 @@ class SpeakerphoneRouting(
         handler.postDelayed(giveUp, scoConnectWait.inWholeMilliseconds)
         audio.startBluetoothSco()
         log.write("route mode=Handset device=bluetooth_sco sco=asked")
+    }
+
+    private fun skipSco() {
+        stopSco()
+        setSpeakerphone(true)
+        log.write("route mode=Handset device=speaker sco skipped=refused_before")
+        bluetoothRefused()
     }
 
     @Suppress("DEPRECATION")
