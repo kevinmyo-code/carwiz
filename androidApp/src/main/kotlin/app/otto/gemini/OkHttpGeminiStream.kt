@@ -80,8 +80,12 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }
 
-    private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: String?) = call.execute().use { response ->
-        val timing = CallTiming(model, response)
+    private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: String?) {
+        val askedAtMs = System.currentTimeMillis()
+        call.execute().use { response -> readAnswer(response, CallTiming(model, response, askedAtMs), model, asked) }
+    }
+
+    private suspend fun FlowCollector<JsonObject>.readAnswer(response: Response, timing: CallTiming, model: String, asked: String?) {
         try {
             if (!response.isSuccessful) throw GeminiRefusal.of(model, response.code, response.peekBody(GeminiRefusal.BODY_BYTES).string())
             counted = asked

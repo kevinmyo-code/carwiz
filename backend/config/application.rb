@@ -1,6 +1,7 @@
 require_relative "boot"
 require_relative "../lib/daily_turn_limit"
 require_relative "../lib/request_body_limit"
+require_relative "../lib/request_logger"
 require_relative "../lib/vin_hash"
 
 require "rails"
@@ -19,6 +20,8 @@ module Backend
 
     config.api_only = true
     config.middleware.insert_before 0, RequestBodyLimit
+    config.log_tags = [ :request_id ]
+    config.middleware.swap Rails::Rack::Logger, RequestLogger, config.log_tags
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
     config.x.speech_socket_ping_s = 5

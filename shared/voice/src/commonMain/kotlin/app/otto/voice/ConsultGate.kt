@@ -17,16 +17,17 @@ sealed interface ConsultGate {
             ConsultRefusal.CallCapReached to { context: ConsultContext -> context.consultsThisCall >= MOST_IN_A_CALL },
         )
 
-        private val grounds: List<Pair<ConsultWhy, (ConsultContext) -> Boolean>> = listOf(
-            ConsultWhy.UserAsked to { context: ConsultContext -> ConsultPhrases.asksForADeeperLook(context.userSaid) },
+        private val offerGrounds: List<Pair<ConsultWhy, (ConsultContext) -> Boolean>> = listOf(
             ConsultWhy.OfferAfterCodes to { context: ConsultContext -> offerOpen(context.car, context.adapter) },
             ConsultWhy.OfferAfterPushback to { context: ConsultContext -> ConsultPhrases.pushesBack(context.userSaid) },
+            ConsultWhy.UserAsked to { context: ConsultContext -> ConsultPhrases.deeperLookAsk(context.userSaid) == DeeperLookAsk.Mention },
         )
 
         fun of(context: ConsultContext): ConsultGate =
             limits.firstOrNull { (_, reached) -> reached(context) }?.let { Refused(it.first) }
+                ?: Eligible(ConsultWhy.UserAsked).takeIf { ConsultPhrases.deeperLookAsk(context.userSaid) == DeeperLookAsk.Direct }
                 ?: context.offeredLastTurn?.let { answered(it, context.userSaid) }
-                ?: grounds.firstOrNull { (_, holds) -> holds(context) }?.let { offer(it.first, context) }
+                ?: offerGrounds.firstOrNull { (_, holds) -> holds(context) }?.let { offer(it.first, context) }
                 ?: Refused(ConsultRefusal.NoExplicitAsk)
 
         fun offerOpen(car: CarSnapshot, adapter: AdapterSeen): Boolean =

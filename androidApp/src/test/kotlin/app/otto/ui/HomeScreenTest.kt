@@ -38,6 +38,7 @@ class HomeScreenTest {
                 onOpenCar = { taps += "car ${it.value}" },
                 pastCalls = pastCalls,
                 onPastCalls = { taps += "past calls" },
+                onShown = {},
             )
         }
     }

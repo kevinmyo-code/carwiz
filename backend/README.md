@@ -13,7 +13,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and no copy is cached. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
-| `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
+| `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /up` | `200` when the app boots. |
@@ -119,7 +119,7 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemi
 
 | Field | Type |
 | --- | --- |
-| `why` | The ground of the spoken offer that the user said yes to: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
+| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes` or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
 | `question` | String, up to 1,000 characters, may be empty. |
 | `car` | The car's name as the user gave it, 1 to 100 characters. |
 | `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
@@ -180,6 +180,19 @@ No string may hold a null byte, because Postgres cannot store one. `DELETE /inst
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
+
+## Request logs
+
+Kevin ruled on 2026-12-13, in #186, that no log line holds an IP address.
+
+- `RequestLogger`, in `lib/request_logger.rb`, replaces `Rails::Rack::Logger`. Its `Started` line keeps the method, the filtered path, and the time, and drops the client address. The request id is the tag on each line. The speech socket's upgrade request gets the same line.
+- Nothing reads `request.remote_ip`, so Rails never raises its IP spoofing error, whose message names the addresses in `Client-IP` and `X-Forwarded-For`. Code that reads `remote_ip` must not log it.
+- `config/puma.rb` prepends `PumaErrorTitle`, in `lib/puma_error_title.rb`, to Puma's error logger. A Puma error line keeps the time, the method, the path, and the error class. It drops the address and the error message, because a parse error's message repeats the request headers.
+- With `PUMA_DEBUG` set, Puma also dumps each failed request's headers, `X-Forwarded-For` among them. Production does not set it.
+- The path keeps its query string. `GET /vehicle_knowledge` puts the car's make, model, and year in it, which the log filter does not hide.
+- `test/integration/request_log_privacy_test.rb` sends IPv4 and IPv6 addresses through a real Puma server and checks that no line holds them.
+
+Lightsail keeps the container log for 3 to 4 days. See [how long the container log is kept](../docs/aws-setup.md#how-long-the-container-log-is-kept).
 
 ## Run the tests
 
