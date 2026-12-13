@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class OttoCallTest {
@@ -81,6 +82,30 @@ class OttoCallTest {
         assertEquals(listOf(m3), parts.knowledge.asked)
         val answered = parts.model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single()
         assertTrue("Campaign 20V017000" in answered.result, answered.result)
+    }
+
+    @Test
+    fun hangingUpNeverWaitsForALookupThatIgnoresCancellation() = runTest {
+        val parts = Parts(
+            this,
+            AudioMode.Speaker,
+            tools = LiveCarTools(FakeCarReadings(), m3Car),
+            knowledge = FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 40_000, ignoresCancellation = true),
+        )
+        var endedAtMs: Long? = null
+        val calling = launch {
+            try {
+                parts.call.run()
+            } finally {
+                endedAtMs = testScheduler.currentTime
+            }
+        }
+        delay(1_000)
+        calling.cancel()
+        runCurrent()
+        assertEquals(1_000L, endedAtMs)
+        assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
+        assertEquals(1.seconds, parts.call.length())
     }
 
     @Test
