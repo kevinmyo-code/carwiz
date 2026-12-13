@@ -112,6 +112,14 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     assert_equal({ "matched_as" => "none" }, response.parsed_body)
   end
 
+  test "a make NHTSA does not know is not found and leaves no model list behind" do
+    look_up("NotAMake", "M3", 2011)
+
+    assert_response :not_found
+    assert_equal({ "matched_as" => "none" }, response.parsed_body)
+    assert_not NhtsaModelList.exists?(make: "NOTAMAKE")
+  end
+
   test "a lookup is not a voice turn" do
     look_up("BMW", "M3", 2011)
     get "/install", headers: bearer(@token)

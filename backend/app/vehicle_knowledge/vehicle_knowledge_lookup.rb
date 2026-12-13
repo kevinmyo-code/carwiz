@@ -37,12 +37,16 @@ class VehicleKnowledgeLookup
   end
 
   def fetch(api, make, model, model_year)
-    list = fresh(NhtsaModelList.find_by(make:, model_year:)) ||
-      NhtsaModelList.store(make:, model_year:, models: api.models(make:, model_year:))
-    match = ModelMatcher.match(make:, model:, listed: list.models)
+    list = fresh(NhtsaModelList.find_by(make:, model_year:)) || stored_list(api, make, model_year)
+    match = list ? ModelMatcher.match(make:, model:, listed: list.models) : ModelMatch.none
     return NotMatched.new if match.none?
     key = { make:, model_year:, nhtsa_models: match.nhtsa_models }
     Found.new(match, fresh(VehicleKnowledgePack.find_by(key)) || VehicleKnowledgePack.store(**key, fetched: NhtsaPack.fetch(api, **key)))
+  end
+
+  def stored_list(api, make, model_year)
+    models = api.models(make:, model_year:)
+    NhtsaModelList.store(make:, model_year:, models:) if models.any?
   end
 
   def fresh(record) = (record if record && NhtsaCache.fresh?(record))
