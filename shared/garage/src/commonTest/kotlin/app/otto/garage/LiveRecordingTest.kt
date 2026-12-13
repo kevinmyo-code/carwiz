@@ -191,4 +191,3 @@ class LiveRecordingTest {
         assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
     }
 }
-

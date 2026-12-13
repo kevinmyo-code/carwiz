@@ -153,4 +153,3 @@ class ScanningSettleAndRefreshTest {
         assertEquals(emptyList(), lines.filter { it.startsWith("Otto/Scan refresh dropped") })
     }
 }
-

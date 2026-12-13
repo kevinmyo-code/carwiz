@@ -130,4 +130,3 @@ class GarageCarToolsTest {
         assertEquals("- long term fuel trim bank 1: +10.2 %, 1 s ago", lines[3])
     }
 }
-

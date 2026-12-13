@@ -315,4 +315,3 @@ class CarWatchTest {
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
     }
 }
-

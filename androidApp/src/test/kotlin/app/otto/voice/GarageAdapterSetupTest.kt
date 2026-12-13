@@ -97,4 +97,3 @@ class GarageAdapterSetupTest {
         assertTrue("dropped" !in stop.nextStep)
     }
 }
-

@@ -32,4 +32,3 @@ class AdapterLinkPauseTest {
         assertEquals(Connection.Failed(ScanProblem.Paused), link.scan(obdLink, known = null))
     }
 }
-
