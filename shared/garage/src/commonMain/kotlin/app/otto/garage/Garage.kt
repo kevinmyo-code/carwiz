@@ -32,7 +32,7 @@ data class SavedCar(
 
 sealed interface Received {
     data class Saved(val garage: Garage, val car: CarId) : Received
-    data class UnknownCar(val scan: Scan) : Received
+    data class UnknownCar(val scan: Scan, val couldBe: List<SavedCar>) : Received
 }
 
 data class Garage(
@@ -71,8 +71,8 @@ data class Garage(
     fun receive(scan: Scan, target: CarId?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
         val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
-            ?: target?.let(::car)?.takeIf { it.vin == null || vin == null }
-            ?: return Received.UnknownCar(scan)
+            ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
+            ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val garage = change(owner.id) { it.copy(vin = it.vin ?: vin, scans = it.scans + scan) }
         return Received.Saved(garage.copy(selected = owner.id), owner.id)
     }
@@ -83,6 +83,8 @@ data class Garage(
         if (car(saved.car)?.scans?.lastOrNull()?.reads == scan.reads) return this
         return saved.garage.copy(selected = selected)
     }
+
+    private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
     private fun change(id: CarId, edit: (SavedCar) -> SavedCar): Garage =
         copy(cars = cars.map { if (it.id == id) edit(it) else it })

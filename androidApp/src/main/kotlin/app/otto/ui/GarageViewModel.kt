@@ -54,6 +54,10 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
         viewModelScope.launch { scanning.addCar(name) }
     }
 
+    fun claimScannedCar(car: CarId) {
+        viewModelScope.launch { scanning.claim(car) }
+    }
+
     fun dismissScan() {
         if (scan.value is ScanState.ReadingCar) return
         scanWork?.cancel()

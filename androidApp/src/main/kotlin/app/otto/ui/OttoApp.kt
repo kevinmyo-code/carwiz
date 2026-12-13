@@ -195,7 +195,7 @@ fun OttoApp(
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
-        NewCarSheet(offer.vin, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
+        NewCarSheet(offer.vin, offer.couldBe, onClaim = viewModel::claimScannedCar, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
     }
 }
 

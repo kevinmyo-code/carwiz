@@ -137,6 +137,10 @@
     <string name="new_car_title">New car found</string>
     <string name="new_car_body">VIN %1$s is not in your garage. Name it to add it with this scan.</string>
     <string name="new_car_body_no_vin">The car did not give its VIN. Name it to add it with this scan.</string>
+    <string name="new_car_pick">VIN %1$s is new to your garage. If it is a car you already have, pick it to give it this VIN and scan.</string>
+    <string name="new_car_pick_no_vin">The car did not give its VIN. If it is a car you already have, pick it to give it this scan.</string>
+    <string name="new_car_is_mine">This is my %1$s</string>
+    <string name="new_car_add_new">Add a new car</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
