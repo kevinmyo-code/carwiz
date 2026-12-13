@@ -3,10 +3,12 @@ package app.otto.voice.onnx
 import app.otto.voice.AudioWindow
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
+import org.junit.AfterClass
 
 class SmartTurnEndTest {
-    private val model = SmartTurnEnd(TurnGolden.session(TurnModels.SMART_TURN, TurnModels.SMART_TURN_THREADS))
+    private val model = SmartTurnEnd(CompletableDeferred(session))
 
     private val firstCheckPause = List(6) { AudioWindow(ShortArray(AudioWindow.SAMPLES)) }
 
@@ -22,7 +24,12 @@ class SmartTurnEndTest {
         assertTrue(score < FINISHED, "scored $score")
     }
 
-    private companion object {
-        const val FINISHED = 0.5f
+    companion object {
+        private const val FINISHED = 0.5f
+        private val session = TurnGolden.session(TurnModels.SMART_TURN, TurnModels.SMART_TURN_THREADS)
+
+        @JvmStatic
+        @AfterClass
+        fun closeSession() = session.close()
     }
 }
