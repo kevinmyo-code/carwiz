@@ -216,13 +216,7 @@ class Scanning(
         val me = currentCoroutineContext().job
         val readiness = radio.readiness()
         log("search for ${target?.value}: radio $readiness")
-        val problem = when (readiness) {
-            RadioReadiness.Off -> ScanProblem.BluetoothOff
-            RadioReadiness.NotAllowed -> ScanProblem.NotAllowed
-            RadioReadiness.LocationOff -> ScanProblem.LocationOff
-            RadioReadiness.Ready -> null
-        }
-        if (problem != null) return searchFailed(me, problem, target)
+        readiness.problem()?.let { return searchFailed(me, it, target) }
         var seen = emptyList<NearbyAdapter>()
         var picked: NearbyAdapter? = null
         withTimeoutOrNull(SEARCH_TIME) {
@@ -246,7 +240,15 @@ class Scanning(
             return SearchEnd.Picked(it)
         }
         log("search ended, found ${seen.size}")
-        return if (seen.isEmpty()) searchFailed(me, ScanProblem.NoAdapterFound, target) else SearchEnd.Seen(seen)
+        if (seen.isNotEmpty()) return SearchEnd.Seen(seen)
+        return searchFailed(me, radio.readiness().problem() ?: ScanProblem.NoAdapterFound, target)
+    }
+
+    private fun RadioReadiness.problem(): ScanProblem? = when (this) {
+        RadioReadiness.Off -> ScanProblem.BluetoothOff
+        RadioReadiness.NotAllowed -> ScanProblem.NotAllowed
+        RadioReadiness.LocationOff -> ScanProblem.LocationOff
+        RadioReadiness.Ready -> null
     }
 
     private suspend fun searchFailed(me: Job, problem: ScanProblem, target: CarId?): SearchEnd {
