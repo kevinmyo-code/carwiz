@@ -14,7 +14,7 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. Our server does not keep them today. It keeps the answer to a deeper look for up to 7 days.
 - Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
-- When you ask Otto for a deeper look, or say yes when he offers one, your car's facts and your question go through our server to a stronger Gemini model.
+- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
 - Otto keeps no recordings of your voice.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
@@ -60,7 +60,7 @@ Otto sends microphone sound only while a call is on. [KEVIN: the code sends soun
 
 ### A deeper look, through our server to Google Gemini
 
-When you ask Otto for a deeper look at a problem in your own words, or say yes when he offers one, the app sends these to our server, and our server sends them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you asked or said yes. Otto offers one only when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you answer that offer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
 
 | What is sent | Why |
 | --- | --- |

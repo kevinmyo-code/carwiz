@@ -41,7 +41,7 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemi
 
 | Field | Type |
 | --- | --- |
-| `why` | Why the phone's gate let the consult run: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
+| `why` | The ground of the spoken offer that the user said yes to: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
 | `question` | String, up to 1,000 characters, may be empty. |
 | `car` | The car's name as the user gave it, 1 to 100 characters. |
 | `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
@@ -49,11 +49,11 @@ Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemi
 
 - Rails sends the facts and the question to `gemini-4-neon` with `generateContent`, at the low thinking level, with `maxOutputTokens` 8,192 and the instruction that the timing run in #158 used. It answers with the model's text, without its thoughts.
 - A finish other than `STOP` is a failure, and so is a blank answer. A `MAX_TOKENS` finish with a cut off answer is a failure too, so a partial diagnosis is never spoken. A failure gets `502` and gives the consult back. [KEVIN: any finish other than `STOP` fails, not only `MAX_TOKENS`.]
-- A consult that saves no answer gives its slot back in an `ensure`, so it does not count toward the cap. That covers a failure, a Gemini error, a reply that is not a JSON object, and a save that raises. A process killed mid-consult leaves its row, and that row counts until the UTC day ends.
+- A consult that saves no answer gives its slot back in an `ensure`, so it does not count toward the cap. That covers a failure, a Gemini error, a reply that is not a JSON object, and a save that raises. A process killed mid-consult leaves its row, but the cap stops counting that row once it is 60 s old.
 - A hang-up on the phone cancels the request, but Rails does not notice. It may still finish the call to Gemini and save the answer, which counts as one of the day's consults and is reused if the same car and codes come back within 7 days.
 - Under the same lock, an unanswered consult on the same car and codes created in the last 60 s, `Consult::RUNS_FOR`, answers `409` with `in_progress` true and uses no consult. So a redial after a hang-up does not pay for a second call. An older unanswered row is taken to be left by a dead process, and no longer blocks. [KEVIN: an unanswered consult counts as running for 60 s.]
 - A consult row keeps the install, the `why`, the UTC day, the answer, and `findings_hmac`, an HMAC-SHA256 under `VIN_HASH_KEY` of the car's name and its sorted codes. The same car and codes reuse an answer saved in the last 7 days, and a reuse uses no consult. A consult with no codes has no `findings_hmac`, so it is never reused. [KEVIN: a consult with no codes is never reused.]
-- Under the install's lock, a consult that is not a reuse counts today's consults, the ones still running included. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. [KEVIN: the cap is a constant, not a setting like `DAILY_TURN_LIMIT`.] The call to Gemini runs after the lock is released.
+- Under the install's lock, a consult that is not a reuse counts today's answered consults and the unanswered ones still inside the 60 s running window. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. [KEVIN: the cap is a constant, not a setting like `DAILY_TURN_LIMIT`.] The call to Gemini runs after the lock is released.
 - Rows older than 7 days are deleted at the install's next consult. `DELETE /install` deletes them all. [KEVIN: an install that never consults again keeps its last answers until it is deleted.]
 - A body that holds a VIN anywhere, by the turn records check, gets `400`.
 - Each consult writes one log line, `consult`, with the `why`, the outcome (`reserved`, `reused`, `in_progress`, `refused`, or `failed`), and the status. The call to Gemini also writes a `gemini_relay` line with `leg=consult`. The log filter hides the car, the question, the facts, the codes, and the answer, so no line holds them or the key.
