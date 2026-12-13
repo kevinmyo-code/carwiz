@@ -6,6 +6,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.obd.AdapterProfile
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
@@ -194,7 +195,7 @@ class ScanningTest {
         assertEquals(listOf(scan(1_000, carScan(corollaVin, stored = codes("P0420")))), car.scans)
         assertEquals(toldCorolla, car.told)
         assertEquals(mapOf(CriticalDetail.Engine to at(500)), car.notKnown)
-        assertEquals(OdometerReading(Miles(64_000), at(500)), car.odometer)
+        assertEquals(OdometerReading(Miles(64_000), at(500), OdometerSource.Told), car.odometers.told)
     }
 
     @Test

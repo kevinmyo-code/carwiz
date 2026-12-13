@@ -6,6 +6,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import kotlin.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -97,7 +98,7 @@ private fun fuelNamed(name: String?): Fuel? = Fuel.entries.firstOrNull { it.name
 
 @Serializable
 internal data class OdometerRecord(val miles: Int, val at: Long) {
-    fun reading() = OdometerReading(Miles(miles), Instant.fromEpochMilliseconds(at))
+    fun reading(source: OdometerSource) = OdometerReading(Miles(miles), Instant.fromEpochMilliseconds(at), source)
 
     companion object {
         fun of(reading: OdometerReading) = OdometerRecord(reading.miles.value, reading.at.toEpochMilliseconds())

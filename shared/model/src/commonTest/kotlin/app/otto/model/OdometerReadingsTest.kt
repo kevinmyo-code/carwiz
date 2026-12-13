@@ -1,0 +1,66 @@
+package app.otto.model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+class OdometerReadingsTest {
+    private val now = Instant.parse("2026-12-12T09:00:00Z")
+    private val toldLastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told)
+
+    private fun fromCar(miles: Int) = OdometerReading(Miles(miles), now, OdometerSource.Car)
+
+    @Test
+    fun aCarReadingThatAgreesWithTheToldOneIsTheCurrentReading() {
+        val readings = OdometerReadings.of(toldLastWeek, fromCar(64_300))
+        assertEquals(fromCar(64_300), readings.current)
+        assertNull(readings.conflict)
+    }
+
+    @Test
+    fun aNewerToldReadingThatAgreesWithTheCarIsTheCurrentReading() {
+        val toldNow = OdometerReading(Miles(64_310), now, OdometerSource.Told)
+        val readings = OdometerReadings.of(toldNow, fromCar(64_300).copy(at = now - 1.days))
+        assertEquals(toldNow, readings.current)
+    }
+
+    @Test
+    fun aCarReadingFarBelowTheToldOneKeepsBothFlagsTheConflictAndTrustsTheCar() {
+        val readings = OdometerReadings.of(toldLastWeek, fromCar(30_000))
+        assertEquals(toldLastWeek, readings.told)
+        assertEquals(fromCar(30_000), readings.car)
+        assertEquals(OdometerConflict(toldLastWeek, fromCar(30_000)), readings.conflict)
+        assertEquals(fromCar(30_000), readings.current)
+    }
+
+    @Test
+    fun aCarReadingFarAboveWhatTheCarCouldHaveDrivenIsAConflict() {
+        val readings = OdometerReadings.of(toldLastWeek, fromCar(103_000))
+        assertEquals(OdometerConflict(toldLastWeek, fromCar(103_000)), readings.conflict)
+        assertEquals(fromCar(103_000), readings.current)
+    }
+
+    @Test
+    fun aToldReadingConfirmedAfterTheCarStillConflictsAndTheCarIsStillTrusted() {
+        val toldNow = OdometerReading(Miles(80_000), now, OdometerSource.Told)
+        val readings = OdometerReadings.of(toldNow, fromCar(30_000).copy(at = now - 1.days))
+        assertEquals(OdometerConflict(toldNow, fromCar(30_000).copy(at = now - 1.days)), readings.conflict)
+        assertEquals(fromCar(30_000).copy(at = now - 1.days), readings.current)
+        assertEquals(toldNow, readings.newest)
+    }
+
+    @Test
+    fun aNewReadingReplacesOnlyTheReadingFromItsOwnSource() {
+        val readings = OdometerReadings.of(toldLastWeek, fromCar(64_300)) + fromCar(64_350)
+        assertEquals(toldLastWeek, readings.told)
+        assertEquals(fromCar(64_350), readings.car)
+    }
+
+    @Test
+    fun noReadingsHaveNoCurrentReading() {
+        assertNull(OdometerReadings.None.current)
+        assertNull(OdometerReadings.None.newest)
+    }
+}

@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,15 +40,15 @@ class GarageTest {
 
     @Test
     fun anOdometerReadingIsSavedOnTheCar() {
-        val reading = OdometerReading(Miles(64_000), at(1_700_000_000))
-        assertEquals(reading, twoCars.readOdometer(corolla, reading).car(corolla)?.odometer)
+        val reading = OdometerReading(Miles(64_000), at(1_700_000_000), OdometerSource.Told)
+        assertEquals(reading, twoCars.readOdometer(corolla, reading).car(corolla)?.odometers?.told)
     }
 
     @Test
     fun detailsForACarThatIsGoneChangeNothing() {
         val gone = CarId("gone")
         assertEquals(twoCars, twoCars.tell(gone, CarDetails("Toyota", null, null, null, null)))
-        assertEquals(twoCars, twoCars.readOdometer(gone, OdometerReading(Miles(1), at(1))))
+        assertEquals(twoCars, twoCars.readOdometer(gone, OdometerReading(Miles(1), at(1), OdometerSource.Told)))
     }
 
     @Test

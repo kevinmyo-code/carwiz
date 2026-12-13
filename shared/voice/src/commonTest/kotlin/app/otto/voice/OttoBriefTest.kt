@@ -6,6 +6,7 @@ import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,7 +61,7 @@ class OttoBriefTest {
 
     @Test
     fun anOldOdometerReadingIsNamedAsOutOfDate() {
-        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
+        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"), OdometerSource.Told)
         val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
         val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles on 2026-10-01, is out of date)." in facts, facts)
@@ -68,7 +69,7 @@ class OttoBriefTest {
 
     @Test
     fun aMetricPhoneGivesOttoTheOdometerInKilometres() {
-        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"))
+        val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"), OdometerSource.Told)
         val car = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(odometer = old, gaps = listOf(CriticalGap.StaleOdometer(old))))
         val facts = OttoBrief.facts(car, AdapterSeen.Before, nothingRemembered, Units.Metric)
         assertTrue("- Odometer: 61155 kilometres on 2026-10-01." in facts, facts)

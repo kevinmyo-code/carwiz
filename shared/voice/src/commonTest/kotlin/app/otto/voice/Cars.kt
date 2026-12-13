@@ -7,6 +7,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import kotlin.time.Instant
 
 val gtiWithACatalystCode = CarSnapshot.Scanned(
@@ -16,7 +17,7 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
     notRead = emptyList(),
     setup = CarSetup(
         CarDetails("VOLKSWAGEN", "Golf GTI", 2019, Engine.Combustion(2.0, 4), Fuel.Gasoline),
-        OdometerReading(Miles(41_200), Instant.parse("2026-12-01T09:00:00Z")),
+        OdometerReading(Miles(41_200), Instant.parse("2026-12-01T09:00:00Z"), OdometerSource.Told),
         gaps = emptyList(),
     ),
 )

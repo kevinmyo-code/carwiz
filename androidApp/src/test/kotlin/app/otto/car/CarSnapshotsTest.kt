@@ -10,6 +10,8 @@ import app.otto.model.CriticalGap
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -29,11 +31,11 @@ class CarSnapshotsTest {
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
         val decoded = CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null)
-        val oldReading = OdometerReading(Miles(64_000), at - 31.days)
+        val oldReading = OdometerReading(Miles(64_000), at - 31.days, OdometerSource.Told)
         val corolla = car("Corolla").copy(
             decode = VinDecode.Decoded(decoded, warnings = emptySet()),
             told = CarDetails(null, null, null, null, Fuel.Hybrid),
-            odometer = oldReading,
+            odometers = OdometerReadings.of(oldReading),
         )
         assertEquals(
             CarSetup(

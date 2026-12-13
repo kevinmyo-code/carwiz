@@ -17,7 +17,6 @@ sealed interface CriticalGap {
 }
 
 private val ODOMETER_MAX_AGE = 30.days
-private const val ODOMETER_MAX_MILES = 1_000
 private val ASK_AGAIN_AFTER_NOT_KNOWN = 30.days
 
 private val carDetails: List<Pair<CriticalDetail, (CarDetails) -> Any?>> = listOf(
@@ -30,15 +29,15 @@ private val carDetails: List<Pair<CriticalDetail, (CarDetails) -> Any?>> = listO
 
 fun CarDetails.known(): Set<CriticalDetail> = carDetails.filter { (_, read) -> read(this) != null }.map { (detail, _) -> detail }.toSet()
 
-fun criticalGaps(details: CarDetails?, odometer: OdometerReading?, notKnown: Map<CriticalDetail, Instant>, now: Instant, milesNow: Miles?): List<CriticalGap> =
-    unknown(details, odometer, now, milesNow).filterNot { stillNotKnown(it.detail, notKnown, now) }
+fun criticalGaps(details: CarDetails?, odometers: OdometerReadings, notKnown: Map<CriticalDetail, Instant>, now: Instant): List<CriticalGap> =
+    unknown(details, odometers, now).filterNot { stillNotKnown(it.detail, notKnown, now) }
 
-fun notKnownDetails(details: CarDetails?, odometer: OdometerReading?, notKnown: Map<CriticalDetail, Instant>, now: Instant, milesNow: Miles?): List<CriticalDetail> =
-    unknown(details, odometer, now, milesNow).map { it.detail }.filter { stillNotKnown(it, notKnown, now) }
+fun notKnownDetails(details: CarDetails?, odometers: OdometerReadings, notKnown: Map<CriticalDetail, Instant>, now: Instant): List<CriticalDetail> =
+    unknown(details, odometers, now).map { it.detail }.filter { stillNotKnown(it, notKnown, now) }
 
-private fun unknown(details: CarDetails?, odometer: OdometerReading?, now: Instant, milesNow: Miles?): List<CriticalGap> =
+private fun unknown(details: CarDetails?, odometers: OdometerReadings, now: Instant): List<CriticalGap> =
     carDetails.filter { (_, read) -> details?.let(read) == null }.map { (detail, _) -> CriticalGap.Missing(detail) } +
-        listOfNotNull(odometerGap(odometer, now, milesNow))
+        listOfNotNull(odometerGap(odometers.newest, now))
 
 private fun stillNotKnown(detail: CriticalDetail, notKnown: Map<CriticalDetail, Instant>, now: Instant): Boolean =
     notKnown[detail]?.let { said -> now - said <= askAgainAfter(detail) } ?: false
@@ -48,9 +47,8 @@ private fun askAgainAfter(detail: CriticalDetail): Duration = when (detail) {
     else -> ASK_AGAIN_AFTER_NOT_KNOWN
 }
 
-private fun odometerGap(last: OdometerReading?, now: Instant, milesNow: Miles?): CriticalGap? = when {
-    last == null -> CriticalGap.Missing(CriticalDetail.Odometer)
-    now - last.at > ODOMETER_MAX_AGE -> CriticalGap.StaleOdometer(last)
-    milesNow != null && milesNow.value - last.miles.value > ODOMETER_MAX_MILES -> CriticalGap.StaleOdometer(last)
+private fun odometerGap(newest: OdometerReading?, now: Instant): CriticalGap? = when {
+    newest == null -> CriticalGap.Missing(CriticalDetail.Odometer)
+    now - newest.at > ODOMETER_MAX_AGE -> CriticalGap.StaleOdometer(newest)
     else -> null
 }

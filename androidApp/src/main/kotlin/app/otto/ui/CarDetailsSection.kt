@@ -49,7 +49,7 @@ fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifie
                 foundDetails(decode.details).forEach { (label, value) -> FoundRow(label, value, fromVin) }
             }
         }
-        car.odometer?.let { FoundRow(R.string.detail_odometer, odometerText(it, units), whenText(it.at, now)) }
+        car.odometers.current?.let { FoundRow(R.string.detail_odometer, odometerText(it, units), whenText(it.at, now)) }
         QuietButton(stringResource(R.string.rename), onRename)
     }
 }

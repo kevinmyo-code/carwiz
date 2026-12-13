@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.Vin
 import app.otto.model.known
 import app.otto.obd.AdapterProfile
@@ -22,7 +23,7 @@ data class SavedCar(
     val vin: Vin?,
     val scans: List<Scan>,
     val decode: VinDecode? = null,
-    val odometer: OdometerReading? = null,
+    val odometers: OdometerReadings = OdometerReadings.None,
     val told: CarDetails = CarDetails.None,
     val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
 ) {
@@ -62,7 +63,7 @@ data class Garage(
         change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
 
     fun readOdometer(id: CarId, reading: OdometerReading): Garage =
-        change(id) { it.copy(odometer = reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
+        change(id) { it.copy(odometers = it.odometers + reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 

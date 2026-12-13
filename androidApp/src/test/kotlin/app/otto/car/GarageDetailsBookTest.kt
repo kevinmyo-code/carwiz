@@ -16,6 +16,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.voice.CarSnapshot
@@ -68,7 +69,7 @@ class GarageDetailsBookTest {
         val result = tools.run(save("make" to "Subaru", "model" to "Outback", "fuel" to "Gasoline", "odometer_miles" to "88000"))
         assertEquals("Saved make Subaru, model Outback, fuel Gasoline, odometer 88000 miles.", result)
         assertEquals(CarDetails("Subaru", "Outback", null, null, Fuel.Gasoline), savedCar(moose).told)
-        assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
+        assertEquals(OdometerReading(Miles(88_000), now, OdometerSource.Told), savedCar(moose).odometers.told)
     }
 
     @Test
@@ -96,7 +97,7 @@ class GarageDetailsBookTest {
         tools.run(save("odometer_miles" to "88000"))
         val result = tools.run(save("odometer_miles" to "8800"))
         assertTrue(result.startsWith("Nothing was saved. The odometer was not saved: 8800 miles is far below the last reading, 88000 miles"), result)
-        assertEquals(OdometerReading(Miles(88_000), now), savedCar(moose).odometer)
+        assertEquals(OdometerReading(Miles(88_000), now, OdometerSource.Told), savedCar(moose).odometers.told)
     }
 
     @Test
