@@ -98,7 +98,8 @@ class CallViewModelTest {
         assertEquals(CallState.Listening, screen.call)
         assertEquals(AudioMode.Speaker, screen.mode)
         assertEquals(listOf("ring_1", "pickup_1"), speaker.clips.map { it.id })
-        assertEquals(listOf(TranscriptLine(Who.Otto, speaker.clips.last().words)), screen.transcript)
+        assertEquals(TranscriptLine(Who.Otto, speaker.clips.last().words), screen.transcript.first())
+        assertEquals(listOf(Who.Otto to true), screen.transcript.drop(1).map { it.who to ("GTI" in it.text) })
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
     }
@@ -114,7 +115,7 @@ class CallViewModelTest {
         assertEquals(Who.Otto, screen.transcript.first().who)
         assertEquals(
             listOf(Who.User to "Any codes?", Who.Otto to "The GTI has P0420."),
-            screen.transcript.drop(1).map { it.who to it.text },
+            screen.transcript.drop(2).map { it.who to it.text },
         )
         assertEquals(CallState.Listening, screen.call)
         assertEquals(emptyList(), speaker.clips)
@@ -129,8 +130,8 @@ class CallViewModelTest {
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
         val screen = checkNotNull(calls.screen.value)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[1])
-        assertEquals("The GTI has P0420.", screen.transcript[2].text)
+        assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[2])
+        assertEquals("The GTI has P0420.", screen.transcript[3].text)
         assertTrue("photo sent: image/jpeg photo of 4 bytes" in log, "log $log")
         calls.hangUp()
     }
@@ -158,7 +159,7 @@ class CallViewModelTest {
         val back = viewModel()
         runCurrent()
         assertEquals(CallState.Listening, back.screen.value?.call)
-        assertEquals(listOf(Who.Otto), back.screen.value?.transcript?.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), back.screen.value?.transcript?.map { it.who })
         back.hangUp()
     }
 
@@ -181,7 +182,7 @@ class CallViewModelTest {
         advanceTimeBy(10.minutes)
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(1))
+        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(2))
         assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
@@ -249,7 +250,7 @@ class CallViewModelTest {
         runCurrent()
         val screen = checkNotNull(calls.screen.value)
         assertEquals(PhotoTrouble.CallOver, screen.photoTrouble)
-        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), screen.transcript.map { it.who })
         assertTrue("photo not sent: the call is over" in log, "log $log")
         assertTrue(log.none { it.startsWith("photo sent") }, "log $log")
     }
@@ -313,7 +314,7 @@ class CallViewModelTest {
         runCurrent()
         val screen = checkNotNull(calls.screen.value)
         assertEquals(CallState.Ended, screen.call)
-        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), screen.transcript.map { it.who })
         assertEquals(null, routing.routed.last())
     }
 

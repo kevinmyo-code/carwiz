@@ -68,6 +68,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
+    fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))
+
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
 
     fun answerAudioHanded() {
@@ -84,7 +86,13 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnStarted(state: CallState) = marks.mark(TurnMark.TurnStart(state))
 
+    fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
+
+    fun finalFromInterim(chars: Int, why: WordsMissing) = marks.mark(TurnMark.FinalFromInterim(chars, why))
+
     fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))
+
+    fun followUpMissed(window: Duration) = marks.mark(TurnMark.FollowUpMissed(window))
 
     fun greetingCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.GreetingCut(reason, shownChars, spokenChars))
 

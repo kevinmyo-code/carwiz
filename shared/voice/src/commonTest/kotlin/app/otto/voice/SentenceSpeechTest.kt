@@ -30,7 +30,7 @@ class SentenceSpeechTest {
     @Test
     fun aRecordedGreetingPlaysAtOnce() = runTest {
         val parts = parts()
-        val greeting = parts.speech.greeting(Opening.UserLeads(car = null))
+        val greeting = parts.speech.greeting(Opening.UserLeads(car = null)).pickup
         var startedAtMs: Long? = null
         parts.speech.say(greeting) { startedAtMs = parts.speaker.played.last().atMs }
         val played = parts.speaker.played.single()
@@ -43,7 +43,7 @@ class SentenceSpeechTest {
     @Test
     fun theNextGreetingIsADifferentVariant() = runTest {
         val parts = parts()
-        repeat(2) { parts.speech.say(parts.speech.greeting(Opening.UserLeads(car = null))) {} }
+        repeat(2) { parts.speech.say(parts.speech.greeting(Opening.UserLeads(car = null)).pickup) {} }
         val (first, second) = parts.speaker.played.map { it.what }
         assertNotEquals(first, second)
     }
@@ -55,7 +55,7 @@ class SentenceSpeechTest {
         val speaker = FakeSpeaker(clock)
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
         val speech = SentenceSpeech(tts, speaker, ClipPicker(unrecorded, Random(1)), TurnTimer(testScheduler.timeSource, marks))
-        val greeting = speech.greeting(Opening.UserLeads(car = null))
+        val greeting = speech.greeting(Opening.UserLeads(car = null)).pickup
         var startedAtMs: Long? = null
         speech.say(greeting) { startedAtMs = clock.nowMs }
         assertEquals(greeting.words, tts.spoken.joinToString(" "))
@@ -163,9 +163,13 @@ class SentenceSpeechTest {
     @Test
     fun eachSentenceCountsAsSpokenOnceAllItsAudioReachesTheSpeaker() = runTest {
         val parts = parts()
-        val spoken = mutableListOf<Pair<Long, Int>>()
-        parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = { spoken += parts.speaker.played.size.toLong() to it }) {}
-        assertEquals(listOf(1L to "One.".length, 2L to "Two.".length), spoken)
+        var spokenChars = 0
+        val spoken = mutableListOf<Pair<Long, String>>()
+        parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = {
+            spokenChars += it
+            spoken += parts.speaker.played.size.toLong() to "One. Two.".take(spokenChars)
+        }) {}
+        assertEquals(listOf(1L to "One.", 2L to "One. Two."), spoken)
     }
 
     @Test

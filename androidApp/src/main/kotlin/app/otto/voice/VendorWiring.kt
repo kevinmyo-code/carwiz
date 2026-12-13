@@ -29,7 +29,6 @@ import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NothingRemembered
-import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
@@ -121,9 +120,8 @@ object VendorWiring {
         consultant = consultant,
     )
 
-    val clips: ClipLibrary = PlaceholderClips
-
-    val clipSounds: ClipSounds = PlaceholderClips
+    fun fixedClips(context: Context, log: VoiceLog): FixedClips =
+        FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
 
     val memory: Memory = NothingRemembered
 }
