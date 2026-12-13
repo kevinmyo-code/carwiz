@@ -208,7 +208,11 @@ class OttoBriefTest {
                 "user to ease off and pull over when it is safe." in instructions,
             instructions,
         )
-        assertTrue("If the user does not say whether the light is steady or flashing, ask." in instructions, instructions)
+        assertTrue(
+            "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
+                "question that asks which it is, with no advice until they answer. Never give only the steady advice." in instructions,
+            instructions,
+        )
         assertTrue(
             "Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
                 "when it is safe, and to turn off the engine for overheating or low oil pressure." in instructions,

@@ -56,11 +56,13 @@ object OttoBrief {
             "Then say what it found in two to four short sentences, in your own words. "
 
     private const val WARNING_LIGHT_RULE =
-        "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
-            "normally unless the car also overheats, shows low oil pressure, smells of burning or fuel, or loses power. " +
+        "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
+            "question that asks which it is, with no advice until they answer. Never give only the steady advice. " +
             "A flashing check engine light is urgent: it means a misfire that can damage the catalytic converter, so tell the " +
-            "user to ease off and pull over when it is safe. If the user does not say whether the light is steady or flashing, " +
-            "ask. Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
+            "user to ease off and pull over when it is safe. " +
+            "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
+            "normally unless the car also overheats, shows low oil pressure, smells of burning or fuel, or loses power. " +
+            "Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
             "when it is safe, and to turn off the engine for overheating or low oil pressure."
 
     private const val WEAK_POINTS_RULE =
