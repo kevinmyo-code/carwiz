@@ -4,6 +4,7 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
@@ -12,7 +13,7 @@ import kotlinx.coroutines.launch
 
 class OttoCall(
     first: AudioMode,
-    audio: CallAudio,
+    private val audio: CallAudio,
     vendors: VoiceVendors,
     clips: ClipPicker,
     car: CarTools,
@@ -26,7 +27,7 @@ class OttoCall(
     private val timer = TurnTimer(clock, TurnMarkLog(log))
     private val carTools = car
     private val issues = KnownIssues(knowledge)
-    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker)
+    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log)
     private val coordinator = CallCoordinator(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
@@ -41,11 +42,13 @@ class OttoCall(
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
+    val onHold: StateFlow<HoldCause?> = modes.onHold
 
     suspend fun run() {
-        modes.begin()
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
+            modes.begin()
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()
@@ -53,6 +56,13 @@ class OttoCall(
             looking.cancel()
             lasted = started.elapsedNow()
             modes.end()
+        }
+    }
+
+    private fun follow(hold: CallHold) {
+        when (hold) {
+            is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
+            CallHold.Released -> modes.resume()
         }
     }
 

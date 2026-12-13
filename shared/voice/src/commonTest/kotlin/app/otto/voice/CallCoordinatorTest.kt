@@ -247,6 +247,22 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aHoldMidReplyStopsOttoAndDropsTheWordsHeNeverSaid() = runTest {
+        val call = CoordinatedCall(this, aTurn)
+        launch {
+            delay(2_600)
+            call.coordinator.hold()
+            delay(100)
+            assertEquals(1, call.speechOut.stops)
+            assertEquals(CallState.Listening, call.coordinator.state.value)
+        }
+        call.coordinator.call()
+        assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
+        assertEquals(listOf("You have "), call.speechOut.spoken)
+        assertEquals(listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have ")), call.coordinator.transcript.value.untimed())
+    }
+
+    @Test
     fun aPhotoStartsATurnOnItsOwnAndShowsInTheTranscript() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns())
         launch {

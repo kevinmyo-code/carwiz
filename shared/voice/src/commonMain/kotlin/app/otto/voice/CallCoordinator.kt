@@ -32,6 +32,7 @@ class CallCoordinator(
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines, timer)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
+    private val holds = Channel<TurnEvent.Held>(Channel.CONFLATED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
@@ -61,6 +62,10 @@ class CallCoordinator(
         sent.trySend(ModelMessage.UserShowed(photo))
     }
 
+    fun hold() {
+        holds.trySend(TurnEvent.Held)
+    }
+
     private suspend fun route() = coroutineScope {
         timer.callStarted()
         val opening = TalkCount()
@@ -87,6 +92,13 @@ class CallCoordinator(
                     val overOtto = held != null
                     question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
                     if (!overOtto) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
+                }
+                TurnEvent.Held -> {
+                    settling?.cancel()
+                    held = null
+                    question.forget()
+                    cut(CutReason.Hold)
+                    speechOut.stop()
                 }
                 is TurnEvent.Sent -> {
                     settling?.cancel()
@@ -159,8 +171,10 @@ class CallCoordinator(
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
         val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
+        val holding = launch { holds.receiveAsFlow().collect { send(it) } }
         heard.collect { send(it) }
         sending.cancel()
+        holding.cancel()
     }
 
     private suspend fun CoroutineScope.answer(
