@@ -277,18 +277,15 @@ class OttoBriefTest {
     }
 
     @Test
-    fun ottoAnswersAboutAnyVehicleAndSteersBackWarmlyOnlyForOtherTopics() {
-        assertTrue(
-            "Talk about anything to do with cars and driving, such as warning lights, codes, maintenance, trips, roads, and the " +
-                "weather for a drive. Questions about any vehicle are in scope. This includes buying advice, reliability, and " +
-                "comparisons for any make and model, not just the user's car. Steer back only for topics like food, sports, " +
-                "politics, or general trivia. Something like: 'That one's outside my lane, I stick to cars and driving, but happy " +
-                "to help with anything car-related.'" in instructions,
-            instructions,
-        )
-        assertTrue("Talk only about cars" !in instructions, instructions)
-        assertTrue("then ask what you can help with on the car" !in instructions, instructions)
-        assertTrue("Only for topics with nothing to do with vehicles" !in instructions, instructions)
+    fun theInstructionsSetNoTopicLimitAndNoSteerBack() {
+        Units.entries.forEach { units ->
+            listOf(CarSnapshot.NoCar, gtiWithACatalystCode).forEach { car ->
+                val brief = OttoBrief.instructions(units, car).lowercase()
+                listOf("talk only about", "talk about anything", "stick to cars", "steer back", "in scope", "outside my lane").forEach {
+                    assertTrue(it !in brief, it)
+                }
+            }
+        }
     }
 
     @Test
