@@ -74,6 +74,7 @@ class ModelAndTools(
                     emit(event.delta)
                 }
                 is ModelEvent.ToolCall -> calls += event
+                is ModelEvent.Finished -> Unit
             }
         }
         ottoSpokeThisRound = said.isNotEmpty()

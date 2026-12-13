@@ -5,6 +5,7 @@ import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelEvent
+import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
@@ -32,7 +33,7 @@ class GeminiLanguageModelTest {
     @Test
     fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
         assertEquals(
-            listOf(ModelEvent.Text("The GTI has one code, "), ModelEvent.Text("P0420, a tired catalytic converter.")),
+            listOf(ModelEvent.Text("The GTI has one code, "), ModelEvent.Text("P0420, a tired catalytic converter."), ModelEvent.Finished(ModelFinish.Stop)),
             answer("text/reply.sse"),
         )
     }
@@ -43,6 +44,7 @@ class GeminiLanguageModelTest {
             listOf(
                 ModelEvent.Text("Let me look. "),
                 ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp", "samples" to "3", "fresh" to "true")),
+                ModelEvent.Finished(ModelFinish.Stop),
             ),
             answer("text/tool-call.sse"),
         )
@@ -172,7 +174,7 @@ class GeminiLanguageModelTest {
         val stream = FakeGeminiStream("text/tool-call-signed.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
-        val call = model.stream(asked).toList().single() as ModelEvent.ToolCall
+        val call = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>().single()
         assertEquals(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), call)
         val toolRound = asked.conversation + listOf(ModelMessage.ToolCalled(call), ModelMessage.ToolAnswered(call.name, "steady"))
         model.stream(asked.copy(conversation = toolRound)).toList()
@@ -185,7 +187,7 @@ class GeminiLanguageModelTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
-        val (first, second) = model.stream(asked).toList().map { it as ModelEvent.ToolCall }
+        val (first, second) = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>()
         assertEquals(first, second)
         val toolRound = asked.conversation + listOf(
             ModelMessage.ToolCalled(first),
@@ -203,7 +205,7 @@ class GeminiLanguageModelTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/tool-call-signed-again.sse", "text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
-        val (first, second) = model.stream(asked).toList().map { it as ModelEvent.ToolCall }
+        val (first, second) = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>()
         val firstTurn = asked.conversation + listOf(
             ModelMessage.ToolCalled(first),
             ModelMessage.ToolAnswered(first.name, "790 rpm"),
@@ -212,7 +214,7 @@ class GeminiLanguageModelTest {
             ModelMessage.OttoSaid("It idles at 790."),
             ModelMessage.UserSaid("And now?"),
         )
-        val third = model.stream(asked.copy(conversation = firstTurn)).toList().single() as ModelEvent.ToolCall
+        val third = model.stream(asked.copy(conversation = firstTurn)).toList().filterIsInstance<ModelEvent.ToolCall>().single()
         val secondTurn = firstTurn + listOf(ModelMessage.ToolCalled(third), ModelMessage.ToolAnswered(third.name, "2100 rpm"))
         model.stream(asked.copy(conversation = secondTurn)).toList()
         val calls = sentCalls(stream.asked.last().second)
