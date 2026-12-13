@@ -60,7 +60,7 @@ Otto sends microphone sound only while a call is on. [KEVIN: the code sends soun
 
 ### A deeper look, through our server to Google Gemini
 
-Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you answer that offer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. The offer is the only thing he says on that turn. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
 
 | What is sent | Why |
 | --- | --- |
