@@ -6,10 +6,11 @@ import kotlin.test.assertFailsWith
 
 class ExactCarTest {
     private val accord = CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6), Fuel.Gasoline)
+    private val j30a4 = Engine.Combustion(3.0, 6, code = "J30A4")
 
     @Test
     fun anEngineWithItsCodeSettlesTheExactCar() {
-        assertEquals(ExactCar.Resolved, ExactCar.of(accord.copy(engine = Engine.Combustion(3.0, 6, code = "J30A4"))))
+        assertEquals(ExactCar.Resolved, ExactCar.of(accord.copy(engine = j30a4)))
     }
 
     @Test
@@ -38,7 +39,24 @@ class ExactCarTest {
     @Test
     fun anEngineCodeSettlesTheCarWhateverTheCandidates() {
         val candidates = listOf(Candidate(Engine.Combustion(3.0, 6)), Candidate(Engine.Combustion(2.5, 6)))
-        assertEquals(ExactCar.Resolved, ExactCar.of(accord.copy(engine = Engine.Combustion(3.0, 6, code = "J30A4")), candidates))
+        assertEquals(ExactCar.Resolved, ExactCar.of(accord.copy(engine = j30a4), candidates))
+    }
+
+    @Test
+    fun aWrongCheckDigitLeavesTheEngineCodeInDoubt() {
+        assertEquals(ExactCar.Doubtful, ExactCar.of(accord.copy(engine = j30a4), warnings = setOf(DecodeWarning.CheckDigitWrong)))
+    }
+
+    @Test
+    fun aWrongModelYearLeavesTheEngineCodeInDoubt() {
+        assertEquals(ExactCar.Doubtful, ExactCar.of(accord.copy(engine = j30a4), warnings = setOf(DecodeWarning.ModelYearWrong)))
+    }
+
+    @Test
+    fun aDoubtfulDecodeWithoutAnEngineCodeStaysUnknownOrAmbiguous() {
+        val candidates = listOf(Candidate(Engine.Combustion(3.0, 6)), Candidate(Engine.Combustion(2.5, 6)))
+        assertEquals(ExactCar.Unknown, ExactCar.of(accord, warnings = setOf(DecodeWarning.CheckDigitWrong)))
+        assertEquals(ExactCar.Ambiguous(candidates), ExactCar.of(accord, candidates, setOf(DecodeWarning.ModelYearWrong)))
     }
 
     @Test

@@ -26,6 +26,7 @@ internal object CarSetupFacts {
     fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         detailsLine(setup.details),
         ExactCarFacts.buildLine(setup.details.build),
+        ExactCarFacts.decodeLine(setup.decodeWarnings),
         ExactCarFacts.exactLine(setup.exact, setup.details),
         setup.odometer?.let { odometerLine(it, units) },
         setup.odometer?.readings?.conflict?.let { conflictLine(it, units) },

@@ -2,8 +2,9 @@ package app.otto.voice
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
-import app.otto.model.CarDetails
 import app.otto.model.Candidate
+import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
 import app.otto.model.ExactCar
@@ -16,6 +17,11 @@ internal object ExactCarFacts {
         Induction.Turbocharged to "turbocharged",
         Induction.Supercharged to "supercharged",
         Induction.Twincharged to "turbocharged and supercharged",
+    )
+
+    private val warningWords = mapOf(
+        DecodeWarning.CheckDigitWrong to "the VIN's check digit does not match the rest of it",
+        DecodeWarning.ModelYearWrong to "the model year in the VIN may be wrong",
     )
 
     private val bodyWords = mapOf(
@@ -58,8 +64,17 @@ internal object ExactCarFacts {
 
     fun buildLine(build: Build): String? = buildWords(build).takeIf { it.isNotEmpty() }?.let { "- Build: ${it.joinToString(", ")}." }
 
+    fun decodeLine(warnings: Set<DecodeWarning>): String? {
+        if (warnings.isEmpty()) return null
+        val reasons = warnings.sorted().joinToString(" and ", transform = warningWords::getValue)
+        return "- The VIN decode may be wrong: $reasons. Do not treat the details it gave, the engine above all, as certain."
+    }
+
     fun exactLine(exact: ExactCar, details: CarDetails): String? = when (exact) {
         ExactCar.Resolved -> "- The exact engine is known, so a weak point you mention can be one reported for this engine."
+        ExactCar.Doubtful ->
+            "- The engine code comes from that doubtful VIN decode, so the exact engine is not certain. " +
+                "If you mention a weak point, say you are not sure it applies to this car's engine."
         ExactCar.Unknown -> UNSURE.takeIf { details.model != null }
         is ExactCar.Ambiguous ->
             "- The exact variant is not settled. It is one of these: ${exact.candidates.joinToString("; ", transform = ::candidate)}. " +
