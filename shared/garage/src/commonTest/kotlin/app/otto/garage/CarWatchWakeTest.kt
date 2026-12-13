@@ -83,6 +83,15 @@ class CarWatchWakeTest {
     }
 
     @Test
+    fun disconnectingASleepingLinkForgetsTheSavedAdapter() = runTest {
+        val watch = asleep()
+        watch.disconnect()
+        testScheduler.runCurrent()
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
     fun theLinkStaysAwakeWhileTheAppIsShown() = runTest {
         appShown.value = true
         SavedHold(holdFile).write(obdLink)

@@ -57,11 +57,13 @@ class AdapterLink(
 
     suspend fun run() = coroutineScope {
         launch { inUse.filter { it }.collect { wake() } }
-        combine(wanted, allowed.distinctUntilChanged(), sleeping, ::Triple).collectLatest { (hold, open, asleep) ->
+        combine(wanted, allowed.distinctUntilChanged(), sleeping) { hold, open, asleep ->
+            Triple(hold, open, hold != null && hold === asleep)
+        }.distinctUntilChanged().collectLatest { (hold, open, asleep) ->
             when {
                 hold == null -> current.value = LinkState.Idle
                 hold.ended -> Unit
-                hold === asleep -> current.value = LinkState.Asleep(hold.adapter)
+                asleep -> current.value = LinkState.Asleep(hold.adapter)
                 open -> keepOpen(hold)
                 else -> pause(hold)
             }
@@ -109,6 +111,7 @@ class AdapterLink(
         restorable = false
         val previous = wanted.value
         wanted.value = next
+        sleeping.value = null
         previous?.end()
     }
 

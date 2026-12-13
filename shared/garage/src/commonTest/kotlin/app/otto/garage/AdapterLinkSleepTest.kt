@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 
 class AdapterLinkSleepTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val vLink = NearbyAdapter("22:33", "V-LINK")
     private val inUse = MutableStateFlow(false)
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -150,5 +151,29 @@ class AdapterLinkSleepTest {
         testScheduler.runCurrent()
         assertEquals(tried + 1, radio.attemptsAt.size)
         assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), link.state.value)
+    }
+
+    @Test
+    fun aReleasedSleepingLinkIsNotWokenLater() = runTest {
+        val (_, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(11.minutes)
+        link.release()
+        link.wake()
+        testScheduler.runCurrent()
+        assertTrue("Otto/Ble link 00:11 woken" !in lines, lines.joinToString("\n"))
+        assertEquals(LinkState.Idle, link.state.value)
+    }
+
+    @Test
+    fun aSleepingLinkReplacedByAnotherPickIsNotWokenLaterAndThePickConnectsOnce() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(11.minutes)
+        radio.refuse = null
+        assertIs<Connection.Open<ScanOutcome>>(link.scan(vLink, known = null))
+        link.wake()
+        testScheduler.runCurrent()
+        assertTrue("Otto/Ble link 00:11 woken" !in lines, lines.joinToString("\n"))
+        assertEquals(listOf(vLink), radio.connected.filter { it == vLink })
+        assertEquals(LinkState.Connected(vLink), link.state.value)
     }
 }
