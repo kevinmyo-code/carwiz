@@ -40,6 +40,8 @@ class CallCoordinator(
     private var held: CutReason? = null
     private var settling: Job? = null
     private var onHold = false
+    private var greeting: OttoTalk? = null
+    private var openingOwed = false
 
     suspend fun call() {
         var end = CallState.Ended
@@ -75,8 +77,7 @@ class CallCoordinator(
 
     private suspend fun route() = coroutineScope {
         timer.callStarted()
-        val opening = TalkCount()
-        reply = OttoTalk(launch { open(opening) }, opening, trimOnCut(timer::greetingCut))
+        reply = opening()
         recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
@@ -105,14 +106,17 @@ class CallCoordinator(
                     settling?.cancel()
                     held = null
                     question.forget()
+                    openingOwed = openingOwed || (reply?.let { it === greeting && it.spokenChars == 0 } ?: false)
                     pauseOrCut()
                     speechOut.stop()
                 }
                 TurnEvent.Resumed -> {
                     onHold = false
-                    reply?.takeIf { it.paused }?.let { reply = resay(it) }
+                    if (openingOwed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resay(it) }
+                    openingOwed = false
                 }
                 is TurnEvent.Sent -> {
+                    openingOwed = false
                     settling?.cancel()
                     held = null
                     cutOff()
@@ -138,6 +142,11 @@ class CallCoordinator(
             else -> cut(reason)
         }
         question.resumed(stillUnasked = held != null || answering)
+    }
+
+    private fun CoroutineScope.opening(): OttoTalk {
+        val count = TalkCount()
+        return OttoTalk(launch { open(count) }, count, trimOnCut(timer::greetingCut)).also { greeting = it }
     }
 
     private fun pauseOrCut() {
