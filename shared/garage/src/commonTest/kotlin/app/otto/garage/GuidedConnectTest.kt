@@ -4,14 +4,17 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -23,8 +26,8 @@ class GuidedConnectTest {
     private val radio = FakeRadio()
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
 
-    private suspend fun TestScope.watch(): CarWatch {
-        saved.update { it.add(gti, "GTI") }
+    private suspend fun TestScope.watch(withCar: Boolean = true): CarWatch {
+        if (withCar) saved.update { it.add(gti, "GTI") }
         return CarWatch(
             backgroundScope,
             radio,
@@ -117,5 +120,72 @@ class GuidedConnectTest {
         testScheduler.advanceTimeBy(2.minutes)
         radio.sightings = seen(1L to obdLink)
         assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
+    }
+
+    private fun everySecond(adapter: NearbyAdapter) = flow {
+        while (true) {
+            delay(1.seconds)
+            emit(adapter)
+        }
+    }
+
+    @Test
+    fun aScreenSearchStillRunningDoesNotEraseAGuidedReadOfANewCar() = runTest {
+        radio.sightings = everySecond(obdLink)
+        val watch = watch(withCar = false)
+        val screen = launch { watch.scanning.search(target = null) }
+        testScheduler.advanceTimeBy(500)
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), watch.guided.connect(within = 8.seconds))
+        testScheduler.advanceTimeBy(40.seconds)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertTrue(screen.isCompleted)
+    }
+
+    @Test
+    fun aScreenSearchStartedDuringAGuidedReadIsRefusedSoTheReadKeepsItsResult() = runTest {
+        radio.sightings = everySecond(obdLink)
+        radio.connectTakes = 3.seconds
+        val watch = watch(withCar = false)
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(1_500)
+        assertIs<ScanState.ReadingCar>(watch.scanning.state.value)
+        watch.scanning.search(target = null)
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+    }
+
+    @Test
+    fun aScreenSearchStartedDuringAGuidedSearchTakesOverAndTheGuideSaysSo() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.search(target = null) }
+        assertEquals(GuidedStep.CutShort(SearchCut.NewSearch), guided.await())
+    }
+
+    @Test
+    fun anAdapterPickedOnScreenDuringAGuidedSearchTakesOverAndKeepsItsResult() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.read(obdLink, gti) }
+        assertEquals(GuidedStep.CutShort(SearchCut.Read), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertEquals(ScanState.Found(gti), watch.scanning.state.value)
+    }
+
+    @Test
+    fun aScanPanelDismissedDuringAGuidedSearchEndsItAndStaysDismissed() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        watch.scanning.dismiss()
+        assertEquals(GuidedStep.CutShort(SearchCut.Dismissed), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertEquals(ScanState.Idle, watch.scanning.state.value)
     }
 }

@@ -4,6 +4,7 @@ import app.otto.car.carCode
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.ScanProblem
+import app.otto.garage.SearchCut
 import kotlin.time.Duration
 
 class GarageAdapterSetup(private val guided: suspend (within: Duration) -> GuidedStep) : AdapterSetup {
@@ -12,6 +13,7 @@ class GarageAdapterSetup(private val guided: suspend (within: Duration) -> Guide
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
         is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
+        is GuidedStep.CutShort -> SetupResult.Stopped(stopFor(step.by))
         is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
     }
 
@@ -26,6 +28,12 @@ class GarageAdapterSetup(private val guided: suspend (within: Duration) -> Guide
         ScanProblem.NoCar -> SetupStop.CarSilent
         ScanProblem.NewStandard -> SetupStop.NewStandard
         ScanProblem.LinkLost -> SetupStop.LinkLost
+    }
+
+    private fun stopFor(cut: SearchCut): SetupStop = when (cut) {
+        SearchCut.NewSearch -> SetupStop.SearchReplaced
+        SearchCut.Read -> SetupStop.PickedInTheApp
+        SearchCut.Dismissed -> SetupStop.SearchDismissed
     }
 
     private fun stageFor(stage: GuidedStage): SetupStage = when (stage) {

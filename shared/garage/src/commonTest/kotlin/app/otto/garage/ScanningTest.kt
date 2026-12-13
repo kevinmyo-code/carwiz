@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanningTest {
@@ -87,7 +86,7 @@ class ScanningTest {
         }
         val scanning = scanning()
         val search = launch { scanning.search(target = null) }
-        yield()
+        runCurrent()
         val adapters = assertIs<ScanState.Searching>(scanning.state.value).adapters
         assertEquals(listOf("V-LINK", "OBDII", "Kitchen speaker", null), adapters.map { it.name })
         search.cancel()

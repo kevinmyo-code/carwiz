@@ -6,6 +6,7 @@ import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
+import app.otto.garage.SearchCut
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
@@ -64,6 +65,13 @@ class GarageAdapterSetupTest {
         )
         assertEquals(ScanProblem.entries.toSet(), stops.keys)
         stops.forEach { (problem, stop) -> assertEquals(SetupResult.Stopped(stop), result(GuidedStep.Stopped(problem)), "$problem") }
+    }
+
+    @Test
+    fun aSearchCutShortByTheAppSaysWhatTookOver() = runTest {
+        assertEquals(SetupResult.Stopped(SetupStop.SearchReplaced), result(GuidedStep.CutShort(SearchCut.NewSearch)))
+        assertEquals(SetupResult.Stopped(SetupStop.PickedInTheApp), result(GuidedStep.CutShort(SearchCut.Read)))
+        assertEquals(SetupResult.Stopped(SetupStop.SearchDismissed), result(GuidedStep.CutShort(SearchCut.Dismissed)))
     }
 
     @Test

@@ -9,6 +9,8 @@ sealed interface GuidedStep {
 
     data class Stopped(val problem: ScanProblem) : GuidedStep
 
+    data class CutShort(val by: SearchCut) : GuidedStep
+
     data class StillTrying(val stage: GuidedStage) : GuidedStep
 }
 

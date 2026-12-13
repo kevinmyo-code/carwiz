@@ -28,6 +28,15 @@ enum class SetupStop(val nextStep: String) {
     CarSilent("The adapter answered, but the car did not. Ask the user to turn the ignition on, with the engine off if they like, then try again."),
     NewStandard("The adapter works, but this car uses the newer OBD on UDS standard, which Otto cannot read yet. Say so plainly."),
     LinkLost("The connection dropped during the read. Ask the user to keep the phone near the car, then try again."),
+    SearchReplaced(
+        "A scan started in the app replaced this search, and the app's scan is running now. Wait a few seconds, then " +
+            "call ${OttoTool.ConnectAdapter.toolName} again.",
+    ),
+    PickedInTheApp(
+        "The user picked an adapter in the app, so the app is reading it instead. Wait a few seconds, then call " +
+            "${OttoTool.ConnectAdapter.toolName} again.",
+    ),
+    SearchDismissed("The search was closed in the app. Ask the user whether to try again, and call ${OttoTool.ConnectAdapter.toolName} if they say yes."),
     CodesNotRead(
         "The adapter connected, but the car's trouble codes could not be read, so the first read did not work. Ask the user " +
             "to check that the ignition is on, then try again.",
