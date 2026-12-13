@@ -11,6 +11,7 @@ enum class CodeKind(internal val service: Int) {
 class Car internal constructor(
     private val elm: Elm327,
     val protocol: ObdProtocol?,
+    private val beforeEachRequest: suspend () -> Unit = {},
 ) {
     private val noDataMeansAsleep = protocol?.isCan != true
 
@@ -79,7 +80,12 @@ class Car internal constructor(
     private suspend fun askData(request: List<Int>): Reading<List<List<Int>>> =
         ask(request).decode { messages -> messages.map { it.drop(request.size) } }
 
-    private suspend fun ask(request: List<Int>) = elm.request(request, noDataMeansAsleep = noDataMeansAsleep)
+    internal fun waitingBeforeEachRequest(wait: suspend () -> Unit): Car = Car(elm, protocol, wait)
+
+    private suspend fun ask(request: List<Int>): Reading<List<List<Int>>> {
+        beforeEachRequest()
+        return elm.request(request, noDataMeansAsleep = noDataMeansAsleep)
+    }
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
 }
