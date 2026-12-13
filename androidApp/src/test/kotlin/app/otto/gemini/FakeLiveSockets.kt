@@ -30,4 +30,6 @@ class FakeLiveSocket(private val listener: LiveListener) : LiveSocket {
     fun hear(fixture: String) = listener.heard(Fixtures.text("live/$fixture.json"))
 
     fun drop(code: Int) = listener.closed(code)
+
+    fun refuse(failure: Exception) = listener.refused(failure)
 }

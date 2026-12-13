@@ -83,7 +83,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
     private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: String?) = call.execute().use { response ->
         val timing = CallTiming(model, response)
         try {
-            if (!response.isSuccessful) throw GeminiRefusal.of(model, response.code, response.peekBody(REFUSAL_BYTES).string())
+            if (!response.isSuccessful) throw GeminiRefusal.of(model, response.code, response.peekBody(GeminiRefusal.BODY_BYTES).string())
             counted = asked
             val lines = checkNotNull(response.body) { "$model answered with no body" }.source()
             while (true) {
@@ -114,7 +114,6 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
     private class Answer(val status: Int, val body: String)
 
     private companion object {
-        const val REFUSAL_BYTES = 4_096L
         val JSON = "application/json".toMediaType()
         val OK = 200..299
     }

@@ -21,11 +21,12 @@ class CallCoordinatorTest {
         speechToTextWarmUpMs: List<Long> = listOf(500),
         modelTimeouts: Int = 0,
         modelRefusal: Exception? = null,
+        speechToTextRefusal: Exception? = null,
         val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
-        val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs)
+        val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
         val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal)
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
@@ -51,6 +52,16 @@ class CallCoordinatorTest {
     @Test
     fun aTurnTheDailyLimitRefusesEndsTheCallWithTheLimitLineAndNoApology() = runTest {
         val call = Call(this, twoTurns, modelRefusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
+        assertEquals(FakeSpeechOut.limitLine.words, call.coordinator.transcript.value.last().text)
+        assertEquals(emptyList(), call.speechOut.apologisedAtMs)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
+    fun aSpeechToTextRefusedAtTheDailyLimitMidCallEndsTheCallWithTheLimitLineAndNoApology() = runTest {
+        val call = Call(this, twoTurns, speechToTextRefusal = DailyLimitReached())
         call.coordinator.call()
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
         assertEquals(FakeSpeechOut.limitLine.words, call.coordinator.transcript.value.last().text)

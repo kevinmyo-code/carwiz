@@ -6,6 +6,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 object GeminiRefusal {
+    const val SPEECH_TO_TEXT = "speech to text"
+    const val BODY_BYTES = 4_096L
     private const val TOO_MANY_REQUESTS = 429
     private const val DAILY_LIMIT = "daily_turn_limit"
 

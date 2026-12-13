@@ -21,6 +21,7 @@ class CallOpeningTest {
         firstAudioMs: List<Long> = listOf(250),
         interims: List<String> = emptyList(),
         refusal: Exception? = null,
+        speechToTextRefusal: Exception? = null,
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
@@ -31,7 +32,7 @@ class CallOpeningTest {
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(5_000)),
             turns,
-            FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims),
+            FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims, warmUpRefusal = speechToTextRefusal),
             ModelAndTools(model, FakeCarTools(snapshot = car), timer, unusedConsultant, {}),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
@@ -162,6 +163,16 @@ class CallOpeningTest {
         assertEquals(emptyList(), call.model.asked)
         assertEquals(CallState.Ended, call.coordinator.state.value)
         assertEquals(RING_MS + 800, call.clock.nowMs)
+    }
+
+    @Test
+    fun aUserAtTheDailyLimitWhoseSpeechToTextIsRefusedHearsTheLimitLineAndNoApology() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer, firstAudioMs = listOf(1_200), speechToTextRefusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf("ring", "limitreached"), call.speaker.played.map { it.what.substringBefore('_') })
+        assertEquals(listOf(otto(clip(call.speaker.played.last().what).words)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
     @Test

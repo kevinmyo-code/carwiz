@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.DailyLimitReached
 import app.otto.voice.SpeechToTextStep
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -28,6 +29,10 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         private set
 
     val failedToOpen: Boolean get() = synchronized(lock) { broken && !setUp }
+
+    @Volatile
+    var limitReached: DailyLimitReached? = null
+        private set
 
     private lateinit var socket: LiveSocket
 
@@ -81,6 +86,10 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
 
     override fun closed(code: Int) = synchronized(lock) {
         if (!words.isCompleted) fail(LiveTranscribeWire.closeReason(code))
+    }
+
+    override fun refused(failure: Exception) = synchronized(lock) {
+        if (!words.isCompleted) fail(failure)
     }
 
     private fun setUpDone() {
@@ -145,9 +154,11 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         if (!broken && !socket.send(message)) fail("send_refused")
     }
 
-    private fun fail(reason: String) {
+    private fun fail(reason: String) = fail(GeminiFailed("${GeminiRefusal.SPEECH_TO_TEXT} refused: $reason"))
+
+    private fun fail(failure: Exception) {
         broken = true
-        val failure = GeminiFailed("speech to text refused: $reason")
+        if (failure is DailyLimitReached) limitReached = failure
         ready.completeExceptionally(failure)
         words.completeExceptionally(failure)
         socket.close()
