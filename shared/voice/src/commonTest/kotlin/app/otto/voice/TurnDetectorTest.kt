@@ -103,6 +103,7 @@ class TurnDetectorTest {
         val (startedAt, started) = events.first()
         assertTrue(started is TurnEvent.UserStarted)
         assertTrue(started.preRollWindows * AudioWindow.MS >= startedAt - (3_200 + 96))
+        assertEquals(EchoTailStart(onset = 128.milliseconds, peak = 5_000, floor = 4_000), started.fromEchoTail)
         assertEquals(TurnEvent.UserFinished(TurnEndReason.Early), events.last().second)
     }
 
@@ -119,7 +120,7 @@ class TurnDetectorTest {
     fun aShortAnswerThatEndsInsideOttosEchoTailStartsNoTurnAndIsMarkedForTuning() = runTest {
         val events = heard(ScriptedVoice(echo(3_200), quiet(96), Heard(320, 0.6f, 5_000), quiet(1_000)), FakeTurnEndModel(), playing = playingUntil(3_200))
         assertEquals(emptyList(), events)
-        assertEquals(listOf(TurnMark.EchoTailSpeech(320.milliseconds, peak = 5_000, floor = 4_000)), marks.all<TurnMark.EchoTailSpeech>())
+        assertEquals(listOf(TurnMark.EchoTailSpeech(320.milliseconds, at = 128.milliseconds, peak = 5_000, floor = 4_000)), marks.all<TurnMark.EchoTailSpeech>())
     }
 
     @Test

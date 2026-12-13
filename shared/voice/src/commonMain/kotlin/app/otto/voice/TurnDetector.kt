@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.voice.EndOfTurnPolicy.Action
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
@@ -49,6 +50,8 @@ class TurnDetector(
         private var echoTailLeft = 0
         private var echoTailSpeech = 0
         private var echoTailPeak = 0
+        private var echoTailAt = Duration.ZERO
+        private var carried: EchoTailStart? = null
         private var quietWindows: Int? = null
 
         suspend fun hear(window: AudioWindow, playing: Boolean) {
@@ -65,6 +68,7 @@ class TurnDetector(
                 forceStart()
             }
             if (!audible || policy.inActivity) handle(policy.onWindow(prob))
+            if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
@@ -110,16 +114,21 @@ class TurnDetector(
         }
 
         private fun growEchoTailSpeech(level: Int) {
-            echoTailPeak = if (echoTailSpeech == 0) level else maxOf(echoTailPeak, level)
+            if (echoTailSpeech == 0) {
+                echoTailPeak = level
+                echoTailAt = windowsMs(checkNotNull(quietWindows) - 1)
+            }
+            echoTailPeak = maxOf(echoTailPeak, level)
             echoTailSpeech++
         }
 
         private fun endEchoTailSpeech() {
-            if (echoTailSpeech > 0) timer.echoTailSpeech((echoTailSpeech * AudioWindow.MS).milliseconds, echoTailPeak, gate.echoFloor())
+            if (echoTailSpeech > 0) timer.echoTailSpeech(windowsMs(echoTailSpeech), echoTailAt, echoTailPeak, gate.echoFloor())
             echoTailSpeech = 0
         }
 
         private fun carryEchoTailSpeech() {
+            carried = EchoTailStart(echoTailAt, echoTailPeak, gate.echoFloor())
             policy.carrySpeech(echoTailSpeech)
             echoTailSpeech = 0
         }
@@ -134,10 +143,12 @@ class TurnDetector(
         }
 
         private suspend fun start(onsetWindows: Int, via: TurnStartVia, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows + LEAD_IN_WINDOWS)) {
+            val fromEchoTail = carried.takeIf { via == TurnStartVia.Vad }
             echoTailSpeech = 0
+            carried = null
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
-            out.send(TurnEvent.UserStarted(preRollWindows, via, quietWindows?.let { (it * AudioWindow.MS).milliseconds }))
+            out.send(TurnEvent.UserStarted(preRollWindows, via, quietWindows?.let(::windowsMs), fromEchoTail))
         }
 
         private fun check(checkId: Int) {
@@ -159,6 +170,8 @@ class TurnDetector(
             timer.turnEnded(end.reason, end.silenceMs.milliseconds)
             out.send(TurnEvent.UserFinished(end.reason))
         }
+
+        private fun windowsMs(windows: Int): Duration = (windows * AudioWindow.MS).milliseconds
 
         private fun peakLevel(window: AudioWindow): Int = window.pcm.maxOfOrNull { abs(it.toInt()) } ?: 0
     }

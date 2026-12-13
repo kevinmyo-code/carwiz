@@ -7,6 +7,7 @@ sealed interface TurnEvent {
         val preRollWindows: Int = BargeInGate.PRE_ROLL_WINDOWS,
         val via: TurnStartVia = TurnStartVia.Vad,
         val quiet: Duration? = null,
+        val fromEchoTail: EchoTailStart? = null,
     ) : TurnEvent
 
     data class UserFinished(val reason: TurnEndReason) : TurnEvent

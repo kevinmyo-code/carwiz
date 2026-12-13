@@ -86,9 +86,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun heardNoWords(since: TimeMark) = marks.mark(TurnMark.HeardNoWords(since.elapsedNow()))
 
-    fun turnStarted(state: CallState, via: TurnStartVia, quiet: Duration?) = marks.mark(TurnMark.TurnStart(state, via, quiet))
+    fun turnStarted(state: CallState, via: TurnStartVia, quiet: Duration?, fromEchoTail: EchoTailStart?) =
+        marks.mark(TurnMark.TurnStart(state, via, quiet, fromEchoTail))
 
-    fun echoTailSpeech(spoke: Duration, peak: Int, floor: Int) = marks.mark(TurnMark.EchoTailSpeech(spoke, peak, floor))
+    fun echoTailSpeech(spoke: Duration, at: Duration, peak: Int, floor: Int) = marks.mark(TurnMark.EchoTailSpeech(spoke, at, peak, floor))
 
     fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
 
