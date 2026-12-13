@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
+import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -28,7 +29,10 @@ fun carScan(
     pending: Reading<List<DtcCode>> = codes(),
     permanent: Reading<List<DtcCode>> = codes(),
     readiness: Reading<Readiness> = readiness(),
-) = CarScan(vin?.let { Reading.Read(it) } ?: Reading.NotRead.NoData, stored, pending, permanent, readiness)
+    odometer: Reading<CarOdometer>? = Reading.Read(CarOdometer.NotSupported),
+) = CarScan(vin?.let { Reading.Read(it) } ?: Reading.NotRead.NoData, stored, pending, permanent, readiness, odometer)
+
+fun kilometres(value: Double): Reading<CarOdometer> = Reading.Read(CarOdometer.Kilometres(value))
 
 fun scan(epochSeconds: Long, reads: CarScan = carScan()) = Scan(at(epochSeconds), reads)
 

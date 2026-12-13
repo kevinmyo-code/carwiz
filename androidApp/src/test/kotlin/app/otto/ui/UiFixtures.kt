@@ -4,6 +4,7 @@ import app.otto.garage.CarId
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
 import app.otto.model.Vin
+import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -30,6 +31,7 @@ fun reads(
     readiness = Reading.Read(
         Readiness(engineLight, 0, mapOf(Monitor.Catalyst to MonitorState.Complete, Monitor.EvaporativeSystem to MonitorState.Incomplete)),
     ),
+    odometer = Reading.Read(CarOdometer.NotSupported),
 )
 
 fun car(name: String, vararg scans: CarScan) = SavedCar(

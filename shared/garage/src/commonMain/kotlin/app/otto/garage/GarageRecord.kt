@@ -8,6 +8,7 @@ import app.otto.model.OdometerSource
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
+import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -158,6 +159,7 @@ internal data class ScanRecord(
     val pending: ReadRecord<List<String>>,
     val permanent: ReadRecord<List<String>>,
     val readiness: ReadRecord<ReadinessRecord>,
+    val odometer: ReadRecord<CarOdometerRecord>? = null,
 ) {
     fun scan() = Scan(
         Instant.fromEpochMilliseconds(at),
@@ -167,6 +169,7 @@ internal data class ScanRecord(
             pending = pending.reading(::parseCodes),
             permanent = permanent.reading(::parseCodes),
             readiness = readiness.reading(ReadinessRecord::readiness),
+            odometer = odometer?.reading(CarOdometerRecord::odometer),
         ),
     )
 
@@ -179,6 +182,7 @@ internal data class ScanRecord(
                 pending = ReadRecord.of(pending, ::codeTexts),
                 permanent = ReadRecord.of(permanent, ::codeTexts),
                 readiness = ReadRecord.of(readiness, ReadinessRecord::of),
+                odometer = odometer?.let { ReadRecord.of(it, CarOdometerRecord::of) },
             )
         }
     }
@@ -204,6 +208,15 @@ internal data class ReadinessRecord(
             readiness.storedCodeCount,
             readiness.monitors.entries.associate { (monitor, state) -> monitor.name to state.name },
         )
+    }
+}
+
+@Serializable
+internal data class CarOdometerRecord(val kilometres: Double? = null) {
+    fun odometer(): CarOdometer = kilometres?.let(CarOdometer::Kilometres) ?: CarOdometer.NotSupported
+
+    companion object {
+        fun of(odometer: CarOdometer) = CarOdometerRecord((odometer as? CarOdometer.Kilometres)?.value)
     }
 }
 

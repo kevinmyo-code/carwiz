@@ -125,4 +125,5 @@ private suspend fun Car.scan() = CarScan(
     pending = codes(CodeKind.Pending),
     permanent = codes(CodeKind.Permanent),
     readiness = readiness(),
+    odometer = odometer(),
 )

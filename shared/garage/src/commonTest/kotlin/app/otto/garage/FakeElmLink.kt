@@ -21,6 +21,7 @@ val healthyCar = mapOf(
     "ATI" to "ELM327 v1.5",
     "STI" to "?",
     "0100" to "4100BE3FA813",
+    "0120" to "412000000000",
     "ATDPN" to "A6",
     "0902" to "NO DATA",
     "03" to "4300",

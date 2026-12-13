@@ -2,6 +2,7 @@ package app.otto.obd
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -66,6 +67,12 @@ class OdometerReadTest {
     @Test
     fun theLargestReplyIsNotReadAsANegativeNumber() = runTest {
         assertEquals(Reading.Read(CarOdometer.Kilometres(429_496_729.5)), odometer(car + ("01A6" to "41A6FFFFFFFF")).first)
+    }
+
+    @Test
+    fun aScanReadsTheOdometerToo() = runTest {
+        val scanned = assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, car).oneScan())
+        assertEquals(Reading.Read(CarOdometer.Kilometres(123_456.7)), scanned.scan.odometer)
     }
 
     @Test

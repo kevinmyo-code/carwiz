@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.obd.Reading
 import kotlin.test.Test
@@ -148,6 +149,47 @@ class GarageTest {
     @Test
     fun aRefreshOfAnUnknownCarIsNotFiled() {
         assertEquals(twoCars, twoCars.refresh(scan(20, carScan(corollaVin)), target = null))
+    }
+
+    @Test
+    fun aScanThatReadTheOdometerSavesItOnTheCarInMilesAsFromTheCar() {
+        val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(123_456.7))), target = null))
+        assertEquals(OdometerReading(Miles(76_712), at(10), OdometerSource.Car), received.garage.car(civic)?.odometers?.car)
+    }
+
+    @Test
+    fun aScanFromACarWithoutTheOdometerSavesNoReading() {
+        val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin)), target = null))
+        assertEquals(OdometerReadings.None, received.garage.car(civic)?.odometers)
+    }
+
+    @Test
+    fun aReadingFromTheCarNeverReplacesTheToldReading() {
+        val told = OdometerReading(Miles(80_000), at(5), OdometerSource.Told)
+        val received = twoCars.readOdometer(civic, told).receive(scan(10, carScan(civicVin, odometer = kilometres(48_280.3))), target = null)
+        val odometers = assertIs<Received.Saved>(received).garage.car(civic)?.odometers
+        assertEquals(told, odometers?.told)
+        assertEquals(Miles(30_000), odometers?.car?.miles)
+    }
+
+    @Test
+    fun anOdometerBeyondWhatACarCouldShowIsNotSaved() {
+        val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(429_496_729.5))), target = null))
+        assertEquals(OdometerReadings.None, received.garage.car(civic)?.odometers)
+    }
+
+    @Test
+    fun aRefreshThatFindsNoNewCodesStillSavesTheNewOdometerButNoScan() {
+        val first = (twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(100.0))), target = null) as Received.Saved).garage
+        val refreshed = first.refresh(scan(20, carScan(civicVin, odometer = kilometres(160.9))), target = null)
+        assertEquals(listOf(at(10)), refreshed.car(civic)?.scans?.map { it.at })
+        assertEquals(OdometerReading(Miles(100), at(20), OdometerSource.Car), refreshed.car(civic)?.odometers?.car)
+    }
+
+    @Test
+    fun aCarAddedFromAScanKeepsTheOdometerTheScanRead() {
+        val garage = twoCars.add(CarId("new"), "Corolla", corollaVin, listOf(scan(10, carScan(corollaVin, odometer = kilometres(160.9)))))
+        assertEquals(OdometerReading(Miles(100), at(10), OdometerSource.Car), garage.car(CarId("new"))?.odometers?.car)
     }
 
     @Test

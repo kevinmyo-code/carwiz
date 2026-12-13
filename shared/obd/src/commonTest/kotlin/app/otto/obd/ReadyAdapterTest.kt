@@ -79,7 +79,7 @@ class ReadyAdapterTest {
         }
         assertEquals(outcomes[0], outcomes[1])
         assertEquals(1, adapter.sent.count { it == "ATZ" })
-        assertEquals(1, adapter.sent.count { it == "0100" })
+        assertEquals(1, adapter.sent.count { it == "ATDPN" })
         assertEquals(2, adapter.sent.count { it == "03" })
     }
 

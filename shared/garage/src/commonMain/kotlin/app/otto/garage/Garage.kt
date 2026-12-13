@@ -29,6 +29,11 @@ data class SavedCar(
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
+
+    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan).readFromCar(scan)
+
+    internal fun readFromCar(scan: Scan): SavedCar =
+        (scan.reads.odometer as? Reading.Read)?.value?.let { carReading(it, scan.at) }?.let { copy(odometers = odometers + it) } ?: this
 }
 
 sealed interface Received {
@@ -44,7 +49,7 @@ data class Garage(
     fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
 
     fun add(id: CarId, name: String, vin: Vin? = null, scans: List<Scan> = emptyList()): Garage =
-        copy(cars = cars + SavedCar(id, name, vin, scans), selected = id)
+        copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = id)
 
     fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
 
@@ -74,16 +79,19 @@ data class Garage(
         val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
             ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
             ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
-        val garage = change(owner.id) { it.copy(vin = it.vin ?: vin, scans = it.scans + scan) }
+        val garage = change(owner.id) { it.copy(vin = it.vin ?: vin).scanned(scan) }
         return Received.Saved(garage.copy(selected = owner.id), owner.id)
     }
 
     fun refresh(scan: Scan, target: CarId?): Garage {
         if (scan.reads.stored !is Reading.Read) return this
         val saved = receive(scan, target) as? Received.Saved ?: return this
-        if (car(saved.car)?.scans?.lastOrNull()?.reads == scan.reads) return this
-        return saved.garage.copy(selected = selected)
+        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
+        val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
+        return filed.copy(selected = selected)
     }
+
+    private fun CarScan.findings(): CarScan = copy(odometer = null)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
