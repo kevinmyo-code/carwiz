@@ -105,6 +105,14 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun theCheckingLineIsSaidOnceATurnEvenWhenASecondRoundWaitsToo() = runTest {
+        val model = model(listOf(clearCodes), listOf(readCodes), listOf(ModelEvent.Text("Done.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 3_000)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done."), said)
+    }
+
+    @Test
     fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))

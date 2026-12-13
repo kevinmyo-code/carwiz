@@ -19,6 +19,7 @@ class ModelAndTools(
     private val conversation = mutableListOf<ModelMessage>()
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
+    private var checkedInThisTurn = false
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -31,6 +32,7 @@ class ModelAndTools(
         tidyConversation()
         conversation += turn
         ottoSpokeThisTurn = false
+        checkedInThisTurn = false
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
@@ -83,8 +85,10 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>) = coroutineScope {
         val answers = calls.map { call -> async { answerOf(call) } }
-        if (!ottoSpokeThisRound && withTimeoutOrNull(CHECK_IN_AFTER) { answers.awaitAll() } == null) {
+        val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
+        if (mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.awaitAll() } == null) {
             ottoSpokeThisTurn = true
+            checkedInThisTurn = true
             emit(OttoBrief.CHECKING_THE_CAR)
             emit(LINE_BREAK)
         }
