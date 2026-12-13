@@ -14,6 +14,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeculationStart -> "speculation start ms=${mark.afterTurnEnd.inWholeMilliseconds} chars=${mark.chars}"
             is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
             is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
+            is TurnMark.LiveInTurn -> "live_in_turn chars=${mark.chars} newest_age_ms=${mark.newestAge?.inWholeMilliseconds ?: "none"} state=${wire(mark.state)}"
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
             is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
@@ -36,6 +37,14 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
 
     private fun cut(reason: CutReason, shownChars: Int, spokenChars: Int) =
         "reason=${reason.wire} shown_chars=$shownChars spoken_chars=$spokenChars"
+
+    private fun wire(state: LiveState) = when (state) {
+        LiveState.Starting -> "starting"
+        LiveState.NoAdapter -> "no_adapter"
+        is LiveState.CarSilent -> "car_silent"
+        LiveState.NothingSupported -> "nothing_supported"
+        is LiveState.Sampling -> "sampling"
+    }
 
     private fun tail(step: SpeechToTextStep, ms: Long) = when (step) {
         SpeechToTextStep.EndSent -> "stt_activity_end sent ms=$ms"

@@ -19,6 +19,8 @@ class Speculation private constructor(private val guessed: ModelRequest, private
     private var settled = false
     private lateinit var streaming: Job
 
+    val live: LiveBlock get() = guessed.live
+
     suspend fun take(asked: ModelRequest): Flow<ModelEvent>? {
         settled = true
         val loss = when {
@@ -65,7 +67,7 @@ class Speculation private constructor(private val guessed: ModelRequest, private
     }
 
     private fun asksTheSame(asked: ModelRequest): Boolean =
-        withoutTheQuestion(asked) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
+        withoutTheQuestion(asked.copy(live = guessed.live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
 
     companion object {
         fun start(scope: CoroutineScope, model: LanguageModel, guessed: ModelRequest, timer: TurnTimer): Speculation {

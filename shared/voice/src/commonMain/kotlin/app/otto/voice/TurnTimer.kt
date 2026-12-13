@@ -66,6 +66,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
 
+    fun liveInTurn(live: LiveBlock) = marks.mark(TurnMark.LiveInTurn(live.text.length, live.newestAge, live.state))
+
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
     fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))

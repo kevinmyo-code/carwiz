@@ -26,7 +26,7 @@ class ExactCarFactsTest {
             "If you mention a weak point, say you are not sure it applies to this car's engine."
 
     private fun facts(setup: CarSetup): String =
-        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
 
     private fun lines(setup: CarSetup): List<String> = facts(setup).lines()
 
