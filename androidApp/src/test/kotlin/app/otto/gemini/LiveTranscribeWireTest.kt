@@ -3,7 +3,6 @@ package app.otto.gemini
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -55,8 +54,9 @@ class LiveTranscribeWireTest {
     }
 
     @Test
-    fun aFrameThatIsNotJsonIsIgnored() {
-        assertNull(LiveTranscribeWire.parse("not json"))
+    fun aFrameThatIsNotAJsonObjectIsUnreadableByKind() {
+        assertEquals(LiveMessage.Unreadable("not_json"), LiveTranscribeWire.parse("not json"))
+        assertEquals(LiveMessage.Unreadable("not_object"), LiveTranscribeWire.parse("[1]"))
     }
 
     @Test

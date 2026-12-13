@@ -2,12 +2,18 @@ package app.otto.gemini
 
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.SpeechToTextStep
+import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CompletableDeferred
 
-class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private val heardSoFar: (String) -> Unit) : LiveListener {
+class LiveTurn(
+    sockets: LiveSockets,
+    private val mark: TurnSocketMark,
+    private val log: VoiceLog,
+    private val heardSoFar: (String) -> Unit,
+) : LiveListener {
     private val ready = CompletableDeferred<Unit>()
     private val words = CompletableDeferred<String>()
     private val lock = SynchronizedObject()
@@ -77,10 +83,10 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     override fun heard(text: String) = synchronized(lock) {
         if (broken) return@synchronized
         when (val message = LiveTranscribeWire.parse(text)) {
-            null -> Unit
             LiveMessage.SetupComplete -> setUpDone()
             is LiveMessage.Words -> took(message)
             is LiveMessage.Refused -> fail(message.reason)
+            is LiveMessage.Unreadable -> unreadable(message.kind, text.length)
         }
     }
 
@@ -137,6 +143,11 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     private fun traced(message: LiveMessage.Words) {
         message.interim?.let { steps(SpeechToTextStep.Interim(++interimsAfterEnd)) }
         message.final?.let { steps(SpeechToTextStep.FinalPiece(it.length)) }
+    }
+
+    private fun unreadable(kind: String, chars: Int) {
+        log.write("stt_unreadable kind=$kind chars=$chars")
+        fail("unreadable_message")
     }
 
     private fun sendAudio(all: Boolean) {
