@@ -183,6 +183,14 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsWalkThroughPluggingInAndConfirmTheFirstRead() {
+        assertTrue("turn the ignition on with the engine off, then call connect_adapter" in instructions)
+        assertTrue("If the phone asks to pair, tell them to tap Pair" in instructions)
+        assertTrue("Tell them what the first read found" in instructions)
+        assertTrue("never say it is connected unless connect_adapter says the first read worked" in instructions)
+    }
+
+    @Test
     fun aUsPhoneTellsOttoToUseMilesMilesPerHourAndFahrenheit() {
         assertTrue("Give distances in miles, speeds in miles per hour, and temperatures in degrees Fahrenheit." in instructions, instructions)
     }

@@ -9,6 +9,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
@@ -57,6 +58,7 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     { AdapterSeen.Never },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
+    NoAdapterSetup,
     Units.UsCustomary,
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },

@@ -6,6 +6,7 @@ import app.otto.garage.criticalGaps
 import app.otto.garage.notKnownDetails
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
+import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.CarCode
@@ -20,11 +21,13 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
     return CarSnapshot.Scanned(
         car = car.name,
         at = latest.at,
-        codes = latest.reads.activeCodes().map { CarCode(it.code.value, meaning(SaeCodeMeanings.of(it.code))) },
+        codes = latest.reads.activeCodes().map { carCode(it.code) },
         notRead = latest.reads.notRead(),
         setup = setup,
     )
 }
+
+internal fun carCode(code: DtcCode): CarCode = CarCode(code.value, meaning(SaeCodeMeanings.of(code)))
 
 private fun meaning(meaning: CodeMeaning): String = when (meaning) {
     is CodeMeaning.Known -> meaning.text

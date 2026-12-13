@@ -33,6 +33,7 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.GarageCarTools
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
@@ -99,7 +100,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     private val carTools: CarTools by lazy {
-        GarageCarTools({ carSnapshot(garage.garage.value, Clock.System.now()) }, { adapterSeen(garage.garage.value, carWatch.state.value) }, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests, Clock.System::now)
+        GarageCarTools({ carSnapshot(garage.garage.value, Clock.System.now()) }, { adapterSeen(garage.garage.value, carWatch.state.value) }, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), GarageAdapterSetup(carWatch.guided::connect), units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests, Clock.System::now)
     }
 
     val currentCall: CurrentCall by lazy {

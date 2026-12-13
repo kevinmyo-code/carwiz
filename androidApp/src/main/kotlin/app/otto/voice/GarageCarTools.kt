@@ -19,6 +19,7 @@ class GarageCarTools(
     private val adapterSeen: () -> AdapterSeen,
     private val live: StateFlow<CallLive>,
     private val book: CarDetailsBook,
+    private val setup: AdapterSetup,
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
@@ -29,15 +30,13 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book), units, now())
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book, setup), units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
-
-    private companion object {
-        val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
-    }
 }
+
+internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

@@ -47,6 +47,13 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "starts. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
         { emptyList() },
     ),
+    ConnectAdapter(
+        "connect_adapter",
+        "Find the user's OBD adapter, connect to it, and read the car once to check that it works. Call it once the adapter " +
+            "is plugged in and the ignition is on. It says whether the first read worked and what it found, or why it stopped " +
+            "and what to do next.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
@@ -61,6 +68,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
                 ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
+                ConnectAdapter -> SetupReport.of(setup.connect())
             }
         }
     }

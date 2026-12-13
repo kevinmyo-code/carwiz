@@ -1,0 +1,35 @@
+package app.otto.voice
+
+enum class SetupStop(val nextStep: String) {
+    BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
+    PermissionMissing(
+        "The app is not allowed to find nearby devices. Once the car is parked, the user can start a scan in the app and " +
+            "tap Allow, or allow Nearby devices in the app settings. Then try again.",
+    ),
+    LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
+    NoAdapterFound(
+        "No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light " +
+            "is on, and that the ignition is on, then try again. An adapter that uses only classic Bluetooth does not work with Otto yet.",
+    ),
+    NoneNamedLikeAnAdapter(
+        "Bluetooth devices are nearby, but none is named like an OBD adapter, so none was picked. Ask the user to check that " +
+            "the adapter is plugged in with the ignition on, then try again. If the adapter has an unusual name, the user can " +
+            "pick it from the scan list in the app once the car is parked.",
+    ),
+    CouldNotConnect(
+        "The adapter was found but would not connect. Ask the user to unplug it, plug it back in, and try again within a " +
+            "few minutes. If the phone asks to pair, they tap Pair. Another app that uses the adapter can also block it.",
+    ),
+    NotAnAdapter(
+        "The device that answered is not an OBD adapter. Try again. If it happens again, the user can pick the adapter " +
+            "from the scan list in the app once the car is parked.",
+    ),
+    AdapterSilent("The adapter connected but did not answer. Ask the user to unplug it, wait a few seconds, plug it back in, and try again."),
+    CarSilent("The adapter answered, but the car did not. Ask the user to turn the ignition on, with the engine off if they like, then try again."),
+    NewStandard("The adapter works, but this car uses the newer OBD on UDS standard, which Otto cannot read yet. Say so plainly."),
+    LinkLost("The connection dropped during the read. Ask the user to keep the phone near the car, then try again."),
+    CodesNotRead(
+        "The adapter connected, but the car's trouble codes could not be read, so the first read did not work. Ask the user " +
+            "to check that the ignition is on, then try again.",
+    ),
+}
