@@ -123,3 +123,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
   See [mute and the Speaker key](design/cluster.md#mute-and-the-speaker-key-220).
 - 2026-12-13. Otto's echo tail stays at 640 ms: for that long after his playback ends, ordinary speech starts no turn, and a short answer that ends inside it is dropped. The tail is tuned later from the `turn_start` and `echo_tail_speech` marks on a bench call. Kevin ruled on #195. See [turn detection](architecture.md#voice-module-layout-checkpoint-2).
+- 2026-12-13. Speech-to-text hears nothing before the user's first turn starts, so the echo of Otto's ring and greeting never reaches it. Words said over the greeting reach speech-to-text only through the first turn's pre-roll, 544 ms or more before the turn starts. Kevin ruled on #231. See [the voice module layout](architecture.md#voice-module-layout-checkpoint-2).
