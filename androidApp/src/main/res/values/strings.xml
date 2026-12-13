@@ -12,7 +12,7 @@
     <string name="open_car">Open %1$s</string>
     <string name="delete_car">Delete %1$s</string>
     <string name="delete_car_title">Delete %1$s?</string>
-    <string name="delete_car_body">Its scans and code history are deleted too.</string>
+    <string name="delete_car_body">Its scans, code history, and maintenance log are deleted too.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
 
