@@ -43,6 +43,15 @@ The "What is known" column carries a label where the fact was not checked for th
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
+## Proposed: vehicle knowledge
+
+These rows come from slice 1 of the vehicle knowledge base, #153. They are proposals for Kevin, and the phone side does not exist yet.
+
+| Decision | What is known |
+| --- | --- |
+| How long the phone keeps a car's knowledge pack | Proposed: until the car is deleted from the garage, refreshed once a week. Rails caches each car for 7 days and serves an older copy, marked stale, when NHTSA fails. See [vehicle knowledge](../backend/README.md#vehicle-knowledge). |
+| Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
+
 ## Proposed: decide before any power-user work
 
 These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.

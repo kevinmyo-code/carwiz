@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, and relays the voice cascade's Gemini calls with the Gemini key. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, relays the voice cascade's Gemini calls with the Gemini key, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -11,6 +11,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `DELETE /install` | `204` after the install, its usage turns, and its turn records are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
+| `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer and no copy is cached. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
@@ -33,6 +34,67 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 - Rails pings the phone's WebSocket every 5 seconds, so a quiet socket survives a proxy's idle timeout. A phone that has answered no ping for 15 seconds has left, perhaps without a close. At the next ping, within 20 seconds, Rails closes its socket and Gemini's. `config.x.speech_socket_ping_s` and `config.x.speech_socket_silent_s` set the two times. A socket that Rails closes this way logs `reclaimed=phone_silent`, and one closed by a newer socket logs `reclaimed=newer_socket`.
 - The phone posts `POST /usage/turns` only for speech that comes before any model request of its turn: Otto's greeting and opening question at the start of a call. That speech rides on the turn id of the call's first question, so the first question's model requests then repeat it free, and a call costs no extra turn for its opening. A call that ends before the user asks anything still spends that one turn. The relay counts every other turn itself. A post with a `turn_id` that is already counted counts as a repeat.
 - Each relayed call writes one log line, `gemini_relay`, with the leg, the status, and the milliseconds spent on each step: `admit` (token and count), `upstream` (until Gemini's headers or the socket opens), `first_byte`, and `total`. The response carries the same steps in `Server-Timing`. No line holds the key, the audio, or the words.
+
+## Vehicle knowledge
+
+Kevin ruled on 2026-12-13, in #153, that Rails calls the NHTSA API for recalls and complaint counts and caches each car for 7 days. Maker bulletins come in a later slice. [The vehicle knowledge recommendation](../docs/recommendations/vehicle-knowledge-sources.md) holds the wider design.
+
+### The answer
+
+| Field | Holds |
+| --- | --- |
+| `matched_as` | How the model name matched NHTSA's list: `exact`, `normalized`, `alias`, or `family`. See [name matching](#name-matching). |
+| `make`, `model_year` | The car as NHTSA names it. |
+| `nhtsa_models` | Every NHTSA model name whose records the answer holds. |
+| `fetched_at`, `stale` | When Rails read NHTSA. `stale` is `true` when the copy is older than 7 days because NHTSA did not answer the refresh. |
+| `recalls` | One entry per campaign: `campaign_number`, `component`, `summary`, `consequence`, `remedy`, `reported_on`, `park_it`, `park_outside`, `over_the_air`, and `evidence: Recall`. Newest first. |
+| `complaints` | `evidence: OwnerReports`, `total`, and `components`: for each component, `complaints`, `crashes`, `fires`, `injuries`, `deaths`, and `newest_filed_on`. Most complaints first. |
+| `sources` | The two NHTSA endpoints, each with its evidence kind. |
+
+A complaint that names several components counts once in each, so the component counts can add up to more than `total`. Rails stores no complaint text, VIN fragment, place, or name. It reads the complaint's id, components, filing date, crash and fire flags, and injury and death counts, and drops the rest as it parses. Requests to NHTSA carry the make, model, and year, the client name `otto-backend`, and nothing about the install.
+
+### Name matching
+
+Rails reads NHTSA's model list for the make and year from `https://api.nhtsa.gov/vehicles/models?make=<make>&modelYear=<year>`, 100 names a page. It then tries each rule below in turn and stops at the first that finds a name.
+
+| `matched_as` | Rule | Example |
+| --- | --- | --- |
+| `exact` | The name in upper case, with runs of spaces made one, is on the list. | `accord` for 2012 Honda: `ACCORD` |
+| `normalized` | The name matches a listed name once both drop every character that is not a letter or a digit. | `CRV` for 2010 Honda: `CR-V` |
+| `alias` | A row of `VehicleAliases::MODELS`, in `app/vehicle_knowledge/vehicle_aliases.rb`, maps the name to listed names. The spoken name is kept too, because NHTSA files recalls under it. | `330i` for 2004 BMW: `3 SERIES` and `330I` |
+| `family` | Listed names start with the name's words. Their shared base name is kept too. | `F150` for 2013 Ford: `F-150 REGULAR CAB`, `F-150 SUPER CREW`, `F-150 SUPERCAB`, and `F-150` |
+
+| Make | Spoken name | Listed names |
+| --- | --- | --- |
+| BMW | A model number, such as `330i` or `335xi` | Its series, such as `3 SERIES` |
+| BMW | A series, such as `3 Series` | Each model number in it, such as `328I` and `335I XDRIVE` |
+| Mercedes-Benz | A model number, such as `C300` | Its class, such as `C-CLASS` |
+
+`VehicleAliases::MAKES` maps `Chevy`, `VW`, `Mercedes`, and `Benz` to NHTSA's make names.
+
+The rules exist because NHTSA files one car under different names. The recall API knows the 2013 F-150 as `F-150`, while the complaint API and the model list know it by its cab, such as `F-150 SUPERCAB`. The recall API knows the 2004 330i as `330I`, while its complaints sit under `3 SERIES`. Rails asks both APIs for every name in `nhtsa_models` and counts a recall or a complaint once, by its campaign number or its complaint id.
+
+### The cache
+
+- Rails keeps NHTSA's model list for each make and year in `nhtsa_model_lists`, and each answer in `vehicle_knowledge_packs`, `pack_recalls`, and `pack_complaint_counts`. A pack is keyed by make, year, and `nhtsa_models`.
+- A copy younger than 7 days is served as it is. An older copy is fetched again. When the refresh fails, Rails serves the old copy with its `fetched_at` and `stale: true`. With no copy at all, it answers `503`, so a failure never reads as a car with no recalls.
+- A lookup holds a Postgres advisory lock on its key while it reads and fetches, so two lookups of the same car fetch it from NHTSA once. The lock is scoped to a transaction, which stays open during the NHTSA calls.
+- NHTSA answers `400` with an empty result list and `Results returned successfully` when it has no records for a name. Rails reads that answer as no records. Any other failed answer is a failure.
+- NHTSA writes recall dates day first and complaint dates month first. A complaint lists its components joined by a comma with no space, and a component name such as `SERVICE BRAKES, HYDRAULIC` holds a comma and a space.
+- A first lookup makes 2 calls for each name in `nhtsa_models`, after the model list. Most cars match one name. A BMW series matches up to about 14. A car with many complaints answers in a few seconds.
+
+### The scorecard
+
+`lib/vehicle_scorecard_cars.csv` lists about 60 popular US cars from model years 2004 to 2024. The scorecard runs each through the matcher and the live NHTSA API, and prints how each matched, its recall and complaint counts, its NHTSA names, and the match rate. It needs the network, so CI does not run it. It writes nothing to the database.
+
+```
+cd backend
+bin/rails vehicle_knowledge:scorecard
+```
+
+### The test fixtures
+
+The tests replay NHTSA answers from `test/fixtures/files/nhtsa/` and never call NHTSA. `bin/rails vehicle_knowledge:record_fixtures` records them again from the live API for the cars in `NhtsaFixtures::CARS`. It keeps the first 25 complaints of each answer and drops each complaint's `summary` and `vin`.
 
 ## Repeated turn ids
 
