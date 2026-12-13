@@ -158,7 +158,7 @@ class CallOpeningTest {
         call.coordinator.call()
         assertEquals(listOf(0L to "ring", RING_MS to "limitreached"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
         val limitLine = clip(call.speaker.played.last().what).words
-        assertEquals(listOf(otto(call.greeting), otto(limitLine)), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf(otto(limitLine)), call.coordinator.transcript.value.untimed())
         assertEquals(emptyList(), call.model.asked)
         assertEquals(CallState.Ended, call.coordinator.state.value)
         assertEquals(RING_MS + 800, call.clock.nowMs)
@@ -260,7 +260,7 @@ class CallOpeningTest {
         call.at(3_100) { assertEquals(CallState.Listening, call.coordinator.state.value) }
         call.coordinator.call()
         assertEquals(listOf(TurnMark.OpeningSkipped(VendorWait.TextToSpeechFirstAudio)), call.marks.all<TurnMark.OpeningSkipped>())
-        assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.coordinator.transcript.value.untimed())
         assertEquals(listOf("ring_1"), call.speaker.played.map { it.what })
     }
 
