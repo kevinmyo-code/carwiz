@@ -180,6 +180,23 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun aMuteDuringOttosEchoTailEndsTheTailSoSpeechAfterTheUnmuteStartsAsUsual() = runTest {
+        val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
+            delay(3_300)
+            emit(Unit)
+        })
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200), quiet(96)).windows())
+            delay(200)
+            emitAll(ScriptedVoice(Heard(640, 0.6f, 5_000), quiet(1_000)).windows())
+        }
+        val events = detector.events(windows, playingUntil(3_200)).map { testScheduler.currentTime to it }.toList()
+        val (startedAt, started) = events.first { it.second is TurnEvent.UserStarted }
+        assertEquals(TurnEvent.UserStarted(), started)
+        assertTrue(startedAt <= 3_296 + 200 + EndOfTurnPolicy.CONFIRM_MS + AudioWindow.MS)
+    }
+
+    @Test
     fun aMicCutWithNoTurnOpenEndsNoTurnButIsStillPassedOn() = runTest {
         val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
             delay(500)

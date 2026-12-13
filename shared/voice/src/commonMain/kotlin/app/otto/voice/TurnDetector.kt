@@ -86,6 +86,7 @@ class TurnDetector(
         }
 
         suspend fun micCut() {
+            forgetEchoTail()
             handle(policy.micCut())
             audio.clear()
             recent.clear()
