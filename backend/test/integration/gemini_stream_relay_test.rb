@@ -286,6 +286,14 @@ class GeminiStreamRelayTest < RelayTestCase
     assert_equal "HEAD", @gemini.requests.pop(timeout: 5).method
   end
 
+  test "a warm up counts no daily turn" do
+    token = register
+
+    assert_no_difference -> { UsageTurn.count } do
+      assert_equal "204", relay(Net::HTTP::Head, "/gemini/", headers(token)).code
+    end
+  end
+
   test "each relayed call logs its timing and none of its content" do
     token = register
     sentinel = "sentinel-#{SecureRandom.hex(8)}"
