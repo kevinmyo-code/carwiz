@@ -30,7 +30,7 @@ class SpeechToTextSetUpTest {
         )
     }
 
-    private val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+    private val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     @Test
     fun theFinalTextLimitStartsOnlyOnceSpeechToTextIsSetUp() = runTest {
@@ -64,9 +64,9 @@ class SpeechToTextSetUpTest {
         val call = Call(
             this,
             ScriptedTurns(
-                1_000L to TurnEvent.UserStarted,
+                1_000L to TurnEvent.UserStarted(),
                 2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-                2_500L to TurnEvent.UserStarted,
+                2_500L to TurnEvent.UserStarted(),
                 8_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             ),
             heard = listOf("Any codes", "on my car?"),

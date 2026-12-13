@@ -47,6 +47,7 @@ class TurnDetector(
         private var wasPlaying = false
         private var heardReply = false
         private var echoTailLeft = 0
+        private var echoTailSpeech = 0
 
         suspend fun hear(window: AudioWindow, playing: Boolean) {
             val prob = voiceActivity.speechProbability(window)
@@ -54,6 +55,7 @@ class TurnDetector(
             echoTailLeft = if (playing) ECHO_TAIL_WINDOWS else maxOf(0, echoTailLeft - 1)
             followPlayback(audible)
             remember(window)
+            followEchoTailSpeech(prob, playing, audible)
             if (gate.firesOn(prob, peakLevel(window), audible)) {
                 if (playing) bargeIn()
                 forceStart()
@@ -90,7 +92,21 @@ class TurnDetector(
         private fun remember(window: AudioWindow) {
             if (policy.inActivity) audio += window
             recent.addLast(window)
-            if (recent.size > BargeInGate.PRE_ROLL_WINDOWS) recent.removeFirst()
+            if (recent.size > MAX_PRE_ROLL_WINDOWS) recent.removeFirst()
+        }
+
+        private fun followEchoTailSpeech(prob: Float, playing: Boolean, audible: Boolean) {
+            when {
+                playing || policy.inActivity -> echoTailSpeech = 0
+                echoTailSpeech > 0 && prob >= EndOfTurnPolicy.END_PROB -> if (audible) echoTailSpeech++ else carryEchoTailSpeech()
+                audible && prob >= EndOfTurnPolicy.START_PROB -> echoTailSpeech = 1
+                else -> echoTailSpeech = 0
+            }
+        }
+
+        private fun carryEchoTailSpeech() {
+            policy.carrySpeech(echoTailSpeech)
+            echoTailSpeech = 0
         }
 
         private suspend fun bargeIn() {
@@ -99,13 +115,14 @@ class TurnDetector(
         }
 
         private suspend fun forceStart() {
-            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS) }
+            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech)) }
         }
 
-        private suspend fun start(onsetWindows: Int) {
+        private suspend fun start(onsetWindows: Int, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows)) {
+            echoTailSpeech = 0
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
-            out.send(TurnEvent.UserStarted)
+            out.send(TurnEvent.UserStarted(preRollWindows))
         }
 
         private fun check(checkId: Int) {
@@ -134,6 +151,7 @@ class TurnDetector(
     companion object {
         const val ECHO_TAIL_MS = 640
         private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
+        internal const val MAX_PRE_ROLL_WINDOWS = BargeInGate.PRE_ROLL_WINDOWS + ECHO_TAIL_WINDOWS
         private const val TURN_END_PRE_ROLL_MS = 200
         private const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }

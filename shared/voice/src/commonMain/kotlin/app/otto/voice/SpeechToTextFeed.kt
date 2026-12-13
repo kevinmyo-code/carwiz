@@ -14,12 +14,12 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
             speechToText.send(window)
         } else {
             held.addLast(window)
-            if (held.size > BargeInGate.PRE_ROLL_WINDOWS) held.removeFirst()
+            if (held.size > TurnDetector.MAX_PRE_ROLL_WINDOWS) held.removeFirst()
         }
     }
 
-    suspend fun userStarted() = lock.withLock {
-        held.forEach(speechToText::send)
+    suspend fun userStarted(preRollWindows: Int) = lock.withLock {
+        held.takeLast(preRollWindows).forEach(speechToText::send)
         held.clear()
         open = true
     }

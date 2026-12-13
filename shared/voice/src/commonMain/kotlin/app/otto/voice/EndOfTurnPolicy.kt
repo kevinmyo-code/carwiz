@@ -60,6 +60,12 @@ internal class EndOfTurnPolicy {
         }
     }
 
+    fun carrySpeech(windows: Int) {
+        if (phase != Phase.Idle) return
+        phase = Phase.Candidate
+        candidateWindows = windows
+    }
+
     fun forceStart(): Action? {
         if (inActivity) return null
         phase = Phase.Speaking

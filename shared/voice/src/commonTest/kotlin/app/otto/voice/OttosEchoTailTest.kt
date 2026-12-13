@@ -7,18 +7,34 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class OttosEchoTailTest {
-    private class Call(scope: TestScope, voice: ScriptedVoice, heard: String) {
+    private class Call<V>(scope: TestScope, heard: List<String>, voiceIn: (Speaker) -> V) where V : VoiceActivity, V : Microphone {
         private val clock = TestClock(scope.testScheduler.timeSource)
-        private val timer = TurnTimer(scope.testScheduler.timeSource, RecordedMarks())
+        val marks = RecordedMarks()
+        private val timer = TurnTimer(scope.testScheduler.timeSource, marks)
+        private val speaker = FakeSpeaker(clock, audioMs = REPLY_AUDIO_MS)
+        private val voice = voiceIn(speaker)
+        private val speechToText = FakeSpeechToText(clock, heard = heard)
         val answerer = FakeAnswerer(clock, listOf("You have one code."))
         val coordinator = CallCoordinator(
             voice,
             TurnDetector(voice, FakeTurnEndModel(), timer),
-            FakeSpeechToText(clock, heard = listOf(heard)),
+            speechToText,
             answerer,
-            SentenceSpeech(FakeTextToSpeech(clock), FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer),
+            SentenceSpeech(FakeTextToSpeech(clock), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,
+        )
+
+        fun windowsSentAt(level: Int) = speechToText.sent.count { it.pcm[0].toInt() == level }
+    }
+
+    private fun scripted(vararg heard: Heard): (Speaker) -> ScriptedVoice = { ScriptedVoice(*heard) }
+
+    private fun afterTheReply(waitMs: Int, answer: Heard): (Speaker) -> EchoRoom = { speaker ->
+        EchoRoom(
+            speaker,
+            EchoRoom.Cue(afterOttoStops = 1, waitMs = 800, heard = speech(800, level = 8_000)),
+            EchoRoom.Cue(afterOttoStops = 2, waitMs = waitMs, heard = answer),
         )
     }
 
@@ -26,27 +42,42 @@ class OttosEchoTailTest {
 
     @Test
     fun ottosLastWordHeardBackJustAfterHeGoesQuietIsNotAnswered() = runTest {
-        val call = Call(this, ScriptedVoice(ringAndPickup, Heard(320, 0.9f, 4_000), quiet(3_000)), heard = "I")
+        val call = Call(this, listOf("I"), scripted(ringAndPickup, Heard(320, 0.9f, 4_000), quiet(3_000)))
         call.coordinator.call()
         assertEquals(emptyList(), call.answerer.asked)
     }
 
     @Test
     fun theUserSpeakingOnceOttosEchoHasDiedAwayIsAnswered() = runTest {
-        val call = Call(this, ScriptedVoice(ringAndPickup, quiet(960), speech(800, level = 8_000), quiet(3_000)), heard = QUESTION)
+        val call = Call(this, listOf(QUESTION), scripted(ringAndPickup, quiet(960), speech(800, level = 8_000), quiet(3_000)))
         call.coordinator.call()
         assertEquals(listOf(QUESTION), call.answerer.asked)
     }
 
     @Test
-    fun theUserSpeakingUpTheMomentOttoStopsIsStillAnswered() = runTest {
-        val call = Call(this, ScriptedVoice(ringAndPickup, speech(1_200, level = 25_000), quiet(3_000)), heard = QUESTION)
+    fun aLoudAnswerTheMomentOttosReplyStopsIsAnsweredWithAllItsAudio() = runTest {
+        val answer = speech(800, level = LOUD_ANSWER_LEVEL)
+        val call = Call(this, listOf(QUESTION, ANSWER), afterTheReply(waitMs = 0, answer))
         call.coordinator.call()
-        assertEquals(listOf(QUESTION), call.answerer.asked)
+        assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
+        assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(LOUD_ANSWER_LEVEL))
+    }
+
+    @Test
+    fun anAnswerAtNormalVolumeThatStartsInOttosEchoTailIsAnsweredWithItsWholeStart() = runTest {
+        val answer = Heard(800, 0.6f, ANSWER_LEVEL)
+        val call = Call(this, listOf(QUESTION, ANSWER), afterTheReply(waitMs = 96, answer))
+        call.coordinator.call()
+        assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
+        assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(ANSWER_LEVEL))
     }
 
     private companion object {
         const val RING_AND_PICKUP_MS = 1_600
+        const val REPLY_AUDIO_MS = 2_000L
+        const val ANSWER_LEVEL = 5_001
+        const val LOUD_ANSWER_LEVEL = 25_001
         const val QUESTION = "Any codes on my car?"
+        const val ANSWER = "Yes, the light came on today."
     }
 }

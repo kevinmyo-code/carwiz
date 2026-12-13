@@ -19,7 +19,7 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
         for (part in script) {
             repeat(part.ms / AudioWindow.MS) {
                 delay(AudioWindow.MS.toLong())
-                emit(AudioWindow(shortArrayOf(part.level.toShort(), (part.prob * SCALE).toInt().toShort())))
+                emit(windowOf(part))
             }
         }
     }
@@ -28,7 +28,9 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
 
     fun probabilityOf(window: AudioWindow): Float = window.pcm[1] / SCALE
 
-    private companion object {
-        const val SCALE = 1_000f
+    companion object {
+        private const val SCALE = 1_000f
+
+        fun windowOf(heard: Heard) = AudioWindow(shortArrayOf(heard.level.toShort(), (heard.prob * SCALE).toInt().toShort()))
     }
 }
