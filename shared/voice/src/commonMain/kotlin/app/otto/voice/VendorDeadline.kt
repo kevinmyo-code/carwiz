@@ -42,6 +42,8 @@ private suspend fun <T> TurnTimer.failingAs(wait: () -> VendorWait, started: () 
     throw e
 } catch (e: VendorTrouble) {
     throw e
+} catch (e: DailyLimitReached) {
+    throw e
 } catch (e: Exception) {
     vendorFailed(wait(), started(), VendorFailure.describe(e))
     throw VendorFailure(wait(), e)

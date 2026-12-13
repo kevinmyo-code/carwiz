@@ -1,0 +1,8 @@
+{
+  "status": 400,
+  "body": {
+    "count": 0,
+    "message": "Results returned successfully",
+    "results": []
+  }
+}

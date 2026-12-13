@@ -11,6 +11,7 @@ class TurnMarkLogTest {
         val log = TurnMarkLog { lines += it }
         listOf(
             TurnMark.Pickup(40.milliseconds),
+            TurnMark.GreetingHeard(800.milliseconds),
             TurnMark.OpeningSkipped(VendorWait.TextToSpeechFirstAudio),
             TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds),
             TurnMark.SpeechToTextSetUpWait(1_200.milliseconds),
@@ -21,6 +22,7 @@ class TurnMarkLogTest {
             TurnMark.TimedOut(VendorWait.WarmUp, 10_000.milliseconds),
             TurnMark.VendorFailed(VendorWait.ModelFirstToken, 240.milliseconds, "GeminiFailed: model refused: server_error_auth"),
             TurnMark.HeardNoWords(410.milliseconds),
+            TurnMark.TurnEndCheckFailed("IllegalStateException: smart turn failed"),
             TurnMark.SpeechToTextTail(SpeechToTextStep.EndSent, 12.milliseconds),
             TurnMark.SpeechToTextTail(SpeechToTextStep.Interim(2), 180.milliseconds),
             TurnMark.SpeechToTextTail(SpeechToTextStep.FinalPiece(15), 430.milliseconds),
@@ -34,6 +36,7 @@ class TurnMarkLogTest {
         assertEquals(
             listOf(
                 "pickup after_call_start_ms=40",
+                "greeting_heard after_call_start_ms=800",
                 "opening_skipped wait=tts_first_audio",
                 "end_of_turn reason=early after_last_word_ms=320",
                 "stt_set_up_wait ms=1200",
@@ -44,6 +47,7 @@ class TurnMarkLogTest {
                 "timed_out wait=warm_up ms=10000",
                 "vendor_failed wait=model_first_token ms=240 cause=GeminiFailed: model refused: server_error_auth",
                 "heard_no_words ms=410",
+                "turn_end_check_failed cause=IllegalStateException: smart turn failed",
                 "stt_activity_end sent ms=12",
                 "stt_interim n=2 ms=180",
                 "stt_final_piece ms=430 chars=15",

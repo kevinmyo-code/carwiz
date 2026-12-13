@@ -15,6 +15,7 @@ import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class RecordingSpeaker : Speaker {
     val clips = mutableListOf<Clip>()
     override val playing = false
+    override val untilQuiet = Duration.ZERO
 
     override fun play(clip: Clip) {
         clips += clip
@@ -47,6 +49,8 @@ class RecordingRouting : AudioRouting {
 
 class BrokenSpeaker : Speaker {
     override val playing: Boolean get() = error("the speaker failed")
+
+    override val untilQuiet: Duration get() = error("the speaker failed")
 
     override fun play(clip: Clip) = error("the speaker failed")
 

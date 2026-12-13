@@ -1,11 +1,17 @@
 package app.otto.car
 
-import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
+import app.otto.model.BodyStyle
+import app.otto.model.Build
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
+import app.otto.model.Drive
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Gearbox
+import app.otto.model.Induction
+import app.otto.model.Transmission
 import app.otto.model.Vin
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -33,7 +39,9 @@ class VpicVinDecoderTest {
     @Test
     fun aCleanDecodeGivesEveryDetail() = runTest {
         answer("accord")
-        assertEquals(VinDecode.Decoded(CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6), Fuel.Gasoline), warnings = emptySet()), decoder.decode(vin))
+        val build = Build(trim = "EX-V6", body = BodyStyle.Coupe, transmission = Transmission(Gearbox.Automatic, 5))
+        val details = CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6, code = "J30A4"), Fuel.Gasoline, build)
+        assertEquals(VinDecode.Decoded(details, warnings = emptySet()), decoder.decode(vin))
         val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("/DecodeVinValues/1HGCM82633A004352?format=json", request.path)
     }
@@ -41,19 +49,60 @@ class VpicVinDecoderTest {
     @Test
     fun aBatteryCarHasAnElectricMotorAndAWrongCheckDigitIsKept() = runTest {
         answer("model3")
-        assertEquals(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric, Build(body = BodyStyle.Sedan, transmission = Transmission(Gearbox.Automatic, 1))), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
     }
 
     @Test
-    fun aHybridKeepsItsCombustionEngine() = runTest {
+    fun aHybridKeepsItsCombustionEngineAndADriveThatNamesNoAxleIsLeftUnknown() = runTest {
         answer("prius")
-        assertEquals(VinDecode.Decoded(CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4), Fuel.Hybrid), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
+        val details = CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4, code = "2ZR-FXE+3JM"), Fuel.Hybrid, Build(series = "ZVW30L", body = BodyStyle.Hatchback))
+        assertEquals(VinDecode.Decoded(details, warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
     }
 
     @Test
     fun aPartialDecodeLeavesTheBlanksUnknown() = runTest {
         answer("golf")
         assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
+    }
+
+    @Test
+    fun aTurboEngineWithAManualGearboxAndAllWheelDriveIsKept() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"Results":[{"Make":"SUBARU","Model":"WRX","ModelYear":"2015","DisplacementL":"2.0","EngineCylinders":"4","EngineModel":"FA20DIT",""" +
+                    """"Turbo":"Yes","DriveType":"AWD/All-Wheel Drive","TransmissionStyle":"Manual/Standard","TransmissionSpeeds":"6",""" +
+                    """"Trim":"Premium","BodyClass":"Sedan/Saloon"}]}"""
+            ),
+        )
+        val details = (decoder.decode(vin) as VinDecode.Decoded).details
+        assertEquals(Engine.Combustion(2.0, 4, code = "FA20DIT", induction = Induction.Turbocharged), details.engine)
+        assertEquals(Build(trim = "Premium", body = BodyStyle.Sedan, drive = Drive.AllWheel, transmission = Transmission(Gearbox.Manual, 6)), details.build)
+    }
+
+    @Test
+    fun aSuperchargerNamedInTheEngineNotesIsKept() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"Results":[{"Make":"JAGUAR","Model":"F-Type","ModelYear":"2016","DisplacementL":"3.0","EngineCylinders":"6",""" +
+                    """"Turbo":"No","OtherEngineInfo":"Supercharged","DriveType":"RWD/Rear-Wheel Drive"}]}"""
+            ),
+        )
+        val details = (decoder.decode(vin) as VinDecode.Decoded).details
+        assertEquals(Engine.Combustion(3.0, 6, induction = Induction.Supercharged), details.engine)
+        assertEquals(Build(drive = Drive.RearWheel), details.build)
+    }
+
+    @Test
+    fun blankNotApplicableAndUnfamiliarBuildValuesAreLeftUnknown() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"Results":[{"Make":"FORD","Model":"Focus","ModelYear":"2012","DisplacementL":"2.0","EngineModel":"Not Applicable","Turbo":"No",""" +
+                    """"Trim":"  ","Series":"Not Applicable","BodyClass":"Hovercraft","DriveType":"6x6","TransmissionStyle":"Sequential","TransmissionSpeeds":"6"}]}"""
+            ),
+        )
+        val details = (decoder.decode(vin) as VinDecode.Decoded).details
+        assertEquals(Engine.Combustion(2.0, null), details.engine)
+        assertEquals(Build.None, details.build)
     }
 
     @Test

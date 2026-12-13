@@ -1,31 +1,18 @@
 package app.otto.voice
 
-internal class EndOfTurnPolicy(
-    var smartAvailable: Boolean,
-    private val answerExpected: () -> Boolean = { false },
-    private val wordsFinished: () -> Boolean = { false },
-) {
+internal class EndOfTurnPolicy {
     sealed interface Action {
         data class StartActivity(val onsetWindows: Int) : Action
 
-        data class RequestCheck(val checkId: Int, val silenceMs: Int) : Action
+        data class RequestCheck(val checkId: Int) : Action
 
-        data class EndActivity(
-            val reason: TurnEndReason,
-            val silenceMs: Int,
-            val scores: List<Score>,
-            val longestSilenceMs: Int = silenceMs,
-            val earlyBar: Float? = null,
-        ) : Action
-
-        data class SpeechResumed(val afterSilenceMs: Int) : Action
+        data class EndActivity(val reason: TurnEndReason, val silenceMs: Int) : Action
     }
-
-    data class Score(val score: Float, val askedAtMs: Int, val arrivedAtMs: Int)
 
     private enum class Phase { Idle, Candidate, Speaking, Silence }
 
     private var phase = Phase.Idle
+    private var smartAvailable = true
     private var candidateWindows = 0
     private var silenceMs = 0
     private var speechMs = 0
@@ -33,13 +20,9 @@ internal class EndOfTurnPolicy(
     private var hold = false
     private var anyResult = false
     private var finishAtMs: Int? = null
-    private var earlyBar: Float? = null
     private var extendedThisTurn = false
-    private var longestSilenceMs = 0
     private var checkId = 0
     private var inFlight: Int? = null
-    private var inFlightAskedAt = 0
-    private val scores = mutableListOf<Score>()
 
     val inActivity: Boolean get() = phase == Phase.Speaking || phase == Phase.Silence
 
@@ -68,11 +51,10 @@ internal class EndOfTurnPolicy(
             emptyList()
         }
         Phase.Silence -> if (prob >= START_PROB) {
-            val was = silenceMs
             speechMs += AudioWindow.MS
             resetSilence()
             phase = Phase.Speaking
-            listOf(Action.SpeechResumed(was))
+            emptyList()
         } else {
             advanceSilence()
         }
@@ -91,13 +73,12 @@ internal class EndOfTurnPolicy(
     fun onCheckResult(id: Int, score: Float): List<Action> {
         if (id != inFlight || phase != Phase.Silence) return emptyList()
         inFlight = null
-        scores += Score(score, inFlightAskedAt, silenceMs)
         val first = !anyResult
         anyResult = true
         val done = score >= THRESHOLD
         val beforeBase = silenceMs < BASE_MS
         return when {
-            done && beforeBase && (first || hold) -> finish(if (first) clearBar(score) else null)
+            done && beforeBase && (first || hold) -> finish(clear = first && score >= EARLY_THRESHOLD)
             first && !done && beforeBase -> {
                 hold = true
                 listOf(request())
@@ -124,22 +105,19 @@ internal class EndOfTurnPolicy(
         val onset = candidateWindows
         candidateWindows = 0
         speechMs = onset * AudioWindow.MS
-        shortMayWait = !answerExpected()
+        shortMayWait = true
         startTurn()
         return listOf(Action.StartActivity(onset))
     }
 
     private fun startTurn() {
         resetSilence()
-        scores.clear()
         extendedThisTurn = false
-        longestSilenceMs = 0
     }
 
     private fun advanceSilence(): List<Action> {
         val before = silenceMs
         silenceMs += AudioWindow.MS
-        if (silenceMs > longestSilenceMs) longestSilenceMs = silenceMs
         if (hold && before < BASE_MS && silenceMs >= BASE_MS) extendedThisTurn = true
         val out = mutableListOf<Action>()
         if (crossedGate(before)) out += request()
@@ -147,22 +125,14 @@ internal class EndOfTurnPolicy(
         return out
     }
 
-    private fun clearBar(score: Float): Float? = when {
-        score >= EARLY_THRESHOLD -> EARLY_THRESHOLD
-        score >= EARLY_THRESHOLD_WORDS && speechMs >= SHORT_SPEECH_MS && wordsFinished() -> EARLY_THRESHOLD_WORDS
-        else -> null
-    }
-
-    private fun finish(bar: Float?): List<Action> {
+    private fun finish(clear: Boolean): List<Action> {
         hold = false
-        val clear = bar != null
         val at = when {
             clear && silenceMs < FINISHED_MS -> EARLY_MS
             !clear && shortMayWait && speechMs < SHORT_SPEECH_MS -> SHORT_END_MS
             else -> FINISHED_MS
         }
         finishAtMs = at
-        earlyBar = bar.takeIf { at == EARLY_MS }
         return if (silenceMs >= at) end(finishReason(at)) else emptyList()
     }
 
@@ -193,22 +163,14 @@ internal class EndOfTurnPolicy(
     private fun request(): Action.RequestCheck {
         checkId++
         inFlight = checkId
-        inFlightAskedAt = silenceMs
-        return Action.RequestCheck(checkId, silenceMs)
+        return Action.RequestCheck(checkId)
     }
 
     private fun end(reason: TurnEndReason): List<Action> {
-        val action = Action.EndActivity(
-            reason,
-            silenceMs,
-            scores.toList(),
-            maxOf(longestSilenceMs, silenceMs),
-            earlyBar.takeIf { reason == TurnEndReason.Early },
-        )
+        val action = Action.EndActivity(reason, silenceMs)
         phase = Phase.Idle
         resetSilence()
         extendedThisTurn = false
-        longestSilenceMs = 0
         return listOf(action)
     }
 
@@ -216,7 +178,6 @@ internal class EndOfTurnPolicy(
         silenceMs = 0
         hold = false
         finishAtMs = null
-        earlyBar = null
         anyResult = false
         inFlight = null
     }
@@ -231,7 +192,6 @@ internal class EndOfTurnPolicy(
         const val CAP_MS = 2_500
         const val THRESHOLD = 0.5f
         const val EARLY_THRESHOLD = 0.95f
-        const val EARLY_THRESHOLD_WORDS = 0.80f
         const val EARLY_MS = 300
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800

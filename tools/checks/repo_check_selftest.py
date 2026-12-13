@@ -18,11 +18,12 @@ import tempfile
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
-SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "ruby_source.rb")
+SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb")
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
 GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/gemini"
+VOICE = "shared/voice/src/commonMain/kotlin/app/otto/voice"
 
 CASES = [
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
@@ -233,6 +234,39 @@ CASES = [
 		{"backend/app/controllers/sessions_controller.rb"}
 		| {f"backend/app/controllers/sessions_controller.rb:{line}" for line in (1, 3, 5)},
 	),
+	(
+		f"{VOICE}/SpokenLine.kt",
+		"package app.otto.voice\n"
+		'const val LINE = "Otto can check that for you."\n'
+		'const val FINE = "I can check that for you."\n'
+		'val asked = "Ask Otto about ${car}."\n'
+		'val raw = """Otto reads the car."""\n'
+		'val named = "see ${OttoBrief.LINE} and OttoTool"\n'
+		"val quote = 'O'\n"
+		"fun `Otto speaks`() = Unit\n",
+		{f"{VOICE}/SpokenLine.kt:{line}" for line in (2, 4, 5)},
+	),
+	(
+		f"{VOICE}/LiveReport.kt",
+		"package app.otto.voice\n"
+		"fun stateLine(state: Int): String = when (state) {\n"
+		'    0 -> "Live data is still starting."\n'
+		'    1 -> "Otto cannot read live data from this car."\n'
+		'    else -> "Live data is on."\n'
+		"}\n",
+		{f"{VOICE}/LiveReport.kt:4"},
+	),
+	(
+		f"{VOICE}/OttoBrief.kt",
+		"package app.otto.voice\n"
+		'const val WHO = "You are Otto, a mechanic the user calls."\n'
+		'const val TWICE = "You are Otto, and Otto knows cars."\n',
+		{f"{VOICE}/OttoBrief.kt:3"},
+	),
+	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hi, this is Otto.", "Otto here.", "Hi, Otto speaking.")\n', set()),
+	(f"{VOICE}/demo/Greeting.kt", 'val hi = "Hi, this is Otto."\n', {f"{VOICE}/demo/Greeting.kt:1"}),
+	("shared/voice/src/commonTest/kotlin/app/otto/voice/LineTest.kt", 'val line = "Otto can check that."\n', set()),
+	("androidApp/src/main/kotlin/app/otto/ui/Words.kt", 'val title = "Otto"\n', set()),
 ]
 
 

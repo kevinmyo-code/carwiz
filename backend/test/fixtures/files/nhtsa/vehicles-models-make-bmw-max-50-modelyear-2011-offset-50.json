@@ -1,0 +1,169 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 29,
+        "max": 50,
+        "offset": 50,
+        "sort": "id",
+        "order": null,
+        "total": 79,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=50&max=50&sort=id&make=BMW&modelYear=2011",
+        "nextUrl": null,
+        "previousUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=BMW&modelYear=2011"
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K1300 GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K1300 R"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K1300 S"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "M3"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R 1200 GS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R 1200 GS ADVENTURE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R 1200 R"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R 1200 RT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R1200 GS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R1200 GS ADVENTURE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R1200 R"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "R1200 RT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "S 1000 RR"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "S1000 RR"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X3 XDRIVE28I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X3 XDRIVE35I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5 M"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5 SAV"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5 XDRIVE35D"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5 XDRIVE35I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X5 XDRIVE50I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X6 M"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X6 SAV"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X6 XDRIVE35I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "X6 XDRIVE50I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "Z4 SDRIVE30I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "Z4 SDRIVE35I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "Z4 SDRIVE35IS"
+      }
+    ]
+  }
+}

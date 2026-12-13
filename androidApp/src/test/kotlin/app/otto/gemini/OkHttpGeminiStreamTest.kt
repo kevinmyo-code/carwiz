@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.DailyLimitReached
 import app.otto.voice.VoiceLog
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -75,6 +76,33 @@ class OkHttpGeminiStreamTest {
     }
 
     @Test
+    fun theBackendRefusingSpeechAtTheDailyLimitIsTheLimitReached() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(429).setBody(OVER_LIMIT))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-7")
+        assertFailsWith<DailyLimitReached> { relayed.events("gemini-test", body).toList() }
+        Unit
+    }
+
+    @Test
+    fun theBackendRefusingTheTurnCountAtTheDailyLimitIsTheLimitReached() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(429).setBody(OVER_LIMIT))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-7")
+        assertFailsWith<DailyLimitReached> { relayed.countTurn() }
+        Unit
+    }
+
+    @Test
+    fun geminisOwnQuotaRelayedByTheBackendIsNotTheUsersDailyLimit() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(429).setBody("{\"error\": {\"status\": \"RESOURCE_EXHAUSTED\"}}"))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-7")
+        val failed = assertFailsWith<GeminiFailed> { relayed.events("gemini-test", body).toList() }
+        assertEquals("gemini-test refused: server_error_quota", failed.message)
+    }
+
+    @Test
     fun stoppingTheStreamMidBodyCancelsTheCallQuietly() = runBlocking {
         val first = "data: {\"n\": 1}\n\n"
         server.enqueue(MockResponse().setBody(first + ": " + "x".repeat(TAIL_BYTES) + "\n").throttleBody(first.length.toLong(), 1, TimeUnit.SECONDS))
@@ -144,5 +172,6 @@ class OkHttpGeminiStreamTest {
         const val QUICK_MS = 3_000L
         const val WARM_START_MS = 300L
         const val TAIL_BYTES = 400
+        const val OVER_LIMIT = "{\"turns_today\": 40, \"daily_turn_limit\": 40}"
     }
 }

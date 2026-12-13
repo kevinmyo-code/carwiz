@@ -7,9 +7,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -51,7 +49,7 @@ class CarWatch(
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
         hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
-        link.state.map { it.heldAdapter }.distinctUntilChanged().collect(hold::write)
+        link.held.collect(hold::write)
     }
 
     fun disconnect() = link.release()

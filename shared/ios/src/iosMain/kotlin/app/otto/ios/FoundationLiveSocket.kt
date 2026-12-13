@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiRefusal
 import app.otto.gemini.LiveListener
 import app.otto.gemini.LiveSocket
 import app.otto.gemini.LiveTranscribeWire
@@ -40,7 +41,7 @@ internal class FoundationLiveSocket(
     private fun receive() {
         task.receiveMessageWithCompletionHandler { message, error ->
             if (error != null) {
-                if (end()) listener.closed(closeCode())
+                if (end()) ended()
             } else {
                 (message?.string ?: message?.data?.toByteArray()?.decodeToString())?.let(listener::heard)
                 receive()
@@ -54,12 +55,13 @@ internal class FoundationLiveSocket(
         first
     }
 
-    private fun closeCode(): Int {
+    private fun ended() {
         val status = (task.response as? NSHTTPURLResponse)?.statusCode?.toInt()
-        return when {
-            status != null && status >= HTTP_ERRORS -> status
-            task.closeCode != NSURLSessionWebSocketCloseCodeInvalid -> task.closeCode.toInt()
-            else -> LiveTranscribeWire.NO_ANSWER
+        when {
+            // CONSTRAINT: URLSession gives no body for a refused WebSocket handshake. These sockets open only through the relay, whose sole socket 429 is the daily limit.
+            status != null && status >= HTTP_ERRORS -> listener.refused(GeminiRefusal.ofRelaySocket(status))
+            task.closeCode != NSURLSessionWebSocketCloseCodeInvalid -> listener.closed(task.closeCode.toInt())
+            else -> listener.closed(LiveTranscribeWire.NO_ANSWER)
         }
     }
 

@@ -1,11 +1,17 @@
 package app.otto.car
 
-import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
+import app.otto.model.BodyStyle
+import app.otto.model.Build
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
+import app.otto.model.Drive
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Gearbox
+import app.otto.model.Induction
+import app.otto.model.Transmission
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -45,6 +51,44 @@ private val fuelByPrimary = mapOf(
     "Fuel Cell" to Fuel.Hydrogen,
 )
 
+private val bodyByClass = mapOf(
+    "Sedan/Saloon" to BodyStyle.Sedan,
+    "Coupe" to BodyStyle.Coupe,
+    "Convertible/Cabriolet" to BodyStyle.Convertible,
+    "Cabriolet/Convertible" to BodyStyle.Convertible,
+    "Roadster" to BodyStyle.Roadster,
+    "Hatchback/Liftback/Notchback" to BodyStyle.Hatchback,
+    "Wagon" to BodyStyle.Wagon,
+    "Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)" to BodyStyle.Suv,
+    "Crossover Utility Vehicle (CUV)" to BodyStyle.Crossover,
+    "Minivan" to BodyStyle.Minivan,
+    "Van" to BodyStyle.Van,
+    "Cargo Van" to BodyStyle.Van,
+    "Pickup" to BodyStyle.Pickup,
+)
+
+private val driveByType = mapOf(
+    "FWD/Front-Wheel Drive" to Drive.FrontWheel,
+    "RWD/Rear-Wheel Drive" to Drive.RearWheel,
+    "AWD/All-Wheel Drive" to Drive.AllWheel,
+    "4WD/4-Wheel Drive/4x4" to Drive.FourWheel,
+)
+
+private val gearboxByStyle = mapOf(
+    "Automatic" to Gearbox.Automatic,
+    "Manual/Standard" to Gearbox.Manual,
+    "Continuously Variable Transmission (CVT)" to Gearbox.Cvt,
+    "Electronic Continuously Variable (e-CVT)" to Gearbox.Cvt,
+    "Dual-Clutch Transmission (DCT)" to Gearbox.DualClutch,
+    "Automated Manual Transmission (AMT)" to Gearbox.AutomatedManual,
+)
+
+private val inductionByCharger = mapOf(
+    (true to false) to Induction.Turbocharged,
+    (false to true) to Induction.Supercharged,
+    (true to true) to Induction.Twincharged,
+)
+
 internal fun vpicDecode(body: String): VinDecode {
     val result = try {
         Json.parseToJsonElement(body).jsonObject["Results"]?.jsonArray?.singleOrNull()?.jsonObject
@@ -56,8 +100,9 @@ internal fun vpicDecode(body: String): VinDecode {
         make = result.field("Make"),
         model = result.field("Model"),
         year = result.field("ModelYear")?.toIntOrNull(),
-        engine = engine(electrification, result.field("DisplacementL"), result.field("EngineCylinders")),
+        engine = result.engine(electrification),
         fuel = electrification?.let(fuelByElectrification::get) ?: result.field("FuelTypePrimary")?.let(fuelByPrimary::get),
+        build = result.build(),
     )
     if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
     val errorCodes = result.field("ErrorCode").orEmpty().split(',').map(String::trim)
@@ -67,8 +112,22 @@ internal fun vpicDecode(body: String): VinDecode {
 private fun JsonObject.field(name: String): String? =
     (get(name) as? JsonPrimitive)?.contentOrNull?.trim()?.takeUnless { it.isEmpty() || it == "Not Applicable" }
 
-private fun engine(electrification: String?, liters: String?, cylinders: String?): Engine? {
+private fun JsonObject.engine(electrification: String?): Engine? {
     if (electrification in electricOnly) return Engine.ElectricMotor
-    val displacement = liters?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null
-    return Engine.Combustion((displacement * 10).roundToInt() / 10.0, cylinders?.toIntOrNull())
+    val displacement = field("DisplacementL")?.toDoubleOrNull()?.takeIf { it > 0 } ?: return null
+    return Engine.Combustion((displacement * 10).roundToInt() / 10.0, field("EngineCylinders")?.toIntOrNull(), field("EngineModel"), induction())
 }
+
+private fun JsonObject.induction(): Induction? {
+    val turbo = field("Turbo") == "Yes"
+    val supercharged = field("OtherEngineInfo")?.contains("supercharg", ignoreCase = true) == true
+    return inductionByCharger[turbo to supercharged]
+}
+
+private fun JsonObject.build() = Build(
+    trim = field("Trim"),
+    series = field("Series"),
+    body = field("BodyClass")?.let(bodyByClass::get),
+    drive = field("DriveType")?.let(driveByType::get),
+    transmission = field("TransmissionStyle")?.let(gearboxByStyle::get)?.let { Transmission(it, field("TransmissionSpeeds")?.toIntOrNull()) },
+)

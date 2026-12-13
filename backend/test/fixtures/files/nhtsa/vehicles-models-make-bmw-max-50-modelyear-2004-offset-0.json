@@ -1,0 +1,234 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 42,
+        "max": 50,
+        "offset": 0,
+        "sort": "id",
+        "order": null,
+        "total": 42,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=BMW&modelYear=2004",
+        "nextUrl": null,
+        "previousUrl": null
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "1 SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "3 SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "5 SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "6 SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "7 SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "F 800 GS"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "F650 CS"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "F650 GS"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "F650 GS DAKAR"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K 1200 S"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1200 GT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1200 R"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1200 R SPORT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1200 S"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1200LT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1300 GT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1300 R"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "K1300 S"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "M3 CONVERTIBLE"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "M3 COUPE"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "M5"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "MINI COOPER"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R 1150 GS ADVENTURE"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R 1200 GS"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R 1200 RT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R SERIES"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1100 S"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1150"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1150 R"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1150 RT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1200 CL"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1200 GS"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1200 RT"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R1200 ST"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "R850 R"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "X3"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "X5"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "X5 SAV"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "X6"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "Z3"
+      },
+      {
+        "modelYear": 2004,
+        "make": "BMW",
+        "vehicleModel": "Z4"
+      }
+    ]
+  }
+}

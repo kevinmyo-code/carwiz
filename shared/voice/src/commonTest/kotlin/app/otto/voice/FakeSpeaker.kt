@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
 class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500) : Speaker {
     data class Played(val atMs: Long, val what: String, val heardAtMs: Long)
 
@@ -7,6 +10,8 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     private var busyUntil = 0L
 
     override val playing: Boolean get() = clock.nowMs < busyUntil
+
+    override val untilQuiet: Duration get() = maxOf(0L, busyUntil - clock.nowMs).milliseconds
 
     override fun play(clip: Clip) = start(clip.id, CLIP_MS)
 

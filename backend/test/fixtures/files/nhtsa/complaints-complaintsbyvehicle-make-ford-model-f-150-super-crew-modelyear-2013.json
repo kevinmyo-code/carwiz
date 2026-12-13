@@ -1,0 +1,509 @@
+{
+  "status": 200,
+  "body": {
+    "count": 25,
+    "message": "Results returned successfully",
+    "results": [
+      {
+        "odiNumber": 11679124,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/01/2025",
+        "dateComplaintFiled": "08/07/2025",
+        "components": "ENGINE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11679190,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/05/2025",
+        "dateComplaintFiled": "08/07/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11678320,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/23/2025",
+        "dateComplaintFiled": "08/04/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11678333,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/04/2025",
+        "dateComplaintFiled": "08/04/2025",
+        "components": "VEHICLE SPEED CONTROL",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11677485,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/05/2025",
+        "dateComplaintFiled": "07/31/2025",
+        "components": "POWER TRAIN,VEHICLE SPEED CONTROL,ENGINE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11677552,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/31/2025",
+        "dateComplaintFiled": "07/31/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11677259,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/30/2025",
+        "dateComplaintFiled": "07/30/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11677263,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/30/2025",
+        "dateComplaintFiled": "07/30/2025",
+        "components": "LATCHES/LOCKS/LINKAGES",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11676488,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/15/2025",
+        "dateComplaintFiled": "07/27/2025",
+        "components": "UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675856,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/24/2023",
+        "dateComplaintFiled": "07/24/2025",
+        "components": "POWER TRAIN,ENGINE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675882,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/24/2025",
+        "dateComplaintFiled": "07/24/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675966,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/24/2025",
+        "dateComplaintFiled": "07/24/2025",
+        "components": "STEERING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675243,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/19/2025",
+        "dateComplaintFiled": "07/22/2025",
+        "components": "FUEL/PROPULSION SYSTEM",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675353,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/22/2025",
+        "dateComplaintFiled": "07/22/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11675036,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "02/15/2024",
+        "dateComplaintFiled": "07/21/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11674683,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/04/2025",
+        "dateComplaintFiled": "07/19/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11674700,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/05/2025",
+        "dateComplaintFiled": "07/19/2025",
+        "components": "POWER TRAIN,ELECTRICAL SYSTEM",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11674343,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/17/2025",
+        "dateComplaintFiled": "07/17/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11674344,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/17/2025",
+        "dateComplaintFiled": "07/17/2025",
+        "components": "POWER TRAIN,VEHICLE SPEED CONTROL",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11673904,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/12/2025",
+        "dateComplaintFiled": "07/16/2025",
+        "components": "SERVICE BRAKES, HYDRAULIC",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11673695,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/15/2025",
+        "dateComplaintFiled": "07/15/2025",
+        "components": "ELECTRICAL SYSTEM",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11673487,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/21/2025",
+        "dateComplaintFiled": "07/14/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11672762,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/09/2025",
+        "dateComplaintFiled": "07/11/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11672215,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/25/2025",
+        "dateComplaintFiled": "07/09/2025",
+        "components": "ENGINE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11671541,
+        "manufacturer": "Ford Motor Company",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/08/2025",
+        "dateComplaintFiled": "07/07/2025",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2013",
+            "productMake": "FORD",
+            "productModel": "F-150",
+            "manufacturer": "Ford Motor Company"
+          }
+        ]
+      }
+    ]
+  }
+}

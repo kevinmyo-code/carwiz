@@ -33,11 +33,18 @@ class OkHttpLiveSockets(private val client: OkHttpClient, private val route: Gem
             listener.closed(code)
         }
 
-        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) =
-            listener.closed(response?.code ?: LiveTranscribeWire.NO_ANSWER)
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            val refusal = response?.takeIf { it.code >= HTTP_ERRORS }
+            if (refusal == null) {
+                listener.closed(response?.code ?: LiveTranscribeWire.NO_ANSWER)
+            } else {
+                listener.refused(GeminiRefusal.of(GeminiRefusal.SPEECH_TO_TEXT, refusal.code, refusal.peekBody(GeminiRefusal.BODY_BYTES).string()))
+            }
+        }
     }
 
     private companion object {
         const val NORMAL_CLOSE = 1000
+        const val HTTP_ERRORS = 400
     }
 }

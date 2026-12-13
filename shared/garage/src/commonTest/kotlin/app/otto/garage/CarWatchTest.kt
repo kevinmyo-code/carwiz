@@ -3,6 +3,7 @@ package app.otto.garage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +30,15 @@ class CarWatchTest {
         override suspend fun read(): String? {
             delay(1.seconds)
             return file.read()
+        }
+    }
+
+    private class RecordingFile(private val file: TextFile) : TextFile by file {
+        val writes = mutableListOf<String>()
+
+        override suspend fun write(text: String) {
+            writes += text
+            file.write(text)
         }
     }
 
@@ -89,6 +99,17 @@ class CarWatchTest {
         runCurrent()
         assertEquals(LinkState.Idle, after.state.value)
         assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun restoringTheSavedAdapterNeverErasesItOnTheWayToConnecting() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        val recorded = RecordingFile(holdFile)
+        val after = watch(recorded)
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+        assertTrue(recorded.writes.none { it.isBlank() }, "hold file writes: ${recorded.writes.map { "'$it'" }}")
+        assertEquals(obdLink, SavedHold(holdFile).read())
     }
 
     @Test

@@ -8,7 +8,7 @@ import app.otto.voice.VoiceLog
 
 internal class FoundationLiveSockets(
     private val http: FoundationHttp,
-    private val route: GeminiRoute,
+    private val route: GeminiRoute.ViaBackend,
     private val install: InstallToken,
     private val log: VoiceLog,
 ) : LiveSockets {

@@ -1,0 +1,274 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 50,
+        "max": 50,
+        "offset": 0,
+        "sort": "id",
+        "order": null,
+        "total": 52,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=FORD&modelYear=2013",
+        "nextUrl": "https://api.nhtsa.gov/vehicles/models?offset=50&max=50&sort=id&make=FORD&modelYear=2013",
+        "previousUrl": null
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "C-MAX"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "CMAX ENERGI"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "CMAX HEV"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-150"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-150 WAGON"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-250"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-350"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-350 P12"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-350 P15"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E-450"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "E250"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "ECONOLINE"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "EDGE"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "ESCAPE"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "EXPEDITION"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "EXPLORER"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "EXPLORER POLICE INTERCEPT"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-150 REGULAR CAB"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-150 SUPER CREW"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-150 SUPERCAB"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-250 REGULAR CAB"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-250 SUPER CREW"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-250 SUPERCAB"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-350"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-350 SUPER CREW"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-450"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-450 SD"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-450 SUPER DUTY"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-53"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-550"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-550 SD"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-550 SUPER DUTY"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-59"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-650"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-650 SD"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-750"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-750 SD"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "F-SUPER DUTY"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FIESTA"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FLEX"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FOCUS"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FOCUS BEV"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FUSION"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FUSION ENERGI"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "FUSION HYBRID"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "MUSTANG"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "POLICE INTERCEPTOR SEDAN"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "POLICE INTERCEPTOR UTILIT"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "RANGER"
+      },
+      {
+        "modelYear": 2013,
+        "make": "FORD",
+        "vehicleModel": "STRIPPED CHASSIS"
+      }
+    ]
+  }
+}

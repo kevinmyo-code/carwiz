@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,7 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
     t.datetime "updated_at", null: false
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
-    t.check_constraint "(findings_hmac)::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
+    t.check_constraint "findings_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
   end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -32,6 +32,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
+  end
+
+  create_table "knowledge_lookup_hours", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.datetime "hour", null: false
+    t.integer "lookups", default: 1, null: false
+    t.index ["install_id", "hour"], name: "index_knowledge_lookup_hours_on_install_id_and_hour", unique: true
+  end
+
+  create_table "nhtsa_model_lists", force: :cascade do |t|
+    t.string "make", limit: 64, null: false
+    t.integer "model_year", null: false
+    t.string "models", null: false, array: true
+    t.datetime "fetched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["make", "model_year"], name: "index_nhtsa_model_lists_on_make_and_model_year", unique: true
+  end
+
+  create_table "pack_complaint_counts", force: :cascade do |t|
+    t.bigint "vehicle_knowledge_pack_id", null: false
+    t.string "component", null: false
+    t.integer "complaints", null: false
+    t.integer "crashes", null: false
+    t.integer "fires", null: false
+    t.integer "injuries", null: false
+    t.integer "deaths", null: false
+    t.date "newest_filed_on", null: false
+    t.index ["vehicle_knowledge_pack_id", "component"], name: "index_pack_complaint_counts_on_pack_and_component", unique: true
+  end
+
+  create_table "pack_recalls", force: :cascade do |t|
+    t.bigint "vehicle_knowledge_pack_id", null: false
+    t.string "campaign_number", null: false
+    t.string "component", null: false
+    t.text "summary", null: false
+    t.text "consequence", null: false
+    t.text "remedy", null: false
+    t.date "reported_on", null: false
+    t.boolean "park_it", null: false
+    t.boolean "park_outside", null: false
+    t.boolean "over_the_air", null: false
+    t.string "filed_under", null: false, array: true
+    t.index ["vehicle_knowledge_pack_id", "campaign_number"], name: "index_pack_recalls_on_pack_and_campaign", unique: true
   end
 
   create_table "turn_records", force: :cascade do |t|
@@ -47,7 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["install_id", "turn_id"], name: "index_turn_records_on_install_id_and_turn_id", unique: true
-    t.check_constraint "(vin_hmac)::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
+    t.check_constraint "vin_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
   end
 
   create_table "usage_turns", force: :cascade do |t|
@@ -62,7 +106,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
     t.index ["install_id", "turn_id"], name: "index_usage_turns_on_install_id_and_turn_id", unique: true
   end
 
+  create_table "vehicle_knowledge_packs", force: :cascade do |t|
+    t.string "make", limit: 64, null: false
+    t.integer "model_year", null: false
+    t.string "nhtsa_models", null: false, array: true
+    t.integer "complaints_total", null: false
+    t.datetime "fetched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["make", "model_year", "nhtsa_models"], name: "index_vehicle_knowledge_packs_on_vehicle", unique: true
+  end
+
   add_foreign_key "consults", "installs"
+  add_foreign_key "knowledge_lookup_hours", "installs"
+  add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
+  add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "turn_records", "installs"
   add_foreign_key "usage_turns", "installs"
 end

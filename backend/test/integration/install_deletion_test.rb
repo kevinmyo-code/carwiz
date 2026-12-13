@@ -6,6 +6,7 @@ class InstallDeletionTest < ActionDispatch::IntegrationTest
     @other = register
     [ @token, @other ].each { |token| use(token) }
     @install, @other_install = [ @token, @other ].map { Install.authenticate(it) }
+    [ @install, @other_install ].each { it.count_knowledge_lookup(at: Time.current) }
   end
 
   def use(token)
@@ -27,20 +28,23 @@ class InstallDeletionTest < ActionDispatch::IntegrationTest
   end
 
   def rows_of(install)
-    [ Install.where(id: install.id), UsageTurn.where(install_id: install.id), TurnRecord.where(install_id: install.id) ].map(&:count)
+    [
+      Install.where(id: install.id), UsageTurn.where(install_id: install.id), TurnRecord.where(install_id: install.id),
+      KnowledgeLookupHour.where(install_id: install.id)
+    ].map(&:count)
   end
 
-  test "an install deletes itself with its usage and turn records" do
+  test "an install deletes itself with its usage, turn records, and lookup counts" do
     delete "/install", headers: bearer(@token)
 
     assert_response :no_content
-    assert_equal [ 0, 0, 0 ], rows_of(@install)
+    assert_equal [ 0, 0, 0, 0 ], rows_of(@install)
   end
 
   test "deleting one install leaves every other install's rows" do
     delete "/install", headers: bearer(@token)
 
-    assert_equal [ 1, 1, 1 ], rows_of(@other_install)
+    assert_equal [ 1, 1, 1, 1 ], rows_of(@other_install)
   end
 
   test "the token stops working once its install is deleted" do
@@ -57,20 +61,20 @@ class InstallDeletionTest < ActionDispatch::IntegrationTest
     delete "/install", headers: bearer(@token)
 
     assert_response :unauthorized
-    assert_equal [ 1, 1, 1 ], rows_of(@other_install)
+    assert_equal [ 1, 1, 1, 1 ], rows_of(@other_install)
   end
 
   test "a missing token is unauthorized and deletes nothing" do
     delete "/install"
 
     assert_response :unauthorized
-    assert_equal [ [ 1, 1, 1 ], [ 1, 1, 1 ] ], [ rows_of(@install), rows_of(@other_install) ]
+    assert_equal [ [ 1, 1, 1, 1 ], [ 1, 1, 1, 1 ] ], [ rows_of(@install), rows_of(@other_install) ]
   end
 
   test "a wrong token is unauthorized and deletes nothing" do
     delete "/install", headers: bearer("not-a-real-token")
 
     assert_response :unauthorized
-    assert_equal [ [ 1, 1, 1 ], [ 1, 1, 1 ] ], [ rows_of(@install), rows_of(@other_install) ]
+    assert_equal [ [ 1, 1, 1, 1 ], [ 1, 1, 1, 1 ] ], [ rows_of(@install), rows_of(@other_install) ]
   end
 end

@@ -40,10 +40,25 @@ class TurnDetectorTest {
     }
 
     @Test
-    fun aFailingSmartTurnFallsBackToSilence() = runTest {
+    fun aFailingSmartTurnIsMarkedWithItsCauseThenFallsBackToSilence() = runTest {
         val events = heard(ScriptedVoice(speech(640), quiet(1_000)), FakeTurnEndModel(fails = true))
         assertEquals(TurnEvent.UserFinished(TurnEndReason.Fallback), events.last())
-        assertEquals(704.milliseconds, marks.all<TurnMark.EndOfTurn>().single().afterLastWord)
+        assertEquals(
+            listOf(
+                TurnMark.TurnEndCheckFailed("IllegalStateException: smart turn failed"),
+                TurnMark.EndOfTurn(TurnEndReason.Fallback, 704.milliseconds),
+            ),
+            marks.marks,
+        )
+    }
+
+    @Test
+    fun afterAFailedCheckTheCallStopsAskingTheModelAndLaterTurnsEndOnSilence() = runTest {
+        val model = FakeTurnEndModel(fails = true)
+        val events = heard(ScriptedVoice(speech(640), quiet(1_000), speech(640), quiet(1_000)), model)
+        assertEquals(1, model.checks)
+        assertEquals(listOf(TurnEndReason.Fallback, TurnEndReason.Fallback), events.filterIsInstance<TurnEvent.UserFinished>().map { it.reason })
+        assertEquals(1, marks.all<TurnMark.TurnEndCheckFailed>().size)
     }
 
     @Test

@@ -1,0 +1,376 @@
+{
+  "status": 200,
+  "body": {
+    "Count": 61,
+    "Message": "Results returned successfully",
+    "SearchCriteria": "Make:BMW | ModelYear:2004",
+    "Results": [
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1710,
+        "Model_Name": "M3"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1717,
+        "Model_Name": "X5"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1719,
+        "Model_Name": "X3"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1724,
+        "Model_Name": "760Li"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1725,
+        "Model_Name": "Z4"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1736,
+        "Model_Name": "G 450 X"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1737,
+        "Model_Name": "F 800 S"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1738,
+        "Model_Name": "F 800 ST"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1739,
+        "Model_Name": "F 800 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1740,
+        "Model_Name": "F 800 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1741,
+        "Model_Name": "HP2"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1742,
+        "Model_Name": "S 1000 RR"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1743,
+        "Model_Name": "R 1200 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1744,
+        "Model_Name": "R 1200 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1745,
+        "Model_Name": "R 1200 RT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1746,
+        "Model_Name": "K 1300 S"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1747,
+        "Model_Name": "K 1300 GT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1748,
+        "Model_Name": "K 1300 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1749,
+        "Model_Name": "F 650 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1750,
+        "Model_Name": "G 650 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1751,
+        "Model_Name": "R 900 RT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1752,
+        "Model_Name": "K 1600 GT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1753,
+        "Model_Name": "K 1600 GTL"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1754,
+        "Model_Name": "F 700 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1755,
+        "Model_Name": "F 800 GT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1756,
+        "Model_Name": "C 600"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1757,
+        "Model_Name": "C 650 GT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1758,
+        "Model_Name": "HP4"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1759,
+        "Model_Name": "S 1000 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 1760,
+        "Model_Name": "R nineT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2350,
+        "Model_Name": "R 1150 GS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2351,
+        "Model_Name": "R 1200 S"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2352,
+        "Model_Name": "R 1200 ST"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2353,
+        "Model_Name": "K 1200 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2354,
+        "Model_Name": "K 1200 S"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2355,
+        "Model_Name": "K 1200 LT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2359,
+        "Model_Name": "K 1200 GT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2360,
+        "Model_Name": "R 1150 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2361,
+        "Model_Name": "R 850 R"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2584,
+        "Model_Name": "525i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2585,
+        "Model_Name": "530i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2762,
+        "Model_Name": "325Ci"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2763,
+        "Model_Name": "330Ci"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2764,
+        "Model_Name": "325i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2765,
+        "Model_Name": "325xi"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2777,
+        "Model_Name": "330i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 2778,
+        "Model_Name": "330xi"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 3051,
+        "Model_Name": "545i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 3052,
+        "Model_Name": "645Ci"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 3054,
+        "Model_Name": "745i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 3055,
+        "Model_Name": "745Li"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5108,
+        "Model_Name": "F 650"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5112,
+        "Model_Name": "R 1200 C"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5132,
+        "Model_Name": "F 650 CS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5136,
+        "Model_Name": "R 1100 S"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5137,
+        "Model_Name": "R 1150 RS"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5138,
+        "Model_Name": "R 1150 RT"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5139,
+        "Model_Name": "R 1200 CL"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 5384,
+        "Model_Name": "645i"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 9459,
+        "Model_Name": "M3Ci"
+      },
+      {
+        "Make_ID": 452,
+        "Make_Name": "BMW",
+        "Model_ID": 26851,
+        "Model_Name": "G 650"
+      }
+    ]
+  }
+}
