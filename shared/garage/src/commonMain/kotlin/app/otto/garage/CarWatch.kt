@@ -6,10 +6,11 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -26,7 +27,7 @@ class CarWatch(
     newId: () -> CarId,
     log: DebugLog = DebugLog.Off,
 ) {
-    private val link = AdapterLink(radio, time, log, foreground)
+    private val link = AdapterLink(radio, time, log, foreground, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
@@ -45,7 +46,6 @@ class CarWatch(
 
     init {
         scope.launch { link.run() }
-        scope.launch { merge(appShown, callUp).filter { it }.collect { link.wake() } }
         scope.launch { keepFresh(link.state, scanning::refresh) }
         scope.launch { keepHeld(hold, garage) }
         scope.launch { recorder.run(callUp, link.ready) }
@@ -71,5 +71,8 @@ class CarWatch(
 
     private companion object {
         val LET_GO_WITHIN = 10.seconds
+
+        fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
+            combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)
     }
 }

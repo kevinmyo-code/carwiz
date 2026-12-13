@@ -2,6 +2,7 @@ package app.otto.garage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -16,8 +17,7 @@ class CarWatchWakeTest {
     private val appShown = MutableStateFlow(false)
     private val callUp = MutableStateFlow(false)
 
-    private suspend fun TestScope.asleep(): CarWatch {
-        SavedHold(holdFile).write(obdLink)
+    private fun TestScope.watch(): CarWatch {
         val watch = CarWatch(
             backgroundScope,
             radio,
@@ -31,6 +31,12 @@ class CarWatchWakeTest {
             newId = { CarId("new") },
         )
         backgroundScope.launch { watch.state.collect { foreground.value = it.activeAdapter != null } }
+        return watch
+    }
+
+    private suspend fun TestScope.asleep(): CarWatch {
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
         testScheduler.advanceTimeBy(11.minutes)
         assertEquals(LinkState.Asleep(obdLink), watch.state.value)
         return watch
@@ -74,5 +80,23 @@ class CarWatchWakeTest {
         watch.scanning.read(obdLink, target = null)
         testScheduler.runCurrent()
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
+    }
+
+    @Test
+    fun theLinkStaysAwakeWhileTheAppIsShown() = runTest {
+        appShown.value = true
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertIs<LinkState.Reconnecting>(watch.state.value)
+    }
+
+    @Test
+    fun theLinkStaysAwakeWhileACallIsUp() = runTest {
+        callUp.value = true
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertIs<LinkState.Reconnecting>(watch.state.value)
     }
 }

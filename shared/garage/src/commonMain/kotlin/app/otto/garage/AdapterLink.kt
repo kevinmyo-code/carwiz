@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class AdapterLink(
     private val time: TimeSource,
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
+    private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -53,7 +55,8 @@ class AdapterLink(
         }
     }.distinctUntilChanged()
 
-    suspend fun run() {
+    suspend fun run() = coroutineScope {
+        launch { inUse.filter { it }.collect { wake() } }
         combine(wanted, allowed.distinctUntilChanged(), sleeping, ::Triple).collectLatest { (hold, open, asleep) ->
             when {
                 hold == null -> current.value = LinkState.Idle
@@ -136,7 +139,7 @@ class AdapterLink(
                 return
             }
             val failing = (failingSince ?: time.markNow().also { failingSince = it }).elapsedNow()
-            if (failing >= SLEEP_AFTER_FAILING_FOR) return sleep(hold, problem, failing)
+            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, failing)
             attempt++
             val wait = reconnectDelay(attempt)
             log(adapter, "attempt $attempt in $wait after $problem")

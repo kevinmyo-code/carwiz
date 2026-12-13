@@ -8,17 +8,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class AdapterLinkSleepTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val inUse = MutableStateFlow(false)
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
 
     private suspend fun TestScope.awayAfterAConnect(): Pair<FakeRadio, AdapterLink> {
-        val (radio, link) = openLink(log)
+        val (radio, link) = openLink(log, inUse = inUse)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.CouldNotConnect
         radio.links.single().drop()
@@ -125,5 +127,28 @@ class AdapterLinkSleepTest {
         testScheduler.runCurrent()
         assertEquals(LinkState.Idle, link.state.value)
         assertEquals(null, link.held.first())
+    }
+
+    @Test
+    fun aLinkInUseKeepsTryingAndFallsAsleepAtTheNextFailureOnceItIsNot() = runTest {
+        inUse.value = true
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertIs<LinkState.Reconnecting>(link.state.value)
+        assertEquals(120L, gapsInSeconds(radio).last())
+        inUse.value = false
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals(LinkState.Asleep(obdLink), link.state.value)
+    }
+
+    @Test
+    fun aLinkThatComesIntoUseWhileAsleepWakes() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(11.minutes)
+        val tried = radio.attemptsAt.size
+        inUse.value = true
+        testScheduler.runCurrent()
+        assertEquals(tried + 1, radio.attemptsAt.size)
+        assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), link.state.value)
     }
 }

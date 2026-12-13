@@ -2,14 +2,20 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 
-internal fun TestScope.openLink(log: DebugLog, allowed: Flow<Boolean> = flowOf(true)): Pair<FakeRadio, AdapterLink> {
+internal fun TestScope.openLink(
+    log: DebugLog,
+    allowed: Flow<Boolean> = flowOf(true),
+    inUse: StateFlow<Boolean> = MutableStateFlow(false),
+): Pair<FakeRadio, AdapterLink> {
     val start = testScheduler.timeSource.markNow()
     val radio = FakeRadio(now = { start.elapsedNow().inWholeMilliseconds })
-    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed)
+    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed, inUse)
     backgroundScope.launch { link.run() }
     return radio to link
 }
