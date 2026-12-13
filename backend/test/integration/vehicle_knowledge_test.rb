@@ -1,0 +1,134 @@
+require "test_helper"
+
+class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
+  setup do
+    @token = register
+    @nhtsa = NhtsaFixtures.new
+    @kept_api = NhtsaApi.shared
+    NhtsaApi.shared = @nhtsa.api
+  end
+
+  teardown { NhtsaApi.shared = @kept_api }
+
+  def look_up(make, model, model_year, token: @token)
+    get "/vehicle_knowledge", params: { make:, model:, model_year: }, headers: bearer(token)
+  end
+
+  test "a known car gets its recalls and complaint counts, each with its evidence kind" do
+    look_up("BMW", "M3", 2011)
+
+    assert_response :ok
+    pack = response.parsed_body
+    assert_equal "exact", pack["matched_as"]
+    assert_equal [ "M3" ], pack["nhtsa_models"]
+    assert_equal false, pack["stale"]
+    assert_equal 4, pack["recalls"].length
+    assert_equal "20V017000", pack["recalls"].first["campaign_number"]
+    assert_equal "2020-01-15", pack["recalls"].first["reported_on"]
+    assert_equal [ "Recall" ], pack["recalls"].pluck("evidence").uniq
+    assert_equal "OwnerReports", pack["complaints"]["evidence"]
+    assert_equal 25, pack["complaints"]["total"]
+    assert_equal pack["complaints"]["components"].pluck("complaints").sort.reverse, pack["complaints"]["components"].pluck("complaints")
+    assert_equal %w[OwnerReports Recall], pack["sources"].pluck("evidence").sort
+  end
+
+  test "complaint counts carry counts and a date, and no owner's words" do
+    look_up("BMW", "M3", 2011)
+
+    assert_equal %w[evidence total components], response.parsed_body["complaints"].keys
+    assert_equal %w[complaints component crashes deaths fires injuries newest_filed_on],
+      response.parsed_body["complaints"]["components"].first.keys.sort
+  end
+
+  test "one complaint filed under several NHTSA names counts once" do
+    look_up("FORD", "F-150", 2013)
+
+    assert_response :ok
+    pack = response.parsed_body
+    assert_equal "family", pack["matched_as"]
+    assert_equal 25, pack["complaints"]["total"]
+    assert_equal 3, pack["recalls"].length
+    assert_includes pack["complaints"]["components"].pluck("component"), "SERVICE BRAKES, HYDRAULIC"
+  end
+
+  test "a car looked up again within 7 days is answered from the cache" do
+    look_up("BMW", "M3", 2011)
+    @nhtsa.request_paths
+
+    travel 6.days
+    look_up("bmw", " m3 ", 2011)
+
+    assert_response :ok
+    assert_empty @nhtsa.request_paths
+  end
+
+  test "a car older than 7 days is fetched again" do
+    look_up("BMW", "M3", 2011)
+    @nhtsa.request_paths
+
+    travel 8.days
+    look_up("BMW", "M3", 2011)
+
+    assert_response :ok
+    assert_equal false, response.parsed_body["stale"]
+    assert_includes @nhtsa.request_paths, "recalls/recallsByVehicle"
+  end
+
+  test "when NHTSA fails, an old copy is served with its date" do
+    look_up("BMW", "M3", 2011)
+    fetched_at = response.parsed_body["fetched_at"]
+
+    travel 8.days
+    @nhtsa.go_down
+    look_up("BMW", "M3", 2011)
+
+    assert_response :ok
+    assert_equal true, response.parsed_body["stale"]
+    assert_equal fetched_at, response.parsed_body["fetched_at"]
+    assert_equal 4, response.parsed_body["recalls"].length
+  end
+
+  test "a car never fetched while NHTSA is down is unavailable, not a car with no recalls" do
+    @nhtsa.go_down
+    look_up("BMW", "M3", 2011)
+
+    assert_response :service_unavailable
+    assert_nil response.parsed_body["recalls"]
+  end
+
+  test "a model NHTSA does not list is not found, which is not a car with no recalls" do
+    look_up("BMW", "Corolla", 2011)
+
+    assert_response :not_found
+    assert_equal({ "matched_as" => "none" }, response.parsed_body)
+  end
+
+  test "a lookup is not a voice turn" do
+    look_up("BMW", "M3", 2011)
+    get "/install", headers: bearer(@token)
+
+    assert_equal 0, response.parsed_body["turns_today"]
+  end
+
+  test "a lookup without a known install token is refused before NHTSA is called" do
+    look_up("BMW", "M3", 2011, token: "not-a-token")
+
+    assert_response :unauthorized
+    assert_empty @nhtsa.request_paths
+  end
+
+  test "a lookup without a usable make, model, or year is a bad request" do
+    [
+      { make: "BMW", model_year: 2011 },
+      { make: "BMW", model: " ", model_year: 2011 },
+      { make: "BMW", model: "M3" * 40, model_year: 2011 },
+      { make: "BMW", model: "M3", model_year: 1800 },
+      { make: "BMW", model: "M3", model_year: "2011.5" },
+      { make: "BMW", model: "M3", model_year: Date.current.year + 3 }
+    ].each do |params|
+      get "/vehicle_knowledge", params:, headers: bearer(@token)
+      assert_response :bad_request, params.inspect
+    end
+    assert_empty @nhtsa.request_paths
+  end
+end

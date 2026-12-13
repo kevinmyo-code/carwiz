@@ -1,0 +1,3 @@
+class PackRecall < ApplicationRecord
+  belongs_to :vehicle_knowledge_pack
+end
