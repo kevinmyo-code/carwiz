@@ -34,6 +34,7 @@ data class OttoType(
             Font(R.font.barlow_semi_condensed_medium, FontWeight.Medium),
             Font(R.font.barlow_semi_condensed_semibold, FontWeight.SemiBold),
         )
+        private val serif = FontFamily(Font(R.font.newsreader_16pt_regular, FontWeight.Normal))
 
         private fun style(family: FontFamily, size: Int, weight: FontWeight, tracking: Double, line: Int) = TextStyle(
             fontFamily = family,
@@ -48,7 +49,7 @@ data class OttoType(
             state = style(condensed, 44, FontWeight.Bold, 0.01, 46),
             figure = style(condensed, 40, FontWeight.SemiBold, 0.0, 40),
             title = style(condensed, 28, FontWeight.Bold, 0.0, 32),
-            speech = style(condensed, 22, FontWeight.Medium, 0.0, 30),
+            speech = style(serif, 21, FontWeight.Normal, 0.0, 30),
             code = style(condensed, 20, FontWeight.Bold, 0.03, 24),
             heading = style(semiCondensed, 18, FontWeight.SemiBold, 0.0, 24),
             button = style(semiCondensed, 18, FontWeight.SemiBold, 0.01, 24),
