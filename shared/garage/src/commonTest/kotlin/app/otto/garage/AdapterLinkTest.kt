@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -246,6 +247,16 @@ class AdapterLinkTest {
         assertEquals(LinkState.Idle, link.state.value)
         assertEquals(radio.links, radio.closed)
         assertTrue("Otto/Ble link 00:11 released" in lines, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aRestoredAdapterIsHeldBeforeTheLinkStartsAndNotAfterARelease() = runTest {
+        val link = AdapterLink(FakeRadio(), log)
+        link.restore(obdLink, known = null)
+        assertEquals(LinkState.Idle, link.state.value)
+        assertEquals(obdLink, link.held.first())
+        link.release()
+        assertEquals(null, link.held.first())
     }
 
     @Test

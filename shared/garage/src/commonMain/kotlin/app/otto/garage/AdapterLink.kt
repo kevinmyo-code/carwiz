@@ -39,6 +39,10 @@ class AdapterLink(
 
     val ready: StateFlow<ReadyAdapter?> = open.asStateFlow()
 
+    val held: Flow<NearbyAdapter?> = combine(current, wanted) { state, hold ->
+        if (state == LinkState.Idle) hold?.adapter else state.heldAdapter
+    }.distinctUntilChanged()
+
     suspend fun run() {
         combine(wanted, allowed.distinctUntilChanged(), ::Pair).collectLatest { (hold, open) ->
             when {
