@@ -1,5 +1,7 @@
 package app.otto.garage
 
+import app.otto.model.CarId
+
 sealed interface SearchEnd {
     data class Picked(val adapter: NearbyAdapter) : SearchEnd
 

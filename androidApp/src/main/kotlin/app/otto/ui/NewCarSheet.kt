@@ -10,8 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.garage.CarId
 import app.otto.garage.SavedCar
+import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.theme.OttoTheme
 

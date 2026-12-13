@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant

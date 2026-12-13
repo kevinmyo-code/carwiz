@@ -1,12 +1,12 @@
 package app.otto.car
 
+import app.otto.model.CarId
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
-import app.otto.garage.CarId
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile

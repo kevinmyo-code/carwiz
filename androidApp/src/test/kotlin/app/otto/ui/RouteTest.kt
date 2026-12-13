@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.runtime.saveable.SaverScope
-import app.otto.garage.CarId
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
