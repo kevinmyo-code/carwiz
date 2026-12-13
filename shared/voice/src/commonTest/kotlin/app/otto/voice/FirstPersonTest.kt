@@ -1,16 +1,34 @@
 package app.otto.voice
 
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.voice.demo.PlaceholderClips
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 
 class FirstPersonTest {
     private val nameAlone = Regex("\\bOtto\\b")
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
     private val adapters = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before, AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.ConnectedNow(null))
-    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, civicWithTwoCodes)
+    private val now = Instant.parse("2026-12-13T09:00:00Z")
+    private val loggedServices = listOf(
+        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call),
+        ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(0, now), null, EntrySource.App),
+        ServiceEntry(ServiceItem.BrakePads, DoneWhen.About(3, now), null, EntrySource.Call),
+    )
+    private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
+    private val gtiNotSetUpWithAQuickCheck = gtiNotSetUp.copy(setup = gtiNotSetUp.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
+    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
     private val codes = gtiWithACatalystCode.codes
 
     private val setupAnswers: List<String> = (
@@ -49,6 +67,42 @@ class FirstPersonTest {
     fun noFixedTextOttoSaysOrIsToldNamesHimInTheThirdPerson() {
         val texts = setupAnswers + portAnswers + consultAnswers + toolTexts + factTexts + spokenLines
         assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
+    }
+
+    private val logServiceCalls: List<Map<String, String>> = listOf(
+        mapOf("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500"),
+        mapOf("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "164000"),
+        mapOf("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "2000000"),
+        mapOf("item" to "tire_rotation", "months_ago" to "0"),
+        mapOf("item" to "brake_pads", "months_ago" to "72"),
+        mapOf("item" to "brake_pads", "done_on" to "2016-03-01", "confirmed" to "true"),
+        mapOf("item" to "brake_pads", "not_known" to "true"),
+        mapOf("item" to "wipers", "done_on" to "next week"),
+        mapOf("mileage_miles" to "61500"),
+        mapOf("item" to "oil_change"),
+    )
+
+    private suspend fun logServiceReplies(): List<String> {
+        val lastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Car)
+        val books = listOf(RecordingBook(last = lastWeek) to RecordingMaintenance(), RecordingBook() to RecordingMaintenance(Logged.NoCar))
+        return books.flatMap { (details, maintenance) ->
+            logServiceCalls.map { arguments ->
+                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now)
+            }
+        }
+    }
+
+    @Test
+    fun noLogServiceReplyNamesHimInTheThirdPerson() = runTest {
+        val replies = logServiceReplies()
+        assertEquals(logServiceCalls.size * 2, replies.size)
+        assertEquals(emptyList(), replies.filter { nameAlone.containsMatchIn(it) })
+    }
+
+    @Test
+    fun theFactsScannedIncludeTheMaintenanceLogAndTheQuickCheck() {
+        assertTrue(factTexts.any { "- Maintenance log, newest first:" in it })
+        assertTrue(factTexts.any { "- Maintenance quick check still to ask:" in it && "adapter offer" in it })
     }
 
     @Test

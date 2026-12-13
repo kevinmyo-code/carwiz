@@ -41,7 +41,7 @@ object OttoBrief {
             "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
-            "the user called about. " + CONSULT_GUIDE + ADAPTER_GUIDE
+            "the user called about. " + MaintenanceFacts.GUIDE + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
     private val CONSULT_GUIDE =
         "For a hard diagnosis you can get a deeper look with ${OttoTool.Consult.toolName}. Offer one only when the car facts say a deeper " +
@@ -85,6 +85,7 @@ object OttoBrief {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
+        setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
@@ -96,6 +97,12 @@ object OttoBrief {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
         is CarSnapshot.Scanned -> scannedLines(car, units)
+    }
+
+    private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.NotScanned -> car.setup
+        is CarSnapshot.Scanned -> car.setup
     }
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
