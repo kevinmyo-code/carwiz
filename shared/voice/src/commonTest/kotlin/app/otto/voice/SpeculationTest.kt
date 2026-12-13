@@ -90,6 +90,18 @@ class SpeculationTest {
     }
 
     @Test
+    fun aGuessAskedWithOlderLiveValuesStillMatchesSoChangingValuesNeverDiscardIt() = runTest {
+        val model = model(listOf(ModelEvent.Text("You have one code.")))
+        val idle = LiveBlock.of(LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0))))
+        val revving = LiveBlock.of(LiveWindow(secondsIn(11), LiveState.Sampling(emptyList()), listOf(engineSpeed(11 to 3100.0))))
+        val speculation = Speculation.start(this, model, ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, listOf(final), idle), timer())
+        delay(200)
+        val kept = speculation.take(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, listOf(final), revving))
+        assertEquals(listOf(ModelEvent.Text("You have one code.")), kept?.toList())
+        assertEquals(emptyList(), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
+    @Test
     fun aGuessThatLostTheFinalWordsMinusSignIsAnsweredAfresh() = runTest {
         val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {})
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of 5 percent bad"))

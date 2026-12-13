@@ -4,6 +4,8 @@ import app.otto.voice.AdapterSeen
 import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
+import app.otto.voice.LiveBlock
+import app.otto.voice.LiveState
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
@@ -11,12 +13,14 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.Recall
+import app.otto.voice.noLiveData
 import app.otto.voice.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -28,7 +32,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeminiLanguageModelTest {
     private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(listOf("does their own oil changes"), emptyList())
-    private val asked = ModelRequest(gti, AdapterSeen.Before, listOf(ModelMessage.UserSaid("Any codes?")))
+    private val asked = ModelRequest(gti, AdapterSeen.Before, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData)
 
     @Test
     fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
@@ -67,7 +71,7 @@ class GeminiLanguageModelTest {
         assertEquals(OttoBrief.instructions(Units.UsCustomary), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary), "Any codes?"), first.texts)
+        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary), "Any codes?", noLiveData.text), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
@@ -114,6 +118,27 @@ class GeminiLanguageModelTest {
             Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
             sent[2].parts.single(),
         )
+    }
+
+    @Test
+    fun theLiveBlockRidesOnTheLatestUserMessageOnlySoEarlierTurnsStayCached() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
+        model.warmUp(recall)
+        val call = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
+        val conversation = asked.conversation + listOf(
+            ModelMessage.OttoSaid("One code, P0420."),
+            ModelMessage.UserSaid("Is it running hot?"),
+            ModelMessage.ToolCalled(call),
+            ModelMessage.ToolAnswered("read_freeze_frame", "no frame stored"),
+        )
+        val live = LiveBlock("Live values now: coolant temperature 195 °F, 1 s ago.", 1.seconds, LiveState.Sampling(emptyList()))
+        model.stream(ModelRequest(gti, AdapterSeen.Before, conversation, live)).toList()
+        val sent = contents(stream.asked.single().second)
+        assertEquals(listOf("user", "model", "user", "model", "user"), sent.map { it.role })
+        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary), "Any codes?"), sent[0].texts)
+        assertEquals(listOf("Is it running hot?", live.text), sent[2].texts)
+        assertEquals(1, stream.asked.single().second.toString().split("Live values now").size - 1)
     }
 
     @Test

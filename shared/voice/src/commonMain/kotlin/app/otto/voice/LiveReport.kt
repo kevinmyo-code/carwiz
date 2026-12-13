@@ -4,9 +4,11 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 internal object LiveReport {
+    private const val BLOCK_HEADING = "Live data the app added to this turn. The user did not say it."
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
 
     fun now(live: LiveWindow): String {
@@ -18,6 +20,11 @@ internal object LiveReport {
             if (newest.isNotEmpty()) add(NOT_SIMULTANEOUS)
         }.joinToString("\n")
     }
+
+    fun block(live: LiveWindow): LiveBlock = LiveBlock("$BLOCK_HEADING\n${now(live)}", newestValueAge(live), live.state)
+
+    private fun newestValueAge(live: LiveWindow): Duration? =
+        live.series.mapNotNull { series -> series.points.lastOrNull { it is LivePoint.Value } }.minOfOrNull { live.at - it.at }
 
     fun summary(live: LiveWindow, seconds: Int): String {
         val since = live.at - seconds.seconds
