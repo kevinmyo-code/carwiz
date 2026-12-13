@@ -34,6 +34,8 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
 
     override fun adapter(): AdapterSeen = AdapterSeen.Unknown
 
+    override fun live(): LiveWindow = NoAdapterReadings.live()
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
         if (call.name in SAVING_TOOLS) NOT_SAVED
         else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now())

@@ -19,11 +19,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
-import app.otto.garage.CarId
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.criticalGaps
 import app.otto.garage.health
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke

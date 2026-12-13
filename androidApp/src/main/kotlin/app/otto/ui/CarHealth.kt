@@ -55,6 +55,7 @@ fun HealthBlock(health: Health, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun healthIcon(health: Health): ImageVector? = when (health) {
     is Health.Trouble -> OttoIcons.Engine
     is Health.Clear -> OttoIcons.Check

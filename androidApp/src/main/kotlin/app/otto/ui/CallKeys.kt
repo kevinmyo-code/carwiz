@@ -133,6 +133,7 @@ private fun modeName(mode: AudioMode): Int = when (mode) {
     AudioMode.ChatOnly -> R.string.audio_mode_chat_only
 }
 
+@Composable
 private fun modeIcon(mode: AudioMode): ImageVector = when (mode) {
     AudioMode.Speaker -> OttoIcons.Speaker
     AudioMode.Earpiece -> OttoIcons.Earpiece

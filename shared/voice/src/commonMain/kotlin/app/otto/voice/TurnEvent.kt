@@ -8,4 +8,6 @@ sealed interface TurnEvent {
     data object BargeIn : TurnEvent
 
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
+
+    data object Held : TurnEvent
 }

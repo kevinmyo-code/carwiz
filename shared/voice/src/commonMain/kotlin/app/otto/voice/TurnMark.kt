@@ -27,6 +27,8 @@ sealed interface TurnMark {
 
     data class SpeculationDiscarded(val loss: SpeculationLoss) : TurnMark
 
+    data class LiveInTurn(val chars: Int, val newestAge: Duration?, val state: LiveState) : TurnMark
+
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
     data class ModelRoundEmpty(val round: Int, val finish: ModelFinish) : TurnMark
@@ -46,6 +48,8 @@ sealed interface TurnMark {
     data class TurnStart(val state: CallState) : TurnMark
 
     data class TurnLetGo(val why: WordsMissing) : TurnMark
+
+    data class TurnDropped(val wait: VendorWait, val missing: WordsMissing) : TurnMark
 
     data class FinalFromInterim(val chars: Int, val why: WordsMissing) : TurnMark
 

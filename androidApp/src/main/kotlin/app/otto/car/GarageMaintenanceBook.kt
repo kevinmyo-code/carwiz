@@ -1,10 +1,10 @@
 package app.otto.car
 
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.SavedGarage
 import app.otto.garage.logService
 import app.otto.garage.serviceNotKnown
+import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.voice.Logged

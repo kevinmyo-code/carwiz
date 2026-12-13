@@ -5,5 +5,7 @@ interface CarTools {
 
     fun adapter(): AdapterSeen
 
+    fun live(): LiveWindow
+
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String
 }

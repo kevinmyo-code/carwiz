@@ -52,7 +52,7 @@ class SpeechToTextFeedTest {
         val timer = TurnTimer(testScheduler.timeSource, marks)
         val feed = SpeechToTextFeed(FakeSpeechToText(TestClock(testScheduler.timeSource)), timer)
         timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        assertEquals("Any codes on my car?", feed.finalText())
+        assertEquals("Any codes on my car?", feed.finalText(overOtto = false) { true })
         assertEquals(listOf(TurnMark.SpeechToTextTail(SpeechToTextStep.Final(20), 200.milliseconds)), marks.all<TurnMark.SpeechToTextTail>())
     }
 }

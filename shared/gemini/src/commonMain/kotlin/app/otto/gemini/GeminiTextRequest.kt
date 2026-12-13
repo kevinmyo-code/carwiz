@@ -26,11 +26,11 @@ object GeminiTextRequest {
     private const val OTTO = "model"
 
     fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>, units: Units): JsonObject = buildJsonObject {
-        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units)) } } }
+        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units, request.car)) } } }
         putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it, units)) } } } }
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
-        val turns = listOf(USER to text(OttoBrief.facts(request.car, request.adapter, recall, units))) + conversationTurns(request.conversation, signatures)
-        put("contents", JsonArray(merged(turns)))
+        val turns = listOf(USER to text(OttoBrief.facts(request.car, request.adapter, request.knownIssues, recall, units))) + conversationTurns(request.conversation, signatures)
+        put("contents", JsonArray(merged(withLive(turns, request))))
         putJsonObject("generationConfig") {
             put("maxOutputTokens", MAX_OUTPUT_TOKENS)
             putJsonObject("thinkingConfig") { put("thinkingLevel", THINKING_LEVEL) }
@@ -100,6 +100,11 @@ object GeminiTextRequest {
                 putJsonObject("response") { put("result", message.result) }
             }
         }
+    }
+
+    private fun withLive(turns: List<Pair<String, JsonObject>>, request: ModelRequest): List<Pair<String, JsonObject>> {
+        val afterLatestUserMessage = request.conversation.indexOfLast { it is ModelMessage.FromUser } + 2
+        return turns.take(afterLatestUserMessage) + (USER to text(request.live.text)) + turns.drop(afterLatestUserMessage)
     }
 
     private fun merged(turns: List<Pair<String, JsonObject>>): List<JsonObject> {

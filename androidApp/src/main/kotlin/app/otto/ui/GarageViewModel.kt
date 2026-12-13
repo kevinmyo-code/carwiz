@@ -3,7 +3,6 @@ package app.otto.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.car.newCarId
-import app.otto.garage.CarId
 import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
@@ -11,6 +10,7 @@ import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
+import app.otto.model.CarId
 import app.otto.model.Vin
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted

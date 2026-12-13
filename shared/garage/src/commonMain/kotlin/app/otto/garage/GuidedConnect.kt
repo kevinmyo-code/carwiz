@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.Reading
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException

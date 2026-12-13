@@ -1,12 +1,12 @@
 package app.otto.car
 
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.logService
 import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning

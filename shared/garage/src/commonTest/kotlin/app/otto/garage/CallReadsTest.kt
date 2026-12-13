@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
 import app.otto.obd.MonitorTests

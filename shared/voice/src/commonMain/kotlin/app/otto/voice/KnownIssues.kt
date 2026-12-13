@@ -33,6 +33,11 @@ class KnownIssues(private val knowledge: VehicleKnowledge) {
         return lookup?.let { KnownIssuesReport.of(vehicle, it) } ?: KnownIssuesReport.stillLooking(vehicle)
     }
 
+    internal fun glance(car: CarSnapshot): String {
+        val vehicle = VehicleKey.of(car.details) ?: return KnownIssuesGlance.notLookedUp(car.details)
+        return KnownIssuesGlance.of(vehicle, looked.value[vehicle])
+    }
+
     companion object {
         internal val WAIT_FOR_LOOKUP = 5.seconds
     }

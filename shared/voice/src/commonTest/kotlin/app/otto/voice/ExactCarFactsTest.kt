@@ -26,7 +26,7 @@ class ExactCarFactsTest {
             "If you mention a weak point, say you are not sure it applies to this car's engine."
 
     private fun facts(setup: CarSetup): String =
-        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
+        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
 
     private fun lines(setup: CarSetup): List<String> = facts(setup).lines()
 
@@ -120,7 +120,7 @@ class ExactCarFactsTest {
 
     @Test
     fun theInstructionsSayAWeakPointIsCommonlyReportedNeverADiagnosisAndNameItsSource() {
-        val instructions = OttoBrief.instructions(Units.UsCustomary)
+        val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
         listOf(
             "You may mention a well-known weak point of the car's engine or chassis",
             "say it as commonly reported on that engine or chassis, never as a diagnosis of this car",
