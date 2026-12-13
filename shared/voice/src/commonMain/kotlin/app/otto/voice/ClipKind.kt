@@ -4,4 +4,5 @@ enum class ClipKind {
     Pickup,
     Filler,
     Apology,
+    Ring,
 }
