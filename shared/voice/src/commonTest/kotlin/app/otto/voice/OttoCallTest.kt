@@ -4,10 +4,14 @@ import app.otto.voice.TranscriptLine.Who
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,16 +27,17 @@ class OttoCallTest {
         tools: CarTools = FakeCarTools(snapshot = car),
         val knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(),
         rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
+        val routing: FakeAudioRouting = FakeAudioRouting(),
+        val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
-        val routing = FakeAudioRouting()
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock)
         val model = FakeLanguageModel(clock, rounds)
         val log = mutableListOf<String>()
         val call = OttoCall(
             first,
-            CallAudio(Microphone { emptyFlow() }, speaker, routing),
+            CallAudio(Microphone { emptyFlow() }, speaker, routing, holds),
             VoiceVendors(
                 speechToText = FakeSpeechToText(clock),
                 model = model,
@@ -140,6 +145,113 @@ class OttoCallTest {
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
         assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log)
+    }
+
+    @Test
+    fun aRouteThatThrowsAtTheStartStillReleasesTheAudio() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, routing = FakeAudioRouting(broken = setOf(AudioMode.Speaker)))
+        val failure = assertFailsWith<IllegalStateException> { parts.call.run() }
+        assertEquals("route Speaker failed", failure.message)
+        assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
+    }
+
+    @Test
+    fun aPhoneCallHoldsOttoUntilItEndsAndTheScreenSeesTheHold() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(1)
+        assertEquals(HoldCause.LossTransient, parts.call.onHold.value)
+        assertFalse(parts.speaker.playing)
+        parts.holds.value = CallHold.Released
+        delay(1)
+        assertNull(parts.call.onHold.value)
+        parts.holds.value = CallHold.Held(HoldCause.Loss)
+        delay(1)
+        calling.cancel()
+        calling.join()
+        assertEquals(
+            listOf("hold_start reason=loss_transient", "hold_end reason=gain", "hold_start reason=loss", "hold_end reason=call_end"),
+            parts.log.filter { it.startsWith("hold_") },
+        )
+    }
+
+    @Test
+    fun aTypedQuestionWhileHeldGetsATextAnswerAndNothingIsSpoken() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        val spokenBefore = parts.textToSpeech.spoken.toList()
+        parts.call.type("Any codes?")
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(spokenBefore, parts.textToSpeech.spoken)
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 100 })
+    }
+
+    @Test
+    fun aPhotoSentWhileHeldGetsATextAnswerAndNothingIsSpoken() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        val spokenBefore = parts.textToSpeech.spoken.toList()
+        parts.call.show(aCoolantLeak)
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(spokenBefore, parts.textToSpeech.spoken)
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 100 })
+    }
+
+    @Test
+    fun aLastingLossAfterATransientOneNeverCutsAnAnswerGivenDuringTheHold() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        parts.call.type("Any codes?")
+        delay(1)
+        parts.holds.value = CallHold.Held(HoldCause.Loss)
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(HoldCause.Loss, parts.call.onHold.value)
+    }
+
+    @Test
+    fun aCallStartedHeldNeverRingsAndSaysNothingUntilReleased() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.Refused)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        assertEquals(emptyList(), parts.speaker.played)
+        assertEquals(emptyList(), parts.textToSpeech.spoken)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf("hold_start reason=refused", "hold_end reason=call_end"), parts.log.filter { it.startsWith("hold_") })
+    }
+
+    @Test
+    fun aHoldDuringTheGreetingStopsItAndOttoStaysQuiet() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(1)))
+        val calling = launch { parts.call.run() }
+        delay(260)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 260 })
+        assertEquals(CallState.Ended, parts.call.state.value)
+        assertTrue(parts.call.transcript.value.size <= 1, "transcript ${parts.call.transcript.value}")
     }
 
     @Test

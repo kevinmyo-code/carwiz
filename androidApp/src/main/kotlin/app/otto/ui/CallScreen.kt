@@ -45,7 +45,7 @@ fun CallScreen(
     photoButton: @Composable () -> Unit = {},
     thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
-    val look = callLook(state.call)
+    val look = callLook(state)
     Column(modifier.background(OttoTheme.colors.callPage)) {
         TopBar(onLeave) {
             Column(Modifier.weight(1f)) {
@@ -56,7 +56,7 @@ fun CallScreen(
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
         TranscriptRoom(
-            stateBlock = { StateBlock(look) },
+            stateBlock = { StateBlock(look, holdHint(state)) },
             transcript = { CallTranscript(state.transcript, thumbnails) },
             notices = { Notices(mic, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
@@ -75,7 +75,7 @@ fun CallScreen(
 }
 
 @Composable
-private fun StateBlock(look: CallLook) {
+private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -89,6 +89,7 @@ private fun StateBlock(look: CallLook) {
             textAlign = TextAlign.Center,
         )
         CallMeter(look.motion)
+        hint?.let { Muted(stringResource(it)) }
     }
 }
 

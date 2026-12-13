@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 
 class AudioModeSwitch(
     first: AudioMode,
@@ -17,15 +17,18 @@ class AudioModeSwitch(
     private val mic: Microphone,
     private val voice: TextToSpeech,
     private val out: Speaker,
+    private val log: VoiceLog,
 ) {
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
-    private val spoken: Boolean get() = current.value.spoken
+    private val held = MutableStateFlow<HoldCause?>(null)
+    val onHold: StateFlow<HoldCause?> = held.asStateFlow()
+    private val spoken: Boolean get() = current.value.spoken && held.value == null
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        current.map { it.spoken }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
+        combine(current, held) { mode, cause -> mode.spoken && cause == null }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
 
     val textToSpeech = object : TextToSpeech {
@@ -66,8 +69,25 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
+    fun hold(cause: HoldCause): Boolean {
+        if (ended) return false
+        val holding = held.value != null
+        held.value = cause
+        if (holding) return false
+        out.stop()
+        log.write("hold_start reason=${cause.wire}")
+        return true
+    }
+
+    fun resume() {
+        if (ended || held.value == null) return
+        held.value = null
+        log.write("hold_end reason=gain")
+    }
+
     fun end() {
         ended = true
+        if (held.value != null) log.write("hold_end reason=call_end")
         routing.release()
     }
 }
