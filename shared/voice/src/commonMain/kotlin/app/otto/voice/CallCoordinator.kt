@@ -180,7 +180,7 @@ class CallCoordinator(
                     if (again.isFrozen) voice.cancel()
                 }
             }
-            val saidItAll = !again.isFrozen && again.handedChars == again.shownChars
+            val saidItAll = !again.isFrozen && again.handedChars >= again.text.trimEnd().length
             talk.tellHeard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }

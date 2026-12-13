@@ -208,4 +208,22 @@ class ResumeAfterHoldTest {
         calling.cancel()
         assertTrue(ModelMessage.OttoSaid("One. Two. Three.") in parts.model.asked.last().conversation, "history ${parts.model.asked.last().conversation}")
     }
+
+    @Test
+    fun aResayOfAReplyEndingInALineBreakGivesTheHistoryTheWholeReply() = runTest {
+        val endsInABreak = listOf(ModelEvent.Text("One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three.\n"))
+        val parts = Parts(this, listOf(endsInABreak, okay))
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("Any codes?")
+        delay(1_300)
+        parts.hold()
+        delay(1_700)
+        parts.release()
+        delay(3_000)
+        parts.call.type("And?")
+        delay(2_000)
+        calling.cancel()
+        assertEquals(ModelMessage.OttoSaid("One. Two. Three.\n"), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
+    }
 }
