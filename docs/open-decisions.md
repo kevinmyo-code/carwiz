@@ -122,4 +122,5 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
   - A mute in the middle of a question answers what was heard before the mute.
 
   See [mute and the Speaker key](design/cluster.md#mute-and-the-speaker-key-220).
+- 2026-12-13. A clean save from `save_car_details` or `log_service` speaks a fixed confirmation and skips the second model round. In setup, Otto then asks the next missing detail, or closes with "That's all I need." and an open question when none is left. Outside setup, he waits. When the model spoke in the same round, no setup question follows, so safety advice comes first. Each line rotates among three wordings. Kevin ruled on #198 and signed off the wording on #232. See [fixed save confirmations](architecture.md#fixed-save-confirmations).
 - 2026-12-13. Otto's echo tail stays at 640 ms: for that long after his playback ends, ordinary speech starts no turn, and a short answer that ends inside it is dropped. The tail is tuned later from the `turn_start` and `echo_tail_speech` marks on a bench call. Kevin ruled on #195. See [turn detection](architecture.md#voice-module-layout-checkpoint-2).
