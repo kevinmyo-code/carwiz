@@ -74,6 +74,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
 
+    fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, ToolArguments.logged(call.arguments)))
+
     fun answerAudioHanded() {
         val word = lastWord ?: return
         lastWord = null
