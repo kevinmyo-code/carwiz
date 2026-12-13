@@ -138,7 +138,7 @@ class OttoBriefTest {
     fun aNamedCarWithNoEngineSaysTheEngineIsNotKnown() {
         val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, emptyList(), listOf(CriticalDetail.Engine))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details: 2016 Subaru Outback.\n- Engine: not known from the VIN." in facts, facts)
+        assertTrue("- Details: 2016 Subaru Outback.\n- Engine: not known." in facts, facts)
     }
 
     @Test
