@@ -23,4 +23,5 @@ fun GarageProblemsSheet(problems: List<GarageProblem>, onDismiss: () -> Unit) {
 private fun problemLine(problem: GarageProblem): String = when (problem) {
     GarageProblem.Unreadable -> stringResource(R.string.garage_problem_unreadable)
     is GarageProblem.VinNotRead -> stringResource(R.string.garage_problem_vin_not_read, problem.carName, problem.savedText)
+    is GarageProblem.DetailsNotRead -> stringResource(R.string.garage_problem_details_not_read, problem.carName, problem.savedText)
 }

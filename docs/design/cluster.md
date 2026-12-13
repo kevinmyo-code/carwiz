@@ -452,7 +452,7 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| First run | #93 | Home while the garage is empty. A `state` headline, three steps, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Add a car by hand to Add car, by hand. Settings icon to Settings. |
+| First run | #93 | Home while the garage is empty. A `state` headline, a `lead` line, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Open the garage to Garage. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
 | Set up by call | #93 | The call screen. The sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |
 | Add car, found by scan | #93 | Car details form with the sub line "Found by scan", the found details, and the details still needed. See the Add car list below. | The headline | Back to the screen it came from. Text button to Add car, by hand. Add car to Car, with the toast "Car added". |
@@ -463,10 +463,12 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 **First run** shows these.
 
-- A `label` "Otto · your mechanic" and a Settings icon button.
-- A `state` headline "Set up your first car" with a `lead` line in `muted`.
-- Three numbered steps: "Plug the adapter in and turn the ignition on", "Otto reads the VIN from the car", and "Otto asks for what the VIN did not give".
-- At the foot, a `label` "Do it with Otto", the wide green "Call Otto", the wide outlined "Chat with Otto", and the text button "Add a car by hand".
+- A top bar with the `label` "Otto · your mechanic" in `muted` at the left and a Settings icon button at the right.
+- The `state` headline "Set up your first car".
+- Under it, a `lead` line in `muted`: "Otto asks what he needs to know about your car and saves your answers."
+- At the foot, top to bottom: a `label` "Do it with Otto", the wide green "Call Otto", the transcript notice, the wide outlined "Chat with Otto", and the text button "Open the garage".
+- The transcript notice sits under "Call Otto", as one `small` line in `muted`: "Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings." Kevin ruled this on 2026-12-12 in #93. Otto does not say it in the call.
+- "Open the garage" goes to Garage, where the user can add a car by hand or scan one.
 
 **Add car, found by scan** shows these.
 

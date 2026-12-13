@@ -11,8 +11,12 @@ class CriticalGapsTest {
     private val accord = CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6), Fuel.Gasoline)
     private val freshReading = OdometerReading(Miles(120_000), now - 2.days)
 
-    private fun gaps(details: CarDetails?, odometer: OdometerReading? = freshReading, milesNow: Miles? = null) =
-        criticalGaps(details, odometer, now, milesNow)
+    private fun gaps(
+        details: CarDetails?,
+        odometer: OdometerReading? = freshReading,
+        milesNow: Miles? = null,
+        notKnown: Map<CriticalDetail, Instant> = emptyMap(),
+    ) = criticalGaps(details, odometer, notKnown, now, milesNow)
 
     private fun missing(vararg details: CriticalDetail) = details.map { CriticalGap.Missing(it) }
 
@@ -77,5 +81,33 @@ class CriticalGapsTest {
         val old = OdometerReading(Miles(50_000), now - 90.days)
         val noEngine = accord.copy(engine = null)
         assertEquals(missing(CriticalDetail.Engine) + CriticalGap.StaleOdometer(old), gaps(noEngine, old))
+    }
+
+    @Test
+    fun aDetailTheUserDidNotKnowIsNoGapForThirtyDays() {
+        val noEngine = accord.copy(engine = null)
+        val notKnown = mapOf(CriticalDetail.Engine to now - 30.days)
+        assertEquals(emptyList(), gaps(noEngine, notKnown = notKnown))
+        assertEquals(listOf(CriticalDetail.Engine), notKnownDetails(noEngine, freshReading, notKnown, now, milesNow = null))
+    }
+
+    @Test
+    fun aDetailTheUserDidNotKnowIsAskedAgainAfterThirtyDays() {
+        val noEngine = accord.copy(engine = null)
+        val notKnown = mapOf(CriticalDetail.Engine to now - 30.days - 1.seconds)
+        assertEquals(missing(CriticalDetail.Engine), gaps(noEngine, notKnown = notKnown))
+        assertEquals(emptyList(), notKnownDetails(noEngine, freshReading, notKnown, now, milesNow = null))
+    }
+
+    @Test
+    fun anOdometerTheUserDidNotKnowIsAskedAgainByTheOdometerRule() {
+        assertEquals(emptyList(), gaps(accord, odometer = null, notKnown = mapOf(CriticalDetail.Odometer to now - 30.days)))
+        assertEquals(missing(CriticalDetail.Odometer), gaps(accord, odometer = null, notKnown = mapOf(CriticalDetail.Odometer to now - 30.days - 1.seconds)))
+    }
+
+    @Test
+    fun aDetailNoLongerUnknownIsNotListedAsNotKnown() {
+        val notKnown = mapOf(CriticalDetail.Engine to now - 1.days)
+        assertEquals(emptyList(), notKnownDetails(accord, freshReading, notKnown, now, milesNow = null))
     }
 }

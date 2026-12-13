@@ -7,6 +7,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -21,15 +22,18 @@ class DemoLanguageModelTest {
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
-    fun withNoCarOttoAsksForOne() = runTest {
-        assertEquals("Pick a car in your garage first, then call me about it.", answer(CarSnapshot.NoCar))
+    fun withNoCarTheDemoInvitesTheUserToSetUpTheFirstCar() = runTest {
+        assertEquals(
+            "Let's set up your first car. The demo voice cannot save what you tell it, so open the garage and add the car there, then call me about it.",
+            answer(CarSnapshot.NoCar),
+        )
     }
 
     @Test
     fun aCarWithNoScanGetsAskedForOne() = runTest {
         assertEquals(
             "I have not seen a scan of the GTI yet. Plug in the adapter and scan it, then ask me again.",
-            answer(CarSnapshot.NotScanned("GTI")),
+            answer(CarSnapshot.NotScanned("GTI", nothingMissing)),
         )
     }
 
@@ -40,6 +44,7 @@ class DemoLanguageModelTest {
             at,
             listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"), CarCode("P0171", "System too lean, bank 1")),
             emptyList(),
+            nothingMissing,
         )
         assertEquals(
             "The GTI has 2 codes. P0420: Catalyst efficiency below threshold, bank 1. P0171: System too lean, bank 1.",
@@ -49,10 +54,10 @@ class DemoLanguageModelTest {
 
     @Test
     fun aClearScanThatMissedSomethingSaysWhatItMissed() = runTest {
-        assertEquals("The GTI showed no codes at its last scan.", answer(CarSnapshot.Scanned("GTI", at, emptyList(), emptyList())))
+        assertEquals("The GTI showed no codes at its last scan.", answer(CarSnapshot.Scanned("GTI", at, emptyList(), emptyList(), nothingMissing)))
         assertEquals(
             "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
-            answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"))),
+            answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"), nothingMissing)),
         )
     }
 

@@ -1,18 +1,23 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class CarDetailsStoreTest {
     private val file = MemoryFile()
     private val kept = KeptCopies()
     private val store = GarageStore(file, kept)
+    private val lines = mutableListOf<String>()
+    private val loggedStore = GarageStore(file, kept, DebugLog { topic, message -> lines += "${topic.tag} $message" })
 
     private suspend fun roundTrip(car: SavedCar): SavedCar? {
         store.save(Garage(listOf(car)))
@@ -25,21 +30,59 @@ class CarDetailsStoreTest {
     @Test
     fun aFullDecodeAndAnOdometerReadingComeBackAfterARestart() = runTest {
         val car = corolla(
-            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false),
+            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
             OdometerReading(Miles(64_000), at(1_700_000_000)),
         )
         assertEquals(car, roundTrip(car))
     }
 
     @Test
+    fun whatTheUserToldComesBackAfterARestart() = runTest {
+        val car = corolla(VinDecode.UnknownVin).copy(told = CarDetails("Toyota", "Corolla", 2018, Engine.Combustion(1.8, null), Fuel.Hybrid))
+        assertEquals(car, roundTrip(car))
+        val electric = corolla(null).copy(told = CarDetails(null, null, null, Engine.ElectricMotor, Fuel.Electric))
+        assertEquals(electric, roundTrip(electric))
+    }
+
+    @Test
+    fun aGarbledToldDetailIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","told":{"make":"Toyota","fuel":"Steam"}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "{\"make\":\"Toyota\",\"fuel\":\"Steam\"}")), load.problems)
+        assertEquals(CarDetails.None, load.garage.cars.single().told)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
     fun aPartialDecodeKeepsItsBlanks() = runTest {
-        val car = corolla(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), checkDigitWrong = true))
+        val car = corolla(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)))
         assertEquals(car, roundTrip(car))
     }
 
     @Test
+    fun everyDecodeWarningComesBack() = runTest {
+        val car = corolla(VinDecode.Decoded(CarDetails("FORD", "Focus", 2012, null, null), setOf(DecodeWarning.CheckDigitWrong, DecodeWarning.ModelYearWrong)))
+        assertEquals(car, roundTrip(car))
+    }
+
+    @Test
+    fun aDecodeSavedBeforeWarningsKeepsItsWrongCheckDigit() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","checkDigitWrong":true}}]}"""
+        val decode = store.load().garage.cars.single().decode
+        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, null, null, null), setOf(DecodeWarning.CheckDigitWrong)), decode)
+    }
+
+    @Test
+    fun aDecodeWithAWarningOttoDoesNotKnowIsDroppedAndLogged() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","warnings":["Haunted"]}}]}"""
+        assertEquals(null, loggedStore.load().garage.cars.single().decode)
+        assertTrue("Haunted" in lines.single())
+    }
+
+    @Test
     fun anElectricMotorComesBackAsAnElectricMotor() = runTest {
-        val car = corolla(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), checkDigitWrong = false))
+        val car = corolla(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), warnings = emptySet()))
         assertEquals(car, roundTrip(car))
     }
 
@@ -63,10 +106,44 @@ class CarDetailsStoreTest {
     }
 
     @Test
-    fun aGarbledDecodeIsDroppedSoTheVinIsDecodedAgainAndTheCarStays() = runTest {
-        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Decoded","year":"soon"},"odometer":"lots"}]}"""
-        val load = store.load()
+    fun aGarbledDecodeIsDroppedAndLoggedSoTheVinIsDecodedAgain() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Decoded","year":"soon"}}]}"""
+        val load = loggedStore.load()
         assertEquals(emptyList(), load.problems)
         assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
+        assertTrue(lines.single().let { it.startsWith("Otto/Garage") && "soon" in it })
+    }
+
+    @Test
+    fun aDecodeWithAnOutcomeOttoDoesNotKnowIsDroppedAndLogged() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
+        assertEquals(null, loggedStore.load().garage.cars.single().decode)
+        assertTrue("Maybe" in lines.single())
+    }
+
+    @Test
+    fun aGarbledOdometerReadingIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","odometer":"lots"}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "\"lots\"")), load.problems)
+        assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
+    fun detailsTheUserDidNotKnowComeBackAfterARestartWithWhenTheySaidSo() = runTest {
+        val car = corolla(null).copy(notKnown = mapOf(CriticalDetail.Engine to at(1_700_000_000), CriticalDetail.Odometer to at(1_700_000_500)))
+        assertEquals(car, roundTrip(car))
+    }
+
+    @Test
+    fun aGarbledNotKnownMarkIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Corolla","notKnown":{"Colour":1700000000000}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "{\"Colour\":1700000000000}")), load.problems)
+        assertEquals(emptyMap(), load.garage.cars.single().notKnown)
+        assertEquals(listOf(text), kept.texts)
     }
 }

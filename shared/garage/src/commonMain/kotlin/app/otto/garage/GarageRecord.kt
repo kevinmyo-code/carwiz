@@ -1,5 +1,7 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
@@ -61,6 +63,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
         .orEmpty()
         .mapNotNull { (address, element) -> optional("adapter $address", element, AdapterRecord.serializer())?.let { address to it } }
         .toMap()
+    dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
     return DecodedGarage(GarageRecord(loose.cars, selected, adapters), dropped)
 }
 
@@ -91,18 +94,41 @@ internal data class CarRecord(
     val scans: List<ScanRecord> = emptyList(),
     val decode: JsonElement? = null,
     val odometer: JsonElement? = null,
+    val told: JsonElement? = null,
+    val notKnown: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
         name,
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
-        decode.readOrNull(DecodeRecord.serializer())?.decode(),
+        decode(),
         odometer.readOrNull(OdometerRecord.serializer())?.reading(),
+        told() ?: CarDetails.None,
+        notKnown() ?: emptyMap(),
     )
 
-    fun vinNotRead(): GarageProblem.VinNotRead? =
+    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead())
+
+    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
+
+    private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
+
+    private fun vinNotRead(): GarageProblem.VinNotRead? =
         vin?.takeIf { Vin.parse(it) == null }?.let { GarageProblem.VinNotRead(name, it) }
+
+    private fun told(): CarDetails? = told.readOrNull(ToldRecord.serializer())?.details()
+
+    private fun toldNotRead(): GarageProblem.DetailsNotRead? =
+        told?.takeIf { told() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
+    private fun notKnown(): Map<CriticalDetail, Instant>? = notKnown.readOrNull(NotKnownRecord.serializer)?.let(NotKnownRecord::notKnown)
+
+    private fun notKnownNotRead(): GarageProblem.DetailsNotRead? =
+        notKnown?.takeIf { notKnown() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
+    private fun odometerNotRead(): GarageProblem.DetailsNotRead? =
+        odometer?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
     companion object {
         fun of(car: SavedCar) = CarRecord(
@@ -112,6 +138,8 @@ internal data class CarRecord(
             car.scans.map(ScanRecord::of),
             car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
             car.odometer?.let { recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(it)) },
+            car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
+            car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
         )
     }
 }

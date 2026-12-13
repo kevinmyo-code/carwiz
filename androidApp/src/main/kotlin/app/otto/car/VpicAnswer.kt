@@ -1,5 +1,6 @@
 package app.otto.car
 
+import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
@@ -13,7 +14,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-private const val CHECK_DIGIT_WRONG = "1"
+private val warningByErrorCode = mapOf(
+    "1" to DecodeWarning.CheckDigitWrong,
+    "11" to DecodeWarning.ModelYearWrong,
+)
 
 private val fuelByElectrification = mapOf(
     "BEV" to Fuel.Electric,
@@ -57,7 +61,7 @@ internal fun vpicDecode(body: String): VinDecode {
     )
     if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
     val errorCodes = result.field("ErrorCode").orEmpty().split(',').map(String::trim)
-    return VinDecode.Decoded(details, checkDigitWrong = CHECK_DIGIT_WRONG in errorCodes)
+    return VinDecode.Decoded(details, errorCodes.mapNotNull(warningByErrorCode::get).toSet())
 }
 
 private fun JsonObject.field(name: String): String? =

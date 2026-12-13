@@ -40,11 +40,11 @@ class GarageScreenTest {
     private val garage = Garage(
         cars = listOf(
             car("Daily driver", reads()).copy(
-                decode = VinDecode.Decoded(corolla, checkDigitWrong = false),
+                decode = VinDecode.Decoded(corolla, warnings = emptySet()),
                 odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
             ),
             car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
-                .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), checkDigitWrong = false)),
+                .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet())),
             car("Weekend truck"),
         ),
         selected = CarId("Daily driver"),

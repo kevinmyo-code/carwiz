@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -187,7 +188,7 @@ class ModelAndToolsTest {
     @Test
     fun theSelectedCarIsInTheFirstRequestWithNoToolRunToFetchIt() = runTest {
         val model = model(listOf(ModelEvent.Text("One code, P0420.")))
-        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         answerer(model, tools).answer(ModelMessage.UserSaid("Any codes on my car?")).toList()
         assertEquals(gtiWithACatalystCode, model.asked.single().car)
         assertEquals(emptyList(), tools.ran)
@@ -196,7 +197,7 @@ class ModelAndToolsTest {
     @Test
     fun aPhotoTurnReachesTheModelInTheSameRequestAsTheCarFactsWithNoToolRun() = runTest {
         val model = model(listOf(ModelEvent.Text("That is coolant on the hose.")))
-        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         answerer(model, tools).answer(ModelMessage.UserShowed(aCoolantLeak)).toList()
         val asked = model.asked.single()
         assertEquals(gtiWithACatalystCode, asked.car)
@@ -259,15 +260,25 @@ class ModelAndToolsTest {
     @Test
     fun aNewScanReachesTheNextTurnWithoutWarmingTheFixedPromptAgain() = runTest {
         val model = model(listOf(ModelEvent.Text("Noted.")))
-        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val answerer = answerer(model, tools)
         answerer.warmUp(FakeMemory().recall())
         answerer.answer(ModelMessage.UserSaid("Any codes?")).toList()
-        tools.car.value = gtiClearAfterARepair
+        tools.snapshot = gtiClearAfterARepair
         answerer.answer(ModelMessage.UserSaid("And now?")).toList()
         assertEquals(listOf<CarSnapshot>(gtiWithACatalystCode, gtiClearAfterARepair), model.asked.map { it.car })
         assertEquals(1, model.warmUps)
         assertEquals(emptyList(), tools.ran)
+    }
+
+    @Test
+    fun theRoundAfterASaveSeesTheSavedDetails() = runTest {
+        val save = ModelEvent.ToolCall("save_car_details", mapOf("make" to "Volkswagen"))
+        val model = model(listOf(save), listOf(ModelEvent.Text("Got it.")))
+        val saved = gtiNotSetUp.copy(setup = gtiNotSetUp.setup.copy(details = CarDetails("Volkswagen", null, null, null, null)))
+        val tools = FakeCarTools(mapOf("save_car_details" to "Saved make Volkswagen."), snapshot = gtiNotSetUp, carAfter = mapOf("save_car_details" to saved))
+        answerer(model, tools).answer(ModelMessage.UserSaid("It's a Volkswagen.")).toList()
+        assertEquals(listOf<CarSnapshot>(gtiNotSetUp, saved), model.asked.map { it.car })
     }
 
     @Test

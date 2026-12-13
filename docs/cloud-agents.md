@@ -8,7 +8,7 @@ The facts on this page come from the Claude Code documentation at `https://code.
 
 ## What the owner's account needs
 
-The smoke test on 2026-12-11 showed that the owner's account already meets the first two needs. Check them again when the repository goes private or when you make a new cloud environment.
+The smoke test on 2026-12-11 showed that the owner's account already meets the first two needs. Check them again if the repository goes private or when you make a new cloud environment.
 
 1. Cloud sessions need push access to the repository. A session can clone a public repository with no setup, but a push needs a GitHub connection. For a private repository, the Claude GitHub App must be installed on the GitHub account with `carwiz` in its repository list. Running `/web-setup` in Claude Code on the laptop is the other way to connect.
 2. The cloud environment must reach `dl.google.com`, because Google serves the Android SDK from that host. The documentation does not list that host in the default allowed domains. The account's Default environment reached it in the smoke test. In a new environment, add it under **Allowed domains** in the environment settings at `claude.ai/code`.
@@ -54,7 +54,7 @@ Two places can run the script.
 
 ## Keep secrets out of the repository and out of the machine
 
-The repository is private. Never commit a key all the same.
+The repository is public, so anything committed is readable by anyone. Never commit a key.
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
 
@@ -63,7 +63,7 @@ Everyone who uses a cloud environment can read its environment variables. For a 
 A hook does not load in every kind of cloud session, so the important guards are on GitHub.
 
 - Secret scanning and push protection are on. GitHub rejects a push that contains a known key format.
-- The `protect-dev-master` ruleset is not enforced on GitHub Free for a private repository. The `direct-push` workflow flags any commit on `dev` or `master` that skipped a pull request.
+- The `protect-dev-master` ruleset is enforced now that the repository is public. The `direct-push` workflow still flags any commit on `dev` or `master` that skipped a pull request.
 - The `checks` workflow runs `tools/checks/repo_check.py` on every push to `dev` or `master` and on every pull request.
 
 The cloud git proxy does not limit which branch a session pushes to. The branch rules are in [the team workflow](proposals/team-workflow.md).

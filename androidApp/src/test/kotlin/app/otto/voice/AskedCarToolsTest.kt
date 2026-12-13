@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -36,12 +37,14 @@ class AskedCarToolsTest {
         tests: CallRead<MonitorTests> = CallRead.NoAdapter,
         units: Units = Units.UsCustomary,
     ) = GarageCarTools(
-        MutableStateFlow(CarSnapshot.NoCar),
+        { CarSnapshot.NoCar },
         MutableStateFlow(CallLive.Off),
+        NoDetailsBook,
         units,
         TimeSource.Monotonic,
         frame = { within -> frame.also { asked += within } },
         tests = { within -> tests.also { asked += within } },
+        now = { Instant.DISTANT_PAST },
     )
 
     private val frame = FreezeFrame.Stored(

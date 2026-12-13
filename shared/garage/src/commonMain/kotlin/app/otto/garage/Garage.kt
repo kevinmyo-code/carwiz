@@ -1,7 +1,10 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.Vin
+import app.otto.model.known
 import app.otto.obd.AdapterProfile
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
@@ -20,11 +23,16 @@ data class SavedCar(
     val scans: List<Scan>,
     val decode: VinDecode? = null,
     val odometer: OdometerReading? = null,
-)
+    val told: CarDetails = CarDetails.None,
+    val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
+) {
+    val details: CarDetails
+        get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
+}
 
 sealed interface Received {
     data class Saved(val garage: Garage, val car: CarId) : Received
-    data class UnknownCar(val scan: Scan) : Received
+    data class UnknownCar(val scan: Scan, val couldBe: List<SavedCar>) : Received
 }
 
 data class Garage(
@@ -45,7 +53,16 @@ data class Garage(
     }
 
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
-        change(id) { if (it.vin == vin) it.copy(decode = decode) else it }
+        change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
+
+    fun tell(id: CarId, heard: CarDetails): Garage =
+        change(id) { it.copy(told = heard.orElse(it.told), notKnown = it.notKnown - heard.known()) }
+
+    fun notKnown(id: CarId, details: Set<CriticalDetail>, at: Instant): Garage =
+        change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
+
+    fun readOdometer(id: CarId, reading: OdometerReading): Garage =
+        change(id) { it.copy(odometer = reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
@@ -54,8 +71,8 @@ data class Garage(
     fun receive(scan: Scan, target: CarId?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
         val owner = vin?.let { read -> cars.firstOrNull { it.vin == read } }
-            ?: target?.let(::car)?.takeIf { it.vin == null || vin == null }
-            ?: return Received.UnknownCar(scan)
+            ?: target?.let(::car)?.takeIf { it.couldTake(vin) }
+            ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val garage = change(owner.id) { it.copy(vin = it.vin ?: vin, scans = it.scans + scan) }
         return Received.Saved(garage.copy(selected = owner.id), owner.id)
     }
@@ -66,6 +83,8 @@ data class Garage(
         if (car(saved.car)?.scans?.lastOrNull()?.reads == scan.reads) return this
         return saved.garage.copy(selected = selected)
     }
+
+    private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
     private fun change(id: CarId, edit: (SavedCar) -> SavedCar): Garage =
         copy(cars = cars.map { if (it.id == id) edit(it) else it })
