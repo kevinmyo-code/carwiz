@@ -57,8 +57,15 @@ class MaintenanceFactsTest {
         assertTrue("When the car facts list a maintenance quick check" in instructions)
         assertTrue("It takes a minute. Want to?" in instructions)
         assertTrue("ask about one item at a time" in instructions)
-        assertTrue("save each item left as not known" in instructions)
         assertTrue("save each answer that way" in instructions)
+    }
+
+    @Test
+    fun theInstructionsSaveANotKnownOnlyForTheItemOttoAsked() {
+        assertFalse("save each item left as not known" in instructions, instructions)
+        assertTrue("save only the item you asked about as not known, then ask the next" in instructions, instructions)
+        assertTrue("Never save an item you have not asked about as not known" in instructions, instructions)
+        assertTrue("If the user stops partway, stop asking and save nothing more." in instructions, instructions)
     }
 
     @Test
