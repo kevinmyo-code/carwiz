@@ -1,8 +1,11 @@
 require "test_helper"
+require "socket"
 
 class RequestLogPrivacyTest < RelayTestCase
   IPV4 = "198.51.100.23".freeze
   IPV6 = "2001:db8::23".freeze
+
+  Puma::Configuration.new(config_files: [ Rails.root.join("config/puma.rb").to_s ]).load
 
   def get(path, headers)
     relay(Net::HTTP::Get, path, headers)
@@ -48,5 +51,17 @@ class RequestLogPrivacyTest < RelayTestCase
     refute_includes log, IPV4
   ensure
     phone&.hang_up
+  end
+
+  test "Puma's error line for a malformed request drops the client address" do
+    port = @backend.connected_ports.first
+    socket = TCPSocket.new("127.0.0.1", port)
+    socket.write("GET /install HTTP/1.1\r\nHost: x\r\nX-Forwarded-For: #{IPV4}\r\nnot a header\r\n\r\n")
+    socket.read
+
+    assert eventually { @puma_log.string.include?("/install") }
+    refute_includes @puma_log.string, IPV4
+  ensure
+    socket&.close
   end
 end
