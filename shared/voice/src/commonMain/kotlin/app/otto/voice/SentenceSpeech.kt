@@ -20,7 +20,7 @@ class SentenceSpeech(
 ) : SpeechOut {
     override val playing: Boolean get() = speaker.playing
 
-    override fun greeting(): OttoLine = clips.greeting()
+    override fun greeting(opening: Opening): OttoLine = clips.greeting(opening)
 
     override suspend fun say(line: OttoLine, onStart: () -> Unit) = when (line) {
         is OttoLine.Recorded -> {

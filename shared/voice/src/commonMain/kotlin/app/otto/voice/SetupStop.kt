@@ -11,7 +11,7 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false)
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
     NoAdapterFound(
         "No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light " +
-            "is on, and that the ignition is on, then try again. An adapter that uses only classic Bluetooth does not work with Otto yet.",
+            "is on, and that the ignition is on, then try again. If the adapter uses only classic Bluetooth, say \"that kind of adapter doesn't work with me yet\".",
     ),
     NoneNamedLikeAnAdapter(
         "Bluetooth devices are nearby, but none is named like an OBD adapter, so none was picked. Ask the user to check that " +
@@ -32,7 +32,7 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false)
         adapterAnswered = true,
     ),
     NewStandard(
-        "The adapter works, but this car uses the newer OBD on UDS standard, which Otto cannot read yet. Say so plainly.",
+        "The adapter works, but this car uses the newer OBD on UDS standard. Say so plainly, in words like \"I can't read that standard yet\".",
         adapterAnswered = true,
     ),
     LinkLost("The connection dropped during the read. Ask the user to keep the phone near the car, then try again."),
