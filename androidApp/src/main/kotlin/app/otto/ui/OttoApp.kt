@@ -36,9 +36,9 @@ import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
-import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
+import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
@@ -215,7 +215,7 @@ private fun rememberCallStart(calls: CallViewModel): () -> Unit {
     }
     return remember(calls, ask) {
         {
-            val missing = context.missing(listOf(MIC_PERMISSION) + notificationPermissions())
+            val missing = context.missing(callPermissions())
             if (missing.isEmpty()) calls.start(AudioMode.Speaker) else ask.launch(missing.toTypedArray())
         }
     }
