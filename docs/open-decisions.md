@@ -20,6 +20,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses and what it warns about. The app does not limit a call while the car moves, decided on 2026-12-12. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. Transcript consent and retention were decided on 2026-12-12: training use is on by default with an opt-out, transcripts are deleted after 1 year, and no audio is kept. |
+| Server request logs | [KEVIN] Rails writes each request to the container log with its IP address (`backend/config/environments/production.rb:7-8`), and Delete my data does not remove those lines. Two choices: filter IP addresses out of the request log, and set how long Amazon Lightsail keeps container logs. Not checked: Lightsail's default log retention. The privacy policy draft marks both at `privacy-policy.md:100` and `:140`. Raised in #133. |
 
 ## Decide before launch
 
