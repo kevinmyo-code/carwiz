@@ -28,7 +28,7 @@ class AudioFocusRoutingTest {
     @Test
     fun aSpokenCallTakesTransientVoiceFocusSoMusicPausesAndGivesItBackAtTheEnd() {
         phoneWithSpeaker()
-        val routing = callAudioRouting(audio) { log += it }
+        val routing = callAudioRouting(audio, { log += it }) { true }
         routing.route(AudioMode.Speaker)
         val taken = shadowOf(audio).lastAudioFocusRequest.audioFocusRequest
         assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, taken.focusGain)
@@ -42,7 +42,7 @@ class AudioFocusRoutingTest {
     @Test
     fun aChatOnlyCallNeverTakesFocusAndSwitchingToChatGivesItBack() {
         phoneWithSpeaker()
-        val routing = callAudioRouting(audio) { log += it }
+        val routing = callAudioRouting(audio, { log += it }) { true }
         routing.route(AudioMode.ChatOnly)
         assertNull(shadowOf(audio).lastAudioFocusRequest)
         routing.route(AudioMode.Speaker)
@@ -54,7 +54,7 @@ class AudioFocusRoutingTest {
     @Test
     fun aRouteThatFailsTakesNoFocus() {
         phoneWithSpeaker()
-        val routing = callAudioRouting(audio) { log += it }
+        val routing = callAudioRouting(audio, { log += it }) { true }
         routing.route(AudioMode.Earpiece)
         assertNull(shadowOf(audio).lastAudioFocusRequest)
     }
@@ -76,7 +76,7 @@ class AudioFocusRoutingTest {
     fun aRefusedFocusIsLoggedLoudlyAndTheCallStillRoutes() {
         phoneWithSpeaker()
         shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
-        val routing = callAudioRouting(audio) { log += it }
+        val routing = callAudioRouting(audio, { log += it }) { true }
         assertTrue(routing.route(AudioMode.Speaker))
         assertTrue(log.any { "result=FAILED" in it }, "log $log")
     }
@@ -84,7 +84,7 @@ class AudioFocusRoutingTest {
     @Test
     fun losingFocusMidCallIsLoggedAndTheCallGoesOn() {
         phoneWithSpeaker()
-        val routing = callAudioRouting(audio) { log += it }
+        val routing = callAudioRouting(audio, { log += it }) { true }
         routing.route(AudioMode.Speaker)
         val listener = ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(
             shadowOf(audio).lastAudioFocusRequest.audioFocusRequest,
