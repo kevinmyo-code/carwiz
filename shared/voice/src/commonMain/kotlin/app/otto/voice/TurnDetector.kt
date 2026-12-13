@@ -68,7 +68,6 @@ class TurnDetector(
                     is Action.StartActivity -> start(action.onsetWindows)
                     is Action.RequestCheck -> check(action.checkId)
                     is Action.EndActivity -> finish(action)
-                    is Action.SpeechResumed -> Unit
                 }
             }
         }
