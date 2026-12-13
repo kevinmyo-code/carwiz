@@ -41,6 +41,7 @@ class NeonConsult
   end
 
   def text_of(reply)
+    raise NoAnswer, "gemini answered JSON that is not an object" unless reply.is_a?(Hash)
     candidate = reply.dig("candidates", 0) || {}
     finish = candidate["finishReason"]
     text = candidate.dig("content", "parts").to_a.reject { it["thought"] }.filter_map { it["text"] }.join.strip

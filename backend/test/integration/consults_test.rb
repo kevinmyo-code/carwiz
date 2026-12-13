@@ -162,6 +162,29 @@ class ConsultsTest < RelayTestCase
     assert_equal 0, Install.authenticate(token).consults.count
   end
 
+  test "a garbled reply from Gemini gives the consult back" do
+    token = register
+    @gemini.reply do |out|
+      out.head("garbled", "application/json")
+      out.finish
+    end
+
+    assert_match(/\A5\d\d\z/, consult(token).code)
+    assert_equal 0, Install.authenticate(token).consults.count
+  end
+
+  test "JSON that is not an object is a failure that gives the consult back" do
+    token = register
+    @gemini.reply do |out|
+      out.head(200, "application/json")
+      out.chunk("[1, 2]")
+      out.finish
+    end
+
+    assert_equal "502", consult(token).code
+    assert_equal 0, Install.authenticate(token).consults.count
+  end
+
   test "a blank answer is a failure" do
     token = register
     neon_answers("  \n")

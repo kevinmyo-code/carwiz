@@ -14,12 +14,15 @@ class ConsultsController < ApplicationController
   private
 
   def consult(ask, slot)
+    saved = false
     answer = NeonConsult.new.answer(ask.prompt)
     slot.consult.update!(answer:)
+    saved = true
     reply(ask, slot, { answer:, reused: false, **counts(slot) })
   rescue NeonConsult::NoAnswer, *GeminiRelay::UPSTREAM_DOWN => e
-    Consult.where(id: slot.consult.id).delete_all
     fail(ask, e, e.is_a?(NeonConsult::NoAnswer) ? :bad_gateway : :gateway_timeout)
+  ensure
+    Consult.where(id: slot.consult.id).delete_all unless saved
   end
 
   def counts(slot) = { consults_today: slot.used, daily_consult_limit: slot.limit }
