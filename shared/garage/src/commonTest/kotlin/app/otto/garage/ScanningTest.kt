@@ -320,6 +320,24 @@ class ScanningTest {
     }
 
     @Test
+    fun settlingWaitsForAScanThatFinishesDuringItSoAWipeAfterItSticks() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        readTakes = 3.seconds
+        val scanning = scanning()
+        launch { scanning.read(obdLink, target = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        val wipe = launch {
+            scanning.settle()
+            saved.update { Garage() }
+        }
+        testScheduler.advanceTimeBy(5.seconds)
+        wipe.join()
+        assertEquals(Garage(), saved.garage.value)
+        assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
     fun dismissGoesBackToIdle() = runTest {
         radio.readiness = RadioReadiness.Off
         val scanning = scanning()

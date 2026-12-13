@@ -24,7 +24,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,9 +45,10 @@ class SavedPhoneDataTest {
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
-    private var disconnects = 0
+    private var lettingGo: suspend () -> Unit = {}
+    private var letGo = 0
 
-    private val phone = SavedPhoneData({ disconnects++ }, garage, hold, garageCopies, history, log, sharedLog)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog)
 
     @AfterTest
     fun cleanUp() {
@@ -66,7 +69,7 @@ class SavedPhoneDataTest {
     fun everythingTheUserKeptOnThePhoneIsDeleted() = runTest {
         fillThePhone()
         assertTrue(phone.delete())
-        assertEquals(1, disconnects)
+        assertEquals(1, letGo)
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
         assertEquals(null, hold.read())
         assertEquals(emptyList(), folder.listFiles().orEmpty().filter { it.name.startsWith("garage-unreadable") })
@@ -83,6 +86,28 @@ class SavedPhoneDataTest {
         assertTrue(phone.delete())
         assertTrue(phone.delete())
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+    }
+
+    @Test
+    fun theLinkIsLetGoBeforeAnyStepAndTheDebugLogIsClearedLast() = runTest {
+        fillThePhone()
+        lettingGo = {
+            delay(1.seconds)
+            hold.write(NearbyAdapter("00:11", "OBDLink CX"))
+            log.write(LogTopic.Ble, "link 00:11 released")
+        }
+        assertTrue(phone.delete())
+        assertEquals(null, hold.read())
+        assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
+    }
+
+    @Test
+    fun aLinkThatWillNotLetGoIsReportedAndTheRestIsStillDeleted() = runTest {
+        fillThePhone()
+        lettingGo = { error("the adapter link did not stop") }
+        assertFalse(phone.delete())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+        assertEquals(null, hold.read())
     }
 
     @Test

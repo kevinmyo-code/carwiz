@@ -14,7 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class SavedPhoneData(
-    private val disconnect: () -> Unit,
+    private val letGo: suspend () -> Unit,
     private val garage: SavedGarage,
     private val hold: SavedHold,
     private val garageCopies: SetAsideFolder,
@@ -23,6 +23,7 @@ class SavedPhoneData(
     private val sharedLog: File,
 ) : PhoneData {
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
+        "adapter link" to { letGo() },
         "held adapter" to { hold.write(null) },
         "garage" to {
             garage.update { Garage() }
@@ -30,22 +31,22 @@ class SavedPhoneData(
         },
         "garage copies" to { garageCopies.dropAll() },
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
-        "debug log" to { log.clear() },
         "shared debug log" to { withContext(Dispatchers.IO) { Files.deleteIfExists(sharedLog.toPath()) } },
+        "debug log" to { log.clear() },
     )
 
     override suspend fun delete(): Boolean {
-        disconnect()
-        return steps.map { (name, step) -> attempt(name, step) }.all { it }
+        val failed = steps.mapNotNull { (name, step) -> attempt(name, step) }
+        if (failed.isNotEmpty()) log.write(LogTopic.Garage, "delete my data: not deleted: ${failed.joinToString()}")
+        return failed.isEmpty()
     }
 
-    private suspend fun attempt(name: String, step: suspend () -> Unit): Boolean = try {
+    private suspend fun attempt(name: String, step: suspend () -> Unit): String? = try {
         step()
-        true
+        null
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        log.write(LogTopic.Garage, "delete my data: $name not deleted: ${e::class.simpleName}")
-        false
+        "$name (${e::class.simpleName})"
     }
 }

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.job
@@ -65,7 +66,7 @@ class Scanning(
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
     private val turn = Mutex()
     private var running: Search? = null
-    private var readsInFlight = 0
+    private val readsInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
     private var linkedCar: CarId? = null
 
@@ -74,7 +75,7 @@ class Scanning(
     suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd = coroutineScope {
         val search = Search(async(start = CoroutineStart.LAZY) { searchFor(target, pick) })
         val refused = turn.withLock {
-            val reading = readsInFlight > 0
+            val reading = readsInFlight.value > 0
             if (!reading) {
                 cut(SearchCut.NewSearch)
                 running = search
@@ -98,13 +99,13 @@ class Scanning(
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd {
         turn.withLock {
-            readsInFlight++
+            readsInFlight.value++
             cut(SearchCut.Read)
         }
         try {
             return oneRead.withLock { readUnlessNamePending(adapter, target) }
         } finally {
-            withContext(NonCancellable) { turn.withLock { readsInFlight-- } }
+            withContext(NonCancellable) { turn.withLock { readsInFlight.value-- } }
         }
     }
 
@@ -168,9 +169,24 @@ class Scanning(
     }
 
     suspend fun dismiss() = turn.withLock {
-        if (readsInFlight > 0) return@withLock
+        if (readsInFlight.value > 0) return@withLock
         cut(SearchCut.Dismissed)
         current.value = ScanState.Idle
+    }
+
+    suspend fun settle() {
+        while (true) {
+            readsInFlight.first { it == 0 }
+            val settled = turn.withLock {
+                val idle = readsInFlight.value == 0
+                if (idle) {
+                    cut(SearchCut.Dismissed)
+                    current.value = ScanState.Idle
+                }
+                idle
+            }
+            if (settled) return
+        }
     }
 
     private suspend fun searchFor(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter?): SearchEnd {
