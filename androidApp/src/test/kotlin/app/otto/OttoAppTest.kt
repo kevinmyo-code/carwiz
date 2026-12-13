@@ -3,11 +3,13 @@ package app.otto
 import android.Manifest
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -211,7 +213,8 @@ class OttoAppTest {
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
-        compose.onNodeWithText("OTTO · 0:00").assertExists()
+        compose.onAllNodesWithText("OTTO · 0:00").assertCountEquals(2)
+        compose.onNodeWithText("Before we start, what make and model is your car?").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
     }

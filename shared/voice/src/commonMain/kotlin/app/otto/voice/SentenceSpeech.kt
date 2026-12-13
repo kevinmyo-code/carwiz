@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -19,11 +20,14 @@ class SentenceSpeech(
 ) : SpeechOut {
     override val playing: Boolean get() = speaker.playing
 
-    override fun pickUp(): Clip {
-        val clip = clips.next(ClipKind.Pickup)
-        speaker.play(clip)
-        timer.pickupHanded()
-        return clip
+    override fun greeting(): OttoLine = clips.greeting()
+
+    override suspend fun say(line: OttoLine, onStart: () -> Unit) = when (line) {
+        is OttoLine.Recorded -> {
+            speaker.play(line.clip)
+            onStart()
+        }
+        is OttoLine.Spoken -> say(line.words, onStart)
     }
 
     override suspend fun warmUp() = textToSpeech.warmUp()
@@ -34,7 +38,7 @@ class SentenceSpeech(
             speaker.play(clips.next(ClipKind.Filler))
         }
         try {
-            answerAudio(reply).collectIndexed { index, audio ->
+            spokenAudio(reply).collectIndexed { index, audio ->
                 if (index == 0) giveWay(filler)
                 speaker.play(audio)
                 timer.answerAudioHanded()
@@ -52,7 +56,17 @@ class SentenceSpeech(
         timer.speechStopped()
     }
 
-    private fun answerAudio(reply: Flow<String>): Flow<ReplyAudio> = flow {
+    private suspend fun say(words: String, onStart: () -> Unit) {
+        var started = false
+        spokenAudio(flowOf(words)).collect { audio ->
+            speaker.play(audio)
+            if (!started) onStart()
+            started = true
+        }
+        if (!started) onStart()
+    }
+
+    private fun spokenAudio(reply: Flow<String>): Flow<ReplyAudio> = flow {
         val splitter = SentenceSplitter()
         reply.buffer(Channel.UNLIMITED).collect { delta -> splitter.feed(delta).forEach { emitAll(audioOf(it)) } }
         splitter.flush()?.let { emitAll(audioOf(it)) }

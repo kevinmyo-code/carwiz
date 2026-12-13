@@ -26,24 +26,39 @@ class SentenceSpeechTest {
     }
 
     @Test
-    fun pickingUpPlaysARecordedOttoHereAtOnceAndMarksIt() = runTest {
+    fun aRecordedGreetingPlaysAtOnce() = runTest {
         val parts = parts()
-        parts.timer.callStarted()
-        val pickedUp = parts.speech.pickUp()
+        val greeting = parts.speech.greeting()
+        var startedAtMs: Long? = null
+        parts.speech.say(greeting) { startedAtMs = parts.speaker.played.last().atMs }
         val played = parts.speaker.played.single()
-        assertEquals(0L, played.atMs)
         assertTrue(clip(played.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $played")
-        assertEquals(clip(played.what), pickedUp)
-        assertEquals(listOf<TurnMark>(TurnMark.Pickup(0.milliseconds)), marks.marks)
+        assertEquals(OttoLine.Recorded(clip(played.what)), greeting)
+        assertEquals(0L, startedAtMs)
+        assertEquals(emptyList(), parts.tts.spoken)
     }
 
     @Test
-    fun theNextPickupIsADifferentVariant() = runTest {
+    fun theNextGreetingIsADifferentVariant() = runTest {
         val parts = parts()
-        parts.timer.callStarted()
-        repeat(2) { parts.speech.pickUp() }
+        repeat(2) { parts.speech.say(parts.speech.greeting()) {} }
         val (first, second) = parts.speaker.played.map { it.what }
         assertNotEquals(first, second)
+    }
+
+    @Test
+    fun withNoRecordedPickupTheGreetingIsSpokenAndStartsWithItsFirstAudio() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock)
+        val speaker = FakeSpeaker(clock)
+        val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
+        val speech = SentenceSpeech(tts, speaker, ClipPicker(unrecorded, Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val greeting = speech.greeting()
+        var startedAtMs: Long? = null
+        speech.say(greeting) { startedAtMs = clock.nowMs }
+        assertEquals(listOf(greeting.words), tts.spoken)
+        assertEquals(listOf(FakeSpeaker.Played(250, "audio", 250)), speaker.played)
+        assertEquals(250L, startedAtMs)
     }
 
     @Test
