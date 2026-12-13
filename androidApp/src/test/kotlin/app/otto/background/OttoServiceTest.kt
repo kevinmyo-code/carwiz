@@ -32,7 +32,7 @@ import org.robolectric.shadows.ShadowLooper
 class OttoServiceTest {
     private val app = RuntimeEnvironment.getApplication() as FakeBackgroundApp
     private val aCall = BackgroundWork(AudioMode.Speaker, watching = null)
-    private val aWatch = BackgroundWork(call = null, watching = "GTI")
+    private val aWatch = BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true))
 
     @BeforeTest
     fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
@@ -90,7 +90,7 @@ class OttoServiceTest {
 
     @Test
     fun endingTheCallSwitchesTheNotificationToTheWatch() {
-        val service = start(BackgroundWork(AudioMode.Speaker, watching = "GTI"))
+        val service = start(BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true)))
         service.tap(service.shown().action())
         assertEquals("Otto is watching GTI", service.shown().title())
         assertFalse(service.stopped())

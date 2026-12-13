@@ -30,7 +30,7 @@ fun Context.backgroundNotification(work: BackgroundWork): Notification {
     val action = if (onCall) NotificationAction.HangUp else NotificationAction.Disconnect
     return NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_otto_notification)
-        .setContentTitle(if (onCall) getString(R.string.background_call) else getString(R.string.background_watching, work.watching))
+        .setContentTitle(if (onCall) getString(R.string.background_call) else getString(R.string.background_watching, work.watching?.car))
         .setContentText(getString(if (onCall) R.string.background_call_text else R.string.background_watching_text))
         .setCategory(if (onCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_SERVICE)
         .setOngoing(true)

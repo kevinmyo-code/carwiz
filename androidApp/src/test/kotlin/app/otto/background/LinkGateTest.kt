@@ -27,7 +27,7 @@ class LinkGateTest {
 
     @Test
     fun aForegroundServiceThatShowsTheWatchKeepsTheLinkOpenInTheBackground() = runTest {
-        gate.serviceShows(BackgroundWork(AudioMode.Speaker, watching = "GTI"))
+        gate.serviceShows(BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true)))
         assertTrue(open())
     }
 
@@ -39,7 +39,7 @@ class LinkGateTest {
 
     @Test
     fun aStoppedServiceShutsTheLink() = runTest {
-        gate.serviceShows(BackgroundWork(call = null, watching = "GTI"))
+        gate.serviceShows(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true)))
         gate.serviceShows(null)
         assertFalse(open())
     }

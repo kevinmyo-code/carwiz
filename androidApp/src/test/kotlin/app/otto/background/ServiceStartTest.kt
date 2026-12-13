@@ -19,16 +19,16 @@ class ServiceStartTest {
         backgroundScope.launch { keepServiceStarted(work, shown, start = { started += it }, stopped = { stops++ }) }
         runCurrent()
         assertEquals(emptyList(), started)
-        work.value = BackgroundWork(call = null, watching = "GTI")
+        work.value = BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true))
         runCurrent()
-        work.value = BackgroundWork(AudioMode.Speaker, watching = "GTI")
+        work.value = BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true))
         runCurrent()
         work.value = BackgroundWork.None
         runCurrent()
         work.value = BackgroundWork(AudioMode.Speaker, watching = null)
         runCurrent()
         assertEquals(
-            listOf(BackgroundWork(call = null, watching = "GTI"), BackgroundWork(AudioMode.Speaker, watching = null)),
+            listOf(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true)), BackgroundWork(AudioMode.Speaker, watching = null)),
             started,
         )
     }
@@ -37,7 +37,7 @@ class ServiceStartTest {
     fun workThatStopsIsReportedOncePerStop() = runTest {
         backgroundScope.launch { keepServiceStarted(work, shown, start = { started += it }, stopped = { stops++ }) }
         runCurrent()
-        work.value = BackgroundWork(call = null, watching = "GTI")
+        work.value = BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true))
         runCurrent()
         work.value = BackgroundWork.None
         runCurrent()
@@ -47,13 +47,13 @@ class ServiceStartTest {
     @Test
     fun openingTheAppStartsTheServiceAgainForWorkStillRunning() = runTest {
         backgroundScope.launch { keepServiceStarted(work, shown, start = { started += it }, stopped = { stops++ }) }
-        work.value = BackgroundWork(call = null, watching = "GTI")
+        work.value = BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true))
         runCurrent()
         shown.value = true
         runCurrent()
         shown.value = false
         runCurrent()
-        assertEquals(List(2) { BackgroundWork(call = null, watching = "GTI") }, started)
+        assertEquals(List(2) { BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true)) }, started)
     }
 
     @Test
