@@ -25,7 +25,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 
 | What | What it holds |
 | --- | --- |
-| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. |
+| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
