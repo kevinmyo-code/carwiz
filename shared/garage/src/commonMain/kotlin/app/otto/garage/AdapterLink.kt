@@ -7,6 +7,7 @@ import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanOutcome
 import app.otto.obd.openAdapter
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -40,7 +41,11 @@ class AdapterLink(
     val ready: StateFlow<ReadyAdapter?> = open.asStateFlow()
 
     val held: Flow<NearbyAdapter?> = combine(current, wanted) { state, hold ->
-        if (state == LinkState.Idle) hold?.adapter else state.heldAdapter
+        when (state) {
+            LinkState.Idle -> hold?.adapter
+            is LinkState.Lost -> hold?.takeIf { it.keptSaved }?.adapter
+            else -> state.heldAdapter
+        }
     }.distinctUntilChanged()
 
     suspend fun run() {
@@ -110,8 +115,10 @@ class AdapterLink(
                 hasWorked = true
                 attempt = 0
             }
-            if (!hasWorked || problem in lastingProblems) {
+            val after = if (hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
+            if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
+                hold.keptSaved = after == AfterFailure.StopAndKeepSaved
                 settle(hold, problem, LinkState.Lost(adapter, problem))
                 hold.end()
                 return
@@ -167,6 +174,8 @@ class AdapterLink(
 
         val ended: Boolean get() = requests.isClosedForSend
 
+        @Volatile var keptSaved = false
+
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
             if (taken) scanAsked.trySend(Unit)
@@ -203,7 +212,14 @@ class AdapterLink(
         }
     }
 
+    private enum class AfterFailure { Retry, StopAndForget, StopAndKeepSaved }
+
     private companion object {
-        val lastingProblems = setOf(ScanProblem.NotAllowed, ScanProblem.BluetoothOff, ScanProblem.LocationOff, ScanProblem.NotAnAdapter)
+        val stopping = mapOf(
+            ScanProblem.NotAllowed to AfterFailure.StopAndKeepSaved,
+            ScanProblem.BluetoothOff to AfterFailure.StopAndForget,
+            ScanProblem.LocationOff to AfterFailure.StopAndForget,
+            ScanProblem.NotAnAdapter to AfterFailure.StopAndForget,
+        )
     }
 }

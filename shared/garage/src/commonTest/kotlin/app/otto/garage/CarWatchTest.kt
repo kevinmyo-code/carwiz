@@ -161,6 +161,33 @@ class CarWatchTest {
     }
 
     @Test
+    fun aRestoredAdapterWithoutPermissionStaysSavedAndConnectsOnTheNextStartAfterAReGrant() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.NotAllowed
+        val before = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), before.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+        assertEquals(1, radio.attemptsAt.size)
+        radio.refuse = null
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+    }
+
+    @Test
+    fun aSavedHoldStoppedForPermissionIsForgottenOnDisconnect() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.NotAllowed
+        val watch = watch()
+        runCurrent()
+        watch.disconnect()
+        runCurrent()
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
     fun anAdapterPickedBeforeTheSavedOneIsReadKeepsTheLink() = runTest {
         val vLink = NearbyAdapter("00:22", "Vgate iCar")
         SavedHold(holdFile).write(obdLink)

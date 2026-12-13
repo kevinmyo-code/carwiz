@@ -200,6 +200,38 @@ class AdapterLinkTest {
     }
 
     @Test
+    fun aRestoredAdapterWithoutPermissionStopsTryingButStaysHeld() = runTest {
+        val (radio, link) = openLink()
+        radio.refuse = ScanProblem.NotAllowed
+        link.restore(obdLink, known = null)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), link.state.value)
+        assertEquals(obdLink, link.held.first())
+        assertEquals(1, radio.attemptsAt.size)
+    }
+
+    @Test
+    fun aLinkThatLosesItsPermissionStopsReconnectingButStaysHeld() = runTest {
+        val (radio, link) = openLink()
+        link.scan(obdLink, known = null)
+        radio.refuse = ScanProblem.NotAllowed
+        radio.links.single().drop()
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), link.state.value)
+        assertEquals(obdLink, link.held.first())
+        assertEquals(2, radio.attemptsAt.size)
+    }
+
+    @Test
+    fun aPickWithoutPermissionIsNotHeld() = runTest {
+        val (radio, link) = openLink()
+        radio.refuse = ScanProblem.NotAllowed
+        assertEquals(Connection.Failed(ScanProblem.NotAllowed), link.scan(obdLink, known = null))
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), link.state.value)
+        assertEquals(null, link.held.first())
+    }
+
+    @Test
     fun aDeviceThatTurnsOutNotToBeAnAdapterStopsReconnecting() = runTest {
         val (radio, link) = openLink()
         link.scan(obdLink, known = null)
