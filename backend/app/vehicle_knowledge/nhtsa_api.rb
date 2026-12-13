@@ -12,10 +12,13 @@ class NhtsaApi
     def shared = @shared ||= new(NhtsaTransport.new)
   end
 
-  def initialize(transport, page_size: PAGE_SIZE)
+  def initialize(transport, page_size: PAGE_SIZE, deadline: nil)
     @transport = transport
     @page_size = page_size
+    @deadline = deadline
   end
+
+  def within(budget_s) = self.class.new(@transport, page_size: @page_size, deadline: NhtsaDeadline.after(budget_s))
 
   def models(make:, model_year:)
     (listed_models(make:, model_year:) + decoder_models(make:, model_year:)).uniq.sort
@@ -61,7 +64,8 @@ class NhtsaApi
   end
 
   def json(path, host: NhtsaTransport::HOST, **query)
-    status, body = @transport.get(path, query, host:)
+    wait_s = @deadline ? @deadline.left_s(path) : NhtsaTransport::READ_TIMEOUT_S
+    status, body = @transport.get(path, query, host:, wait_s:)
     parsed = JSON.parse(body)
     return parsed if status == 200 || (status == NO_RESULTS_STATUS && empty_answer?(parsed))
     raise Unavailable, "NHTSA #{path} answered #{status}"

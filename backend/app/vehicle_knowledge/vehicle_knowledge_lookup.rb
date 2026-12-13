@@ -1,37 +1,49 @@
 class VehicleKnowledgeLookup
+  ANSWER_WAIT_S = 3
+  FETCH_BUDGET_S = 30
+
   Found = Data.define(:match, :pack)
   NotMatched = Data.define
   Unavailable = Data.define(:reason)
+  Kept = Data.define(:answer, :fresh)
 
-  def initialize(api)
+  def initialize(api, answer_wait_s: ANSWER_WAIT_S, fetch_budget_s: FETCH_BUDGET_S)
     @api = api
+    @answer_wait_s = answer_wait_s
+    @fetch_budget_s = fetch_budget_s
   end
 
   def call(make:, model:, model_year:)
     make = VehicleAliases.make(make)
-    match = ModelMatcher.match(make:, model:, listed: model_list(make, model_year).models)
-    return NotMatched.new if match.none?
-    Found.new(match, pack(make, model_year, match.nhtsa_models))
-  rescue NhtsaApi::Unavailable => error
-    Unavailable.new(error.message)
+    kept = kept(make, model, model_year)
+    return kept.answer if kept&.fresh
+    lock_name = "vehicle_knowledge/#{make}/#{model_year}/#{ModelName.key(model)}"
+    case NhtsaFetch.await(lock_name, @answer_wait_s) { fetch(@api.within(@fetch_budget_s), make, model, model_year) }
+    in NhtsaFetch::Missed(reason:) then kept&.answer || Unavailable.new(reason)
+    in answer then answer
+    end
   end
 
   private
 
-  def model_list(make, model_year)
-    NhtsaCache.read(
-      "nhtsa_model_list/#{make}/#{model_year}",
-      kept: -> { NhtsaModelList.find_by(make:, model_year:) },
-      refresh: -> { NhtsaModelList.store(make:, model_year:, models: @api.models(make:, model_year:)) }
-    )
+  def kept(make, model, model_year)
+    ActiveRecord::Base.uncached do
+      list = NhtsaModelList.find_by(make:, model_year:) or next
+      match = ModelMatcher.match(make:, model:, listed: list.models)
+      next Kept.new(NotMatched.new, NhtsaCache.fresh?(list)) if match.none?
+      pack = VehicleKnowledgePack.find_by(make:, model_year:, nhtsa_models: match.nhtsa_models) or next
+      Kept.new(Found.new(match, pack), NhtsaCache.fresh?(list) && NhtsaCache.fresh?(pack))
+    end
   end
 
-  def pack(make, model_year, nhtsa_models)
-    key = { make:, model_year:, nhtsa_models: }
-    NhtsaCache.read(
-      "vehicle_knowledge_pack/#{key.to_json}",
-      kept: -> { VehicleKnowledgePack.find_by(key) },
-      refresh: -> { VehicleKnowledgePack.store(**key, fetched: NhtsaPack.fetch(@api, **key)) }
-    )
+  def fetch(api, make, model, model_year)
+    list = fresh(NhtsaModelList.find_by(make:, model_year:)) ||
+      NhtsaModelList.store(make:, model_year:, models: api.models(make:, model_year:))
+    match = ModelMatcher.match(make:, model:, listed: list.models)
+    return NotMatched.new if match.none?
+    key = { make:, model_year:, nhtsa_models: match.nhtsa_models }
+    Found.new(match, fresh(VehicleKnowledgePack.find_by(key)) || VehicleKnowledgePack.store(**key, fetched: NhtsaPack.fetch(api, **key)))
   end
+
+  def fresh(record) = (record if record && NhtsaCache.fresh?(record))
 end

@@ -11,7 +11,7 @@ class VehicleKnowledgeController < ApplicationController
       render json: { matched_as: "none" }, status: :not_found
     in VehicleKnowledgeLookup::Unavailable(reason:)
       Rails.logger.warn("vehicle_knowledge nhtsa_unavailable #{reason}")
-      render json: { error: "NHTSA did not answer and no copy is cached" }, status: :service_unavailable
+      render json: { error: "NHTSA did not answer in time and no copy is cached. Try again in a minute." }, status: :service_unavailable
     end
   end
 

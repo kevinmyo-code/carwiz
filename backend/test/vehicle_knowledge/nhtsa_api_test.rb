@@ -60,6 +60,20 @@ class NhtsaApiTest < ActiveSupport::TestCase
     end
   end
 
+  test "a read within a budget gives each NHTSA call no longer than the budget left" do
+    waits = []
+    transport = Object.new
+    transport.define_singleton_method(:get) do |_path, _query, wait_s:, **|
+      waits << wait_s
+      [ 200, { Count: 0, Message: "Results returned successfully", results: [] }.to_json ]
+    end
+
+    NhtsaApi.new(transport).within(2).recalls(make: "BMW", model: "M3", model_year: 2011)
+
+    assert_in_delta 2, waits.sole, 0.1
+    assert_operator waits.sole, :<=, 2
+  end
+
   test "a model list longer than one page is read to the end" do
     models = NhtsaFixtures.new.api.models(make: "FORD", model_year: 2013)
 
