@@ -1,6 +1,6 @@
 package app.otto.voice.gemini
 
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -40,6 +40,6 @@ object GeminiSpeechWire {
     private fun audio(inline: JsonObject): Audio? {
         val data = inline.text("data") ?: return null
         val rate = inline.text("mimeType")?.let { RATE.find(it) }?.groupValues?.get(1)?.toInt() ?: DEFAULT_RATE_HZ
-        return Audio(rate, Base64.getDecoder().decode(data))
+        return Audio(rate, Base64.decode(data))
     }
 }

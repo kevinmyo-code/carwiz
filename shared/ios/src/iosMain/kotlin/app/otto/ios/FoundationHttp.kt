@@ -1,0 +1,89 @@
+package app.otto.ios
+
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import platform.Foundation.NSError
+import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSURLSession
+import platform.Foundation.NSURLSessionConfiguration
+import platform.Foundation.NSURLSessionWebSocketTask
+
+internal class FoundationHttp {
+    private val routes = TaskRoutes()
+    private val calls = session(CALL_IDLE_S)
+    private val sockets = session(SOCKET_IDLE_S)
+
+    fun lines(request: HttpRequest): Flow<String> = callbackFlow {
+        val splitter = LineSplitter()
+        val task = calls.dataTaskWithRequest(request.toFoundation())
+        routes.add(
+            task,
+            object : TaskListener {
+                override fun answered(status: Int) {
+                    if (status !in OK) close(HttpRefused(status))
+                }
+
+                override fun received(bytes: ByteArray) {
+                    splitter.feed(bytes).forEach { trySend(it) }
+                }
+
+                override fun finished(error: NSError?) {
+                    if (error != null) {
+                        close(TransportFailed(error.localizedDescription))
+                    } else {
+                        splitter.rest()?.let { trySend(it) }
+                        close()
+                    }
+                }
+            },
+        )
+        task.resume()
+        awaitClose { task.cancel() }
+    }.buffer(Channel.UNLIMITED)
+
+    suspend fun send(request: HttpRequest): HttpAnswer = suspendCancellableCoroutine { done ->
+        val task = calls.dataTaskWithRequest(request.toFoundation())
+        routes.add(
+            task,
+            object : TaskListener {
+                private var status = 0
+                private var body = ByteArray(0)
+
+                override fun answered(status: Int) {
+                    this.status = status
+                }
+
+                override fun received(bytes: ByteArray) {
+                    body += bytes
+                }
+
+                override fun finished(error: NSError?) {
+                    if (error != null) done.resumeWithException(TransportFailed(error.localizedDescription))
+                    else done.resume(HttpAnswer(status, body.decodeToString()))
+                }
+            },
+        )
+        done.invokeOnCancellation { task.cancel() }
+        task.resume()
+    }
+
+    fun webSocket(request: HttpRequest): NSURLSessionWebSocketTask = sockets.webSocketTaskWithRequest(request.toFoundation())
+
+    private fun session(idleSeconds: Double): NSURLSession {
+        val configuration = NSURLSessionConfiguration.defaultSessionConfiguration().apply { timeoutIntervalForRequest = idleSeconds }
+        val queue = NSOperationQueue().apply { maxConcurrentOperationCount = 1 }
+        return NSURLSession.sessionWithConfiguration(configuration, delegate = routes, delegateQueue = queue)
+    }
+
+    private companion object {
+        val OK = 200..299
+        const val CALL_IDLE_S = 30.0
+        const val SOCKET_IDLE_S = 3_600.0
+    }
+}
