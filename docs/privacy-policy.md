@@ -80,7 +80,7 @@ When a car in your garage has a VIN, Otto sends the VIN straight from your phone
 
 During a call, Otto looks up the safety recalls and owner complaint counts for your car, so that it can tell you about known issues. The app sends only the car's make, model, and year to our server, with your install token. It does not send the VIN, the car's name, the odometer reading, the trouble codes, or anything you said. Our server asks the API of the US National Highway Traffic Safety Administration (NHTSA) with the make, model, and year, a generic client name, and nothing about your install. [KEVIN: link NHTSA's privacy policy.]
 
-The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year. [KEVIN: the server side of this lookup is in #161, which must merge with the phone side.]
+The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
 ### A debug log, only when you choose
 
@@ -96,6 +96,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
 | Turn records: the install id, a random turn id, what you said, what Otto said, the tools Otto used with their results, the time each step took, the model and prompt version, and a keyed one-way code made from the VIN | To study and improve Otto's answers. The server never stores the VIN itself. [KEVIN: confirm the purpose.] | Until the install is deleted. [KEVIN: the server can store turn records, but the app sends none yet. Decide consent and retention before the app sends them.] |
 | For each deeper look: the install id, why it ran, the day, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | 7 days. Older ones are deleted at the install's next deeper look. [KEVIN: an install that never asks again keeps its last answers until it is deleted.] |
+| For each recall lookup: the install id, the hour, and how many lookups the install made in that hour | To limit recall lookups to 30 an hour for each install. | Until the install's next lookup in a later hour, or until the install is deleted. |
 | Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
 | NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
 
@@ -126,7 +127,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every turn record, and every deeper look.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every turn record, every deeper look, and the count of recall lookups.
 2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 

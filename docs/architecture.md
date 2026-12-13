@@ -31,7 +31,7 @@ Kevin decided on 2026-12-11 that the backend follows Simple AI's stack, so that 
 - Kevin decided on 2026-12-11 that Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. [The running costs](recommendations/running-costs.md) compare it with ECS on Fargate, which is not chosen.
 - The phone calls Rails when the app opens, so a cold start of the Rails container is not felt during a call.
 
-The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, counts voice turns against a daily limit, stores turn records, relays the cascade's Gemini calls with the key, runs [a deeper look](#a-deeper-look-on-gemini-4-neon) on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts from a 7-day cache. [The backend readme](../backend/README.md) lists the endpoints, [the Gemini relay](../backend/README.md#the-gemini-relay) says what each relayed call checks and logs, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) says how a car's name is matched to NHTSA's and how the cache behaves when NHTSA fails. The phone does not call `GET /vehicle_knowledge` yet. See #153.
+The backend lives in the same repository, in a `backend/` folder with its own build and its own CI job, next to `androidApp/` and `shared/`. Kevin started it on 2026-12-11. Today it registers installs, checks their token, counts voice turns against a daily limit, stores turn records, relays the cascade's Gemini calls with the key, runs [a deeper look](#a-deeper-look-on-gemini-4-neon) on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts from a 7-day cache. [The backend readme](../backend/README.md) lists the endpoints, [the Gemini relay](../backend/README.md#the-gemini-relay) says what each relayed call checks and logs, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) says how a car's name is matched to NHTSA's and how the cache behaves when NHTSA fails.
 
 ## Accounts and sync
 
@@ -214,7 +214,7 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 
 ## Known issues in a call
 
-Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half is in #161 and its readme section on vehicle knowledge. The phone half works as follows.
+Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half came in #161, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) in the backend readme describes it. The phone half works as follows.
 
 - `VehicleKnowledge` in `shared/voice` is the port. It takes a `VehicleKey`, which holds only the make, the model, and the year, so nothing else about the car can leave the phone through it. A lookup ends as `Found` with a `KnowledgePack`, as `NotMatched` when NHTSA lists no such model, or as `Unavailable` with a reason. A failure never reads as a car with no recalls.
 - A `KnowledgePack` holds the recalls as `RecallCampaign` values and the complaint counts per component as `OwnerReports`. It also holds the model names NHTSA files the car under, when the backend read NHTSA, and whether that copy is stale. `Evidence` names each kind of finding: `Recall`, `OwnerReports`, and `GeneralKnowledge`, which is the model's own knowledge with no record behind it.
