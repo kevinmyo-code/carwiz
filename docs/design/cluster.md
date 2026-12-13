@@ -495,7 +495,7 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
-While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. A call in Chat only never shows it. The copy is a proposal for Kevin.
+While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, a `muted` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
 
 A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
 
