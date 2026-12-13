@@ -36,7 +36,6 @@ class FakeElmLink(
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
-    var silentOn: Set<String> = emptySet()
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
@@ -44,7 +43,6 @@ class FakeElmLink(
         val command = bytes.decodeToString().removeSuffix("\r")
         sent += command
         if (command == dropsOn) drop()
-        if (command in silentOn) return
         val reply = "${replies[command] ?: "?"}\r\r>".encodeToByteArray()
         val takes = slowReplies?.takes?.get(command)
         if (takes != null) {
