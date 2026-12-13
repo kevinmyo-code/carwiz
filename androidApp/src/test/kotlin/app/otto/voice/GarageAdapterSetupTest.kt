@@ -34,7 +34,7 @@ class GarageAdapterSetupTest {
     @Test
     fun aFirstReadThatWaitsForTheUserToNameTheCarIsNotSavedOnACar() = runTest {
         assertEquals(
-            SetupResult.Connected("00:22", emptyList(), savedOnACar = false),
+            SetupResult.Connected(null, emptyList(), savedOnACar = false),
             result(GuidedStep.FirstRead(NearbyAdapter("00:22", null), emptyList(), car = null)),
         )
     }

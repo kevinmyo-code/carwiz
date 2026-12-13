@@ -22,6 +22,11 @@ class ConnectAdapterToolTest {
     }
 
     @Test
+    fun anUnnamedAdapterIsCalledTheAdapter() = runTest {
+        assertTrue(answer(FakeAdapterSetup(SetupResult.Connected(null, emptyList(), savedOnACar = true))).startsWith("Connected to the adapter, and the first read worked."))
+    }
+
+    @Test
     fun aCleanFirstReadSaysNoCodesAreStored() = runTest {
         assertEquals(
             "Connected to OBDLink CX, and the first read worked. No trouble codes are stored.",
@@ -50,8 +55,8 @@ class ConnectAdapterToolTest {
     @Test
     fun aStopSaysTheAdapterIsNotConnectedAndGivesTheNextStep() = runTest {
         assertEquals(
-            "The adapter is not connected. ${SetupStop.CarSilent.nextStep}",
-            answer(FakeAdapterSetup(SetupResult.Stopped(SetupStop.CarSilent))),
+            "The adapter is not connected. ${SetupStop.BluetoothOff.nextStep}",
+            answer(FakeAdapterSetup(SetupResult.Stopped(SetupStop.BluetoothOff))),
         )
     }
 
@@ -59,8 +64,18 @@ class ConnectAdapterToolTest {
     fun noStopReadsAsAWorkingConnection() = runTest {
         SetupStop.entries.forEach { stop ->
             val said = answer(FakeAdapterSetup(SetupResult.Stopped(stop)))
-            assertTrue(said.startsWith("The adapter is not connected."), "$stop: $said")
             assertTrue("worked" !in said.replace("did not work", ""), "$stop: $said")
+        }
+    }
+
+    @Test
+    fun aStopAfterTheAdapterAnsweredSaysItIsConnectedSoTheCarFactsAgree() = runTest {
+        listOf(SetupStop.CarSilent, SetupStop.NewStandard, SetupStop.CodesNotRead).forEach { stop ->
+            val said = answer(FakeAdapterSetup(SetupResult.Stopped(stop)))
+            assertTrue(said.startsWith("The adapter is connected, but the first read did not work."), "$stop: $said")
+        }
+        listOf(SetupStop.AdapterSilent, SetupStop.NoAdapterFound, SetupStop.LinkLost).forEach { stop ->
+            assertTrue(answer(FakeAdapterSetup(SetupResult.Stopped(stop))).startsWith("The adapter is not connected."), "$stop")
         }
     }
 

@@ -83,9 +83,10 @@ object OttoBrief {
     }
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
+        AdapterSeen.Unknown -> "- OBD adapter: not known yet, because the garage has not loaded. Do not offer the adapter guide until it is known."
         AdapterSeen.Never -> "- OBD adapter: none has ever connected to this phone."
         AdapterSeen.Before -> "- OBD adapter: one has connected before, but none is connected now."
-        is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name} is connected now."
+        is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now."
     }
 
     private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {

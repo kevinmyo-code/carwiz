@@ -17,7 +17,11 @@ class AdapterSeensTest {
     @Test
     fun anEmptyAdapterListWithNoLinkMeansNoAdapterHasEverConnected() {
         assertEquals(AdapterSeen.Never, adapterSeen(Garage(), LinkState.Idle))
-        assertEquals(AdapterSeen.Never, adapterSeen(null, LinkState.Idle))
+    }
+
+    @Test
+    fun aGarageNotLoadedYetIsNotKnownRatherThanNever() {
+        assertEquals(AdapterSeen.Unknown, adapterSeen(null, LinkState.Idle))
     }
 
     @Test
@@ -29,6 +33,6 @@ class AdapterSeensTest {
     @Test
     fun aConnectedLinkNamesTheAdapter() {
         assertEquals(AdapterSeen.ConnectedNow("OBDLink CX"), adapterSeen(remembered, LinkState.Connected(obdLink)))
-        assertEquals(AdapterSeen.ConnectedNow("00:22"), adapterSeen(Garage(), LinkState.Connected(unnamed)))
+        assertEquals(AdapterSeen.ConnectedNow(null), adapterSeen(Garage(), LinkState.Connected(unnamed)))
     }
 }

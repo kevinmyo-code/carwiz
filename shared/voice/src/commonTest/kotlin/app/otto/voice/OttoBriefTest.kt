@@ -108,6 +108,12 @@ class OttoBriefTest {
     }
 
     @Test
+    fun anUnnamedConnectedAdapterIsCalledTheAdapterNotItsAddress() {
+        val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.ConnectedNow(null), nothingRemembered, Units.UsCustomary)
+        assertTrue("- OBD adapter: the adapter is connected now." in facts, facts)
+    }
+
+    @Test
     fun ottoHearsWhenNoAdapterHasEverConnected() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Never, nothingRemembered, Units.UsCustomary)
         assertTrue("- OBD adapter: none has ever connected to this phone." in facts, facts)
@@ -117,6 +123,12 @@ class OttoBriefTest {
     fun ottoHearsWhenAnAdapterConnectedBeforeButIsNotConnectedNow() {
         val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, nothingRemembered, Units.UsCustomary)
         assertTrue("- OBD adapter: one has connected before, but none is connected now." in facts, facts)
+    }
+
+    @Test
+    fun ottoHearsWhenTheAdapterHistoryIsNotKnownYetAndDoesNotOfferTheGuide() {
+        val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Unknown, nothingRemembered, Units.UsCustomary)
+        assertTrue("- OBD adapter: not known yet, because the garage has not loaded. Do not offer the adapter guide until it is known." in facts, facts)
     }
 
     @Test

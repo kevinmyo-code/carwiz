@@ -1,6 +1,6 @@
 package app.otto.voice
 
-enum class SetupStop(val nextStep: String) {
+enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false) {
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
         "The app is not allowed to find nearby devices. Once the car is parked, the user can start a scan in the app and " +
@@ -25,8 +25,14 @@ enum class SetupStop(val nextStep: String) {
             "from the scan list in the app once the car is parked.",
     ),
     AdapterSilent("The adapter connected but did not answer. Ask the user to unplug it, wait a few seconds, plug it back in, and try again."),
-    CarSilent("The adapter answered, but the car did not. Ask the user to turn the ignition on, with the engine off if they like, then try again."),
-    NewStandard("The adapter works, but this car uses the newer OBD on UDS standard, which Otto cannot read yet. Say so plainly."),
+    CarSilent(
+        "The adapter answered, but the car did not. Ask the user to turn the ignition on, with the engine off if they like, then try again.",
+        adapterAnswered = true,
+    ),
+    NewStandard(
+        "The adapter works, but this car uses the newer OBD on UDS standard, which Otto cannot read yet. Say so plainly.",
+        adapterAnswered = true,
+    ),
     LinkLost("The connection dropped during the read. Ask the user to keep the phone near the car, then try again."),
     SearchReplaced(
         "A scan started in the app replaced this search, and the app's scan is running now. Wait a few seconds, then " +
@@ -40,5 +46,6 @@ enum class SetupStop(val nextStep: String) {
     CodesNotRead(
         "The adapter connected, but the car's trouble codes could not be read, so the first read did not work. Ask the user " +
             "to check that the ignition is on, then try again.",
+        adapterAnswered = true,
     ),
 }
