@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import app.otto.voice.NoKnowledge
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundWorkTest {
@@ -46,6 +47,7 @@ class BackgroundWorkTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        NoKnowledge,
         rememberNothing,
         VoiceLog {},
     )

@@ -14,6 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class ModelAndTools(
     private val model: LanguageModel,
     private val tools: CarTools,
+    private val issues: KnownIssues,
     private val timer: TurnTimer,
 ) : Answerer {
     private val conversation = mutableListOf<ModelMessage>()
@@ -103,7 +104,8 @@ class ModelAndTools(
 
     private suspend fun answerOf(call: ModelEvent.ToolCall): String {
         val started = timer.stopwatch()
-        val result = timer.within(VendorWait.Tool) { tools.run(call) }
+        val result = timer.within(VendorWait.Tool) { tools.run(call, issues) }
+        issues.want(tools.car())
         timer.toolRan(call.name, started)
         return result
     }

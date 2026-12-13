@@ -60,6 +60,13 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "is checked, or that the car is not in the table.",
         { emptyList() },
     ),
+    LookUpKnownIssues(
+        "look_up_known_issues",
+        "Look up the safety recalls and owner complaints filed with NHTSA, the US safety agency, for the user's car, by its " +
+            "make, model, and year. The records are loaded when the call starts. It marks each finding with its kind, and says " +
+            "when the records are out of date, not available, or do not cover the car.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
@@ -76,6 +83,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
                 ConnectAdapter -> SetupReport.of(setup.connect())
                 FindObdPort -> PortReport.of(car(), locations)
+                LookUpKnownIssues -> issues.report(car())
             }
         }
     }

@@ -4,6 +4,7 @@ import app.otto.voice.TranscriptLine.Who
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -18,12 +19,15 @@ class OttoCallTest {
         first: AudioMode,
         clips: ClipPicker = ClipPicker(FakeClipLibrary(), Random(1)),
         car: CarSnapshot = gtiWithACatalystCode,
+        tools: CarTools = FakeCarTools(snapshot = car),
+        val knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(),
+        rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val routing = FakeAudioRouting()
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock)
-        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))))
+        val model = FakeLanguageModel(clock, rounds)
         val log = mutableListOf<String>()
         val call = OttoCall(
             first,
@@ -36,7 +40,8 @@ class OttoCallTest {
                 turnEndModel = FakeTurnEndModel(),
             ),
             clips,
-            FakeCarTools(snapshot = car),
+            tools,
+            knowledge,
             FakeMemory(),
             VoiceLog { log += it },
             scope.testScheduler.timeSource,
@@ -57,6 +62,25 @@ class OttoCallTest {
         assertEquals(listOf(gtiWithACatalystCode), parts.model.asked.map { it.car })
         assertEquals(emptyList(), parts.textToSpeech.spoken)
         assertEquals(emptyList(), parts.speaker.played)
+    }
+
+    @Test
+    fun aCallLooksTheCarUpOnceAtTheStartAndTheToolAnswersFromThatLookup() = runTest {
+        val parts = Parts(
+            this,
+            AudioMode.ChatOnly,
+            tools = LiveCarTools(FakeCarReadings(), m3Car),
+            knowledge = FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 1_500),
+            rounds = listOf(listOf(ModelEvent.ToolCall("look_up_known_issues", emptyMap())), listOf(ModelEvent.Text("BMW recalled the driver's air bag."))),
+        )
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        parts.call.type("Any recalls?")
+        delay(2_000)
+        calling.cancel()
+        assertEquals(listOf(m3), parts.knowledge.asked)
+        val answered = parts.model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single()
+        assertTrue("Campaign 20V017000" in answered.result, answered.result)
     }
 
     @Test

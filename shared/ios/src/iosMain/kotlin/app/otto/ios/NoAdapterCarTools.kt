@@ -11,6 +11,7 @@ import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
+import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelEvent
@@ -30,9 +31,9 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
 
     override fun adapter(): AdapterSeen = AdapterSeen.Unknown
 
-    override suspend fun run(call: ModelEvent.ToolCall): String =
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
         if (call.name == OttoTool.SaveCarDetails.toolName) NOT_SAVED
-        else OttoTool.answer(call, PORTS, units, Clock.System.now())
+        else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now())
 
     private object NoAdapterReadings : CarReadings {
         override fun live(): LiveWindow = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
@@ -58,8 +59,6 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
     }
 
     private companion object {
-        val PORTS = ToolPorts(NoAdapterReadings, NoGarage, NoAdapterSetup, NoPortTable) { CarSnapshot.NoCar }
-
         const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
         const val NOT_SAVED = "Not saved: this iPhone build cannot store car details yet."
     }

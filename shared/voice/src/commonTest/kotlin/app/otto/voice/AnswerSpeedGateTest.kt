@@ -55,7 +55,7 @@ class AnswerSpeedGateTest {
             voice,
             TurnDetector(voice, FakeTurnEndModel(takesMs = 100, score = 0.97f), timer),
             speechToText,
-            ModelAndTools(model, tools, timer),
+            ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,

@@ -31,7 +31,7 @@ class CallOpeningTest {
             ScriptedVoice(quiet(5_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims),
-            ModelAndTools(model, FakeCarTools(snapshot = car), timer),
+            ModelAndTools(model, FakeCarTools(snapshot = car), KnownIssues(FakeVehicleKnowledge()), timer),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
             timer,

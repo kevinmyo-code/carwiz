@@ -277,7 +277,7 @@ class CallCoordinatorTest {
             ScriptedVoice(quiet(12_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf("")),
-            ModelAndTools(model, FakeCarTools(), timer),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

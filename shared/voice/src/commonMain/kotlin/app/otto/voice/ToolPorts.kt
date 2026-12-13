@@ -5,5 +5,6 @@ data class ToolPorts(
     val book: CarDetailsBook,
     val setup: AdapterSetup,
     val locations: PortLocations,
+    val issues: KnownIssues,
     val car: () -> CarSnapshot,
 )

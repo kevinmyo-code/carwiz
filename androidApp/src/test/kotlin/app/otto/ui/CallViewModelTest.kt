@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import app.otto.voice.NoKnowledge
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallViewModelTest {
@@ -83,6 +84,7 @@ class CallViewModelTest {
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
+                NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },
                 testScheduler.timeSource,

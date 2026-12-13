@@ -10,5 +10,6 @@ class LiveCarTools(private val readings: CarReadings, private val car: CarSnapsh
 
     override fun adapter() = AdapterSeen.ConnectedNow("OBDLink CX")
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, toolPorts(readings), Units.UsCustomary, Instant.DISTANT_PAST)
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
+        OttoTool.answer(call, toolPorts(readings, car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
 }

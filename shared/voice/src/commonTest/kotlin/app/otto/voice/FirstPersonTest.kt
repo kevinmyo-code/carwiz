@@ -28,6 +28,13 @@ class FirstPersonTest {
         listOf(PortLocation.Found("under the dashboard"), PortLocation.NotInTable).map(::FakePortLocations).map { PortReport.of(car, it) }
     } + PortReport.USUAL_SPOT
 
+    private val knownIssuesAnswers: List<String> = listOf(
+        KnowledgeLookup.Found(m3Pack),
+        KnowledgeLookup.Found(m3Pack.copy(match = NameMatch.Family, stale = true, recalls = listOf(airBagRecall.copy(parkIt = true, parkOutside = true, overTheAir = true)))),
+        KnowledgeLookup.NotMatched,
+        KnowledgeLookup.Unavailable("the backend could not be reached"),
+    ).map { KnownIssuesReport.of(m3, it) } + KnownIssuesReport.notLookedUp(gtiNotSetUp.setup.details) + KnownIssuesReport.stillLooking(m3)
+
     private val toolTexts: List<String> = OttoTool.entries.flatMap { tool ->
         listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
     }
@@ -44,7 +51,7 @@ class FirstPersonTest {
 
     @Test
     fun noFixedTextOttoSaysOrIsToldNamesHimInTheThirdPerson() {
-        val texts = setupAnswers + portAnswers + toolTexts + factTexts + spokenLines
+        val texts = setupAnswers + portAnswers + knownIssuesAnswers + toolTexts + factTexts + spokenLines
         assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
     }
 

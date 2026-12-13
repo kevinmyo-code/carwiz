@@ -138,7 +138,7 @@ class OttoToolTest {
     fun ottoGetsTheLiveValuesInTheRoundAfterHeAsksForThem() = runTest {
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(readNow), listOf(ModelEvent.Text("Idling at 790."))))
         val live = LiveWindow(secondsIn(9), LiveState.Sampling(emptyList()), listOf(engineSpeed(8 to 790.0)))
-        val answerer = ModelAndTools(model, LiveCarTools(live), TurnTimer(testScheduler.timeSource, RecordedMarks()))
+        val answerer = ModelAndTools(model, LiveCarTools(live), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()))
         assertEquals(listOf("Idling at 790."), answerer.answer(ModelMessage.UserSaid("What's the idle?")).toList())
         val answered = model.asked.last().conversation.last() as ModelMessage.ToolAnswered
         assertEquals("read_live_data", answered.tool)

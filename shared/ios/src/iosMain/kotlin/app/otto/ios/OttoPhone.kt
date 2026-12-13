@@ -88,7 +88,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NothingRemembered, log)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log)
     }
 
     private fun vendors(): VoiceVendors {
