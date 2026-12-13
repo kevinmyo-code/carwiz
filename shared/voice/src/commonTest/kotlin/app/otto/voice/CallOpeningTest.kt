@@ -99,7 +99,7 @@ class CallOpeningTest {
 
     @Test
     fun anOldOdometerReadingIsAskedForAgain() = runTest {
-        val lastReading = checkNotNull(gtiWithACatalystCode.setup.odometer)
+        val lastReading = checkNotNull(gtiWithACatalystCode.setup.odometer?.readings?.current)
         val stale = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(gaps = listOf(CriticalGap.StaleOdometer(lastReading))))
         val call = Call(this, stale)
         call.coordinator.call()
