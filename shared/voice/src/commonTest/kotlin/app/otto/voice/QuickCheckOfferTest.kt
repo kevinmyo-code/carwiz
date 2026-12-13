@@ -144,4 +144,13 @@ class QuickCheckOfferTest {
         assertEquals(listOf("Sure."), otto.say("Hi."))
         assertEquals(1, marks.all<TurnMark.QuickCheckOfferNotSaved>().size)
     }
+
+    @Test
+    fun noOfferIsMadeOrSavedWhileTheVinDecodeIsPending() = runTest {
+        val tools = LogTools(unstarted.copy(vinDecodePending = true))
+        val (otto, model) = call(tools, listOf(reply))
+        otto.say("Hi.")
+        assertTrue("quick check" !in facts(model.asked.single()), facts(model.asked.single()))
+        assertEquals(0, tools.stamps)
+    }
 }
