@@ -39,6 +39,7 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
@@ -74,7 +75,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
-    val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
+    private val fixedClips: FixedClips by lazy { VendorWiring.fixedClips(this, voiceLog(debugLog)) }
+
+    val clips: ClipPicker by lazy { ClipPicker(fixedClips, Random.Default) }
 
     private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
 
@@ -129,7 +132,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) },
+            { mode -> phoneCall(this, carTools, clips, fixedClips, turnModels, units, debugLog, mode) },
             voiceLog(debugLog),
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },

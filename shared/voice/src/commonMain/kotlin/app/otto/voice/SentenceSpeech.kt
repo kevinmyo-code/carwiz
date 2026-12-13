@@ -28,7 +28,7 @@ class SentenceSpeech(
         Ring.Tone -> speaker.play(RingTone.audio)
     }
 
-    override fun greeting(opening: Opening): OttoLine = clips.greeting(opening)
+    override fun greeting(opening: Opening): Greeting = clips.greeting(opening)
 
     override suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit, onStart: (heardIn: Duration) -> Unit) = when (line) {
         is OttoLine.Recorded -> {

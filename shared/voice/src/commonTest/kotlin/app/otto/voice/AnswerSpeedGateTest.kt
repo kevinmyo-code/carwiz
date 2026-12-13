@@ -26,7 +26,7 @@ class AnswerSpeedGateTest {
         val clock = TestClock(scope.testScheduler.timeSource)
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val voice = ScriptedVoice(
-            quiet(960),
+            quiet(3_000),
             speech(1_000),
             quiet(3_000),
             speech(1_200),
@@ -49,7 +49,7 @@ class AnswerSpeedGateTest {
             firstTokenMs = vendors.firstTokenMs,
         )
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
-        val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = vendors.firstAudioMs)
+        val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = listOf(vendors.firstAudioMs.first()) + vendors.firstAudioMs)
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
             voice,

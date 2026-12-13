@@ -47,7 +47,7 @@ class FirstPersonTest {
 
     @Test
     fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
-        val greetings = cars.flatMap { SpokenGreetings.fitting(OpeningQuestion.opening(it)) }
+        val greetings = SpokenGreetings.pickups + cars.flatMap { SpokenGreetings.followUps(OpeningQuestion.opening(it)) }
         assertTrue(greetings.isNotEmpty())
         assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.mentionsADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }
