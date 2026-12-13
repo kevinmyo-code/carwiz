@@ -29,7 +29,7 @@ internal object ServiceWords {
     private fun words(item: ServiceItem, done: String, mileage: String?): String =
         "${spoken(item)} $done" + mileage?.let { ", at $it" }.orEmpty()
 
-    private fun toldNow(done: DoneWhen): String = when (done) {
+    fun toldNow(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${day(done.day)}"
         is DoneWhen.About -> if (done.monthsAgo == 0) "this month" else "about ${months(done.monthsAgo)} ago"
     }

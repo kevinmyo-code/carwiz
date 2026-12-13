@@ -5,9 +5,9 @@ import app.otto.model.newestFirst
 
 internal object MaintenanceFacts {
     private val LOGGING =
-        "When the user tells you about a service, such as an oil change, save it with ${OttoTool.LogService.toolName}, with the " +
-            "mileage if they know it. Read the entry back when the tool asks you to, and send it again confirmed only if the user " +
-            "says it is right."
+        "When the user tells you about a service, such as an oil change, save it with ${OttoTool.LogService.toolName} as soon as " +
+            "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
+            "again confirmed only if they say it is right."
 
     private const val QUICK_CHECK =
         "When the car facts list a maintenance quick check, offer it right after you say \"That's all I need\", unless the user " +
