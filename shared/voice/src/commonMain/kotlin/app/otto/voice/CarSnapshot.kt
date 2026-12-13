@@ -9,6 +9,7 @@ import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.known
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
@@ -50,3 +51,16 @@ internal val CarSnapshot.details: CarDetails
         is CarSnapshot.NotScanned -> setup.details
         is CarSnapshot.Scanned -> setup.details
     }
+
+internal val CarSnapshot.knownDetails: Set<CriticalDetail>
+    get() = when (this) {
+        CarSnapshot.NoCar -> emptySet()
+        is CarSnapshot.NotScanned -> setup.knownDetails
+        is CarSnapshot.Scanned -> setup.knownDetails
+    }
+
+private val CarSetup.knownDetails: Set<CriticalDetail>
+    get() = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { freshOdometer })
+
+private val CarSetup.freshOdometer: Boolean
+    get() = odometer?.readings?.current != null && gaps.none { it.detail == CriticalDetail.Odometer }
