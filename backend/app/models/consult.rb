@@ -7,5 +7,6 @@ class Consult < ApplicationRecord
 
   scope :answered, -> { where.not(answer: nil) }
   scope :running, -> { where(answer: nil, created_at: RUNS_FOR.ago..) }
+  scope :counted, -> { answered.or(running) }
   scope :expired, -> { where(created_at: ...KEPT_FOR.ago) }
 end

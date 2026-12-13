@@ -122,7 +122,32 @@ class ConsultsTest < RelayTestCase
     response = consult(token)
 
     assert_equal "201", response.code
-    assert_equal 2, json(response)["consults_today"]
+    assert_equal 1, json(response)["consults_today"]
+  end
+
+  test "a consult that crashed before its answer does not cost a daily slot" do
+    token = register
+    travel_to Time.utc(2026, 12, 1, 12)
+    consult_running(token, codes: %w[P0420])
+    travel Consult::RUNS_FOR + 1.second
+    2.times { |n| neon_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
+    neon_answers
+
+    response = consult(token, codes: %w[P0171])
+
+    assert_equal "201", response.code
+    assert_equal 3, json(response)["consults_today"]
+  end
+
+  test "a consult still running counts toward the daily cap" do
+    token = register
+    2.times { |n| neon_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
+    consult_running(token, codes: %w[P0420])
+
+    response = consult(token, codes: %w[P0171])
+
+    assert_equal "429", response.code
+    assert_equal 3, json(response)["consults_today"]
   end
 
   test "an in progress answer is logged" do
