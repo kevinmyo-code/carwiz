@@ -182,7 +182,7 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 
 ### The guided steps
 
-1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says that it does not work with Otto yet. While the classic fallback is unbuilt, this applies on Android too.
+1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says, in the first person, that it does not work with him yet. While the classic fallback is unbuilt, this applies on Android too.
 2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
 3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
 4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). `connect_adapter` cannot show the prompt. Without the permission it stops with `PermissionMissing`, and Otto asks the user to allow it from a scan in the app once the car is parked.
@@ -199,10 +199,10 @@ Without an adapter, Otto still diagnoses from what the user describes, and says 
 
 Otto names two adapters, one price band each, and one place to buy. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase.
 
-> "You'll need a small plug-in Bluetooth adapter. Two that work with Otto on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Skip the very cheap no-name ones. Many don't work."
+> "You'll need a small plug-in Bluetooth adapter. Two that should work with me on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Skip the very cheap no-name ones. Many don't work."
 
 - Otto says "about", because prices drift. The picks table holds the date each price was read.
-- Otto says why it names these two: they work with Otto on both phones. That is a fact about Otto, not an advert.
+- Otto says why it names these two: they should work with him on both phones. He says it in the first person, such as "these should work with me", by Kevin's ruling of 2026-12-13 on #151. That is a fact about Otto, not an advert.
 - `[KEVIN: affiliate links, yes or no. Proposed: no, as #137 proposes. An affiliate link needs a disclosure under the FTC endorsement rules (general knowledge, not checked) and changes how the line sounds.]`
 - `[KEVIN: should Otto name an adapter for Android users who need Ford MS-CAN or GM SW-CAN? Only the MX+ covers those, and it needs the unbuilt classic fallback.]`
 
