@@ -106,16 +106,15 @@ class AdapterLink(
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
-        var hasWorked = hold.restored
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
-                hasWorked = true
+                hold.hasWorked = true
                 attempt = 0
             }
-            val after = if (hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
+            val after = if (hold.hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
             if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
                 hold.keptSaved = after == AfterFailure.StopAndKeepSaved
@@ -166,7 +165,7 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, val restored: Boolean) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, restored: Boolean) {
         private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
             it.complete(Connection.Failed(ScanProblem.LinkLost))
         }
@@ -175,6 +174,8 @@ class AdapterLink(
         val ended: Boolean get() = requests.isClosedForSend
 
         @Volatile var keptSaved = false
+
+        @Volatile var hasWorked = restored
 
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
