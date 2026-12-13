@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.flowOn
 class AudioRecordMicrophone(private val context: Context, private val log: VoiceLog) : Microphone {
     override fun windows(): Flow<AudioWindow> = flow {
         val record = open()
+        val effects = MicEffects.attach(record.audioSessionId, log)
         try {
             record.startRecording()
             log.write("mic on rate=${AudioWindow.SAMPLE_RATE_HZ} window=${AudioWindow.SAMPLES}")
             while (true) emit(AudioWindow(record.readWindow()))
         } finally {
             record.stop()
+            effects.release()
             record.release()
             log.write("mic off")
         }
