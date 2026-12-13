@@ -22,7 +22,7 @@ SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "ruby_source
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
-GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/voice/gemini"
+GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/gemini"
 
 CASES = [
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
@@ -49,6 +49,18 @@ CASES = [
 		"import app.otto.model.Vin\nimport app.otto.voice.Turn\nimport app.otto.obd.Car\n",
 		{"shared/voice/src/commonMain/kotlin/app/otto/voice/Tools.kt:3"},
 	),
+	(
+		"shared/voice/src/commonMain/kotlin/app/otto/voice/Vendor.kt",
+		"package app.otto.voice\nimport app.otto.gemini.GeminiRoute\n",
+		{"shared/voice/src/commonMain/kotlin/app/otto/voice/Vendor.kt:2"},
+	),
+	(
+		"shared/ios/src/iosMain/kotlin/app/otto/ios/Phone.kt",
+		"package app.otto.ios\nimport app.otto.gemini.GeminiRoute\nimport app.otto.voice.AudioMode\n",
+		set(),
+	),
+	("shared/voice/src/commonMain/kotlin/app/otto/voice/demo/Demo.kt", "package app.otto.voice.demo\n", set()),
+	(f"{GEMINI}/Misplaced.kt", "package app.otto.voice.gemini\n", {f"{GEMINI}/Misplaced.kt:1"}),
 	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
 	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
 	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),

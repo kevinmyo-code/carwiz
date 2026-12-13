@@ -1,10 +1,10 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.LiveListener
+import app.otto.gemini.LiveSocket
+import app.otto.gemini.LiveSockets
 import app.otto.voice.VoiceLog
-import app.otto.voice.gemini.GeminiRoute
-import app.otto.voice.gemini.LiveListener
-import app.otto.voice.gemini.LiveSocket
-import app.otto.voice.gemini.LiveSockets
 
 internal class FoundationLiveSockets(
     private val http: FoundationHttp,

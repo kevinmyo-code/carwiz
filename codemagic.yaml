@@ -31,6 +31,10 @@ workflows:
         script: xcodegen generate --spec iosApp/project.yml
       - name: Build the app for the simulator, unsigned
         script: |
+          set -o pipefail
+          log="$CM_EXPORT_DIR/xcodebuild.log"
+          mkdir -p "$CM_EXPORT_DIR"
+          status=0
           xcodebuild build \
             -project iosApp/Otto.xcodeproj \
             -scheme Otto \
@@ -41,11 +45,17 @@ workflows:
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO \
-            OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}"
+            OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}" 2>&1 | tee "$log" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "xcodebuild failed with status $status. Errors and deprecation warnings from $log:"
+            grep -E "error:|warning: .*deprecated" -A3 "$log" || true
+          fi
+          exit "$status"
       - name: Take screenshots in dark and light
         script: bash iosApp/scripts/screenshots.sh "$CM_EXPORT_DIR/screenshots"
         ignore_failure: true
     artifacts:
+      - $CM_EXPORT_DIR/xcodebuild.log
       - $CM_EXPORT_DIR/screenshots/*.png
       - shared/ios/build/xcode-frameworks/**/*.framework
 

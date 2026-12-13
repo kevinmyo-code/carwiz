@@ -1,9 +1,9 @@
 package app.otto.ios
 
+import app.otto.gemini.LiveListener
+import app.otto.gemini.LiveSocket
+import app.otto.gemini.LiveTranscribeWire
 import app.otto.voice.VoiceLog
-import app.otto.voice.gemini.LiveListener
-import app.otto.voice.gemini.LiveSocket
-import app.otto.voice.gemini.LiveTranscribeWire
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import platform.Foundation.NSHTTPURLResponse
