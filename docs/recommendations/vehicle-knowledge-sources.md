@@ -65,7 +65,7 @@ The issue asks for structured facts per make, model, year, and engine, plus owne
 
 ### vPIC
 
-`VpicVinDecoder` already calls `DecodeVinValues`. The vPIC FAQ says no licence or registration is needed and that the API has no daily limit. It asks that large batch jobs run at night US Eastern time or on weekends, and says the servers handle 1,000 to 2,000 calls a minute (checked). This corrects [the architecture](../architecture.md#what-otto-knows-about-each-car), which says vPIC has unpublished quotas. The vPIC API page also offers standalone databases for download (checked). The vPIC portal FAQ shows version 4.06, updated 2026-06-13 (secondary).
+`VpicVinDecoder` already calls `DecodeVinValues`. The vPIC FAQ says no licence or registration is needed and that the API has no daily limit. It asks that large batch jobs run at night US Eastern time or on weekends, and says the servers handle 1,000 to 2,000 calls a minute (checked). This corrects [the architecture](../architecture.md#what-otto-knows-about-each-car), which says vPIC has unpublished quotas. The vPIC API page also offers standalone databases for download (checked). Search snippets say the vPIC portal FAQ shows version 4.06, updated 2026-06-13 (unconfirmed: search snippets only).
 
 ### EPA fuel economy data
 
@@ -90,7 +90,7 @@ carwiz ships `shared/obd/dtc/sae-generic-codes.csv`, 9,533 generic code titles f
 ### Reddit and forums
 
 - Reddit's [Data API Terms](https://redditinc.com/policies/data-api-terms), last revised 2026-07-20, need a separate agreement for commercial use. They forbid deriving revenue from the API without written approval. They grant no right to train a model on user content without the rights holders' permission (checked). On termination the app must delete stored content and anything derived from it (checked). The [Developer Terms](https://redditinc.com/policies/developer-terms), last revised 2026-03-24, forbid training models on Reddit data without permission (checked).
-- TechCrunch reported on 2026-09-30 that Reddit ends public Data API access in March 2027. Unregistered apps lose access after 2027-01-12 (secondary). New requests closed on 2026-10-31 (secondary, several outlets).
+- TechCrunch reported on 2026-09-30 that Reddit ends public Data API access in March 2027. Unregistered apps lose access after 2027-01-12 (secondary). New requests reportedly closed on 2026-10-31 (unconfirmed: search snippets only).
 - Forum posts belong to their writers, and most forums set their own terms. No forum was checked one by one. A licensed deal would be needed for each site.
 
 ### YouTube transcripts
@@ -214,7 +214,7 @@ sealed interface KnowledgeLookup {
 - `BackendVehicleKnowledge` in `androidApp` is the adapter. It calls the endpoint with the install token and parses the answer into `KnowledgePack`.
 - `commonTest` gets a fake `VehicleKnowledge`, and the tool logic is tested against it.
 - The call warm-up looks up the pack once the car is known, so the pack is ready before the user speaks. The phone keeps the pack for the car for 7 days. [KEVIN: how long the phone may keep a car's knowledge pack.]
-- A new `OttoTool`, `look_up_known_issues`, reads the cached pack with optional `codes` and `topic` parameters. It never calls Rails inside a turn. `OttoTool`'s parameter types need a `Text` type for this.
+- A new `OttoTool`, `look_up_known_issues`, reads the cached pack with optional `codes` and `topic` parameters. It never calls Rails inside a turn. Both are `ParameterType.Text`, which `OttoTool` already has.
 
 ### How Otto cites it and says how sure it is
 
