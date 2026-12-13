@@ -501,10 +501,10 @@ While a phone call holds a spoken call (#195), the state word is "On hold", `cal
 
 Kevin ruled on #220, on 2026-12-13, that a Mute key turns the mic off, and that Otto keeps talking and hears nothing until the user unmutes. One Speaker key replaces the Speaker and Earpiece keys and toggles the speaker on and off, as a phone's call screen does. Off means the earpiece, or the car when Bluetooth is up. Chat only stays.
 
-Each item below is a proposal for Kevin. The build follows it today.
+Kevin decided four of the items below on #220, on 2026-12-13: where Speaker starts, the loudspeaker fallback, a typed message while muted, and a mute in the middle of a question. Each is marked Decided. Every other item is a proposal for Kevin. The build follows all of them today.
 
 - **Keys.** Row 1 holds Mute, Speaker, and Chat only, in that order, as a phone's call screen puts Mute first. Mute takes the Earpiece key's place, so the grid stays 3 by 2. The icons are the solid Punched `mute.svg` and `speaker.svg`. Each key is a toggle: on, it has the `ink` disc. Mute is on while the call is muted. Speaker is on while the phone's loudspeaker plays the call. Chat only is on in Chat only.
-- **Where Speaker routes.** The table below holds the routes. A voice call starts with the speaker off when the car's Bluetooth is up, so the call plays in the car, as Kevin ruled on #195. With no car, it starts with the speaker on, as before. A car that connects mid-call takes the call, and the Speaker key turns off. A car that drops while the speaker is off hands the call to the loudspeaker, and the Speaker key turns on. A car that drops while the speaker is on changes nothing. "The car" means any Bluetooth call device, so a headset counts too.
+- **Where Speaker routes.** Proposal: the table below holds the routes. Decided: a voice call starts with the speaker off when the car's Bluetooth is up, so the call plays in the car, as Kevin ruled on #195. With no car, it starts with the speaker on, as before. A car that connects mid-call takes the call, and the Speaker key turns off. A car that drops while the speaker is off hands the call to the loudspeaker, and the Speaker key turns on. A car that drops while the speaker is on changes nothing. "The car" means any Bluetooth call device, so a headset counts too.
 
   | Speaker key | Car's Bluetooth up | Car's Bluetooth down |
   | --- | --- | --- |
@@ -513,12 +513,13 @@ Each item below is a proposal for Kevin. The build follows it today.
 
 - **Chat only.** A tap on Chat only while it is on turns it off and returns to the route a new call would take: the car when it is up, else the loudspeaker. A tap on Speaker in Chat only turns the speaker on.
 - **Muted.** While muted, the state word says "Muted", `call_muted`, where it would say "Listening", and the meter is still. Thinking and Talking still show, because Otto still thinks and talks. The call bar shows the same word. The Mute key stays on whatever Otto does.
-- **A typed message while muted.** The message field shows while muted, so the user can still reach Otto. Otto answers a typed message as usual and says the answer aloud, because he still talks.
+- **A typed message while muted.** Decided: Otto answers a typed message as usual and says the answer aloud, because he still talks. Proposal: the message field shows while muted, so the user can still reach Otto.
+- **A mute in the middle of a question.** Decided: Otto answers what he heard before the mute. The turn ends at the mute, and the next turn after unmute starts fresh.
 - **Mute and Chat only.** In Chat only the mic is already off, so Mute is off and cannot be tapped. Mute is kept, and it comes back on when the call returns to a voice route.
 - **Mute and the hold (#219).** The two are separate. While the call is on hold, "On hold" wins over "Muted". Mute stays on across the hold, so a muted call is still muted when the hold ends. The Mute key can be tapped during a hold.
-- **Tap Speaker to resume.** While a lasting loss or a refusal holds the call, a tap on Speaker asks Android for the audio again and leaves the speaker as it was. A tap during a phone call's hold toggles the speaker as usual.
+- **Tap Speaker to resume.** While a lasting loss or a refusal holds the call, a tap on Speaker asks Android for the audio again and leaves the speaker as it was. TalkBack reads the tap as "Resume" (`call_resume`). A tap during a phone call's hold toggles the speaker as usual.
 - **Copy.** "Mute" (`call_mute`) and "Muted" (`call_muted`) are new. The microphone notice drops Earpiece: "Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone." (`call_mic_off`), and "Tap Speaker to allow it." (`call_mic_ask_again`, and the start of `call_mic_in_settings`).
-- **A car whose Bluetooth audio fails.** On Android 8 to 11, the car's audio link can fail to connect. The call then plays on the earpiece with the Speaker key off, so the key matches the sound, and the user taps Speaker to hear Otto. Before #220 it fell back to the loudspeaker.
+- **A car whose Bluetooth audio fails.** Decided: when the car's Bluetooth audio never connects, or the car refuses the call, the call falls back to the loudspeaker, and the Speaker key turns on to match.
 
 A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
 
