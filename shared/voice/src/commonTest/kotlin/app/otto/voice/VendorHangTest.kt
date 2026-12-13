@@ -20,6 +20,7 @@ class VendorHangTest {
         val toolMs: Long = 12,
         val firstAudioMs: Long = 250,
         val laterAudioMs: List<Long> = emptyList(),
+        val turnStartMs: Long = 1_000,
     )
 
     private class HungCall(scope: TestScope, vendors: Vendors) {
@@ -29,7 +30,7 @@ class VendorHangTest {
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
-            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(vendors.turnStartMs to TurnEvent.UserStarted, vendors.turnStartMs + 1_000 to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, finalTextMs = listOf(vendors.finalTextMs)),
             ModelAndTools(
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),
@@ -61,7 +62,7 @@ class VendorHangTest {
 
     @Test
     fun speechToTextThatNeverSendsTheFinalTextGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS), VendorWait.SpeechToTextFinal)
+        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS), VendorWait.SpeechToTextFinal)
     }
 
     @Test
@@ -94,5 +95,6 @@ class VendorHangTest {
     private companion object {
         const val HANG_MS = 25_000L
         const val AFTER_EVERY_DEADLINE_MS = 20_000L
+        const val AFTER_OTTOS_OPENING_MS = 4_000L
     }
 }

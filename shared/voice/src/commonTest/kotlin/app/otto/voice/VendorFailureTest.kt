@@ -132,13 +132,25 @@ class VendorFailureTest {
     }
 
     @Test
-    fun theWordsShownWhileTheUserTalkedGoAwayWhenSpeechToTextFails() = runTest {
+    fun theWordsShownWhileTheUserTalkedAreAnsweredWhenSpeechToTextFails() = runTest {
         val call = BrokenCall(this, Breaks(speechToText = true))
         launch {
             delay(4_200)
             call.heard.heardSoFar.emit("Any codes")
         }
         call.coordinator.call()
+        assertEquals(listOf("Any codes"), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User }.map { it.text })
+        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid("Any codes")), call.model.asked.single().conversation.filterIsInstance<ModelMessage.UserSaid>())
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.FinalFromInterim("Any codes".length, WordsMissing.Failed)), call.marks.all<TurnMark.FinalFromInterim>())
+    }
+
+    @Test
+    fun aTurnWithNoInterimWordsWhoseSpeechToTextFailsGetsAnApology() = runTest {
+        val call = BrokenCall(this, Breaks(speechToText = true))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(1, call.apologies())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 

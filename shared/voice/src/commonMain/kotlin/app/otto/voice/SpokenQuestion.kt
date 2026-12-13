@@ -5,7 +5,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 
-class SpokenQuestion(private val lines: Transcript) {
+class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer) {
     private val shown = mutableListOf<String>()
     private val finals = mutableListOf<Deferred<Result<String>>>()
 
@@ -25,7 +25,7 @@ class SpokenQuestion(private val lines: Transcript) {
             val heard = try {
                 Result.success(finalText())
             } catch (trouble: VendorTrouble) {
-                Result.failure(trouble)
+                lastInterim(part, trouble)
             }
             shown[part] = heard.getOrDefault("")
             lines.userSaying(joined(shown))
@@ -47,7 +47,11 @@ class SpokenQuestion(private val lines: Transcript) {
         throw checkNotNull(heard.lastOrNull()?.exceptionOrNull()) { "a question was asked before the user paused" }
     }
 
-    suspend fun heardNothing(): Boolean = finals.toList().awaitAll().all { it.exceptionOrNull() is NoWordsHeard }
+    suspend fun missingWords(): WordsMissing? {
+        val heard = finals.toList().awaitAll()
+        if (heard.any { it.isSuccess }) return null
+        return heard.mapNotNull { it.exceptionOrNull() as? VendorTrouble }.lastOrNull()?.let(WordsMissing::of)
+    }
 
     fun asked() = clear()
 
@@ -60,6 +64,13 @@ class SpokenQuestion(private val lines: Transcript) {
         lines.userDone()
         shown.clear()
         finals.clear()
+    }
+
+    private fun lastInterim(part: Int, trouble: VendorTrouble): Result<String> {
+        val interim = shown[part]
+        if (interim.isBlank()) return Result.failure(trouble)
+        timer.finalFromInterim(interim.length, WordsMissing.of(trouble))
+        return Result.success(interim)
     }
 
     private fun joined(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(" ")

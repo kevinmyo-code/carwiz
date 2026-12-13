@@ -27,7 +27,7 @@ class CallCoordinator(
     val state: StateFlow<CallState> = callState.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val question = SpokenQuestion(lines)
+    private val question = SpokenQuestion(lines, timer)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
     private var reply: OttoTalk? = null
@@ -118,10 +118,11 @@ class CallCoordinator(
     }
 
     private fun settle(scope: CoroutineScope): Job = scope.launch {
-        val nothing = question.heardNothing()
+        val missing = question.missingWords()
         val reason = held
-        if (reason != null && nothing) {
+        if (reason != null && missing != null) {
             held = null
+            timer.turnLetGo(missing)
             question.forget()
         } else {
             reason?.let(::cutHeld)
