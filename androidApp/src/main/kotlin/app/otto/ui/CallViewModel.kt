@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.voice.AudioMode
 import app.otto.voice.CurrentCall
+import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +29,14 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
         .flatMapLatest { call ->
-            call?.let { combine(it.state, it.transcript, it.mode, it.onHold, photoTrouble) { state, lines, mode, hold, trouble -> CallScreenState(state, lines, mode, it::length, trouble, hold) } } ?: flowOf(null)
+            call?.let { screenOf(it) } ?: flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun screenOf(call: OttoCall): Flow<CallScreenState> =
+        combine(call.state, call.transcript, call.mode, call.onHold, photoTrouble) { state, lines, mode, hold, trouble ->
+            CallScreenState(state, lines, mode, call::length, trouble, hold)
+        }.combine(combine(call.muted, call.voiceMode, ::Pair)) { screen, (muted, voiceMode) -> screen.copy(muted = muted, voiceMode = voiceMode) }
 
     fun start(mode: AudioMode) {
         photoTrouble.value = null
@@ -81,6 +88,10 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     fun switchTo(mode: AudioMode) {
         current.call.value?.switchTo(mode)
+    }
+
+    fun mute(on: Boolean) {
+        current.call.value?.mute(on)
     }
 
     fun hangUp() {

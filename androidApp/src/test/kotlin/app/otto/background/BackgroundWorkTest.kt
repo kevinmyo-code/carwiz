@@ -78,7 +78,7 @@ class BackgroundWorkTest {
         val calls = calls()
         val work = work(calls)
         link.value = LinkState.Connected(obdLink)
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
