@@ -19,6 +19,7 @@ class ConsultTurnTest {
     private val claimed = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "true", "pushback" to "true", "question" to "Why the misfire?"))
     private val consult = ModelEvent.ToolCall("consult", mapOf("question" to "Is it bad?"))
     private val askedDeeper = ModelMessage.UserSaid("Can you take a deeper look?")
+    private val whatIsWrong = ModelMessage.UserSaid("What is wrong with it?")
     private val yes = ModelMessage.UserSaid("Yes please.")
     private val offer = listOf(OttoBrief.DEEPER_LOOK_OFFER)
 
@@ -27,33 +28,45 @@ class ConsultTurnTest {
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
-    private suspend fun ModelAndTools.offered() = assertEquals(offer, answer(askedDeeper).toList())
+    private suspend fun ModelAndTools.offered() = assertEquals(offer, answer(whatIsWrong).toList())
 
     @Test
-    fun anAskGetsTheSpokenOfferAndAYesOnTheNextTurnRunsTheConsult() = runTest {
+    fun anAskOnTwoCodesRunsTheConsultOnTheSameTurnWithNoOffer() = runTest {
         val consultant = FakeConsultant(takesMs = 10_600)
-        val model = model(listOf(consult), listOf(consult), listOf(ModelEvent.Text("I think it is the cylinder 1 injector.")))
+        val model = model(listOf(consult), listOf(ModelEvent.Text("I think it is the cylinder 1 injector.")))
         val answerer = answerer(model, consultant)
-        answerer.offered()
-        assertEquals(emptyList(), consultant.asked)
-        assertEquals(1, model.asked.size)
-        val said = answerer.answer(yes).toList()
+        val said = answerer.answer(askedDeeper).toList()
         assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n", "I think it is the cylinder 1 injector."), said)
         assertEquals(ConsultWhy.UserAsked, consultant.asked.single().why)
         val conversation = model.asked.last().conversation
-        assertTrue(ModelMessage.OttoSaid(OttoBrief.DEEPER_LOOK_OFFER) in conversation)
+        assertTrue(conversation.none { it == ModelMessage.OttoSaid(OttoBrief.DEEPER_LOOK_OFFER) })
         assertTrue("It is most likely the cylinder 1 injector." in conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result)
         assertTrue(conversation.none { it == ModelMessage.OttoSaid(OttoBrief.LOOKING_INTO_IT) })
+        assertEquals(listOf("consult ran why=user_asked outcome=answered reused=false"), log)
     }
 
     @Test
-    fun aConsultOnTwoCodesTheUserDidNotAskForIsOfferedInCodesWords() = runTest {
+    fun aConsultOnTwoCodesTheUserDidNotAskForIsOfferedAndRunsOnlyOnAYes() = runTest {
         val consultant = FakeConsultant()
         val model = model(listOf(consult), listOf(consult), listOf(ModelEvent.Text("I think it is the injector.")))
         val answerer = answerer(model, consultant)
-        assertEquals(offer, answerer.answer(ModelMessage.UserSaid("What is wrong with it?")).toList())
+        assertEquals(offer, answerer.answer(whatIsWrong).toList())
+        assertEquals(emptyList(), consultant.asked)
         answerer.answer(yes).toList()
         assertEquals(ConsultWhy.OfferAfterCodes, consultant.asked.single().why)
+        assertEquals(listOf("consult offered ground=offer_after_codes", "consult ran why=offer_after_codes outcome=answered reused=false"), log)
+    }
+
+    @Test
+    fun anAskBeyondTheCallCapIsToldToTheModelAndRunsNoConsult() = runTest {
+        val consultant = FakeConsultant()
+        val done = listOf(ModelEvent.Text("I think it is the injector."))
+        val model = model(listOf(consult), done, listOf(consult), done, listOf(consult), listOf(ModelEvent.Text("I can't take another deeper look in this call.")))
+        val answerer = answerer(model, consultant)
+        repeat(2) { answerer.answer(askedDeeper).toList() }
+        assertEquals(listOf("I can't take another deeper look in this call."), answerer.answer(askedDeeper).toList())
+        assertEquals(2, consultant.asked.size)
+        assertEquals(ConsultRefusal.CallCapReached.told, model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result)
     }
 
     @Test
@@ -69,7 +82,7 @@ class ConsultTurnTest {
         val consultant = FakeConsultant()
         val model = model(listOf(consult), listOf(consult))
         val answerer = answerer(model, consultant)
-        val first = launch { answerer.answer(askedDeeper).collect { awaitCancellation() } }
+        val first = launch { answerer.answer(whatIsWrong).collect { awaitCancellation() } }
         delay(1_000)
         first.cancelAndJoin()
         assertEquals(offer, answerer.answer(yes).toList())
@@ -193,7 +206,7 @@ class ConsultTurnTest {
         val offeredAt = testScheduler.currentTime
         answerer.answer(yes).toList()
         assertTrue(testScheduler.currentTime - offeredAt > TOOL_TIMEOUT_MS)
-        assertEquals("consult ran why=user_asked outcome=answered reused=false", log.last())
+        assertEquals("consult ran why=offer_after_codes outcome=answered reused=false", log.last())
     }
 
     @Test

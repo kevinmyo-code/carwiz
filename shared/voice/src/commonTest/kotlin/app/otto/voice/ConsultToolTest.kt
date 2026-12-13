@@ -158,8 +158,36 @@ class ConsultToolTest {
     fun aRefusedConsultDoesNotUseUpTheCallsConsults() = runTest {
         val tool = tool(FakeConsultant(), car = gtiWithACatalystCode)
         repeat(3) { tool.admit(ottoSpoke = false, turn = it + 1, userSaid = "Is it bad?") }
-        tool.offered(turn = 4, ground = ConsultWhy.UserAsked)
-        assertEquals(ConsultGate.Eligible(ConsultWhy.UserAsked), tool.admit(ottoSpoke = false, turn = 5, userSaid = "Yes."))
+        tool.offered(turn = 4, ground = ConsultWhy.OfferAfterPushback)
+        assertEquals(ConsultGate.Eligible(ConsultWhy.OfferAfterPushback), tool.admit(ottoSpoke = false, turn = 5, userSaid = "Yes."))
+    }
+
+    @Test
+    fun aDirectAskIsAdmittedAtOnceWithNoOfferAndLogsThatTheUserAsked() = runTest {
+        val consultant = FakeConsultant()
+        val tool = tool(consultant)
+        val gate = tool.admit(ottoSpoke = false, turn = 1, userSaid = "Can you take a deeper look?")
+        assertEquals(ConsultGate.Eligible(ConsultWhy.UserAsked), gate)
+        tool.run(call, ConsultWhy.UserAsked)
+        assertEquals(ConsultWhy.UserAsked, consultant.asked.single().why)
+        assertEquals(listOf("consult ran why=user_asked outcome=answered reused=false"), log)
+    }
+
+    @Test
+    fun anAskOverAnOpenOfferRunsAsAnAskAndSpendsTheOffer() = runTest {
+        val tool = tool(FakeConsultant())
+        tool.offered(turn = 1, ground = ConsultWhy.OfferAfterCodes)
+        assertEquals(ConsultGate.Eligible(ConsultWhy.UserAsked), tool.admit(ottoSpoke = false, turn = 2, userSaid = "Yes, take a deeper look."))
+        assertEquals(ConsultGate.OfferInstead(ConsultWhy.OfferAfterCodes), tool.admit(ottoSpoke = false, turn = 3, userSaid = "Yes."))
+    }
+
+    @Test
+    fun aDirectAskBeyondTheCallCapIsRefusedAndOttoIsToldToSaySo() = runTest {
+        val tool = tool(FakeConsultant())
+        val gates = (1..3).map { turn -> tool.admit(ottoSpoke = false, turn = turn, userSaid = "Dig deeper.") }
+        assertEquals(listOf(ConsultGate.Eligible(ConsultWhy.UserAsked), ConsultGate.Eligible(ConsultWhy.UserAsked), ConsultGate.Refused(ConsultRefusal.CallCapReached)), gates)
+        assertEquals("consult refused reason=call_cap", log.last())
+        assertTrue("tell them you cannot take another" in ConsultRefusal.CallCapReached.told, ConsultRefusal.CallCapReached.told)
     }
 
     @Test

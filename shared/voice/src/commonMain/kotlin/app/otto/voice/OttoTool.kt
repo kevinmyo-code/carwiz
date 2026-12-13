@@ -76,8 +76,9 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     Consult(
         "consult",
         "Get a deeper look at a hard diagnosis from a stronger model that reasons over all the car's facts together. It takes " +
-            "about ten seconds. It reads the user's own words. When a deeper look may help, it speaks a short offer to the user and " +
-            "ends your turn. It runs only when the user answers that offer with a plain yes on their next turn.",
+            "about ten seconds. It reads the user's own words. When the user asks for a deeper look, it runs at once. Otherwise, when a " +
+            "deeper look may help, it speaks a short offer to the user and ends your turn, and it runs only when the user answers that " +
+            "offer with a plain yes on their next turn.",
         { ConsultAsked.parameters },
     ),
     ;
