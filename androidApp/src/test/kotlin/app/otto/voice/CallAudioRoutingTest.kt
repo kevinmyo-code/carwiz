@@ -52,6 +52,14 @@ class CallAudioRoutingTest {
     }
 
     @Test
+    fun aCarAlreadyHoldingTheCallIsStillLoggedAsTheChosenDevice() {
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, carKit))
+        audio.setCommunicationDevice(carKit)
+        assertTrue(routing().route(AudioMode.Speaker))
+        assertTrue("route mode=Speaker device=bluetooth_sco ok=true" in log, "log $log")
+    }
+
+    @Test
     fun aBluetoothLeHeadsetCountsAsTheCarsBluetooth() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, device(AudioDeviceInfo.TYPE_BLE_HEADSET)))
         routing().route(AudioMode.Speaker)

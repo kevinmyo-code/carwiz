@@ -33,8 +33,7 @@ class CommunicationDeviceRouting(
     }
 
     private fun select(mode: AudioMode, device: AudioDeviceInfo): Boolean {
-        if (audio.communicationDevice?.type == device.type) return true
-        val routed = audio.setCommunicationDevice(device)
+        val routed = audio.communicationDevice?.type == device.type || audio.setCommunicationDevice(device)
         val permission = if (bluetoothAllowed()) "" else " bluetooth_connect=denied"
         log.write("route mode=${mode.name} device=${deviceName(device.type)} ok=$routed$permission")
         return routed
