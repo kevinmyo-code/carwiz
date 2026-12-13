@@ -1,0 +1,274 @@
+{
+  "status": 200,
+  "body": {
+    "meta": {
+      "status": 200,
+      "messages": [],
+      "pagination": {
+        "count": 50,
+        "max": 50,
+        "offset": 0,
+        "sort": "id",
+        "order": null,
+        "total": 79,
+        "currentUrl": "https://api.nhtsa.gov/vehicles/models?offset=0&max=50&sort=id&make=BMW&modelYear=2011",
+        "nextUrl": "https://api.nhtsa.gov/vehicles/models?offset=50&max=50&sort=id&make=BMW&modelYear=2011",
+        "previousUrl": null
+      },
+      "filters": null,
+      "decoder": []
+    },
+    "results": [
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "128I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "135I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "135IS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "323I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "325"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "325I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "325XI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "328I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "328I XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "330"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "330I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "330XI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "335 IS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "335D"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "335I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "335I XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "525I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "525XI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "528I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "530I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "535I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "535I GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "535I XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "535I XDRIVE GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "550I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "550I GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "550I XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "550I XDRIVE GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "6 SERIES"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "740I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "740LI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "750I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "750I XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "750LI SEDAN"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "750LI XDRIVE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "750XI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "760LI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "ACTIVE HYBRID 750I"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "ACTIVE HYBRID 750LI"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "ACTIVE HYBRID X6"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "ACTIVEE"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "ACTIVEHYBRID 7"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "F650 GS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "F800 GS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "G 650 GS"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K 1300 GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K 1300 R"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K 1300 S"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K 1600 GT"
+      },
+      {
+        "modelYear": 2011,
+        "make": "BMW",
+        "vehicleModel": "K 1600 GTL"
+      }
+    ]
+  }
+}
