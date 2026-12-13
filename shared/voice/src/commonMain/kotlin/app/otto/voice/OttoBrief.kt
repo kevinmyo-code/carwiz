@@ -37,11 +37,13 @@ object OttoBrief {
             KnownIssuesGuide.TEXT + " " + SAVE_REPLY + " " +
             (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
+    fun alreadyTold(line: String): String =
+        "The app already told the user: $line Do not repeat it. Add only safety advice or an answer to anything else the user " +
+            "asked. If there is nothing to add, reply with no words."
+
     private val SAVE_REPLY =
-        "When you call ${OttoTool.SaveCarDetails.toolName} or ${OttoTool.LogService.toolName}, give any safety advice or answer " +
-            "in the same reply as the save call, because you get no later turn after a clean save. The app reads the saved values " +
-            "back to the user and asks the next setup question itself, so do not read the saved values back, and when you have " +
-            "nothing else to say, send the save call with no words."
+        "When you call ${OttoTool.SaveCarDetails.toolName} or ${OttoTool.LogService.toolName}, do not read the saved values back: " +
+            "the app reads them back to the user."
 
     private val SETUP_GUIDE =
         "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +

@@ -5,7 +5,6 @@ import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
-import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
@@ -27,7 +26,9 @@ class FixedSaveConfirmationTest {
     )
     private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))))
     private val saveOdometer = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48200"))
-    private val modelConfirms = listOf(ModelEvent.Text("Saved, 48,200 miles."))
+    private val nothingToAdd = emptyList<ModelEvent>()
+    private val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe.")
+    private val engineQuestion = "What engine does your car have?"
 
     private fun TestScope.setUpCall(rounds: List<List<ModelEvent>>, book: CarDetailsBook = RecordingBook(), after: CarSnapshot = needsEngine) =
         OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometerThenEngine, tools = SavingCarTools(needsOdometerThenEngine, after, now, book), rounds = rounds)
@@ -42,17 +43,48 @@ class FixedSaveConfirmationTest {
 
     private fun OttoCallParts.ottoLines() = call.transcript.value.filter { it.who == Who.Otto }.map { it.text }
 
+    private fun OttoCallParts.marked(next: String, tool: String = "save_car_details") =
+        assertTrue(log.any { it.endsWith("confirm_fixed tool=$tool next=$next") }, log.joinToString("\n"))
+
     @Test
-    fun aCleanOdometerSaveInSetupSpeaksTheConfirmationAndTheNextGapQuestionInOneModelCall() = runTest {
-        val parts = setUpCall(listOf(listOf(saveOdometer), modelConfirms))
+    fun anEmptySecondRoundInSetupFollowsTheLineWithTheNextGapQuestion() = runTest {
+        val parts = setUpCall(listOf(listOf(saveOdometer), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("48,200")
         calling.cancel()
         val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
-        assertTrue("48,200 miles" in reply, reply)
-        assertTrue(reply.endsWith("What engine does your car have?"), reply)
-        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=gap_question") }, parts.log.joinToString("\n"))
+        assertEquals(2, parts.model.asked.size)
+        assertTrue("48,200 miles" in reply.lines().first(), reply)
+        assertTrue(reply.endsWith(engineQuestion), reply)
+        assertTrue(parts.log.none { "apology_played" in it }, parts.log.joinToString("\n"))
+        parts.marked("gap_question")
+    }
+
+    @Test
+    fun adviceFromTheSecondRoundFollowsTheLineAndNoGapQuestionIsAsked() = runTest {
+        val parts = setUpCall(listOf(listOf(saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), listOf(advice)))
+        val calling = launch { parts.call.run() }
+        parts.typed("My check engine light is flashing, and it's at 48,000 miles.")
+        calling.cancel()
+        val reply = parts.ottoLines().last()
+        assertEquals(2, parts.model.asked.size)
+        assertTrue(reply.indexOf("48,000 miles") in 0 until reply.indexOf("pull over"), reply)
+        assertTrue(engineQuestion !in reply, reply)
+        parts.marked("model_words")
+    }
+
+    @Test
+    fun anEmptySecondRoundAtTheLastGapClosesSetUp() = runTest {
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        val setUp = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = emptyList()))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometer, tools = SavingCarTools(needsOdometer, setUp, now), rounds = listOf(listOf(saveOdometer), nothingToAdd))
+        val calling = launch { parts.call.run() }
+        parts.typed("48,200")
+        calling.cancel()
+        val reply = parts.ottoLines().last()
+        assertEquals(2, parts.model.asked.size)
+        assertTrue("48,200 miles" in reply && Regex("""That's all I need\. [^.?]+\?$""").containsMatchIn(reply), reply)
+        parts.marked("close_out")
     }
 
     @Test
@@ -69,103 +101,55 @@ class FixedSaveConfirmationTest {
     }
 
     @Test
-    fun aCleanServiceLogOutsideSetupSpeaksTheLineInOneModelCallAndAsksNothingMore() = runTest {
+    fun aCleanServiceLogOutsideSetupWithNothingToAddAsksNothingMore() = runTest {
         val logOilChange = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "3", "mileage_miles" to "38000"))
-        val parts = OttoCallParts(
-            this,
-            AudioMode.ChatOnly,
-            tools = SavingCarTools(gtiWithACatalystCode, gtiWithACatalystCode, now),
-            rounds = listOf(listOf(logOilChange), listOf(ModelEvent.Text("Logged it. Anything else?"))),
-        )
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, tools = SavingCarTools(gtiWithACatalystCode, gtiWithACatalystCode, now), rounds = listOf(listOf(logOilChange), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("My oil was changed three months ago at 38,000 miles.")
         calling.cancel()
         val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
-        assertTrue("oil change, about 3 months ago, at 38,000 miles" in reply, reply)
-        assertTrue('?' !in reply, reply)
-        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=log_service next=wait") }, parts.log.joinToString("\n"))
+        assertEquals(2, parts.model.asked.size)
+        assertTrue("oil change, about 3 months ago, at 38,000 miles" in reply && '?' !in reply, reply)
+        parts.marked("wait", tool = "log_service")
     }
 
     @Test
-    fun theHistoryAfterAFixedConfirmationHoldsTheLineAndTheQuestionForTheNextAnswer() = runTest {
-        val parts = setUpCall(listOf(listOf(saveOdometer), modelConfirms))
+    fun theSecondRoundIsToldTheLineAndTheHistoryHoldsTheLineAndTheQuestion() = runTest {
+        val parts = setUpCall(listOf(listOf(saveOdometer), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("48,200", "A 2.0 litre.")
         calling.cancel()
+        val told = parts.model.asked[1].conversation.last() as ModelMessage.ToolAnswered
+        assertTrue(told.told != null && "48,200 miles" in told.told, "$told")
         val answer = ModelMessage.UserSaid("A 2.0 litre.")
         val history = parts.model.asked.first { it.conversation.last() == answer }.conversation
-        val said = history.dropLast(1).last()
-        assertTrue(said is ModelMessage.OttoSaid && "48,200 miles" in said.text && said.text.endsWith("What engine does your car have?"), "$said")
-        assertTrue(said.text in parts.ottoLines(), "${parts.ottoLines()}")
+        assertEquals(listOf(told, ModelMessage.OttoSaid(engineQuestion), answer), history.takeLast(3))
     }
 
     @Test
     fun wordsTheModelSaidBeforeTheSaveAreNotSaidTwiceAndNoGapQuestionFollows() = runTest {
-        val parts = setUpCall(listOf(listOf(ModelEvent.Text("Got it."), saveOdometer), modelConfirms))
+        val parts = setUpCall(listOf(listOf(ModelEvent.Text("Got it."), saveOdometer), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("48,200")
         calling.cancel()
         val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
-        val confirmation = reply.lines().last()
+        val confirmation = reply.lines()[1]
         assertTrue(reply.startsWith("Got it.\n"), reply)
-        assertTrue(listOf("Got it", "Okay", "Thanks").none { it in confirmation }, reply)
-        assertTrue("48,200 miles" in confirmation && "What engine" !in confirmation, reply)
-    }
-
-    @Test
-    fun aSaveBesideAToolWhoseAnswerTheModelMustReadStillAsksTheModel() = runTest {
-        val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
-        val parts = setUpCall(listOf(listOf(saveOdometer, summarize), modelConfirms))
-        val calling = launch { parts.call.run() }
-        parts.typed("48,200")
-        calling.cancel()
-        assertEquals(2, parts.model.asked.size)
-        assertEquals("Saved, 48,200 miles.", parts.ottoLines().last())
-    }
-
-    @Test
-    fun afterSafetyAdviceFromTheModelTheSaveIsReadBackWithNoGapQuestion() = runTest {
-        val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe and don't drive it hard.")
-        val parts = setUpCall(listOf(listOf(advice, saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), modelConfirms))
-        val calling = launch { parts.call.run() }
-        parts.typed("My check engine light is flashing, and it's at 48,000 miles.")
-        calling.cancel()
-        val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
-        assertTrue("48,000 miles" in reply.lines().last(), reply)
-        assertTrue("What engine" !in reply && "That's all I need" !in reply, reply)
-        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=wait") }, parts.log.joinToString("\n"))
-    }
-
-    @Test
-    fun aSaveThatFillsTheLastGapClosesSetUpInOneModelCall() = runTest {
-        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
-        val setUp = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = emptyList()))
-        val parts = OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometer, tools = SavingCarTools(needsOdometer, setUp, now), rounds = listOf(listOf(saveOdometer), modelConfirms))
-        val calling = launch { parts.call.run() }
-        parts.typed("48,200")
-        calling.cancel()
-        val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
-        assertTrue("48,200 miles" in reply, reply)
-        assertTrue(Regex("""That's all I need\. [^.?]+\?$""").containsMatchIn(reply), reply)
-        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=close_out") }, parts.log.joinToString("\n"))
+        assertTrue(listOf("Got it", "Okay", "Thanks").none { it in confirmation } && "48,200 miles" in confirmation, reply)
+        assertTrue(engineQuestion !in reply, reply)
+        parts.marked("wait")
     }
 
     @Test
     fun aSilentSaveInALaterRoundAfterWordsInTheFirstStillAsksNothing() = runTest {
-        val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe.")
         val lookUp = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
-        val parts = setUpCall(listOf(listOf(advice, lookUp), listOf(saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), modelConfirms))
+        val parts = setUpCall(listOf(listOf(advice, lookUp), listOf(saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("My check engine light is flashing, and it's at 48,000 miles.")
         calling.cancel()
-        val confirmation = parts.ottoLines().last().lines().last()
-        assertEquals(2, parts.model.asked.size)
-        assertTrue("48,000 miles" in confirmation, confirmation)
-        assertTrue(listOf("Got it", "Okay", "Thanks", "What engine").none { it in confirmation }, confirmation)
+        val reply = parts.ottoLines().last()
+        assertEquals(3, parts.model.asked.size)
+        assertTrue("48,000 miles" in reply && listOf("Got it", "Okay", "Thanks", engineQuestion).none { it in reply }, reply)
     }
 
     @Test
@@ -173,18 +157,28 @@ class FixedSaveConfirmationTest {
         val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
         val saveEngine = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
         val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "3"))
-        val parts = setUpCall(listOf(listOf(saveEngine, logOil), modelConfirms), after = needsOdometer)
+        val parts = setUpCall(listOf(listOf(saveEngine, logOil), nothingToAdd), after = needsOdometer)
         val calling = launch { parts.call.run() }
         parts.typed("It's a 2.0 litre, and the oil was changed three months ago.")
         calling.cancel()
         val reply = parts.ottoLines().last()
-        assertEquals(1, parts.model.asked.size)
+        assertEquals(2, parts.model.asked.size)
         assertTrue("engine, 2.0 litre" in reply && "oil change, about 3 months ago" in reply && reply.endsWith("What does your odometer read?"), reply)
-        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details+log_service next=gap_question") }, parts.log.joinToString("\n"))
+        parts.marked("gap_question", tool = "save_car_details+log_service")
     }
 
     @Test
-    fun aCleanSaveBesideAHeldSaveStillAsksTheModel() = runTest {
+    fun aSaveBesideAToolWhoseAnswerTheModelMustReadSpeaksNoFixedLine() = runTest {
+        val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
+        val parts = setUpCall(listOf(listOf(saveOdometer, summarize), listOf(ModelEvent.Text("Saved, 48,200 miles."))))
+        val calling = launch { parts.call.run() }
+        parts.typed("48,200")
+        calling.cancel()
+        assertEquals("Saved, 48,200 miles.", parts.ottoLines().last())
+    }
+
+    @Test
+    fun aCleanSaveBesideAHeldSaveSpeaksNoFixedLine() = runTest {
         val lastWeek = OdometerReading(Miles(41_200), now - 7.days, OdometerSource.Told)
         val held = saveOdometer.copy(arguments = mapOf("odometer_miles" to "92000"))
         val clean = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
@@ -192,7 +186,6 @@ class FixedSaveConfirmationTest {
         val calling = launch { parts.call.run() }
         parts.typed("92,000, and it's a 2.0 litre.")
         calling.cancel()
-        assertEquals(2, parts.model.asked.size)
         assertEquals("Did you say 92,000 miles?", parts.ottoLines().last())
     }
 }
