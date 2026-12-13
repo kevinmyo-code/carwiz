@@ -1,20 +1,27 @@
 package app.otto.garage
 
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
-class SavedGarage(private val store: GarageStore) {
+class SavedGarage(private val store: GarageStore, private val log: DebugLog = DebugLog.Off) {
     private val lock = Mutex()
     private val current = MutableStateFlow<Garage?>(null)
     private val loadProblems = MutableStateFlow<List<GarageProblem>>(emptyList())
+    private val erasesAsked = MutableStateFlow(0)
+    private var erasesDone = 0
 
     val garage: StateFlow<Garage?> = current.asStateFlow()
     val problems: StateFlow<List<GarageProblem>> = loadProblems.asStateFlow()
 
-    suspend fun load(): Garage = lock.withLock { loaded() }
+    suspend fun load(): Garage = locked { loaded() }
 
     fun dismissProblems() {
         loadProblems.value = emptyList()
@@ -24,16 +31,50 @@ class SavedGarage(private val store: GarageStore) {
         edit { change(it) to Unit }
     }
 
-    suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = lock.withLock {
+    suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked {
         val (next, result) = change(loaded())
         store.save(next)
         current.value = next
+        if (eraseOwed()) {
+            log.write(LogTopic.Garage, "a garage save that began before the erase was erased again")
+            eraseNow()
+        }
         result
+    }
+
+    suspend fun erase() {
+        erasesAsked.update { it + 1 }
+        dismissProblems()
+        val free = withTimeoutOrNull(ERASE_WAITS_AT_MOST) { lock.lock() }
+        checkNotNull(free) { "the garage stayed busy for $ERASE_WAITS_AT_MOST, so it was not erased" }
+        try {
+            eraseNow()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private suspend inline fun <T> locked(work: () -> T): T = lock.withLock {
+        if (eraseOwed()) eraseNow()
+        work()
+    }
+
+    private fun eraseOwed() = erasesDone != erasesAsked.value
+
+    private suspend fun eraseNow() {
+        val asked = erasesAsked.value
+        store.save(Garage())
+        current.value = Garage()
+        erasesDone = asked
     }
 
     private suspend fun loaded(): Garage = current.value ?: store.load().let { load ->
         loadProblems.value = load.problems
         current.value = load.garage
         load.garage
+    }
+
+    private companion object {
+        val ERASE_WAITS_AT_MOST = 5.seconds
     }
 }
