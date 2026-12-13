@@ -27,7 +27,7 @@ class CarWatchTest {
     private val foreground = MutableStateFlow(true)
 
     private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved, callUp: Boolean = false) =
-        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = flowOf(callUp), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = flowOf(callUp), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes)
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {

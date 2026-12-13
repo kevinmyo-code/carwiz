@@ -44,6 +44,7 @@ class LiveRecordingTest {
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) + wallClockChange },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
+        decoder = vinNeverDecodes,
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch {

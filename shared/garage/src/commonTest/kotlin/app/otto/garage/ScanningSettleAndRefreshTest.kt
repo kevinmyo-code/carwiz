@@ -1,11 +1,13 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.obd.AdapterProfile
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +29,8 @@ class ScanningSettleAndRefreshTest {
     private var refused: ScanProblem? = null
     private var readTakes = Duration.ZERO
     private var refreshTakes = Duration.ZERO
+    private var decode: VinDecode = VinDecode.Failed(LookupProblem.Unreachable)
+    private val corolla = CarId("corolla")
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -46,6 +50,7 @@ class ScanningSettleAndRefreshTest {
             delay(refreshTakes)
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
+        decodeVin = { decode },
         log = log,
     )
 
@@ -144,12 +149,41 @@ class ScanningSettleAndRefreshTest {
     }
 
     @Test
-    fun theFirstRefreshOfACarJustSetUpWithoutAVinLandsOnItAndIsNotLoggedAsDropped() = runTest {
-        saved.load()
-        saved.update { it.add(CarId("corolla"), "New car") }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0420")))
-        scanning().refresh(obdLink)
-        assertEquals(corollaVin, saved.garage.value?.car(CarId("corolla"))?.vin)
+    fun theFirstRefreshOfACarJustSetUpLandsOnItWhenItsVinDecodesToTheToldCar() = runTest {
+        setUpCorolla()
+        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, null, null), emptySet())
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        assertEquals(corollaVin, saved.garage.value?.car(corolla)?.vin)
+        assertEquals(ScanState.Idle, scanning.state.value)
         assertEquals(emptyList(), lines.filter { it.startsWith("Otto/Scan refresh dropped") })
+    }
+
+    @Test
+    fun aFirstRefreshOfAnotherCarLeavesTheVinEmptyAndIsOfferedUntilTheUserSaysYes() = runTest {
+        setUpCorolla()
+        decode = VinDecode.Decoded(CarDetails("HONDA", "Civic", 2016, null, null), emptySet())
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        assertEquals(null, saved.garage.value?.car(corolla)?.vin)
+        val offer = assertIs<ScanState.NewCar>(scanning.state.value)
+        assertEquals(listOf(corolla), offer.couldBe.map { it.id })
+        scanning.claim(corolla)
+        assertEquals(corollaVin, saved.garage.value?.car(corolla)?.vin)
+    }
+
+    @Test
+    fun aFirstRefreshWhoseVinCouldNotBeDecodedIsOfferedNotFiled() = runTest {
+        setUpCorolla()
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        assertEquals(null, saved.garage.value?.car(corolla)?.vin)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+    }
+
+    private suspend fun setUpCorolla() {
+        saved.load()
+        saved.update { it.add(corolla, "New car").tell(corolla, CarDetails("Toyota", "Corolla", 2018, null, null)) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0420")))
     }
 }

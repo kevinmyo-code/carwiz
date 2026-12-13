@@ -17,6 +17,9 @@ class GarageTest {
     private val corolla = CarId("corolla")
     private val civic = CarId("civic")
     private val twoCars = Garage().add(civic, "Daily driver", civicVin).add(corolla, "Mum's Corolla")
+    private val toldCorolla = Garage().add(corolla, "New car").tell(corolla, CarDetails("Toyota", "Corolla", 2018, null, null))
+
+    private fun decodedAs(make: String, model: String, year: Int) = VinDecode.Decoded(CarDetails(make, model, year, null, null), emptySet())
 
     @Test
     fun addedCarIsListedAndSelected() {
@@ -226,11 +229,28 @@ class GarageTest {
     }
 
     @Test
-    fun theFirstRefreshOfTheOnlyCarBeforeItHasAVinIsFiledOnItWithItsVin() {
-        val onboarded = Garage().add(corolla, "New car")
-        val refreshed = onboarded.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null)
+    fun theFirstRefreshOfTheOnlyCarWhoseVinDecodesToTheCarTheUserToldIsFiledOnItWithItsVin() {
+        val refreshed = toldCorolla.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018))
         assertEquals(corollaVin, refreshed.car(corolla)?.vin)
         assertEquals(listOf(at(20)), refreshed.car(corolla)?.scans?.map { it.at })
+    }
+
+    @Test
+    fun aFirstRefreshWhoseVinDecodesToAnotherCarIsNotFiled() {
+        assertEquals(toldCorolla, toldCorolla.refresh(scan(20, carScan(civicVin)), lastRead = null, firstScanDecode = decodedAs("HONDA", "Civic", 2016)))
+    }
+
+    @Test
+    fun aFirstRefreshWhoseVinCouldNotBeDecodedIsNotFiled() {
+        assertEquals(toldCorolla, toldCorolla.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = VinDecode.Failed(LookupProblem.Unreachable)))
+    }
+
+    @Test
+    fun aFirstRefreshIsComparedOnlyWithWhatTheUserToldAndNeedsTheModelOrTheYear() {
+        val yearOnly = Garage().add(corolla, "New car").tell(corolla, CarDetails(null, null, 2018, null, null))
+        assertEquals(corollaVin, yearOnly.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018)).car(corolla)?.vin)
+        val makeOnly = Garage().add(corolla, "New car").tell(corolla, CarDetails("Toyota", null, null, null, null))
+        assertEquals(makeOnly, makeOnly.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018)))
     }
 
     @Test
