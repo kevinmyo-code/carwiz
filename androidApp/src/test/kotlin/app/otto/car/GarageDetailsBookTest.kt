@@ -1,6 +1,7 @@
 package app.otto.car
 
 import app.otto.garage.CallLive
+import app.otto.garage.CallRead
 import app.otto.garage.CarId
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
@@ -45,6 +46,8 @@ class GarageDetailsBookTest {
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),
         Units.UsCustomary,
         TimeSource.Monotonic,
+        frame = { CallRead.NoAdapter },
+        tests = { CallRead.NoAdapter },
         now = { now },
     )
 

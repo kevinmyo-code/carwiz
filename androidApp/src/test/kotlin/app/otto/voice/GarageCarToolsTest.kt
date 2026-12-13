@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -28,7 +29,7 @@ class GarageCarToolsTest {
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
     private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
-        GarageCarTools(car, MutableStateFlow(live), NoDetailsBook, units, time, now = { Instant.DISTANT_PAST })
+        GarageCarTools(car, MutableStateFlow(live), NoDetailsBook, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST })
 
     private fun second(s: Int) = callStart + s.seconds
 

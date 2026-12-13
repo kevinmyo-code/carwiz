@@ -21,7 +21,7 @@ class SaveCarDetailsTest {
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), live, into, units, now)
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), FakeCarReadings(live), into, units, now)
 
     @Test
     fun everyDetailTheModelSendsIsSavedAsTheCarsDetailsAndConfirmed() = runTest {

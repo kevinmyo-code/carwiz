@@ -11,6 +11,7 @@ enum class CodeKind(internal val service: Int) {
 class Car internal constructor(
     private val elm: Elm327,
     val protocol: ObdProtocol?,
+    private val beforeEachRequest: suspend () -> Unit = {},
 ) {
     private val noDataMeansAsleep = protocol?.isCan != true
 
@@ -25,24 +26,66 @@ class Car internal constructor(
 
     suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
 
-    suspend fun supportedLive(): Reading<LiveSupport> {
+    suspend fun supportedLive(): Reading<LiveSupport> = supported(liveRanges) { listOf(LIVE_SERVICE, it) }.decode { supported ->
+        LiveSupport(livePidsIn(supported), OxygenSensorLayout.reportedIn(supported))
+    }.logged("live support")
+
+    suspend fun live(pid: LivePid): Reading<Double> = value(listOf(LIVE_SERVICE, pid.pid), pid)
+
+    suspend fun freezeFrame(): Reading<FreezeFrame> = when (val causes = askData(frameRequest(FRAME_CAUSE_PID)).decode(::frameCausesIn)) {
+        is Reading.NotRead -> causes
+        is Reading.Read -> causes.value.firstOrNull()?.let { frameStoredBy(it) } ?: Reading.Read(FreezeFrame.NoneStored)
+    }.logged("freeze frame")
+
+    suspend fun monitorTests(): Reading<MonitorTests> {
+        val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("monitor tests")
+        if (!protocol.isCan) return Reading.Read(MonitorTests.OlderProtocol).logged("monitor tests")
+        return when (val supported = supported(monitorRanges) { listOf(TEST_SERVICE, it) }) {
+            is Reading.NotRead -> supported
+            is Reading.Read -> monitorsIn(supported.value).takeIf { it.isNotEmpty() }
+                ?.let { monitors -> Reading.Read(MonitorTests.Results(monitors.associateWith { testsOf(it) })) }
+                ?: Reading.Read(MonitorTests.NoneSupported)
+        }.logged("monitor tests")
+    }
+
+    private suspend fun testsOf(monitor: MonitorId): Reading<List<MonitorTest>> =
+        ask(listOf(TEST_SERVICE, monitor.id)).decode { messages -> testsIn(messages.map { it.drop(1) }, monitor) }
+
+    private suspend fun frameStoredBy(code: DtcCode): Reading<FreezeFrame> = when (val supported = supported(liveRanges, ::frameRequest)) {
+        is Reading.NotRead -> supported
+        is Reading.Read -> Reading.Read(
+            FreezeFrame.Stored(
+                code = code,
+                values = livePidsIn(supported.value).associateWith { value(frameRequest(it.pid), it) },
+                oxygenSensors = OxygenSensorLayout.reportedIn(supported.value),
+            ),
+        )
+    }
+
+    private suspend fun supported(ranges: List<Int>, request: (Int) -> List<Int>): Reading<Set<Int>> {
         val supported = mutableSetOf<Int>()
-        for (range in liveRanges) {
+        for (range in ranges) {
             if (range != 0 && range !in supported) break
-            when (val reading = ask(listOf(LIVE_SERVICE, range)).decode { supportedIn(it, range) }) {
-                is Reading.NotRead -> return reading.logged("live support")
+            when (val reading = askData(request(range)).decode { supportedIn(it, range) }) {
+                is Reading.NotRead -> return reading
                 is Reading.Read -> supported += reading.value
             }
         }
-        val pids = LivePid.entries.filter { it.pid in supported }.toSet()
-        return Reading.Read(LiveSupport(pids, OxygenSensorLayout.reportedIn(supported))).logged("live support")
+        return Reading.Read(supported)
     }
 
-    suspend fun live(pid: LivePid): Reading<Double> =
-        ask(listOf(LIVE_SERVICE, pid.pid)).decode { messages -> messages.firstNotNullOfOrNull(pid::valueIn) }
+    private suspend fun value(request: List<Int>, pid: LivePid): Reading<Double> =
+        askData(request).decode { data -> data.firstNotNullOfOrNull(pid::valueIn) }
 
-    private suspend fun ask(request: List<Int>, hides: HiddenReply? = null) =
-        elm.request(request, noDataMeansAsleep = noDataMeansAsleep, hides = hides)
+    private suspend fun askData(request: List<Int>): Reading<List<List<Int>>> =
+        ask(request).decode { messages -> messages.map { it.drop(request.size) } }
+
+    internal fun waitingBeforeEachRequest(wait: suspend () -> Unit): Car = Car(elm, protocol, wait)
+
+    private suspend fun ask(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> {
+        beforeEachRequest()
+        return elm.request(request, noDataMeansAsleep = noDataMeansAsleep, hides = hides)
+    }
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
 }
@@ -53,6 +96,8 @@ private const val VIN_ITEM_COUNT = 1
 private const val LEGACY_VIN_LINES = 5
 private const val LEGACY_VIN_LINE_BYTES = 4
 private val PRINTABLE = 0x20..0x7E
+
+private fun livePidsIn(supported: Set<Int>): Set<LivePid> = LivePid.entries.filter { it.pid in supported }.toSet()
 
 private fun codesIn(message: List<Int>, can: Boolean): List<DtcCode> {
     val payload = message.drop(1)

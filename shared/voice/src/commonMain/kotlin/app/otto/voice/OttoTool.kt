@@ -33,18 +33,34 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "fuel type, or what the odometer shows. Send only the details the user gave.",
         CarDetailsArguments::parameters,
     ),
+    ReadFreezeFrame(
+        "read_freeze_frame",
+        "Read the freeze frame: the snapshot of engine values the car saved when a trouble code set, such as engine " +
+            "speed, load, coolant temperature, fuel trims, and vehicle speed at that moment. It is read from the car " +
+            "when the call starts.",
+        { emptyList() },
+    ),
+    ReadMonitorTests(
+        "read_monitor_tests",
+        "Read the car's on-board monitor test results: misfire counts per cylinder, and the catalyst, oxygen sensor, " +
+            "EGR, and EVAP tests with their limits and whether each passed. It is read from the car when the call " +
+            "starts. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
 
-        suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow, book: CarDetailsBook, units: Units, now: Instant): String =
+        suspend fun answer(call: ModelEvent.ToolCall, car: CarReadings, book: CarDetailsBook, units: Units, now: Instant): String =
             when (entries.firstOrNull { it.toolName == call.name } ?: error("Otto has no tool named ${call.name}")) {
-                ReadLiveData -> LiveReport.now(live)
+                ReadLiveData -> LiveReport.now(car.live())
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(live, it.coerceIn(SECONDS)) }
+                    ?.let { LiveReport.summary(car.live(), it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
+                ReadFreezeFrame -> FreezeFrameReport.of(car.freezeFrame())
+                ReadMonitorTests -> MonitorTestsReport.of(car.monitorTests())
             }
     }
 }

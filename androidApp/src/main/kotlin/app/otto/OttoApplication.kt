@@ -104,7 +104,7 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     private val carTools: CarTools by lazy {
-        GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, TimeSource.Monotonic, Clock.System::now)
+        GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests, Clock.System::now)
     }
 
     val currentCall: CurrentCall by lazy {
