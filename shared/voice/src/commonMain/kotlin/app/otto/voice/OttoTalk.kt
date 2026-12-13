@@ -9,6 +9,7 @@ class OttoTalk(
     val count: TalkCount,
     private val onCut: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit,
     val resumable: Boolean = false,
+    private val silence: () -> Unit = {},
 ) {
     private var pausedAt: TimeMark? = null
     val active: Boolean get() = job.isActive
@@ -23,6 +24,7 @@ class OttoTalk(
 
     fun pause(at: TimeMark) {
         count.freeze()
+        silence()
         pausedAt = at
     }
 

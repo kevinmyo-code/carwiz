@@ -16,11 +16,11 @@ class ResumeAfterHoldTest {
     private val threeSentences = listOf(ModelEvent.Text("One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
     private val okay = listOf(ModelEvent.Text("Okay."))
 
-    private class Parts(scope: TestScope, rounds: List<List<ModelEvent>>) {
+    private class Parts(scope: TestScope, rounds: List<List<ModelEvent>>, nextTokenMs: Long = 0) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock)
-        val model = FakeLanguageModel(clock, rounds)
+        val model = FakeLanguageModel(clock, rounds, nextTokenMs = nextTokenMs)
         val holds = MutableStateFlow<CallHold>(CallHold.Released)
         val log = mutableListOf<String>()
         val call = OttoCall(
@@ -65,6 +65,23 @@ class ResumeAfterHoldTest {
         delay(2_000)
         calling.cancel()
         assertEquals(ModelMessage.OttoSaid("One. Two. Three."), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
+    }
+
+    @Test
+    fun aRoundStillStreamingWhenTheHoldEndsIsSaidOnceAndInOrder() = runTest {
+        val parts = Parts(this, listOf(threeSentences), nextTokenMs = 1_000)
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("Any codes?")
+        delay(1_500)
+        parts.hold()
+        delay(500)
+        parts.release()
+        delay(4_000)
+        calling.cancel()
+        assertEquals(1, parts.repliesSpoken.count { it == "Three." }, "spoken ${parts.repliesSpoken}")
+        assertEquals("Three.", parts.repliesSpoken.last())
+        assertEquals(1, parts.call.transcript.value.count { it.text == "One. Two. Three." })
     }
 
     @Test

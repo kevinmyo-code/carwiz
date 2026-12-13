@@ -240,12 +240,16 @@ class CallCoordinator(
             timer.replyCut(reason, shownChars, spokenChars)
             answerer.heard(spokenChars)
         }
+        var speaking: Job? = null
         val replying = launch {
-            reply(lines.ottoSaying(answering).onEach(count::shown), count)
+            replyUntilPaused(lines.ottoSaying(answering).onEach(count::shown), count) { voice ->
+                speaking = voice
+                if (count.isFrozen) voice.cancel()
+            }
             if (count.isFrozen) answerer.heard(count.spokenChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
-        return OttoTalk(replying, count, onCut, resumable = !onHold)
+        return OttoTalk(replying, count, onCut, resumable = !onHold, silence = { speaking?.cancel() })
     }
 
     private suspend fun open(count: TalkCount) {
@@ -307,6 +311,22 @@ class CallCoordinator(
     private suspend fun reply(answer: Flow<String>, count: TalkCount) {
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, heardBy(count)) { callState.value = CallState.Speaking } }
+        callState.value = CallState.Listening
+    }
+
+    private suspend fun replyUntilPaused(answer: Flow<String>, count: TalkCount, speaking: (Job) -> Unit) {
+        callState.value = CallState.Thinking
+        recovery.apologiseWhenVendorFails(answerer::interrupted) {
+            coroutineScope {
+                val words = Channel<String>(Channel.UNLIMITED)
+                speaking(launch { speechOut.speak(words.receiveAsFlow(), heardBy(count)) { callState.value = CallState.Speaking } })
+                try {
+                    answer.collect { words.send(it) }
+                } finally {
+                    words.close()
+                }
+            }
+        }
         callState.value = CallState.Listening
     }
 
