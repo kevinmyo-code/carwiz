@@ -237,6 +237,7 @@ class ModelAndTools(
         conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)
         turnSaid += SaidAt(index, emitted)
         answeredThisTurn = true
+        ottoSpokeThisTurn = true
         say(line)
         say(LINE_BREAK)
     }
