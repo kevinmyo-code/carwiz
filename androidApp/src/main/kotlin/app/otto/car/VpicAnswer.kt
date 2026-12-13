@@ -97,7 +97,7 @@ internal fun vpicDecode(body: String): VinDecode {
     } ?: return VinDecode.Failed(LookupProblem.BadAnswer)
     val electrification = result.field("ElectrificationLevel")?.substringBefore(' ')
     val details = CarDetails(
-        make = result.field("Make"),
+        make = result.field("Make")?.let(::vpicMake),
         model = result.field("Model"),
         year = result.field("ModelYear")?.toIntOrNull(),
         engine = result.engine(electrification),

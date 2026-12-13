@@ -50,7 +50,7 @@ class CallOpeningTest {
         }
     }
 
-    private val anAnswer = ScriptedTurns(2_000L to TurnEvent.UserStarted, 3_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+    private val anAnswer = ScriptedTurns(2_000L to TurnEvent.UserStarted(), 3_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     @Test
     fun theRingPlaysFirstWhileTheGreetingIsFetchedAndAGreetingReadyEarlyWaitsForTheRingToEnd() = runTest {
@@ -230,7 +230,7 @@ class CallOpeningTest {
     fun theUserTalkingOverTheGreetingStopsItAndOttoNeverAsksTheQuestion() = runTest {
         val turns = ScriptedTurns(
             400L to TurnEvent.BargeIn,
-            400L to TurnEvent.UserStarted,
+            400L to TurnEvent.UserStarted(),
             1_400L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         val call = Call(this, gtiNotSetUp, turns)
@@ -241,7 +241,7 @@ class CallOpeningTest {
         }
         call.coordinator.call()
         assertEquals(listOf(0L, 250L, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
-        assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf(user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
 
@@ -249,7 +249,7 @@ class CallOpeningTest {
     fun theUserTalkingOverTheQuestionStopsItAndTheModelStillKnowsItWasAsked() = runTest {
         val turns = ScriptedTurns(
             900L to TurnEvent.BargeIn,
-            900L to TurnEvent.UserStarted,
+            900L to TurnEvent.UserStarted(),
             1_900L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         val call = Call(this, gtiNotSetUp, turns)

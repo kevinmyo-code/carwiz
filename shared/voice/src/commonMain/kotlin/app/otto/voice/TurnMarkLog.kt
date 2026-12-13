@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import kotlin.time.Duration
+
 class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
     override fun mark(mark: TurnMark) = log.write(
         when (mark) {
@@ -23,17 +25,24 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
-            is TurnMark.TurnStart -> "turn_start state=${mark.state.wire}"
+            is TurnMark.TurnStart -> "turn_start state=${mark.state.wire} via=${mark.via.wire}" + quiet(mark.quiet) + fromEchoTail(mark.fromEchoTail)
+            is TurnMark.EchoTailSpeech -> "echo_tail_speech ms=${mark.spoke.inWholeMilliseconds} at_ms=${mark.at.inWholeMilliseconds} peak=${mark.peak} floor=${mark.floor}"
             is TurnMark.TurnLetGo -> "turn_let_go why=${mark.why.wire}"
             is TurnMark.TurnDropped -> "turn_dropped why=no_words wait=${mark.wait.wire} missing=${mark.missing.wire}"
             is TurnMark.FinalFromInterim -> "stt_final_from_interim chars=${mark.chars} why=${mark.why.wire}"
             is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.FollowUpMissed -> "follow_up_missed window_ms=${mark.window.inWholeMilliseconds}"
+            is TurnMark.ResumeResay -> "resume_resay chars=${mark.chars}"
+            is TurnMark.ResayDropped -> "resume_resay dropped held_ms=${mark.heldFor.inWholeMilliseconds}"
             is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
         },
     )
+
+    private fun quiet(quiet: Duration?) = quiet?.let { " quiet_ms=${it.inWholeMilliseconds}" } ?: ""
+
+    private fun fromEchoTail(start: EchoTailStart?) = start?.let { " onset_ms=${it.onset.inWholeMilliseconds} peak=${it.peak} floor=${it.floor}" } ?: ""
 
     private fun cut(reason: CutReason, shownChars: Int, spokenChars: Int) =
         "reason=${reason.wire} shown_chars=$shownChars spoken_chars=$spokenChars"

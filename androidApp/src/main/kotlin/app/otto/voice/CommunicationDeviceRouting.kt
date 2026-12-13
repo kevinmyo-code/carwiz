@@ -10,6 +10,7 @@ class CommunicationDeviceRouting(
     private val audio: AudioManager,
     private val log: VoiceLog,
     private val bluetoothAllowed: () -> Boolean,
+    private val bluetoothRefused: () -> Unit,
 ) : AudioRouting {
     override fun route(mode: AudioMode): Boolean {
         if (!mode.spoken) {
@@ -23,7 +24,11 @@ class CommunicationDeviceRouting(
             return false
         }
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
-        return candidates.any { select(mode, it) }
+        val (bluetooth, phone) = candidates.partition { it.type in bluetoothCallDevices }
+        if (bluetooth.any { select(mode, it) }) return true
+        if (bluetooth.isEmpty()) return phone.any { select(mode, it) }
+        bluetoothRefused()
+        return available.firstOrNull { it.type == bluetoothFallback }?.let { select(mode, it) } ?: false
     }
 
     override fun release() {
@@ -33,8 +38,7 @@ class CommunicationDeviceRouting(
     }
 
     private fun select(mode: AudioMode, device: AudioDeviceInfo): Boolean {
-        if (audio.communicationDevice?.type == device.type) return true
-        val routed = audio.setCommunicationDevice(device)
+        val routed = audio.communicationDevice?.type == device.type || audio.setCommunicationDevice(device)
         val permission = if (bluetoothAllowed()) "" else " bluetooth_connect=denied"
         log.write("route mode=${mode.name} device=${deviceName(device.type)} ok=$routed$permission")
         return routed

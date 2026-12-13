@@ -24,6 +24,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.otto.voice.HoldCause
+import app.otto.voice.CallHold
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,6 +51,8 @@ class CallViewModelTest {
     private val main = StandardTestDispatcher()
     private val speaker = RecordingSpeaker()
     private val routing = RecordingRouting()
+    private val holds = MutableStateFlow<CallHold>(CallHold.Released)
+    private val bluetooth = MutableStateFlow(false)
     private val log = mutableListOf<String>()
     private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
 
@@ -73,7 +78,7 @@ class CallViewModelTest {
         newCall = { mode ->
             OttoCall(
                 mode,
-                CallAudio(Microphone { microphone }, speaker, routing),
+                CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
@@ -231,10 +236,10 @@ class CallViewModelTest {
         calls.hide()
         current.end()
         runCurrent()
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(CallState.Listening, calls.screen.value?.call)
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
         assertTrue(calls.shown.value)
         calls.hangUp()
     }
@@ -283,14 +288,28 @@ class CallViewModelTest {
     }
 
     @Test
+    fun theScreenShowsWhyTheCallIsHeldUntilItIsReleased() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        holds.value = CallHold.Held(HoldCause.Loss)
+        runCurrent()
+        assertEquals(HoldCause.Loss, calls.screen.value?.hold)
+        holds.value = CallHold.Released
+        runCurrent()
+        assertNull(calls.screen.value?.hold)
+        calls.hangUp()
+    }
+
+    @Test
     fun switchingTheAudioModeShowsAndRoutesIt() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.switchTo(AudioMode.Earpiece)
+        calls.switchTo(AudioMode.Handset)
         runCurrent()
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
-        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Earpiece), routing.routed)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
+        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Handset), routing.routed)
         calls.hangUp()
     }
 
@@ -339,5 +358,33 @@ class CallViewModelTest {
         assertEquals(CallState.Dropped, calls.screen.value?.call)
         assertTrue(log.any { "call dropped" in it && "the speaker failed" in it }, "log $log")
         assertEquals(null, routing.routed.last())
+    }
+
+    @Test
+    fun mutingShowsOnTheScreenAndIsLogged() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.mute(true)
+        runCurrent()
+        assertTrue(checkNotNull(calls.screen.value).muted)
+        calls.mute(false)
+        runCurrent()
+        assertFalse(checkNotNull(calls.screen.value).muted)
+        assertEquals(listOf("mute_on", "mute_off"), log.filter { it.startsWith("mute_") })
+        calls.hangUp()
+    }
+
+    @Test
+    fun aCallStartedInTheCarGoesToTheCarAndChatOnlyKnowsTheWayBack() = runTest(main) {
+        bluetooth.value = true
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(AudioMode.Handset, screen.mode)
+        assertEquals(AudioMode.Handset, screen.voiceMode)
+        assertEquals(listOf<AudioMode?>(AudioMode.Handset), routing.routed)
+        calls.hangUp()
     }
 }

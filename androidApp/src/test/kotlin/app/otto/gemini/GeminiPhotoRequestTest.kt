@@ -49,7 +49,7 @@ class GeminiPhotoRequestTest {
         received()
         val body = Fixtures.parse(received().body.readUtf8())
         val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
-        assertEquals(OttoBrief.instructions(Units.UsCustomary), brief)
+        assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), brief)
         assertTrue("say what you see, how sure you are, and what to do next" in brief)
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)

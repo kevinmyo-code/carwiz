@@ -53,7 +53,7 @@ extension CallShown {
 
     private static func mode(_ mode: AudioMode) -> CallMode {
         switch mode {
-        case AudioMode.earpiece: .earpiece
+        case AudioMode.handset: .earpiece
         case AudioMode.chatonly: .chatOnly
         default: .speaker
         }
@@ -78,7 +78,7 @@ extension CallMode {
     var audioMode: AudioMode {
         switch self {
         case .speaker: AudioMode.speaker
-        case .earpiece: AudioMode.earpiece
+        case .earpiece: AudioMode.handset
         case .chatOnly: AudioMode.chatonly
         }
     }

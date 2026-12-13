@@ -3,7 +3,11 @@ package app.otto.voice
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
-class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
+class FakeSpeechOut(
+    private val clock: TestClock,
+    private val sentenceAudio: Duration = Duration.ZERO,
+    private val pickupStartsIn: Duration = Duration.ZERO,
+) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
     val spoken = mutableListOf<String>()
@@ -18,19 +22,19 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun greeting(opening: Opening): Greeting = Greeting(OttoLine.Recorded(pickup), followUp = null)
 
-    override suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit, onStart: (heardIn: Duration) -> Unit) {
+    override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onSpoken(line.words.length)
+        onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now + pickupStartsIn, now + pickupStartsIn) })
         onStart(Duration.ZERO)
     }
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<String>, onSpoken: (chars: Int) -> Unit, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         reply.collect {
             spoken += it
-            onSpoken(it.length)
+            onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.length, now, now + sentenceAudio) })
             onAudio()
         }
     }

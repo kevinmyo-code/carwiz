@@ -19,10 +19,9 @@ import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
-import app.otto.voice.CallState
 
 @Composable
-fun CallBar(state: CallState, callTime: () -> String?, onReturn: () -> Unit, modifier: Modifier = Modifier) {
+fun CallBar(look: CallLook, callTime: () -> String?, onReturn: () -> Unit, modifier: Modifier = Modifier) {
     val onCall = OttoTheme.colors.onCall
     Row(
         modifier = modifier
@@ -37,7 +36,7 @@ fun CallBar(state: CallState, callTime: () -> String?, onReturn: () -> Unit, mod
         Box(Modifier.size(OttoSize.lamp).background(onCall))
         Text(stringResource(R.string.call_bar), Modifier.weight(1f), style = OttoTheme.type.strong, color = onCall)
         Text(
-            listOfNotNull(stringResource(callLook(state).word), callTime()).joinToString(" "),
+            listOfNotNull(stringResource(look.word), callTime()).joinToString(" "),
             style = OttoTheme.type.small,
             color = onCall,
         )

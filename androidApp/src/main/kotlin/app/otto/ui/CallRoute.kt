@@ -48,6 +48,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         },
         onHangUp = viewModel::hangUp,
         modifier = modifier,
+        onMute = viewModel::mute,
         onLeave = leave,
         carName = carName,
         callTime = rememberCallTime(state.length),

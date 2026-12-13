@@ -1,0 +1,47 @@
+package app.otto.voice
+
+import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.TestScope
+
+class OttoCallParts(
+    scope: TestScope,
+    first: AudioMode,
+    clips: ClipPicker = ClipPicker(FakeClipLibrary(), Random(1)),
+    car: CarSnapshot = gtiWithACatalystCode,
+    tools: CarTools = FakeCarTools(snapshot = car),
+    val knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(),
+    rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
+    val routing: FakeAudioRouting = FakeAudioRouting(),
+    val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
+    microphone: Microphone = Microphone { emptyFlow() },
+    val bluetooth: MutableStateFlow<Boolean> = MutableStateFlow(false),
+    val refusals: MutableSharedFlow<Unit> = MutableSharedFlow(extraBufferCapacity = 1),
+    silent: Set<String> = emptySet(),
+) {
+    val clock = TestClock(scope.testScheduler.timeSource)
+    val speaker = FakeSpeaker(clock)
+    val textToSpeech = FakeTextToSpeech(clock, silent = silent)
+    val model = FakeLanguageModel(clock, rounds)
+    val log = mutableListOf<String>()
+    val call = OttoCall(
+        first,
+        CallAudio(microphone, speaker, routing, holds, bluetooth, refusals),
+        VoiceVendors(
+            speechToText = FakeSpeechToText(clock),
+            model = model,
+            textToSpeech = textToSpeech,
+            voiceActivity = ScriptedVoice(),
+            turnEndModel = FakeTurnEndModel(),
+            consultant = unusedConsultant,
+        ),
+        clips,
+        tools,
+        knowledge,
+        FakeMemory(),
+        VoiceLog { log += it },
+        scope.testScheduler.timeSource,
+    )
+}

@@ -26,10 +26,10 @@ class ConsultOfferCallTest {
         )
     }
 
-    private val firstTurn = listOf(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+    private val firstTurn = listOf(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     private fun yeahAt(ms: Long, bargeIn: Boolean) =
-        listOfNotNull(if (bargeIn) ms to TurnEvent.BargeIn else null, ms + 100 to TurnEvent.UserStarted, ms + 600 to TurnEvent.UserFinished(TurnEndReason.Early))
+        listOfNotNull(if (bargeIn) ms to TurnEvent.BargeIn else null, ms + 100 to TurnEvent.UserStarted(), ms + 600 to TurnEvent.UserFinished(TurnEndReason.Early))
 
     @Test
     fun anOfferAfterOttoSpokeIsNotMadeSoABargeInYeahRunsNoConsult() = runTest {

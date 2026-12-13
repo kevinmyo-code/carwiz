@@ -34,9 +34,9 @@ class PausedQuestionTest {
     }
 
     private val pauseThenResume = ScriptedTurns(
-        1_000L to TurnEvent.UserStarted,
+        1_000L to TurnEvent.UserStarted(),
         2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-        2_200L to TurnEvent.UserStarted,
+        2_200L to TurnEvent.UserStarted(),
         3_000L to TurnEvent.UserFinished(TurnEndReason.Early),
     )
 
@@ -78,10 +78,10 @@ class PausedQuestionTest {
     @Test
     fun aQuestionOttoAlreadyAnsweredIsNotAskedAgainAfterABargeIn() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_800L to TurnEvent.BargeIn,
-            2_800L to TurnEvent.UserStarted,
+            2_800L to TurnEvent.UserStarted(),
             3_500L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         val call = Call(this, turns)
