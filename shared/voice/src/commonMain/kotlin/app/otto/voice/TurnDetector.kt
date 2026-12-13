@@ -122,8 +122,9 @@ class TurnDetector(
         private fun peakLevel(window: AudioWindow): Int = window.pcm.maxOfOrNull { abs(it.toInt()) } ?: 0
     }
 
-    private companion object {
-        const val TURN_END_PRE_ROLL_MS = 200
-        const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
+    companion object {
+        const val ECHO_TAIL_MS = 640
+        private const val TURN_END_PRE_ROLL_MS = 200
+        private const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }
 }

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -74,8 +75,31 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun ottosEchoHeardJustAfterThePlaybackEndsNeverStartsAUserTurn() = runTest {
+        val events = heard(ScriptedVoice(echo(3_200), Heard(320, 0.9f, 4_000), quiet(1_000)), FakeTurnEndModel(), playing = playingUntil(3_200))
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun aUserTurnAfterOttosEchoTailStartsAsUsual() = runTest {
+        val events = heard(ScriptedVoice(echo(3_200), quiet(960), speech(640), quiet(1_000)), FakeTurnEndModel(), playing = playingUntil(3_200))
+        assertEquals(listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events)
+    }
+
+    @Test
+    fun theUserSpeakingClearlyOverOttosEchoTailStartsATurnBeforeTheTailEndsWithNoBargeIn() = runTest {
+        val voice = ScriptedVoice(echo(3_200), speech(640, level = 25_000), quiet(1_000))
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(voice.windows(), playingUntil(3_200)).map { testScheduler.currentTime to it }.toList()
+        assertEquals(listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events.map { it.second })
+        assertTrue(events.first().first < 3_200 + TurnDetector.ECHO_TAIL_MS)
+    }
+
+    @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)
     }
+
+    private fun TestScope.playingUntil(ms: Long): () -> Boolean = { testScheduler.currentTime < ms }
 }
