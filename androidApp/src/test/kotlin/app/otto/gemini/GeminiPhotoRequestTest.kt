@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.AdapterSeen
 import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
@@ -42,7 +43,7 @@ class GeminiPhotoRequestTest {
         server.enqueue(MockResponse())
         server.enqueue(MockResponse().setBody(Fixtures.text("text/reply.sse")))
         model.warmUp(recall)
-        model.stream(ModelRequest(gti, listOf(ModelMessage.UserShowed(tinyJpeg)))).toList()
+        model.stream(ModelRequest(gti, AdapterSeen.Before, listOf(ModelMessage.UserShowed(tinyJpeg)))).toList()
         received()
         val body = Fixtures.parse(received().body.readUtf8())
         val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
@@ -51,7 +52,7 @@ class GeminiPhotoRequestTest {
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)
         assertEquals(
-            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json")),
+            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json")),
             turn.getValue("parts").jsonArray.map { it.jsonObject },
         )
     }

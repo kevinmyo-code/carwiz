@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.AdapterSeen
 import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
@@ -26,7 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeminiLanguageModelTest {
     private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(listOf("does their own oil changes"), emptyList())
-    private val asked = ModelRequest(gti, listOf(ModelMessage.UserSaid("Any codes?")))
+    private val asked = ModelRequest(gti, AdapterSeen.Before, listOf(ModelMessage.UserSaid("Any codes?")))
 
     @Test
     fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
@@ -64,7 +65,7 @@ class GeminiLanguageModelTest {
         assertEquals(OttoBrief.instructions(Units.UsCustomary), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, recall, Units.UsCustomary), "Any codes?"), first.texts)
+        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary), "Any codes?"), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 

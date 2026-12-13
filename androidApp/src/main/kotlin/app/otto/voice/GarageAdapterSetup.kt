@@ -1,0 +1,44 @@
+package app.otto.voice
+
+import app.otto.car.carCode
+import app.otto.garage.GuidedStage
+import app.otto.garage.GuidedStep
+import app.otto.garage.ScanProblem
+import app.otto.garage.SearchCut
+import kotlin.time.Duration
+
+class GarageAdapterSetup(private val guided: suspend (within: Duration) -> GuidedStep) : AdapterSetup {
+    override suspend fun connect(): SetupResult = when (val step = guided(READ_WITHIN)) {
+        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
+        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
+        is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
+        is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
+        is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
+        is GuidedStep.CutShort -> SetupResult.Stopped(stopFor(step.by))
+        is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
+    }
+
+    private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {
+        ScanProblem.NotAllowed -> SetupStop.PermissionMissing
+        ScanProblem.BluetoothOff -> SetupStop.BluetoothOff
+        ScanProblem.LocationOff -> SetupStop.LocationOff
+        ScanProblem.NoAdapterFound -> SetupStop.NoAdapterFound
+        ScanProblem.CouldNotConnect -> SetupStop.CouldNotConnect
+        ScanProblem.NotAnAdapter -> SetupStop.NotAnAdapter
+        ScanProblem.AdapterSilent -> SetupStop.AdapterSilent
+        ScanProblem.NoCar -> SetupStop.CarSilent
+        ScanProblem.NewStandard -> SetupStop.NewStandard
+        ScanProblem.LinkLost -> SetupStop.LinkLost
+    }
+
+    private fun stopFor(cut: SearchCut): SetupStop = when (cut) {
+        SearchCut.NewSearch -> SetupStop.SearchReplaced
+        SearchCut.Read -> SetupStop.PickedInTheApp
+        SearchCut.Dismissed -> SetupStop.SearchDismissed
+    }
+
+    private fun stageFor(stage: GuidedStage): SetupStage = when (stage) {
+        GuidedStage.Searching -> SetupStage.Searching
+        GuidedStage.Reading -> SetupStage.Reading
+    }
+}

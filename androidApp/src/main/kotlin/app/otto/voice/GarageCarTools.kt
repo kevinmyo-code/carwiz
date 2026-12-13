@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.StateFlow
 
 class GarageCarTools(
     private val snapshot: () -> CarSnapshot,
+    private val adapterSeen: () -> AdapterSeen,
     private val live: StateFlow<CallLive>,
     private val book: CarDetailsBook,
+    private val setup: AdapterSetup,
+    private val locations: PortLocations,
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
@@ -26,15 +29,15 @@ class GarageCarTools(
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this, book, units, now())
+    override fun adapter(): AdapterSeen = adapterSeen()
+
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, ToolPorts(this, book, setup, locations, snapshot), units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
-
-    private companion object {
-        val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
-    }
 }
+
+internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

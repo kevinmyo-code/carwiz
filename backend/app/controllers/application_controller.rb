@@ -2,6 +2,7 @@ class ApplicationController < ActionController::API
   include ActionController::HttpAuthentication::Token::ControllerMethods
 
   before_action :authenticate_install
+  rescue_from(Install::Gone) { head :unauthorized }
 
   private
 

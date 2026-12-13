@@ -2,6 +2,7 @@ package app.otto.gemini
 
 import app.otto.model.Units
 import app.otto.voice.CarSnapshot
+import app.otto.voice.AdapterSeen
 import app.otto.voice.CarTools
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
@@ -21,6 +22,7 @@ class GeminiToolRoundTest {
     private val idleRpm = object : CarTools {
         private val readings = ArrayDeque(listOf("790 rpm", "791 rpm"))
         override fun car() = CarSnapshot.NoCar
+        override fun adapter() = AdapterSeen.Never
         override suspend fun run(call: ModelEvent.ToolCall): String = readings.removeFirst()
     }
 

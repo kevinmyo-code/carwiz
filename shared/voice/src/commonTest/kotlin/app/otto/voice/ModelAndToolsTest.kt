@@ -31,6 +31,16 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun eachRoundTellsTheModelWhetherAnAdapterIsConnectedNow() = runTest {
+        val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
+        val model = model(listOf(connect), listOf(ModelEvent.Text("You're connected.")))
+        val obdLink = AdapterSeen.ConnectedNow("OBDLink CX")
+        val tools = FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to obdLink))
+        answerer(model, tools).answer(ModelMessage.UserSaid("It's plugged in.")).toList()
+        assertEquals(listOf(AdapterSeen.Never, obdLink), model.asked.map { it.adapter })
+    }
+
+    @Test
     fun aToolCallRunsTheToolAndSendsItsResultInASecondRound() = runTest {
         val model = model(
             listOf(ModelEvent.Text("Clearing them."), clearCodes),
