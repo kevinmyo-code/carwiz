@@ -178,7 +178,7 @@ class SpeculationTest {
     fun aGuessAfterATurnCutOffBetweenItsTwoToolsIsKept() = runTest {
         val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
         val answerer = ModelAndTools(model, tools, timer())
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
         delay(7_000)

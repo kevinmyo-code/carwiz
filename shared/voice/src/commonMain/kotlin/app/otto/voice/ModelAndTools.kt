@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -81,20 +82,20 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>) = coroutineScope {
-        val answers = async { calls.forEach { run(it) } }
-        if (!ottoSpokeThisRound && withTimeoutOrNull(CHECK_IN_AFTER) { answers.await() } == null) {
+        val answers = calls.map { call -> async { answerOf(call) } }
+        if (!ottoSpokeThisRound && withTimeoutOrNull(CHECK_IN_AFTER) { answers.awaitAll() } == null) {
             ottoSpokeThisTurn = true
             emit(OttoBrief.CHECKING_THE_CAR)
             emit(LINE_BREAK)
         }
-        answers.await()
+        calls.zip(answers).forEach { (call, answer) -> conversation += ModelMessage.ToolAnswered(call.name, answer.await()) }
     }
 
-    private suspend fun run(call: ModelEvent.ToolCall) {
+    private suspend fun answerOf(call: ModelEvent.ToolCall): String {
         val started = timer.stopwatch()
         val result = timer.within(VendorWait.Tool) { tools.run(call) }
         timer.toolRan(call.name, started)
-        conversation += ModelMessage.ToolAnswered(call.name, result)
+        return result
     }
 
     private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =

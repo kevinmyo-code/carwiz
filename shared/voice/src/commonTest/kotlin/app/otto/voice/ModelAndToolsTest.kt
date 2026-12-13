@@ -93,9 +93,21 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun twoToolCallsInOneRoundWaitSideBySideAndAnswerInTheirOrder() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 4_000L, "clear_codes" to 3_000L))
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertTrue(testScheduler.currentTime < 6_000, "the turn took ${testScheduler.currentTime} ms")
+        assertEquals(
+            listOf(ModelMessage.ToolAnswered("read_codes", "P0420"), ModelMessage.ToolAnswered("clear_codes", "cleared")),
+            model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>(),
+        )
+    }
+
+    @Test
     fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
         val answerer = answerer(model, tools)
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
         delay(7_000)

@@ -7,6 +7,7 @@ class FakeCarTools(
     private val results: Map<String, String> = emptyMap(),
     car: CarSnapshot = CarSnapshot.NoCar,
     private val takesMs: Long = 12,
+    private val takesMsFor: Map<String, Long> = emptyMap(),
 ) : CarTools {
     val ran = mutableListOf<ModelEvent.ToolCall>()
 
@@ -14,7 +15,7 @@ class FakeCarTools(
 
     override suspend fun run(call: ModelEvent.ToolCall): String {
         ran += call
-        delay(takesMs)
+        delay(takesMsFor[call.name] ?: takesMs)
         return results.getValue(call.name)
     }
 }
