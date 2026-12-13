@@ -52,7 +52,7 @@ An install may look up 30 cars in each UTC hour, counted in `knowledge_lookup_ho
 | `make`, `model_year` | The car as NHTSA names it. |
 | `nhtsa_models` | Every NHTSA model name whose records the answer holds. |
 | `fetched_at`, `stale` | When Rails read NHTSA. `stale` is `true` when the copy is older than 7 days because NHTSA did not answer the refresh. |
-| `recalls` | One entry per campaign: `campaign_number`, `component`, `summary`, `consequence`, `remedy`, `reported_on`, `park_it`, `park_outside`, `over_the_air`, and `evidence: Recall`. Newest first. |
+| `recalls` | One entry per campaign: `campaign_number`, `component`, `summary`, `consequence`, `remedy`, `reported_on`, `park_it`, `park_outside`, `over_the_air`, `filed_under`, and `evidence: Recall`. `filed_under` lists each name in `nhtsa_models` that NHTSA filed the campaign under, such as `["CAMRY HYBRID"]`, so the phone can say which model a recall is for. Newest first. |
 | `complaints` | `evidence: OwnerReports`, `total`, and `components`: for each component, `complaints`, `crashes`, `fires`, `injuries`, `deaths`, and `newest_filed_on`. Most complaints first. |
 | `sources` | The two NHTSA endpoints, each with its evidence kind. |
 

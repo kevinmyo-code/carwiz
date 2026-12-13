@@ -60,6 +60,15 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     assert_equal 25, response.parsed_body["complaints"]["total"]
   end
 
+  test "each recall names every NHTSA model it was filed under" do
+    look_up("BMW", "3 Series", 2004)
+
+    pack = response.parsed_body
+    filed_under = pack["recalls"].index_by { it["campaign_number"] }.transform_values { it["filed_under"] }
+    assert_equal %w[325I 325XI 330I 330XI], filed_under.fetch("14V428000").sort
+    assert pack["recalls"].all? { it["filed_under"].any? && (it["filed_under"] - pack["nhtsa_models"]).empty? }
+  end
+
   test "a car looked up again within 7 days is answered from the cache" do
     look_up("BMW", "M3", 2011)
     @nhtsa.request_paths

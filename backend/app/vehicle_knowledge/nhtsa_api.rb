@@ -26,7 +26,7 @@ class NhtsaApi
 
   def recalls(make:, model:, model_year:)
     path = "recalls/recallsByVehicle"
-    shaped(path) { json(path, make:, model:, modelYear: model_year).fetch("results").map { recall(it) } }
+    shaped(path) { json(path, make:, model:, modelYear: model_year).fetch("results").map { recall(it, model) } }
   end
 
   def complaints(make:, model:, model_year:)
@@ -77,7 +77,7 @@ class NhtsaApi
     parsed.is_a?(Hash) && parsed["results"] == [] && parsed.values_at("message", "Message").include?(NO_RESULTS_MESSAGE)
   end
 
-  def recall(row)
+  def recall(row, model)
     NhtsaRecall.new(
       campaign_number: text(row, "NHTSACampaignNumber"),
       component: text(row, "Component"),
@@ -87,7 +87,8 @@ class NhtsaApi
       reported_on: Date.strptime(text(row, "ReportReceivedDate"), "%d/%m/%Y"),
       park_it: row.fetch("parkIt", false) == true,
       park_outside: row.fetch("parkOutSide", false) == true,
-      over_the_air: row.fetch("overTheAirUpdate", false) == true
+      over_the_air: row.fetch("overTheAirUpdate", false) == true,
+      filed_under: [ model ]
     )
   end
 

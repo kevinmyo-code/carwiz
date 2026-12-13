@@ -21,6 +21,7 @@ class CreateVehicleKnowledgePacks < ActiveRecord::Migration[8.1]
       t.boolean :park_it, null: false
       t.boolean :park_outside, null: false
       t.boolean :over_the_air, null: false
+      t.string :filed_under, array: true, null: false
     end
     add_index :pack_recalls, [ :vehicle_knowledge_pack_id, :campaign_number ], unique: true, name: "index_pack_recalls_on_pack_and_campaign"
 

@@ -19,7 +19,7 @@ module KnowledgeAnswer
   end
 
   def self.recall(row)
-    row.slice(:campaign_number, :component, :summary, :consequence, :remedy, :park_it, :park_outside, :over_the_air)
+    row.slice(:campaign_number, :component, :summary, :consequence, :remedy, :park_it, :park_outside, :over_the_air, :filed_under)
       .merge(evidence: "Recall", reported_on: row.reported_on.iso8601)
   end
 

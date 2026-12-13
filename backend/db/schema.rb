@@ -74,6 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000004) do
     t.boolean "park_it", null: false
     t.boolean "park_outside", null: false
     t.boolean "over_the_air", null: false
+    t.string "filed_under", null: false, array: true
     t.index ["vehicle_knowledge_pack_id", "campaign_number"], name: "index_pack_recalls_on_pack_and_campaign", unique: true
   end
 
