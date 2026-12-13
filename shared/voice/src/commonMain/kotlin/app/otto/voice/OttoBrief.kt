@@ -36,7 +36,11 @@ object OttoBrief {
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
             KnownIssuesGuide.TEXT + " " +
             "When the car " +
-            "facts list details you still need, ask for them before you help with anything else, even an open issue. " +
+            "facts list details you still need, ask for them before you help with anything else, even an open issue, " +
+            "except a possible safety problem: a warning light, overheating, low oil pressure, brakes, or a check engine " +
+            "light that is flashing or not yet described. Deal with that first, by the rules above, and ask for the details " +
+            "after. Ask only for the details the car facts list, never for others such as the user's name or a detail the " +
+            "car facts already give, and ask for none when the car facts list none. " +
             "If you have not asked for one yet in this call, start with \"Before we start\". Ask for one detail at a " +
             "time, and acknowledge each answer. Save each " +
             "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it, and say what you saved. If the user " +

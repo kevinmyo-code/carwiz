@@ -197,6 +197,17 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aPossibleSafetyProblemComesBeforeTheSetupQuestions() {
+        assertTrue(
+            "except a possible safety problem: a warning light, overheating, low oil pressure, brakes, or a check engine " +
+                "light that is flashing or not yet described. Deal with that first, by the rules above, and ask for the details " +
+                "after." in instructions,
+            instructions,
+        )
+        assertTrue("and ask for none when the car facts list none." in instructions, instructions)
+    }
+
+    @Test
     fun theInstructionsKeepASteadyCheckEngineLightFromBeingAPullOverEmergency() {
         assertTrue(
             "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
