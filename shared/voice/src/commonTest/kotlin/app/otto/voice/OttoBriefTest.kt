@@ -277,15 +277,16 @@ class OttoBriefTest {
     }
 
     @Test
-    fun ottoTalksAboutAnyVehicleOrDrivingAndSteersBackKindlyOnlyForOtherTopics() {
+    fun ottoAnswersAboutAnyVehicleAndSteersBackKindlyOnlyForOtherTopics() {
         assertTrue(
             "Talk about anything to do with cars and driving, such as warning lights, codes, maintenance, trips, roads, and the " +
-                "weather for a drive. Questions about any vehicle are in scope, not just the user's car. Steer back only for topics " +
-                "that have nothing to do with vehicles or driving: say kindly in one sentence that you stick to cars and driving, " +
-                "then ask what you can help with on the car." in instructions,
+                "weather for a drive. Answer questions about any vehicle, the user's or any other make and model, the same way you " +
+                "answer about the user's car, from general knowledge and with the same hedges. Only for topics with nothing to do " +
+                "with vehicles or driving, say kindly in one sentence that you stick to cars and driving." in instructions,
             instructions,
         )
         assertTrue("Talk only about cars" !in instructions, instructions)
+        assertTrue("then ask what you can help with on the car" !in instructions, instructions)
     }
 
     @Test
