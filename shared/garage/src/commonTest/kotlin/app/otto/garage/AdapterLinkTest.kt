@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class AdapterLinkTest {
@@ -21,19 +20,9 @@ class AdapterLinkTest {
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
 
-    private fun TestScope.openLink(): Pair<FakeRadio, AdapterLink> {
-        val start = testScheduler.timeSource.markNow()
-        val radio = FakeRadio(now = { start.elapsedNow().inWholeMilliseconds })
-        val link = AdapterLink(radio, log)
-        backgroundScope.launch { link.run() }
-        return radio to link
-    }
-
-    private fun gapsInSeconds(radio: FakeRadio) = radio.attemptsAt.zipWithNext { a, b -> (b - a) / 1_000 }
-
     @Test
     fun theLinkStaysOpenAfterAScan() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         assertIs<ScanOutcome.Scanned>(assertIs<Connection.Open<ScanOutcome>>(link.scan(obdLink, known = null)).value)
         testScheduler.advanceTimeBy(30.minutes)
         assertEquals(LinkState.Connected(obdLink), link.state.value)
@@ -42,7 +31,7 @@ class AdapterLinkTest {
 
     @Test
     fun aNewScanReusesTheOpenLinkAndSession() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         val again = link.scan(obdLink, known = null)
         assertIs<ScanOutcome.Scanned>(assertIs<Connection.Open<ScanOutcome>>(again).value)
@@ -53,7 +42,7 @@ class AdapterLinkTest {
 
     @Test
     fun aDroppedLinkReconnectsAfterTheFirstWaitAndLogsTheAttempt() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.links.single().drop()
         testScheduler.runCurrent()
@@ -69,7 +58,7 @@ class AdapterLinkTest {
 
     @Test
     fun theWaitBetweenAttemptsDoublesUpToTwoMinutes() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.CouldNotConnect
         radio.links.single().drop()
@@ -81,7 +70,7 @@ class AdapterLinkTest {
 
     @Test
     fun aLinkThatDropsDuringAScanIsLostForThatScanAndReconnects() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.links.single().dropsOn = "03"
         assertEquals(Connection.Open(ScanOutcome.LinkLost), link.scan(obdLink, known = null))
@@ -91,7 +80,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanAskedAsTheLinkDropsIsToldTheLinkWasLost() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.links.single().drop()
         val scan = async { link.scan(obdLink, known = null) }
@@ -102,7 +91,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanFailedByADropSeesTheLinkAlreadyReconnecting() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.closeTakes = 1.seconds
         radio.links.single().drop()
@@ -117,7 +106,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanWhileReconnectingTriesAtOnce() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.CouldNotConnect
         radio.links.single().drop()
@@ -130,7 +119,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanWhileTheAdapterIsAwaySaysWhyAndReconnectingGoesOn() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.CouldNotConnect
         radio.links.single().drop()
@@ -141,7 +130,7 @@ class AdapterLinkTest {
 
     @Test
     fun aFirstConnectThatFailsIsLostAndNotRetried() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.CouldNotConnect
         assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), link.scan(obdLink, known = null))
         testScheduler.advanceTimeBy(10.minutes)
@@ -152,7 +141,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanAfterTheLinkIsLostConnectsAgain() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.CouldNotConnect
         link.scan(obdLink, known = null)
         radio.refuse = null
@@ -162,7 +151,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRestoredAdapterThatCannotConnectKeepsTheHoldAndTriesAgain() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.CouldNotConnect
         link.restore(obdLink, known = null)
         testScheduler.runCurrent()
@@ -174,7 +163,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRestoredAdapterAwayAtStartIsConnectedByARetryOnceItAppears() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.CouldNotConnect
         link.restore(obdLink, known = null)
         testScheduler.advanceTimeBy(1.minutes)
@@ -187,7 +176,7 @@ class AdapterLinkTest {
 
     @Test
     fun releasingARestoredAdapterThatNeverConnectedStopsTheRetriesAndForgetsIt() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.CouldNotConnect
         link.restore(obdLink, known = null)
         testScheduler.advanceTimeBy(1.minutes)
@@ -201,7 +190,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRestoredAdapterWithoutPermissionStopsTryingButStaysHeld() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.NotAllowed
         link.restore(obdLink, known = null)
         testScheduler.advanceTimeBy(10.minutes)
@@ -212,7 +201,7 @@ class AdapterLinkTest {
 
     @Test
     fun aLinkThatLosesItsPermissionStopsReconnectingButStaysHeld() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.NotAllowed
         radio.links.single().drop()
@@ -224,7 +213,7 @@ class AdapterLinkTest {
 
     @Test
     fun aPickWithoutPermissionIsNotHeld() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.refuse = ScanProblem.NotAllowed
         assertEquals(Connection.Failed(ScanProblem.NotAllowed), link.scan(obdLink, known = null))
         assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), link.state.value)
@@ -233,7 +222,7 @@ class AdapterLinkTest {
 
     @Test
     fun aDeviceThatTurnsOutNotToBeAnAdapterStopsReconnecting() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.NotAnAdapter
         radio.links.single().drop()
@@ -244,7 +233,7 @@ class AdapterLinkTest {
 
     @Test
     fun pickingAnotherAdapterClosesTheOldLinkAndStopsItsReconnects() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         link.scan(vLink, known = null)
         assertEquals(listOf(radio.links[0]), radio.closed)
@@ -256,7 +245,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanForAnAdapterPickedOverBeforeItConnectsIsToldTheLinkWasLost() = runTest {
-        val (_, link) = openLink()
+        val (_, link) = openLink(log)
         val first = async { link.scan(obdLink, known = null) }
         val second = async { link.scan(vLink, known = null) }
         assertEquals(Connection.Failed(ScanProblem.LinkLost), first.await())
@@ -265,7 +254,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRefreshWhileAnotherAdapterIsPickedLeavesThePickAlone() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         val pick = async { link.scan(vLink, known = null) }
         val refresh = async { link.scanOpenLink(obdLink) }
@@ -277,7 +266,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRefreshWhileReconnectingWaitsOutTheBackoff() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.links.single().drop()
         testScheduler.advanceTimeBy(1.seconds)
@@ -288,7 +277,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRefreshAfterTheLinkIsLostDoesNotConnectAgain() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.NotAnAdapter
         radio.links.single().drop()
@@ -312,7 +301,7 @@ class AdapterLinkTest {
 
     @Test
     fun releasingClosesTheLinkAndLeavesItIdle() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         link.release()
         testScheduler.runCurrent()
@@ -333,7 +322,7 @@ class AdapterLinkTest {
 
     @Test
     fun releasingStopsTheReconnects() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         radio.refuse = ScanProblem.CouldNotConnect
         radio.links.single().drop()
@@ -346,7 +335,7 @@ class AdapterLinkTest {
 
     @Test
     fun aScanAfterReleaseConnectsAgain() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         link.release()
         assertIs<Connection.Open<ScanOutcome>>(link.scan(obdLink, known = null))
@@ -356,7 +345,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRefreshAfterReleaseDoesNotConnect() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = null)
         link.release()
         testScheduler.runCurrent()
@@ -366,14 +355,14 @@ class AdapterLinkTest {
 
     @Test
     fun theSavedProfileIsUsedForTheFirstConnect() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         link.scan(obdLink, known = cloneProfile)
         assertTrue("ATL0" !in radio.links.single().sent)
     }
 
     @Test
     fun aReconnectUsesTheProfileLearnedOnTheLastConnect() = runTest {
-        val (radio, link) = openLink()
+        val (radio, link) = openLink(log)
         radio.replies = healthyCar + ("ATL0" to "?")
         link.scan(obdLink, known = null)
         assertTrue("ATL0" in radio.links[0].sent)
