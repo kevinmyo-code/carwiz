@@ -44,9 +44,9 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         val url = route.turnCountUrl ?: return
         val asked = checkNotNull(turn) { "a turn was counted before one started" }
         if (asked == counted) return
-        val status = send(Request.Builder().url(url).post(GeminiRoute.turnCountBody(asked).toRequestBody(JSON)).build())
-        log.write("turn_count status=$status")
-        if (status !in OK) throw GeminiFailed("turn count refused: ${GeminiFailed.category(status.toString())}")
+        val answer = send(Request.Builder().url(url).post(GeminiRoute.turnCountBody(asked).toRequestBody(JSON)).build())
+        log.write("turn_count status=${answer.status}")
+        if (answer.status !in OK) throw GeminiRefusal.of("turn count", answer.status, answer.body)
         counted = asked
     }
 
@@ -66,13 +66,13 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }.flowOn(Dispatchers.IO)
 
-    private suspend fun send(request: Request): Int {
+    private suspend fun send(request: Request): Answer {
         val call = client.newCall(request)
         return suspendCancellableCoroutine { answered ->
             answered.invokeOnCancellation { call.cancel() }
             call.enqueue(
                 object : Callback {
-                    override fun onResponse(call: Call, response: Response) = response.use { answered.resume(it.code) }
+                    override fun onResponse(call: Call, response: Response) = response.use { answered.resume(Answer(it.code, it.body?.string().orEmpty())) }
 
                     override fun onFailure(call: Call, e: IOException) = answered.resumeWithException(e)
                 },
@@ -83,7 +83,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
     private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: String?) = call.execute().use { response ->
         val timing = CallTiming(model, response)
         try {
-            if (!response.isSuccessful) throw GeminiFailed("$model refused: ${GeminiFailed.category(response.code.toString())}")
+            if (!response.isSuccessful) throw GeminiRefusal.of(model, response.code, response.peekBody(GeminiRefusal.BODY_BYTES).string())
             counted = asked
             val lines = checkNotNull(response.body) { "$model answered with no body" }.source()
             while (true) {
@@ -110,6 +110,8 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         .apply { route.headers(asked).forEach { (name, value) -> header(name, value) } }
         .post(body.toString().toRequestBody(JSON))
         .build()
+
+    private class Answer(val status: Int, val body: String)
 
     private companion object {
         val JSON = "application/json".toMediaType()

@@ -11,6 +11,7 @@ class FakeAnswerer(
     private val warmUpMs: Long = 900,
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
+    private val refusal: Exception? = null,
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
     val asked get() = turns.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
@@ -28,11 +29,14 @@ class FakeAnswerer(
 
     override fun asked(question: String) = Unit
 
+    override fun interrupted() = Unit
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         turns += turn
         askedAtMs = clock.nowMs
+        refusal?.let { throw it }
         if (timeouts > 0) {
             timeouts--
             delay(MODEL_FIRST_TOKEN_TIMEOUT_MS)

@@ -20,18 +20,20 @@ class CallOpeningTest {
         clips: ClipLibrary = unrecorded,
         firstAudioMs: List<Long> = listOf(250),
         interims: List<String> = emptyList(),
+        refusal: Exception? = null,
+        speechToTextRefusal: Exception? = null,
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
-        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs)
+        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs, refusal = refusal)
         val speaker = FakeSpeaker(clock)
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text(REPLY))))
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(5_000)),
             turns,
-            FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims),
-            ModelAndTools(model, FakeCarTools(snapshot = car), timer),
+            FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims, warmUpRefusal = speechToTextRefusal),
+            ModelAndTools(model, FakeCarTools(snapshot = car), timer, unusedConsultant, {}),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
             timer,
@@ -120,6 +122,57 @@ class CallOpeningTest {
         val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(640))
         call.coordinator.call()
         assertEquals(listOf(TurnMark.Pickup(640.milliseconds)), call.marks.all<TurnMark.Pickup>())
+    }
+
+    @Test
+    fun theSpeechConnectionIsWarmedOnceTheMomentTheCallOpens() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer)
+        call.coordinator.call()
+        assertEquals(listOf(0L), call.textToSpeech.warmUpsAtMs)
+    }
+
+    @Test
+    fun aGreetingReadyBeforeTheRingEndsIsHeardWhenTheRingEnds() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(250))
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.Pickup(250.milliseconds)), call.marks.all<TurnMark.Pickup>())
+        assertEquals(listOf(TurnMark.GreetingHeard(RING_MS.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aGreetingSlowerThanTheRingIsHeardTheMomentItsAudioArrives() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(1_200))
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.GreetingHeard(1_200.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aRecordedPickupHandedOverAtOnceIsHeardWhenTheRingEnds() = runTest {
+        val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.GreetingHeard(RING_MS.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aUserAtTheDailyLimitHearsTheLimitLineAfterTheRingAndTheCallEndsWithNoModelCall() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer, firstAudioMs = listOf(300), refusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf(0L to "ring", RING_MS to "limitreached"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
+        val limitLine = clip(call.speaker.played.last().what).words
+        assertEquals(listOf(otto(limitLine)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+        assertEquals(RING_MS + 800, call.clock.nowMs)
+    }
+
+    @Test
+    fun aUserAtTheDailyLimitWhoseSpeechToTextIsRefusedHearsTheLimitLineAndNoApology() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer, firstAudioMs = listOf(1_200), speechToTextRefusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf("ring", "limitreached"), call.speaker.played.map { it.what.substringBefore('_') })
+        assertEquals(listOf(otto(clip(call.speaker.played.last().what).words)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
     @Test
@@ -218,7 +271,7 @@ class CallOpeningTest {
         call.at(3_100) { assertEquals(CallState.Listening, call.coordinator.state.value) }
         call.coordinator.call()
         assertEquals(listOf(TurnMark.OpeningSkipped(VendorWait.TextToSpeechFirstAudio)), call.marks.all<TurnMark.OpeningSkipped>())
-        assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.coordinator.transcript.value.untimed())
         assertEquals(listOf("ring_1"), call.speaker.played.map { it.what })
     }
 

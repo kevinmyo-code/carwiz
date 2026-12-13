@@ -34,6 +34,7 @@ class OttoCallTest {
                 textToSpeech = textToSpeech,
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
+                consultant = unusedConsultant,
             ),
             clips,
             FakeCarTools(snapshot = car),
@@ -87,7 +88,7 @@ class OttoCallTest {
         assertEquals(AudioMode.Earpiece, parts.call.mode.value)
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
-        assertEquals(listOf("pickup after_call_start_ms=0"), parts.log)
+        assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log)
     }
 
     @Test
@@ -122,7 +123,7 @@ class OttoCallTest {
         val calling = launch { parts.call.run() }
         delay(1_000)
         calling.cancel()
-        assertEquals(listOf("pickup after_call_start_ms=250"), parts.log)
+        assertEquals(listOf("pickup after_call_start_ms=250", "greeting_heard after_call_start_ms=800"), parts.log)
         assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.joinToString(" "))
     }
 

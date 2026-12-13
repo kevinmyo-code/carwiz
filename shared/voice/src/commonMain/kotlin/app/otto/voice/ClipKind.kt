@@ -5,4 +5,5 @@ enum class ClipKind {
     Filler,
     Apology,
     Ring,
+    LimitReached,
 }

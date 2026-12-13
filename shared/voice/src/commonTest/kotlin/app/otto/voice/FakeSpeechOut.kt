@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
 class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
@@ -17,9 +18,9 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun greeting(opening: Opening): OttoLine = OttoLine.Recorded(pickup)
 
-    override suspend fun say(line: OttoLine, onStart: () -> Unit) {
+    override suspend fun say(line: OttoLine, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onStart()
+        onStart(Duration.ZERO)
     }
 
     override suspend fun warmUp() = Unit
@@ -36,12 +37,17 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
         apologisedAtMs += clock.nowMs
     }
 
+    override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
+
+    override suspend fun finishPlaying() = Unit
+
     override fun stop() {
         stops++
     }
 
     companion object {
         val pickup = Clip("pickup_1", "Otto here!")
+        val limitLine = Clip("limitreached_1", "Sorry, you've reached today's limit.")
         private const val PICKUP_CLIP_MS = 800L
     }
 }

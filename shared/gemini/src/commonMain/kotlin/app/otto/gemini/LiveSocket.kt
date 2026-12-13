@@ -4,6 +4,8 @@ interface LiveListener {
     fun heard(text: String)
 
     fun closed(code: Int)
+
+    fun refused(failure: Exception)
 }
 
 interface LiveSocket {

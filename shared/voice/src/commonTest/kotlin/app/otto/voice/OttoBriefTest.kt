@@ -11,6 +11,7 @@ import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -197,6 +198,23 @@ class OttoBriefTest {
     @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
+    }
+
+    @Test
+    fun theFactsOpenADeeperLookOnlyForTwoCodesWhileConnected() {
+        val line = "- A deeper look may be offered for these codes: call consult to offer one."
+        assertTrue(line in OttoBrief.facts(civicWithTwoCodes, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(civicWithTwoCodes, AdapterSeen.Before, nothingRemembered, Units.UsCustomary))
+        assertFalse(line in OttoBrief.facts(gtiWithACatalystCode, obdLinkConnected, nothingRemembered, Units.UsCustomary))
+    }
+
+    @Test
+    fun theInstructionsLeaveTheOfferToTheConsultTool() {
+        assertTrue("Never offer one in your own words: the tool speaks the offer for you" in instructions)
+        assertTrue("a deeper look runs only when the user answers that offer with a plain yes" in instructions)
+        assertTrue("A request to check the car again is not a deeper look." in instructions)
+        assertTrue("accepted_offer" !in instructions)
+        assertTrue("Never call it for small things." in instructions)
     }
 
     @Test

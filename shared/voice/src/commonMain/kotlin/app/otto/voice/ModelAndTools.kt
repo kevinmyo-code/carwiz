@@ -1,7 +1,9 @@
 package app.otto.voice
 
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -9,17 +11,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 
 class ModelAndTools(
     private val model: LanguageModel,
     private val tools: CarTools,
     private val timer: TurnTimer,
+    consultant: Consultant,
+    log: VoiceLog,
 ) : Answerer {
+    private val consult = ConsultTool(consultant, tools, log)
     private val conversation = mutableListOf<ModelMessage>()
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
     private var checkedInThisTurn = false
+    private var userTurns = 0
+    private var userSaid: String? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -37,13 +45,15 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         conversation += turn
+        userTurns++
+        userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
             conversation += calls.map { ModelMessage.ToolCalled(it) }
-            runAll(calls)
+            if (runAll(calls)) return@flow
         }
     }
 
@@ -89,23 +99,73 @@ class ModelAndTools(
         conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
-    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>) = coroutineScope {
-        val answers = calls.map { call -> async { answerOf(call) } }
-        val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
-        if (mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.awaitAll() } == null) {
-            ottoSpokeThisTurn = true
-            checkedInThisTurn = true
-            emit(OttoBrief.CHECKING_THE_CAR)
-            emit(LINE_BREAK)
+    override fun interrupted() = consult.interrupted()
+
+    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
+        val answers = mutableListOf<Answering>()
+        try {
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }) }
+        } catch (cutOff: Exception) {
+            answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
+            throw cutOff
         }
-        calls.zip(answers).forEach { (call, answer) -> conversation += ModelMessage.ToolAnswered(call.name, answer.await()) }
     }
 
-    private suspend fun answerOf(call: ModelEvent.ToolCall): String {
+    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {
+        val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
+        when {
+            answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
+            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
+        }
+        val outcomes = calls.zip(answers).map { (call, answering) ->
+            answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
+        }
+        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return false
+        emit(spoken.line)
+        conversation += ModelMessage.OttoSaid(spoken.line)
+        if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
+        return true
+    }
+
+    private suspend fun FlowCollector<String>.checkIn(line: String) {
+        ottoSpokeThisTurn = true
+        checkedInThisTurn = true
+        emit(line)
+        emit(LINE_BREAK)
+    }
+
+    private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
+        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call) }) })
+        return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
+            is ConsultGate.Eligible -> consulting(call, gate.why)
+            is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
+            is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
+        }
+    }
+
+    private fun CoroutineScope.consulting(call: ModelEvent.ToolCall, why: ConsultWhy): Answering {
+        val running = RunningConsult()
+        val outcome = async {
+            try {
+                answerOf(call, VendorWait.Consult) { consult.run(call, why) }
+            } finally {
+                running.finished = isActive
+            }
+        }
+        return Answering(outcome, running)
+    }
+
+    private suspend fun <T : Any> answerOf(call: ModelEvent.ToolCall, wait: VendorWait, run: suspend () -> T): T {
         val started = timer.stopwatch()
-        val result = timer.within(VendorWait.Tool) { tools.run(call) }
+        val result = timer.within(wait) { run() }
         timer.toolRan(call.name, started)
         return result
+    }
+
+    private class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
+
+    private class RunningConsult {
+        var finished = false
     }
 
     private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =

@@ -35,7 +35,7 @@ internal object CarSetupFacts {
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
     ) + MaintenanceFacts.lines(setup, units)
 
-    private fun detailsLine(details: CarDetails): String? {
+    fun detailsLine(details: CarDetails): String? {
         val name = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
         val parts = listOfNotNull(name, details.engine?.let(ExactCarFacts::engine), details.fuel?.let(fuelWords::getValue))
         return parts.takeIf { it.isNotEmpty() }?.let { "- Details: ${it.joinToString(", ")}." }

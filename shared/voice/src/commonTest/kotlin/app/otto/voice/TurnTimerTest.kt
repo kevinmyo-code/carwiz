@@ -13,16 +13,16 @@ class TurnTimerTest {
     private val timer = TurnTimer(clock, recorded)
 
     @Test
-    fun pickupIsTimedFromTheCallStart() {
+    fun pickupIsTimedFromTheCallStartAndTheGreetingIsHeardOnceTheAudioAheadOfItHasPlayed() {
         timer.callStarted()
         clock += 40.milliseconds
-        timer.pickupHanded()
-        assertEquals(listOf<TurnMark>(TurnMark.Pickup(40.milliseconds)), recorded.marks)
+        timer.pickupHanded(heardIn = 760.milliseconds)
+        assertEquals(listOf(TurnMark.Pickup(40.milliseconds), TurnMark.GreetingHeard(800.milliseconds)), recorded.marks)
     }
 
     @Test
     fun aPickupBeforeTheCallStartedFailsLoudly() {
-        assertFailsWith<IllegalStateException> { timer.pickupHanded() }
+        assertFailsWith<IllegalStateException> { timer.pickupHanded(heardIn = 0.milliseconds) }
     }
 
     @Test

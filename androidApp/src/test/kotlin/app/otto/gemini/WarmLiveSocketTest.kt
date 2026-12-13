@@ -1,9 +1,12 @@
 package app.otto.gemini
 
 import app.otto.voice.AudioWindow
+import app.otto.voice.DailyLimitReached
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -164,6 +167,39 @@ class WarmLiveSocketTest {
         advanceTimeBy(10.minutes)
         assertEquals(1, sockets.opened.size)
         assertFalse(sockets.opened.single().closed)
+    }
+
+    @Test
+    fun aWarmUpRefusedAtTheDailyLimitFailsAsTheLimitReached() = test.runTest {
+        val warming = async { runCatching { speechToText.warmUp() } }
+        runCurrent()
+        sockets.opened.single().refuse(DailyLimitReached())
+        assertIs<DailyLimitReached>(warming.await().exceptionOrNull())
+    }
+
+    @Test
+    fun aWarmUpWhoseSocketWasAlreadyRefusedAtTheDailyLimitFailsAsTheLimitReached() = test.runTest {
+        speechToText.send(window())
+        sockets.opened.single().refuse(DailyLimitReached())
+        assertFailsWith<DailyLimitReached> { speechToText.warmUp() }
+    }
+
+    @Test
+    fun aTurnAfterTheReplacedWarmSocketIsRefusedAtTheDailyLimitFailsAsTheLimitReached() = test.runTest {
+        answerATurn()
+        sockets.opened.last().hear("setup-complete")
+        advanceTimeBy(LiveTranscribeWire.WARM_FOR + 1.milliseconds)
+        sockets.opened.last().refuse(DailyLimitReached())
+        speechToText.send(window())
+        sockets.opened.last().refuse(DailyLimitReached())
+        assertFailsWith<DailyLimitReached> { speechToText.finishTurn {} }
+    }
+
+    @Test
+    fun aTurnEndedBeforeAnyAudioReachedAFreshSocketFailsAsTheLimitReachedNotAsNoWords() = test.runTest {
+        answerATurn()
+        sockets.opened.last().refuse(DailyLimitReached())
+        assertFailsWith<DailyLimitReached> { speechToText.finishTurn {} }
     }
 
     private suspend fun TestScope.answerATurn() {
