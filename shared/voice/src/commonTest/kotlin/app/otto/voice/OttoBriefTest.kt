@@ -135,6 +135,28 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aNamedCarWithNoEngineSaysTheEngineIsNotKnown() {
+        val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, emptyList(), listOf(CriticalDetail.Engine))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+        assertTrue("- Details: 2016 Subaru Outback.\n- Engine: not known." in facts, facts)
+    }
+
+    @Test
+    fun aCarWithAToldEngineGetsNoNotKnownLine() {
+        val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, Engine.Combustion(2.5, 4), null), null, emptyList())
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+        assertTrue("- Engine:" !in facts, facts)
+    }
+
+    @Test
+    fun aCarWithNothingKnownYetGetsNoEngineLine() {
+        listOf(CarSnapshot.NoCar, gtiNotSetUp).forEach { car ->
+            val facts = OttoBrief.facts(car, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+            assertTrue("- Engine:" !in facts, facts)
+        }
+    }
+
+    @Test
     fun theInstructionsTellOttoToSaveWhatTheUserDoesNotKnowAndStillHelp() {
         assertTrue("If the user does not know a detail, save it as not known and move on" in instructions)
         assertTrue("say when a missing detail limits your answer" in instructions)
@@ -255,6 +277,76 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsSetNoTopicLimitAndNoSteerBack() {
+        Units.entries.forEach { units ->
+            listOf(CarSnapshot.NoCar, gtiWithACatalystCode).forEach { car ->
+                val brief = OttoBrief.instructions(units, car).lowercase()
+                listOf("talk only about", "talk about anything", "stick to cars", "steer back", "in scope", "outside my lane").forEach {
+                    assertTrue(it !in brief, it)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun ottoCitesRecordsOnlyForTheUsersCar() {
+        assertTrue(
+            "The recalls and owner reports in the car facts are for the user's car only. For any other vehicle, answer from " +
+                "general knowledge and never cite records or agency data." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun ottoSaysWhatHeCanDoWhenAsked() {
+        assertTrue(
+            "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch " +
+                "live data while they drive, check maintenance, look at a photo, and help set up an adapter." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun ottoKeepsAnswersNearTwentyWordsAndEndsWithoutAStockCloser() {
+        assertTrue("answer in one to three short sentences of plain speech, about 20 words in all for most answers" in instructions, instructions)
+        assertTrue("End when the answer ends. Do not close with 'anything else' or 'let me know'." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoCautionsOnTunesAndChangesThatMayNotBeRoadLegal() {
+        assertTrue(
+            "When the user asks about a tune or a modification, say whether it can affect emissions legality, the warranty, or wear " +
+                "on a high-mileage engine or gearbox. Do not name a tuner or a brand unless asked." in instructions,
+            instructions,
+        )
+        assertTrue("When a change may not be road legal, say so." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoGivesAServiceIntervalTheWayTheMakerDoes() {
+        assertTrue("Give a service interval the way the maker does, by time, by distance, or both." in instructions, instructions)
+    }
+
+    @Test
+    fun aLeakOntoAHotPartIsAFireRiskSaidFirst() {
+        assertTrue(
+            "If a problem could make the car unsafe, say that first. A leak onto the exhaust or another hot part is a fire risk. " +
+                "Say so first, and for oil, say to check the level." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun ottoSaysThatsAllINeedOnlyRightAfterTheLastDetailIsSaved() {
+        assertTrue(
+            "Say \"That's all I need\" only in the reply right after the last detail the car facts list is saved, never to open " +
+                "a reply about something else." in instructions,
+            instructions,
+        )
+        assertTrue("When you have asked for each one, say" !in instructions, instructions)
+    }
+
+    @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
     }
@@ -316,7 +408,11 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
-        assertTrue("Say why you name them, in words like \"these should work with me on Android and iPhone, pending a bench test\"" in instructions)
+        assertTrue(
+            "Say why you name them, in words like \"these should work with me on Android and iPhone, though not all of them have been tested yet\"" in instructions,
+            instructions,
+        )
+        assertTrue("bench test" !in instructions, instructions)
         assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
         assertTrue("if the user is outside the US, give no number" in instructions)
     }

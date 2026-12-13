@@ -89,7 +89,7 @@ The guide's REST examples use the Interactions API. The API reference gives the 
 | Whether a tag can change mid-reply | No. One tone per reply. A small rule may drop a sentence to `Advisor`, never to another tone. | A style change between sentences risks sounding like two speakers [2]. LEGION found that late tag changes caused most of its bugs. |
 | How fillers and greetings are re-recorded | Render every clip again with the existing tool, in the style of its kind. Pickups and fillers use `Advisor`. The apology and the daily-limit line use `Sorry`. Kevin listens on a call before merge. | Same model, voice, and base style as the live lines, so the voice never jumps. A human voice actor would never match the synthetic voice. |
 | How Otto notices a repeat or frustration | The user's words and the turn history, both read by rules. Not audio tone. | The speech-to-text returns words only [6]. Rules are fast, testable, and run before the model is asked. |
-| The scope wording | "Anything about cars and driving", with a warm steer-back for anything else. | The road test shows the model already reads "cars" broadly. A flat refusal sounds rude. |
+| The scope wording | No scope rule, ruled on #239 on 2026-12-13. It replaces the #235 pick: "anything about cars and driving", with a warm steer-back for anything else. | On the #239 gate, every steer-back wording made the model refuse buying and reliability questions or repeat the example word for word. |
 
 ## The tone set and its Gemini styles
 
@@ -156,7 +156,7 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 
 | Finding | Change |
 | --- | --- |
-| Otto refused a question about a city, "strictly cars". | Replace "Talk only about cars: ..." with "Talk about anything to do with cars and driving, such as warning lights, codes, maintenance, trips, roads, and the weather for a drive. For anything else, say kindly in one sentence that you stick to cars and driving, then ask what you can help with on the car." |
+| Otto refused a question about a city, "strictly cars". | Remove "Talk only about cars: ..." and add no scope rule in its place (Kevin, #239, 2026-12-13). The gate showed that a steer-back made the model refuse buying and reliability questions. |
 | Weak points named for an engine that the VIN did not pin down. | The brief already forbids this, so fix the facts. `CarSetupFacts` writes "- Engine: not known from the VIN." when `details.engine` is null. Today it writes nothing. |
 | No "from what I know" hedge on another car's weak points. | `WEAK_POINTS_RULE` covers any car the user names, not only the user's own car. |
 | Tunes, a throttle controller, and named tuners, with no caveat. | Add: "When the user asks about a tune or a modification, say whether it can affect emissions legality, the warranty, or wear on a high-mileage engine or gearbox. Do not name a tuner or a brand unless asked." |
@@ -204,7 +204,7 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 - [ ] Depends on: nothing.
 - [ ] Files: `shared/voice/.../OttoBrief.kt`, `CarSetupFacts.kt`, `AdapterPicks.kt`, `OttoBriefTest.kt`, and a `CarSetupFacts` test.
 - [ ] Change: the table in [Brief changes from the road test](#brief-changes-from-the-road-test).
-- [ ] Result: on a call, a city question gets a warm steer-back, and "what can you do?" names codes, live data, and the drive.
+- [ ] Result: on a call, a city question gets no refusal, and "what can you do?" names codes, live data, and the drive.
 - [ ] Unit: `OttoBriefTest` asserts each new rule. A car with no engine gets the "not known" line.
 - [ ] Live: 10 of the road-test questions on a call. Pass when none ends on a stock closer and the weak-point answer hedges.
 - [ ] Perf: `model_first_token` median within 50 ms of the baseline.

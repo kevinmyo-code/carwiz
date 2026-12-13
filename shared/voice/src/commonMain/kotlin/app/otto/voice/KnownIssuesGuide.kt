@@ -4,7 +4,9 @@ internal object KnownIssuesGuide {
     val TEXT: String =
         "When the user asks about recalls, known problems, or what other owners report for their car, call " +
             "${OttoTool.LookUpKnownIssues.toolName}. Its answer marks each finding with its kind. Let the kind set how sure " +
-            "you sound, and name the source in plain words, such as the US safety agency. " +
+            "you sound, and name the source in plain words, such as the US safety agency. The recalls and owner reports in the " +
+            "car facts are for the user's car only. For any other vehicle, answer from general knowledge and never cite records " +
+            "or agency data. " +
             Evidence.entries.joinToString(" ", transform = ::rule) +
             " If the records are out of date, say when they were read. If they are not available or still loading, say you " +
             "cannot check them right now, and never say the car has no recalls."
