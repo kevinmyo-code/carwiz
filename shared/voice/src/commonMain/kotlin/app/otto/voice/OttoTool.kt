@@ -66,6 +66,13 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "is checked, or that the car is not in the table.",
         { emptyList() },
     ),
+    Consult(
+        "consult",
+        "Get a deeper look at a hard diagnosis from a stronger model that reasons over all the car's facts together. It takes " +
+            "about ten seconds. It reads the user's own words. When a deeper look may help, it speaks a short offer to the user and " +
+            "ends your turn. It runs only when the user answers that offer with a plain yes on their next turn.",
+        { ConsultAsked.parameters },
+    ),
     ;
 
     companion object {
@@ -83,6 +90,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
                 ConnectAdapter -> SetupReport.of(setup.connect())
                 FindObdPort -> PortReport.of(car(), locations)
+                Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
             }
         }
     }

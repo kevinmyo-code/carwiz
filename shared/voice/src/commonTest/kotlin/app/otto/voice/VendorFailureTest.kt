@@ -62,6 +62,8 @@ class VendorFailureTest {
                 },
                 FakeCarTools(mapOf(readNow.name to "engine speed 790 rpm")),
                 timer,
+                unusedConsultant,
+                {},
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {

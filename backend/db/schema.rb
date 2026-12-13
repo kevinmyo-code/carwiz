@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "consults", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "findings_hmac", limit: 64
+    t.string "why", limit: 40, null: false
+    t.date "day", null: false
+    t.text "answer"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
+    t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
+    t.check_constraint "(findings_hmac)::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
+  end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "token_digest", null: false
@@ -49,6 +62,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000001) do
     t.index ["install_id", "turn_id"], name: "index_usage_turns_on_install_id_and_turn_id", unique: true
   end
 
+  add_foreign_key "consults", "installs"
   add_foreign_key "turn_records", "installs"
   add_foreign_key "usage_turns", "installs"
 end

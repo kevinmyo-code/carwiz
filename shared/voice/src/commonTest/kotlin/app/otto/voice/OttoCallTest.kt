@@ -34,6 +34,7 @@ class OttoCallTest {
                 textToSpeech = textToSpeech,
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
+                consultant = unusedConsultant,
             ),
             clips,
             FakeCarTools(snapshot = car),

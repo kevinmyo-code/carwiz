@@ -28,6 +28,8 @@ class FakeAnswerer(
 
     override fun asked(question: String) = Unit
 
+    override fun interrupted() = Unit
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {

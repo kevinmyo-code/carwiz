@@ -28,7 +28,7 @@ class FirstPersonTest {
     )
     private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
     private val gtiNotSetUpWithAQuickCheck = gtiNotSetUp.copy(setup = gtiNotSetUp.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
-    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck)
+    private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
     private val codes = gtiWithACatalystCode.codes
 
     private val setupAnswers: List<String> = (
@@ -50,20 +50,30 @@ class FirstPersonTest {
         listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
     }
 
+    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ToolOutcome.Offer(ConsultWhy.UserAsked).result +
+        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.StillRunning).map { ConsultReport.of(it).result }
+
     private val factTexts: List<String> = Units.entries.flatMap { units ->
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
     }
 
     private val spokenLines: List<String> =
-        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
+        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
 
     @Test
     fun noFixedTextOttoSaysOrIsToldNamesHimInTheThirdPerson() {
-        val texts = setupAnswers + portAnswers + toolTexts + factTexts + spokenLines
+        val texts = setupAnswers + portAnswers + consultAnswers + toolTexts + factTexts + spokenLines
         assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
+    }
+
+    @Test
+    fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
+        val greetings = cars.flatMap { SpokenGreetings.fitting(OpeningQuestion.opening(it)) }
+        assertTrue(greetings.isNotEmpty())
+        assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.asksForADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }
 
     private val logServiceCalls: List<Map<String, String>> = listOf(
