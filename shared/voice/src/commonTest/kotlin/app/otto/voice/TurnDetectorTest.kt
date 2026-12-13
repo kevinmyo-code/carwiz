@@ -172,6 +172,25 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun ottosEchoCapturedJustAfterHeStopsButHeardLateInABurstStaysInHisEchoTail() = runTest {
+        val voice = ScriptedVoice()
+        val lastWords = Heard(AudioWindow.MS, 0.9f, 3_000)
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200)).windows())
+            val captured = List(TurnDetector.ECHO_TAIL_MS / AudioWindow.MS) {
+                delay(AudioWindow.MS.toLong())
+                ScriptedVoice.windowOf(lastWords, ScriptedVoice.capturedNow())
+            }
+            captured.forEach { emit(it) }
+            emitAll(ScriptedVoice(quiet(1_000)).windows())
+        }
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(windows, playingUntil(3_200)).toList()
+        assertEquals(emptyList(), events)
+        assertEquals(listOf(TurnMark.EchoTailSpeech(608.milliseconds, at = 32.milliseconds, peak = 3_000, floor = 4_000)), marks.all<TurnMark.EchoTailSpeech>())
+    }
+
+    @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)
