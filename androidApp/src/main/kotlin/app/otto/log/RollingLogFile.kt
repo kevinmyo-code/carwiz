@@ -1,6 +1,7 @@
 package app.otto.log
 
 import java.io.File
+import java.nio.file.Files
 
 class RollingLogFile(private val folder: File, private val maxBytes: Long = 1_000_000, private val keep: Int = 3) {
     private fun part(index: Int) = File(folder, if (index == 0) "otto-debug.log" else "otto-debug.$index.log")
@@ -19,6 +20,11 @@ class RollingLogFile(private val folder: File, private val maxBytes: Long = 1_00
         target.writeText("")
         (keep - 1 downTo 0).map(::part).filter(File::exists).forEach { target.appendBytes(it.readBytes()) }
         return target
+    }
+
+    @Synchronized
+    fun clear() {
+        (0 until keep).map(::part).forEach { Files.deleteIfExists(it.toPath()) }
     }
 
     private fun rollOver() {

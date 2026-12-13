@@ -4,6 +4,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
     override fun mark(mark: TurnMark) = log.write(
         when (mark) {
             is TurnMark.Pickup -> "pickup after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
+            is TurnMark.OpeningSkipped -> "opening_skipped wait=${mark.wait.wire}"
             is TurnMark.EndOfTurn -> "end_of_turn reason=${mark.reason.wire} after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.SpeechToTextSetUpWait -> "stt_set_up_wait ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)

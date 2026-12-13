@@ -23,9 +23,15 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
+    override fun opening(): Opening = OpeningQuestion.opening(tools.car())
+
+    override fun asked(question: String) {
+        conversation += ModelMessage.OttoSaid(question)
+    }
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
-        return Speculation.start(scope, model, ModelRequest(tools.car(), conversation + guess), timer)
+        return Speculation.start(scope, model, ModelRequest(tools.car(), tools.adapter(), conversation + guess), timer)
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
@@ -46,7 +52,7 @@ class ModelAndTools(
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
-        val request = ModelRequest(tools.car(), conversation.toList(), toolsAllowed)
+        val request = ModelRequest(tools.car(), tools.adapter(), conversation.toList(), toolsAllowed)
         (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken) timer.firstToken(round, sent)
             firstToken = false

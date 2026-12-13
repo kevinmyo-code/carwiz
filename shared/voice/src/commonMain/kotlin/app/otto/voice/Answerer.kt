@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.Flow
 interface Answerer {
     suspend fun warmUp(recall: Recall)
 
+    fun opening(): Opening
+
+    fun asked(question: String)
+
     fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation?
 
     fun answer(turn: ModelMessage.FromUser, speculation: Speculation? = null): Flow<String>

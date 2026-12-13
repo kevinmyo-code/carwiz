@@ -1,0 +1,58 @@
+package app.otto.gemini
+
+import app.otto.model.Units
+import app.otto.voice.LanguageModel
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.ModelRequest
+import app.otto.voice.Recall
+import kotlin.concurrent.Volatile
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+@OptIn(ExperimentalUuidApi::class)
+class GeminiLanguageModel(private val gemini: GeminiStream, private val units: Units) : LanguageModel {
+    private val call = Uuid.random().toString()
+
+    init {
+        gemini.startTurn(turn(questions = 1))
+    }
+
+    @Volatile
+    private var recall: Recall? = null
+    private val lock = SynchronizedObject()
+    private val signatures = mutableMapOf<Int, String>()
+
+    override suspend fun warmUp(recall: Recall) {
+        this.recall = recall
+        gemini.warmUp()
+    }
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> {
+        val remembered = checkNotNull(recall) { "the model was asked before it warmed up" }
+        val turn = turnOf(request.conversation)
+        val body = GeminiTextRequest.body(request, remembered, synchronized(lock) { signatures.toMap() }, units)
+        val firstNewCall = request.conversation.count { it is ModelMessage.ToolCalled }
+        return flow {
+            synchronized(lock) { signatures.keys.removeAll { it >= firstNewCall } }
+            var nextCall = firstNewCall
+            gemini.startTurn(turn)
+            gemini.events(GeminiTextRequest.MODEL, body).collect { event ->
+                val events = GeminiTextEvents.of(event)
+                GeminiTextEvents.callSignatures(event).forEach { signature ->
+                    signature?.let { synchronized(lock) { signatures[nextCall] = it } }
+                    nextCall += 1
+                }
+                events.forEach { emit(it) }
+            }
+        }
+    }
+
+    private fun turnOf(conversation: List<ModelMessage>): String = turn(conversation.count { it is ModelMessage.FromUser })
+
+    private fun turn(questions: Int): String = "$call-$questions"
+}

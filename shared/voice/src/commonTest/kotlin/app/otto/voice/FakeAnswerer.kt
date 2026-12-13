@@ -24,6 +24,10 @@ class FakeAnswerer(
         recalled = recall
     }
 
+    override fun opening(): Opening = Opening.UserLeads(car = null)
+
+    override fun asked(question: String) = Unit
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {

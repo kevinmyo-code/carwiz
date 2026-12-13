@@ -95,6 +95,7 @@ dependencies {
     implementation(project(":shared:obd"))
     implementation(project(":shared:garage"))
     implementation(project(":shared:voice"))
+    implementation(project(":shared:gemini"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
@@ -116,3 +117,21 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.onnxruntime.jvm)
 }
+
+val turnModelTests = "**/*GoldenTest.class"
+val turnModelTestTask = "turnModelTest"
+
+tasks.withType<Test>().configureEach {
+    if (name != turnModelTestTask) exclude(turnModelTests)
+}
+
+val turnModelTest = tasks.register<Test>(turnModelTestTask) {
+    description = "Runs the golden tests that load the real turn models through ONNX Runtime, in a test JVM of their own."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(turnModelTests)
+}
+
+tasks.named("check") { dependsOn(turnModelTest) }

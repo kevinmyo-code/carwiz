@@ -2,8 +2,10 @@ package app.otto.garage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CarWatchTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val radio = FakeRadio()
@@ -49,6 +52,20 @@ class CarWatchTest {
         assertEquals(LinkState.Idle, watch.state.value)
         assertEquals(radio.links, radio.closed)
         assertEquals(1, codeReads())
+    }
+
+    @Test
+    fun lettingGoClosesTheLinkForgetsTheHeldAdapterAndDropsAPendingNewCar() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        runCurrent()
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        watch.letGo()
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertEquals(ScanState.Idle, watch.scanning.state.value)
+        runCurrent()
+        assertEquals(null, SavedHold(holdFile).read())
+        assertEquals(radio.links, radio.closed)
     }
 
     @Test

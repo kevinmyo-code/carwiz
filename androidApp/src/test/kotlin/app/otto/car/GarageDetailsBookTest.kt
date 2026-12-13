@@ -1,5 +1,8 @@
 package app.otto.car
 
+import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoPortLocations
+import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.CarId
@@ -43,8 +46,11 @@ class GarageDetailsBookTest {
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
     private val tools = GarageCarTools(
         { carSnapshot(garage.garage.value, now) },
+        { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),
+        NoAdapterSetup,
+        NoPortLocations,
         Units.UsCustomary,
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },

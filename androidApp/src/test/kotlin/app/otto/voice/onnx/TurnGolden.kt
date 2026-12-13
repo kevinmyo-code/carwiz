@@ -1,10 +1,10 @@
 package app.otto.voice.onnx
 
+import ai.onnxruntime.OrtSession
 import app.otto.voice.AudioWindow
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -30,7 +30,7 @@ object TurnGolden {
 
     fun asset(path: String): ByteArray = File("src/main/assets/$path").readBytes()
 
-    fun session(path: String, threads: Int) = CompletableDeferred(onnxSession(asset(path), threads))
+    fun session(path: String, threads: Int): OrtSession = onnxSession(asset(path), threads)
 
     private fun bytes(name: String): ByteArray =
         requireNotNull(TurnGolden::class.java.getResourceAsStream("/turn/$name")) { "missing /turn/$name" }.use { it.readBytes() }

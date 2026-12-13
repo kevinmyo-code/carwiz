@@ -6,8 +6,11 @@ import app.otto.obd.LogTopic
 import app.otto.obd.logLine
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class AndroidDebugLog(
     val file: RollingLogFile,
@@ -18,5 +21,9 @@ class AndroidDebugLog(
         Log.d(topic.tag, message)
         val line = logLine(now(), topic, message)
         writer.execute { file.append(line) }
+    }
+
+    suspend fun clear() {
+        withContext(Dispatchers.IO) { FutureTask(file::clear).also(writer::execute).get() }
     }
 }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.test.runTest
 class FreezeFrameToolTest {
     private val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
 
-    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, FakeCarReadings(frame = frame), NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, toolPorts(FakeCarReadings(frame = frame)), Units.UsCustomary, Instant.DISTANT_PAST)
 
     @Test
     fun theFrameNamesItsCodeAndGivesEachValueInItsUnitWithWhatItDoesNotHold() = runTest {

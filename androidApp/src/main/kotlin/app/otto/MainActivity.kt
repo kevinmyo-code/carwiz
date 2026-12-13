@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
+import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -44,6 +45,12 @@ class MainActivity : ComponentActivity() {
     private val history: PastCallsViewModel by viewModels {
         viewModelFactory {
             initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
+        }
+    }
+
+    private val deleteData: DeleteDataViewModel by viewModels {
+        viewModelFactory {
+            initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
         }
     }
 
@@ -79,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     garage,
                     calls,
                     history,
+                    deleteData,
                     app.units,
                     app.background.refusal.raised,
                     appearance = appearance,

@@ -1,0 +1,249 @@
+package app.otto.garage
+
+import app.otto.obd.CodeKind
+import app.otto.obd.DtcCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+class GuidedConnectTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val speaker = NearbyAdapter("00:22", "Kitchen speaker")
+    private val gti = CarId("gti")
+    private val radio = FakeRadio()
+    private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+
+    private suspend fun TestScope.watch(withCar: Boolean = true, radio: AdapterRadio = this@GuidedConnectTest.radio): CarWatch {
+        if (withCar) saved.update { it.add(gti, "GTI") }
+        return CarWatch(
+            backgroundScope,
+            radio,
+            saved,
+            SavedHold(MemoryFile()),
+            MutableStateFlow(true),
+            callUp = flowOf(true),
+            now = { at(1_000) },
+            time = testScheduler.timeSource,
+            newId = { CarId("new") },
+        )
+    }
+
+    private fun seen(vararg adapters: Pair<Long, NearbyAdapter>) = flow {
+        adapters.forEach { (afterSeconds, adapter) ->
+            delay(afterSeconds.seconds)
+            emit(adapter)
+        }
+        awaitCancellation()
+    }
+
+    @Test
+    fun aLikelyAdapterIsReadAsSoonAsItIsSeenAndTheFirstReadIsFiledOnTheSelectedCar() = runTest {
+        radio.sightings = seen(1L to speaker, 2L to obdLink)
+        radio.replies = healthyCar + ("03" to "43010133")
+        val step = watch().guided.connect(within = 8.seconds)
+        assertEquals(GuidedStep.FirstRead(obdLink, listOf(ActiveCode(DtcCode.parse("P0133")!!, setOf(CodeKind.Stored))), gti), step)
+        assertEquals(listOf(obdLink), radio.connected)
+        assertEquals(1, saved.load().car(gti)!!.scans.size)
+        assertTrue(testScheduler.currentTime < 8_000, "${testScheduler.currentTime}")
+    }
+
+    @Test
+    fun aHeldLinkIsUsedInsteadOfSearchingSoNoSecondLinkOpens() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, gti)
+        runCurrent()
+        radio.sightings = flow { error("a held link needs no search") }
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), watch.guided.connect(within = 8.seconds))
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aPhoneProblemStopsBeforeAnySearch() = runTest {
+        radio.readiness = RadioReadiness.Off
+        assertEquals(GuidedStep.Stopped(ScanProblem.BluetoothOff), watch().guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun nothingNearbyStopsWhenTheSearchEnds() = runTest {
+        assertEquals(GuidedStep.Stopped(ScanProblem.NoAdapterFound), watch().guided.connect(within = 1.minutes))
+    }
+
+    @Test
+    fun devicesThatAreNotNamedLikeAnAdapterAreNotPicked() = runTest {
+        radio.sightings = seen(1L to speaker)
+        assertEquals(GuidedStep.NoneLikely(seen = 1), watch().guided.connect(within = 1.minutes))
+        assertEquals(emptyList(), radio.connected)
+    }
+
+    @Test
+    fun anAdapterThatCannotReachTheCarStopsWithThatProblem() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        radio.replies = healthyCar + ("0100" to "UNABLE TO CONNECT")
+        assertEquals(GuidedStep.Stopped(ScanProblem.NoCar), watch().guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aScanThatCouldNotReadTheCodesIsNotAFirstRead() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        radio.replies = healthyCar + ("03" to "NO DATA")
+        assertEquals(GuidedStep.CodesNotRead(obdLink), watch().guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aSlowSetupSaysWhereItIsAndTheNextAskGetsTheSameAttemptsResult() = runTest {
+        radio.sightings = seen(20L to obdLink)
+        val guided = watch().guided
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), guided.connect(within = 8.seconds))
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), guided.connect(within = 8.seconds))
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aResultNobodyHeardForAMinuteIsNotGivenLater() = runTest {
+        radio.sightings = seen()
+        val guided = watch().guided
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), guided.connect(within = 1.seconds))
+        testScheduler.advanceTimeBy(2.minutes)
+        radio.sightings = seen(1L to obdLink)
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
+    }
+
+    private fun everySecond(adapter: NearbyAdapter) = flow {
+        while (true) {
+            delay(1.seconds)
+            emit(adapter)
+        }
+    }
+
+    @Test
+    fun aScreenSearchStillRunningDoesNotEraseAGuidedReadOfANewCar() = runTest {
+        radio.sightings = everySecond(obdLink)
+        val watch = watch(withCar = false)
+        val screen = launch { watch.scanning.search(target = null) }
+        testScheduler.advanceTimeBy(500)
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), watch.guided.connect(within = 8.seconds))
+        testScheduler.advanceTimeBy(40.seconds)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertTrue(screen.isCompleted)
+    }
+
+    @Test
+    fun aScreenSearchStartedDuringAGuidedReadIsRefusedSoTheReadKeepsItsResult() = runTest {
+        radio.sightings = everySecond(obdLink)
+        radio.connectTakes = 3.seconds
+        val watch = watch(withCar = false)
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(1_500)
+        assertIs<ScanState.ReadingCar>(watch.scanning.state.value)
+        watch.scanning.search(target = null)
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+    }
+
+    @Test
+    fun aScreenSearchStartedDuringAGuidedSearchTakesOverAndTheGuideSaysSo() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.search(target = null) }
+        assertEquals(GuidedStep.CutShort(SearchCut.NewSearch), guided.await())
+    }
+
+    @Test
+    fun anAdapterPickedOnScreenDuringAGuidedSearchTakesOverAndKeepsItsResult() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.read(obdLink, gti) }
+        assertEquals(GuidedStep.CutShort(SearchCut.Read), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertEquals(ScanState.Found(gti), watch.scanning.state.value)
+    }
+
+    @Test
+    fun aScanPanelDismissedDuringAGuidedSearchEndsItAndStaysDismissed() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch()
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        watch.scanning.dismiss()
+        assertEquals(GuidedStep.CutShort(SearchCut.Dismissed), guided.await())
+        testScheduler.advanceTimeBy(40.seconds)
+        assertEquals(ScanState.Idle, watch.scanning.state.value)
+    }
+
+    @Test
+    fun anAttemptThatFailedIsNotGivenAgainSoTheNextAskRetries() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        val failingOnce = object : AdapterRadio by radio {
+            var failed = false
+
+            override fun readiness(): RadioReadiness {
+                if (!failed) {
+                    failed = true
+                    error("the radio failed")
+                }
+                return radio.readiness()
+            }
+        }
+        val guided = watch(radio = failingOnce).guided
+        assertFailsWith<IllegalStateException> { guided.connect(within = 8.seconds) }
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
+    }
+
+    private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
+
+    @Test
+    fun aGuidedCallAfterAnInAppPickReportsTheCarWaitingForANameWithoutReadingAgain() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch(withCar = false)
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.read(obdLink, target = null) }
+        assertEquals(GuidedStep.CutShort(SearchCut.Read), guided.await())
+        testScheduler.advanceTimeBy(10.seconds)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), watch.guided.connect(within = 8.seconds))
+        assertEquals(offer, watch.scanning.state.value)
+        assertEquals(1, codeReads())
+    }
+
+    @Test
+    fun aNewCarWhoseCodesCouldNotBeReadNeedsANameAndSaysTheCodesAreUnknown() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        radio.replies = healthyCar + ("03" to "NO DATA")
+        assertEquals(GuidedStep.NeedsName(obdLink, codes = null), watch(withCar = false).guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aGuidedCallWithACarWaitingForANameAndNoHeldLinkDoesNotSearchOverTheSheet() = runTest {
+        val watch = watch(withCar = false)
+        watch.scanning.read(obdLink, target = null)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        radio.refuse = ScanProblem.NotAnAdapter
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<LinkState.Lost>(watch.state.value)
+        radio.sightings = flow { error("a car waiting for a name needs no search") }
+        assertEquals(GuidedStep.NeedsName(adapter = null, codes = emptyList()), watch.guided.connect(within = 8.seconds))
+        assertEquals(offer, watch.scanning.state.value)
+    }
+}

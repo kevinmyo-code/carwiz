@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.model.Units
@@ -8,7 +9,9 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
+import app.otto.voice.NoPortLocations
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import kotlin.time.Instant
@@ -53,8 +56,11 @@ class BrokenSpeaker : Speaker {
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     { car },
+    { AdapterSeen.Never },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
+    NoAdapterSetup,
+    NoPortLocations,
     Units.UsCustomary,
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },

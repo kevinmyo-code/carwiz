@@ -61,7 +61,7 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     fun dismissScan() {
         if (scan.value is ScanState.ReadingCar) return
         scanWork?.cancel()
-        scanning.dismiss()
+        viewModelScope.launch { scanning.dismiss() }
     }
 
     fun disconnect() = watch.disconnect()

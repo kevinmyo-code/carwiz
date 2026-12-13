@@ -21,7 +21,7 @@ class SaveCarDetailsTest {
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), FakeCarReadings(live), into, units, now)
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now)
 
     @Test
     fun everyDetailTheModelSendsIsSavedAsTheCarsDetailsAndConfirmed() = runTest {
@@ -135,7 +135,7 @@ class SaveCarDetailsTest {
 
     @Test
     fun everyDetailTheFactsSayOttoStillNeedsCanBeSentBackAsNotKnown() = runTest {
-        val needed = OttoBrief.facts(CarSnapshot.NoCar, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
+        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
             .lines().single { it.startsWith(STILL_NEED) }.removePrefix(STILL_NEED).removeSuffix(".")
         val result = save("not_known" to needed)
         assertEquals(CriticalDetail.entries.toSet(), book.saved.single().notKnown)

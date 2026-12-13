@@ -113,6 +113,14 @@ class GarageStoreTest {
     }
 
     @Test
+    fun aDroppedPartIsLoggedByWhatItIsAndNotByWhatItHeld() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","decode":{"outcome":"Maybe","make":"Toyota"}}],""" +
+            """"adapters":{"00:11":{"identity":"Mum's adapter"}}}"""
+        store.load()
+        assertEquals(listOf("Otto/Garage dropped unreadable adapter 00:11", "Otto/Garage dropped unreadable VIN decode of car a"), lines)
+    }
+
+    @Test
     fun optionalPartsOfTheWrongShapeAreDroppedAndLoggedAndTheCarsStillLoad() = runTest {
         file.text = """{"cars":[{"id":"civic","name":"Daily driver"}],"selected":5,"adapters":[]}"""
         val civic = SavedCar(CarId("civic"), "Daily driver", vin = null, scans = emptyList())

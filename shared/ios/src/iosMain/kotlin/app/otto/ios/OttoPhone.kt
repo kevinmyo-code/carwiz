@@ -1,0 +1,106 @@
+package app.otto.ios
+
+import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.GeminiSpeechToText
+import app.otto.gemini.GeminiTextToSpeech
+import app.otto.model.Units
+import app.otto.voice.AudioMode
+import app.otto.voice.CallAudio
+import app.otto.voice.ClipPicker
+import app.otto.voice.CurrentCall
+import app.otto.voice.LoudnessVoiceActivity
+import app.otto.voice.OttoCall
+import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceVendors
+import app.otto.voice.demo.DemoLanguageModel
+import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NothingRemembered
+import app.otto.voice.demo.PlaceholderClips
+import app.otto.voice.demo.SilentTextToSpeech
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import platform.Foundation.NSLocale
+import platform.Foundation.countryCode
+import platform.Foundation.currentLocale
+
+class OttoPhone(backendUrl: String, tokens: TokenStore) {
+    private val log = VoiceLog { println("Otto/Voice $it") }
+    private val http = FoundationHttp()
+    private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
+    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, http, it) }
+    private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val screen = MainScope()
+    private val clips = ClipPicker(PlaceholderClips, Random.Default)
+    private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
+    private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = {}, now = Clock.System::now)
+
+    val demoVoice: Boolean = route == null
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
+        screen.launch {
+            current.call
+                .flatMapLatest { call -> call?.let { combine(it.state, it.transcript, it.mode) { state, lines, mode -> CallView(state, lines.map(::CallLine), mode) } } ?: flowOf(null) }
+                .collect { onChange(it) }
+        },
+    )
+
+    fun start(mode: AudioMode) {
+        if (current.onACall) return
+        screen.launch {
+            install?.let { registered(it) }
+            current.start(mode)
+        }
+    }
+
+    fun hangUp() = current.close()
+
+    fun type(text: String) {
+        current.call.value?.type(text)
+    }
+
+    fun switchTo(mode: AudioMode) {
+        current.call.value?.switchTo(mode)
+    }
+
+    private suspend fun registered(install: InstallToken) {
+        try {
+            install.value()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.write("install registration failed: ${e.message}")
+        }
+    }
+
+    private fun newCall(mode: AudioMode): OttoCall {
+        val graph = CallAudioGraph(log)
+        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NothingRemembered, log)
+    }
+
+    private fun vendors(): VoiceVendors {
+        val via = route
+        val token = install
+        if (via == null || token == null) {
+            log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel)
+        }
+        log.write("voice route=backend")
+        val stream = FoundationGeminiStream(http, via, token, log)
+        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
+    }
+}
