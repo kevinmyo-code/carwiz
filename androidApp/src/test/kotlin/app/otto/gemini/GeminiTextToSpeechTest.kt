@@ -38,6 +38,12 @@ class GeminiTextToSpeechTest {
     }
 
     @Test
+    fun aSentenceThatEndsWithNoAudioFailsLoudlyWithItsFinishReason() = runTest {
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope).speak("Hi.").toList() }
+        assertEquals("text to speech sent no audio, finish reason OTHER", failed.message)
+    }
+
+    @Test
     fun anErrorEventFailsLoudly() = runTest {
         val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("text/error.sse"), backgroundScope).speak("Hi.").toList() }
         assertEquals("text to speech refused: server_error_unavailable", failed.message)
