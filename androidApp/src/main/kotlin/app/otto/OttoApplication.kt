@@ -1,5 +1,6 @@
 package app.otto
 
+import ai.onnxruntime.OrtSession
 import android.app.Application
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -39,6 +40,7 @@ import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
+import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
 import java.io.File
@@ -54,7 +56,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
-class OttoApplication : Application(), BackgroundHost {
+open class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
     val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
@@ -67,7 +69,9 @@ class OttoApplication : Application(), BackgroundHost {
 
     val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
 
-    private val turnModels: TurnModels by lazy { TurnModels({ path -> assets.open(path).use { it.readBytes() } }, scope) }
+    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
+
+    protected open fun openTurnModel(path: String, threads: Int): OrtSession = onnxSession(assets.open(path).use { it.readBytes() }, threads)
 
     val garage: SavedGarage by lazy {
         SavedGarage(

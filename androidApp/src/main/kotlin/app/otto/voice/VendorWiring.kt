@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.BackendRegistration
@@ -54,7 +55,7 @@ object VendorWiring {
         ).also { install = it }
     }
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, units: Units): VoiceVendors {
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>, units: Units): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         val gemini = when (route) {
             null -> {
@@ -77,7 +78,7 @@ object VendorWiring {
         return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), turnModels)
     }
 
-    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels) = VoiceVendors(
+    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels<OrtSession>) = VoiceVendors(
         speechToText = speechToText,
         model = model,
         textToSpeech = textToSpeech,
