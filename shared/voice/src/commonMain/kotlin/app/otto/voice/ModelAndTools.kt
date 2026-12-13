@@ -95,7 +95,6 @@ class ModelAndTools(
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         val request = request(heardConversation(), live, toolsAllowed)
-        quickCheck.saveOffer(tools)
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -117,6 +116,7 @@ class ModelAndTools(
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
+        if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)

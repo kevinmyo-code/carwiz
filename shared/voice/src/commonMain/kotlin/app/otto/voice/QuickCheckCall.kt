@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import kotlin.coroutines.cancellation.CancellationException
+
 internal class QuickCheckCall {
     private var offered = false
     private var saved = false
@@ -16,10 +18,17 @@ internal class QuickCheckCall {
         return setup.copy(quickCheckOfferDue = setup.quickCheckOfferDue || offered, quickCheckAnsweredThisCall = answered)
     }
 
-    suspend fun saveOffer(tools: CarTools) {
+    suspend fun spoke(tools: CarTools, timer: TurnTimer) {
         if (!offered || saved) return
         saved = true
-        tools.quickCheckOffered()
+        try {
+            tools.quickCheckOffered()
+            timer.quickCheckOffered()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            timer.quickCheckOfferNotSaved(failed)
+        }
     }
 
     fun saved(saves: List<CleanSave>) {

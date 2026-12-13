@@ -21,6 +21,8 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${mark.arguments}"
+            TurnMark.QuickCheckOffered -> "quick_check offered"
+            is TurnMark.QuickCheckOfferNotSaved -> "quick_check offer_not_saved cause=${mark.cause}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
