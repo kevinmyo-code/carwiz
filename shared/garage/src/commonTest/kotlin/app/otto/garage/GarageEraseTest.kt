@@ -5,8 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -79,6 +81,34 @@ class GarageEraseTest {
         stuck.cancel()
         writes.release()
         assertEquals(Garage(), saved.load())
+        assertEquals(Garage(), onThePhone())
+    }
+
+    @Test
+    fun twoErasesInARowLeaveTheGarageEmptyAndTheNextChangeSaves() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        saved.erase()
+        saved.erase()
+        assertEquals(Garage(), saved.garage.value)
+        assertEquals(Garage(), onThePhone())
+        saved.update { it.add(CarId("new"), "Mum's Corolla") }
+        assertEquals(listOf("Mum's Corolla"), onThePhone().cars.map { it.name })
+    }
+
+    @Test
+    fun aSaveThatEndsInsideTheWaitLetsTheEraseSucceed() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        writes.hold()
+        backgroundScope.launch { saved.update { it.rename(civic, "Old Civic") } }
+        backgroundScope.launch {
+            delay(2.seconds)
+            writes.release()
+        }
+        runCurrent()
+        val started = currentTime
+        saved.erase()
+        assertEquals(2_000, currentTime - started)
+        assertEquals(Garage(), saved.garage.value)
         assertEquals(Garage(), onThePhone())
     }
 

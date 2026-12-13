@@ -46,8 +46,12 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     suspend fun erase() {
         erasesAsked.update { it + 1 }
         dismissProblems()
-        val free = withTimeoutOrNull(ERASE_WAITS_AT_MOST) { lock.lock() }
-        checkNotNull(free) { "the garage stayed busy for $ERASE_WAITS_AT_MOST, so it was not erased" }
+        var held = false
+        withTimeoutOrNull(ERASE_WAITS_AT_MOST) {
+            lock.lock()
+            held = true
+        }
+        check(held) { "the garage stayed busy for $ERASE_WAITS_AT_MOST, so it was not erased" }
         try {
             eraseNow()
         } finally {
