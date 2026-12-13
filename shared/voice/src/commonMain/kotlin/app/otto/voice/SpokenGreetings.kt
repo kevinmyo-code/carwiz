@@ -1,7 +1,7 @@
 package app.otto.voice
 
-internal object SpokenGreetings {
-    val lines: List<Greeting> = listOf(
+object SpokenGreetings {
+    internal val lines: List<Greeting> = listOf(
         Greeting.Hello("Hi, this is Otto."),
         Greeting.Hello("Otto here."),
         Greeting.Hello("Hi, Otto speaking."),
