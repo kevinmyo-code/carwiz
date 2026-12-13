@@ -205,6 +205,24 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun aRecordedLineTheSpeakerDropsDoesNotCountAsSpoken() = runTest {
+        val dropping = object : Speaker {
+            override val playing = false
+            override val untilQuiet = Duration.ZERO
+
+            override fun play(clip: Clip) = Unit
+
+            override fun play(audio: ReplyAudio) = Unit
+
+            override fun stop() = Unit
+        }
+        val speech = SentenceSpeech(FakeTextToSpeech(TestClock(testScheduler.timeSource)), dropping, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        var spoken = 0
+        speech.say(OttoLine.Recorded(clip("pickup_1")), onSpoken = { spoken += it.chars }) {}
+        assertEquals(0, spoken)
+    }
+
+    @Test
     fun aLateAnswersFillerIsMarkedFromWhenTheReplyStarted() = runTest {
         val parts = parts()
         parts.speech.speak(flow { delay(2_000); emit("One.") }) {}

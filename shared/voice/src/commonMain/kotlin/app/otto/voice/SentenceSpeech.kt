@@ -34,7 +34,8 @@ class SentenceSpeech(
         is OttoLine.Recorded -> {
             val heardIn = speaker.untilQuiet
             speaker.play(line.clip)
-            onSpoken(SpokenSentence(line.words.length, heardIn, speaker.untilQuiet))
+            val endsIn = speaker.untilQuiet
+            if (endsIn > heardIn) onSpoken(SpokenSentence(line.words.length, heardIn, endsIn))
             onStart(heardIn)
         }
         is OttoLine.Spoken -> say(line.words, onSpoken, onStart)
