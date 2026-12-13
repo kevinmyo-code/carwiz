@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -161,11 +162,11 @@ class OttoCallTest {
         delay(100)
         parts.holds.value = CallHold.Held(HoldCause.LossTransient)
         delay(1)
-        assertTrue(parts.call.onHold.value)
+        assertEquals(HoldCause.LossTransient, parts.call.onHold.value)
         assertFalse(parts.speaker.playing)
         parts.holds.value = CallHold.Released
         delay(1)
-        assertFalse(parts.call.onHold.value)
+        assertNull(parts.call.onHold.value)
         parts.holds.value = CallHold.Held(HoldCause.Loss)
         delay(1)
         calling.cancel()

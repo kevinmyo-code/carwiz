@@ -21,14 +21,14 @@ class AudioModeSwitch(
 ) {
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
-    private val held = MutableStateFlow(false)
-    val onHold: StateFlow<Boolean> = held.asStateFlow()
-    private val spoken: Boolean get() = current.value.spoken && !held.value
+    private val held = MutableStateFlow<HoldCause?>(null)
+    val onHold: StateFlow<HoldCause?> = held.asStateFlow()
+    private val spoken: Boolean get() = current.value.spoken && held.value == null
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        combine(current, held) { mode, onHold -> mode.spoken && !onHold }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
+        combine(current, held) { mode, cause -> mode.spoken && cause == null }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
 
     val textToSpeech = object : TextToSpeech {
@@ -70,21 +70,23 @@ class AudioModeSwitch(
     }
 
     fun hold(cause: HoldCause) {
-        if (ended || held.value) return
-        held.value = true
+        if (ended) return
+        val holding = held.value != null
+        held.value = cause
+        if (holding) return
         out.stop()
         log.write("hold_start reason=${cause.wire}")
     }
 
     fun resume() {
-        if (ended || !held.value) return
-        held.value = false
+        if (ended || held.value == null) return
+        held.value = null
         log.write("hold_end reason=gain")
     }
 
     fun end() {
         ended = true
-        if (held.value) log.write("hold_end reason=call_end")
+        if (held.value != null) log.write("hold_end reason=call_end")
         routing.release()
     }
 }

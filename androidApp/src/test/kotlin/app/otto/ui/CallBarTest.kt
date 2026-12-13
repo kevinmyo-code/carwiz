@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.HoldCause
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
@@ -34,7 +35,7 @@ class CallBarTest {
 
     @Test
     fun theBarSaysWhenTheCallIsOnHold() {
-        val held = CallScreenState(CallState.Listening, emptyList(), AudioMode.Speaker, length = { Duration.ZERO }, onHold = true)
+        val held = CallScreenState(CallState.Listening, emptyList(), AudioMode.Speaker, length = { Duration.ZERO }, hold = HoldCause.LossTransient)
         compose.setContent { OttoTheme { CallBar(callLook(held), { "3:10" }, onReturn = {}) } }
         compose.onNodeWithText("On hold 3:10").assertExists()
     }

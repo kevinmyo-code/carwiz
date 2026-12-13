@@ -41,7 +41,7 @@ class OttoCall(
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
-    val onHold: StateFlow<Boolean> = modes.onHold
+    val onHold: StateFlow<HoldCause?> = modes.onHold
 
     suspend fun run() {
         val looking = SupervisorJob(currentCoroutineContext()[Job])

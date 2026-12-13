@@ -2,6 +2,7 @@ package app.otto.ui
 
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.HoldCause
 import app.otto.voice.TranscriptLine
 import kotlin.time.Duration
 
@@ -11,5 +12,7 @@ data class CallScreenState(
     val mode: AudioMode,
     val length: () -> Duration,
     val photoTrouble: PhotoTrouble? = null,
-    val onHold: Boolean = false,
-)
+    val hold: HoldCause? = null,
+) {
+    val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
+}

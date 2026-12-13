@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
@@ -146,7 +147,7 @@ class AudioModeSwitchTest {
         delay(1)
         assertEquals(0, parts.listening)
         assertFalse(parts.speaker.playing)
-        assertTrue(parts.switch.onHold.value)
+        assertEquals(HoldCause.LossTransient, parts.switch.onHold.value)
         assertEquals(emptyList(), parts.switch.textToSpeech.speak("You have one code.").toList())
         parts.switch.speaker.play(clip("pickup_2"))
         assertEquals(listOf("pickup_1"), parts.speaker.played.map { it.what })
@@ -154,7 +155,7 @@ class AudioModeSwitchTest {
         parts.switch.resume()
         delay(100)
         hearing.cancel()
-        assertFalse(parts.switch.onHold.value)
+        assertNull(parts.switch.onHold.value)
         assertEquals(listOf(32L, 64L, 96L, 533L, 565L, 597L), heardAtMs)
         assertEquals(listOf("hold_start reason=loss_transient", "hold_end reason=gain"), parts.log)
     }
@@ -175,6 +176,7 @@ class AudioModeSwitchTest {
         parts.switch.begin()
         parts.switch.hold(HoldCause.LossTransient)
         parts.switch.hold(HoldCause.Loss)
+        assertEquals(HoldCause.Loss, parts.switch.onHold.value)
         parts.switch.resume()
         parts.switch.resume()
         assertEquals(listOf("hold_start reason=loss_transient", "hold_end reason=gain"), parts.log)

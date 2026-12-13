@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.annotation.StringRes
 import app.otto.R
 import app.otto.voice.CallState
+import app.otto.voice.HoldCause
 import kotlin.time.Duration
 
 enum class MeterMotion { Ringing, Talking, Listening, Thinking, Still }
@@ -10,7 +11,13 @@ enum class MeterMotion { Ringing, Talking, Listening, Thinking, Still }
 data class CallLook(@param:StringRes val word: Int, val motion: MeterMotion)
 
 fun callLook(screen: CallScreenState): CallLook =
-    if (screen.onHold && screen.mode.spoken && !screen.call.over) CallLook(R.string.call_on_hold, MeterMotion.Still) else callLook(screen.call)
+    if (screen.heldCause != null) CallLook(R.string.call_on_hold, MeterMotion.Still) else callLook(screen.call)
+
+@StringRes
+fun holdHint(screen: CallScreenState): Int? = when (screen.heldCause) {
+    HoldCause.Loss -> R.string.call_hold_tap_speaker
+    HoldCause.LossTransient, null -> null
+}
 
 fun callLook(state: CallState): CallLook = when (state) {
     CallState.PickingUp -> CallLook(R.string.call_ringing, MeterMotion.Ringing)
