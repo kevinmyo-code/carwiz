@@ -24,7 +24,7 @@ internal object LogServiceTool {
 
     private suspend fun done(heard: HeardService.Done, book: MaintenanceBook, details: CarDetailsBook, units: Units, now: Instant): String {
         val words = ServiceWords.toldNow(heard.item, heard.done, heard.saidMileage)
-        val doubt = if (heard.confirmed) null else dateDoubt(heard, now) ?: mileageDoubt(heard, details, units, now)
+        val doubt = if (heard.confirmed) null else dateDoubt(heard, now) ?: mileageDoubt(heard, details, units)
         if (doubt != null) {
             return "Not saved yet: $doubt. Read the entry back to the user: $words. Ask whether it is right. " +
                 "If they confirm it, send it again with ${ServiceArguments.CONFIRMED} true."
@@ -36,9 +36,9 @@ internal object LogServiceTool {
     private fun dateDoubt(heard: HeardService.Done, now: Instant): String? =
         "it was done ${ServiceWords.toldNow(heard.done)}, more than $SURE_YEARS years ago".takeIf { now - heard.done.roughly > SURE_SPAN }
 
-    private suspend fun mileageDoubt(heard: HeardService.Done, details: CarDetailsBook, units: Units, now: Instant): String? {
+    private suspend fun mileageDoubt(heard: HeardService.Done, details: CarDetailsBook, units: Units): String? {
         val miles = heard.mileage ?: return null
-        return when (val check = checkOdometer(miles, details.lastOdometer(), now)) {
+        return when (val check = checkOdometer(miles, details.lastOdometer(), heard.done.roughly)) {
             OdometerCheck.Plausible, is OdometerCheck.FarBelowLast -> null
             OdometerCheck.FirstReadingTooHigh -> "${heard.saidMileage} is more than a car's odometer is likely to show"
             is OdometerCheck.TooFarAboveLast ->

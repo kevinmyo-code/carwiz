@@ -57,6 +57,19 @@ class LogServiceTest {
     }
 
     @Test
+    fun aMileageAboveTheReadingTakenAfterTheServiceIsHeldEvenWhenTodayCouldReachIt() = runTest {
+        val lastMonth = RecordingBook(last = OdometerReading(Miles(64_000), now - 30.days, OdometerSource.Told))
+        val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "70000", details = lastMonth)
+        assertEquals(emptyList(), book.entries)
+        assertEquals(
+            "Not saved yet: 70000 miles is more than the car could show, since the odometer read 64000 miles told by the user on 2026-11-13. " +
+                "Read the entry back to the user: oil change on 2026-09-01, at 70000 miles. Ask whether it is right. " +
+                "If they confirm it, send it again with confirmed true.",
+            result,
+        )
+    }
+
+    @Test
     fun aDateMoreThanFiveYearsBackIsReadBackAndSavedOnlyOnceConfirmed() = runTest {
         val result = log("item" to "brake_pads", "done_on" to "2016-03-01")
         assertEquals(emptyList(), book.entries)

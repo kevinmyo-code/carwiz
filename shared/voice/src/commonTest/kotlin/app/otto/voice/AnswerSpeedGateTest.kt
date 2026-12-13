@@ -119,11 +119,12 @@ class AnswerSpeedGateTest {
     }
 
     @Test
-    fun ottoHereSoundsAtOnceBeforeAnyVendorRespondsAndIsMeasured() = runTest {
+    fun ottoHereFollowsTheRingBeforeAnyVendorRespondsAndIsMeasured() = runTest {
         val call = ScriptedCall(this, onBudget)
         call.coordinator.call()
-        val pickup = call.speaker.played.first()
-        assertEquals(0L, pickup.atMs)
+        val (ring, pickup) = call.speaker.played
+        assertEquals(FakeSpeaker.Played(0, "ring_1", 0), ring)
+        assertEquals(0L to 800L, pickup.atMs to pickup.heardAtMs)
         assertTrue(clip(pickup.what) in FakeClipLibrary.recorded.getValue(ClipKind.Pickup), "played $pickup")
         assertEquals(listOf(TurnMark.Pickup(Duration.ZERO)), call.marks.all<TurnMark.Pickup>())
         val vendorsReady = listOf(call.speechToText.readyAtMs, call.textToSpeech.readyAtMs, call.model.readyAtMs)

@@ -50,20 +50,65 @@ class CallOpeningTest {
     private val anAnswer = ScriptedTurns(2_000L to TurnEvent.UserStarted, 3_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     @Test
+    fun theRingPlaysFirstWhileTheGreetingIsFetchedAndAGreetingReadyEarlyWaitsForTheRingToEnd() = runTest {
+        val call = Call(this, gtiWithACatalystCode)
+        call.coordinator.call()
+        assertEquals(
+            listOf(FakeSpeaker.Played(0, "ring_1", 0), FakeSpeaker.Played(250, "audio", RING_MS)),
+            call.speaker.played.take(2),
+        )
+    }
+
+    @Test
+    fun aGreetingSlowerThanTheRingStartsTheMomentItsAudioArrives() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(1_200))
+        call.coordinator.call()
+        assertEquals(FakeSpeaker.Played(1_200, "audio", 1_200), call.speaker.played[1])
+    }
+
+    @Test
+    fun aRecordedPickupFollowsTheRing() = runTest {
+        val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
+        call.coordinator.call()
+        assertEquals(listOf(0L to "ring", RING_MS to "pickup"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
+    }
+
+    @Test
+    fun withNoRecordedRingOttoPlaysAShortToneOfHisOwnAndTheGreetingFollowsIt() = runTest {
+        val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup - ClipKind.Ring))
+        call.coordinator.call()
+        assertEquals(listOf(0L to 0L, 250L to RingTone.LENGTH_MS.toLong()), call.speaker.played.take(2).map { it.atMs to it.heardAtMs })
+    }
+
+    @Test
+    fun hangingUpDuringTheRingEndsTheCallAndOttoNeverPicksUp() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(1_000))
+        val calling = launch { call.coordinator.call() }
+        delay(400)
+        calling.cancel()
+        calling.join()
+        assertFalse(call.speaker.playing)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+        delay(5_000)
+        assertEquals(emptyList(), call.marks.all<TurnMark.Pickup>())
+        assertEquals(listOf("ring_1"), call.speaker.played.map { it.what })
+    }
+
+    @Test
     fun withNoRecordedPickupOttoSpeaksHisGreetingAtPickupBeforeTheUserSaysAnything() = runTest {
         val call = Call(this, gtiWithACatalystCode)
         call.coordinator.call()
         assertTrue(call.greeting in SpokenGreetings.fitting(Opening.UserLeads(car = "GTI")), "greeted with ${call.greeting}")
         assertEquals(call.greeting, call.textToSpeech.spoken.joinToString(" "))
-        assertEquals(FakeSpeaker.Played(250, "audio", 250), call.speaker.played.first())
+        assertEquals(250L, call.speaker.played.first { it.what == "audio" }.atMs)
         assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
     }
 
     @Test
-    fun aRecordedPickupPlaysAtOnceInPlaceOfTheSpokenGreeting() = runTest {
+    fun aRecordedPickupIsHandedOverAtOnceInPlaceOfTheSpokenGreeting() = runTest {
         val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
         call.coordinator.call()
-        val played = call.speaker.played.single()
+        val played = call.speaker.played.single { it.what.startsWith("pickup") }
         assertEquals(0L, played.atMs)
         assertEquals(clip(played.what).words, call.greeting)
         assertEquals(emptyList(), call.textToSpeech.spoken)
@@ -71,7 +116,7 @@ class CallOpeningTest {
     }
 
     @Test
-    fun thePickupMarkIsTheMomentTheSpokenGreetingStarts() = runTest {
+    fun thePickupMarkIsTheMomentTheSpokenGreetingsAudioArrivesNotTheRing() = runTest {
         val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(640))
         call.coordinator.call()
         assertEquals(listOf(TurnMark.Pickup(640.milliseconds)), call.marks.all<TurnMark.Pickup>())
@@ -84,7 +129,7 @@ class CallOpeningTest {
         val question = "Before we start, what make and model is your car?"
         assertTrue("?" !in call.greeting, "greeted with ${call.greeting}")
         assertEquals(listOf(call.greeting, question, REPLY), call.textToSpeech.spoken)
-        assertEquals(listOf(250L, 500L), call.speaker.played.take(2).map { it.atMs })
+        assertEquals(listOf(0L, 250L, 500L), call.speaker.played.take(3).map { it.atMs })
         assertEquals(listOf(otto(call.greeting), otto(question), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf(ModelMessage.OttoSaid(question), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
@@ -138,7 +183,7 @@ class CallOpeningTest {
             assertEquals(CallState.Listening, call.coordinator.state.value)
         }
         call.coordinator.call()
-        assertEquals(listOf(250L, 1_400L + 200 + 350 + 250), call.speaker.played.map { it.atMs })
+        assertEquals(listOf(0L, 250L, 1_400L + 200 + 350 + 250), call.speaker.played.map { it.atMs })
         assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
@@ -174,7 +219,7 @@ class CallOpeningTest {
         call.coordinator.call()
         assertEquals(listOf(TurnMark.OpeningSkipped(VendorWait.TextToSpeechFirstAudio)), call.marks.all<TurnMark.OpeningSkipped>())
         assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
-        assertEquals(emptyList(), call.speaker.played)
+        assertEquals(listOf("ring_1"), call.speaker.played.map { it.what })
     }
 
     private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
@@ -182,6 +227,7 @@ class CallOpeningTest {
     private fun otto(text: String) = TranscriptLine(TranscriptLine.Who.Otto, text)
 
     private companion object {
+        const val RING_MS = 800L
         const val ANSWER = "A Golf GTI."
         const val REPLY = "Got it, what year is it?"
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
