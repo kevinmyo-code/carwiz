@@ -5,7 +5,7 @@ import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
-import app.otto.model.OdometerTrend
+import app.otto.model.OdometerSpan
 import app.otto.model.ScanHistory
 import app.otto.model.Units
 import kotlin.test.Test
@@ -23,7 +23,7 @@ class ScanHistoryFactsTest {
     private val evap = CarCode("P0442", "Evaporative emission system leak detected, small leak")
     private val misfire = CarCode("P0300", "Random or multiple cylinder misfire detected")
 
-    private fun history(codes: List<CodeHistory<CarCode>>, odometer: OdometerTrend = OdometerTrend.NotRead, scans: Int = 4) =
+    private fun history(codes: List<CodeHistory<CarCode>>, odometer: OdometerSpan? = null, scans: Int = 4) =
         ScanHistory(scans, first, last, codes, odometer)
 
     private fun factLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary): List<String> =
@@ -49,7 +49,6 @@ class ScanHistoryFactsTest {
                     "without it, present in the latest scan.",
                 "- P0442 (Evaporative emission system leak detected, small leak): first seen 2026-11-01, last seen 2026-11-11, " +
                     "not present in the latest scan or any scan since 2026-11-21.",
-                "- Odometer across scans: not read in any of the 4 scans.",
             ),
             historyLines(history(codes)),
         )
@@ -104,29 +103,25 @@ class ScanHistoryFactsTest {
     }
 
     @Test
-    fun theOdometerTrendGivesTheDistancePerDayInTheUsersUnits() {
-        val trend = OdometerTrend.Across(reading(40_000, first), reading(41_200, last), readings = 2)
+    fun theOdometerSpanGivesTheDistancePerDayInTheUsersUnits() {
+        val span = OdometerSpan(reading(40_000, first), reading(41_200, last))
         assertEquals(
-            "- Odometer across scans: read in 2 of 4 scans, from 40000 miles read from the car on 2026-11-01 to 41200 miles " +
-                "read from the car on 2026-12-11, about 30.0 miles a day.",
-            historyLines(history(emptyList(), trend)).last(),
+            "- Odometer across scans: 40000 miles on 2026-11-01 to 41200 miles on 2026-12-11, about 30.0 miles a day.",
+            historyLines(history(emptyList(), span)).last(),
         )
-        assertTrue(historyLines(history(emptyList(), trend), Units.Metric).last().endsWith("about 48.3 kilometres a day."))
+        assertTrue(historyLines(history(emptyList(), span), Units.Metric).last().endsWith("about 48.3 kilometres a day."))
     }
 
     @Test
     fun readingsOnTheSameDayOrGoingDownGiveNoRate() {
-        val sameDay = OdometerTrend.Across(reading(40_000, last - 2.days / 24), reading(40_030, last), readings = 2)
-        val down = OdometerTrend.Across(reading(41_200, first), reading(40_000, last), readings = 3)
+        val sameDay = OdometerSpan(reading(40_000, last - 2.days / 24), reading(40_030, last))
+        val down = OdometerSpan(reading(41_200, first), reading(40_000, last))
         assertTrue(historyLines(history(emptyList(), sameDay)).last().endsWith("2026-12-11."))
         assertTrue(historyLines(history(emptyList(), down)).last().endsWith("2026-12-11."))
     }
 
     @Test
-    fun oneOdometerReadingIsNoTrendYet() {
-        assertEquals(
-            "- Odometer across scans: read in 1 of 4 scans, 40000 miles read from the car on 2026-11-01, so there is no trend yet.",
-            historyLines(history(emptyList(), OdometerTrend.Once(reading(40_000, first)))).last(),
-        )
+    fun noOdometerSpanAddsNoOdometerLine() {
+        assertTrue(historyLines(history(emptyList())).none { it.startsWith("- Odometer across scans:") })
     }
 }

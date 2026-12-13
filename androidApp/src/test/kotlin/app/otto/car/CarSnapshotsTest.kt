@@ -21,7 +21,6 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
-import app.otto.model.OdometerTrend
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -121,7 +120,7 @@ class CarSnapshotsTest {
                     CodeHistory(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), at, at, null, InLatestScan.Present),
                     CodeHistory(CarCode("P0171", "System Too Lean Bank 1"), at - 2.days, at - 2.days, null, InLatestScan.NotPresent(since = at, monitorsReset = false)),
                 ),
-                odometer = OdometerTrend.NotRead,
+                odometer = null,
             ),
             history,
         )

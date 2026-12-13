@@ -3,7 +3,7 @@ package app.otto.garage
 import app.otto.model.CodeHistory
 import app.otto.model.InLatestScan
 import app.otto.model.OdometerReading
-import app.otto.model.OdometerTrend
+import app.otto.model.OdometerSpan
 import app.otto.model.ScanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
@@ -19,9 +19,10 @@ fun SavedCar.scanHistory(): ScanHistory<DtcCode>? {
         tracks.entries.filter { it.key !in seen }.forEach { it.setValue(it.value.missing(scan, read)) }
         seen.forEach { (code, kinds) -> tracks[code] = tracks[code]?.seen(scan, kinds, read) ?: CodeTrack.first(code, scan, kinds) }
     }
-    val readings = scans.mapNotNull { odometerOf(it) }
+    val fromScans = scans.mapNotNull { odometerOf(it) }
+    val current = odometers.car?.takeIf { it.newerThan(fromScans) }
     val codes = tracks.values.map { it.history }.sortedByDescending { it.lastSeen }
-    return ScanHistory(scans.size, scans.first().at, scans.last().at, codes, trend(readings))
+    return ScanHistory(scans.size, scans.first().at, scans.last().at, codes, span(fromScans + listOfNotNull(current)))
 }
 
 private data class CodeTrack(val history: CodeHistory<DtcCode>, val seenAs: Set<CodeKind>, val monitorsWhenSeen: Int?) {
@@ -57,8 +58,7 @@ private fun CarScan.monitorsComplete(): Int? = (readiness as? Reading.Read)?.val
 private fun SavedCar.odometerOf(scan: Scan): OdometerReading? =
     scan.odometerFromCar()?.takeIf { it.vin == vin }?.let { carReading(it.odometer, scan.at) }
 
-private fun trend(readings: List<OdometerReading>): OdometerTrend = when (readings.size) {
-    0 -> OdometerTrend.NotRead
-    1 -> OdometerTrend.Once(readings.single())
-    else -> OdometerTrend.Across(readings.first(), readings.last(), readings.size)
-}
+private fun OdometerReading.newerThan(readings: List<OdometerReading>): Boolean = readings.lastOrNull()?.let { at > it.at } ?: true
+
+private fun span(readings: List<OdometerReading>): OdometerSpan? =
+    if (readings.size < 2) null else OdometerSpan(readings.first(), readings.last())

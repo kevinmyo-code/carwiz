@@ -5,7 +5,8 @@ import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
-import app.otto.model.OdometerTrend
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSpan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
 import app.otto.obd.MonitorState
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 class ScanHistoryTest {
     private val day = 1.days.inWholeSeconds
@@ -37,7 +39,7 @@ class ScanHistoryTest {
         val history = history(scan(10, carScan(stored = codes("P0420"))))
         assertEquals(1, history.scans)
         assertEquals(listOf(CodeHistory(code("P0420"), at(10), at(10), cameBack = null, InLatestScan.Present)), history.codes)
-        assertEquals(OdometerTrend.NotRead, history.odometer)
+        assertNull(history.odometer)
     }
 
     @Test
@@ -171,31 +173,47 @@ class ScanHistoryTest {
     }
 
     @Test
-    fun theOdometerTrendRunsFromTheFirstToTheLastScanThatReadIt() {
+    fun theOdometerSpanRunsFromTheFirstToTheLastScanThatReadIt() {
         val history = history(
             scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))),
             scan(10 * day, carScan(corollaVin, odometer = null)),
             scan(20 * day, carScan(corollaVin, odometer = Reading.NotRead.TimedOut)),
             scan(40 * day, carScan(corollaVin, odometer = kilometres(66_304.97))),
         )
-        val trend = history.odometer as OdometerTrend.Across
+        val span = history.odometer!!
         assertEquals(4, history.scans)
-        assertEquals(OdometerReading(Miles(40_000), at(0), OdometerSource.Car), trend.first)
-        assertEquals(OdometerReading(Miles(41_200), at(40 * day), OdometerSource.Car), trend.last)
-        assertEquals(2, trend.readings)
-        assertEquals(Miles(1_200), trend.driven)
-        assertEquals(40.days, trend.span)
+        assertEquals(OdometerSpan(carMiles(40_000, at(0)), carMiles(41_200, at(40 * day))), span)
+        assertEquals(Miles(1_200), span.driven)
+        assertEquals(40.days, span.span)
     }
 
     @Test
-    fun oneReadingIsNoTrend() {
-        val history = history(scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))), scan(day, carScan(corollaVin)))
-        assertEquals(OdometerTrend.Once(OdometerReading(Miles(40_000), at(0), OdometerSource.Car)), history.odometer)
+    fun theOdometerSpanEndsAtACarReadingNewerThanTheLastScan() {
+        val scans = listOf(scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))), scan(day, carScan(corollaVin)))
+        val later = car().copy(scans = scans, odometers = OdometerReadings.of(carMiles(40_500, at(9 * day))))
+        assertEquals(OdometerSpan(carMiles(40_000, at(0)), carMiles(40_500, at(9 * day))), later.scanHistory()!!.odometer)
+    }
+
+    @Test
+    fun aCarReadingNoNewerThanTheLastScanAddsNothing() {
+        val scans = listOf(scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))), scan(day, carScan(corollaVin)))
+        val same = car().copy(scans = scans, odometers = OdometerReadings.of(carMiles(40_000, at(0))))
+        assertNull(same.scanHistory()!!.odometer)
+    }
+
+    @Test
+    fun oneReadingIsNoSpan() {
+        assertNull(history(scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))), scan(day, carScan(corollaVin))).odometer)
     }
 
     @Test
     fun aReadingFromAScanWithoutThisCarsVinIsLeftOut() {
-        val history = history(scan(0, carScan(odometer = kilometres(64_373.76))), scan(day, carScan(civicVin, odometer = kilometres(70_000.0))))
-        assertEquals(OdometerTrend.NotRead, history.odometer)
+        val history = history(
+            scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))),
+            scan(day, carScan(civicVin, odometer = kilometres(70_000.0))),
+        )
+        assertNull(history.odometer)
     }
+
+    private fun carMiles(miles: Int, at: Instant) = OdometerReading(Miles(miles), at, OdometerSource.Car)
 }

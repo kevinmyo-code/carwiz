@@ -8,7 +8,7 @@ data class ScanHistory<C>(
     val first: Instant,
     val last: Instant,
     val codes: List<CodeHistory<C>>,
-    val odometer: OdometerTrend,
+    val odometer: OdometerSpan?,
 ) {
     fun <D> withCodes(name: (C) -> D): ScanHistory<D> = ScanHistory(scans, first, last, codes.map { it.withCode(name(it.code)) }, odometer)
 }
@@ -31,14 +31,8 @@ sealed interface InLatestScan {
     data class NotPresent(val since: Instant, val monitorsReset: Boolean) : InLatestScan
 }
 
-sealed interface OdometerTrend {
-    data object NotRead : OdometerTrend
+data class OdometerSpan(val first: OdometerReading, val last: OdometerReading) {
+    val driven: Miles get() = Miles(last.miles.value - first.miles.value)
 
-    data class Once(val reading: OdometerReading) : OdometerTrend
-
-    data class Across(val first: OdometerReading, val last: OdometerReading, val readings: Int) : OdometerTrend {
-        val driven: Miles get() = Miles(last.miles.value - first.miles.value)
-
-        val span: Duration get() = last.at - first.at
-    }
+    val span: Duration get() = last.at - first.at
 }
