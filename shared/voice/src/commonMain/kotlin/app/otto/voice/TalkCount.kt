@@ -10,6 +10,7 @@ class TalkCount {
     private var frozen: Frozen? = null
     val isFrozen: Boolean get() = frozen != null
     val spokenChars: Int get() = frozen?.spoken ?: sentences.filter { it.starts.hasPassedNow() }.sumOf { it.chars }
+    val handedChars: Int get() = sentences.sumOf { it.chars }
     val heardChars: Int get() = frozen?.heard ?: sentences.takeWhile { it.ends.hasPassedNow() }.sumOf { it.chars }
 
     fun shown(text: String) {

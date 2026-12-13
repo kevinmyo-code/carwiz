@@ -171,7 +171,8 @@ class CallCoordinator(
                     if (again.isFrozen) voice.cancel()
                 }
             }
-            answerer.heard(if (again.isFrozen) maxOf(floor, again.spokenChars) else again.shownChars)
+            val saidItAll = !again.isFrozen && again.handedChars == again.shownChars
+            answerer.heard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()

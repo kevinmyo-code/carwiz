@@ -16,10 +16,10 @@ class ResumeAfterHoldTest {
     private val threeSentences = listOf(ModelEvent.Text("One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
     private val okay = listOf(ModelEvent.Text("Okay."))
 
-    private class Parts(scope: TestScope, rounds: List<List<ModelEvent>>, nextTokenMs: Long = 0) {
+    private class Parts(scope: TestScope, rounds: List<List<ModelEvent>>, nextTokenMs: Long = 0, firstAudioMs: List<Long> = listOf(250)) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
-        val textToSpeech = FakeTextToSpeech(clock)
+        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs)
         val model = FakeLanguageModel(clock, rounds, nextTokenMs = nextTokenMs)
         val holds = MutableStateFlow<CallHold>(CallHold.Released)
         val log = mutableListOf<String>()
@@ -106,6 +106,23 @@ class ResumeAfterHoldTest {
         delay(2_000)
         calling.cancel()
         assertEquals(ModelMessage.OttoSaid("One. Two. Three."), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
+    }
+
+    @Test
+    fun aResayThatFailsLeavesTheHistoryAtWhatWasHeard() = runTest {
+        val parts = Parts(this, listOf(threeSentences, okay), firstAudioMs = listOf(250, 250, 250, 250, 250, 60_000, 250))
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("Any codes?")
+        delay(1_300)
+        parts.hold()
+        delay(1_700)
+        parts.release()
+        delay(15_000)
+        parts.call.type("And?")
+        delay(2_000)
+        calling.cancel()
+        assertEquals(ModelMessage.OttoSaid("One. Two."), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
     }
 
     @Test
