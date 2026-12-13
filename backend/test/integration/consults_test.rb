@@ -9,9 +9,9 @@ class ConsultsTest < RelayTestCase
     relay(Net::HTTP::Post, "/consults", { "Authorization" => token && "Bearer #{token}", "Content-Type" => "application/json" }.compact, body.to_json)
   end
 
-  def neon_answers(text = ANSWER, finish: "STOP", status: 200)
+  def neon_answers(text = ANSWER, finish: "STOP", status: 200, usage: nil)
     parts = [ { text: "Weighing the trims against the misfire.", thought: true }, *([ { text: } ] if text) ]
-    body = { candidates: [ { content: { role: "model", parts: }, finishReason: finish } ] }.to_json
+    body = { candidates: [ { content: { role: "model", parts: }, finishReason: finish } ], usageMetadata: usage }.compact.to_json
     @gemini.reply do |out|
       out.head(status, "application/json")
       out.chunk(body)
@@ -314,6 +314,33 @@ class ConsultsTest < RelayTestCase
 
     assert_match(/consult why=offer_after_codes outcome=reserved status=201/, log)
     [ "test-gemini-key", "Civic", "Freeze frame", "shake at idle", ANSWER ].each { assert_not_includes log, it }
+  end
+
+  test "each consult logs the tokens gemini-4-neon used" do
+    token = register
+    neon_answers(usage: { promptTokenCount: 812, cachedContentTokenCount: 512, candidatesTokenCount: 64, thoughtsTokenCount: 230 })
+
+    log = capture_log { consult(token) }
+
+    assert_match(/gemini_relay leg=consult .*status=200 .*prompt_tokens=812 cached_tokens=512 output_tokens=64 thought_tokens=230/, log)
+  end
+
+  test "a count gemini-4-neon left out of its usage logs as zero" do
+    token = register
+    neon_answers(usage: { promptTokenCount: 812, candidatesTokenCount: 64 })
+
+    log = capture_log { consult(token) }
+
+    assert_match(/gemini_relay leg=consult .*prompt_tokens=812 cached_tokens=0 output_tokens=64 thought_tokens=0/, log)
+  end
+
+  test "a consult answer with no usage logs its tokens as none" do
+    token = register
+    neon_answers
+
+    log = capture_log { consult(token) }
+
+    assert_match(/gemini_relay leg=consult .*prompt_tokens=none cached_tokens=none output_tokens=none thought_tokens=none/, log)
   end
 
   test "deleting the install deletes its consults" do
