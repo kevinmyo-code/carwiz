@@ -1,0 +1,149 @@
+> **Draft for Kevin's review.** This page is not published anywhere. It is not legal advice, and no lawyer has read it. Each `[KEVIN: ...]` marker is a fact that only Kevin can supply or a claim that the code does not confirm. The statements describe the app and the backend as they are on `dev` on 2026-12-13, and the policy must change before sign-in, sync, Otto's memory, or transcript upload ships.
+
+# Otto privacy policy
+
+Effective date: [KEVIN: effective date]
+
+Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
+
+"We" means [KEVIN: company or legal name], the maker of Otto. "You" means the person who uses the app.
+
+## The short version
+
+- You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
+- Your cars, scans, and call transcripts stay on your phone.
+- During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them.
+- Otto keeps no recordings of your voice.
+- Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
+- Otto reads no location, shows no ads, and contains no analytics or advertising code.
+
+## What Otto keeps on your phone
+
+Otto stores these files in its private app storage. Other apps cannot read them.
+
+| What | What it holds |
+| --- | --- |
+| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the odometer reading, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, and the readiness monitors. |
+| Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
+| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
+| Settings | Your appearance choice and your "Help improve Otto" choice. |
+| An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store. |
+| A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your VIN and your adapter's name and Bluetooth address. It does not hold the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
+| Damaged-file copies | If Otto finds your garage file damaged, it keeps a copy of the damaged file. If it finds your call history damaged, it keeps one copy and deletes it after 30 days. |
+
+A photo that you take with the camera during a call is saved to a temporary file, read once, and deleted. Otto shrinks each photo and saves it again as a new JPEG before sending it. [KEVIN: this step should drop the photo's metadata, such as where it was taken, but no test checks it.] The photo stays in memory only until the call ends.
+
+[KEVIN: decide how long Otto keeps a damaged garage file copy. Today the code never deletes it.]
+
+## What leaves your phone
+
+### During a call, through our server to Google Gemini
+
+Otto's voice runs on Google's Gemini service. The app sends each request to our server, and our server adds our Gemini key and forwards the request to Google. Google sees our server, not your phone.
+
+| What is sent | Why |
+| --- | --- |
+| The sound from your microphone during a call | Gemini turns your speech into text. |
+| Your words and Otto's earlier replies in the call | Gemini's language model writes Otto's answer. |
+| The car's name that you chose, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
+| Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Otto explains how the car runs, including on the road. |
+| Photos that you send in the call | Otto says what it sees. |
+| Otto's replies, one sentence at a time | Gemini turns the text into Otto's voice. |
+
+Otto sends microphone sound only while a call is on. [KEVIN: the code sends sound from the start of a call, and after your first question it sends sound only while it hears you talk, plus a moment before. Decide whether the policy should say this in more detail.]
+
+[KEVIN: Google's data terms for our Gemini plan. Say whether Google uses API inputs and outputs to train or improve its models, how long Google keeps them, and whether a human at Google may review them. Link Google's terms.]
+
+### VIN decoding, from your phone to the US government
+
+When a car in your garage has a VIN, Otto sends the VIN straight from your phone to the vPIC service of the US National Highway Traffic Safety Administration (NHTSA). NHTSA returns the make, model, year, and engine. This request does not go through our server. [KEVIN: link NHTSA's privacy policy.]
+
+### A debug log, only when you choose
+
+The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log on its own.
+
+## What our server keeps
+
+Our server runs on Amazon Web Services in Ohio, in the United States. Its database is encrypted at rest.
+
+| What | Why | How long |
+| --- | --- | --- |
+| A random install id, a fingerprint of your install token, and the time the install was registered | To check that requests come from the Otto app. The server keeps only the fingerprint, not the token. | [KEVIN: retention. Today nothing deletes it.] |
+| For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | [KEVIN: retention. Today nothing deletes it.] |
+| Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
+
+The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini.
+
+## Call transcripts and "Help improve Otto"
+
+Otto keeps the text of your calls and no audio. You see your calls in **Past calls**.
+
+Transcripts may be used to train and improve Otto. This use is on by default. You can turn it off with the **Help improve Otto** switch in **Settings**.
+
+Today, transcripts stay on your phone. The app does not upload them anywhere, so the switch only stores your choice. [KEVIN: uploading transcripts for training is planned but not built. Before it ships, this section must say what is uploaded, where it is kept, who can read it, how long it is kept, and that calls made with the switch off are never uploaded. It must also say whether deleting a call on the phone deletes the uploaded copy. The planned design does not.]
+
+[KEVIN: the 2026-12-12 ruling says onboarding tells new users that training use is on. The app has no onboarding screen yet.]
+
+## How long Otto keeps your data
+
+- **Call transcripts.** Otto deletes each call once it is 1 year old. The deletion runs the next time you open the app or a call ends.
+- **One call.** Open the call and tap **Delete this call**.
+- **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one.
+- **A car.** Deleting a car deletes its scans and code history too.
+- **Everything on the phone.** Uninstalling Otto, or clearing its storage in Android settings, deletes everything that Otto stores on the phone.
+
+## Backup and a new phone
+
+Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, your adapters, your settings, and the debug log. Otto keeps your call transcripts out of both the backup and the transfer to a new phone, so a call that you deleted, or that expired, never comes back.
+
+[KEVIN: the debug log can hold your VIN and is backed up today. Decide whether to keep it out of backup too.]
+
+Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
+
+## Permissions
+
+| Permission | Why Otto asks |
+| --- | --- |
+| Nearby devices (Bluetooth scan and connect), Android 12 and later | To find and connect to your OBD2 adapter. Otto declares that it never uses the Bluetooth scan to find your location. |
+| Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
+| Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
+| Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car. |
+| Foreground service | To keep a call and the adapter link running when you leave the app. |
+| Internet | To reach our server and the NHTSA VIN service. |
+
+## What Otto does not do
+
+- It does not ask you to sign in. [KEVIN: sign-in with Google or Apple and sync across devices are planned. Update this policy before they ship.]
+- It does not remember facts about you between calls. [KEVIN: Otto's memory is planned. Update this policy before it ships.]
+- It does not record or keep audio.
+- It does not read your location.
+- It does not sell your data or show ads.
+- It contains no analytics, crash reporting, or advertising code.
+
+## Children
+
+Otto is not meant for children under [KEVIN: children's age, such as 13 or 16]. We do not knowingly collect data from them. [KEVIN: what we do if we learn that a child used Otto.]
+
+## Your choices and rights
+
+- You can see every call transcript in **Past calls** and delete one call or all calls.
+- You can turn off training use with **Help improve Otto**.
+- You can delete everything on the phone by uninstalling Otto.
+- [KEVIN: how a user asks us to delete server data. The install id is not shown in the app today, so the server cannot match a person to their records.]
+- [KEVIN: rights under the laws that apply, such as access, deletion, and complaint to a regulator, for each country where Otto is sold.]
+
+## Security
+
+The app reaches our server only over HTTPS. Our server keeps only a fingerprint of each install token. The install token on the phone is encrypted with a key in the phone's secure key store. Our database is encrypted at rest.
+
+## Changes to this policy
+
+[KEVIN: how users hear about a change, such as a notice in the app or on the store page.]
+
+## Governing law
+
+[KEVIN: country and governing law.]
+
+## Contact
+
+[KEVIN: contact email and postal address.]

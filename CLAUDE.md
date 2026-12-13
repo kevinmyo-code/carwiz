@@ -41,7 +41,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, and the `design/`, `proposals/`, `recommendations/`, and `notes/` folders. `design/cluster.md` is the signed-off UI spec. |
+| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, the draft privacy policy, and the `design/`, `proposals/`, `recommendations/`, and `notes/` folders. `design/cluster.md` is the signed-off UI spec. |
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
