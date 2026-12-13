@@ -313,12 +313,13 @@ Kevin ruled on #195, on 2026-12-13, that a call plays through the car's Bluetoot
 
 - A spoken call runs in `MODE_IN_COMMUNICATION`. The speaker's `AudioTrack` uses `USAGE_VOICE_COMMUNICATION` and `CONTENT_TYPE_SPEECH` from `CallAudioAttributes.kt`, and the mic records from `VOICE_COMMUNICATION`, so the phone's echo cancellation applies.
 - `CallDevicePreference.kt` holds the order of devices for each mode. Speaker tries a Bluetooth SCO device, then a Bluetooth LE headset, then a Bluetooth LE speaker, then the phone's speaker. Earpiece is only the earpiece, because the user picked it. Chat only routes nothing.
-- On Android 12 and later, `CommunicationDeviceRouting` picks the first device in that order from `availableCommunicationDevices` that `setCommunicationDevice` accepts. A device that refuses is logged, and the next one is tried. The call's end calls `clearCommunicationDevice`.
-- On Android 8 to 11, `SpeakerphoneRouting` starts Bluetooth SCO when the phone lists a SCO output, and turns the speakerphone on otherwise. The call's end stops SCO.
+- On Android 12 and later, `CommunicationDeviceRouting` picks the first device in that order from `availableCommunicationDevices` that `setCommunicationDevice` accepts. A device that refuses is logged, and the next one is tried. A device that already holds the call, often the car's SCO link, is logged the same way. The call's end calls `clearCommunicationDevice`.
+- On Android 8 to 11, `SpeakerphoneRouting` asks for Bluetooth SCO when the phone lists a SCO output, and turns the speakerphone on otherwise. It listens for `ACTION_SCO_AUDIO_STATE_UPDATED`, logs each state as `sco state=...`, and turns SCO on only when it reports connected. If SCO has not connected after `scoConnectWait`, 4 seconds, or it drops, the call falls back to the phone's speaker. A disconnect left over from before the call is not a failure. The call's end stops SCO.
 - `BluetoothRerouting` watches for audio devices that come and go during a spoken call. When a Bluetooth call device is added or removed, it routes the current mode again, so a car that connects mid-call takes the call, and a car that drops hands it back to the speaker.
-- `AudioFocusRouting` asks for `AUDIOFOCUS_GAIN_TRANSIENT` with the call's attributes once a spoken mode is routed, so music pauses. It gives focus back when the call switches to chat only and when the call ends, even when releasing the route fails. A refused request is logged and the call still runs.
+- `AudioFocusRouting` asks for `AUDIOFOCUS_GAIN_TRANSIENT` with the call's attributes before it routes a spoken mode, so music pauses before the route moves to the car. A first route that fails gives the focus back. A switch that fails mid-call keeps it, because the earlier route still stands. It gives focus back when the call switches to chat only and when the call ends, even when releasing the route fails. A refused request is logged and the call still runs. When focus comes back, it routes the spoken mode again, because a phone call takes SCO and does not return it.
+- `OttoCall` begins the audio mode inside the same `try` whose `finally` releases it, so a route that throws still releases `MODE_IN_COMMUNICATION` and the focus.
 - Kevin ruled on #195 that when a real phone call starts during an Otto call, Otto holds: he stops speaking and listening while it is on, then resumes when it ends, with no hang-up. A navigation prompt, which ducks audio, does not hold. Until the hold is built, the code only logs the focus change.
-- The voice log says which device took the call by type, such as `route mode=Speaker device=bluetooth_sco ok=true`, and never by the car's Bluetooth name. A route line ends in `bluetooth_connect=denied` when the app does not hold the Bluetooth connect permission. The app asks for that permission for the adapter, not for the call.
+- The voice log says which device took the call by type, such as `route mode=Speaker device=bluetooth_sco ok=true`, and never by the car's Bluetooth name. A route line ends in `bluetooth_connect=denied` when the app does not hold the Bluetooth connect permission. The app asks for it at call start, with the mic, and in the adapter flow. A refusal still starts the call on the phone's speaker.
 
 Checks on a phone, which unit tests cannot cover:
 
@@ -326,7 +327,8 @@ Checks on a phone, which unit tests cannot cover:
 - With no Bluetooth, start a call with music playing on the phone. The music pauses and Otto plays on the phone's speaker.
 - Connect the car mid-call, then turn the car off mid-call. The call moves to the car, then back to the speaker, with no gap in the call.
 - Take a real phone call during an Otto call. Otto holds while it is on and resumes when it ends. A navigation prompt does not hold the call.
-- Repeat the Bluetooth checks on Android 8 to 11, where SCO takes a few seconds to connect.
+- Repeat the Bluetooth checks on Android 8 to 11, where SCO takes a few seconds to connect. The voice log shows `sco state=connecting`, then `connected`. Turn the car's Bluetooth off as the call starts. The call falls back to the speaker after 4 seconds.
+- On Android 12 or later, refuse Bluetooth connect at call start. The call runs on the phone's speaker and the route line ends in `bluetooth_connect=denied`.
 
 ## Screen design
 
