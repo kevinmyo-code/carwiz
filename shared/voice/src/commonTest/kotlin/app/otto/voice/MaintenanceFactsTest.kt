@@ -13,7 +13,7 @@ import kotlin.time.Instant
 
 class MaintenanceFactsTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
-    private val instructions = OttoBrief.instructions(Units.UsCustomary)
+    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
     private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
     private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
 

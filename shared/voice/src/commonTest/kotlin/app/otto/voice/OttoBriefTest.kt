@@ -16,8 +16,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class OttoBriefTest {
+    private companion object {
+        const val LEAD_WITH_SAFETY =
+            "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +
+                "pressure, brakes, or a check engine light that is flashing or not yet described, deal with that first by the rules " +
+                "above, and ask for details only after. When the car facts list details you still need, ask for them before you help " +
+                "with anything else, even an open issue."
+    }
+
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
-    private val instructions = OttoBrief.instructions(Units.UsCustomary)
+    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
 
     @Test
     fun aScannedCarListsEachCodeWithItsMeaning() {
@@ -53,13 +61,13 @@ class OttoBriefTest {
     fun withNoCarOttoSetsUpTheFirstCarAndNeedsEveryDetail() {
         val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
         assertTrue("- The user has no car in the app yet. This call sets up their first car." in facts, facts)
-        assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
+        assertTrue("- Details you still need, after any safety problem: make, model, year, engine, fuel, odometer." in facts, facts)
     }
 
     @Test
     fun aCarWithNoDetailsListsEveryDetailOttoStillNeeds() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
+        assertTrue("- Details you still need, after any safety problem: make, model, year, engine, fuel, odometer." in facts, facts)
         assertTrue("- Details:" !in facts.replace("- Details you", ""), facts)
     }
 
@@ -68,7 +76,7 @@ class OttoBriefTest {
         val old = OdometerReading(Miles(38_000), Instant.parse("2026-10-01T09:00:00Z"), OdometerSource.Told)
         val car = withOdometer(OdometerReadings.of(old), listOf(CriticalGap.StaleOdometer(old)))
         val facts = OttoBrief.facts(car, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: a new odometer reading (the last, 38000 miles told by the user on 2026-10-01, is out of date)." in facts, facts)
+        assertTrue("- Details you still need, after any safety problem: a new odometer reading (the last, 38000 miles told by the user on 2026-10-01, is out of date)." in facts, facts)
     }
 
     @Test
@@ -122,7 +130,7 @@ class OttoBriefTest {
     fun detailsTheUserDidNotKnowAreListedSoOttoDoesNotAskAgain() {
         val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, listOf(CriticalGap.Missing(CriticalDetail.Fuel)), listOf(CriticalDetail.Engine, CriticalDetail.Odometer))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: fuel." in facts, facts)
+        assertTrue("- Details you still need, after any safety problem: fuel." in facts, facts)
         assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer." in facts, facts)
     }
 
@@ -137,7 +145,7 @@ class OttoBriefTest {
         val setup = CarSetup(CarDetails(null, "Outback", 2016, Engine.ElectricMotor, null), null, listOf(CriticalGap.Missing(CriticalDetail.Make)))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
         assertTrue("- Details: 2016 Outback, electric motor." in facts, facts)
-        assertTrue("- Details you still need: make." in facts, facts)
+        assertTrue("- Details you still need, after any safety problem: make." in facts, facts)
         assertTrue("- Odometer" !in facts, facts)
     }
 
@@ -148,6 +156,25 @@ class OttoBriefTest {
         assertTrue("\"That's all I need\"" in instructions)
         assertTrue("Save each detail with save_car_details as soon as you hear it" in instructions)
         assertTrue("send it again confirmed only if they say it is right" in instructions)
+    }
+
+    @Test
+    fun aCarWithNoMissingDetailsGetsNoSetupQuestionsInTheInstructions() {
+        val settled = OttoBrief.instructions(Units.UsCustomary, gtiWithACatalystCode)
+        assertTrue("Before we start" !in settled, settled)
+        assertTrue("That's all I need" !in settled, settled)
+        assertTrue("details you still need" !in settled, settled)
+    }
+
+    @Test
+    fun aCarWithOnlyAnOdometerGapGetsTheSetupQuestionsWithTheSafetyException() {
+        val oneGap = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        listOf(oneGap, gtiNotSetUp, CarSnapshot.NoCar).forEach { car ->
+            val asking = OttoBrief.instructions(Units.UsCustomary, car)
+            assertTrue("\"Before we start\"" in asking, "$car")
+            assertTrue("\"That's all I need\"" in asking, "$car")
+            assertTrue(LEAD_WITH_SAFETY in asking, "$car")
+        }
     }
 
     @Test
@@ -183,8 +210,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNeverCarryTheCarSoTheyStayTheSameForEveryCall() {
         Units.entries.forEach { units ->
-            assertTrue("GTI" !in OttoBrief.instructions(units))
-            assertTrue(OttoBrief.instructions(units).isNotBlank())
+            assertTrue("GTI" !in OttoBrief.instructions(units, CarSnapshot.NoCar))
+            assertTrue(OttoBrief.instructions(units, CarSnapshot.NoCar).isNotBlank())
         }
     }
 
@@ -194,6 +221,37 @@ class OttoBriefTest {
         assertTrue("calm and clear, with no slang, no gushing, and no stiff phrasing" in instructions, instructions)
         assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
         assertTrue("friendly mechanic" !in instructions, instructions)
+    }
+
+    @Test
+    fun aPossibleSafetyProblemComesBeforeTheSetupQuestions() {
+        assertTrue(LEAD_WITH_SAFETY in instructions, instructions)
+        assertTrue("except a possible safety problem" !in instructions, instructions)
+        assertTrue("Ask only for the details the car facts list, never for others such as the user's name" in instructions, instructions)
+    }
+
+    @Test
+    fun theInstructionsKeepASteadyCheckEngineLightFromBeingAPullOverEmergency() {
+        assertTrue(
+            "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
+                "normally unless the car also overheats, shows low oil pressure, smells of burning or fuel, or loses power." in instructions,
+            instructions,
+        )
+        assertTrue(
+            "A flashing check engine light is urgent: it means a misfire that can damage the catalytic converter, so tell the " +
+                "user to ease off and pull over when it is safe." in instructions,
+            instructions,
+        )
+        assertTrue(
+            "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
+                "question that asks which it is, with no advice until they answer. Never give only the steady advice." in instructions,
+            instructions,
+        )
+        assertTrue(
+            "Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
+                "when it is safe, and to turn off the engine for overheating or low oil pressure." in instructions,
+            instructions,
+        )
     }
 
     @Test
@@ -290,7 +348,7 @@ class OttoBriefTest {
 
     @Test
     fun aPhoneElsewhereTellsOttoToUseKilometresKilometresPerHourAndCelsius() {
-        val metric = OttoBrief.instructions(Units.Metric)
+        val metric = OttoBrief.instructions(Units.Metric, CarSnapshot.NoCar)
         assertTrue("Give distances in kilometres, speeds in kilometres per hour, and temperatures in degrees Celsius." in metric, metric)
         assertTrue("miles" !in metric, metric)
         assertTrue("Fahrenheit" !in metric, metric)
@@ -298,7 +356,7 @@ class OttoBriefTest {
 
     @Test
     fun ottoDoesNotSayTheTranscriptNoticeAloud() {
-        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it)) }
+        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
     }
 
     @Test
@@ -323,6 +381,6 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsNoLongerAssumeTheUserIsInTheUs() {
-        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it)) }
+        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
     }
 }
