@@ -11,10 +11,12 @@ class FakeTextToSpeech(
     private val laterAudioMs: List<Long> = emptyList(),
 ) : TextToSpeech {
     val spoken = mutableListOf<String>()
+    val warmUpsAtMs = mutableListOf<Long>()
     var readyAtMs: Long? = null
         private set
 
     override suspend fun warmUp() {
+        warmUpsAtMs += clock.nowMs
         delay(warmUpMs)
         readyAtMs = clock.nowMs
     }

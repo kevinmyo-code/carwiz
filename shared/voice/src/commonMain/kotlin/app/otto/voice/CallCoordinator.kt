@@ -124,8 +124,8 @@ class CallCoordinator(
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
             lines.ottoSaid(greeting.words)
-            speechOut.say(greeting) {
-                timer.pickupHanded()
+            speechOut.say(greeting) { heardIn ->
+                timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
             if (opening is Opening.OttoAsks) {

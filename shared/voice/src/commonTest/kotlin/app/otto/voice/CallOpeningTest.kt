@@ -123,6 +123,35 @@ class CallOpeningTest {
     }
 
     @Test
+    fun theSpeechConnectionIsWarmedOnceTheMomentTheCallOpens() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer)
+        call.coordinator.call()
+        assertEquals(listOf(0L), call.textToSpeech.warmUpsAtMs)
+    }
+
+    @Test
+    fun aGreetingReadyBeforeTheRingEndsIsHeardWhenTheRingEnds() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(250))
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.Pickup(250.milliseconds)), call.marks.all<TurnMark.Pickup>())
+        assertEquals(listOf(TurnMark.GreetingHeard(RING_MS.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aGreetingSlowerThanTheRingIsHeardTheMomentItsAudioArrives() = runTest {
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(1_200))
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.GreetingHeard(1_200.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aRecordedPickupHandedOverAtOnceIsHeardWhenTheRingEnds() = runTest {
+        val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.GreetingHeard(RING_MS.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
     fun aCarMissingDetailsHearsTheFirstQuestionRightAfterTheGreetingAndTheAnswerGoesOnFromIt() = runTest {
         val call = Call(this, gtiNotSetUp, anAnswer)
         call.coordinator.call()

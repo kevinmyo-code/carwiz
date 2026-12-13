@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
 class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
@@ -17,9 +18,9 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun greeting(opening: Opening): OttoLine = OttoLine.Recorded(pickup)
 
-    override suspend fun say(line: OttoLine, onStart: () -> Unit) {
+    override suspend fun say(line: OttoLine, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onStart()
+        onStart(Duration.ZERO)
     }
 
     override suspend fun warmUp() = Unit

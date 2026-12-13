@@ -9,6 +9,8 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 class AudioTrackSpeaker(
     private val sounds: ClipSounds,
@@ -30,6 +32,12 @@ class AudioTrackSpeaker(
         get() {
             throwIfFailed()
             return now() < playingUntilMs
+        }
+
+    override val untilQuiet: Duration
+        get() {
+            throwIfFailed()
+            return maxOf(0L, playingUntilMs - now()).milliseconds
         }
 
     override fun play(clip: Clip) = queue(sounds.pcm(clip))

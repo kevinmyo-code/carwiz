@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ class AudioModeSwitch(
 
     val speaker = object : Speaker {
         override val playing: Boolean get() = spoken && out.playing
+
+        override val untilQuiet: Duration get() = if (spoken) out.untilQuiet else Duration.ZERO
 
         override fun play(clip: Clip) {
             if (spoken) out.play(clip)

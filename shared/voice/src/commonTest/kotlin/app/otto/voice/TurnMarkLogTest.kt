@@ -11,6 +11,7 @@ class TurnMarkLogTest {
         val log = TurnMarkLog { lines += it }
         listOf(
             TurnMark.Pickup(40.milliseconds),
+            TurnMark.GreetingHeard(800.milliseconds),
             TurnMark.OpeningSkipped(VendorWait.TextToSpeechFirstAudio),
             TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds),
             TurnMark.SpeechToTextSetUpWait(1_200.milliseconds),
@@ -34,6 +35,7 @@ class TurnMarkLogTest {
         assertEquals(
             listOf(
                 "pickup after_call_start_ms=40",
+                "greeting_heard after_call_start_ms=800",
                 "opening_skipped wait=tts_first_audio",
                 "end_of_turn reason=early after_last_word_ms=320",
                 "stt_set_up_wait ms=1200",
