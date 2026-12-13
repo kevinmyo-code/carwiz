@@ -2,5 +2,114 @@
   "model": "gemini-3.8-flash-tts",
   "voice": "Puck",
   "rate": 24000,
-  "clips": []
+  "clips": [
+    {
+      "id": "pickup_hi_this_is_otto_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto.",
+      "take": 0,
+      "file": "pickup_hi_this_is_otto_0.wav",
+      "ms": 1220,
+      "sha256": "26e70f999c1e88a1367cd84e1a95ac1feea88567d6f6800ee9c4b9b91315bb59"
+    },
+    {
+      "id": "pickup_otto_here_0",
+      "kind": "Pickup",
+      "words": "Otto here.",
+      "take": 0,
+      "file": "pickup_otto_here_0.wav",
+      "ms": 585,
+      "sha256": "f6a1892aa5a15321ee5ee9947b69609d0c50b5caa629c2b2dff5fe515a54a464"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking.",
+      "take": 0,
+      "file": "pickup_hi_otto_speaking_0.wav",
+      "ms": 1330,
+      "sha256": "7f928a1aa80c1acc642dc0e87fb8adeb18de59a9f5c9fc42a4ca56f347e3fff7"
+    },
+    {
+      "id": "pickup_hi_this_is_otto_how_can_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto. How can I help?",
+      "take": 0,
+      "file": "pickup_hi_this_is_otto_how_can_0.wav",
+      "ms": 1910,
+      "sha256": "1943136ce03d8255aba6e26ed7e532b926d64090c798e10c7a2822a356fa7c17"
+    },
+    {
+      "id": "pickup_otto_here_what_can_i_do_0",
+      "kind": "Pickup",
+      "words": "Otto here. What can I do for you?",
+      "take": 0,
+      "file": "pickup_otto_here_what_can_i_do_0.wav",
+      "ms": 1760,
+      "sha256": "82345a9f910405044525a00e5942f7f62d8d11a258068642900a22b56c88c516"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_what_s_going_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking. What's going on with the car?",
+      "take": 0,
+      "file": "pickup_hi_otto_speaking_what_s_going_0.wav",
+      "ms": 2710,
+      "sha256": "c8e8387e367434e99605387898fdafd1e9489b56fa4f1594c0bbbb3863d94210"
+    },
+    {
+      "id": "filler_one_sec_0",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 0,
+      "file": "filler_one_sec_0.wav",
+      "ms": 546,
+      "sha256": "b114cf3731135d30d34f463a251d4aabefdd81ea484bae06d51c53da44a1e59f"
+    },
+    {
+      "id": "filler_one_sec_1",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 1,
+      "file": "filler_one_sec_1.wav",
+      "ms": 743,
+      "sha256": "0f96c46b18603ccdbe6de09910ee88bf7bfd7f7c2f7c1fedf3920ecca20db82c"
+    },
+    {
+      "id": "filler_mm_0",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 0,
+      "file": "filler_mm_0.wav",
+      "ms": 280,
+      "sha256": "1c31c73a3da25730271086faea67f5d242eb2b1cc885b050180e45e7162f9775"
+    },
+    {
+      "id": "filler_mm_1",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 1,
+      "file": "filler_mm_1.wav",
+      "ms": 421,
+      "sha256": "29a23e69726de4e1948034021bacce522fd88354870cf10c93ef04f37aefe01f"
+    },
+    {
+      "id": "apology_sorry_i_lost_you_there_say_0",
+      "kind": "Apology",
+      "words": "Sorry, I lost you there. Say that again?",
+      "take": 0,
+      "file": "apology_sorry_i_lost_you_there_say_0.wav",
+      "ms": 1730,
+      "sha256": "902ac4e3157f600cf1c5a84ef32abfaa13a3ce613807467bd2bb3c91f84303f5"
+    },
+    {
+      "id": "limit_reached_sorry_you_ve_reached_today_s_0",
+      "kind": "LimitReached",
+      "words": "Sorry, you've reached today's limit. I can help again tomorrow.",
+      "take": 0,
+      "file": "limit_reached_sorry_you_ve_reached_today_s_0.wav",
+      "ms": 3080,
+      "sha256": "0a75d6173957375458daa593e16238d08d1e4be093bfb32b606fe62eef41f188"
+    }
+  ]
 }
