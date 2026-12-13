@@ -50,6 +50,8 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.behindScans().monitorTests() }
 
+    suspend fun odometer(): Reading<CarOdometer> = withCar { it.behindScans().odometer() }
+
     private fun Car.behindScans(): Car = waitingBeforeEachRequest { scansRunning.first { it == 0 } }
 
     private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = carAfterScans()) {

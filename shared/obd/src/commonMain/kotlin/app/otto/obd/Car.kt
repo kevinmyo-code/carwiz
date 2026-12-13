@@ -30,7 +30,13 @@ class Car internal constructor(
         LiveSupport(livePidsIn(supported), OxygenSensorLayout.reportedIn(supported))
     }.logged("live support")
 
-    suspend fun live(pid: LivePid): Reading<Double> = value(listOf(LIVE_SERVICE, pid.pid), pid)
+    suspend fun live(pid: LivePid): Reading<Double> = value(listOf(LIVE_SERVICE, pid.pid), pid::valueIn)
+
+    suspend fun odometer(): Reading<CarOdometer> = when (val supported = supported(odometerRanges) { listOf(LIVE_SERVICE, it) }) {
+        is Reading.NotRead -> supported
+        is Reading.Read ->
+            if (ODOMETER_PID in supported.value) value(listOf(LIVE_SERVICE, ODOMETER_PID), ::kilometresIn) else Reading.Read(CarOdometer.NotSupported)
+    }.logged("odometer")
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = when (val causes = askData(frameRequest(FRAME_CAUSE_PID)).decode(::frameCausesIn)) {
         is Reading.NotRead -> causes
@@ -56,7 +62,7 @@ class Car internal constructor(
         is Reading.Read -> Reading.Read(
             FreezeFrame.Stored(
                 code = code,
-                values = livePidsIn(supported.value).associateWith { value(frameRequest(it.pid), it) },
+                values = livePidsIn(supported.value).associateWith { value(frameRequest(it.pid), it::valueIn) },
                 oxygenSensors = OxygenSensorLayout.reportedIn(supported.value),
             ),
         )
@@ -74,8 +80,8 @@ class Car internal constructor(
         return Reading.Read(supported)
     }
 
-    private suspend fun value(request: List<Int>, pid: LivePid): Reading<Double> =
-        askData(request).decode { data -> data.firstNotNullOfOrNull(pid::valueIn) }
+    private suspend fun <T> value(request: List<Int>, valueIn: (List<Int>) -> T?): Reading<T> =
+        askData(request).decode { data -> data.firstNotNullOfOrNull(valueIn) }
 
     private suspend fun askData(request: List<Int>): Reading<List<List<Int>>> =
         ask(request).decode { messages -> messages.map { it.drop(request.size) } }
