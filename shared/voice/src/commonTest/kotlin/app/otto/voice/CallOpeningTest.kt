@@ -241,7 +241,7 @@ class CallOpeningTest {
         }
         call.coordinator.call()
         assertEquals(listOf(0L, 250L, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
-        assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf(user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
 

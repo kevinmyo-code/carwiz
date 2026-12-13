@@ -31,6 +31,12 @@ class FakeAnswerer(
 
     override fun interrupted() = Unit
 
+    val heard = mutableListOf<Int>()
+
+    override fun heard(turn: ModelMessage.FromUser, chars: Int) {
+        heard += chars
+    }
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {

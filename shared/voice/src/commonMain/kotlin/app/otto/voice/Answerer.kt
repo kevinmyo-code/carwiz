@@ -15,4 +15,6 @@ interface Answerer {
     fun answer(turn: ModelMessage.FromUser, speculation: Speculation? = null): Flow<String>
 
     fun interrupted()
+
+    fun heard(turn: ModelMessage.FromUser, chars: Int)
 }

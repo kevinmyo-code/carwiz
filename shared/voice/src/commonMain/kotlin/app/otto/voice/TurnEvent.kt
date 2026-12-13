@@ -18,5 +18,7 @@ sealed interface TurnEvent {
 
     data object Held : TurnEvent
 
+    data object Resumed : TurnEvent
+
     data object MicCut : TurnEvent
 }

@@ -6,12 +6,14 @@ import kotlin.random.Random
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -166,10 +168,60 @@ class SentenceSpeechTest {
         var spokenChars = 0
         val spoken = mutableListOf<Pair<Long, String>>()
         parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = {
-            spokenChars += it
+            spokenChars += it.chars
             spoken += parts.speaker.played.size.toLong() to "One. Two.".take(spokenChars)
         }) {}
         assertEquals(listOf(1L to "One.", 2L to "One. Two."), spoken)
+    }
+
+    @Test
+    fun eachSentenceIsSpokenWhenItsAudioStartsAndHeardWhenItEndsBehindWhatIsQueued() = runTest {
+        val parts = parts()
+        val count = TalkCount()
+        parts.speech.speak(flowOf("One. Two."), onSpoken = count::spoken) {}
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        delay(250)
+        assertEquals(listOf(9, 4), listOf(count.spokenChars, count.heardChars))
+        delay(500)
+        assertEquals(listOf(9, 9), listOf(count.spokenChars, count.heardChars))
+    }
+
+    @Test
+    fun stoppingTheSpeechVoidsSentencesThatHadNotStartedOrEnded() = runTest {
+        val parts = parts()
+        val count = TalkCount()
+        parts.speech.speak(flowOf("One. Two."), onSpoken = count::spoken) {}
+        delay(100)
+        parts.speech.stop()
+        delay(2_000)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+    }
+
+    @Test
+    fun aSentenceWithNoAudioLeavesNoGapInTheCountOfTheSentencesAfterIt() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, silent = setOf("Two."))
+        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val count = TalkCount()
+        speech.speak(flowOf("One. Two. Three."), onSpoken = count::spoken) {}
+        delay(2_000)
+        assertEquals("One. Two. Three.".length, count.heardChars)
+    }
+
+    @Test
+    fun aSentenceInSeveralChunksIsSpokenFromItsFirstAudioAndHeardAfterItsLast() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, laterAudioMs = listOf(1_000))
+        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val count = TalkCount()
+        val speaking = launch { speech.speak(flowOf("One."), onSpoken = count::spoken) {} }
+        delay(500)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        delay(1_000)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        speaking.join()
+        delay(500)
+        assertEquals(listOf(4, 4), listOf(count.spokenChars, count.heardChars))
     }
 
     @Test
@@ -182,7 +234,7 @@ class SentenceSpeechTest {
         }
         val speech = SentenceSpeech(silent, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val spoken = mutableListOf<Int>()
-        speech.speak(flowOf("One. Two."), onSpoken = { spoken += it }) {}
+        speech.speak(flowOf("One. Two."), onSpoken = { spoken += it.chars }) {}
         assertEquals(emptyList(), spoken)
     }
 
@@ -191,8 +243,26 @@ class SentenceSpeechTest {
         val parts = parts()
         val line = OttoLine.Recorded(clip("pickup_1"))
         var spoken = 0
-        parts.speech.say(line, onSpoken = { spoken += it }) {}
+        parts.speech.say(line, onSpoken = { spoken += it.chars }) {}
         assertEquals(line.words.length, spoken)
+    }
+
+    @Test
+    fun aRecordedLineTheSpeakerDropsDoesNotCountAsSpoken() = runTest {
+        val dropping = object : Speaker {
+            override val playing = false
+            override val untilQuiet = Duration.ZERO
+
+            override fun play(clip: Clip) = Unit
+
+            override fun play(audio: ReplyAudio) = Unit
+
+            override fun stop() = Unit
+        }
+        val speech = SentenceSpeech(FakeTextToSpeech(TestClock(testScheduler.timeSource)), dropping, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        var spoken = 0
+        speech.say(OttoLine.Recorded(clip("pickup_1")), onSpoken = { spoken += it.chars }) {}
+        assertEquals(0, spoken)
     }
 
     @Test

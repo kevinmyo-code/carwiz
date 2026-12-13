@@ -19,10 +19,11 @@ class OttoCallParts(
     microphone: Microphone = Microphone { emptyFlow() },
     val bluetooth: MutableStateFlow<Boolean> = MutableStateFlow(false),
     val refusals: MutableSharedFlow<Unit> = MutableSharedFlow(extraBufferCapacity = 1),
+    silent: Set<String> = emptySet(),
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val speaker = FakeSpeaker(clock)
-    val textToSpeech = FakeTextToSpeech(clock)
+    val textToSpeech = FakeTextToSpeech(clock, silent = silent)
     val model = FakeLanguageModel(clock, rounds)
     val log = mutableListOf<String>()
     val call = OttoCall(

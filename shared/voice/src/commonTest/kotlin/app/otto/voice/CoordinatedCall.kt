@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -13,12 +14,14 @@ internal class CoordinatedCall(
     modelRefusal: Exception? = null,
     speechToTextRefusal: Exception? = null,
     val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
+    sentenceAudio: Duration = Duration.ZERO,
+    pickupStartsIn: Duration = Duration.ZERO,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
     val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
     val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal)
-    val speechOut = FakeSpeechOut(clock)
+    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn)
     val coordinator = CallCoordinator(
         voice,
         turns,

@@ -36,6 +36,7 @@ class OttoCall(
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
+        textOnly = { !modes.mode.value.spoken },
     )
 
     val car: String? = car.car().name
@@ -66,7 +67,7 @@ class OttoCall(
     private fun follow(hold: CallHold) {
         when (hold) {
             is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
-            CallHold.Released -> modes.resume()
+            CallHold.Released -> if (modes.resume()) coordinator.resume()
         }
     }
 
