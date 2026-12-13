@@ -9,5 +9,8 @@ class InstallToken(private val store: TokenStore, private val registration: Regi
     fun value(): String = store.read() ?: registration.register().also(store::write)
 
     @Synchronized
+    fun stored(): String? = store.read()
+
+    @Synchronized
     fun forget() = store.clear()
 }

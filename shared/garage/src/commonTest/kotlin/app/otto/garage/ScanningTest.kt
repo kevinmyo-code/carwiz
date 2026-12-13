@@ -199,6 +199,19 @@ class ScanningTest {
     }
 
     @Test
+    fun aNewCarOfferKeepsItsVinAndToldDetailsOutOfTheLog() = runTest {
+        saved.load()
+        saved.update { it.hear(toldCorolla, Miles(64_000), setOf(CriticalDetail.Engine), at(500), told) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+        val leaked = lines.filter { line -> listOf(corollaVin.value, corollaVin.toString(), "Corolla", "64000").any { it in line } }
+        assertEquals(emptyList(), leaked)
+        assertEquals("Otto/Scan scan ended: NewCar", lines.last())
+    }
+
+    @Test
     fun theClaimedCarHasItsNewVinDecoded() = runTest {
         val decoded = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
         saved.load()
@@ -284,7 +297,7 @@ class ScanningTest {
                 "Otto/Scan seen 00:11 OBDLink CX",
                 "Otto/Scan search ended, found 1",
                 "Otto/Scan connect 00:11 OBDLink CX",
-                "Otto/Scan scan ended: Found(car=CarId(value=civic))",
+                "Otto/Scan scan ended: Found",
             ),
             lines,
         )
