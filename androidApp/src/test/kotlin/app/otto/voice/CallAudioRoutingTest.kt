@@ -87,16 +87,19 @@ class CallAudioRoutingTest {
 
     @Test
     fun aRefusedRouteIsLoggedWithTheMissingBluetoothPermission() {
-        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, carKit))
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
         bluetoothAllowed = false
         shadowOf(audio).lockCommunicationDevice(true)
+        val route = route()
         try {
-            assertFalse(routing().route(AudioMode.Handset))
+            assertFalse(route.routing.route(AudioMode.Handset))
         } finally {
             shadowOf(audio).lockCommunicationDevice(false)
         }
         assertTrue("route mode=Handset device=bluetooth_sco ok=false bluetooth_connect=denied" in log, "log $log")
-        assertTrue("route mode=Handset device=earpiece ok=false bluetooth_connect=denied" in log, "log $log")
+        assertTrue("route mode=Handset device=speaker ok=false bluetooth_connect=denied" in log, "log $log")
+        assertTrue(log.none { "device=earpiece" in it }, "log $log")
+        assertFalse(route.bluetooth.value)
     }
 
     @Test

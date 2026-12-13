@@ -32,6 +32,11 @@ class BluetoothWatch(
         return inner.route(mode)
     }
 
+    fun refused() {
+        log.write("bluetooth refused the call")
+        listed.value = false
+    }
+
     @Synchronized
     override fun release() {
         stopWatching()

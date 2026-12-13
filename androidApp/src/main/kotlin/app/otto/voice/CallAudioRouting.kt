@@ -9,7 +9,9 @@ class CallAudioRoute(val routing: AudioFocusRouting, val bluetooth: StateFlow<Bo
 
 fun callAudioRouting(context: Context, log: VoiceLog, bluetoothAllowed: () -> Boolean): CallAudioRoute {
     val audio = context.getSystemService(AudioManager::class.java)
-    val platform = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CommunicationDeviceRouting(audio, log, bluetoothAllowed) else SpeakerphoneRouting(context, audio, log)
-    val watch = BluetoothWatch(platform, audio, log)
+    lateinit var watch: BluetoothWatch
+    val refused = { watch.refused() }
+    val platform = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CommunicationDeviceRouting(audio, log, bluetoothAllowed, refused) else SpeakerphoneRouting(context, audio, log, refused)
+    watch = BluetoothWatch(platform, audio, log)
     return CallAudioRoute(AudioFocusRouting(watch, audio, log), watch.connected)
 }

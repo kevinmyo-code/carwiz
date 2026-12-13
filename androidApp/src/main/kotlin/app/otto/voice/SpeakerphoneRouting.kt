@@ -16,6 +16,7 @@ class SpeakerphoneRouting(
     private val context: Context,
     private val audio: AudioManager,
     private val log: VoiceLog,
+    private val bluetoothRefused: () -> Unit,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) : AudioRouting {
     private var sco = Sco.Off
@@ -99,8 +100,9 @@ class SpeakerphoneRouting(
     private fun scoFailed(why: String) {
         if (sco == Sco.Off) return
         stopSco()
-        setSpeakerphone(false)
-        log.write("route mode=Handset device=earpiece sco=$why")
+        setSpeakerphone(true)
+        log.write("route mode=Handset device=speaker sco=$why")
+        bluetoothRefused()
     }
 
     @Suppress("DEPRECATION")

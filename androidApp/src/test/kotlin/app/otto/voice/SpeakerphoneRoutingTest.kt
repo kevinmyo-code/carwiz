@@ -86,23 +86,27 @@ class SpeakerphoneRoutingTest {
     }
 
     @Test
-    fun scoThatNeverConnectsFallsBackToTheEarpieceAfterTheWait() {
+    fun scoThatNeverConnectsFallsBackToTheSpeakerAfterTheWait() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Handset)
+        val route = route()
+        route.routing.route(AudioMode.Handset)
         shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
-        assertFalse(audio.isSpeakerphoneOn)
+        assertTrue(audio.isSpeakerphoneOn)
         assertFalse(audio.isBluetoothScoOn)
-        assertTrue(log.any { it.startsWith("route mode=Handset device=earpiece sco=no_connect_after_ms=") }, "log $log")
+        assertFalse(route.bluetooth.value)
+        assertTrue(log.any { it.startsWith("route mode=Handset device=speaker sco=no_connect_after_ms=") }, "log $log")
     }
 
     @Test
-    fun scoThatDropsWhileConnectingFallsBackToTheEarpiece() {
+    fun scoThatDropsWhileConnectingFallsBackToTheSpeaker() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Handset)
+        val route = route()
+        route.routing.route(AudioMode.Handset)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTING)
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
-        assertFalse(audio.isSpeakerphoneOn)
-        assertTrue("route mode=Handset device=earpiece sco=disconnected" in log, "log $log")
+        assertTrue(audio.isSpeakerphoneOn)
+        assertFalse(route.bluetooth.value)
+        assertTrue("route mode=Handset device=speaker sco=disconnected" in log, "log $log")
     }
 
     @Test
