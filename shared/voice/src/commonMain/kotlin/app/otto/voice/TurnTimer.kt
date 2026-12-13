@@ -78,7 +78,7 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun quickCheckOfferNotSaved(failed: Exception) = marks.mark(TurnMark.QuickCheckOfferNotSaved(failed::class.simpleName ?: "Exception"))
 
-    fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, ToolArguments.logged(call.arguments)))
+    fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, ToolArguments.logged(call.name, call.arguments)))
 
     fun answerAudioHanded() {
         val word = lastWord ?: return

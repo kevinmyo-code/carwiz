@@ -23,7 +23,11 @@ internal object ServiceArguments {
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private val MONTHS = 0..240
-    val loggedAsSent = setOf(ITEM, NOT_KNOWN, CONFIRMED)
+    val logged: Map<String, (String) -> String?> = mapOf(
+        ITEM to { value -> value.takeIf { it in ServiceWords.arguments } },
+        NOT_KNOWN to ::yesNoLogged,
+        CONFIRMED to ::yesNoLogged,
+    )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     private fun mileage(units: Units) = MILEAGE_PREFIX + units.distance.spoken
