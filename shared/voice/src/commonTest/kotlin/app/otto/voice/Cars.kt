@@ -24,6 +24,7 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
         ),
         gaps = emptyList(),
     ),
+    history = oneScan(Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"))),
 )
 
 val gtiNotSetUp = CarSnapshot.NotScanned(

@@ -9,6 +9,7 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.nothingMissing
+import app.otto.voice.scannedWithNothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -40,12 +41,10 @@ class DemoLanguageModelTest {
 
     @Test
     fun ottoReadsEachCodeAndItsMeaningFromTheLastScan() = runTest {
-        val scanned = CarSnapshot.Scanned(
+        val scanned = scannedWithNothingMissing(
             "GTI",
             at,
             listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"), CarCode("P0171", "System too lean, bank 1")),
-            emptyList(),
-            nothingMissing,
         )
         assertEquals(
             "The GTI has 2 codes. P0420: Catalyst efficiency below threshold, bank 1. P0171: System too lean, bank 1.",
@@ -55,10 +54,10 @@ class DemoLanguageModelTest {
 
     @Test
     fun aClearScanThatMissedSomethingSaysWhatItMissed() = runTest {
-        assertEquals("The GTI showed no codes at its last scan.", answer(CarSnapshot.Scanned("GTI", at, emptyList(), emptyList(), nothingMissing)))
+        assertEquals("The GTI showed no codes at its last scan.", answer(scannedWithNothingMissing("GTI", at, emptyList())))
         assertEquals(
             "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
-            answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"), nothingMissing)),
+            answer(scannedWithNothingMissing("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"))),
         )
     }
 

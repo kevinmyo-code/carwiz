@@ -7,6 +7,7 @@ import app.otto.garage.VinDecode
 import app.otto.garage.logService
 import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
@@ -15,10 +16,13 @@ import app.otto.model.Engine
 import app.otto.model.EntrySource
 import app.otto.model.ExactCar
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.OdometerTrend
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.obd.Reading
@@ -29,6 +33,7 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.OdometerFacts
+import app.otto.voice.oneScan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -92,21 +97,33 @@ class CarSnapshotsTest {
 
     @Test
     fun theLatestScanGivesEachActiveCodeWithItsMeaningAndWhatWasNotRead() {
-        val older = Scan(at, reads(stored = codes("P0171")))
         val latest = Scan(at, reads(stored = codes("P0420"), pending = codes("P0420", "P1234"), permanent = Reading.NotRead.NoData))
-        val gti = car("GTI").copy(scans = listOf(older, latest))
+        val gti = car("GTI").copy(scans = listOf(latest))
+        val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
-            CarSnapshot.Scanned(
-                car = "GTI",
-                at = at,
-                codes = listOf(
-                    CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
-                    CarCode("P1234", "Meaning not known"),
-                ),
-                notRead = listOf("permanent codes"),
-                setup = nothingKnown,
-            ),
+            CarSnapshot.Scanned(car = "GTI", at = at, codes = active, notRead = listOf("permanent codes"), setup = nothingKnown, history = oneScan(at, active)),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
+        )
+    }
+
+    @Test
+    fun ottoGetsEachCodeFromEveryScanWithItsMeaningAndWhetherTheLatestScanStillHasIt() {
+        val older = Scan(at - 2.days, reads(stored = codes("P0171")))
+        val latest = Scan(at, reads(stored = codes("P0420")))
+        val gti = car("GTI").copy(scans = listOf(older, latest))
+        val history = (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned).history
+        assertEquals(
+            ScanHistory(
+                scans = 2,
+                first = at - 2.days,
+                last = at,
+                codes = listOf(
+                    CodeHistory(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), at, at, null, InLatestScan.Present),
+                    CodeHistory(CarCode("P0171", "System Too Lean Bank 1"), at - 2.days, at - 2.days, null, InLatestScan.NotPresent(since = at)),
+                ),
+                odometer = OdometerTrend.NotRead,
+            ),
+            history,
         )
     }
 

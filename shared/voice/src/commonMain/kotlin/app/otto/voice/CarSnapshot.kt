@@ -7,6 +7,7 @@ import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
 import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import kotlin.time.Instant
@@ -16,7 +17,14 @@ sealed interface CarSnapshot {
 
     data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
-    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
+    data class Scanned(
+        val car: String,
+        val at: Instant,
+        val codes: List<CarCode>,
+        val notRead: List<String>,
+        val setup: CarSetup,
+        val history: ScanHistory<CarCode>,
+    ) : CarSnapshot
 }
 
 data class CarSetup(
