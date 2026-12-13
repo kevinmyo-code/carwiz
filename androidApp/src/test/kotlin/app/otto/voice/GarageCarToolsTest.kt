@@ -63,7 +63,7 @@ class GarageCarToolsTest {
 
     @Test
     fun aSilentCarAndAMissingAdapterAreToldApart() = runTest {
-        assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).live().let(LiveBlock::of).text.contains("not answering live data requests (no data)"))
+        assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).live().let(LiveBlock::of).text.contains("not answering live data requests (the adapter answered, but the car's computer did not, so the ignition may be off)"))
         assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).live().let(LiveBlock::of).text.contains("the adapter is not connected"))
         assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).live().let(LiveBlock::of).text.contains("Live data is still starting"))
         assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).live().let(LiveBlock::of).text.contains("This car reports none of the live values"))

@@ -176,4 +176,19 @@ class LiveRecordingTest {
         assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
         assertEquals(OxygenSensorLayout.FourBanksOfTwo, watch.live.value.oxygenSensors)
     }
+
+    @Test
+    fun aSweepWhereTheCarAnswersNoValueMakesTheCarSilentUntilAValueReadsAgain() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.seconds + 500.milliseconds)
+        radio.links.last().replies = liveCar + listOf("0105", "010C", "010D").associateWith { "NO DATA" }
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LiveStatus.CarSilent(Reading.NotRead.NoData), watch.live.value.status)
+        assertEquals(Reading.NotRead.NoData, watch.samplesOf(LivePid.EngineSpeed).last().reading)
+        radio.links.last().replies = liveCar
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+    }
 }
+

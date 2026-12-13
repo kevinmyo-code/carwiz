@@ -37,7 +37,7 @@ private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val r
 }
 
 internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
-    Reading.NotRead.NoData -> "no data"
+    Reading.NotRead.NoData -> "the adapter answered, but the car's computer did not, so the ignition may be off"
     Reading.NotRead.Rejected -> "the adapter rejected the request"
     Reading.NotRead.TimedOut -> "timed out"
     Reading.NotRead.Garbled -> "garbled reply"
