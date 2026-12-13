@@ -299,15 +299,15 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `Engine` | `engine.svg` | `ic_engine` |
 | `Dial` | `../mark/notification-24.svg` | `ic_otto_dial`. The mark in one colour, on every green key. |
 | `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down, on the red key. |
+| `Mute` | `mute.svg` | `ic_mute`. A microphone with a slash punched through it (#220). |
 | `Speaker` | `speaker.svg` | `ic_speaker` |
-| `Earpiece` | `earpiece.svg` | `ic_earpiece` |
 | `Chat` | `chat.svg` | `ic_chat` |
 | `Camera` | `photo.svg` | `ic_photo` |
 | `Home` | `app.svg` | `ic_app` |
 | `Send` | `send.svg` | `ic_send` |
 | `Delete` | `delete.svg` | `ic_delete` |
 
-No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `mute`, `car`, `scan`, `link`, `log`, `recall`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
+No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `scan`, `link`, `log`, `recall`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
 
 Engine and check icons on a car carry the health tone. The engine icon takes `fault`. The check takes `ink`.
 
@@ -369,7 +369,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
-| Call key | 64 dp disc. Hang-up 76 dp. Home call key 104 dp. The label sits 8 dp below. 3 columns, 16 dp between rows. | Circle, the `key` shape. A 1.5 dp `bezel` ring inside the edge. No ring on green or red. | The disc is the `key` colour and the icon is `ink`. Hang-up is `hangUp` with `onHangUp`. The Home key is `call` with `onCall`. A green key carries the dial and a red key the turned-down handset. | `small` with the 18 sp line override, in `muted` | A selected key has an `ink` disc, an `onInk` icon, and no ring. Speaker, Earpiece, and Chat only select, and only one is on. Photo opens the menu. Hang up and App act. |
+| Call key | 64 dp disc. Hang-up 76 dp. Home call key 104 dp. The label sits 8 dp below. 3 columns, 16 dp between rows. | Circle, the `key` shape. A 1.5 dp `bezel` ring inside the edge. No ring on green or red. | The disc is the `key` colour and the icon is `ink`. Hang-up is `hangUp` with `onHangUp`. The Home key is `call` with `onCall`. A green key carries the dial and a red key the turned-down handset. | `small` with the 18 sp line override, in `muted` | A key that is on has an `ink` disc, an `onInk` icon, and no ring. Mute, Speaker, and Chat only are toggles. Speaker and Chat only are never on together. Photo opens the menu. Hang up and App act. |
 | Checklist row | Tick target 48 x 48 dp with a 28 dp box, 10 dp left of the gutter. 4 dp between lines. A 12-tick bar under the text. | The box is 2 dp with a 1.5 dp `line` stroke. The row divider is 1 dp `quiet`. | Title `ink`. Due line `fault` for Due and Overdue, else `muted`. | `heading`, `strong`, `small` | Ticking opens the log sheet. A ticked row has an `ink` box, an `onInk` check, and no tag, and its due line says when it was done. A ticked row tapped again shows the toast "Logged today. Edit it in the logbook." |
 | Status tag | 24 dp high, 8 dp side padding | 2 dp, 1.5 dp border | Overdue uses a `warning` fill, `onWarning` text, and a `warningEdge` border. Due, Stored, and Permanent use `fault` text and border. Soon, Pending, and Selected use `ink` text and a `line` border. Permanent has no screen in the prototype. | `label` | Not a control. |
 | Sheet | Full width. Up to 94% of the screen height, then it scrolls. 16 dp padding, 16 dp between blocks. Two 52 dp buttons at the foot, 12 dp apart, equal width. | 0 dp. A 2 dp `bezel` rule on top. | `card` over `scrim` | `label`, `title` | Rises in 200 ms. Closes on the X, Cancel, or back. Save stays off until a mileage is typed. |
@@ -489,13 +489,36 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 | Top bar | Back arrow. Title "Otto" in `title`. Under it a `label` in `muted`, the car's name, and "N of 6 details" while setup or the call-start check counts details. The call time at the right, in `title` and `muted`. |
 | State block | The state word in `state`, centred, announced as a status. The 24-tick meter under it. |
 | Transcript | Fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a `label` of "Otto" or "You", then the text. Otto's lines use `speech` in `ink`. The user's use `lead` in `muted`. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". |
-| Message field | Shown in Chat only mode. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. |
-| Keys | A grid of 3 columns and 2 rows, 16 dp between rows. Row 1 holds Speaker, Earpiece, and Chat only. Row 2 holds Photo, Hang up, and App. Photo and App sit 6 dp lower so they centre on the 76 dp hang-up key. Each key has its label 8 dp below. |
+| Message field | Shown in Chat only mode, and while the call is muted. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. |
+| Keys | A grid of 3 columns and 2 rows, 16 dp between rows. Row 1 holds Mute, Speaker, and Chat only. Row 2 holds Photo, Hang up, and App. Photo and App sit 6 dp lower so they centre on the 76 dp hang-up key. Each key has its label 8 dp below. |
 | Photo menu | Rows "Take a photo" and "Choose a photo". |
 
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `muted` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
+
+#### Mute and the Speaker key (#220)
+
+Kevin ruled on #220, on 2026-12-13, that a Mute key turns the mic off, and that Otto keeps talking and hears nothing until the user unmutes. One Speaker key replaces the Speaker and Earpiece keys and toggles the speaker on and off, as a phone's call screen does. Off means the earpiece, or the car when Bluetooth is up. Chat only stays.
+
+Each item below is a proposal for Kevin. The build follows it today.
+
+- **Keys.** Row 1 holds Mute, Speaker, and Chat only, in that order, as a phone's call screen puts Mute first. Mute takes the Earpiece key's place, so the grid stays 3 by 2. The icons are the solid Punched `mute.svg` and `speaker.svg`. Each key is a toggle: on, it has the `ink` disc. Mute is on while the call is muted. Speaker is on while the phone's loudspeaker plays the call. Chat only is on in Chat only.
+- **Where Speaker routes.** The table below holds the routes. A voice call starts with the speaker off when the car's Bluetooth is up, so the call plays in the car, as Kevin ruled on #195. With no car, it starts with the speaker on, as before. A car that connects mid-call takes the call, and the Speaker key turns off. A car that drops while the speaker is off hands the call to the loudspeaker, and the Speaker key turns on. A car that drops while the speaker is on changes nothing. "The car" means any Bluetooth call device, so a headset counts too.
+
+  | Speaker key | Car's Bluetooth up | Car's Bluetooth down |
+  | --- | --- | --- |
+  | On | The phone's loudspeaker | The phone's loudspeaker |
+  | Off | The car | The earpiece |
+
+- **Chat only.** A tap on Chat only while it is on turns it off and returns to the route a new call would take: the car when it is up, else the loudspeaker. A tap on Speaker in Chat only turns the speaker on.
+- **Muted.** While muted, the state word says "Muted", `call_muted`, where it would say "Listening", and the meter is still. Thinking and Talking still show, because Otto still thinks and talks. The call bar shows the same word. The Mute key stays on whatever Otto does.
+- **A typed message while muted.** The message field shows while muted, so the user can still reach Otto. Otto answers a typed message as usual and says the answer aloud, because he still talks.
+- **Mute and Chat only.** In Chat only the mic is already off, so Mute is off and cannot be tapped. Mute is kept, and it comes back on when the call returns to a voice route.
+- **Mute and the hold (#219).** The two are separate. While the call is on hold, "On hold" wins over "Muted". Mute stays on across the hold, so a muted call is still muted when the hold ends. The Mute key can be tapped during a hold.
+- **Tap Speaker to resume.** While a lasting loss or a refusal holds the call, a tap on Speaker asks Android for the audio again and leaves the speaker as it was. A tap during a phone call's hold toggles the speaker as usual.
+- **Copy.** "Mute" (`call_mute`) and "Muted" (`call_muted`) are new. The microphone notice drops Earpiece: "Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone." (`call_mic_off`), and "Tap Speaker to allow it." (`call_mic_ask_again`, and the start of `call_mic_in_settings`).
+- **A car whose Bluetooth audio fails.** On Android 8 to 11, the car's audio link can fail to connect. The call then plays on the earpiece with the Speaker key off, so the key matches the sound, and the user taps Speaker to hear Otto. Before #220 it fell back to the loudspeaker.
 
 A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
 
