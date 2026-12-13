@@ -44,7 +44,7 @@ fun Context.backgroundNotification(work: BackgroundWork): Notification {
 private fun Context.watchingText(watching: Watching): String =
     getString(if (watching.connected) R.string.background_watching_connected else R.string.background_watching_waiting, watching.adapter)
 
-private fun Context.openApp(): PendingIntent {
+fun Context.openApp(): PendingIntent {
     val open = Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

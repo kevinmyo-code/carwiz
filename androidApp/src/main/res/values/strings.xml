@@ -101,6 +101,13 @@
     <string name="background_watching">Otto is watching %1$s</string>
     <string name="background_watching_connected">Connected to %1$s.</string>
     <string name="background_watching_waiting">Waiting for %1$s. Otto connects when it is in range.</string>
+    <string name="drive_alert_channel">Car alerts</string>
+    <string name="drive_alert_channel_about">Tells you about a new trouble code or an engine running hot while Otto is connected to your car.</string>
+    <string name="drive_alert_code">New code %1$s</string>
+    <string name="drive_alert_pending_code">New pending code %1$s</string>
+    <string name="drive_alert_codes">%1$d new codes</string>
+    <string name="drive_alert_hot">Engine running hot</string>
+    <string name="drive_alert_hot_text">Coolant at %1$s. Pull over when it is safe and switch the engine off.</string>
     <string name="background_refused">Android did not let Otto keep running in the background.</string>
     <string name="background_refused_line">The call or the adapter link may stop when you leave the app.</string>
     <string name="notifications_off">Notifications are off.</string>

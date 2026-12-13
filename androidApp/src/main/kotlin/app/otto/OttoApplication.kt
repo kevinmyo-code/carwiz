@@ -8,6 +8,7 @@ import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
+import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.car.GarageDetailsBook
@@ -166,6 +167,7 @@ open class OttoApplication : Application(), BackgroundHost {
         super.onCreate()
         val vinDecoder = VpicVinDecoder(OkHttpClient())
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
+        scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog) } }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

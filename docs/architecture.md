@@ -306,6 +306,26 @@ Checks on a phone, which unit tests cannot cover:
 - With the link held and no call, take the phone away from the car, leave the app, and turn the screen off for 15 minutes. `Otto/Ble` logs `asleep after`, the BLE tries stop, and the notification is gone when the screen comes back on. The 10 minutes count awake time only, so if the notification is still there, check the log times before calling it a failure. Open the app: `Otto/Ble` logs `woken` and tries again at once. Measure the battery drain over a day away from the car, before and after #180.
 - Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
 
+## Alerts while driving
+
+Kevin ruled on 2026-12-11, in #53, that Otto alerts the driver to a new trouble code or to a value outside its safe range, and that the user chooses a spoken alert or a notification only. The first slice watches the codes and the coolant and posts a notification. The spoken alert, the setting, the other values, and a tap that calls Otto come in later slices. The open choices are proposals for Kevin. See "Driving alerts' open choices" in [the open decisions](open-decisions.md#design-proposals).
+
+- `DriveWatch` in `shared/garage` runs in `CarWatch` beside the live recorder, with or without a call. It reads only while `AdapterLink.ready` holds the open adapter, so it never connects, and it stops when the link drops, pauses, falls asleep, or is released. `ReadyAdapter.codes` waits behind a running scan, as the freeze frame read does. The coolant read shares the open link and its ELM327 session in the same way as the call's live reads.
+- It reads the stored and pending codes every minute and each `LiveLimit` value every 10 s. When the car does not answer, it asks again after 1 minute. `WatchIntervals` holds these intervals beside the 5-minute refresh.
+- A drive lasts while the link is held: connecting, connected, reconnecting, or paused. It ends when the link is `Idle`, `Lost`, or `Asleep`, and the next connect starts a new drive.
+- `CodeAlerts` takes the codes of the first read in a drive as the codes the car already had. A later stored or pending code that the drive has not seen raises one alert, which lists every new code of that read. A code never alerts twice in one drive, even when it moves from pending to stored, or clears and comes back. The new codes are not compared with the last saved scan.
+- `LiveLimit` is the table of watched values. Its one row is the coolant: an alert at 115 °C or more, armed again only after the coolant falls below 105 °C. `LimitAlerts` keeps that hysteresis, so an engine that stays hot alerts once.
+- `CarWatch.alerts` sends each alert. `OttoApplication` posts it with `postDriveAlert` in `androidApp`, on the "Car alerts" channel. The channel has high importance, so Android shows a heads-up notification with the default sound. The temperature shows in the phone's units. Tapping the notification opens the app. A new code alert replaces an earlier one, and the coolant alert has its own notification. Without the notification permission, nothing shows, and `Otto/Live` logs `alert not shown`.
+- `DriveWatch` logs each alert, and each read that the car did not answer, under `Otto/Live`.
+
+Checks on a phone, which unit tests cannot cover:
+
+- With the link held and no call, leave the app and drive a car that has no new codes. No alert shows, and `Otto/Elm` shows a code read about once a minute and a coolant read about every 10 s.
+- On an ELM327 simulator, or a car that sets a pending code, add a code while the link is connected. One notification shows within about a minute, and it does not show again.
+- On a simulator, raise the coolant to 116 °C, then hold it there. One notification shows. Drop it to 104 °C and raise it again. A second one shows.
+- Play music over the car's Bluetooth and raise an alert. Note whether the music dips, pauses, or plays on.
+- Park with the ignition off and the adapter plugged in, and note whether the reads once a minute keep the car's modules awake.
+
 ## Screen design
 
 Kevin signed off the app's look on 2026-12-12: the Cluster style, in dark and light. [The Cluster design spec](design/cluster.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A Compose change to the look or to a screen follows it. The theme code is in `androidApp/src/main/kotlin/app/otto/theme/`: `OttoColors.kt`, `OttoType.kt`, `OttoShapes.kt`, and `OttoSizes.kt` hold the tokens, and `OttoStyle.kt` bundles them. The user picks dark, light, or the phone's setting in Settings > Appearance, and `settings/SavedAppearance.kt` keeps the choice.
