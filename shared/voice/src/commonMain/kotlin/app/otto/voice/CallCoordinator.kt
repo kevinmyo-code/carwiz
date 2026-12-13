@@ -287,12 +287,17 @@ class CallCoordinator(
 
     private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
         var ready = false
+        var asked = false
+        val heardAsked = { sentence: SpokenSentence ->
+            count.spoken(sentence)
+            if (!asked) answerer.asked(line.words)
+            asked = true
+        }
         val saying = launch {
-            speechOut.say(line, count::spoken) {
+            speechOut.say(line, heardAsked) {
                 ready = true
                 lines.ottoSaid(line.words)
                 count.shown(line.words)
-                answerer.asked(line.words)
             }
         }
         val window = launch {

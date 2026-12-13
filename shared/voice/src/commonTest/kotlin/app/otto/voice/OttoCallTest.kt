@@ -29,10 +29,11 @@ class OttoCallTest {
         rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
         val routing: FakeAudioRouting = FakeAudioRouting(),
         val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
+        silent: Set<String> = emptySet(),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
-        val textToSpeech = FakeTextToSpeech(clock)
+        val textToSpeech = FakeTextToSpeech(clock, silent = silent)
         val model = FakeLanguageModel(clock, rounds)
         val log = mutableListOf<String>()
         val call = OttoCall(
@@ -252,6 +253,33 @@ class OttoCallTest {
         assertTrue(parts.speaker.played.any { it.what.startsWith("pickup_") && it.atMs >= 2_000 }, "played ${parts.speaker.played}")
         assertEquals(1, parts.call.transcript.value.count { it.text.startsWith("Otto says pickup") }, "transcript ${parts.call.transcript.value}")
         assertTrue(parts.call.transcript.value.all { it.at.inWholeMilliseconds >= 2_000 }, "transcript ${parts.call.transcript.value}")
+    }
+
+    @Test
+    fun aCallStartedHeldPutsItsFollowUpIntoTheHistoryOnce() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.LossTransient)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        parts.holds.value = CallHold.Released
+        delay(5_000)
+        parts.call.type("Any codes?")
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        val conversation = parts.model.asked.last().conversation
+        assertEquals(1, conversation.takeWhile { it !is ModelMessage.UserSaid }.size, "history $conversation")
+    }
+
+    @Test
+    fun aFollowUpThatMadeNoSoundStaysOutOfTheHistory() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, silent = setOf("What's going on with GTI?"))
+        val calling = launch { parts.call.run() }
+        delay(5_000)
+        parts.call.type("Any codes?")
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(ModelMessage.UserSaid("Any codes?"), parts.model.asked.last().conversation.first())
     }
 
     @Test
