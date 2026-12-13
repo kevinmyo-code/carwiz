@@ -52,15 +52,16 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     companion object {
         private val SECONDS = 10..300
 
-        suspend fun answer(call: ModelEvent.ToolCall, car: CarReadings, book: CarDetailsBook, units: Units, now: Instant): String =
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("Otto has no tool named ${call.name}")) {
-                ReadLiveData -> LiveReport.now(car.live())
+                ReadLiveData -> LiveReport.now(readings.live())
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(car.live(), it.coerceIn(SECONDS)) }
+                    ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
-                ReadFreezeFrame -> FreezeFrameReport.of(car.freezeFrame())
-                ReadMonitorTests -> MonitorTestsReport.of(car.monitorTests())
+                ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
+                ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
             }
+        }
     }
 }
