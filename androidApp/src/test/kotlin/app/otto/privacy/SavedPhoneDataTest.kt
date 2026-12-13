@@ -6,8 +6,14 @@ import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.logService
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Vin
 import app.otto.obd.LogTopic
 import app.otto.storage.FileText
@@ -75,6 +81,16 @@ class SavedPhoneDataTest {
         assertEquals(null, pastCalls.unreadable.keptAt())
         assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
         assertFalse(sharedLog.exists())
+    }
+
+    @Test
+    fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(now), Miles(61_500), EntrySource.Call)
+        garage.update { it.add(CarId("civic"), "Dad's Civic").logService(CarId("civic"), oil) }
+        assertTrue("OilChange" in garageFile.read().orEmpty())
+        assertTrue(phone.delete())
+        assertFalse("OilChange" in garageFile.read().orEmpty())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
     }
 
     @Test
