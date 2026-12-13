@@ -1,8 +1,7 @@
 default: &default
   adapter: postgresql
   encoding: unicode
-  # Puma threads, plus the NhtsaFetch::THREADS background fetches.
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 2 %>
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + Rails.application.config.x.nhtsa_fetch_threads %>
 
 development:
   <<: *default

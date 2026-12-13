@@ -1,5 +1,5 @@
 module NhtsaFetch
-  THREADS = 2
+  THREADS = Rails.configuration.x.nhtsa_fetch_threads
   QUEUED = 8
   POOL = Concurrent::ThreadPoolExecutor.new(min_threads: 0, max_threads: THREADS, max_queue: QUEUED, fallback_policy: :abort)
 

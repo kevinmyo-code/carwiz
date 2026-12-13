@@ -23,5 +23,6 @@ module Backend
     config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
     config.x.speech_socket_ping_s = 5
     config.x.speech_socket_silent_s = 15
+    config.x.nhtsa_fetch_threads = 2
   end
 end
