@@ -117,13 +117,15 @@ class AudioModeSwitch(
         return true
     }
 
-    fun resume() {
-        if (ended || held.value == null) return
+    fun resume(): Boolean {
+        if (ended || held.value == null) return false
         held.value = null
         log.write("hold_end reason=gain")
-        if (!rerouteOnResume) return
-        rerouteOnResume = false
-        routing.route(current.value)
+        if (rerouteOnResume) {
+            rerouteOnResume = false
+            routing.route(current.value)
+        }
+        return true
     }
 
     fun end() {

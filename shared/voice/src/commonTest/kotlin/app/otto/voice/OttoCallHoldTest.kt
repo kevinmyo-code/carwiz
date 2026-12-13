@@ -110,4 +110,47 @@ class OttoCallHoldTest {
         assertEquals(CallState.Ended, parts.call.state.value)
         assertTrue(parts.call.transcript.value.size <= 1, "transcript ${parts.call.transcript.value}")
     }
+
+    @Test
+    fun aCallStartedHeldSaysItsPickupWhenTheHoldEnds() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.LossTransient)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        parts.holds.value = CallHold.Released
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertTrue(parts.speaker.played.any { it.what.startsWith("pickup_") && it.atMs >= 2_000 }, "played ${parts.speaker.played}")
+        assertEquals(1, parts.call.transcript.value.count { it.text.startsWith("Otto says pickup") }, "transcript ${parts.call.transcript.value}")
+        assertTrue(parts.call.transcript.value.all { it.at.inWholeMilliseconds >= 2_000 }, "transcript ${parts.call.transcript.value}")
+    }
+
+    @Test
+    fun aCallStartedHeldHasOneOpeningLineInTheHistoryAfterTheHold() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.LossTransient)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        parts.holds.value = CallHold.Released
+        delay(5_000)
+        parts.call.type("Any codes?")
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        val conversation = parts.model.asked.last().conversation
+        assertEquals(1, conversation.takeWhile { it !is ModelMessage.UserSaid }.size, "history $conversation")
+    }
+
+    @Test
+    fun anAnswerTypedWhileTheCallStartedHeldTakesThePlaceOfThePickup() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.LossTransient)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        parts.call.type("Any codes?")
+        delay(2_000)
+        parts.holds.value = CallHold.Released
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(emptyList(), parts.speaker.played.filter { it.what.startsWith("pickup_") })
+    }
 }
