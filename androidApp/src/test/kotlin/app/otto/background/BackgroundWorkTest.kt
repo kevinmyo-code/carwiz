@@ -137,6 +137,28 @@ class BackgroundWorkTest {
     }
 
     @Test
+    fun anAsleepLinkStopsTheWatchAndTheService() = runTest {
+        val work = work(calls())
+        link.value = LinkState.Reconnecting(obdLink, attempt = 9)
+        runCurrent()
+        assertTrue(work.value.running)
+        link.value = LinkState.Asleep(obdLink)
+        runCurrent()
+        assertEquals(BackgroundWork.None, work.value)
+        assertFalse(work.value.running)
+    }
+
+    @Test
+    fun aCallKeepsOnlyTheMicrophoneWhileTheLinkIsAsleep() = runTest {
+        val calls = calls()
+        val work = work(calls)
+        link.value = LinkState.Asleep(obdLink)
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        assertEquals(BackgroundWork(AudioMode.Speaker, watching = null), work.value)
+    }
+
+    @Test
     fun withNoCarSavedTheWatchNamesTheAdapter() = runTest {
         garage.value = Garage()
         val work = work(calls())

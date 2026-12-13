@@ -28,7 +28,7 @@ class GarageEraseTest {
     private val saved = SavedGarage(GarageStore(writes, KeptCopies()), DebugLog { _, message -> lines += message })
 
     private fun TestScope.watch() =
-        CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+        CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
     private class SlowReads(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {

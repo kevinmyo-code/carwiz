@@ -165,6 +165,20 @@ class GarageScreenTest {
     }
 
     @Test
+    fun anAsleepLinkSaysOttoStoppedLookingAndCanStillBeDisconnected() {
+        showLink(LinkState.Asleep(obdLink))
+        compose.onNodeWithText("Otto stopped looking for OBDLink CX to save battery. It looks again when you open the app, call, or scan.").assertExists()
+        compose.onNodeWithText("Disconnect").performClick()
+        assertEquals(1, disconnected)
+    }
+
+    @Test
+    fun anAsleepLinkNeedsNoNotificationNotice() {
+        showLink(LinkState.Asleep(obdLink), notificationsOff = true)
+        compose.onNodeWithText("Notifications are off", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aLostLinkHasNothingToDisconnect() {
         showLink(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
         compose.onNodeWithText("Disconnect").assertDoesNotExist()

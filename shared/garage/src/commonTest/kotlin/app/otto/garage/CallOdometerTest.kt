@@ -42,6 +42,7 @@ class CallOdometerTest {
         garage,
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
+        appShown = MutableStateFlow(false),
         callUp = callUp,
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,

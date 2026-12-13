@@ -95,6 +95,7 @@ open class OttoApplication : Application(), BackgroundHost {
             garage,
             heldAdapter,
             linkGate.open,
+            linkGate.appShown,
             currentCall.calling,
             Clock.System::now,
             TimeSource.Monotonic,
