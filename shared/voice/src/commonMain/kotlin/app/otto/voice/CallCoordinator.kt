@@ -249,7 +249,7 @@ class CallCoordinator(
             if (count.isFrozen) answerer.heard(count.spokenChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
-        return OttoTalk(replying, count, onCut, resumable = !onHold, silence = { speaking?.cancel() })
+        return OttoTalk(replying, count, onCut, canResume = !onHold, silence = { speaking?.cancel() })
     }
 
     private suspend fun open(count: TalkCount) {

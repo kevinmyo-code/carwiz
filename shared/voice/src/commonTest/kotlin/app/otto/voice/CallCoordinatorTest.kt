@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
@@ -118,6 +119,28 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             call.speechToText.heardSoFar.emit("Wait")
         }
         call.coordinator.call()
+        assertEquals(listOf("One.".length), call.answerer.heard)
+    }
+
+    @Test
+    fun aReplyTheUserCutIsNotSaidAgainAfterALaterHold() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted,
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            2_600L to TurnEvent.BargeIn,
+            2_600L to TurnEvent.UserStarted,
+        )
+        val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."), sentenceAudio = 1.seconds)
+        launch {
+            delay(2_650)
+            call.speechToText.heardSoFar.emit("Wait")
+            delay(50)
+            call.coordinator.hold()
+            delay(300)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf("One."), call.speechOut.spoken)
         assertEquals(listOf("One.".length), call.answerer.heard)
     }
 

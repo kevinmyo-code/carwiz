@@ -3,7 +3,7 @@ package app.otto.voice
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 
-class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
+class FakeSpeechOut(private val clock: TestClock, private val sentenceAudio: Duration = Duration.ZERO) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
     val spoken = mutableListOf<String>()
@@ -30,7 +30,7 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
         speakStartedAtMs += clock.nowMs
         reply.collect {
             spoken += it
-            onSpoken(SpokenSentence(it.length, Duration.ZERO, Duration.ZERO))
+            onSpoken(SpokenSentence(it.length, Duration.ZERO, sentenceAudio))
             onAudio()
         }
     }
