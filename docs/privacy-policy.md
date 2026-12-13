@@ -1,4 +1,4 @@
-> **Draft for Kevin's review.** This page is not published anywhere. It is not legal advice, and no lawyer has read it. Each `[KEVIN: ...]` marker is a fact that only Kevin can supply or a claim that the code does not confirm. The statements describe the app and the backend as they are on `dev` on 2026-12-13, and the policy must change before sign-in, sync, Otto's memory, or transcript upload ships.
+> **Draft for Kevin's review.** This draft applies to no one yet. It is not published anywhere, the app does not show it or link to it, and no user has agreed to it. It is not legal advice, and no lawyer has read it. Each `[KEVIN: ...]` marker is a fact that only Kevin can supply or a claim that the code does not confirm. The statements describe the app and the backend as they are on `dev` on 2026-12-13, and the policy must change before sign-in, sync, Otto's memory, or transcript upload ships.
 
 # Otto privacy policy
 
@@ -11,7 +11,8 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 ## The short version
 
 - You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
-- Your cars, scans, and call transcripts stay on your phone.
+- Your cars, scans, and call transcripts are stored on your phone. Our server does not keep them.
+- Android backup copies your cars and scans to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them.
 - Otto keeps no recordings of your voice.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
@@ -27,11 +28,11 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
-| An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store. |
+| An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store, a part of the phone that keeps keys from being copied out. |
 | A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your VIN and your adapter's name and Bluetooth address. It does not hold the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
 | Damaged-file copies | If Otto finds your garage file damaged, it keeps a copy of the damaged file. If it finds your call history damaged, it keeps one copy and deletes it after 30 days. |
 
-A photo that you take with the camera during a call is saved to a temporary file, read once, and deleted. Otto shrinks each photo and saves it again as a new JPEG before sending it. [KEVIN: this step should drop the photo's metadata, such as where it was taken, but no test checks it.] The photo stays in memory only until the call ends.
+You can send a photo in a call in two ways. A photo that you take with the camera is saved to a temporary file, read once, and deleted. A photo that you choose with Android's photo picker is read from your gallery, and Otto does not copy or change the original. Otto shrinks each photo and saves it again as a new JPEG before sending it. [KEVIN: this step should drop the photo's metadata, such as where it was taken, but no test checks it.] The photo stays in memory only until the call ends.
 
 [KEVIN: decide how long Otto keeps a damaged garage file copy. Today the code never deletes it.]
 
@@ -47,7 +48,7 @@ Otto's voice runs on Google's Gemini service. The app sends each request to our 
 | Your words and Otto's earlier replies in the call | Gemini's language model writes Otto's answer. |
 | The car's name that you chose, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Otto explains how the car runs, including on the road. |
-| Photos that you send in the call | Otto says what it sees. |
+| Photos that you send in the call, from the camera or from your gallery | Otto says what it sees. |
 | Otto's replies, one sentence at a time | Gemini turns the text into Otto's voice. |
 
 Otto sends microphone sound only while a call is on. [KEVIN: the code sends sound from the start of a call, and after your first question it sends sound only while it hears you talk, plus a moment before. Decide whether the policy should say this in more detail.]
@@ -64,15 +65,18 @@ The garage screen has a **Share debug log** button. It opens Android's share men
 
 ## What our server keeps
 
-Our server runs on Amazon Web Services in Ohio, in the United States. Its database is encrypted at rest.
+Our server runs on Amazon Web Services in Ohio, in the United States. Its database is encrypted at rest, which means the data is stored on disk in encrypted form.
 
 | What | Why | How long |
 | --- | --- | --- |
-| A random install id, a fingerprint of your install token, and the time the install was registered | To check that requests come from the Otto app. The server keeps only the fingerprint, not the token. | [KEVIN: retention. Today nothing deletes it.] |
-| For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | [KEVIN: retention. Today nothing deletes it.] |
+| A random install id, a fingerprint of your install token, and the time the install was registered | To check that requests come from the Otto app. The install id is a random code that the server gives each copy of the app. The fingerprint is a one-way code made from the token. The server can check a token against it, but cannot turn it back into the token. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
+| For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
+| Turn records: the install id, a random turn id, what you said, what Otto said, the tools Otto used with their results, the time each step took, the model and prompt version, and a keyed one-way code made from the VIN | To study and improve Otto's answers. The server never stores the VIN itself. [KEVIN: confirm the purpose.] | Until the install is deleted. [KEVIN: the server can store turn records, but the app sends none yet. Decide consent and retention before the app sends them.] |
 | Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
 
 The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini.
+
+The server can delete an install with all of its voice turns and turn records in one step, when the app asks with the install token. The app does not ask yet. Request logs are not part of that deletion. [KEVIN: decide which action in the app deletes the install on the server, such as **Delete all calls** or a new button, and wire the app to it.]
 
 ## Call transcripts and "Help improve Otto"
 
@@ -94,9 +98,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 
 ## Backup and a new phone
 
-Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, your adapters, your settings, and the debug log. Otto keeps your call transcripts out of both the backup and the transfer to a new phone, so a call that you deleted, or that expired, never comes back.
-
-[KEVIN: the debug log can hold your VIN and is backed up today. Decide whether to keep it out of backup too.]
+Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, with your cars and their scans, your adapters, and your settings. Otto keeps your call transcripts and the debug log out of both the backup and the transfer to a new phone. A call that you deleted, or that expired, never comes back. The debug log, which can hold your VIN, never leaves the phone this way.
 
 Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
 
@@ -108,7 +110,7 @@ Your install token is backed up only in encrypted form. The key stays on the old
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car. |
-| Foreground service | To keep a call and the adapter link running when you leave the app. |
+| Foreground service | To keep a call and the adapter link running when you leave the app. A foreground service is work that Android lets an app keep doing in the background while it shows a notification. |
 | Internet | To reach our server and the NHTSA VIN service. |
 
 ## What Otto does not do
@@ -129,7 +131,7 @@ Otto is not meant for children under [KEVIN: children's age, such as 13 or 16]. 
 - You can see every call transcript in **Past calls** and delete one call or all calls.
 - You can turn off training use with **Help improve Otto**.
 - You can delete everything on the phone by uninstalling Otto.
-- [KEVIN: how a user asks us to delete server data. The install id is not shown in the app today, so the server cannot match a person to their records.]
+- [KEVIN: how a user asks us to delete server data. The server can delete an install when the app asks, but the app does not ask yet. The install id is not shown in the app today, so we cannot match a person to their records by hand.]
 - [KEVIN: rights under the laws that apply, such as access, deletion, and complaint to a regulator, for each country where Otto is sold.]
 
 ## Security
