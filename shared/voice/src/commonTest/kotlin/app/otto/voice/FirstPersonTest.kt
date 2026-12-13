@@ -49,7 +49,7 @@ class FirstPersonTest {
     fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
         val greetings = cars.flatMap { SpokenGreetings.fitting(OpeningQuestion.opening(it)) }
         assertTrue(greetings.isNotEmpty())
-        assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.asksForADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
+        assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.mentionsADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }
 
     private val logServiceCalls: List<Map<String, String>> = listOf(

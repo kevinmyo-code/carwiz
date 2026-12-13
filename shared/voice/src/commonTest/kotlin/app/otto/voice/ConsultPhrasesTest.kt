@@ -4,17 +4,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ConsultPhrasesTest {
-    private enum class Heard { AsksForADeeperLook, PushesBack, Neither }
+    private enum class Heard { MentionsADeeperLook, PushesBack, Neither }
 
     private val grounds = listOf(
-        "Can you take a deeper look?" to Heard.AsksForADeeperLook,
-        "Can you take a deeper look? I'm not sure what's wrong." to Heard.AsksForADeeperLook,
-        "I'd like a second opinion on that." to Heard.AsksForADeeperLook,
-        "Do I need a second opinion?" to Heard.AsksForADeeperLook,
-        "Please look into it properly." to Heard.AsksForADeeperLook,
-        "Dig deeper into it." to Heard.AsksForADeeperLook,
-        "Take a closer look at the codes." to Heard.AsksForADeeperLook,
-        "DEEPER LOOK" to Heard.AsksForADeeperLook,
+        "Can you take a deeper look?" to Heard.MentionsADeeperLook,
+        "Can you take a deeper look? I'm not sure what's wrong." to Heard.MentionsADeeperLook,
+        "I'd like a second opinion on that." to Heard.MentionsADeeperLook,
+        "Do I need a second opinion?" to Heard.MentionsADeeperLook,
+        "Please look into it properly." to Heard.MentionsADeeperLook,
+        "Dig deeper into it." to Heard.MentionsADeeperLook,
+        "Take a closer look at the codes." to Heard.MentionsADeeperLook,
+        "DEEPER LOOK" to Heard.MentionsADeeperLook,
         "Are you sure?" to Heard.PushesBack,
         "You sure about that?" to Heard.PushesBack,
         "I don't think that's right." to Heard.PushesBack,
@@ -54,14 +54,57 @@ class ConsultPhrasesTest {
         "" to false,
     )
 
+    private val asks = listOf(
+        "Can you take a deeper look?" to DeeperLookAsk.Direct,
+        "Please dig deeper." to DeeperLookAsk.Direct,
+        "Deeper look." to DeeperLookAsk.Direct,
+        "Get me a second opinion" to DeeperLookAsk.Direct,
+        "Yes, take a closer look" to DeeperLookAsk.Direct,
+        "Let's do a deep dive." to DeeperLookAsk.Direct,
+        "Could you look into this properly?" to DeeperLookAsk.Direct,
+        "I'd like a second opinion on that." to DeeperLookAsk.Direct,
+        "I want a second opinion." to DeeperLookAsk.Direct,
+        "Okay, look deeper." to DeeperLookAsk.Direct,
+        "Would you take a proper look at it?" to DeeperLookAsk.Direct,
+        "Go ahead and dig deeper." to DeeperLookAsk.Direct,
+        "Run a deep dive on it." to DeeperLookAsk.Direct,
+        "Are you sure? Take a deeper look." to DeeperLookAsk.Direct,
+        "Second opinion. Yes. Go ahead." to DeeperLookAsk.Direct,
+        "DEEPER LOOK" to DeeperLookAsk.Direct,
+        "Do I need a second opinion?" to DeeperLookAsk.Mention,
+        "Is a deeper look worth it?" to DeeperLookAsk.Mention,
+        "What would a deeper look cost?" to DeeperLookAsk.Mention,
+        "How long does a deeper look take?" to DeeperLookAsk.Mention,
+        "Should I get a second opinion?" to DeeperLookAsk.Mention,
+        "Does it need a closer look?" to DeeperLookAsk.Mention,
+        "I took a closer look under the hood" to DeeperLookAsk.Mention,
+        "I'll dig deeper myself later" to DeeperLookAsk.Mention,
+        "The last shop never had a proper look" to null,
+        "No thanks, no second opinion." to null,
+        "No, I don't need a deeper look." to null,
+        "I don't want a second opinion." to null,
+        "Don't dig deeper." to null,
+        "Not now, maybe a deeper look later." to null,
+        "Nah, skip the deep dive." to null,
+        "My mechanic gave me a second opinion last week." to DeeperLookAsk.Mention,
+        "Can you check the codes again?" to null,
+        "Yes please." to null,
+    )
+
+    @Test
+    fun aSentenceThatRequestsAnAskPhraseIsADirectAskAndADeclineIsNeitherAnAskNorAMention() {
+        val wrong = asks.mapNotNull { (words, expected) -> "\"$words\": expected $expected, got ${ConsultPhrases.deeperLookAsk(words)}".takeIf { ConsultPhrases.deeperLookAsk(words) != expected } }
+        assertEquals(emptyList(), wrong)
+    }
+
     private fun heard(words: String): Heard = when {
-        ConsultPhrases.asksForADeeperLook(words) -> Heard.AsksForADeeperLook
+        ConsultPhrases.mentionsADeeperLook(words) -> Heard.MentionsADeeperLook
         ConsultPhrases.pushesBack(words) -> Heard.PushesBack
         else -> Heard.Neither
     }
 
     @Test
-    fun anAskOrAPushbackInTheUsersWordsIsGroundsForAnOffer() {
+    fun anAskPhraseOrAPushbackIsHeardAnywhereInTheUsersWords() {
         val wrong = grounds.mapNotNull { (words, expected) -> "\"$words\": expected $expected, got ${heard(words)}".takeIf { heard(words) != expected } }
         assertEquals(emptyList(), wrong)
     }
@@ -74,7 +117,8 @@ class ConsultPhrasesTest {
 
     @Test
     fun noWordsHeardIsNeitherGroundsNorAYes() {
-        assertEquals(false, ConsultPhrases.asksForADeeperLook(null))
+        assertEquals(false, ConsultPhrases.mentionsADeeperLook(null))
+        assertEquals(null, ConsultPhrases.deeperLookAsk(null))
         assertEquals(false, ConsultPhrases.pushesBack(null))
         assertEquals(false, ConsultPhrases.isPlainYes(null))
     }

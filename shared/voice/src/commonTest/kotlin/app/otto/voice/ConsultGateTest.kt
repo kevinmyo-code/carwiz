@@ -28,7 +28,14 @@ class ConsultGateTest {
     private val turns = listOf(
         Turn("user asks for a deeper look on two codes", "Can you take a deeper look?", route(ConsultWhy.UserAsked)),
         Turn("user asks for a deeper look and is not sure what is wrong", "Can you take a deeper look? I'm not sure what's wrong.", route(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
-        Turn("user asks whether they need a second opinion", "Do I need a second opinion?", route(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
+        Turn("user asks whether they need a second opinion", "Do I need a second opinion?", offer(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
+        Turn("user asks whether a deeper look is worth it", "Is a deeper look worth it?", offer(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
+        Turn("user declines an offer by naming it", "No, I don't need a deeper look.", doNotRoute(ConsultRefusal.OfferNotAccepted), offeredLastTurn = ConsultWhy.OfferAfterCodes),
+        Turn("user declines an offer with no thanks", "No thanks, no second opinion.", doNotRoute(ConsultRefusal.OfferNotAccepted), offeredLastTurn = ConsultWhy.OfferAfterPushback, car = clean, adapter = noAdapter),
+        Turn("user says yes to an offer they asked about", "Yes please.", route(ConsultWhy.UserAsked), offeredLastTurn = ConsultWhy.UserAsked, car = clean, adapter = noAdapter),
+        Turn("user tells of their own closer look, on two codes", "I took a closer look under the hood.", offer(ConsultWhy.OfferAfterCodes)),
+        Turn("user mentions digging deeper later, with no codes", "I'll dig deeper myself later.", offer(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
+        Turn("user turns a deeper look down with no offer open", "No, I don't need a deeper look.", doNotRoute(ConsultRefusal.NoExplicitAsk), car = clean, adapter = noAdapter),
         Turn("user pushes back and asks for a deeper look", "Are you sure? Take a deeper look.", route(ConsultWhy.UserAsked), car = clean, adapter = noAdapter),
         Turn("user answers an offer by asking for a deeper look", "Yes, take a deeper look.", route(ConsultWhy.UserAsked), offeredLastTurn = ConsultWhy.OfferAfterCodes),
         Turn("user says yes after an offer on two codes", "Go ahead.", route(ConsultWhy.OfferAfterCodes), offeredLastTurn = ConsultWhy.OfferAfterCodes),
@@ -72,8 +79,12 @@ class ConsultGateTest {
 
     @Test
     fun withNoOfferOnTheTurnBeforeAnAskRunsAtOnceAndNothingElseRuns() {
-        val asks = listOf("Can you take a deeper look?", "Do I need a second opinion?", "Are you sure? Take a deeper look.", "Second opinion. Yes. Go ahead.", "Dig deeper.")
-        val others = listOf("Yes.", "Yes please.", "Go ahead.", "Are you sure?", "What is wrong with it?", "I cleared the codes, can you check again?", "Is it bad?", null)
+        val asks = listOf("Can you take a deeper look?", "Please dig deeper.", "Are you sure? Take a deeper look.", "Second opinion. Yes. Go ahead.", "Dig deeper.")
+        val others = listOf(
+            "Yes.", "Yes please.", "Go ahead.", "Are you sure?", "What is wrong with it?", "I cleared the codes, can you check again?", "Is it bad?", null,
+            "Do I need a second opinion?", "Is a deeper look worth it?", "I took a closer look under the hood", "I'll dig deeper myself later",
+            "The last shop never had a proper look", "No thanks, no second opinion.", "No, I don't need a deeper look.",
+        )
         val cars = listOf(civicWithTwoCodes, gtiClearAfterARepair, gtiNotSetUp)
         fun gates(said: List<String?>) = said.flatMap { words -> cars.map { car -> ConsultGate.of(ConsultContext(words, car, obdLinkConnected, 0, false, false, null)) } }
         assertEquals(List(asks.size * cars.size) { route(ConsultWhy.UserAsked) }, gates(asks))
