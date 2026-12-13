@@ -208,8 +208,11 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.speak(line: String) {
         val from = emitted
-        say(line)
-        addSaid(line, from)
+        try {
+            say(line)
+        } finally {
+            addSaid(line, from)
+        }
     }
 
     private suspend fun FlowCollector<String>.checkIn(line: String) {
