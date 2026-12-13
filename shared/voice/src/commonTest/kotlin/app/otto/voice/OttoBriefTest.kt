@@ -17,7 +17,7 @@ import kotlin.time.Instant
 
 class OttoBriefTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
-    private val instructions = OttoBrief.instructions(Units.UsCustomary)
+    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
 
     @Test
     fun aScannedCarListsEachCodeWithItsMeaning() {
@@ -151,6 +151,25 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aCarWithNoMissingDetailsGetsNoSetupQuestionsInTheInstructions() {
+        val settled = OttoBrief.instructions(Units.UsCustomary, gtiWithACatalystCode)
+        assertTrue("Before we start" !in settled, settled)
+        assertTrue("That's all I need" !in settled, settled)
+        assertTrue("details you still need" !in settled, settled)
+    }
+
+    @Test
+    fun aCarWithOnlyAnOdometerGapGetsTheSetupQuestionsWithTheSafetyException() {
+        val oneGap = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        listOf(oneGap, gtiNotSetUp, CarSnapshot.NoCar).forEach { car ->
+            val asking = OttoBrief.instructions(Units.UsCustomary, car)
+            assertTrue("\"Before we start\"" in asking, "$car")
+            assertTrue("\"That's all I need\"" in asking, "$car")
+            assertTrue("except a possible safety problem" in asking, "$car")
+        }
+    }
+
+    @Test
     fun anUnnamedConnectedAdapterIsCalledTheAdapterNotItsAddress() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.ConnectedNow(null), issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
         assertTrue("- OBD adapter: the adapter is connected now." in facts, facts)
@@ -183,8 +202,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNeverCarryTheCarSoTheyStayTheSameForEveryCall() {
         Units.entries.forEach { units ->
-            assertTrue("GTI" !in OttoBrief.instructions(units))
-            assertTrue(OttoBrief.instructions(units).isNotBlank())
+            assertTrue("GTI" !in OttoBrief.instructions(units, CarSnapshot.NoCar))
+            assertTrue(OttoBrief.instructions(units, CarSnapshot.NoCar).isNotBlank())
         }
     }
 
@@ -204,7 +223,7 @@ class OttoBriefTest {
                 "after." in instructions,
             instructions,
         )
-        assertTrue("and ask for none when the car facts list none." in instructions, instructions)
+        assertTrue("Ask only for the details the car facts list, never for others such as the user's name" in instructions, instructions)
     }
 
     @Test
@@ -325,7 +344,7 @@ class OttoBriefTest {
 
     @Test
     fun aPhoneElsewhereTellsOttoToUseKilometresKilometresPerHourAndCelsius() {
-        val metric = OttoBrief.instructions(Units.Metric)
+        val metric = OttoBrief.instructions(Units.Metric, CarSnapshot.NoCar)
         assertTrue("Give distances in kilometres, speeds in kilometres per hour, and temperatures in degrees Celsius." in metric, metric)
         assertTrue("miles" !in metric, metric)
         assertTrue("Fahrenheit" !in metric, metric)
@@ -333,7 +352,7 @@ class OttoBriefTest {
 
     @Test
     fun ottoDoesNotSayTheTranscriptNoticeAloud() {
-        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it)) }
+        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
     }
 
     @Test
@@ -358,6 +377,6 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsNoLongerAssumeTheUserIsInTheUs() {
-        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it)) }
+        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
     }
 }

@@ -69,7 +69,7 @@ class GeminiLanguageModelTest {
         model.stream(asked).toList()
         val (id, body) = stream.asked.single()
         assertEquals("gemini-3.5-flash-lite", id)
-        assertEquals(OttoBrief.instructions(Units.UsCustomary), texts(body.getValue("systemInstruction").jsonObject).single())
+        assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
         assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary), "Any codes?", noLiveData.text), first.texts)
@@ -92,7 +92,7 @@ class GeminiLanguageModelTest {
             val stream = FakeGeminiStream("text/reply.sse")
             GeminiLanguageModel(stream, units).apply { warmUp(recall) }.stream(asked).toList()
             val brief = texts(stream.asked.single().second.getValue("systemInstruction").jsonObject).single()
-            assertEquals(OttoBrief.instructions(units), brief)
+            assertEquals(OttoBrief.instructions(units, gti), brief)
             assertTrue(units.speed.spoken in brief, brief)
         }
     }
