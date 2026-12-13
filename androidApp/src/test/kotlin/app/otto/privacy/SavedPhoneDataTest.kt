@@ -117,7 +117,8 @@ class SavedPhoneDataTest {
     fun aPartThatCannotBeDeletedIsReportedAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         holdFile.delete()
-        File(holdFile, "blocker").apply { parentFile.mkdirs() }.writeText("")
+        holdFile.mkdirs()
+        File(holdFile, "blocker").writeText("")
         assertFalse(phone.delete())
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
         assertFalse(sharedLog.exists())
