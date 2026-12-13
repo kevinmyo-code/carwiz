@@ -37,7 +37,7 @@ class LiveRelay
   def reclaim(reason)
     @lock.synchronize do
       @reclaimed = reason
-      dropped(@phone_driver)
+      reason == :install_deleted ? revoked : dropped(@phone_driver)
     end
   end
 
@@ -113,6 +113,15 @@ class LiveRelay
     nil
   ensure
     finish(GONE)
+  end
+
+  def revoked
+    return if @finished
+    [ @phone_driver, @upstream_driver ].each { it.close("install deleted", NOT_ALLOWED) }
+  rescue *BROKEN
+    nil
+  ensure
+    finish(NOT_ALLOWED)
   end
 
   def keep_alive
