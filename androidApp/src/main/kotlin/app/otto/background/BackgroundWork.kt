@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.content.pm.ServiceInfo
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
-import app.otto.garage.heldAdapter
+import app.otto.garage.activeAdapter
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import app.otto.voice.AudioMode
@@ -36,7 +36,7 @@ data class BackgroundWork(val call: AudioMode?, val watching: Watching?) {
 @OptIn(ExperimentalCoroutinesApi::class)
 fun backgroundWork(call: Flow<OttoCall?>, link: Flow<LinkState>, garage: Flow<Garage?>): Flow<BackgroundWork> =
     combine(call.flatMapLatest { it?.openMode() ?: flowOf(null) }, link, garage) { mode, link, garage ->
-        BackgroundWork(mode, link.heldAdapter?.let { adapter -> Watching(garage?.selectedName() ?: adapter.label, adapter.label, link is LinkState.Connected) })
+        BackgroundWork(mode, link.activeAdapter?.let { adapter -> Watching(garage?.selectedName() ?: adapter.label, adapter.label, link is LinkState.Connected) })
     }.distinctUntilChanged()
 
 fun DebugLog.write(work: BackgroundWork, message: String) = write(work.topic, message)

@@ -291,7 +291,7 @@ class AdapterLinkTest {
     @Test
     fun leavingClosesTheLink() = runTest {
         val radio = FakeRadio()
-        val link = AdapterLink(radio, log)
+        val link = AdapterLink(radio, testScheduler.timeSource, log)
         val running = launch { link.run() }
         link.scan(obdLink, known = null)
         running.cancel()
@@ -312,7 +312,7 @@ class AdapterLinkTest {
 
     @Test
     fun aRestoredAdapterIsHeldBeforeTheLinkStartsAndNotAfterARelease() = runTest {
-        val link = AdapterLink(FakeRadio(), log)
+        val link = AdapterLink(FakeRadio(), testScheduler.timeSource, log)
         link.restore(obdLink, known = null)
         assertEquals(LinkState.Idle, link.state.value)
         assertEquals(obdLink, link.held.first())

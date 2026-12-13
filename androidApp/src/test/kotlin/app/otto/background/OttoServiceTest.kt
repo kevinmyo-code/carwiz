@@ -9,6 +9,8 @@ import android.content.ContextWrapper
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import app.otto.MainActivity
+import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
 import app.otto.voice.AudioMode
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -17,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -134,6 +137,16 @@ class OttoServiceTest {
         idle()
         assertTrue(service.stopped())
         assertTrue(shadowOf(service.get()).isForegroundStopped)
+    }
+
+    @Test
+    fun aLinkThatFallsAsleepStopsTheServiceRemovesTheNotificationAndShutsTheGate() {
+        val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
+        app.work.value = runBlocking { backgroundWork(flowOf(null), flowOf(LinkState.Asleep(NearbyAdapter("00:11", "OBDLink CX"))), flowOf(null)).first() }
+        idle()
+        assertTrue(service.stopped())
+        assertTrue(shadowOf(service.get()).isForegroundStopped)
+        assertFalse(linkOpen())
     }
 
     @Test

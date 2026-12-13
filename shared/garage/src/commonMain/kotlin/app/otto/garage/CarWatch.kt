@@ -7,7 +7,9 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -17,13 +19,14 @@ class CarWatch(
     garage: SavedGarage,
     hold: SavedHold,
     foreground: Flow<Boolean>,
+    appShown: Flow<Boolean>,
     callUp: Flow<Boolean>,
     now: () -> Instant,
     time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
     log: DebugLog = DebugLog.Off,
 ) {
-    private val link = AdapterLink(radio, log, foreground)
+    private val link = AdapterLink(radio, time, log, foreground)
     private val recorder = LiveRecorder(time, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
@@ -42,6 +45,7 @@ class CarWatch(
 
     init {
         scope.launch { link.run() }
+        scope.launch { merge(appShown, callUp).filter { it }.collect { link.wake() } }
         scope.launch { keepFresh(link.state, scanning::refresh) }
         scope.launch { keepHeld(hold, garage) }
         scope.launch { recorder.run(callUp, link.ready) }

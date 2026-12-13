@@ -40,6 +40,7 @@ class CallReadsTest {
         SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
+        appShown = MutableStateFlow(false),
         callUp = callUp,
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,

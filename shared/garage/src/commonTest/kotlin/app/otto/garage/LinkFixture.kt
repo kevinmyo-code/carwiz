@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.TestScope
 internal fun TestScope.openLink(log: DebugLog, allowed: Flow<Boolean> = flowOf(true)): Pair<FakeRadio, AdapterLink> {
     val start = testScheduler.timeSource.markNow()
     val radio = FakeRadio(now = { start.elapsedNow().inWholeMilliseconds })
-    val link = AdapterLink(radio, log, allowed)
+    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed)
     backgroundScope.launch { link.run() }
     return radio to link
 }
