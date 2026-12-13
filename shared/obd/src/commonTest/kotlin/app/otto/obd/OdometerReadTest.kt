@@ -81,4 +81,12 @@ class OdometerReadTest {
         val read = adapter.openAdapter { start -> (start as AdapterStart.Open).adapter.odometer() }
         assertEquals(Reading.Read(CarOdometer.Kilometres(123_456.7)), read)
     }
+
+    @Test
+    fun theOdometerReadingIsLoggedWithoutItsValue() = runTest {
+        val lines = mutableListOf<String>()
+        FakeAdapter(backgroundScope, car).elm327(log = { _, message -> lines += message }) { (startUp() as StartUp.Ready).car.odometer() }
+        assertTrue("read odometer: Read(Kilometres)" in lines, lines.joinToString("\n"))
+        assertTrue(lines.none { "0012D687" in it || "123456" in it || "123,456" in it }, lines.joinToString("\n"))
+    }
 }
