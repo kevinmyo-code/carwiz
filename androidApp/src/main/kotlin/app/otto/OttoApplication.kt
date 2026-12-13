@@ -42,6 +42,7 @@ import app.otto.voice.CurrentCall
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.onnx.onnxSession
@@ -52,6 +53,8 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
@@ -131,6 +134,11 @@ open class OttoApplication : Application(), BackgroundHost {
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
         )
+    }
+
+    val homeWarmUp: HomeWarmUp by lazy {
+        val log = voiceLog(debugLog)
+        HomeWarmUp(VendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
     }
 
     val dataDeletion: DataDeletion by lazy {

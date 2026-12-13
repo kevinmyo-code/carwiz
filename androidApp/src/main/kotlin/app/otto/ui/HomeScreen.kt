@@ -21,6 +21,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
 import app.otto.garage.CarId
 import app.otto.garage.Health
@@ -53,8 +56,14 @@ fun HomeScreen(
     onOpenCar: (CarId) -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
+    onShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shown by rememberUpdatedState(onShown)
+    LifecycleStartEffect(Unit) {
+        shown()
+        onStopOrDispose {}
+    }
     Column(modifier.verticalScroll(rememberScrollState())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(horizontal = OttoSpace.gutter),
@@ -174,6 +183,7 @@ private fun HomePreview() {
             onOpenCar = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
+            onShown = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

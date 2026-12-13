@@ -15,6 +15,7 @@ import app.otto.backend.KeystoreCipher
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
 import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
 import app.otto.gemini.GeminiSpeechWire
@@ -44,6 +45,7 @@ object VendorWiring {
     private const val CONNECT_TIMEOUT_S = 10L
     private const val READ_TIMEOUT_S = 30L
     private const val INSTALL_PREFS = "install"
+    private const val DEMO_VOICE = "demo_voice"
     private val route = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
 
     val demoVoice: Boolean = route == null
@@ -67,10 +69,21 @@ object VendorWiring {
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (route is GeminiRoute.ViaBackend) {
-            BackendVehicleKnowledge(http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build(), BuildConfig.OTTO_BACKEND_URL)
+            BackendVehicleKnowledge(backendClient(context), BuildConfig.OTTO_BACKEND_URL)
         } else {
             VehicleKnowledge { KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls") }
         }
+
+    fun speechPreconnect(context: Context, log: VoiceLog): SpeechPreconnect = when (route) {
+        null -> SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        is GeminiRoute.Direct -> GeminiPreconnect(OkHttpGeminiStream(http, route, log)) { true }
+        is GeminiRoute.ViaBackend -> {
+            val token = installToken(context)
+            GeminiPreconnect(OkHttpGeminiStream(backendClient(context), route, log)) { token.stored() != null }
+        }
+    }
+
+    private fun backendClient(context: Context): OkHttpClient = http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
@@ -87,7 +100,7 @@ object VendorWiring {
             }
             is GeminiRoute.ViaBackend -> {
                 log.write("voice route=backend url=${BuildConfig.OTTO_BACKEND_URL}")
-                http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
+                backendClient(context)
             }
         }
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
