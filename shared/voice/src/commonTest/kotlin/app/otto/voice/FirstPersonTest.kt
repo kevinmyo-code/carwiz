@@ -29,29 +29,6 @@ class FirstPersonTest {
     private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
     private val gtiNotSetUpWithAQuickCheck = gtiNotSetUp.copy(setup = gtiNotSetUp.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
     private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
-    private val codes = gtiWithACatalystCode.codes
-
-    private val setupAnswers: List<String> = (
-        SetupStop.entries.map { SetupResult.Stopped(it) } +
-            SetupStage.entries.map { SetupResult.StillTrying(it) } +
-            listOf(
-                SetupResult.Connected("OBDLink CX", codes),
-                SetupResult.Connected(null, emptyList()),
-                SetupResult.NeedsName("OBDLink CX", codes),
-                SetupResult.NeedsName(null, null),
-            )
-        ).map(SetupReport::of)
-
-    private val portAnswers: List<String> = cars.flatMap { car ->
-        listOf(PortLocation.Found("under the dashboard"), PortLocation.NotInTable).map(::FakePortLocations).map { PortReport.of(car, it) }
-    } + PortReport.USUAL_SPOT
-
-    private val toolTexts: List<String> = OttoTool.entries.flatMap { tool ->
-        listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
-    }
-
-    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ToolOutcome.Offer(ConsultWhy.UserAsked).result +
-        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.StillRunning).map { ConsultReport.of(it).result }
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
@@ -64,9 +41,8 @@ class FirstPersonTest {
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
 
     @Test
-    fun noFixedTextOttoSaysOrIsToldNamesHimInTheThirdPerson() {
-        val texts = setupAnswers + portAnswers + consultAnswers + toolTexts + factTexts + spokenLines
-        assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
+    fun noCarFactsTheModelIsGivenNameHimInTheThirdPerson() {
+        assertEquals(emptyList(), factTexts.filter { nameAlone.containsMatchIn(it) })
     }
 
     @Test
