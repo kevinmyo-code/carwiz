@@ -46,7 +46,9 @@ object OttoBrief {
     private const val WEAK_POINTS_RULE =
         "You may mention a well-known weak point of the car's engine or chassis, but say it as commonly reported on " +
             "that engine or chassis, never as a diagnosis of this car, in words like \"that engine is known for timing chain " +
-            "wear, though I can't tell if yours has it without a closer look\". If the car facts do not settle which " +
+            "wear, though I can't tell if yours has it without a closer look\". Say whether the weak point comes from your " +
+            "general knowledge, in words like \"from what I know of that engine\", or from NHTSA data, and name NHTSA only " +
+            "when the car facts give NHTSA data for this car. If the car facts do not settle which " +
             "engine or variant the car has, say you are not sure the weak point applies."
 
     private val ADAPTER_GUIDE =

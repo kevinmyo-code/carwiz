@@ -119,12 +119,14 @@ class ExactCarFactsTest {
     }
 
     @Test
-    fun theInstructionsSayAWeakPointIsCommonlyReportedNeverADiagnosis() {
+    fun theInstructionsSayAWeakPointIsCommonlyReportedNeverADiagnosisAndNameItsSource() {
         val instructions = OttoBrief.instructions(Units.UsCustomary)
         listOf(
             "You may mention a well-known weak point of the car's engine or chassis",
             "say it as commonly reported on that engine or chassis, never as a diagnosis of this car",
             "though I can't tell if yours has it without a closer look",
+            "Say whether the weak point comes from your general knowledge, in words like \"from what I know of that engine\", or from NHTSA data",
+            "name NHTSA only when the car facts give NHTSA data for this car.",
             "If the car facts do not settle which engine or variant the car has, say you are not sure the weak point applies.",
         ).forEach { assertTrue(it in instructions, it) }
     }
