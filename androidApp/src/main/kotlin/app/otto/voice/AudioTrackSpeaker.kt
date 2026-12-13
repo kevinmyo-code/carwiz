@@ -76,8 +76,8 @@ class AudioTrackSpeaker(
 
     private fun endedBy(queued: Long): PlaybackEndSource? {
         val played = presented() ?: return PlaybackEndSource.Estimate.takeIf { now() >= playingUntilMs }
-        if (now() >= playingUntilMs + LATE_LIMIT_MS) return PlaybackEndSource.LateLimit
-        return played.source.end.takeIf { played.frames >= queued && now() >= playingUntilMs }
+        played.source.end.takeIf { played.frames >= queued && now() >= playingUntilMs }?.let { return it }
+        return PlaybackEndSource.LateLimit.takeIf { now() >= playingUntilMs + LATE_LIMIT_MS }
     }
 
     private fun worthLogging(endedBy: PlaybackEndSource): Boolean {
