@@ -12,13 +12,15 @@ import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.OdometerFacts
 import kotlin.time.Instant
 
 fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
     val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
+    val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
     val setup = CarSetup(
         car.details,
-        car.odometer,
+        odometer,
         car.criticalGaps(now),
         car.notKnownDetails(now),
         car.maintenance.newestFirst(),

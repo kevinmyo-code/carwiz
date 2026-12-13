@@ -6,6 +6,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,14 +26,14 @@ class CarDetailsStoreTest {
         return GarageStore(file, kept).load().garage.cars.single()
     }
 
-    private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
-        SavedCar(CarId("corolla"), "Corolla", corollaVin, emptyList(), decode, odometer)
+    private fun corolla(decode: VinDecode?, odometers: OdometerReadings = OdometerReadings.None) =
+        SavedCar(CarId("corolla"), "Corolla", corollaVin, emptyList(), decode, odometers)
 
     @Test
     fun aFullDecodeAndAnOdometerReadingComeBackAfterARestart() = runTest {
         val car = corolla(
             VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
-            OdometerReading(Miles(64_000), at(1_700_000_000)),
+            OdometerReadings.of(OdometerReading(Miles(64_000), at(1_700_000_000), OdometerSource.Told)),
         )
         assertEquals(car, roundTrip(car))
     }
@@ -126,6 +128,35 @@ class CarDetailsStoreTest {
         file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
         assertEquals(null, loggedStore.load().garage.cars.single().decode)
         assertEquals("Otto/Garage dropped unreadable VIN decode of car a", lines.single())
+    }
+
+    @Test
+    fun aReadingFromTheCarComesBackBesideTheToldOneAfterARestart() = runTest {
+        val told = OdometerReading(Miles(64_000), at(1_700_000_000), OdometerSource.Told)
+        val fromCar = OdometerReading(Miles(30_000), at(1_700_000_500), OdometerSource.Car)
+        val car = corolla(null, OdometerReadings.of(told, fromCar))
+        assertEquals(car, roundTrip(car))
+    }
+
+    @Test
+    fun aConflictTheUserConfirmedStaysConfirmedAfterARestart() = runTest {
+        val fromCar = OdometerReading(Miles(30_000), at(1_700_000_000), OdometerSource.Car)
+        val told = OdometerReading(Miles(80_000), at(1_700_000_500), OdometerSource.Told)
+        val car = corolla(null, OdometerReadings.of(fromCar, told))
+        assertEquals(true, roundTrip(car)?.odometers?.conflict?.confirmed)
+    }
+
+    @Test
+    fun anOdometerReadingSavedBeforeReadingsHadASourceComesBackAsTold() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","odometer":{"miles":64000,"at":1700000000000}}]}"""
+        val odometers = store.load().garage.cars.single().odometers
+        assertEquals(OdometerReadings.of(OdometerReading(Miles(64_000), at(1_700_000_000), OdometerSource.Told)), odometers)
+    }
+
+    @Test
+    fun aGarbledReadingFromTheCarIsNamedAsAProblem() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Corolla","carOdometer":"lots"}]}"""
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Corolla", "\"lots\"")), store.load().problems)
     }
 
     @Test

@@ -22,6 +22,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +43,7 @@ class GarageScreenTest {
         cars = listOf(
             car("Daily driver", reads()).copy(
                 decode = VinDecode.Decoded(corolla, warnings = emptySet()),
-                odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
+                odometers = OdometerReadings.of(OdometerReading(Miles(64_000), Clock.System.now() - 2.days, OdometerSource.Told)),
             ),
             car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
                 .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet())),

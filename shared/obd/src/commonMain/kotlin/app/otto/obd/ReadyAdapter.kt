@@ -1,5 +1,6 @@
 package app.otto.obd
 
+import app.otto.model.Vin
 import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -49,6 +50,10 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
     suspend fun freezeFrame(): Reading<FreezeFrame> = withCar { it.behindScans().freezeFrame() }
 
     suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.behindScans().monitorTests() }
+
+    suspend fun odometer(): Reading<CarOdometer> = withCar { it.behindScans().odometer() }
+
+    suspend fun vin(): Reading<Vin> = withCar { it.behindScans().vin() }
 
     private fun Car.behindScans(): Car = waitingBeforeEachRequest { scansRunning.first { it == 0 } }
 
@@ -123,4 +128,5 @@ private suspend fun Car.scan() = CarScan(
     pending = codes(CodeKind.Pending),
     permanent = codes(CodeKind.Permanent),
     readiness = readiness(),
+    odometer = odometer(),
 )

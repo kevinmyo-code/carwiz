@@ -3,7 +3,7 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
-import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import kotlin.time.Instant
@@ -18,12 +18,14 @@ sealed interface CarSnapshot {
 
 data class CarSetup(
     val details: CarDetails,
-    val odometer: OdometerReading?,
+    val odometer: OdometerFacts?,
     val gaps: List<CriticalGap>,
     val notKnown: List<CriticalDetail> = emptyList(),
     val log: List<ServiceEntry> = emptyList(),
     val quickCheck: List<ServiceItem> = emptyList(),
 )
+
+data class OdometerFacts(val readings: OdometerReadings, val asOf: Instant)
 
 val CarSnapshot.name: String?
     get() = when (this) {

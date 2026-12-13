@@ -14,6 +14,8 @@ import app.otto.model.EntrySource
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.obd.Reading
@@ -23,8 +25,10 @@ import app.otto.ui.reads
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.OdometerFacts
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -36,21 +40,31 @@ class CarSnapshotsTest {
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
         val decoded = CarDetails("TOYOTA", "Corolla", 2018, engine = null, fuel = null)
-        val oldReading = OdometerReading(Miles(64_000), at - 31.days)
+        val oldReading = OdometerReading(Miles(64_000), at - 31.days, OdometerSource.Told)
         val corolla = car("Corolla").copy(
             decode = VinDecode.Decoded(decoded, warnings = emptySet()),
             told = CarDetails(null, null, null, null, Fuel.Hybrid),
-            odometer = oldReading,
+            odometers = OdometerReadings.of(oldReading),
         )
         assertEquals(
             CarSetup(
                 decoded.copy(fuel = Fuel.Hybrid),
-                oldReading,
+                OdometerFacts(OdometerReadings.of(oldReading), asOf = at),
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
                 quickCheck = ServiceItem.entries,
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
         )
+    }
+
+    @Test
+    fun aFreshReadingFromTheCarMeansOttoDoesNotAskForTheOdometer() {
+        val told = OdometerReading(Miles(64_000), at - 90.days, OdometerSource.Told)
+        val fromCar = OdometerReading(Miles(70_000), at - 1.days, OdometerSource.Car)
+        val corolla = car("Corolla").copy(odometers = OdometerReadings.of(told, fromCar))
+        val setup = (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup
+        assertEquals(OdometerFacts(OdometerReadings.of(told, fromCar), asOf = at), setup.odometer)
+        assertTrue(setup.gaps.none { it.detail == CriticalDetail.Odometer }, "${setup.gaps}")
     }
 
     @Test

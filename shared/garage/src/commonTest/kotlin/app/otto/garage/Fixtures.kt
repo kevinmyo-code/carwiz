@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
+import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -28,7 +29,10 @@ fun carScan(
     pending: Reading<List<DtcCode>> = codes(),
     permanent: Reading<List<DtcCode>> = codes(),
     readiness: Reading<Readiness> = readiness(),
-) = CarScan(vin?.let { Reading.Read(it) } ?: Reading.NotRead.NoData, stored, pending, permanent, readiness)
+    odometer: Reading<CarOdometer>? = Reading.Read(CarOdometer.NotSupported),
+) = CarScan(vin?.let { Reading.Read(it) } ?: Reading.NotRead.NoData, stored, pending, permanent, readiness, odometer)
+
+fun kilometres(value: Double): Reading<CarOdometer> = Reading.Read(CarOdometer.Kilometres(value))
 
 fun scan(epochSeconds: Long, reads: CarScan = carScan()) = Scan(at(epochSeconds), reads)
 
@@ -38,3 +42,8 @@ val cloneProfile = AdapterProfile(
     replies = AdapterSetting.entries.associateWith { SettingReply.Accepted } +
         mapOf(AdapterSetting.LinefeedsOff to SettingReply.Rejected, AdapterSetting.LongerCarWait to SettingReply.Unclear),
 )
+
+fun vinReply(vin: Vin): Pair<String, String> {
+    val hex = vin.value.map { it.code.toString(16).uppercase().padStart(2, '0') }
+    return "0902" to "014\r0:490201${hex.take(3).joinToString("")}\r1:${hex.subList(3, 10).joinToString("")}\r2:${hex.drop(10).joinToString("")}"
+}

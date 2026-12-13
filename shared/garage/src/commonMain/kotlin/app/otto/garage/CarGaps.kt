@@ -7,7 +7,7 @@ import app.otto.model.notKnownDetails
 import kotlin.time.Instant
 
 fun SavedCar.criticalGaps(now: Instant): List<CriticalGap> =
-    criticalGaps(details, odometer, notKnown, now, milesNow = null)
+    criticalGaps(details, odometers, notKnown, now)
 
 fun SavedCar.notKnownDetails(now: Instant): List<CriticalDetail> =
-    notKnownDetails(details, odometer, notKnown, now, milesNow = null)
+    notKnownDetails(details, odometers, notKnown, now)
