@@ -22,8 +22,10 @@ class QuickCheckOfferTest {
     private val offerLine = "- Maintenance quick check still to ask:"
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
 
-    private inner class LogTools(var setup: CarSetup) : CarTools {
+    private inner class LogTools(var setup: CarSetup, private val saveFails: Boolean = false) : CarTools {
         var stamps = 0
+        var modelRequestsWhenSaved: Int? = null
+        var model: FakeLanguageModel? = null
 
         override fun car() = CarSnapshot.NotScanned("GTI", setup)
 
@@ -32,6 +34,8 @@ class QuickCheckOfferTest {
         override fun live() = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
         override suspend fun quickCheckOffered() {
+            if (saveFails) error("the garage file could not be written")
+            modelRequestsWhenSaved = model?.asked?.size
             stamps++
             setup = setup.copy(quickCheckOfferDue = false)
         }
@@ -44,9 +48,15 @@ class QuickCheckOfferTest {
 
     private val unstarted = gtiWithACatalystCode.setup.copy(quickCheck = ServiceItem.entries)
 
-    private fun TestScope.call(tools: CarTools, rounds: List<List<ModelEvent>>): Pair<ModelAndTools, FakeLanguageModel> {
-        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds)
-        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1))) to model
+    private fun TestScope.call(
+        tools: CarTools,
+        rounds: List<List<ModelEvent>>,
+        marks: RecordedMarks = RecordedMarks(),
+        failingRounds: Map<Int, Exception> = emptyMap(),
+    ): Pair<ModelAndTools, FakeLanguageModel> {
+        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds, failingRounds = failingRounds)
+        (tools as? LogTools)?.model = model
+        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1))) to model
     }
 
     private fun facts(request: ModelRequest) = OttoBrief.facts(request.car, request.adapter, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
@@ -106,5 +116,32 @@ class QuickCheckOfferTest {
             facts,
         )
         assertEquals(0, tools.stamps)
+    }
+
+    @Test
+    fun theOfferIsSavedOnlyAfterOttoHasSpoken() = runTest {
+        val tools = LogTools(unstarted)
+        val marks = RecordedMarks()
+        val (otto, _) = call(tools, listOf(reply), marks)
+        otto.say("Hi.")
+        assertEquals(1, tools.modelRequestsWhenSaved)
+        assertEquals(1, marks.all<TurnMark.QuickCheckOffered>().size)
+    }
+
+    @Test
+    fun anOfferIsNotSavedWhenOttoNeverSpoke() = runTest {
+        val tools = LogTools(unstarted)
+        val (otto, _) = call(tools, listOf(reply), failingRounds = mapOf(0 to IllegalStateException("the model is down")))
+        runCatching { otto.say("Hi.") }
+        assertEquals(0, tools.stamps)
+    }
+
+    @Test
+    fun anOfferThatCannotBeSavedIsLoggedAndTheReplyStillArrives() = runTest {
+        val tools = LogTools(unstarted, saveFails = true)
+        val marks = RecordedMarks()
+        val (otto, _) = call(tools, listOf(reply), marks)
+        assertEquals(listOf("Sure."), otto.say("Hi."))
+        assertEquals(1, marks.all<TurnMark.QuickCheckOfferNotSaved>().size)
     }
 }
