@@ -31,7 +31,7 @@ class SpeechToTextFeedTest {
         feed.userFinished()
         val held = windows(40)
         held.forEach { feed.heard(it) }
-        feed.userStarted()
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
         val live = AudioWindow(shortArrayOf(-1))
         feed.heard(live)
         assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
@@ -42,7 +42,7 @@ class SpeechToTextFeedTest {
         feed.userFinished()
         val held = windows(3)
         held.forEach { feed.heard(it) }
-        feed.userStarted()
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
         assertEquals(held, speechToText.sent)
     }
 
@@ -54,5 +54,16 @@ class SpeechToTextFeedTest {
         timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
         assertEquals("Any codes on my car?", feed.finalText(overOtto = false) { true })
         assertEquals(listOf(TurnMark.SpeechToTextTail(SpeechToTextStep.Final(20), 200.milliseconds)), marks.all<TurnMark.SpeechToTextTail>())
+    }
+
+    @Test
+    fun aMicCutForgetsTheHeldAudioSoItNeverJoinsTheNextTurn() = runTest {
+        feed.userFinished()
+        windows(40).forEach { feed.heard(it) }
+        feed.micCut()
+        feed.userStarted(TurnDetector.MAX_PRE_ROLL_WINDOWS)
+        val live = AudioWindow(shortArrayOf(-1))
+        feed.heard(live)
+        assertEquals(listOf(live), speechToText.sent)
     }
 }

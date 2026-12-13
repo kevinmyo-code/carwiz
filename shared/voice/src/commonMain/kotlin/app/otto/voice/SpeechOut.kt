@@ -10,11 +10,11 @@ interface SpeechOut {
 
     fun greeting(opening: Opening): Greeting
 
-    suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit = {}, onStart: (heardIn: Duration) -> Unit)
+    suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit = {}, onStart: (heardIn: Duration) -> Unit)
 
     suspend fun warmUp()
 
-    suspend fun speak(reply: Flow<String>, onSpoken: (chars: Int) -> Unit = {}, onAudio: () -> Unit)
+    suspend fun speak(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit = {}, onAudio: () -> Unit)
 
     fun apologise()
 

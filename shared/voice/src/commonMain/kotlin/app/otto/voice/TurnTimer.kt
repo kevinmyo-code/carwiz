@@ -86,7 +86,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun heardNoWords(since: TimeMark) = marks.mark(TurnMark.HeardNoWords(since.elapsedNow()))
 
-    fun turnStarted(state: CallState) = marks.mark(TurnMark.TurnStart(state))
+    fun turnStarted(state: CallState, via: TurnStartVia, quiet: Duration?, fromEchoTail: EchoTailStart?) =
+        marks.mark(TurnMark.TurnStart(state, via, quiet, fromEchoTail))
+
+    fun echoTailSpeech(spoke: Duration, at: Duration, peak: Int, floor: Int) = marks.mark(TurnMark.EchoTailSpeech(spoke, at, peak, floor))
 
     fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
 
@@ -97,6 +100,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))
 
     fun followUpMissed(window: Duration) = marks.mark(TurnMark.FollowUpMissed(window))
+
+    fun resumeResay(chars: Int) = marks.mark(TurnMark.ResumeResay(chars))
+
+    fun resayDropped(heldFor: Duration) = marks.mark(TurnMark.ResayDropped(heldFor))
 
     fun greetingCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.GreetingCut(reason, shownChars, spokenChars))
 

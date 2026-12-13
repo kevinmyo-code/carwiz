@@ -27,15 +27,16 @@ class OttoCall(
     private val timer = TurnTimer(clock, TurnMarkLog(log))
     private val carTools = car
     private val issues = KnownIssues(knowledge)
-    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log)
+    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
+        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
         ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
+        textOnly = { !modes.mode.value.spoken },
     )
 
     val car: String? = car.car().name
@@ -43,12 +44,16 @@ class OttoCall(
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
     val onHold: StateFlow<HoldCause?> = modes.onHold
+    val muted: StateFlow<Boolean> = modes.muted
+    val voiceMode: StateFlow<AudioMode> = modes.voiceMode
 
     suspend fun run() {
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetoothRefusals.collect { modes.bluetoothRefused() } }
             modes.begin()
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()
@@ -62,7 +67,7 @@ class OttoCall(
     private fun follow(hold: CallHold) {
         when (hold) {
             is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
-            CallHold.Released -> modes.resume()
+            CallHold.Released -> if (modes.resume()) coordinator.resume()
         }
     }
 
@@ -73,4 +78,6 @@ class OttoCall(
     fun show(photo: Photo) = coordinator.show(photo)
 
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
+
+    fun mute(on: Boolean) = modes.mute(on)
 }

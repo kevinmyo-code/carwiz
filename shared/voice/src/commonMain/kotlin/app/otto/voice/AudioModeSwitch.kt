@@ -8,8 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 class AudioModeSwitch(
     first: AudioMode,
@@ -18,17 +21,27 @@ class AudioModeSwitch(
     private val voice: TextToSpeech,
     private val out: Speaker,
     private val log: VoiceLog,
+    bluetoothAtStart: Boolean = false,
 ) {
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
     private val held = MutableStateFlow<HoldCause?>(null)
     val onHold: StateFlow<HoldCause?> = held.asStateFlow()
+    private val micOff = MutableStateFlow(false)
+    val muted: StateFlow<Boolean> = micOff.asStateFlow()
+    val mutes: Flow<Unit> = micOff.drop(1).filter { it }.map {}
+    private var bluetoothSeen = bluetoothAtStart
+    private val voiceWay = MutableStateFlow(AudioMode.Speaker.afterBluetooth(bluetoothSeen))
+    val voiceMode: StateFlow<AudioMode> = voiceWay.asStateFlow()
     private val spoken: Boolean get() = current.value.spoken && held.value == null
+    private var rerouteOnResume = false
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        combine(current, held) { mode, cause -> mode.spoken && cause == null }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
+        combine(current, held, micOff) { mode, cause, muted -> mode.spoken && cause == null && !muted }
+            .distinctUntilChanged()
+            .flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
 
     val textToSpeech = object : TextToSpeech {
@@ -54,6 +67,7 @@ class AudioModeSwitch(
     }
 
     fun begin() {
+        if (bluetoothSeen) current.value = current.value.afterBluetooth(connected = true)
         if (routing.route(current.value)) return
         routing.route(AudioMode.ChatOnly)
         current.value = AudioMode.ChatOnly
@@ -69,6 +83,30 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
+    fun mute(on: Boolean) {
+        if (ended || micOff.value == on) return
+        micOff.value = on
+        log.write(if (on) "mute_on" else "mute_off")
+    }
+
+    fun bluetooth(connected: Boolean) {
+        if (ended || connected == bluetoothSeen) return
+        bluetoothSeen = connected
+        voiceWay.value = AudioMode.Speaker.afterBluetooth(connected)
+        val next = current.value.afterBluetooth(connected)
+        if (!next.spoken || next == current.value && next == AudioMode.Speaker) return
+        if (held.value == null) return switchTo(next)
+        current.value = next
+        rerouteOnResume = true
+    }
+
+    fun bluetoothRefused() {
+        if (ended || current.value != AudioMode.Handset) return
+        if (held.value == null) return switchTo(AudioMode.Speaker)
+        current.value = AudioMode.Speaker
+        rerouteOnResume = true
+    }
+
     fun hold(cause: HoldCause): Boolean {
         if (ended) return false
         val holding = held.value != null
@@ -79,10 +117,15 @@ class AudioModeSwitch(
         return true
     }
 
-    fun resume() {
-        if (ended || held.value == null) return
+    fun resume(): Boolean {
+        if (ended || held.value == null) return false
         held.value = null
         log.write("hold_end reason=gain")
+        if (rerouteOnResume) {
+            rerouteOnResume = false
+            routing.route(current.value)
+        }
+        return true
     }
 
     fun end() {

@@ -39,4 +39,11 @@ class CallBarTest {
         compose.setContent { OttoTheme { CallBar(callLook(held), { "3:10" }, onReturn = {}) } }
         compose.onNodeWithText("On hold 3:10").assertExists()
     }
+
+    @Test
+    fun theBarSaysWhenTheUserIsMuted() {
+        val muted = CallScreenState(CallState.Listening, emptyList(), AudioMode.Speaker, length = { Duration.ZERO }, muted = true)
+        compose.setContent { OttoTheme { CallBar(callLook(muted), { "3:10" }, onReturn = {}) } }
+        compose.onNodeWithText("Muted 3:10").assertExists()
+    }
 }

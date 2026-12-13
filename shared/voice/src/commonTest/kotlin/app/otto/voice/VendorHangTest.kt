@@ -30,7 +30,7 @@ class VendorHangTest {
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
-            ScriptedTurns(vendors.turnStartMs to TurnEvent.UserStarted, vendors.turnStartMs + 1_000 to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(vendors.turnStartMs to TurnEvent.UserStarted(), vendors.turnStartMs + 1_000 to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, finalTextMs = listOf(vendors.finalTextMs)),
             ModelAndTools(
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),

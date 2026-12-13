@@ -24,7 +24,7 @@ class PausedBeforeSetUpTest {
         feed.userFinished()
         val first = async { feed.finalText(overOtto = false) { true } }
         runCurrent()
-        feed.userStarted()
+        feed.userStarted(preRollWindows = 0)
         feed.heard(window())
         feed.userFinished()
         val second = async { runCatching { feed.finalText(overOtto = false) { true } } }

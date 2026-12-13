@@ -45,7 +45,14 @@ sealed interface TurnMark {
 
     data class HeardNoWords(val after: Duration) : TurnMark
 
-    data class TurnStart(val state: CallState) : TurnMark
+    data class TurnStart(
+        val state: CallState,
+        val via: TurnStartVia = TurnStartVia.Vad,
+        val quiet: Duration? = null,
+        val fromEchoTail: EchoTailStart? = null,
+    ) : TurnMark
+
+    data class EchoTailSpeech(val spoke: Duration, val at: Duration, val peak: Int, val floor: Int) : TurnMark
 
     data class TurnLetGo(val why: WordsMissing) : TurnMark
 
@@ -54,6 +61,10 @@ sealed interface TurnMark {
     data class FinalFromInterim(val chars: Int, val why: WordsMissing) : TurnMark
 
     data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class ResumeResay(val chars: Int) : TurnMark
+
+    data class ResayDropped(val heldFor: Duration) : TurnMark
 
     data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
 

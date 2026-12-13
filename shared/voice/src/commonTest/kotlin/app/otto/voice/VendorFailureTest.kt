@@ -42,7 +42,7 @@ class VendorFailureTest {
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
-            ScriptedTurns(4_000L to TurnEvent.UserStarted, 5_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(4_000L to TurnEvent.UserStarted(), 5_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             object : SpeechToText by heard {
                 override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
 

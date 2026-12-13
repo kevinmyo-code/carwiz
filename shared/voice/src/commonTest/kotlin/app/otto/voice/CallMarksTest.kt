@@ -40,9 +40,9 @@ internal class CallMarksTest : CoordinatedCallTest() {
     @Test
     fun aTurnThatStartsWhileOttoThinksLogsTheReplyCutWithTheTextShownButNotYetSpoken() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = SpokenCall(this, turns)
         call.wordsAt(2_650)
@@ -54,7 +54,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
     @Test
     fun aTurnThatStartsWhileTheGreetingIsFetchedLogsTheGreetingCut() = runTest {
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
-        val call = SpokenCall(this, ScriptedTurns(400L to TurnEvent.UserStarted), unrecorded, firstAudioMs = listOf(1_200))
+        val call = SpokenCall(this, ScriptedTurns(400L to TurnEvent.UserStarted()), unrecorded, firstAudioMs = listOf(1_200))
         call.wordsAt(450)
         call.coordinator.call()
         assertEquals(listOf(TurnMark.TurnStart(CallState.PickingUp)), call.marks.all<TurnMark.TurnStart>())
@@ -82,10 +82,10 @@ internal class CallMarksTest : CoordinatedCallTest() {
     @Test
     fun aBargeInThatDropsTheReplyLogsTheCutAsABargeIn() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
         launch {

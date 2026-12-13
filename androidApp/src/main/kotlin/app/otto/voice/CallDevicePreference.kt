@@ -10,9 +10,11 @@ internal val bluetoothCallDevices = listOf(
     AudioDeviceInfo.TYPE_BLE_SPEAKER,
 )
 
+internal const val bluetoothFallback = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+
 internal fun preferredDevices(mode: AudioMode): List<Int> = when (mode) {
-    AudioMode.Speaker -> bluetoothCallDevices + AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-    AudioMode.Earpiece -> listOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
+    AudioMode.Speaker -> listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+    AudioMode.Handset -> bluetoothCallDevices + AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
     AudioMode.ChatOnly -> emptyList()
 }
 
