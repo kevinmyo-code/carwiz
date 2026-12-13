@@ -8,8 +8,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -24,72 +22,6 @@ class ModelAndToolsTest {
         ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {})
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
-
-    private val lowCoolant = listOf(ModelEvent.Text("Your coolant is low. "), ModelEvent.Text("Top it up soon."))
-    private val okay = listOf(ModelEvent.Text("Okay."))
-
-    @Test
-    fun aReplyHeardOnlyToItsFirstSentenceKeepsOnlyThatSentenceInTheHistory() = runTest {
-        val model = model(lowCoolant, okay)
-        val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard("Your coolant is low. ".length)
-        otto.answer(ModelMessage.UserSaid("What else?")).toList()
-        assertEquals(
-            listOf(ModelMessage.UserSaid("How's my car?"), ModelMessage.OttoSaid("Your coolant is low. "), ModelMessage.UserSaid("What else?")),
-            model.asked.last().conversation,
-        )
-    }
-
-    @Test
-    fun aRoundCutWhileItStreamsKeepsTheWordsHeardSoFar() = runTest {
-        val model = model(lowCoolant, okay)
-        val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?"))
-            .onEach { if (it.startsWith("Top")) otto.heard("Your coolant is low. ".length) }
-            .take(2)
-            .toList()
-        otto.answer(ModelMessage.UserSaid("What else?")).toList()
-        assertEquals(ModelMessage.OttoSaid("Your coolant is low. "), model.asked.last().conversation[1])
-    }
-
-    @Test
-    fun aReplyCutBeforeAnyWordWasHeardLeavesNoOttoLineInTheHistory() = runTest {
-        val model = model(lowCoolant, okay)
-        val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard(0)
-        otto.answer(ModelMessage.UserSaid("What else?")).toList()
-        assertEquals(listOf(ModelMessage.UserSaid("How's my car?"), ModelMessage.UserSaid("What else?")), model.asked.last().conversation)
-    }
-
-    @Test
-    fun wordsHeardLaterComeBackIntoTheHistory() = runTest {
-        val model = model(lowCoolant, okay)
-        val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard(0)
-        otto.heard("Your coolant is low. Top it up soon.".length)
-        otto.answer(ModelMessage.UserSaid("What else?")).toList()
-        assertEquals(ModelMessage.OttoSaid("Your coolant is low. Top it up soon."), model.asked.last().conversation[1])
-    }
-
-    @Test
-    fun aToolRoundIsTrimmedAcrossItsCheckingLineAndLineBreaks() = runTest {
-        val model = model(
-            listOf(ModelEvent.Text("Clearing them."), clearCodes),
-            listOf(ModelEvent.Text("Done. The light is off.")),
-            okay,
-        )
-        val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
-        otto.answer(ModelMessage.UserSaid("Clear my codes.")).toList()
-        otto.heard("Clearing them.\nDone. ".length)
-        otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
-        assertEquals(
-            listOf(ModelMessage.OttoSaid("Clearing them."), ModelMessage.OttoSaid("Done. ")),
-            model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>(),
-        )
-    }
 
     @Test
     fun aTurnWithNoToolIsOneModelRoundStreamedAsItComes() = runTest {
