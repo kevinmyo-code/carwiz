@@ -43,6 +43,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screen = MainScope()
     private val clips = ClipPicker(PlaceholderClips, Random.Default)
+    private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = {}, now = Clock.System::now)
 
     val demoVoice: Boolean = route == null
@@ -87,7 +88,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(Clock.System::now), NothingRemembered, log)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NothingRemembered, log)
     }
 
     private fun vendors(): VoiceVendors {
@@ -100,6 +101,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream, Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), LoudnessVoiceActivity(), MissingTurnEndModel)
     }
 }
