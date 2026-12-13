@@ -21,6 +21,7 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.Vin
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -135,5 +136,14 @@ class CarSnapshotsTest {
         val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
         assertEquals(listOf(oil), setup.log)
         assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
+    }
+
+    @Test
+    fun ottoKnowsWhenTheCarsVinIsWaitingForItsDecode() {
+        val vin = Vin.parse("19XFC2F59GE000002")!!
+        val waiting = Garage(cars = listOf(car("GTI").copy(vin = vin)), selected = CarId("GTI"))
+        assertEquals(true, (carSnapshot(waiting, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
+        val decoded = waiting.copy(cars = waiting.cars.map { it.copy(decode = VinDecode.UnknownVin) })
+        assertEquals(false, (carSnapshot(decoded, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
     }
 }

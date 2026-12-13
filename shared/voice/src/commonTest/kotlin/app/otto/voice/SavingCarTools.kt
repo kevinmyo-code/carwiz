@@ -19,4 +19,8 @@ class SavingCarTools(
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues) =
         OttoTool.answer(call, toolPorts(book = book, maintenance = maintenance, car = snapshot, issues = issues), Units.UsCustomary, now)
             .also { snapshot = after }
+
+    override suspend fun quickCheckOffered() {
+        maintenance.quickCheckOffered()
+    }
 }

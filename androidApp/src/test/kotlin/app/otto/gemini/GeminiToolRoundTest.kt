@@ -33,6 +33,7 @@ class GeminiToolRoundTest {
         override fun adapter() = AdapterSeen.Never
         override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer = ToolAnswer.Told(readings.removeFirst())
+        override suspend fun quickCheckOffered() = error("this test makes no quick check offer")
     }
 
     @Test

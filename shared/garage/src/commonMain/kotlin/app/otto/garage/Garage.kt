@@ -61,8 +61,10 @@ data class Garage(
         return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
     }
 
-    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
-        change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
+    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage {
+        val before = car(id)?.details ?: return this
+        return change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }.namedAfter(id, before)
+    }
 
     fun tell(id: CarId, heard: CarDetails): Garage =
         change(id) { it.copy(told = heard.orElse(it.told), notKnown = it.notKnown - heard.known()) }

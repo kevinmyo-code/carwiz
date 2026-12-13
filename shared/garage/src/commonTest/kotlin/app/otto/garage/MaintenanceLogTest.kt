@@ -58,4 +58,13 @@ class MaintenanceLogTest {
         val skipped = garage.serviceNotKnown(civic, ServiceItem.OilChange, now).logService(civic, oilInMarch)
         assertEquals(emptyMap(), skipped.log(civic).notKnown)
     }
+
+    @Test
+    fun theQuickCheckOfferIsDueUntilItIsMadeThenAgainAfterThirtyDays() {
+        assertEquals(true, garage.log(civic).offerDue(now))
+        val offered = garage.quickCheckOffered(civic, now)
+        assertEquals(false, offered.log(civic).offerDue(now + 30.days))
+        assertEquals(true, offered.log(civic).offerDue(now + 30.days + 1.seconds))
+        assertEquals(true, offered.log(corolla).offerDue(now))
+    }
 }

@@ -24,6 +24,7 @@ class ModelAndTools(
     private val confirmations: SaveConfirmations,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
+    private val quickCheck = QuickCheckCall()
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -115,6 +116,7 @@ class ModelAndTools(
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
+        if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
@@ -174,7 +176,7 @@ class ModelAndTools(
     private class SaidAt(val index: Int, val from: Int)
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean): ModelRequest {
-        val car = tools.car()
+        val car = quickCheck.seen(tools.car())
         return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, toolsAllowed)
     }
 
@@ -232,6 +234,7 @@ class ModelAndTools(
     private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
         val before = TurnWords.of(answeredThisTurn)
         val line = confirmations.line(saves, before)
+        quickCheck.saved(saves)
         confirming = confirming?.plus(saves) ?: Confirming(saves.map { it.tool }, carBefore, before)
         val index = conversation.lastIndex
         conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)
@@ -277,6 +280,7 @@ class ModelAndTools(
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
+        timer.toolCalled(call)
         if (call.name != OttoTool.Consult.toolName) return Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
         return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)

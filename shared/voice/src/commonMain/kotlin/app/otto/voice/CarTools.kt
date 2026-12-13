@@ -8,4 +8,6 @@ interface CarTools {
     fun live(): LiveWindow
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
+
+    suspend fun quickCheckOffered()
 }
