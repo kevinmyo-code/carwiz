@@ -28,8 +28,8 @@ class UpstreamStream
     @complete = true
   end
 
-  def close
+  def close(**facts)
     @upstream.release(@http, @complete)
-    @timing.log(status:, bytes: @bytes, complete: @complete)
+    @timing.log(status:, bytes: @bytes, complete: @complete, **facts)
   end
 end
