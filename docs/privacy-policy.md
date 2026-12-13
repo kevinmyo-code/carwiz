@@ -11,8 +11,8 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 ## The short version
 
 - You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
-- Your cars, scans, and call transcripts are stored on your phone. Our server does not keep them today.
-- Android backup copies your cars and scans to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
+- Your cars, scans, maintenance log, and call transcripts are stored on your phone. Our server does not keep them today.
+- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
 - Otto keeps no recordings of your voice.
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
@@ -26,7 +26,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 
 | What | What it holds |
 | --- | --- |
-| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
+| Your garage | Each car's name, its VIN, the make, model, year, and engine decoded from the VIN, the last odometer reading the user gave, the last odometer reading from the car, and every scan. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. [KEVIN: confirm this line, which now lists the odometer reading from the car.] |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
@@ -49,6 +49,7 @@ Otto's voice runs on Google's Gemini service. The app sends each request to our 
 | The sound from your microphone during a call | Gemini turns your speech into text. |
 | Your words and Otto's earlier replies in the call | Gemini's language model writes Otto's answer. |
 | The car's name that you chose, the time of its last scan, its trouble codes with their meanings, and which readings failed | Otto answers about your car. Otto does not send the VIN. |
+| The car's maintenance log, and which services Otto has not asked about yet | Otto answers about your car's upkeep and asks about the services it does not know. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Otto explains how the car runs, including on the road. |
 | Photos that you send in the call, from the camera or from your gallery | Otto says what it sees. |
 | Otto's replies, one sentence at a time | Gemini turns the text into Otto's voice. |
@@ -102,7 +103,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 - **Call transcripts.** Otto deletes each call once it is 1 year old. The deletion runs the next time you open the app or a call ends.
 - **One call.** Open the call and tap **Delete this call**.
 - **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one.
-- **A car.** Deleting a car deletes its scans and code history too.
+- **A car.** Deleting a car deletes its scans, code history, and maintenance log too.
 - **Everything on the phone.** Uninstalling Otto, or clearing its storage in Android settings, deletes everything that Otto stores on the phone.
 - **Your data on the server and the phone.** In **Settings**, tap **Delete my data**. See below.
 
@@ -111,7 +112,7 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
 1. Our server deletes your install: the install id, the token fingerprint, every voice turn, and every turn record.
-2. Otto deletes from your phone: your garage, with your cars, their scans and code history, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
+2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
 If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server, even when part of the phone step fails. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.

@@ -1,6 +1,7 @@
 package app.otto.car
 
 import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
@@ -53,6 +54,7 @@ class GarageDetailsBookTest {
         { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),
+        NoMaintenance,
         NoAdapterSetup,
         NoPortLocations,
         Units.UsCustomary,

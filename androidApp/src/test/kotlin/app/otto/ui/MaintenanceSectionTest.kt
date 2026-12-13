@@ -1,0 +1,85 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
+import app.otto.garage.MaintenanceLog
+import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.Units
+import app.otto.theme.OttoTheme
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MaintenanceSectionTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
+    private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-13T09:00:00Z")), null, EntrySource.Call)
+
+    private fun show(car: SavedCar, units: Units = Units.UsCustomary) = compose.setContent {
+        OttoTheme {
+            CarDashboard(
+                car = car,
+                units = units,
+                scan = ScanState.Idle,
+                scanActions = ScanActions({}, {}, {}, {}, {}),
+                callLive = false,
+                onBack = {},
+                onSwitch = {},
+                onRename = {},
+                onCall = {},
+            )
+        }
+    }
+
+    private fun scrollTo(text: String) {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertExists()
+    }
+
+    private fun top(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+
+    @Test
+    fun theCarScreenListsEachLogEntryWithItsDateAndMileage() {
+        show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil))))
+        scrollTo("MAINTENANCE")
+        scrollTo("Oil change")
+        scrollTo("SEP 1, 2026")
+        scrollTo("61,500 mi")
+    }
+
+    @Test
+    fun theNewestWorkIsListedFirstAndARoughTimeSaysAbout() {
+        show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil, tires))))
+        scrollTo("Tire rotation")
+        scrollTo("ABOUT OCT 2026")
+        scrollTo("Oil change")
+        assertTrue(top("Tire rotation") < top("Oil change"))
+    }
+
+    @Test
+    fun aMetricPhoneShowsTheMileageInKilometres() {
+        show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil))), Units.Metric)
+        scrollTo("98,975 km")
+    }
+
+    @Test
+    fun aCarWithNoEntriesSaysHowEntriesGetThere() {
+        show(car("GTI"))
+        scrollTo("No entries yet. Tell Otto on a call when a service is done, and it lands here.")
+    }
+}

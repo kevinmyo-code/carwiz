@@ -41,6 +41,7 @@ class AskedCarToolsTest {
         { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
+        NoMaintenance,
         NoAdapterSetup,
         NoPortLocations,
         units,
