@@ -15,7 +15,7 @@ class Car internal constructor(
 ) {
     private val noDataMeansAsleep = protocol?.isCan != true
 
-    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02), HiddenReply.Vin).decode(::vinOf).logged("VIN")
+    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02), HiddenReply.Vin).decode(::vinOf).also { elm.log("read VIN: ${it::class.simpleName}") }
 
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> {
         val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("$kind codes")

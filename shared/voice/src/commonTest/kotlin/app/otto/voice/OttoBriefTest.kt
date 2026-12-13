@@ -168,7 +168,7 @@ class OttoBriefTest {
     @Test
     fun ottoHearsWhenTheAdapterHistoryIsNotKnownYetAndDoesNotOfferTheGuide() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Unknown, nothingRemembered, Units.UsCustomary)
-        assertTrue("- OBD adapter: Otto cannot tell yet whether an adapter has connected on this phone. Do not offer the adapter guide until it is known." in facts, facts)
+        assertTrue("- OBD adapter: you cannot tell yet whether an adapter has connected on this phone. Do not offer the adapter guide until it is known." in facts, facts)
     }
 
     @Test
@@ -183,6 +183,14 @@ class OttoBriefTest {
             assertTrue("GTI" !in OttoBrief.instructions(units))
             assertTrue(OttoBrief.instructions(units).isNotBlank())
         }
+    }
+
+    @Test
+    fun theInstructionsGiveOttoTheServiceToneAndShortAnswers() {
+        assertTrue("like a good customer service agent: pleasant and helpful, not too formal and not too friendly" in instructions, instructions)
+        assertTrue("calm and clear, with no slang, no gushing, and no stiff phrasing" in instructions, instructions)
+        assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
+        assertTrue("friendly mechanic" !in instructions, instructions)
     }
 
     @Test
@@ -222,8 +230,15 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsMentionCheapClonesAsWorkingWithLimitsButNotRecommended() {
+        assertTrue(AdapterPicks.CLONES in instructions, instructions)
+        assertTrue("skip the very cheap" !in instructions, instructions)
+        assertEquals(listOf("OBDLink CX", "Veepeak OBDCheck BLE Plus"), AdapterPicks.proposed.map { it.name })
+    }
+
+    @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
-        assertTrue("you name them because they should work with Otto on Android and iPhone, pending a bench test" in instructions)
+        assertTrue("Say why you name them, in words like \"these should work with me on Android and iPhone, pending a bench test\"" in instructions)
         assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
         assertTrue("if the user is outside the US, give no number" in instructions)
     }

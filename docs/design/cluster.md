@@ -371,6 +371,11 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - "Call with Otto" as the Transcript title of a call with no car.
 - A Calls section in Settings with the "Help improve Otto" switch row.
 - A "Your data" section in Settings with a "Delete my data" outlined button. Kevin placed it in Settings with its own sheet that asks first. The sheet title is "Delete my data?". While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your data is deleted" with a Done button. When it fails, the sheet stays open, says what happened in `strong`, and the solid button says "Try again". A failure that deleted nothing says "Nothing was deleted." first.
+- These Delete my data lines are proposals for Kevin. The spec has no copy for them.
+  - "Otto deleted your data from this phone." (`my_data_deleted_on_phone_body`) when the phone held no install token, so the server was never asked.
+  - "Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again." (`my_data_not_deleted_token`) when the install token cannot be read.
+  - "Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code." (`my_data_old_token_kept`) under "Your data is deleted" when the server deleted the install but the old token could not be cleared.
+  - "Otto could not delete all of your data from this phone. Try again." (`my_data_not_cleared_phone_only`) when the phone held no install token and part of the phone step failed.
 
 ### App
 

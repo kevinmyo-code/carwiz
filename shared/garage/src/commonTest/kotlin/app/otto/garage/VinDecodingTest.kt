@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Vin
+import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
@@ -26,6 +27,17 @@ class VinDecodingTest {
     private fun TestScope.start() = backgroundScope.launch { VinDecoding(saved, decoder).run() }.also { runCurrent() }
 
     private fun car(id: String): SavedCar = saved.garage.value!!.car(CarId(id))!!
+
+    @Test
+    fun aDecodedCarIsLoggedByIdWithoutItsDetails() = runTest {
+        val lines = mutableListOf<String>()
+        answers[corollaVin] = corolla
+        backgroundScope.launch { VinDecoding(saved, decoder, DebugLog { _, message -> lines += message }).run() }
+        runCurrent()
+        saved.update { it.add(CarId("a"), "Mum's Corolla", corollaVin) }
+        runCurrent()
+        assertEquals(listOf("decoded car a: Decoded"), lines)
+    }
 
     @Test
     fun aTypedVinIsDecodedAndSaved() = runTest {

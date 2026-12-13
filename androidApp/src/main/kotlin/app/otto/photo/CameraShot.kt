@@ -7,7 +7,7 @@ import app.otto.voice.Photo
 import java.io.File
 
 class CameraShot(cacheDir: File, private val uriFor: (File) -> Uri) {
-    private val file = File(cacheDir, "camera/shot.jpg")
+    val file = File(cacheDir, "camera/shot.jpg")
 
     val uri: Uri get() = uriFor(file)
 

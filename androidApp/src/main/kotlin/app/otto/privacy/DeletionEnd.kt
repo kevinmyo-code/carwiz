@@ -1,7 +1,17 @@
 package app.otto.privacy
 
-sealed interface DeletionEnd {
-    data object Deleted : DeletionEnd
+enum class ServerPart { Deleted, NoInstallKnown }
 
-    enum class NotDone : DeletionEnd { CallRunning, ServerNotReached, PhoneNotCleared }
+sealed interface DeletionEnd {
+    data class Deleted(val server: ServerPart, val oldTokenKept: Boolean = false) : DeletionEnd
+
+    sealed interface NotDone : DeletionEnd {
+        data object CallRunning : NotDone
+
+        data object TokenUnreadable : NotDone
+
+        data object ServerNotReached : NotDone
+
+        data class PhoneNotCleared(val server: ServerPart) : NotDone
+    }
 }

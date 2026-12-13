@@ -15,7 +15,9 @@ internal object OpeningQuestion {
         CriticalDetail.Odometer to "what does your odometer read?",
     )
 
-    fun of(car: CarSnapshot): String? = when (car) {
+    fun opening(car: CarSnapshot): Opening = of(car)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.name)
+
+    private fun of(car: CarSnapshot): String? = when (car) {
         CarSnapshot.NoCar -> FIRST_CAR
         is CarSnapshot.NotScanned -> beforeWeStart(car.setup)
         is CarSnapshot.Scanned -> beforeWeStart(car.setup)
