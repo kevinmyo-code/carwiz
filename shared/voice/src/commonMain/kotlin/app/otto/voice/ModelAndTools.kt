@@ -27,6 +27,7 @@ class ModelAndTools(
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
     private var checkedInThisTurn = false
+    private var answeredThisTurn = false
     private var userTurns = 0
     private var userSaid: String? = null
 
@@ -50,6 +51,7 @@ class ModelAndTools(
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
+        answeredThisTurn = false
         for (round in 1..MAX_ROUNDS) {
             val calls = round(round, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             if (calls.isEmpty()) return@flow
@@ -80,7 +82,8 @@ class ModelAndTools(
                 is ModelEvent.Finished -> finish = event.reason
             }
         }
-        if (said.isBlank() && calls.isEmpty()) throw emptyRound(round, finish)
+        if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
+        answeredThisTurn = answeredThisTurn || said.isNotBlank()
         ottoSpokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
@@ -175,9 +178,9 @@ class ModelAndTools(
         var finished = false
     }
 
-    private fun emptyRound(round: Int, finish: ModelFinish): VendorFailure {
+    private fun emptyRound(round: Int, finish: ModelFinish) {
         timer.modelRoundEmpty(round, finish)
-        return VendorFailure(VendorWait.ModelFirstToken, EmptyRound(round, finish))
+        if (!answeredThisTurn) throw VendorFailure(VendorWait.ModelFirstToken, EmptyRound(round, finish))
     }
 
     private class EmptyRound(round: Int, finish: ModelFinish) : Exception("model round $round had no words and no tool calls, finish_reason=${finish.wire}")
