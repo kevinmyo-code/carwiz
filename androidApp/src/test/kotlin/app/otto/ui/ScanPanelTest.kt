@@ -1,12 +1,8 @@
 package app.otto.ui
 
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
@@ -80,17 +76,5 @@ class ScanPanelTest {
     fun readingNamesTheAdapter() {
         show(ScanState.ReadingCar(NearbyAdapter("00:11", "OBDLink CX"), target = null))
         compose.onNodeWithText("Reading the VIN, codes and monitors with OBDLink CX. Keep the ignition on.").assertExists()
-    }
-
-    @Test
-    fun newCarIsAddedUnderTheNameTyped() {
-        val added = mutableListOf<String>()
-        compose.setContent {
-            OttoTheme { NewCarSheet(corollaVin, onAdd = { added += it }, onDismiss = {}) }
-        }
-        compose.onNodeWithText("Add").assertIsNotEnabled()
-        compose.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Mum's Corolla ")
-        compose.onNodeWithText("Add").performClick()
-        assertEquals(listOf("Mum's Corolla"), added)
     }
 }

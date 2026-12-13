@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 sealed interface GarageProblem {
     data object Unreadable : GarageProblem
     data class VinNotRead(val carName: String, val savedText: String) : GarageProblem
+    data class DetailsNotRead(val carName: String, val savedText: String) : GarageProblem
 }
 
 data class LoadedGarage(val garage: Garage, val problems: List<GarageProblem>)
@@ -23,7 +24,7 @@ class GarageStore(private val file: TextFile, private val setAside: SetAside, pr
             return recover(text, LoadedGarage(Garage(), listOf(GarageProblem.Unreadable)))
         }
         decoded.dropped.forEach { log.write(LogTopic.Garage, "dropped unreadable ${it.name}: ${it.text}") }
-        val loaded = LoadedGarage(decoded.record.garage(), decoded.record.cars.mapNotNull(CarRecord::vinNotRead))
+        val loaded = LoadedGarage(decoded.record.garage(), decoded.record.cars.flatMap(CarRecord::problems))
         return if (loaded.problems.isEmpty()) loaded else recover(text, loaded)
     }
 

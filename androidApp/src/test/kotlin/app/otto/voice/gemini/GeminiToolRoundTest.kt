@@ -10,7 +10,6 @@ import app.otto.voice.Recall
 import app.otto.voice.TurnTimer
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -21,7 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeminiToolRoundTest {
     private val idleRpm = object : CarTools {
         private val readings = ArrayDeque(listOf("790 rpm", "791 rpm"))
-        override val car = MutableStateFlow<CarSnapshot>(CarSnapshot.NoCar)
+        override fun car() = CarSnapshot.NoCar
         override suspend fun run(call: ModelEvent.ToolCall): String = readings.removeFirst()
     }
 

@@ -1,14 +1,16 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class FreezeFrameToolTest {
     private val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
 
-    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, FakeCarReadings(frame = frame))
+    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, FakeCarReadings(frame = frame), NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
 
     @Test
     fun theFrameNamesItsCodeAndGivesEachValueInItsUnitWithWhatItDoesNotHold() = runTest {

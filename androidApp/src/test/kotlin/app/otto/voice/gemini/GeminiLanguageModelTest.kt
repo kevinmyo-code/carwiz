@@ -9,6 +9,7 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.Recall
+import app.otto.voice.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,7 +24,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GeminiLanguageModelTest {
-    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
+    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(listOf("does their own oil changes"), emptyList())
     private val asked = ModelRequest(gti, listOf(ModelMessage.UserSaid("Any codes?")))
 
@@ -63,7 +64,7 @@ class GeminiLanguageModelTest {
         assertEquals(OttoBrief.instructions(Units.UsCustomary), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, recall), "Any codes?"), first.texts)
+        assertEquals(listOf(OttoBrief.facts(gti, recall, Units.UsCustomary), "Any codes?"), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
@@ -117,6 +118,41 @@ class GeminiLanguageModelTest {
             ),
             declarations[1].jsonObject.getValue("parameters"),
         )
+    }
+
+    @Test
+    fun theSaveDetailsToolDeclaresEachDetailWithItsTypeAndRequiresNone() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
+        model.warmUp(recall)
+        model.stream(asked).toList()
+        val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+            .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
+        val parameters = declared.getValue("parameters").jsonObject
+        assertEquals(setOf("type", "properties"), parameters.keys)
+        val properties = parameters.getValue("properties").jsonObject
+        assertEquals(
+            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
+            properties.keys.toList(),
+        )
+        assertEquals(
+            listOf("string", "integer", "number", "boolean"),
+            listOf("make", "year", "engine_liters", "electric_motor").map { properties.getValue(it).jsonObject.getValue("type").jsonPrimitive.content },
+        )
+        assertEquals(
+            Fixtures.parse("""{"type": "string", "enum": ["Gasoline", "Diesel", "Hybrid", "PlugInHybrid", "Electric", "FlexFuel", "NaturalGas", "Propane", "Hydrogen"], "description": "The fuel type."}"""),
+            properties.getValue("fuel"),
+        )
+    }
+
+    @Test
+    fun aMetricPhoneDeclaresTheOdometerInKilometres() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        GeminiLanguageModel(stream, Units.Metric).apply { warmUp(recall) }.stream(asked).toList()
+        val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
+            .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
+        val properties = declared.getValue("parameters").jsonObject.getValue("properties").jsonObject
+        assertEquals("What the odometer shows now, in kilometres.", properties.getValue("odometer_kilometres").jsonObject.getValue("description").jsonPrimitive.content)
     }
 
     @Test

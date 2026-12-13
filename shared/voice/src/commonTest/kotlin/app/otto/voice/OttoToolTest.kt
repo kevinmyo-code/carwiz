@@ -1,9 +1,11 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 
@@ -12,7 +14,7 @@ class OttoToolTest {
 
     private fun summarize(seconds: String) = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to seconds))
 
-    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, FakeCarReadings(live))
+    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, FakeCarReadings(live), NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
 
     @Test
     fun readingNowGivesTheNewestValueOfEachWithItsAgeAndWhatTheCarDoesNotReport() = runTest {

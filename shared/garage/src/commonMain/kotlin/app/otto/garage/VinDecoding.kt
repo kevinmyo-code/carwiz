@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
@@ -24,7 +25,9 @@ class VinDecoding(private val garage: SavedGarage, private val decoder: VinDecod
     }
 }
 
-private fun SavedCar.needsDecode(): Boolean = when (decode) {
-    null, is VinDecode.Failed -> true
-    is VinDecode.Decoded, VinDecode.UnknownVin -> false
+private fun SavedCar.needsDecode(): Boolean = when (val last = decode) {
+    null, is VinDecode.Failed, VinDecode.UnknownVin -> true
+    is VinDecode.Decoded -> last.details.isPartial()
 }
+
+private fun CarDetails.isPartial(): Boolean = listOf(make, model, year, engine, fuel).any { it == null }

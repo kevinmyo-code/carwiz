@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
@@ -43,7 +44,7 @@ fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifie
             is VinDecode.Failed -> Note(stringResource(lookupFailure(decode.problem)))
             VinDecode.UnknownVin -> Note(stringResource(R.string.details_unknown_vin))
             is VinDecode.Decoded -> {
-                if (decode.checkDigitWrong) Banner(stringResource(R.string.details_check_digit))
+                decode.warnings.sorted().forEach { Banner(stringResource(warningText(it))) }
                 val fromVin = stringResource(R.string.found_from_vin)
                 foundDetails(decode.details).forEach { (label, value) -> FoundRow(label, value, fromVin) }
             }
@@ -95,6 +96,12 @@ private fun engineText(engine: Engine): String = when (engine) {
     Engine.ElectricMotor -> stringResource(R.string.engine_electric_motor)
     is Engine.Combustion -> engine.cylinders?.let { stringResource(R.string.engine_liters_cylinders, engine.liters, it) }
         ?: stringResource(R.string.engine_liters, engine.liters)
+}
+
+@StringRes
+private fun warningText(warning: DecodeWarning): Int = when (warning) {
+    DecodeWarning.CheckDigitWrong -> R.string.details_check_digit
+    DecodeWarning.ModelYearWrong -> R.string.details_model_year
 }
 
 @StringRes

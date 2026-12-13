@@ -1,14 +1,16 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class MonitorTestsToolTest {
     private val readTests = ModelEvent.ToolCall("read_monitor_tests", emptyMap())
 
-    private suspend fun answer(results: TestResults) = OttoTool.answer(readTests, FakeCarReadings(tests = results))
+    private suspend fun answer(results: TestResults) = OttoTool.answer(readTests, FakeCarReadings(tests = results), NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
 
     private fun reported(
         misfires: List<CylinderCount> = emptyList(),
