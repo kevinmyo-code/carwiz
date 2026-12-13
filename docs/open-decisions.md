@@ -56,6 +56,16 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 | Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. Each recall carries `filed_under`, and when the car has several NHTSA names, the phone tells Otto which of them each recall was filed under. See [name matching](../backend/README.md#name-matching). |
 | Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
 
+## Proposed: Otto's memory
+
+These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick.
+
+| Decision | What is known |
+| --- | --- |
+| What Otto remembers and who decides | Proposed: facts about the user, facts about a car, and open issues, written only after a call from the user's own words. LEGION's model saved what nobody asked for, and #454 there took the save away from it. |
+| How deletes and backup treat memory | Proposed: deleting a call forgets what Otto learned only from it, memory stays out of Android backup, and Delete my data deletes it. Memory works with "Help improve Otto" off, with no switch of its own. |
+| Drive history outside calls | Proposed: sample every 30 s in the background while the engine runs, sharing the sampler with #53, and keep one summary per drive for 1 year. Otto mentions a trend only when the user asks about that part of the car, until the safety limits decision. |
+
 ## Proposed: decide before any power-user work
 
 These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
