@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.SystemClock
@@ -114,13 +113,9 @@ private fun voiceTrack(): AudioTrack {
         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
         .build()
-    val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
     val minBytes = AudioTrack.getMinBufferSize(ReplyAudio.SAMPLE_RATE_HZ, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
     return AudioTrack.Builder()
-        .setAudioAttributes(attributes)
+        .setAudioAttributes(callAudioAttributes)
         .setAudioFormat(format)
         .setTransferMode(AudioTrack.MODE_STREAM)
         .setBufferSizeInBytes(maxOf(minBytes, CHUNK_SAMPLES * BYTES_PER_SAMPLE * BUFFERED_CHUNKS))
