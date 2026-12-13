@@ -60,6 +60,7 @@ class BackendVehicleKnowledgeTest {
         assertEquals("AIR BAGS:FRONTAL:DRIVER SIDE:INFLATOR MODULE", newest.component)
         assertEquals(Instant.parse("2020-01-15T00:00:00Z"), newest.reportedOn)
         assertEquals(listOf(false, true), pack.recalls.map { it.parkOutside })
+        assertEquals(listOf(listOf("M3"), listOf("M3")), pack.recalls.map { it.filedUnder })
         assertEquals(
             OwnerReports(
                 25,
@@ -136,7 +137,18 @@ class BackendVehicleKnowledgeTest {
 
     @Test
     fun aRecallNotMarkedAsARecallIsNotRead() = runTest {
-        val body = checkNotNull(javaClass.getResource("/vehicle_knowledge/m3-2011.json")).readText().replaceFirst("\"evidence\": \"Recall\"", "\"evidence\": \"MakerBulletin\"")
+        assertUnreadable(m3Answer().replaceFirst("\"evidence\": \"Recall\"", "\"evidence\": \"MakerBulletin\""))
+    }
+
+    @Test
+    fun aRecallFiledUnderNoModelIsNotRead() = runTest {
+        assertUnreadable(m3Answer().replaceFirst("\"filed_under\": [\"M3\"]", "\"filed_under\": []"))
+        assertUnreadable(m3Answer().replaceFirst("\"filed_under\": [\"M3\"],", ""))
+    }
+
+    private fun m3Answer(): String = checkNotNull(javaClass.getResource("/vehicle_knowledge/m3-2011.json")).readText()
+
+    private suspend fun assertUnreadable(body: String) {
         answer(200, body)
         assertEquals(KnowledgeLookup.Unavailable("the backend's answer could not be read"), knowledge.lookUp(m3))
     }

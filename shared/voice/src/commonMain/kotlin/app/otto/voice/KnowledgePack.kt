@@ -20,6 +20,7 @@ data class RecallCampaign(
     val parkIt: Boolean,
     val parkOutside: Boolean,
     val overTheAir: Boolean,
+    val filedUnder: List<String>,
 )
 
 data class OwnerReports(val total: Int, val components: List<ComponentReports>)

@@ -61,6 +61,7 @@ private fun recall(row: JsonObject): RecallCampaign {
         parkIt = row.flag("park_it"),
         parkOutside = row.flag("park_outside"),
         overTheAir = row.flag("over_the_air"),
+        filedUnder = row.list("filed_under").map { it.text() }.also { require(it.isNotEmpty()) { "a recall is filed under no model" } },
     )
 }
 

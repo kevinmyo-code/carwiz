@@ -17,6 +17,7 @@ val airBagRecall = RecallCampaign(
     parkIt = false,
     parkOutside = false,
     overTheAir = false,
+    filedUnder = listOf("M3"),
 )
 
 val m3Pack = KnowledgePack(

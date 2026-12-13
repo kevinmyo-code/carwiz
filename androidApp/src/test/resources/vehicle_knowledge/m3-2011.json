@@ -15,6 +15,7 @@
       "park_it": false,
       "park_outside": false,
       "over_the_air": false,
+      "filed_under": ["M3"],
       "evidence": "Recall",
       "reported_on": "2020-01-15"
     },
@@ -27,6 +28,7 @@
       "park_it": false,
       "park_outside": true,
       "over_the_air": false,
+      "filed_under": ["M3"],
       "evidence": "Recall",
       "reported_on": "2019-06-19"
     }
