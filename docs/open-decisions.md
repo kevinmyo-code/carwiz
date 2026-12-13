@@ -20,6 +20,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Account and vehicle model | A household and a fleet both hold several cars and several people. The sharing rules are not designed. |
 | Safety limits | The agent gives repair advice and can clear trouble codes. The product needs rules for what the agent refuses and what it warns about. The app does not limit a call while the car moves, decided on 2026-12-12. |
 | Privacy | A VIN, a location, and telemetry are personal data. A privacy policy and a data retention rule are needed before any beta. Stored VIN hashes are keyed with a server secret, decided on 2026-12-12. Transcript consent and retention were decided on 2026-12-12: training use is on by default with an opt-out, transcripts are deleted after 1 year, and no audio is kept. |
+| Server request logs | [KEVIN] Rails writes each request to the container log with its IP address (`backend/config/environments/production.rb:7-8`), and Delete my data does not remove those lines. Two choices: filter IP addresses out of the request log, and set how long Amazon Lightsail keeps container logs. Not checked: Lightsail's default log retention. The privacy policy draft marks both at `privacy-policy.md:100` and `:140`. Raised in #133. |
 
 ## Decide before launch
 
@@ -47,12 +48,12 @@ The "What is known" column carries a label where the fact was not checked for th
 
 ## Proposed: vehicle knowledge
 
-These rows come from slice 1 of the vehicle knowledge base, #153. They are proposals for Kevin, and the phone side does not exist yet.
+These rows come from slice 1 of the vehicle knowledge base, #153. They are proposals for Kevin.
 
 | Decision | What is known |
 | --- | --- |
-| How long the phone keeps a car's knowledge pack | Proposed: until the car is deleted from the garage, refreshed once a week. Rails caches each car for 7 days and serves an older copy, marked stale, when NHTSA fails. See [vehicle knowledge](../backend/README.md#vehicle-knowledge). |
-| Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. The phone must say which model each recall was filed under, which #163 tracks. Each recall carries `filed_under` for that. See [name matching](../backend/README.md#name-matching). |
+| How long the phone keeps a car's knowledge pack | Today the phone keeps each pack in memory for the call only and stores none, so each call looks the car up again. Proposed: keep it until the car is deleted from the garage, refreshed once a week. Rails caches each car for 7 days and serves an older copy, marked stale, when NHTSA fails. See [vehicle knowledge](../backend/README.md#vehicle-knowledge). |
+| Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. Each recall carries `filed_under`, and when the car has several NHTSA names, the phone tells Otto which of them each recall was filed under. See [name matching](../backend/README.md#name-matching). |
 | Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
 
 ## Proposed: decide before any power-user work

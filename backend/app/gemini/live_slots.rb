@@ -13,15 +13,15 @@ class LiveSlots
         @relay = relay
         @reclaimed
       end
-      relay.reclaim(:newer_socket) if reclaimed
+      relay.reclaim(reclaimed) if reclaimed
     end
 
-    def reclaim
+    def reclaim(reason)
       relay = @lock.synchronize do
-        @reclaimed = true
+        @reclaimed = reason
         @relay
       end
-      relay&.reclaim(:newer_socket)
+      relay&.reclaim(reason)
     end
 
     def release = @slots.free(@install_id, self)
@@ -39,8 +39,13 @@ class LiveSlots
       held << slot
       held.shift if held.size > PER_INSTALL
     end
-    Thread.new { oldest.reclaim } if oldest
+    Thread.new { oldest.reclaim(:newer_socket) } if oldest
     slot
+  end
+
+  def reclaim_all(install_id)
+    held = @lock.synchronize { @open.fetch(install_id, []).dup }
+    held.each { it.reclaim(:install_deleted) }
   end
 
   def free(install_id, slot)

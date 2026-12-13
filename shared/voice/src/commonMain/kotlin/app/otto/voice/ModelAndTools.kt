@@ -17,11 +17,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class ModelAndTools(
     private val model: LanguageModel,
     private val tools: CarTools,
+    private val issues: KnownIssues,
     private val timer: TurnTimer,
     consultant: Consultant,
     log: VoiceLog,
 ) : Answerer {
-    private val consult = ConsultTool(consultant, tools, log)
+    private val consult = ConsultTool(consultant, tools, issues, log)
     private val conversation = mutableListOf<ModelMessage>()
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
@@ -135,7 +136,7 @@ class ModelAndTools(
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
-        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call) }) })
+        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
         return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)
             is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
@@ -158,6 +159,7 @@ class ModelAndTools(
     private suspend fun <T : Any> answerOf(call: ModelEvent.ToolCall, wait: VendorWait, run: suspend () -> T): T {
         val started = timer.stopwatch()
         val result = timer.within(wait) { run() }
+        issues.want(tools.car())
         timer.toolRan(call.name, started)
         return result
     }

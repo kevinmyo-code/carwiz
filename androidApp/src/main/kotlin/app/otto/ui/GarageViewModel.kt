@@ -13,7 +13,9 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.model.Vin
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch) : ViewModel() {
@@ -23,6 +25,7 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
     val link: StateFlow<LinkState> = watch.state
+    val held: StateFlow<NearbyAdapter?> = watch.held.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
 
     init {

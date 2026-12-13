@@ -63,6 +63,7 @@ fun OttoApp(
     val callShown by calls.shown.collectAsStateWithLifecycle()
     val scan by viewModel.scan.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
+    val held by viewModel.held.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
@@ -140,6 +141,7 @@ fun OttoApp(
                     route == Route.Garage -> GarageScreen(
                         garage = garage,
                         link = link,
+                        held = held,
                         scan = scan,
                         scanActions = scanActions,
                         onOpen = {

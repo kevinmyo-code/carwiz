@@ -2,13 +2,16 @@ package app.otto.garage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,14 +26,18 @@ class CarWatchTest {
     private val holdFile = MemoryFile()
     private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch(hold: TextFile = holdFile) =
-        CarWatch(backgroundScope, radio, saved, SavedHold(hold), foreground, callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved) =
+        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {
             delay(1.seconds)
             return file.read()
         }
+    }
+
+    private class StuckWrites(private val file: TextFile) : TextFile by file {
+        override suspend fun write(text: String): Unit = awaitCancellation()
     }
 
     private class RecordingFile(private val file: TextFile) : TextFile by file {
@@ -79,6 +86,19 @@ class CarWatchTest {
     }
 
     @Test
+    fun lettingGoFailsLoudlyAfterTenSecondsWhenAScanNeverEnds() = runTest {
+        val watch = watch(garage = SavedGarage(GarageStore(StuckWrites(MemoryFile()), KeptCopies())))
+        backgroundScope.launch { watch.scanning.read(obdLink, target = null) }
+        runCurrent()
+        val started = testScheduler.currentTime
+        val failure = assertFailsWith<IllegalStateException> { watch.letGo() }
+        assertEquals("the adapter link and the scans did not stop within 10s", failure.message)
+        assertEquals(10_000, testScheduler.currentTime - started)
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertIs<ScanState.ReadingCar>(watch.scanning.state.value)
+    }
+
+    @Test
     fun aLinkHeldWhenTheAppStopsReconnectsWhenItStartsAgain() = runTest {
         val before = watch()
         before.scanning.read(obdLink, target = null)
@@ -113,12 +133,79 @@ class CarWatchTest {
     }
 
     @Test
-    fun aRestoredLinkThatCannotConnectShowsLost() = runTest {
+    fun aRestoredAdapterOutOfRangeStaysSavedAndShowsItIsNotConnected() = runTest {
         SavedHold(holdFile).write(obdLink)
         radio.refuse = ScanProblem.LinkLost
         val after = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertIs<LinkState.Reconnecting>(after.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aRestoredAdapterOutOfRangeConnectsWhenItComesBack() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.LinkLost
+        val after = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        radio.refuse = null
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+    }
+
+    @Test
+    fun aRestoredAdapterOutOfRangeIsForgottenWhenTheUserDisconnects() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.LinkLost
+        val after = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        after.disconnect()
         runCurrent()
-        assertEquals(LinkState.Lost(obdLink, ScanProblem.LinkLost), after.state.value)
+        val tried = radio.attemptsAt.size
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(LinkState.Idle, after.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+        assertEquals(tried, radio.attemptsAt.size)
+    }
+
+    @Test
+    fun aPickedAdapterThatCannotConnectIsNotSaved() = runTest {
+        radio.refuse = ScanProblem.CouldNotConnect
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
+    fun aRestoredAdapterWithoutPermissionStaysSavedAndConnectsOnTheNextStartAfterAReGrant() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.NotAllowed
+        val before = watch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.NotAllowed), before.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+        assertEquals(1, radio.attemptsAt.size)
+        radio.refuse = null
+        val after = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), after.state.value)
+    }
+
+    @Test
+    fun aSavedHoldStoppedForPermissionIsShownHeldAndForgottenOnDisconnect() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        radio.refuse = ScanProblem.NotAllowed
+        val watch = watch()
+        runCurrent()
+        assertEquals(obdLink, watch.held.first())
+        watch.disconnect()
+        runCurrent()
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertEquals(null, watch.held.first())
         assertEquals(null, SavedHold(holdFile).read())
     }
 

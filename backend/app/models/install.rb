@@ -70,8 +70,6 @@ class Install < ApplicationRecord
     raise Gone
   end
 
-  private
-
   def held(&)
     with_lock(&)
   rescue ActiveRecord::RecordNotFound

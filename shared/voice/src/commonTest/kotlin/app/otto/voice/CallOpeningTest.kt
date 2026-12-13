@@ -33,7 +33,7 @@ class CallOpeningTest {
             ScriptedVoice(quiet(5_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims, warmUpRefusal = speechToTextRefusal),
-            ModelAndTools(model, FakeCarTools(snapshot = car), timer, unusedConsultant, {}),
+            ModelAndTools(model, FakeCarTools(snapshot = car), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
             timer,

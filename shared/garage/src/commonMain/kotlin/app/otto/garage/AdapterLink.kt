@@ -7,6 +7,7 @@ import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanOutcome
 import app.otto.obd.openAdapter
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -40,7 +41,11 @@ class AdapterLink(
     val ready: StateFlow<ReadyAdapter?> = open.asStateFlow()
 
     val held: Flow<NearbyAdapter?> = combine(current, wanted) { state, hold ->
-        if (state == LinkState.Idle) hold?.adapter else state.heldAdapter
+        when (state) {
+            LinkState.Idle -> hold?.adapter
+            is LinkState.Lost -> hold?.takeIf { it.keptSaved }?.adapter
+            else -> state.heldAdapter
+        }
     }.distinctUntilChanged()
 
     suspend fun run() {
@@ -57,7 +62,7 @@ class AdapterLink(
     fun restore(adapter: NearbyAdapter, known: AdapterProfile?) {
         if (!restorable) return
         log(adapter, "held again after a restart")
-        replace(Hold(adapter, known))
+        replace(Hold(adapter, known, restored = true))
     }
 
     fun release() {
@@ -68,7 +73,7 @@ class AdapterLink(
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        if (!askHeld(adapter, reply)) replace(Hold(adapter, known).also { it.ask(reply) })
+        if (!askHeld(adapter, reply)) replace(Hold(adapter, known, restored = false).also { it.ask(reply) })
         return reply.await()
     }
 
@@ -101,17 +106,19 @@ class AdapterLink(
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
-        var everConnected = false
+        var hasWorked = hold.restored
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
-                everConnected = true
+                hasWorked = true
                 attempt = 0
             }
-            if (!everConnected || problem in lastingProblems) {
+            val after = if (hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
+            if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
+                hold.keptSaved = after == AfterFailure.StopAndKeepSaved
                 settle(hold, problem, LinkState.Lost(adapter, problem))
                 hold.end()
                 return
@@ -159,13 +166,15 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, val restored: Boolean) {
         private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
             it.complete(Connection.Failed(ScanProblem.LinkLost))
         }
         private val scanAsked = Channel<Unit>(Channel.CONFLATED)
 
         val ended: Boolean get() = requests.isClosedForSend
+
+        @Volatile var keptSaved = false
 
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
@@ -203,7 +212,14 @@ class AdapterLink(
         }
     }
 
+    private enum class AfterFailure { Retry, StopAndForget, StopAndKeepSaved }
+
     private companion object {
-        val lastingProblems = setOf(ScanProblem.NotAllowed, ScanProblem.BluetoothOff, ScanProblem.LocationOff, ScanProblem.NotAnAdapter)
+        val stopping = mapOf(
+            ScanProblem.NotAllowed to AfterFailure.StopAndKeepSaved,
+            ScanProblem.BluetoothOff to AfterFailure.StopAndForget,
+            ScanProblem.LocationOff to AfterFailure.StopAndForget,
+            ScanProblem.NotAnAdapter to AfterFailure.StopAndForget,
+        )
     }
 }

@@ -13,8 +13,8 @@ internal object ConsultFacts {
         ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf("seconds" to LIVE_SECONDS)),
     )
 
-    suspend fun of(car: CarSnapshot, adapter: AdapterSeen, tools: CarTools): String = coroutineScope {
-        val readings = reads.map { async { tools.run(it) } }
+    suspend fun of(car: CarSnapshot, adapter: AdapterSeen, tools: CarTools, issues: KnownIssues): String = coroutineScope {
+        val readings = reads.map { async { tools.run(it, issues) } }
         (carLines(car) + adapterLine(adapter) + readings.awaitAll()).joinToString("\n")
     }
 

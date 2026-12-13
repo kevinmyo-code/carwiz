@@ -419,6 +419,20 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - A Scan section with the line "Plug the adapter in, turn the ignition on, then scan." and a Scan button.
 - The foot holds a wide call button, "Call Otto about" and the car's name, or "Return to call".
 
+### The adapter link while it waits (#178)
+
+A saved adapter that is out of range when the app opens stays held, and Otto connects when it answers. The garage's link line and the background notification say so. The notification text names the adapter. An adapter with no name shows its Bluetooth address.
+
+The spec gives no copy for these. Each one is a proposal for Kevin.
+
+| Key | Text |
+| --- | --- |
+| `link_reconnecting` | "Waiting for %1$s. Otto connects when it is in range.", on the link line while the link reconnects. It was "Connection to %1$s dropped. Reconnecting, try %2$d." |
+| `background_watching_connected` | "Connected to %1$s.", the notification text while the adapter is connected |
+| `background_watching_waiting` | "Waiting for %1$s. Otto connects when it is in range.", the notification text while the adapter is connecting, reconnecting, or paused |
+
+The link line shows Disconnect while the adapter is still saved. That includes a link that stopped because Otto lost its Bluetooth permission: the line says it is not connected and why, and Disconnect forgets the adapter.
+
 ### The call screen
 
 The call screen sits on `callPage`. The call bar is hidden on it.

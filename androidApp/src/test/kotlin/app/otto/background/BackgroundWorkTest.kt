@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import app.otto.voice.NoKnowledge
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundWorkTest {
@@ -46,6 +47,7 @@ class BackgroundWorkTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        NoKnowledge,
         rememberNothing,
         VoiceLog {},
     )
@@ -84,7 +86,7 @@ class BackgroundWorkTest {
         )
         calls.end()
         runCurrent()
-        assertEquals(BackgroundWork(call = null, watching = "GTI"), work.value)
+        assertEquals(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true)), work.value)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, work.value.serviceTypes)
     }
 
@@ -93,11 +95,30 @@ class BackgroundWorkTest {
         val work = work(calls())
         link.value = LinkState.Connecting(obdLink)
         runCurrent()
-        assertEquals("GTI", work.value.watching)
+        assertEquals("GTI", work.value.watching?.car)
         link.value = LinkState.Reconnecting(obdLink, attempt = 4)
         runCurrent()
-        assertEquals("GTI", work.value.watching)
+        assertEquals("GTI", work.value.watching?.car)
         assertTrue(work.value.running)
+    }
+
+    @Test
+    fun theWatchNamesTheAdapterAndSaysWhetherItIsConnected() = runTest {
+        val work = work(calls())
+        val unnamed = NearbyAdapter("00:22", null)
+        val expected = listOf(
+            LinkState.Connecting(obdLink) to Watching("GTI", "OBDLink CX", connected = false),
+            LinkState.Connected(obdLink) to Watching("GTI", "OBDLink CX", connected = true),
+            LinkState.Reconnecting(obdLink, attempt = 2) to Watching("GTI", "OBDLink CX", connected = false),
+            LinkState.Paused(obdLink) to Watching("GTI", "OBDLink CX", connected = false),
+            LinkState.Reconnecting(unnamed, attempt = 1) to Watching("GTI", "00:22", connected = false),
+        )
+        val seen = expected.map { (state, _) ->
+            link.value = state
+            runCurrent()
+            state to work.value.watching
+        }
+        assertEquals(expected, seen)
     }
 
     @Test
@@ -121,7 +142,7 @@ class BackgroundWorkTest {
         val work = work(calls())
         link.value = LinkState.Connected(obdLink)
         runCurrent()
-        assertEquals("OBDLink CX", work.value.watching)
+        assertEquals("OBDLink CX", work.value.watching?.car)
     }
 
     @Test

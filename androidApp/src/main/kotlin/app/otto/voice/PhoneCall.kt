@@ -14,5 +14,6 @@ fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, turnModels: 
         AudioTrackSpeaker(VendorWiring.clipSounds, voice),
         callAudioRouting(context.getSystemService(AudioManager::class.java), voice),
     )
-    return OttoCall(first, audio, VendorWiring.vendors(context, voice, turnModels, units), clips, tools, VendorWiring.memory, voice)
+    val vendors = VendorWiring.vendors(context, voice, turnModels, units)
+    return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice)
 }

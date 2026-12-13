@@ -66,6 +66,13 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "is checked, or that the car is not in the table.",
         { emptyList() },
     ),
+    LookUpKnownIssues(
+        "look_up_known_issues",
+        "Look up the safety recalls and owner complaints filed with NHTSA, the US safety agency, for the user's car, by its " +
+            "make, model, and year. The records are loaded when the call starts. It marks each finding with its kind, and says " +
+            "when the records are out of date, not available, or do not cover the car.",
+        { emptyList() },
+    ),
     Consult(
         "consult",
         "Get a deeper look at a hard diagnosis from a stronger model that reasons over all the car's facts together. It takes " +
@@ -90,6 +97,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
                 ConnectAdapter -> SetupReport.of(setup.connect())
                 FindObdPort -> PortReport.of(car(), locations)
+                LookUpKnownIssues -> issues.report(car())
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
             }
         }

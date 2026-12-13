@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import app.otto.voice.NoKnowledge
 
 @RunWith(RobolectricTestRunner::class)
 class CallRouteTest {
@@ -91,6 +92,7 @@ class CallRouteTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        NoKnowledge,
         rememberNothing,
         VoiceLog {},
     )

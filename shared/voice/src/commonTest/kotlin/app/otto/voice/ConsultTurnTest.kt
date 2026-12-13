@@ -23,7 +23,7 @@ class ConsultTurnTest {
     private val offer = listOf(OttoBrief.DEEPER_LOOK_OFFER)
 
     private fun TestScope.answerer(model: FakeLanguageModel, consultant: Consultant) =
-        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
+        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -101,7 +101,7 @@ class ConsultTurnTest {
         val done = listOf(ModelEvent.Text("I think it is the injector."))
         val model = model(listOf(consult), listOf(consult, liveData), listOf(consult), listOf(consult), done, listOf(consult), listOf(consult), done)
         val tools = FakeCarTools(readings + ("read_live_data" to "rpm"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected, takesMsFor = mapOf("read_live_data" to 120_000))
-        val answerer = ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
         answerer.offered()
         assertFailsWith<VendorTimeout> { answerer.answer(yes).toList() }
         repeat(2) {
@@ -160,7 +160,7 @@ class ConsultTurnTest {
         val consultant = FakeConsultant(takesMs = 10_600)
         val model = model(listOf(consult), listOf(consult), listOf(ModelEvent.Text("I think it is the injector.")))
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
-        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), timer, consultant, log::add)
+        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, log::add)
         answerer.offered()
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(

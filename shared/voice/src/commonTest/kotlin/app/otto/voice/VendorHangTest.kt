@@ -34,6 +34,7 @@ class VendorHangTest {
             ModelAndTools(
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),
                 FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = vendors.toolMs),
+                KnownIssues(FakeVehicleKnowledge()),
                 timer,
                 unusedConsultant,
                 {},
