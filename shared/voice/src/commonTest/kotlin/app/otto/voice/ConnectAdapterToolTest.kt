@@ -17,27 +17,42 @@ class ConnectAdapterToolTest {
         val codes = listOf(CarCode("P0133", "O2 sensor circuit slow response, bank 1 sensor 1"))
         assertEquals(
             "Connected to OBDLink CX, and the first read worked. Trouble codes: P0133 (O2 sensor circuit slow response, bank 1 sensor 1).",
-            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", codes, savedOnACar = true))),
+            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", codes))),
         )
     }
 
     @Test
     fun anUnnamedAdapterIsCalledTheAdapter() = runTest {
-        assertTrue(answer(FakeAdapterSetup(SetupResult.Connected(null, emptyList(), savedOnACar = true))).startsWith("Connected to the adapter, and the first read worked."))
+        assertTrue(answer(FakeAdapterSetup(SetupResult.Connected(null, emptyList()))).startsWith("Connected to the adapter, and the first read worked."))
     }
 
     @Test
     fun aCleanFirstReadSaysNoCodesAreStored() = runTest {
         assertEquals(
             "Connected to OBDLink CX, and the first read worked. No trouble codes are stored.",
-            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), savedOnACar = true))),
+            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList()))),
         )
     }
 
     @Test
     fun aReadFromACarTheGarageDoesNotKnowAsksTheUserToAddItOnceParked() = runTest {
-        val said = answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), savedOnACar = false)))
-        assertTrue(said.endsWith("The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked."), said)
+        assertEquals(
+            "The first read worked, through OBDLink CX. No trouble codes are stored. " +
+                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked.",
+            answer(FakeAdapterSetup(SetupResult.NeedsName("OBDLink CX", emptyList()))),
+        )
+    }
+
+    @Test
+    fun aNewCarWhoseCodesWereNotReadMatchesTheSheetOnScreenAndNeverSaysTheReadFailed() = runTest {
+        val said = answer(FakeAdapterSetup(SetupResult.NeedsName(null, codes = null)))
+        assertEquals(
+            "The adapter read the car, but its trouble codes could not be read in this scan. " +
+                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked, " +
+                "then call connect_adapter again to read the codes.",
+            said,
+        )
+        assertTrue("did not work" !in said, said)
     }
 
     @Test
