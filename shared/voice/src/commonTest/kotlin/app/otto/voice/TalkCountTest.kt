@@ -10,7 +10,7 @@ class TalkCountTest {
     private val count = TalkCount()
 
     private fun sentence(chars: Int, startsMs: Long, endsMs: Long) =
-        count.spoken(chars, clock.markNow() + startsMs.milliseconds, clock.markNow() + endsMs.milliseconds)
+        count.spoken(SpokenSentence(chars, clock.markNow() + startsMs.milliseconds, clock.markNow() + endsMs.milliseconds))
 
     @Test
     fun aSentenceCountsAsSpokenOnceItStartsPlayingAndAsHeardOnceItEnds() {

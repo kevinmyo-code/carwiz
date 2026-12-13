@@ -20,7 +20,7 @@ class FakeSpeechOut(private val clock: TestClock, private val sentenceAudio: Dur
 
     override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
-        onSpoken(SpokenSentence(line.words.length, Duration.ZERO, Duration.ZERO))
+        onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now, now) })
         onStart(Duration.ZERO)
     }
 
@@ -30,7 +30,7 @@ class FakeSpeechOut(private val clock: TestClock, private val sentenceAudio: Dur
         speakStartedAtMs += clock.nowMs
         reply.collect {
             spoken += it
-            onSpoken(SpokenSentence(it.length, Duration.ZERO, sentenceAudio))
+            onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.length, now, now + sentenceAudio) })
             onAudio()
         }
     }

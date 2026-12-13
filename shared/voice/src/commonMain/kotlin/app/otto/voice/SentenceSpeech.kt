@@ -9,10 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectIndexed
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -35,7 +33,7 @@ class SentenceSpeech(
             val heardIn = speaker.untilQuiet
             speaker.play(line.clip)
             val endsIn = speaker.untilQuiet
-            if (endsIn > heardIn) onSpoken(SpokenSentence(line.words.length, heardIn, endsIn))
+            if (endsIn > heardIn) onSpoken(SpokenSentence(line.words.length, timer.stopwatch() + heardIn, timer.stopwatch() + endsIn))
             onStart(heardIn)
         }
         is OttoLine.Spoken -> say(line.words, onSpoken, onStart)
@@ -90,7 +88,7 @@ class SentenceSpeech(
         var spokenTo = 0
         suspend fun speakAndCount(sentence: String) {
             val end = text.indexOf(sentence, spokenTo) + sentence.length
-            speakSentence(sentence)?.let { startsIn -> onSpoken(SpokenSentence(end - spokenTo, startsIn, speaker.untilQuiet)) }
+            speakSentence(sentence, end - spokenTo, onSpoken)
             spokenTo = end
         }
         reply.buffer(Channel.UNLIMITED).collect { delta ->
@@ -100,10 +98,17 @@ class SentenceSpeech(
         splitter.flush()?.let { speakAndCount(it) }
     }
 
-    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String): Duration? {
-        var startsIn: Duration? = null
-        emitAll(audioOf(sentence).onEach { if (startsIn == null) startsIn = speaker.untilQuiet })
-        return startsIn
+    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String, chars: Int, onSpoken: (SpokenSentence) -> Unit) {
+        var spoken: SpokenSentence? = null
+        audioOf(sentence).collect { audio ->
+            val startsAt = timer.stopwatch() + speaker.untilQuiet
+            emit(audio)
+            val endsAt = timer.stopwatch() + speaker.untilQuiet
+            spoken?.playsUntil(endsAt) ?: SpokenSentence(chars, startsAt, endsAt).also {
+                spoken = it
+                onSpoken(it)
+            }
+        }
     }
 
     private fun audioOf(sentence: String): Flow<ReplyAudio> =

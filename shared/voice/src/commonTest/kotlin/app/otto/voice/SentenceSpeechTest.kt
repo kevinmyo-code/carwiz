@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -174,11 +175,31 @@ class SentenceSpeechTest {
     }
 
     @Test
-    fun eachSentenceSaysWhenItsAudioStartsAndEndsBehindWhatIsQueued() = runTest {
+    fun eachSentenceIsSpokenWhenItsAudioStartsAndHeardWhenItEndsBehindWhatIsQueued() = runTest {
         val parts = parts()
-        val spoken = mutableListOf<Triple<Int, Duration, Duration>>()
-        parts.speech.speak(flowOf("One. Two."), onSpoken = { spoken += Triple(it.chars, it.startsIn, it.endsIn) }) {}
-        assertEquals(listOf(Triple(4, Duration.ZERO, 500.milliseconds), Triple(5, 250.milliseconds, 750.milliseconds)), spoken)
+        val count = TalkCount()
+        parts.speech.speak(flowOf("One. Two."), onSpoken = count::spoken) {}
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        delay(250)
+        assertEquals(listOf(9, 4), listOf(count.spokenChars, count.heardChars))
+        delay(500)
+        assertEquals(listOf(9, 9), listOf(count.spokenChars, count.heardChars))
+    }
+
+    @Test
+    fun aSentenceInSeveralChunksIsSpokenFromItsFirstAudioAndHeardAfterItsLast() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, laterAudioMs = listOf(1_000))
+        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val count = TalkCount()
+        val speaking = launch { speech.speak(flowOf("One."), onSpoken = count::spoken) {} }
+        delay(500)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        delay(1_000)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+        speaking.join()
+        delay(500)
+        assertEquals(listOf(4, 4), listOf(count.spokenChars, count.heardChars))
     }
 
     @Test
