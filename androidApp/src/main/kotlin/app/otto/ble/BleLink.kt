@@ -76,7 +76,7 @@ internal class BleLink private constructor(
         private val MTU_REPLY = 3.seconds
         private val DISCOVERY = 5.seconds
         private val NOTIFY_SETUP = 3.seconds
-        private val WRITE_ACK = 2.seconds
+        private val WRITE_ACK = 5.seconds
         private val UNACKNOWLEDGED_PACE = 10.milliseconds
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
 
