@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ClipPickerTest {
@@ -48,20 +49,58 @@ class ClipPickerTest {
     }
 
     @Test
+    fun aQuestionPickupNeverComesRightBeforeAFollowUpSoOttoNeverAsksTwoQuestionsInARow() {
+        val hello = Clip("pickup_hello", "Otto here.")
+        val offer = Clip("pickup_offer", "Otto here. How can I help?")
+        val openings = listOf(Opening.UserLeads(car = null), Opening.UserLeads(car = "Moose"), Opening.OttoAsks("What do you drive?"))
+        for (clips in listOf(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(hello, offer))), FakeClipLibrary(emptyMap()))) {
+            val picker = ClipPicker(clips, Random(3))
+            for (opening in openings) {
+                for (greeting in List(100) { picker.greeting(opening) }) {
+                    assertFalse(greeting.pickup.words.endsWith("?") && greeting.followUp != null, "$opening: $greeting")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aNamedCarGetsAFollowUpThatNamesItAndANamelessCallGetsNone() {
+        val picker = ClipPicker(FakeClipLibrary(), Random(1))
+        val followUps = List(50) { picker.greeting(Opening.UserLeads(car = "Moose")).followUp?.words }.toSet()
+        assertEquals(SpokenGreetings.followUps(Opening.UserLeads(car = "Moose")).toSet(), followUps)
+        assertTrue(followUps.all { it != null && "Moose" in it && it.endsWith("?") }, "$followUps")
+        assertEquals(setOf(null), List(20) { picker.greeting(Opening.UserLeads(car = null)).followUp }.toSet())
+        assertEquals(setOf(null), List(20) { picker.greeting(Opening.UserLeads(car = " ")).followUp }.toSet())
+    }
+
+    @Test
+    fun theSetupQuestionIsTheFollowUpOfTheSetupOpening() {
+        val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
+        assertEquals(OttoLine.Spoken(setup.question), ClipPicker(FakeClipLibrary(), Random(1)).greeting(setup).followUp)
+    }
+
+    @Test
+    fun withNoFollowUpAQuestionPickupMayPlay() {
+        val offer = Clip("pickup_offer", "Otto here. How can I help?")
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(offer))), Random(1))
+        assertEquals(OttoLine.Recorded(offer), picker.greeting(Opening.UserLeads(car = null)).pickup)
+    }
+
+    @Test
     fun aRecordedPickupThatAsksAQuestionIsNeverPlayedBeforeTheSetupQuestion() {
         val hello = Clip("pickup_hello", "Otto here.")
         val offer = Clip("pickup_offer", "Otto here. How can I help?")
         val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(hello, offer))), Random(1))
         val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
-        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello)), List(50) { picker.greeting(setup) }.toSet())
-        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello), OttoLine.Recorded(offer)), List(50) { picker.greeting(Opening.UserLeads(car = null)) }.toSet())
+        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello)), List(50) { picker.greeting(setup).pickup }.toSet())
+        assertEquals(setOf<OttoLine>(OttoLine.Recorded(hello), OttoLine.Recorded(offer)), List(50) { picker.greeting(Opening.UserLeads(car = null)).pickup }.toSet())
     }
 
     @Test
     fun withOnlyQuestionPickupsRecordedTheSetupOpensWithASpokenHello() {
         val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(Clip("pickup_offer", "Otto here. How can I help?")))), Random(1))
         val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
-        val greeting = picker.greeting(setup)
-        assertTrue(greeting is OttoLine.Spoken && greeting.words in SpokenGreetings.fitting(setup), "greeted with $greeting")
+        val greeting = picker.greeting(setup).pickup
+        assertTrue(greeting is OttoLine.Spoken && greeting.words in SpokenGreetings.pickups(followUpComing = true), "greeted with $greeting")
     }
 }

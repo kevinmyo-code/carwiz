@@ -9,6 +9,8 @@ sealed interface TurnMark {
 
     data class OpeningSkipped(val wait: VendorWait) : TurnMark
 
+    data class FollowUpMissed(val window: Duration) : TurnMark
+
     data class TurnEndCheckFailed(val cause: String) : TurnMark
 
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark

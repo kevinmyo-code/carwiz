@@ -1,9 +1,12 @@
 package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -129,21 +132,38 @@ class CallCoordinator(
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
-            speechOut.say(greeting, count::spoken) { heardIn ->
-                lines.ottoSaid(greeting.words)
-                count.shown(greeting.words)
+            lateinit var pickupHeard: TimeMark
+            speechOut.say(greeting.pickup, count::spoken) { heardIn ->
+                pickupHeard = timer.stopwatch() + heardIn
+                lines.ottoSaid(greeting.pickup.words)
+                count.shown(greeting.pickup.words)
                 timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
-            if (opening is Opening.OttoAsks) {
-                speechOut.say(OttoLine.Spoken(opening.question), count::spoken) {
-                    lines.ottoSaid(opening.question)
-                    count.shown(opening.question)
-                    answerer.asked(opening.question)
-                }
-            }
+            greeting.followUp?.let { sayFollowUp(it, pickupHeard + FOLLOW_UP_WINDOW, count) }
         }
         callState.value = CallState.Listening
+    }
+
+    private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
+        var ready = false
+        val saying = launch {
+            speechOut.say(line, count::spoken) {
+                ready = true
+                lines.ottoSaid(line.words)
+                count.shown(line.words)
+                answerer.asked(line.words)
+            }
+        }
+        val window = launch {
+            delay(-readyBy.elapsedNow())
+            if (!ready) {
+                saying.cancel()
+                timer.followUpMissed(FOLLOW_UP_WINDOW)
+            }
+        }
+        saying.join()
+        window.cancel()
     }
 
     private suspend fun sayLimitReached() {
@@ -167,5 +187,9 @@ class CallCoordinator(
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, count::spoken) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
+    }
+
+    companion object {
+        val FOLLOW_UP_WINDOW = 2_500.milliseconds
     }
 }

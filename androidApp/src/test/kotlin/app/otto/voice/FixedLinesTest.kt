@@ -17,8 +17,7 @@ class FixedLinesTest {
 
     @Test
     fun theSpokenGreetingsAreThePickupLinesInTheirOrder() {
-        val spoken = SpokenGreetings.fitting(Opening.OttoAsks("What do you drive?")) + SpokenGreetings.fitting(Opening.UserLeads(car = null))
-        assertEquals(lines.words(ClipKind.Pickup), spoken)
+        assertEquals(lines.words(ClipKind.Pickup), SpokenGreetings.pickups)
     }
 
     @Test

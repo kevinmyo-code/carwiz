@@ -88,6 +88,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))
 
+    fun followUpMissed(window: Duration) = marks.mark(TurnMark.FollowUpMissed(window))
+
     fun greetingCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.GreetingCut(reason, shownChars, spokenChars))
 
     fun fillerPlayed(since: TimeMark) = marks.mark(TurnMark.FillerPlayed(since.elapsedNow()))
