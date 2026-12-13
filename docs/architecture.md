@@ -126,13 +126,32 @@ Kevin ruled on 2026-12-11 that the app stays connected to the adapter after a sc
 
 Kevin ruled on 2026-12-12, in #93, that Otto needs a car's critical details before it can diagnose: the make, the model, the year, the engine, the fuel type, and the odometer. Engine and fuel type come from the VIN decode when the decode gives them. Otto asks for the odometer again when the last reading is more than 30 days or more than 1,000 miles old.
 
-- `CarDetails`, `Engine`, `Fuel`, `OdometerReading`, and `criticalGaps` are in `shared/model`, so the call-start check in `shared/voice` can use them. `criticalGaps` lists each critical detail that is missing and marks an old odometer reading as stale. A reading exactly 30 days or 1,000 miles old still counts as fresh.
+- `CarDetails`, `Engine`, `Fuel`, `OdometerReading`, and `criticalGaps` are in `shared/model`, so the call-start check in `shared/voice` can use them. `criticalGaps` lists each critical detail that is missing and marks the odometer stale when the newest reading, told or read from the car, is more than 30 days old. A reading exactly 30 days old still counts as fresh. See [The odometer from the car](#the-odometer-from-the-car) for what became of the 1,000-mile part.
 - `VinDecoder` in `shared/garage` is the port for a VIN lookup. A lookup ends as `Decoded`, with null for each detail the service has no data for, as `UnknownVin`, or as `Failed` when the service cannot be reached or answers with something unreadable. The port takes a `Vin`, so a VIN that is not 17 valid characters never reaches it.
 - `VinDecoding` in `shared/garage` watches the garage. It looks up each car that has a VIN and no `Decoded` or `UnknownVin` result, once per run. `OttoApplication` starts a new run each time the app comes on screen. A typed VIN, a VIN read by a scan, and a car saved before the lookup existed are all covered. A `Failed` lookup is saved and tried again on the next run. The result and the last odometer reading are saved on the car in the garage file.
 - `VpicVinDecoder` in `androidApp` calls the NHTSA vPIC `DecodeVinValues` endpoint. vPIC needs no key and no registration. It sends only the VIN, and only to vPIC. vPIC answers HTTP 200 even for a VIN it cannot decode, and its error code 1 (a wrong check digit) still comes with full data. The adapter therefore judges the answer by its fields: no make, model, or year means `UnknownVin`. A blank or `Not Applicable` field stays unknown, so Otto asks for it. A wrong check digit is kept on the result and shown on the dashboard, because a typed VIN with a typo can decode as another car.
 - vPIC gives the engine as `DisplacementL` and `EngineCylinders`, and the fuel as `FuelTypePrimary` and `ElectrificationLevel`. A battery or fuel cell car has an electric motor as its engine. A hybrid keeps its combustion engine, and its fuel type is hybrid or plug-in hybrid.
 - vPIC has quotas and rate limits that NHTSA does not publish. vPIC decodes model years from 1981 on.
 - `Vin.toString` prints only the last four characters, so a logged scan or result never holds the whole VIN. The raw ELM327 log under `Otto/Elm` hides the VIN reply too: it logs only that the reply was hidden and how long it was, late replies included.
+
+### The odometer from the car
+
+#93 left the 1,000-mile rule with no input. Otto now reads the odometer from the car when the car reports it, and stops asking for it while that reading is fresh.
+
+- `Car.odometer` in `shared/obd` reads service 01 PID A6: 4 bytes, A·2^24 + B·2^16 + C·2^8 + D, in tenths of a kilometre. It first asks the support bitmaps from PID 00 up to A0, with the same code as live data, and asks A6 only when the A0 bitmap says the car has it. The answer is `CarOdometer.Kilometres`, `CarOdometer.NotSupported` when a bitmap says no or the range is missing, or a failed `Reading` on NO DATA or a garbled reply. A failed read is never zero. Headers are off, so a reply from several control units names none of them, and the first answer counts. On CAN the engine unit, 7E8, wins arbitration and normally answers first. Most cars from before about 2019 do not report A6.
+- Every scan reads it, as `CarScan.odometer`. A scan saved before this change reads back with no odometer, meaning it was not asked. Filing a scan saves the reading on its car. A refresh that finds no new codes files no scan but still saves the new reading.
+- `CallOdometer` in `shared/garage` reads it once when a call starts with the adapter connected, beside `CallReads`. It waits behind a scan the user asked for, as the freeze frame does, asks again every 10 s while the read fails, and does not read again after a reconnect in the same call. `Scanning` saves the result on the car the link last read. With no car linked yet, such as in the first minutes after a restored link, it saves nothing.
+- `OdometerReading` holds its source, `Car` or `Told`, and its time. `OdometerReadings` in `shared/model` keeps the newest reading of each source side by side, so a car reading never overwrites what the user said. The garage file keeps the told reading under `odometer`, as before, and the car's under `carOdometer`. An old file reads as told. A car reading above 1,000,000 miles is not saved.
+- Two readings that fail `checkOdometer` against each other, the newer against the older, are an `OdometerConflict`. In a conflict the car's reading is the current one: the one Otto hears first, the one the dashboard shows, and the one a new telling is checked against. The car facts then give both readings, say to go by the car's, and ask Otto to raise it once, because the cluster may have been replaced or miles and kilometres mixed up.
+- The re-ask goes by the newest reading of either source. In a conflict, a fresh told reading also stops the asking, because asking again cannot settle it.
+- The 1,000-mile part of the #93 rule needs the miles driven since the last reading. The only source for that is a newer odometer reading from the car, and that reading is itself fresh. The part could fire only on readings far enough apart to be a conflict, so `criticalGaps` no longer takes `milesNow`.
+- The car facts give the current reading in the phone's units, whether it was read from the car or told by the user, and its age in days, such as "41300 miles read from the car on 2026-12-11, today".
+
+Checks on a car, which unit tests cannot cover:
+
+- Scan a 2019 or newer car. `Otto/Elm` logs `> 01A6` and `read odometer: Read(value=Kilometres(...))`. Compare the value with the cluster.
+- Scan an older car. The log shows the bitmap requests stopping before `01A6`, and `NotSupported`.
+- Start a call with the adapter connected. `Otto/Live` logs `odometer read for the call`. Ask Otto the mileage. He says it came from the car.
 
 ## Live data in a call
 
@@ -186,7 +205,7 @@ Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with n
 - `Units` in `shared/model` is the table of the two choices, US customary and metric. Each distance, speed, and temperature unit holds its symbol, its spoken name, and its conversion from what is stored: the odometer in miles, speed in km/h, and temperature in degrees Celsius.
 - `Units.ofRegion` maps a two-letter region to its units, and every other region to metric. `unitsFor` in `androidApp` reads the region of a `Locale`, and the iPhone app reads the region of the current `NSLocale`. Only the region counts, so `es-US` gets miles and `en-CA` gets kilometres. A locale with no region gets metric. `OttoApplication` chooses the units once, from `Locale.getDefault()`, when they are first needed.
 - The units reach each consumer through its constructor or its parameters. `GarageCarTools` converts each live sample through `LiveUnit` as it builds the live window. `GeminiLanguageModel` passes them to `OttoBrief.instructions`. `CarDetailsSection` shows the odometer in the chosen distance unit.
-- The garage file keeps the odometer in miles, and the 1,000-mile limit for a stale reading stays in miles.
+- The garage file keeps the odometer in miles. The car reports it in kilometres, and `DistanceUnit.Kilometres.toMiles` converts it once, when the garage saves it.
 
 ## Calls and the link in the background
 
