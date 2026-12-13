@@ -103,4 +103,25 @@ class TurnMarkLogTest {
         TurnMarkLog { lines += it }.mark(TurnMark.ModelRoundEmpty(2, ModelFinish.MaxTokens))
         assertEquals(listOf("model_round_empty finish_reason=max_tokens round=2"), lines)
     }
+
+    @Test
+    fun aLetGoTurnAndAFinalTakenFromAnInterimSayWhyTheWordsWereMissing() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        listOf(
+            TurnMark.TurnLetGo(WordsMissing.NoWords),
+            TurnMark.TurnLetGo(WordsMissing.TimedOut),
+            TurnMark.TurnLetGo(WordsMissing.Failed),
+            TurnMark.FinalFromInterim(chars = 9, WordsMissing.TimedOut),
+        ).forEach(log::mark)
+        assertEquals(
+            listOf(
+                "turn_let_go why=no_words",
+                "turn_let_go why=timed_out",
+                "turn_let_go why=failed",
+                "stt_final_from_interim chars=9 why=timed_out",
+            ),
+            lines,
+        )
+    }
 }

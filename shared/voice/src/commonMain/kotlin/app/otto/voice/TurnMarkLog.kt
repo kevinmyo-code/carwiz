@@ -23,6 +23,8 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.TurnStart -> "turn_start state=${mark.state.wire}"
+            is TurnMark.TurnLetGo -> "turn_let_go why=${mark.why.wire}"
+            is TurnMark.FinalFromInterim -> "stt_final_from_interim chars=${mark.chars} why=${mark.why.wire}"
             is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"

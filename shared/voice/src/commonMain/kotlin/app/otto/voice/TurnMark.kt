@@ -43,6 +43,10 @@ sealed interface TurnMark {
 
     data class TurnStart(val state: CallState) : TurnMark
 
+    data class TurnLetGo(val why: WordsMissing) : TurnMark
+
+    data class FinalFromInterim(val chars: Int, val why: WordsMissing) : TurnMark
+
     data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
 
     data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
