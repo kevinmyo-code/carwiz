@@ -1,6 +1,6 @@
 package app.otto.ble
 
-import android.annotation.SuppressLint
+import android.Manifest
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresPermission
 import app.otto.garage.Connection
 import app.otto.garage.ScanProblem
 import app.otto.obd.ByteLink
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
-@SuppressLint("MissingPermission")
 internal class BleLink private constructor(
     private val gatt: BluetoothGatt,
     private val writeEnd: BluetoothGattCharacteristic,
@@ -38,6 +38,7 @@ internal class BleLink private constructor(
 ) : ByteLink {
     override val incoming: Flow<ByteArray> = events.received.receiveAsFlow()
 
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     override suspend fun write(bytes: ByteArray) {
         val acknowledged = writeEnd.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0
         val type = if (acknowledged) BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT else BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
@@ -52,6 +53,7 @@ internal class BleLink private constructor(
         }
     }
 
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun close() {
         log.write(LogTopic.Ble, "close ${gatt.device.address}")
         gatt.disconnect()
@@ -70,6 +72,7 @@ internal class BleLink private constructor(
         private val UNACKNOWLEDGED_PACE = 10.milliseconds
         private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
 
+        @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         suspend fun open(context: Context, device: BluetoothDevice, log: DebugLog): Connection<BleLink> {
             val events = GattEvents(log)
             log.write(LogTopic.Ble, "connect ${device.address}")
@@ -89,6 +92,7 @@ internal class BleLink private constructor(
             return opened
         }
 
+        @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         private suspend fun setUp(gatt: BluetoothGatt, events: GattEvents, log: DebugLog): Connection<BleLink> {
             if (withTimeoutOrNull(CONNECT) { events.connected.await() } != true) return Connection.Failed(ScanProblem.CouldNotConnect)
             val mtu = if (gatt.requestMtu(LARGEST_MTU)) withTimeoutOrNull(MTU_REPLY) { events.mtu.await() } ?: DEFAULT_MTU else DEFAULT_MTU
@@ -106,6 +110,7 @@ internal class BleLink private constructor(
             return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu), log))
         }
 
+        @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents) {
             gatt.setCharacteristicNotification(notifyEnd, true)
             val cccd = notifyEnd.getDescriptor(CCCD) ?: return
@@ -119,7 +124,7 @@ internal class BleLink private constructor(
     }
 }
 
-@SuppressLint("MissingPermission")
+@RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
 private fun BluetoothGatt.send(characteristic: BluetoothGattCharacteristic, chunk: ByteArray, type: Int): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         writeCharacteristic(characteristic, chunk, type) == BluetoothStatusCodes.SUCCESS
@@ -132,7 +137,7 @@ private fun BluetoothGatt.send(characteristic: BluetoothGattCharacteristic, chun
         writeCharacteristic(characteristic)
     }
 
-@SuppressLint("MissingPermission")
+@RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
 private fun BluetoothGatt.send(descriptor: BluetoothGattDescriptor, value: ByteArray): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS

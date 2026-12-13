@@ -6,7 +6,6 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
 import androidx.core.location.LocationManagerCompat
@@ -22,12 +21,11 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-@SuppressLint("MissingPermission")
 class BleRadio(private val context: Context, private val log: DebugLog) : AdapterRadio {
     private val bluetooth = context.getSystemService(BluetoothManager::class.java)?.adapter
 
     override fun readiness(): RadioReadiness = when {
-        bluetoothPermissions().any { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED } -> RadioReadiness.NotAllowed
+        !context.grants(bluetoothPermissions()) -> RadioReadiness.NotAllowed
         bluetooth?.isEnabled != true -> RadioReadiness.Off
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !locationOn() -> RadioReadiness.LocationOff
         else -> RadioReadiness.Ready
@@ -37,6 +35,11 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
         val scanner = bluetooth?.bluetoothLeScanner
         if (scanner == null) {
             log.write(LogTopic.Ble, "no BLE scanner")
+            close()
+            return@callbackFlow
+        }
+        if (!context.grants(permissionsFor(BluetoothUse.Scan))) {
+            log.write(LogTopic.Ble, "scan not allowed")
             close()
             return@callbackFlow
         }
@@ -51,20 +54,26 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
             }
         }
         log.write(LogTopic.Ble, "scan start")
+        @SuppressLint("MissingPermission")
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
         awaitClose {
             log.write(LogTopic.Ble, "scan stop")
+            @SuppressLint("MissingPermission")
             scanner.stopScan(callback)
         }
     }
 
     override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> {
         val device = bluetooth?.getRemoteDevice(adapter.address) ?: return Connection.Failed(ScanProblem.BluetoothOff)
-        return when (val opened = BleLink.open(context, device, log)) {
+        if (!context.grants(permissionsFor(BluetoothUse.Connect))) return Connection.Failed(ScanProblem.NotAllowed)
+        @SuppressLint("MissingPermission")
+        val opened = BleLink.open(context, device, log)
+        return when (opened) {
             is Connection.Failed -> opened
             is Connection.Open -> try {
                 Connection.Open(use(opened.value))
             } finally {
+                @SuppressLint("MissingPermission")
                 opened.value.close()
             }
         }
