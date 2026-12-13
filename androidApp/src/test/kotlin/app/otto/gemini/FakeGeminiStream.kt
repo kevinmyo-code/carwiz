@@ -14,8 +14,11 @@ class FakeGeminiStream(private vararg val fixtures: String) : GeminiStream {
         private set
     var countMs = 0L
 
-    override suspend fun warmUp() {
+    var warmUpStatus = NO_CONTENT
+
+    override suspend fun warmUp(): Int {
         warmUps++
+        return warmUpStatus
     }
 
     override fun startTurn(turn: String) {
@@ -32,5 +35,9 @@ class FakeGeminiStream(private vararg val fixtures: String) : GeminiStream {
         asked += model to body
         calls += "events $model"
         Fixtures.text(fixture).lines().mapNotNull(SseEvents::event).asFlow().collect { emit(it) }
+    }
+
+    private companion object {
+        const val NO_CONTENT = 204
     }
 }

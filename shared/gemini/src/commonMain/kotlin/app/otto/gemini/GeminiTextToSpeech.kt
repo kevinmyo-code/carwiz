@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 
 class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting: CoroutineScope) : TextToSpeech {
-    override suspend fun warmUp() = gemini.warmUp()
+    override suspend fun warmUp() {
+        gemini.warmUp()
+    }
 
     override fun speak(sentence: String): Flow<ReplyAudio> = flow {
         val count = counting.async(start = CoroutineStart.UNDISPATCHED) { runCatching { gemini.countTurn() } }

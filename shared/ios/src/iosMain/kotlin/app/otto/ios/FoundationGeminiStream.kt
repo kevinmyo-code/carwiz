@@ -38,9 +38,7 @@ internal class FoundationGeminiStream(
         counted = asked
     }
 
-    override suspend fun warmUp() {
-        http.send(HttpRequest(route.warmUpUrl, "HEAD", headers(null)))
-    }
+    override suspend fun warmUp(): Int = http.send(HttpRequest(route.warmUpUrl, "HEAD", headers(null))).status
 
     override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
         val sent = TimeSource.Monotonic.markNow()

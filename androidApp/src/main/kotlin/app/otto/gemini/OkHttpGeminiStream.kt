@@ -36,9 +36,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         this.turn = turn
     }
 
-    override suspend fun warmUp() {
-        send(Request.Builder().url(route.warmUpUrl).head().build())
-    }
+    override suspend fun warmUp(): Int = send(Request.Builder().url(route.warmUpUrl).head().build()).status
 
     override suspend fun countTurn() {
         val url = route.turnCountUrl ?: return

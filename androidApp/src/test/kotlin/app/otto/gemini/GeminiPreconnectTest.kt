@@ -15,6 +15,12 @@ class GeminiPreconnectTest {
     }
 
     @Test
+    fun aWarmUpTheServerAnswersOutsideTwoHundredsIsRefusedWithThatStatus() = runTest {
+        gemini.warmUpStatus = 503
+        assertEquals(Preconnect.Refused(503), GeminiPreconnect(gemini) { true }.preconnect())
+    }
+
+    @Test
     fun anInstallWithNoTokenYetMakesNoCallSoAppOpenRegistersNothing() = runTest {
         assertEquals(Preconnect.Skipped("no_install_token"), GeminiPreconnect(gemini) { false }.preconnect())
         assertEquals(0, gemini.warmUps)

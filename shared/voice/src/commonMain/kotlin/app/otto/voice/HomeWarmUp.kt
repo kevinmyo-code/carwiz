@@ -27,6 +27,7 @@ class HomeWarmUp(
         when (val outcome = speech.preconnect()) {
             Preconnect.Warmed -> "speech_warm done ms=${started.elapsedNow().inWholeMilliseconds}"
             is Preconnect.Skipped -> "speech_warm skipped reason=${outcome.reason}"
+            is Preconnect.Refused -> "speech_warm failed reason=http_${outcome.status}"
         }
     } catch (e: CancellationException) {
         throw e
