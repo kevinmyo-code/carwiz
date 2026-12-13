@@ -26,7 +26,7 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
 private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
     LiveStatus.NoCall, LiveStatus.Asking -> LiveState.Starting
     LiveStatus.NoAdapter -> LiveState.NoAdapter
-    is LiveStatus.CarSilent -> LiveState.CarSilent(reason(status.reason))
+    is LiveStatus.CarSilent -> LiveState.CarSilent(silentReason(status.reason))
     LiveStatus.NothingSupported -> LiveState.NothingSupported
     is LiveStatus.Sampling -> LiveState.Sampling(LivePid.entries.filter { it !in status.supported }.map { it.labelIn(oxygenSensors) })
 }
@@ -36,8 +36,11 @@ private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val r
     is Reading.NotRead -> LivePoint.Failed(sample.at, reason(reading))
 }
 
+private fun silentReason(notRead: Reading.NotRead): String =
+    if (notRead == Reading.NotRead.NoData) "the adapter answered, but the car's computer did not" else reason(notRead)
+
 internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
-    Reading.NotRead.NoData -> "the adapter answered, but the car's computer did not, so the ignition may be off"
+    Reading.NotRead.NoData -> "the car's computer did not answer that request; it may not support it"
     Reading.NotRead.Rejected -> "the adapter rejected the request"
     Reading.NotRead.TimedOut -> "timed out"
     Reading.NotRead.Garbled -> "garbled reply"

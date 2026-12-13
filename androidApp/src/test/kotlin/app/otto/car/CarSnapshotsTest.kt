@@ -103,7 +103,7 @@ class CarSnapshotsTest {
                     CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
                     CarCode("P1234", "Meaning not known"),
                 ),
-                notRead = listOf("permanent codes (the adapter answered, but the car's computer did not, so the ignition may be off)"),
+                notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"),
                 setup = nothingKnown,
             ),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
@@ -118,7 +118,7 @@ class CarSnapshotsTest {
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
         assertEquals(
             listOf(
-                "VIN (the adapter answered, but the car's computer did not, so the ignition may be off)",
+                "VIN (the car's computer did not answer that request; it may not support it)",
                 "stored codes, pending codes, permanent codes (timed out)",
                 "readiness monitors (garbled reply)",
             ),

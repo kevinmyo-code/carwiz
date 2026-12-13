@@ -63,7 +63,9 @@ class GarageCarToolsTest {
 
     @Test
     fun aSilentCarAndAMissingAdapterAreToldApart() = runTest {
-        assertTrue(tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).live().let(LiveBlock::of).text.contains("not answering live data requests (the adapter answered, but the car's computer did not, so the ignition may be off)"))
+        val silent = tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).live().let(LiveBlock::of).text
+        assertTrue(silent.contains("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off."), silent)
+        assertEquals(1, Regex("may be off").findAll(silent).count())
         assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).live().let(LiveBlock::of).text.contains("the adapter is not connected"))
         assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).live().let(LiveBlock::of).text.contains("Live data is still starting"))
         assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).live().let(LiveBlock::of).text.contains("This car reports none of the live values"))
@@ -128,5 +130,19 @@ class GarageCarToolsTest {
         val lines = LiveBlock.of(tools(live).live()).text.lines()
         assertEquals("- short term fuel trim bank 1: -3.1 %, 1 s ago", lines[2])
         assertEquals("- long term fuel trim bank 1: +10.2 %, 1 s ago", lines[3])
+    }
+
+    @Test
+    fun oneValueTheRunningCarDoesNotAnswerIsAnUnsupportedRequestNotAnIgnitionThatIsOff() = runTest {
+        val live = CallLive(
+            LiveStatus.Sampling(setOf(LivePid.EngineSpeed, LivePid.CoolantTemperature)),
+            mapOf(
+                LivePid.CoolantTemperature to listOf(LiveSample(second(9), Reading.Read(83.0))),
+                LivePid.EngineSpeed to listOf(LiveSample(second(9), Reading.NotRead.NoData)),
+            ),
+        )
+        val text = LiveBlock.of(tools(live).live()).text
+        assertTrue("- engine speed: not read (the car's computer did not answer that request; it may not support it), 1 s ago" in text, text)
+        assertTrue("ignition" !in text, text)
     }
 }
