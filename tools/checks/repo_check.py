@@ -83,8 +83,9 @@ CATCH_ALL_NAMES_ALLOWED = {
 
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
+PACKAGE = re.compile(r"^\s*package\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
-GEMINI_ADAPTERS = "shared/gemini/src/commonMain/kotlin/app/otto/voice/gemini/"
+GEMINI_ADAPTERS = "shared/gemini/src/commonMain/kotlin/app/otto/gemini/"
 RELAY_ALLOWLIST = "backend/app/gemini/gemini_allowlist.rb"
 MODEL_CONSTANT = re.compile(r'\bconst val MODEL = "([^"]+)"')
 SHARED_MAY_IMPORT = {
@@ -93,7 +94,7 @@ SHARED_MAY_IMPORT = {
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
 	"gemini": ("gemini", "voice", "model"),
-	"ios": ("ios", "voice", "model"),
+	"ios": ("ios", "gemini", "voice", "model"),
 }
 
 
@@ -276,6 +277,22 @@ def check_shared_imports(files, fail):
 				fail(path, number, f"imports `{name}`. shared/{module} may import only {', '.join(allowed)}.")
 
 
+def check_shared_packages(files, fail):
+	for path in files:
+		source = SHARED_SOURCE.match(path)
+		if not source:
+			continue
+		module = source.group(1)
+		for number, line in enumerate((read(path) or "").splitlines(), 1):
+			found = PACKAGE.match(line)
+			if not found:
+				continue
+			name = found.group(1)
+			if name.split(".")[:3] != ["app", "otto", module]:
+				fail(path, number, f"declares package `{name}`. shared/{module} code goes in `app.otto.{module}` or a package under it.")
+			break
+
+
 def check_relayed_models(files, fail):
 	allowlist = read(RELAY_ALLOWLIST) if RELAY_ALLOWLIST in files else None
 	if allowlist is None:
@@ -338,6 +355,7 @@ def main():
 	check_skills(files, fail)
 	check_links(files, fail)
 	check_source_size(files, fail)
+	check_shared_packages(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]

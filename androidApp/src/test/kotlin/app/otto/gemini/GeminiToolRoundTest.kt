@@ -1,0 +1,48 @@
+package app.otto.gemini
+
+import app.otto.model.Units
+import app.otto.voice.CarSnapshot
+import app.otto.voice.CarTools
+import app.otto.voice.ModelAndTools
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.Recall
+import app.otto.voice.TurnTimer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class GeminiToolRoundTest {
+    private val idleRpm = object : CarTools {
+        private val readings = ArrayDeque(listOf("790 rpm", "791 rpm"))
+        override fun car() = CarSnapshot.NoCar
+        override suspend fun run(call: ModelEvent.ToolCall): String = readings.removeFirst()
+    }
+
+    @Test
+    fun twoToolCallsInOneResponseGoBackAsOneModelTurnOfCallsAndOneUserTurnOfAnswers() = runTest {
+        val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/reply.sse")
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
+        val answerer = ModelAndTools(model, idleRpm, TurnTimer(testScheduler.timeSource) {})
+        answerer.warmUp(Recall(emptyList(), emptyList()))
+        answerer.answer(ModelMessage.UserSaid("What is my idle?")).toList()
+        val toolTurns = stream.asked.last().second.getValue("contents").jsonArray.map { it.jsonObject }.drop(1)
+        assertEquals(listOf("model", "user"), toolTurns.map { it.getValue("role").jsonPrimitive.content })
+        val (calls, answers) = toolTurns.map { turn -> turn.getValue("parts").jsonArray.map { it.jsonObject } }
+        assertEquals(
+            listOf(
+                Fixtures.parse("""{"functionCall": {"name": "read_live_data", "args": {}}, "thoughtSignature": "Zmlyc3Q="}"""),
+                Fixtures.parse("""{"functionCall": {"name": "read_live_data", "args": {}}}"""),
+            ),
+            calls,
+        )
+        assertEquals(listOf("790 rpm", "791 rpm"), answers.map(::result))
+    }
+
+    private fun result(part: JsonObject) = part.getValue("functionResponse").jsonObject.getValue("response").jsonObject.getValue("result").jsonPrimitive.content
+}
