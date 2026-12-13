@@ -7,11 +7,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReadyAdapterTest {
     private val vinReply = "0902" to "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
     private val fullCar = obdLinkCx + vinReply + mapOf("03" to "43010133", "07" to "47010301", "0A" to "4A00", "0101" to "4101810775 04")
