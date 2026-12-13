@@ -3,6 +3,8 @@ package app.otto.voice
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -61,6 +63,9 @@ class OttosEchoTailTest {
         call.coordinator.call()
         assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
         assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(LOUD_ANSWER_LEVEL))
+        val started = call.marks.all<TurnMark.TurnStart>().last()
+        assertEquals(TurnStartVia.Gate, started.via)
+        assertTrue(checkNotNull(started.quiet) < TurnDetector.ECHO_TAIL_MS.milliseconds)
     }
 
     @Test
@@ -70,6 +75,7 @@ class OttosEchoTailTest {
         call.coordinator.call()
         assertEquals(listOf(QUESTION, ANSWER), call.answerer.asked)
         assertEquals(answer.ms / AudioWindow.MS, call.windowsSentAt(ANSWER_LEVEL))
+        assertEquals(TurnStartVia.Vad, call.marks.all<TurnMark.TurnStart>().last().via)
     }
 
     private companion object {

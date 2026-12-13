@@ -71,6 +71,8 @@ class TurnMarkLogTest {
             TurnMark.TurnStart(CallState.Listening),
             TurnMark.TurnStart(CallState.Thinking),
             TurnMark.TurnStart(CallState.Speaking),
+            TurnMark.TurnStart(CallState.Listening, TurnStartVia.Gate, quiet = 224.milliseconds),
+            TurnMark.EchoTailSpeech(320.milliseconds, peak = 5_000, floor = 4_000),
             TurnMark.ReplyCut(CutReason.TurnStart, shownChars = 42, spokenChars = 0),
             TurnMark.ReplyCut(CutReason.BargeIn, shownChars = 30, spokenChars = 18),
             TurnMark.ReplyCut(CutReason.Typed, shownChars = 12, spokenChars = 12),
@@ -81,10 +83,12 @@ class TurnMarkLogTest {
         ).forEach(log::mark)
         assertEquals(
             listOf(
-                "turn_start state=opening",
-                "turn_start state=listening",
-                "turn_start state=thinking",
-                "turn_start state=speaking",
+                "turn_start state=opening via=vad",
+                "turn_start state=listening via=vad",
+                "turn_start state=thinking via=vad",
+                "turn_start state=speaking via=vad",
+                "turn_start state=listening via=gate quiet_ms=224",
+                "echo_tail_speech ms=320 peak=5000 floor=4000",
                 "reply_cut reason=turn_start shown_chars=42 spoken_chars=0",
                 "reply_cut reason=barge_in shown_chars=30 spoken_chars=18",
                 "reply_cut reason=typed shown_chars=12 spoken_chars=12",

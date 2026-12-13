@@ -48,15 +48,19 @@ class TurnDetector(
         private var heardReply = false
         private var echoTailLeft = 0
         private var echoTailSpeech = 0
+        private var echoTailPeak = 0
+        private var quietWindows: Int? = null
 
         suspend fun hear(window: AudioWindow, playing: Boolean) {
             val prob = voiceActivity.speechProbability(window)
+            val level = peakLevel(window)
             val audible = playing || echoTailLeft > 0
             echoTailLeft = if (playing) ECHO_TAIL_WINDOWS else maxOf(0, echoTailLeft - 1)
+            quietWindows = if (playing) 0 else quietWindows?.plus(1)
             followPlayback(audible)
             remember(window)
-            followEchoTailSpeech(prob, playing, audible)
-            if (gate.firesOn(prob, peakLevel(window), playing, inEchoTail = audible && !playing)) {
+            followEchoTailSpeech(prob, level, playing, audible)
+            if (gate.firesOn(prob, level, playing, inEchoTail = audible && !playing)) {
                 if (playing) bargeIn()
                 forceStart()
             }
@@ -73,7 +77,7 @@ class TurnDetector(
         private suspend fun handle(actions: List<Action>) {
             for (action in actions) {
                 when (action) {
-                    is Action.StartActivity -> start(action.onsetWindows)
+                    is Action.StartActivity -> start(action.onsetWindows, TurnStartVia.Vad)
                     is Action.RequestCheck -> check(action.checkId)
                     is Action.EndActivity -> finish(action)
                 }
@@ -95,13 +99,24 @@ class TurnDetector(
             if (recent.size > MAX_PRE_ROLL_WINDOWS) recent.removeFirst()
         }
 
-        private fun followEchoTailSpeech(prob: Float, playing: Boolean, audible: Boolean) {
+        private fun followEchoTailSpeech(prob: Float, level: Int, playing: Boolean, audible: Boolean) {
+            val inTail = audible && !playing
             when {
-                playing || policy.inActivity -> echoTailSpeech = 0
-                echoTailSpeech > 0 && prob >= EndOfTurnPolicy.END_PROB -> if (audible) echoTailSpeech++ else carryEchoTailSpeech()
-                audible && prob >= EndOfTurnPolicy.START_PROB -> echoTailSpeech = 1
-                else -> echoTailSpeech = 0
+                policy.inActivity -> echoTailSpeech = 0
+                echoTailSpeech > 0 && !playing && prob >= EndOfTurnPolicy.END_PROB -> if (inTail) growEchoTailSpeech(level) else carryEchoTailSpeech()
+                echoTailSpeech == 0 && inTail && prob >= EndOfTurnPolicy.START_PROB -> growEchoTailSpeech(level)
+                else -> endEchoTailSpeech()
             }
+        }
+
+        private fun growEchoTailSpeech(level: Int) {
+            echoTailPeak = if (echoTailSpeech == 0) level else maxOf(echoTailPeak, level)
+            echoTailSpeech++
+        }
+
+        private fun endEchoTailSpeech() {
+            if (echoTailSpeech > 0) timer.echoTailSpeech((echoTailSpeech * AudioWindow.MS).milliseconds, echoTailPeak, gate.echoFloor())
+            echoTailSpeech = 0
         }
 
         private fun carryEchoTailSpeech() {
@@ -115,14 +130,14 @@ class TurnDetector(
         }
 
         private suspend fun forceStart() {
-            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech)) }
+            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, TurnStartVia.Gate, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech)) }
         }
 
-        private suspend fun start(onsetWindows: Int, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows)) {
+        private suspend fun start(onsetWindows: Int, via: TurnStartVia, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows)) {
             echoTailSpeech = 0
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
-            out.send(TurnEvent.UserStarted(preRollWindows))
+            out.send(TurnEvent.UserStarted(preRollWindows, via, quietWindows?.let { (it * AudioWindow.MS).milliseconds }))
         }
 
         private fun check(checkId: Int) {

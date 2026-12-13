@@ -1,7 +1,13 @@
 package app.otto.voice
 
+import kotlin.time.Duration
+
 sealed interface TurnEvent {
-    data class UserStarted(val preRollWindows: Int = BargeInGate.PRE_ROLL_WINDOWS) : TurnEvent
+    data class UserStarted(
+        val preRollWindows: Int = BargeInGate.PRE_ROLL_WINDOWS,
+        val via: TurnStartVia = TurnStartVia.Vad,
+        val quiet: Duration? = null,
+    ) : TurnEvent
 
     data class UserFinished(val reason: TurnEndReason) : TurnEvent
 
