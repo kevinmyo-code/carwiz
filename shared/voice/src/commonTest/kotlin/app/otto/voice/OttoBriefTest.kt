@@ -152,6 +152,37 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsOfferTheAdapterGuideOnlyWhenNoAdapterHasEverConnected() {
+        assertTrue("If the car facts say no OBD adapter has ever connected, offer once to help" in instructions)
+        assertTrue("first ask whether they already have one" in instructions)
+        assertTrue("When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the user asks" in instructions)
+        assertTrue("Without an adapter, still help from what the user describes" in instructions)
+    }
+
+    @Test
+    fun theInstructionsNameEachProposedAdapterWithItsPriceAndWhereToBuyIt() {
+        assertTrue(
+            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com, which can stay plugged in for weeks; " +
+                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com, which is better unplugged if the car sits for a week." in instructions,
+            instructions,
+        )
+        assertTrue("Vgate" !in instructions)
+    }
+
+    @Test
+    fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
+        assertTrue("you name them because they work with Otto on Android and iPhone" in instructions)
+        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
+        assertTrue("if the user is outside the US, give no number" in instructions)
+    }
+
+    @Test
+    fun theInstructionsGuideTheSetupInShortStepsAndOnlyWhileParked() {
+        assertTrue("short spoken steps, one step at a time" in instructions)
+        assertTrue("Do the setup only while the car is parked" in instructions)
+    }
+
+    @Test
     fun aUsPhoneTellsOttoToUseMilesMilesPerHourAndFahrenheit() {
         assertTrue("Give distances in miles, speeds in miles per hour, and temperatures in degrees Fahrenheit." in instructions, instructions)
     }
