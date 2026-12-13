@@ -32,6 +32,8 @@ class CarWatch(
 
     val state: StateFlow<LinkState> = link.state
 
+    val held: Flow<NearbyAdapter?> = link.held
+
     val live: StateFlow<CallLive> = recorder.state
 
     val reads = CallReads(log)
