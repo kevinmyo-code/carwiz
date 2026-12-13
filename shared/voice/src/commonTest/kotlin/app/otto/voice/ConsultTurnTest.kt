@@ -95,6 +95,23 @@ class ConsultTurnTest {
     }
 
     @Test
+    fun aSiblingToolThatFailsDuringTheWaitGivesTheConsultsSlotBack() = runTest {
+        val consultant = FakeConsultant(takesMs = 30_000)
+        val liveData = ModelEvent.ToolCall("read_live_data", emptyMap())
+        val done = listOf(ModelEvent.Text("I think it is the injector."))
+        val model = model(listOf(consult), listOf(consult, liveData), listOf(consult), listOf(consult), done, listOf(consult), listOf(consult), done)
+        val tools = FakeCarTools(readings + ("read_live_data" to "rpm"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected, takesMsFor = mapOf("read_live_data" to 120_000))
+        val answerer = ModelAndTools(model, tools, TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add)
+        answerer.offered()
+        assertFailsWith<VendorTimeout> { answerer.answer(yes).toList() }
+        repeat(2) {
+            answerer.offered()
+            answerer.answer(yes).toList()
+        }
+        assertEquals(3, consultant.asked.size)
+    }
+
+    @Test
     fun theModelSpeakingBeforeItConsultsGetsNoOffer() = runTest {
         val consultant = FakeConsultant()
         val model = model(listOf(ModelEvent.Text("Has it been idling rough? "), consult), listOf(ModelEvent.Text("Tell me more.")))
