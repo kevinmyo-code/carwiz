@@ -20,7 +20,9 @@ class RelayAdmission
     return bad_turn unless TurnId.valid?(@turn_id)
     turn = @install.usage_turns.find_by(turn_id: @turn_id)
     return count_turn if turn.nil?
-    Refusal.new(:forbidden, { error: "speech belongs to a turn that was not counted in the last #{UsageTurn::FRESH_FOR.inspect}" }) unless turn.fresh?
+    return if turn.fresh?
+    @install.still_kept!
+    Refusal.new(:forbidden, { error: "speech belongs to a turn that was not counted in the last #{UsageTurn::FRESH_FOR.inspect}" })
   end
 
   def count_turn
@@ -29,6 +31,7 @@ class RelayAdmission
   end
 
   def live
+    @install.still_kept!
     used = @install.turns_on(Date.current)
     over_limit(used) if used >= @limit
   end

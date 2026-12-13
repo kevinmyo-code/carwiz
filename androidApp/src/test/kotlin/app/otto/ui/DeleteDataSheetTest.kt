@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +20,7 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import java.security.ProviderException
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class DeleteDataSheetTest {
     private var serverHolds: CountDownLatch? = null
     private var io: CoroutineDispatcher = Dispatchers.Unconfined
     private var phoneDeletions = 0
+    private var phoneClears = true
     private var callRunning = false
 
     private fun deletion() = DataDeletion(
@@ -47,7 +49,7 @@ class DeleteDataSheetTest {
         },
         phone = {
             phoneDeletions++
-            true
+            phoneClears
         },
         callRunning = { callRunning },
         log = DebugLog.Off,
@@ -123,6 +125,54 @@ class DeleteDataSheetTest {
         serverAnswers = true
         compose.onNodeWithText("Try again").performClick()
         compose.onNodeWithText("Your data is deleted").assertExists()
+    }
+
+    @Test
+    fun aPhoneThatNeverUsedTheServerIsNotToldItsServerDataWasDeleted() {
+        store.token = null
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Otto deleted your data from this phone.").assertExists()
+        compose.onNodeWithText("Otto deleted your data from its server and from this phone.").assertDoesNotExist()
+        assertEquals(1, phoneDeletions)
+    }
+
+    @Test
+    fun aTokenThatCannotBeClearedIsNamedUnderTheDeletedData() {
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Your data is deleted").assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertExists()
+    }
+
+    @Test
+    fun aPhoneWithNoTokenThatCouldNotClearSaysOnlyThePhoneFailed() {
+        store.token = null
+        phoneClears = false
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Otto could not delete all of your data from this phone. Try again.").assertExists()
+        compose.onNodeWithText("Otto deleted your data from its server, but could not delete all of it from this phone. Try again.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhoneWithNoTokenIsNotToldAnOldTokenStayed() {
+        store.token = null
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Otto deleted your data from this phone.").assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTokenThatCannotBeReadSaysNothingWasDeleted() {
+        store.readFails = ProviderException("keystore is locked")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again.").assertExists()
+        assertEquals(0, phoneDeletions)
     }
 
     @Test
