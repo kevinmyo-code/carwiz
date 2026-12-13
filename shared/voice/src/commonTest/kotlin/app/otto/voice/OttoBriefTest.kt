@@ -25,6 +25,7 @@ class OttoBriefTest {
             Car facts for this call:
             - Car: GTI.
             - Details: 2019 VOLKSWAGEN Golf GTI, 2.0 L engine with 4 cylinders, gasoline.
+            - The exact engine variant is not known. If you mention a weak point, say you are not sure it applies to this car's engine.
             - Odometer: 41200 miles told by the user on 2026-12-01, 10 days ago.
             - Last scan: 2026-12-11T08:00:00Z.
             - Trouble codes: P0420 (Catalyst efficiency below threshold, bank 1).

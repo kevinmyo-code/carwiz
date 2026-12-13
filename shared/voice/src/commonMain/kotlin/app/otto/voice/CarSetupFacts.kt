@@ -2,7 +2,6 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.CriticalGap
-import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.OdometerConflict
 import app.otto.model.OdometerReading
@@ -26,6 +25,8 @@ internal object CarSetupFacts {
 
     fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         detailsLine(setup.details),
+        ExactCarFacts.buildLine(setup.details.build),
+        ExactCarFacts.exactLine(setup.exact, setup.details),
         setup.odometer?.let { odometerLine(it, units) },
         setup.odometer?.readings?.conflict?.let { conflictLine(it, units) },
         gapsLine(setup.gaps, units),
@@ -35,7 +36,7 @@ internal object CarSetupFacts {
 
     private fun detailsLine(details: CarDetails): String? {
         val name = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
-        val parts = listOfNotNull(name, details.engine?.let(::engine), details.fuel?.let(fuelWords::getValue))
+        val parts = listOfNotNull(name, details.engine?.let(ExactCarFacts::engine), details.fuel?.let(fuelWords::getValue))
         return parts.takeIf { it.isNotEmpty() }?.let { "- Details: ${it.joinToString(", ")}." }
     }
 
@@ -58,11 +59,6 @@ internal object CarSetupFacts {
         0 -> "today"
         1 -> "yesterday"
         else -> "$days days ago"
-    }
-
-    private fun engine(engine: Engine): String = when (engine) {
-        Engine.ElectricMotor -> "electric motor"
-        is Engine.Combustion -> "${engine.liters} L engine" + (engine.cylinders?.let { " with $it cylinders" } ?: "")
     }
 
     private fun gapsLine(gaps: List<CriticalGap>, units: Units): String? =

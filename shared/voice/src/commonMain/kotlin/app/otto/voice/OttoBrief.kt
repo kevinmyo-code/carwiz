@@ -16,7 +16,7 @@ object OttoBrief {
             "symbols. Answer from the car facts you are given and never invent a code or a reading. If a problem " +
             "could make the car unsafe, say that first. If you do not know, say so and say what would help. Offer " +
             "more detail instead of reading everything out. When the user sends a photo, say what you see, how sure " +
-            "you are, and what to do next, and tie it to the car facts when they fit. " +
+            "you are, and what to do next, and tie it to the car facts when they fit. " + WEAK_POINTS_RULE + " " +
             "During the call you can read the car's live values with ${OttoTool.ReadLiveData.toolName} and " +
             "${OttoTool.SummarizeLiveData.toolName}. Use them when the user describes how the car runs, sounds, or " +
             "feels, and say what the values mean rather than reading numbers out. When live values would help, you " +
@@ -42,6 +42,12 @@ object OttoBrief {
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
             "the user called about. " + ADAPTER_GUIDE
+
+    private const val WEAK_POINTS_RULE =
+        "You may mention a well-known weak point of the car's engine or chassis, but say it as commonly reported on " +
+            "that engine or chassis, never as a diagnosis of this car, in words like \"that engine is known for timing chain " +
+            "wear, though I can't tell if yours has it without a closer look\". If the car facts do not settle which " +
+            "engine or variant the car has, say you are not sure the weak point applies."
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +

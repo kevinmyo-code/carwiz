@@ -1,8 +1,10 @@
 package app.otto.voice
 
+import app.otto.model.Candidate
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
 import kotlin.time.Instant
 
@@ -14,7 +16,15 @@ sealed interface CarSnapshot {
     data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
 }
 
-data class CarSetup(val details: CarDetails, val odometer: OdometerFacts?, val gaps: List<CriticalGap>, val notKnown: List<CriticalDetail> = emptyList())
+data class CarSetup(
+    val details: CarDetails,
+    val odometer: OdometerFacts?,
+    val gaps: List<CriticalGap>,
+    val notKnown: List<CriticalDetail> = emptyList(),
+    val candidates: List<Candidate> = emptyList(),
+) {
+    val exact: ExactCar get() = ExactCar.of(details, candidates)
+}
 
 data class OdometerFacts(val readings: OdometerReadings, val asOf: Instant)
 
