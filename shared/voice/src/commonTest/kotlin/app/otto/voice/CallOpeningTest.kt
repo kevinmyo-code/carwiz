@@ -29,10 +29,11 @@ class CallOpeningTest {
         val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs, refusal = refusal)
         val speaker = FakeSpeaker(clock)
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text(REPLY))))
+        val speechToText = FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims, warmUpRefusal = speechToTextRefusal)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(5_000)),
             turns,
-            FakeSpeechToText(clock, heard = listOf(ANSWER), interims = interims, warmUpRefusal = speechToTextRefusal),
+            speechToText,
             ModelAndTools(model, FakeCarTools(snapshot = car), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
@@ -233,12 +234,13 @@ class CallOpeningTest {
             1_400L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         val call = Call(this, gtiNotSetUp, turns)
+        call.at(420) { call.speechToText.heardSoFar.tryEmit(ANSWER) }
         call.at(450) {
             assertFalse(call.speaker.playing)
             assertEquals(CallState.Listening, call.coordinator.state.value)
         }
         call.coordinator.call()
-        assertEquals(listOf(0L, 250L, 1_400L + 200 + 350 + 250), call.speaker.played.map { it.atMs })
+        assertEquals(listOf(0L, 250L, 1_400L + 350 + 250), call.speaker.played.map { it.atMs })
         assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }

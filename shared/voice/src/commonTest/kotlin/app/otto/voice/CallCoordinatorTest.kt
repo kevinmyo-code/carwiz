@@ -94,7 +94,9 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
         launch {
-            delay(2_700)
+            delay(2_650)
+            call.speechToText.heardSoFar.emit("Wait")
+            delay(50)
             assertEquals(1, call.speechOut.stops)
             assertEquals(CallState.Listening, call.coordinator.state.value)
         }
