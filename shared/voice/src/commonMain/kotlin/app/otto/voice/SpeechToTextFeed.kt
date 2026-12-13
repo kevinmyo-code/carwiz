@@ -26,21 +26,27 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun userFinished() = lock.withLock { open = false }
 
-    suspend fun finalText(keepWaiting: () -> Boolean): String {
+    suspend fun finalText(overOtto: Boolean, interimSeen: () -> Boolean): String {
         val traced = timer.speechToTextSteps()
         val wordsAfterEnd = MutableStateFlow(false)
         val steps = { step: SpeechToTextStep ->
             if (step is SpeechToTextStep.Interim || step is SpeechToTextStep.FinalPiece) wordsAfterEnd.value = true
             traced(step)
         }
+        val heardWords = { wordsAfterEnd.value || interimSeen() }
         awaitSetUp()
         val asked = timer.stopwatch()
-        val words = timer.within(VendorWait.SpeechToTextFinal, VendorWait.SpeechToTextNoInterim, { wordsAfterEnd.value || keepWaiting() }) {
-            speechToText.finishTurn(steps)
+        try {
+            val words = timer.within(VendorWait.SpeechToTextFinal, VendorWait.SpeechToTextNoInterim, { overOtto || heardWords() }) {
+                speechToText.finishTurn(steps)
+            }
+            if (words.isNotBlank()) return words
+            timer.heardNoWords(asked)
+            throw NoWordsHeard()
+        } catch (missed: VendorTrouble) {
+            if (heardWords()) throw missed
+            throw NothingHeard(missed)
         }
-        if (words.isNotBlank()) return words
-        timer.heardNoWords(asked)
-        throw NoWordsHeard()
     }
 
     private suspend fun awaitSetUp() {

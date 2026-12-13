@@ -31,6 +31,8 @@ class TimeoutRecovery(
     suspend fun apologiseWhenVendorFails(afterTrouble: () -> Unit = {}, reply: suspend () -> Unit) {
         try {
             reply()
+        } catch (nothing: NothingHeard) {
+            timer.turnDropped(nothing.missed)
         } catch (trouble: VendorTrouble) {
             afterTrouble()
             apologise(trouble)

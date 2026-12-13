@@ -61,8 +61,18 @@ class VendorHangTest {
     }
 
     @Test
-    fun speechToTextThatNeverSendsTheFinalTextGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS), VendorWait.SpeechToTextNoInterim)
+    fun speechToTextThatNeverSendsTheFinalTextOrAnInterimEndsTheTurnQuietly() = runTest {
+        val call = HungCall(this, Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS))
+        var stateAfterTheDeadline: CallState? = null
+        launch {
+            delay(AFTER_EVERY_DEADLINE_MS)
+            stateAfterTheDeadline = call.coordinator.state.value
+        }
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.TimedOut(VendorWait.SpeechToTextNoInterim, VendorWait.SpeechToTextNoInterim.limitMs.milliseconds)), call.marks.all<TurnMark.TimedOut>())
+        val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+        assertEquals(0, call.speaker.played.count { it.what in apologies }, "played ${call.speaker.played}")
+        assertEquals(CallState.Listening, stateAfterTheDeadline)
     }
 
     @Test

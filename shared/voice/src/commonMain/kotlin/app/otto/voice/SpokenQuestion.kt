@@ -44,7 +44,8 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
         if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words))
         lines.userNotHeard()
         forget()
-        throw checkNotNull(heard.lastOrNull()?.exceptionOrNull()) { "a question was asked before the user paused" }
+        val troubles = heard.mapNotNull { it.exceptionOrNull() }
+        throw troubles.lastOrNull { it !is NothingHeard } ?: checkNotNull(troubles.lastOrNull()) { "a question was asked before the user paused" }
     }
 
     suspend fun missingWords(): WordsMissing? {
