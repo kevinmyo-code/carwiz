@@ -115,6 +115,13 @@ class CarDetailsStoreTest {
     }
 
     @Test
+    fun aDroppedDecodeIsLoggedByCarIdNotByTheNameTheUserGaveIt() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Mum's Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
+        loggedStore.load()
+        assertTrue(lines.single().let { "car a" in it && "Mum's Corolla" !in it }, lines.joinToString("\n"))
+    }
+
+    @Test
     fun aDecodeWithAnOutcomeOttoDoesNotKnowIsDroppedAndLogged() = runTest {
         file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
         assertEquals(null, loggedStore.load().garage.cars.single().decode)

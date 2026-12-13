@@ -144,14 +144,14 @@ class Scanning(
         val offer = current.value as? ScanState.NewCar ?: return
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
-        log("added car ${id.value} with ${offer.vin}")
+        log("added car ${id.value}")
         linkedCar = id
         current.value = ScanState.Found(id)
     }
 
     suspend fun claim(car: CarId) {
         val offer = current.value as? ScanState.NewCar ?: return
-        log("claimed by car ${car.value} with ${offer.vin}")
+        log("claimed by car ${car.value}")
         file(offer.scan, car)
     }
 
@@ -162,7 +162,7 @@ class Scanning(
                 is ScanOutcome.Scanned -> garage.update {
                     it.rememberAdapter(adapter.address, outcome.profile).refresh(Scan(now(), outcome.scan), linkedCar)
                 }
-                else -> log("refresh got $outcome")
+                else -> log("refresh got ${outcome::class.simpleName}")
             }
         }
     }

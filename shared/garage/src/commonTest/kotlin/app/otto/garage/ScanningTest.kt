@@ -211,6 +211,23 @@ class ScanningTest {
     }
 
     @Test
+    fun addingOrClaimingAScannedCarLogsItsIdAndNotItsVin() = runTest {
+        saved.load()
+        saved.update { it.hear(toldCorolla, null, emptySet(), at(500), told) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.addCar("Mum's Corolla")
+        scanning.dismiss()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
+        scanning.read(obdLink, target = null)
+        scanning.claim(told)
+        val leaked = lines.filter { line -> listOf(corollaVin, civicVin).any { it.value in line || it.toString() in line } }
+        assertEquals(emptyList(), leaked)
+        assertEquals(listOf("Otto/Scan added car new", "Otto/Scan claimed by car told"), lines.filter { "added car" in it || "claimed by car" in it })
+    }
+
+    @Test
     fun theClaimedCarHasItsNewVinDecoded() = runTest {
         val decoded = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
         saved.load()

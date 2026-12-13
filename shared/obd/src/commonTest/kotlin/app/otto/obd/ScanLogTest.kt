@@ -43,6 +43,13 @@ class ScanLogTest {
     }
 
     @Test
+    fun theReadVinIsNotLoggedEvenMasked() = runTest {
+        scan(obdLinkCx + ("0902" to vinReply))
+        assertContains(lines, "Otto/Elm read VIN: Read")
+        assertTrue(lines.none { "VIN ending" in it || "3456" in it }, lines.joinToString("\n"))
+    }
+
+    @Test
     fun aCommandWithNoReplyIsLoggedWithItsWait() = runTest {
         scan(obdLinkCx, delays = mapOf("0902" to 10.minutes))
         assertContains(lines, "Otto/Elm < no reply after 5000 ms")

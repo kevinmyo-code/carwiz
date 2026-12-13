@@ -110,7 +110,7 @@ internal data class CarRecord(
 
     fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead())
 
-    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
+    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id", it.toString()) }
 
     private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
 
