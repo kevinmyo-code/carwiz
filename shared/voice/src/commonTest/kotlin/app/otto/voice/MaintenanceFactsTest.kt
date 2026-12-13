@@ -32,19 +32,7 @@ class MaintenanceFactsTest {
     fun aQuickCheckLeftPartwayIsNeverOfferedAgain() {
         val facts = facts(gtiWithACatalystCode.setup.copy(log = listOf(oil), quickCheck = listOf(ServiceItem.TireRotation)))
         assertFalse("offer it in this call" in facts, facts)
-        assertTrue(
-            "- Maintenance items not in the log yet: tire rotation. The user already started the maintenance quick check, so do not offer it again." in facts,
-            facts,
-        )
-    }
-
-    @Test
-    fun aQuickCheckLeftPartwayIsFinishedWhenTheUserAsks() {
-        val facts = facts(gtiWithACatalystCode.setup.copy(log = listOf(oil), quickCheck = listOf(ServiceItem.TireRotation)))
-        assertTrue(
-            "If you are partway through it in this call, or the user asks to finish it, ask the next of these, one at a time." in facts,
-            facts,
-        )
+        assertTrue("Do not bring the quick check up unless the user asks to finish it." in facts, facts)
     }
 
     @Test
@@ -75,6 +63,7 @@ class MaintenanceFactsTest {
         assertTrue("save only the item you asked about as not known, then ask the next" in instructions, instructions)
         assertTrue("Never save an item you have not asked about as not known" in instructions, instructions)
         assertTrue("If the user stops partway, stop asking and save nothing more." in instructions, instructions)
+        assertFalse("turns the check down" in instructions, instructions)
     }
 
     @Test
