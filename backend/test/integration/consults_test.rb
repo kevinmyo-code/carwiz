@@ -150,6 +150,18 @@ class ConsultsTest < RelayTestCase
     assert_equal "502", consult(token).code
   end
 
+  test "an answer that is not JSON is a failure" do
+    token = register
+    @gemini.reply do |out|
+      out.head(200, "application/json")
+      out.chunk("<html>busy</html>")
+      out.finish
+    end
+
+    assert_equal "502", consult(token).code
+    assert_equal 0, Install.authenticate(token).consults.count
+  end
+
   test "a blank answer is a failure" do
     token = register
     neon_answers("  \n")

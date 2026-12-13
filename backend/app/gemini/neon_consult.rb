@@ -26,6 +26,8 @@ class NeonConsult
     end
     raise NoAnswer, "gemini answered #{stream.status}" unless stream.status == 200
     text_of(JSON.parse(reply))
+  rescue JSON::ParserError
+    raise NoAnswer, "gemini answered with unreadable JSON"
   end
 
   private

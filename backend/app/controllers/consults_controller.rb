@@ -1,6 +1,5 @@
 class ConsultsController < ApplicationController
   STATUS = { reused: :ok, reserved: :created, refused: :too_many_requests }.freeze
-  UPSTREAM_DOWN = [ *GeminiRelay::UPSTREAM_DOWN, JSON::ParserError ].freeze
 
   def create
     ask = ConsultAsk.parse(request.request_parameters)
@@ -18,7 +17,7 @@ class ConsultsController < ApplicationController
     answer = NeonConsult.new.answer(ask.prompt)
     slot.consult.update!(answer:)
     reply(ask, slot, { answer:, reused: false, **counts(slot) })
-  rescue NeonConsult::NoAnswer, *UPSTREAM_DOWN => e
+  rescue NeonConsult::NoAnswer, *GeminiRelay::UPSTREAM_DOWN => e
     Consult.where(id: slot.consult.id).delete_all
     fail(ask, e, e.is_a?(NeonConsult::NoAnswer) ? :bad_gateway : :gateway_timeout)
   end
