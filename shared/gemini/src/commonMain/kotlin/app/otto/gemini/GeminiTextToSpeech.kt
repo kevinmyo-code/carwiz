@@ -27,15 +27,22 @@ class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting:
 
     private fun audioOf(sentence: String): Flow<ReplyAudio> = flow {
         val samples = SampleJoiner()
+        var sentAudio = false
+        var finishReason: String? = null
         gemini.events(GeminiSpeechWire.MODEL, GeminiSpeechWire.body(sentence)).collect { event ->
             for (audio in GeminiSpeechWire.audioOf(event)) {
                 if (audio.rateHz != ReplyAudio.SAMPLE_RATE_HZ) {
                     throw GeminiFailed("text to speech sent ${audio.rateHz} Hz audio, the speaker plays ${ReplyAudio.SAMPLE_RATE_HZ} Hz")
                 }
-                samples.join(audio.bytes).takeIf { it.isNotEmpty() }?.let { emit(ReplyAudio(it)) }
+                samples.join(audio.bytes).takeIf { it.isNotEmpty() }?.let {
+                    emit(ReplyAudio(it))
+                    sentAudio = true
+                }
             }
+            finishReason = GeminiSpeechWire.finishReasonOf(event) ?: finishReason
         }
         if (samples.halfSampleLeft) throw GeminiFailed("text to speech audio ended mid-sample")
+        if (!sentAudio) throw GeminiFailed("text to speech sent no audio, finish reason ${finishReason ?: "none"}")
     }
 
     private class SampleJoiner {
