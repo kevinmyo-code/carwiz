@@ -3,19 +3,28 @@ package app.otto.voice
 import kotlin.time.TimeMark
 
 class TalkCount {
-    var shownChars = 0
-        private set
+    private val shown = StringBuilder()
+    val shownChars: Int get() = shown.length
+    val text: String get() = shown.toString()
     private val sentences = mutableListOf<Timed>()
-    val spokenChars: Int get() = sentences.filter { it.starts.hasPassedNow() }.sumOf { it.chars }
-    val heardChars: Int get() = sentences.takeWhile { it.ends.hasPassedNow() }.sumOf { it.chars }
+    private var frozen: Frozen? = null
+    val isFrozen: Boolean get() = frozen != null
+    val spokenChars: Int get() = frozen?.spoken ?: sentences.filter { it.starts.hasPassedNow() }.sumOf { it.chars }
+    val heardChars: Int get() = frozen?.heard ?: sentences.takeWhile { it.ends.hasPassedNow() }.sumOf { it.chars }
 
     fun shown(text: String) {
-        shownChars += text.length
+        shown.append(text)
     }
 
     fun spoken(chars: Int, starts: TimeMark, ends: TimeMark) {
-        sentences += Timed(chars, starts, ends)
+        if (frozen == null) sentences += Timed(chars, starts, ends)
+    }
+
+    fun freeze() {
+        frozen = Frozen(spokenChars, heardChars)
     }
 
     private class Timed(val chars: Int, val starts: TimeMark, val ends: TimeMark)
+
+    private class Frozen(val spoken: Int, val heard: Int)
 }

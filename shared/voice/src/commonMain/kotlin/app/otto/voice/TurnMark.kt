@@ -55,6 +55,10 @@ sealed interface TurnMark {
 
     data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
 
+    data class ResumeResay(val chars: Int) : TurnMark
+
+    data class ResayDropped(val heldFor: Duration) : TurnMark
+
     data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
 
     data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark

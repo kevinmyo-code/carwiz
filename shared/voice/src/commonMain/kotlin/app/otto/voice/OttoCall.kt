@@ -62,7 +62,7 @@ class OttoCall(
     private fun follow(hold: CallHold) {
         when (hold) {
             is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
-            CallHold.Released -> modes.resume()
+            CallHold.Released -> if (modes.resume()) coordinator.resume()
         }
     }
 
