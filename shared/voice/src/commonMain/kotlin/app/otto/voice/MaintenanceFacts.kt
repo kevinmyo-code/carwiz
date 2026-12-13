@@ -10,18 +10,27 @@ internal object MaintenanceFacts {
             "again confirmed only if they say it is right."
 
     private const val QUICK_CHECK =
-        "When the car facts list a maintenance quick check, offer it right after you say \"That's all I need\", unless the user " +
-            "called about a problem that could make the car unsafe: then help with that first and offer it after. Offer it in a few " +
-            "words, such as \"I can start your maintenance log with a few quick questions. It takes a minute. Want to?\" If the user " +
-            "agrees, ask about one item at a time, such as \"When was your last oil change?\", and save each answer that way. If the " +
-            "user does not know an item, wants to skip it, or turns the check down, save each item left as not known and move on."
+        "When the car facts list a maintenance quick check, offer it once in the call. If details are missing, offer it right " +
+            "after you say \"That's all I need\". If no details are missing, offer it once you have helped with what the user called " +
+            "about, or straight away if they called for nothing in particular. Offer it in a turn of its own: never in the same turn " +
+            "as the adapter offer or any other question. If your reply already asks something, wait for a later turn. If the user " +
+            "called about a problem that could make the car unsafe, help with that first. Offer it in a few words, such as \"I can " +
+            "start your maintenance log with a few quick questions. It takes a minute. Want to?\" If the user agrees, ask about one " +
+            "item at a time, such as \"When was your last oil change?\", and save each answer that way. If the user does not know " +
+            "an item, wants to skip it, or turns the check down, save each item left as not known and move on."
 
     val GUIDE = "$LOGGING $QUICK_CHECK"
 
     fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
             ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units) },
-        setup.quickCheck.takeIf { it.isNotEmpty() }
-            ?.joinToString(", ", "- Maintenance quick check still to ask: ", ".") { ServiceWords.spoken(it) },
     )
+
+    fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {
+        if (setup.quickCheck.isEmpty()) return null
+        val items = setup.quickCheck.joinToString(", ", "- Maintenance quick check still to ask: ", ".") { ServiceWords.spoken(it) }
+        val whenToOffer = if (setup.gaps.isEmpty()) "No details are missing, so offer it in this call" else "Offer it once you have the details you still need"
+        val adapterFirst = " Do not offer it in the same turn as the adapter offer.".takeIf { adapter == AdapterSeen.Never }.orEmpty()
+        return "$items $whenToOffer, in a turn with no other question.$adapterFirst"
+    }
 }

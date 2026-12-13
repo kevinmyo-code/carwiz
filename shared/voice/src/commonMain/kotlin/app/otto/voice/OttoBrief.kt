@@ -74,6 +74,7 @@ object OttoBrief {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
+        setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")
@@ -84,6 +85,12 @@ object OttoBrief {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
         is CarSnapshot.Scanned -> scannedLines(car, units)
+    }
+
+    private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.NotScanned -> car.setup
+        is CarSnapshot.Scanned -> car.setup
     }
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
