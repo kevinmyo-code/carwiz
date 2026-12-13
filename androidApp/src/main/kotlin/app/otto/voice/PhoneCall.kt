@@ -2,7 +2,6 @@ package app.otto.voice
 
 import ai.onnxruntime.OrtSession
 import android.content.Context
-import android.media.AudioManager
 import app.otto.ble.BluetoothUse
 import app.otto.ble.grants
 import app.otto.ble.permissionsFor
@@ -15,7 +14,7 @@ fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, sounds: Clip
     val audio = CallAudio(
         AudioRecordMicrophone(context, voice),
         AudioTrackSpeaker(sounds, voice),
-        callAudioRouting(context.getSystemService(AudioManager::class.java), voice) { context.grants(permissionsFor(BluetoothUse.Connect)) },
+        callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) },
     )
     val vendors = VendorWiring.vendors(context, voice, turnModels, units)
     return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice)

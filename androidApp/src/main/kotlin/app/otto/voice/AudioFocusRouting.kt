@@ -6,25 +6,43 @@ import android.media.AudioManager
 class AudioFocusRouting(private val inner: AudioRouting, private val audio: AudioManager, private val log: VoiceLog) : AudioRouting {
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         .setAudioAttributes(callAudioAttributes)
-        .setOnAudioFocusChangeListener { change -> log.write("focus changed to ${focusChangeName(change)}, the call goes on") }
+        .setOnAudioFocusChangeListener(::focusChanged)
         .build()
     private var requested = false
+    private var spokenMode: AudioMode? = null
 
+    @Synchronized
     override fun route(mode: AudioMode): Boolean {
-        if (!mode.spoken) return inner.route(mode).also { giveBack() }
+        if (!mode.spoken) {
+            spokenMode = null
+            return inner.route(mode).also { giveBack() }
+        }
         val held = requested
         take()
         val routed = inner.route(mode)
-        if (!routed && !held) giveBack()
+        if (routed) spokenMode = mode else if (!held) giveBack()
         return routed
     }
 
+    @Synchronized
     override fun release() {
+        spokenMode = null
         try {
             inner.release()
         } finally {
             giveBack()
         }
+    }
+
+    @Synchronized
+    private fun focusChanged(change: Int) {
+        val mode = spokenMode
+        if (change != AudioManager.AUDIOFOCUS_GAIN || mode == null) {
+            log.write("focus changed to ${focusChangeName(change)}, the call goes on")
+            return
+        }
+        log.write("focus changed to gain, rerouting mode=${mode.name}")
+        inner.route(mode)
     }
 
     private fun take() {
