@@ -98,6 +98,29 @@ class CallReadsTest {
     }
 
     @Test
+    fun aToolForTheSecondReadCalledStraightAfterCallStartWaitsInsteadOfSayingNoAdapter() = runTest {
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("020200" to 3.seconds))
+        val watch = connectedWatch()
+        callUp.value = true
+        runCurrent()
+        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertIs<Reading.Read<MonitorTests>>(tests.reading)
+        assertTrue(testScheduler.currentTime >= 3_000, "answered at ${testScheduler.currentTime} ms")
+    }
+
+    @Test
+    fun afterAReconnectBothMissingReadsAreInProgressAgain() = runTest {
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("020200" to 3.seconds))
+        val watch = connectedWatch()
+        radio.links.single().dropsOn = "020200"
+        callUp.value = true
+        while (radio.links.size < 2 || watch.state.value != LinkState.Connected(obdLink)) testScheduler.advanceTimeBy(100.milliseconds)
+        runCurrent()
+        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertIs<Reading.Read<MonitorTests>>(tests.reading)
+    }
+
+    @Test
     fun aReadStillRunningAtTheLimitIsInProgress() = runTest {
         slowMonitors()
         val watch = connectedWatch()

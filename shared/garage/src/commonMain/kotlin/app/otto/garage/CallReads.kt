@@ -32,7 +32,7 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
         callUp.distinctUntilChanged().collectLatest { up ->
             frame.value = CallRead.NoAdapter
             tests.value = CallRead.NoAdapter
-            if (up) adapter.collectLatest { ready -> if (ready == null) unread(CallRead.NoAdapter) else readUntilDone(ready) }
+            if (up) adapter.collectLatest { ready -> if (ready == null) markUnread(CallRead.NoAdapter) else readUntilDone(ready) }
         }
     }
 
@@ -48,6 +48,7 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
     private suspend fun readUntilDone(ready: ReadyAdapter) {
         try {
             while (true) {
+                markUnread(CallRead.InProgress)
                 val frameRead = read(frame, "freeze frame") { ready.freezeFrame() }
                 val testsRead = read(tests, "monitor tests") { ready.monitorTests() }
                 if (frameRead && testsRead) return
@@ -55,25 +56,24 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
             }
         } catch (_: LinkClosedException) {
             log("link closed during a background read")
-            unread(CallRead.LinkLost)
+            markUnread(CallRead.LinkLost)
         }
     }
 
     private suspend fun <T> read(state: MutableStateFlow<CallRead<T>>, what: String, reading: suspend () -> Reading<T>): Boolean {
         if (state.value.isRead()) return true
-        state.value = CallRead.InProgress
         val result = reading()
         log("$what read for the call: $result")
         state.value = CallRead.Done(result)
         return result is Reading.Read
     }
 
-    private fun unread(next: CallRead<Nothing>) {
-        frame.unread(next)
-        tests.unread(next)
+    private fun markUnread(next: CallRead<Nothing>) {
+        frame.markUnread(next)
+        tests.markUnread(next)
     }
 
-    private fun <T> MutableStateFlow<CallRead<T>>.unread(next: CallRead<Nothing>) = update { if (it.isRead()) it else next }
+    private fun <T> MutableStateFlow<CallRead<T>>.markUnread(next: CallRead<Nothing>) = update { if (it.isRead()) it else next }
 
     private fun CallRead<*>.isRead(): Boolean = this is CallRead.Done && reading is Reading.Read
 
