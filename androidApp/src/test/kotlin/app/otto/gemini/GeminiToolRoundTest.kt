@@ -5,6 +5,8 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarTools
 import app.otto.voice.KnownIssues
+import app.otto.voice.LiveState
+import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
@@ -13,6 +15,7 @@ import app.otto.voice.Recall
 import app.otto.voice.TurnTimer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +28,7 @@ class GeminiToolRoundTest {
         private val readings = ArrayDeque(listOf("790 rpm", "791 rpm"))
         override fun car() = CarSnapshot.NoCar
         override fun adapter() = AdapterSeen.Never
+        override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String = readings.removeFirst()
     }
 
