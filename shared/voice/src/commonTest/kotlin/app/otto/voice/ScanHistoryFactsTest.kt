@@ -102,13 +102,13 @@ class ScanHistoryFactsTest {
         }
         val lines = historyLines(history(codes))
         assertEquals(codes.take(ScanHistoryFacts.MOST_CODES).map { it.code.code }, lines.filter { it.startsWith("- P03") }.map { it.substring(2, 7) })
-        assertTrue(lines.first().startsWith("- Scan history: 4 scans, 2026-11-01 to 2026-12-11, 2 older codes left out."), "$lines")
+        assertTrue(lines.first().startsWith("- Scan history: 4 scans, 2026-11-01 to 2026-12-11, 2 more codes."), "$lines")
     }
 
     @Test
     fun oneCodeLeftOutIsCountedInTheSingular() {
         val codes = (0..ScanHistoryFacts.MOST_CODES).map { CodeHistory(CarCode("P03" + it.toString().padStart(2, '0'), "Misfire"), first, last - it.days, null, InLatestScan.Present) }
-        assertTrue(", 1 older code left out." in historyLines(history(codes)).first())
+        assertTrue(", 1 more code." in historyLines(history(codes)).first())
     }
 
     @Test

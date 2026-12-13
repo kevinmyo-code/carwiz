@@ -29,8 +29,8 @@ internal object ScanHistoryFacts {
     private fun headerLine(history: ScanHistory<CarCode>, left: Int): String {
         val leftOut = when (left) {
             0 -> ""
-            1 -> ", 1 older code left out"
-            else -> ", $left older codes left out"
+            1 -> ", 1 more code"
+            else -> ", $left more codes"
         }
         return "- Scan history: ${history.scans} scans, ${day(history.first)} to ${day(history.last)}$leftOut. " +
             "A code that went away can come back, so never call one fixed."
