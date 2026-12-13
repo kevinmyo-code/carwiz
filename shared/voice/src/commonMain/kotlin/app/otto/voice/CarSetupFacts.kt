@@ -1,7 +1,6 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
-import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -9,15 +8,6 @@ import app.otto.model.OdometerReading
 import app.otto.model.Units
 
 internal object CarSetupFacts {
-    private val detailWords = mapOf(
-        CriticalDetail.Make to "make",
-        CriticalDetail.Model to "model",
-        CriticalDetail.Year to "year",
-        CriticalDetail.Engine to "engine",
-        CriticalDetail.Fuel to "fuel type",
-        CriticalDetail.Odometer to "odometer reading",
-    )
-
     private val fuelWords = mapOf(
         Fuel.Gasoline to "gasoline",
         Fuel.Diesel to "diesel",
@@ -35,7 +25,7 @@ internal object CarSetupFacts {
         setup.odometer?.let { "- Odometer: ${spokenReading(it, units)}." },
         gapsLine(setup.gaps, units),
         setup.notKnown.takeIf { it.isNotEmpty() }
-            ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { detailWords.getValue(it) },
+            ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
     )
 
     private fun detailsLine(details: CarDetails): String? {
@@ -53,7 +43,7 @@ internal object CarSetupFacts {
         gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need: ", ".") { gap(it, units) }
 
     private fun gap(gap: CriticalGap, units: Units): String = when (gap) {
-        is CriticalGap.Missing -> detailWords.getValue(gap.detail)
+        is CriticalGap.Missing -> CarDetailsArguments.detailNames.getValue(gap.detail)
         is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${spokenReading(gap.last, units)}, is out of date)"
     }
 }

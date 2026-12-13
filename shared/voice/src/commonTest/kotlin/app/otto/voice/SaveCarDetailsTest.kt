@@ -118,6 +118,15 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun everyDetailTheFactsSayOttoStillNeedsCanBeSentBackAsNotKnown() = runTest {
+        val needed = OttoBrief.facts(CarSnapshot.NoCar, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
+            .lines().single { it.startsWith(STILL_NEED) }.removePrefix(STILL_NEED).removeSuffix(".")
+        val result = save("not_known" to needed)
+        assertEquals(CriticalDetail.entries.toSet(), book.saved.single().notKnown)
+        assertTrue("Not understood" !in result, result)
+    }
+
+    @Test
     fun anUnknownNotKnownNameIsNamedAndTheRestSaved() = runTest {
         val result = save("not_known" to "colour, fuel")
         assertEquals(listOf(SavedDetails(CarDetails.None, null, setOf(CriticalDetail.Fuel))), book.saved)
@@ -232,5 +241,9 @@ class SaveCarDetailsTest {
         )
         assertEquals(emptyList(), parameters.filter { it.required })
         assertEquals(ParameterType.OneOf(Fuel.entries.map { it.name }), parameters.single { it.name == "fuel" }.type)
+    }
+
+    private companion object {
+        const val STILL_NEED = "- Details you still need: "
     }
 }

@@ -47,13 +47,13 @@ class OttoBriefTest {
     fun withNoCarOttoSetsUpTheFirstCarAndNeedsEveryDetail() {
         val facts = OttoBrief.facts(CarSnapshot.NoCar, nothingRemembered, Units.UsCustomary)
         assertTrue("- The user has no car in the app yet. This call sets up their first car." in facts, facts)
-        assertTrue("- Details you still need: make, model, year, engine, fuel type, odometer reading." in facts, facts)
+        assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
     }
 
     @Test
     fun aCarWithNoDetailsListsEveryDetailOttoStillNeeds() {
         val facts = OttoBrief.facts(gtiNotSetUp, nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: make, model, year, engine, fuel type, odometer reading." in facts, facts)
+        assertTrue("- Details you still need: make, model, year, engine, fuel, odometer." in facts, facts)
         assertTrue("- Details:" !in facts.replace("- Details you", ""), facts)
     }
 
@@ -78,8 +78,8 @@ class OttoBriefTest {
     fun detailsTheUserDidNotKnowAreListedSoOttoDoesNotAskAgain() {
         val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, listOf(CriticalGap.Missing(CriticalDetail.Fuel)), listOf(CriticalDetail.Engine, CriticalDetail.Odometer))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), nothingRemembered, Units.UsCustomary)
-        assertTrue("- Details you still need: fuel type." in facts, facts)
-        assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer reading." in facts, facts)
+        assertTrue("- Details you still need: fuel." in facts, facts)
+        assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer." in facts, facts)
     }
 
     @Test
