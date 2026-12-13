@@ -140,10 +140,31 @@ class AdapterLinkTest {
     }
 
     @Test
-    fun aFirstConnectThatFailsKeepsTheHoldAndTriesAgain() = runTest {
+    fun aFirstConnectThatFailsIsLostAndNotRetried() = runTest {
         val (radio, link) = openLink()
         radio.refuse = ScanProblem.CouldNotConnect
         assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), link.scan(obdLink, known = null))
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), link.state.value)
+        assertEquals(null, link.held.first())
+        assertEquals(1, radio.attemptsAt.size)
+    }
+
+    @Test
+    fun aScanAfterTheLinkIsLostConnectsAgain() = runTest {
+        val (radio, link) = openLink()
+        radio.refuse = ScanProblem.CouldNotConnect
+        link.scan(obdLink, known = null)
+        radio.refuse = null
+        assertIs<Connection.Open<ScanOutcome>>(link.scan(obdLink, known = null))
+        assertEquals(LinkState.Connected(obdLink), link.state.value)
+    }
+
+    @Test
+    fun aRestoredAdapterThatCannotConnectKeepsTheHoldAndTriesAgain() = runTest {
+        val (radio, link) = openLink()
+        radio.refuse = ScanProblem.CouldNotConnect
+        link.restore(obdLink, known = null)
         testScheduler.runCurrent()
         assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), link.state.value)
         assertEquals(obdLink, link.held.first())
@@ -152,10 +173,10 @@ class AdapterLinkTest {
     }
 
     @Test
-    fun anAdapterAwayAtTheFirstConnectIsConnectedByARetryOnceItAppears() = runTest {
+    fun aRestoredAdapterAwayAtStartIsConnectedByARetryOnceItAppears() = runTest {
         val (radio, link) = openLink()
         radio.refuse = ScanProblem.CouldNotConnect
-        link.scan(obdLink, known = null)
+        link.restore(obdLink, known = null)
         testScheduler.advanceTimeBy(1.minutes)
         radio.refuse = null
         testScheduler.advanceTimeBy(2.minutes)
@@ -165,21 +186,10 @@ class AdapterLinkTest {
     }
 
     @Test
-    fun aScanAfterAFailedFirstConnectTriesAtOnce() = runTest {
+    fun releasingARestoredAdapterThatNeverConnectedStopsTheRetriesAndForgetsIt() = runTest {
         val (radio, link) = openLink()
         radio.refuse = ScanProblem.CouldNotConnect
-        link.scan(obdLink, known = null)
-        radio.refuse = null
-        assertIs<Connection.Open<ScanOutcome>>(link.scan(obdLink, known = null))
-        assertEquals(LinkState.Connected(obdLink), link.state.value)
-        assertEquals(listOf(0L), gapsInSeconds(radio))
-    }
-
-    @Test
-    fun releasingAHoldThatNeverConnectedStopsTheRetriesAndForgetsIt() = runTest {
-        val (radio, link) = openLink()
-        radio.refuse = ScanProblem.CouldNotConnect
-        link.scan(obdLink, known = null)
+        link.restore(obdLink, known = null)
         testScheduler.advanceTimeBy(1.minutes)
         val tried = radio.attemptsAt.size
         link.release()

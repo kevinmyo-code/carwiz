@@ -57,7 +57,7 @@ class AdapterLink(
     fun restore(adapter: NearbyAdapter, known: AdapterProfile?) {
         if (!restorable) return
         log(adapter, "held again after a restart")
-        replace(Hold(adapter, known))
+        replace(Hold(adapter, known, restored = true))
     }
 
     fun release() {
@@ -68,7 +68,7 @@ class AdapterLink(
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        if (!askHeld(adapter, reply)) replace(Hold(adapter, known).also { it.ask(reply) })
+        if (!askHeld(adapter, reply)) replace(Hold(adapter, known, restored = false).also { it.ask(reply) })
         return reply.await()
     }
 
@@ -101,14 +101,16 @@ class AdapterLink(
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
+        var hasWorked = hold.restored
         var attempt = 0
         current.value = LinkState.Connecting(adapter)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
+                hasWorked = true
                 attempt = 0
             }
-            if (problem in lastingProblems) {
+            if (!hasWorked || problem in lastingProblems) {
                 log(adapter, "lost: $problem")
                 settle(hold, problem, LinkState.Lost(adapter, problem))
                 hold.end()
@@ -157,7 +159,7 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, val restored: Boolean) {
         private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
             it.complete(Connection.Failed(ScanProblem.LinkLost))
         }

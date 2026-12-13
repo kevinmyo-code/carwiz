@@ -150,6 +150,17 @@ class CarWatchTest {
     }
 
     @Test
+    fun aPickedAdapterThatCannotConnectIsNotSaved() = runTest {
+        radio.refuse = ScanProblem.CouldNotConnect
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+        assertEquals(listOf(obdLink), radio.connected)
+    }
+
+    @Test
     fun anAdapterPickedBeforeTheSavedOneIsReadKeepsTheLink() = runTest {
         val vLink = NearbyAdapter("00:22", "Vgate iCar")
         SavedHold(holdFile).write(obdLink)
