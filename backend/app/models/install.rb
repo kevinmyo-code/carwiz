@@ -47,7 +47,8 @@ class Install < ApplicationRecord
     held do
       consults.expired.delete_all
       saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
-      outcome = ConsultSlot.decide(saved:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
+      running = findings_hmac && consults.running.exists?(findings_hmac:)
+      outcome = ConsultSlot.decide(saved:, running:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
       ConsultSlot.new(outcome:, consult:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
     end

@@ -87,6 +87,53 @@ class ConsultsTest < RelayTestCase
     assert_equal 3, neon_requests.size
   end
 
+  def consult_running(token, codes: %w[P0301 P0171], car: "Civic")
+    ask = ConsultAsk.new(why: "user_asked", question: "", car:, codes:, facts: "Car: #{car}.")
+    Install.authenticate(token).consults.create!(findings_hmac: ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: "user_asked", day: Date.current)
+  end
+
+  test "a consult already running on the same car and codes answers in progress, with no second slot or Gemini call" do
+    token = register
+    consult_running(token)
+
+    response = consult(token, codes: %w[P0171 P0301])
+
+    assert_equal "409", response.code
+    assert_equal({ "in_progress" => true, "consults_today" => 1, "daily_consult_limit" => 3 }, json(response))
+    assert_empty neon_requests
+    assert_equal 1, Install.authenticate(token).consults.count
+  end
+
+  test "a consult running on other codes does not hold up a new one" do
+    token = register
+    consult_running(token, codes: %w[P0420])
+    neon_answers
+
+    assert_equal "201", consult(token).code
+  end
+
+  test "a consult left unanswered for longer than one can run is no longer in progress" do
+    token = register
+    travel_to Time.utc(2026, 12, 1, 12)
+    consult_running(token)
+    travel Consult::RUNS_FOR + 1.second
+    neon_answers
+
+    response = consult(token)
+
+    assert_equal "201", response.code
+    assert_equal 2, json(response)["consults_today"]
+  end
+
+  test "an in progress answer is logged" do
+    token = register
+    consult_running(token)
+
+    log = capture_log { consult(token) }
+
+    assert_match(/consult why=offer_after_codes outcome=in_progress status=409/, log)
+  end
+
   test "a consult with no codes is never reused, since its question is the finding" do
     token = register
     2.times { neon_answers }

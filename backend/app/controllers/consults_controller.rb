@@ -1,11 +1,12 @@
 class ConsultsController < ApplicationController
-  STATUS = { reused: :ok, reserved: :created, refused: :too_many_requests }.freeze
+  STATUS = { reused: :ok, reserved: :created, in_progress: :conflict, refused: :too_many_requests }.freeze
 
   def create
     ask = ConsultAsk.parse(request.request_parameters)
     slot = install.reserve_consult(ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: ask.why, day: Date.current)
     case slot.outcome
     when :refused then reply(ask, slot, counts(slot))
+    when :in_progress then reply(ask, slot, { in_progress: true, **counts(slot) })
     when :reused then reply(ask, slot, { answer: slot.consult.answer, reused: true, **counts(slot) })
     when :reserved then consult(ask, slot)
     end
