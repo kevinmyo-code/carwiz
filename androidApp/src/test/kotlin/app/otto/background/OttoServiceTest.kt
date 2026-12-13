@@ -50,6 +50,8 @@ class OttoServiceTest {
 
     private fun Notification.title() = extras.getString(NotificationCompat.EXTRA_TITLE)
 
+    private fun Notification.text() = extras.getString(NotificationCompat.EXTRA_TEXT)
+
     private fun Notification.action(): Notification.Action = actions.single()
 
     private fun ServiceController<OttoService>.tap(action: Notification.Action) = withIntent(shadowOf(action.actionIntent).savedIntent).startCommand(0, 2).also { idle() }
@@ -77,6 +79,32 @@ class OttoServiceTest {
         val service = start(aWatch)
         assertEquals("Otto is watching GTI", service.shown().title())
         assertEquals("Disconnect", service.shown().action().title)
+    }
+
+    @Test
+    fun aConnectedWatchSaysWhichAdapterIsConnected() {
+        val service = start(aWatch)
+        assertEquals("Connected to OBDLink CX.", service.shown().text())
+    }
+
+    @Test
+    fun aWaitingWatchSaysOttoConnectsWhenTheAdapterIsInRange() {
+        val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
+        assertEquals("Waiting for OBDLink CX. Otto connects when it is in range.", service.shown().text())
+    }
+
+    @Test
+    fun aCallWithAWatchKeepsTheCallText() {
+        val service = start(BackgroundWork(AudioMode.Speaker, watching = Watching("GTI", "OBDLink CX", connected = true)))
+        assertEquals("Tap to go back to the call.", service.shown().text())
+    }
+
+    @Test
+    fun theWatchTextFollowsTheLinkWhileTheServiceRuns() {
+        val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
+        app.work.value = aWatch
+        idle()
+        assertEquals("Connected to OBDLink CX.", service.shown().text())
     }
 
     @Test

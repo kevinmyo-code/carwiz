@@ -98,7 +98,8 @@
     <string name="background_call">Call with Otto</string>
     <string name="background_call_text">Tap to go back to the call.</string>
     <string name="background_watching">Otto is watching %1$s</string>
-    <string name="background_watching_text">Otto connects to your adapter when it is in range.</string>
+    <string name="background_watching_connected">Connected to %1$s.</string>
+    <string name="background_watching_waiting">Waiting for %1$s. Otto connects when it is in range.</string>
     <string name="background_refused">Android did not let Otto keep running in the background.</string>
     <string name="background_refused_line">The call or the adapter link may stop when you leave the app.</string>
     <string name="notifications_off">Notifications are off.</string>

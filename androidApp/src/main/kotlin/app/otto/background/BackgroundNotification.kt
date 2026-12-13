@@ -31,7 +31,7 @@ fun Context.backgroundNotification(work: BackgroundWork): Notification {
     return NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_otto_notification)
         .setContentTitle(if (onCall) getString(R.string.background_call) else getString(R.string.background_watching, work.watching?.car))
-        .setContentText(getString(if (onCall) R.string.background_call_text else R.string.background_watching_text))
+        .setContentText(if (onCall) getString(R.string.background_call_text) else work.watching?.let { watchingText(it) })
         .setCategory(if (onCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_SERVICE)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -40,6 +40,9 @@ fun Context.backgroundNotification(work: BackgroundWork): Notification {
         .addAction(0, getString(action.label), serviceAction(action))
         .build()
 }
+
+private fun Context.watchingText(watching: Watching): String =
+    getString(if (watching.connected) R.string.background_watching_connected else R.string.background_watching_waiting, watching.adapter)
 
 private fun Context.openApp(): PendingIntent {
     val open = Intent(this, MainActivity::class.java)
