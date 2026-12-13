@@ -12,10 +12,6 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
     private class Placeholder(val clip: Clip, val notesHz: List<Int>)
 
     private val placeholders = mapOf(
-        ClipKind.Pickup to listOf(
-            Placeholder(Clip("placeholder_pickup_1", "Otto here!"), listOf(660, 880)),
-            Placeholder(Clip("placeholder_pickup_2", "Hey, Otto here."), listOf(660, 990)),
-        ),
         ClipKind.Filler to listOf(Placeholder(Clip("placeholder_filler_1", "One sec."), listOf(520))),
         ClipKind.Apology to listOf(Placeholder(Clip("placeholder_apology_1", "Sorry, I lost you there. Say that again?"), listOf(660, 440))),
     )

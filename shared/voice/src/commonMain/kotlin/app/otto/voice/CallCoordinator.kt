@@ -55,11 +55,9 @@ class CallCoordinator(
 
     private suspend fun route() = coroutineScope {
         timer.callStarted()
-        lines.ottoSaid(speechOut.pickUp().words)
+        var reply: Job? = launch { open() }
         recovery.warmUp(this)
-        callState.value = CallState.Listening
         val feed = SpeechToTextFeed(speechToText, timer)
-        var reply: Job? = null
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect(question::saying) }
         heardOrSent(heard).collect { event ->
@@ -109,6 +107,24 @@ class CallCoordinator(
         val replying = launch { reply(lines.ottoSaying(answering)) }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         return replying
+    }
+
+    private suspend fun open() {
+        recovery.skipOpeningWhenVendorFails {
+            val greeting = speechOut.greeting()
+            lines.ottoSaid(greeting.words)
+            speechOut.say(greeting) {
+                timer.pickupHanded()
+                callState.value = CallState.Speaking
+            }
+            answerer.openingQuestion()?.let { question ->
+                speechOut.say(OttoLine.Spoken(question)) {
+                    lines.ottoSaid(question)
+                    answerer.asked(question)
+                }
+            }
+        }
+        callState.value = CallState.Listening
     }
 
     private suspend fun warmUp() {

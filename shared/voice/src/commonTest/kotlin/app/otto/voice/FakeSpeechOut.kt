@@ -13,9 +13,11 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override val playing: Boolean get() = pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false
 
-    override fun pickUp(): Clip {
+    override fun greeting(): OttoLine = OttoLine.Recorded(pickup)
+
+    override suspend fun say(line: OttoLine, onStart: () -> Unit) {
         pickedUpAtMs = clock.nowMs
-        return pickup
+        onStart()
     }
 
     override suspend fun warmUp() = Unit

@@ -13,7 +13,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class OttoCallTest {
-    private class Parts(scope: TestScope, first: AudioMode, clips: ClipPicker = ClipPicker(FakeClipLibrary(), Random(1))) {
+    private class Parts(
+        scope: TestScope,
+        first: AudioMode,
+        clips: ClipPicker = ClipPicker(FakeClipLibrary(), Random(1)),
+        car: CarSnapshot = gtiWithACatalystCode,
+    ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val routing = FakeAudioRouting()
         val speaker = FakeSpeaker(clock)
@@ -31,7 +36,7 @@ class OttoCallTest {
                 turnEndModel = FakeTurnEndModel(),
             ),
             clips,
-            FakeCarTools(snapshot = gtiWithACatalystCode),
+            FakeCarTools(snapshot = car),
             FakeMemory(),
             VoiceLog { log += it },
             scope.testScheduler.timeSource,
@@ -109,5 +114,27 @@ class OttoCallTest {
             parts.speaker.played.first().what
         }
         assertEquals(emptyList(), pickups.zipWithNext().filter { (a, b) -> a == b })
+    }
+
+    @Test
+    fun withNoRecordedPickupTheCallLogsThePickupWhenTheSpokenGreetingStarts() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(1)))
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        calling.cancel()
+        assertEquals(listOf("pickup after_call_start_ms=250"), parts.log)
+        assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.single())
+    }
+
+    @Test
+    fun aChatOnlyCallShowsTheGreetingAndTheFirstQuestionAsText() = runTest {
+        val unrecorded = ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(1))
+        val parts = Parts(this, AudioMode.ChatOnly, unrecorded, car = CarSnapshot.NoCar)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        calling.cancel()
+        assertEquals(listOf(Who.Otto, Who.Otto), parts.call.transcript.value.map { it.who })
+        assertEquals("Let's set up your car. What do you drive?", parts.call.transcript.value.last().text)
+        assertEquals(emptyList(), parts.textToSpeech.spoken)
     }
 }
