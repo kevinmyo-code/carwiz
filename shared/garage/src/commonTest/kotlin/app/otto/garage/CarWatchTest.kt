@@ -8,7 +8,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -34,10 +33,6 @@ class CarWatchTest {
             delay(1.seconds)
             return file.read()
         }
-    }
-
-    private class StuckWrites(private val file: TextFile) : TextFile by file {
-        override suspend fun write(text: String): Unit = awaitCancellation()
     }
 
     private class RecordingFile(private val file: TextFile) : TextFile by file {
@@ -87,7 +82,7 @@ class CarWatchTest {
 
     @Test
     fun lettingGoFailsLoudlyAfterTenSecondsWhenAScanNeverEnds() = runTest {
-        val watch = watch(garage = SavedGarage(GarageStore(StuckWrites(MemoryFile()), KeptCopies())))
+        val watch = watch(garage = SavedGarage(GarageStore(GatedWrites(MemoryFile()).apply { hold() }, KeptCopies())))
         backgroundScope.launch { watch.scanning.read(obdLink, target = null) }
         runCurrent()
         val started = testScheduler.currentTime

@@ -1,0 +1,83 @@
+package app.otto.garage
+
+import app.otto.obd.DebugLog
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GarageEraseTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val civic = CarId("civic")
+    private val file = MemoryFile()
+    private val writes = GatedWrites(file)
+    private val lines = mutableListOf<String>()
+    private val saved = SavedGarage(GarageStore(writes, KeptCopies()), DebugLog { _, message -> lines += message })
+
+    private fun TestScope.watch() =
+        CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+
+    private suspend fun onThePhone() = GarageStore(file, KeptCopies()).load().garage
+
+    private suspend fun TestScope.eraseWhileASaveIsStuck(stuck: suspend () -> Unit): Job {
+        writes.hold()
+        val save = backgroundScope.launch { stuck() }
+        runCurrent()
+        val started = currentTime
+        val failure = assertFailsWith<IllegalStateException> { saved.erase() }
+        assertEquals("the garage stayed busy for 5s, so it was not erased", failure.message)
+        assertEquals(5_000, currentTime - started)
+        return save
+    }
+
+    @Test
+    fun aScanThatEndsAfterDeleteLeavesTheGarageEmptyAndTheNextScanSaves() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        val watch = watch()
+        writes.hold()
+        backgroundScope.launch { watch.scanning.read(obdLink, target = civic) }
+        runCurrent()
+        assertFailsWith<IllegalStateException> { watch.letGo() }
+        assertFailsWith<IllegalStateException> { saved.erase() }
+        writes.release()
+        runCurrent()
+        assertEquals(Garage(), saved.garage.value)
+        assertEquals(Garage(), onThePhone())
+        assertEquals(listOf("a garage save that began before the erase was erased again"), lines)
+        watch.scanning.read(obdLink, target = null)
+        assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        watch.scanning.addCar("Mum's Corolla")
+        assertEquals(listOf("Mum's Corolla"), onThePhone().cars.map { it.name })
+    }
+
+    @Test
+    fun aChangeWaitingBehindTheStuckSaveLandsInTheErasedGarage() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        eraseWhileASaveIsStuck { saved.update { it.rename(civic, "Old Civic") } }
+        backgroundScope.launch { saved.update { it.add(CarId("new"), "Mum's Corolla") } }
+        writes.release()
+        runCurrent()
+        assertEquals(listOf("Mum's Corolla"), onThePhone().cars.map { it.name })
+        assertEquals(onThePhone(), saved.garage.value)
+    }
+
+    @Test
+    fun anEraseThatTimedOutIsFinishedWhenTheStuckSaveIsCancelled() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        val stuck = eraseWhileASaveIsStuck { saved.update { it.rename(civic, "Old Civic") } }
+        stuck.cancel()
+        writes.release()
+        assertEquals(Garage(), saved.load())
+        assertEquals(Garage(), onThePhone())
+    }
+}

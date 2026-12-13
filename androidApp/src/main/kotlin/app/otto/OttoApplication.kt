@@ -79,7 +79,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
 
-    val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog)) }
+    val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog), debugLog) }
 
     private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
