@@ -34,10 +34,11 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked {
         val (next, result) = change(loaded())
         store.save(next)
-        current.value = next
         if (eraseOwed()) {
             log.write(LogTopic.Garage, "a garage save that began before the erase was erased again")
             eraseNow()
+        } else {
+            current.value = next
         }
         result
     }

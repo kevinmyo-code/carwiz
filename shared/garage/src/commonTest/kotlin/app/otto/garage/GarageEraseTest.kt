@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -79,5 +80,17 @@ class GarageEraseTest {
         writes.release()
         assertEquals(Garage(), saved.load())
         assertEquals(Garage(), onThePhone())
+    }
+
+    @Test
+    fun nothingWatchingTheGarageSeesThePreDeleteGarageAfterTheErase() = runTest {
+        saved.update { it.add(civic, "Dad's Civic") }
+        eraseWhileASaveIsStuck { saved.update { it.rename(civic, "Old Civic") } }
+        val seen = mutableListOf<Garage?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { saved.garage.collect { seen += it } }
+        writes.release()
+        runCurrent()
+        assertEquals(Garage(), seen.last())
+        assertEquals(emptyList(), seen.filter { it?.cars.orEmpty().any { car -> car.name == "Old Civic" } })
     }
 }
