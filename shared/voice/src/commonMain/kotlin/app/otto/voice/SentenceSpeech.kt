@@ -58,6 +58,10 @@ class SentenceSpeech(
 
     override fun apologise() = speaker.play(clips.next(ClipKind.Apology))
 
+    override fun limitReached(): OttoLine = OttoLine.Recorded(clips.next(ClipKind.LimitReached))
+
+    override suspend fun finishPlaying() = delay(speaker.untilQuiet)
+
     override fun stop() {
         speaker.stop()
         timer.speechStopped()

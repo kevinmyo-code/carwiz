@@ -20,11 +20,12 @@ class CallOpeningTest {
         clips: ClipLibrary = unrecorded,
         firstAudioMs: List<Long> = listOf(250),
         interims: List<String> = emptyList(),
+        refusal: Exception? = null,
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
-        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs)
+        val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs, refusal = refusal)
         val speaker = FakeSpeaker(clock)
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text(REPLY))))
         val coordinator = CallCoordinator(
@@ -149,6 +150,18 @@ class CallOpeningTest {
         val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
         call.coordinator.call()
         assertEquals(listOf(TurnMark.GreetingHeard(RING_MS.milliseconds)), call.marks.all<TurnMark.GreetingHeard>())
+    }
+
+    @Test
+    fun aUserAtTheDailyLimitHearsTheLimitLineAfterTheRingAndTheCallEndsWithNoModelCall() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer, firstAudioMs = listOf(300), refusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf(0L to "ring", RING_MS to "limitreached"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
+        val limitLine = clip(call.speaker.played.last().what).words
+        assertEquals(listOf(otto(call.greeting), otto(limitLine)), call.coordinator.transcript.value.untimed())
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+        assertEquals(RING_MS + 800, call.clock.nowMs)
     }
 
     @Test

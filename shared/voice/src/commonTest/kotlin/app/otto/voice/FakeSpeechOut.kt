@@ -37,12 +37,17 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
         apologisedAtMs += clock.nowMs
     }
 
+    override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
+
+    override suspend fun finishPlaying() = Unit
+
     override fun stop() {
         stops++
     }
 
     companion object {
         val pickup = Clip("pickup_1", "Otto here!")
+        val limitLine = Clip("limitreached_1", "Sorry, you've reached today's limit.")
         private const val PICKUP_CLIP_MS = 800L
     }
 }

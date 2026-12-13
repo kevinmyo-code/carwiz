@@ -20,12 +20,13 @@ class CallCoordinatorTest {
         reply: List<String> = listOf("You have ", "one code."),
         speechToTextWarmUpMs: List<Long> = listOf(500),
         modelTimeouts: Int = 0,
+        modelRefusal: Exception? = null,
         val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs)
-        val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts)
+        val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal)
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(
             voice,
@@ -46,6 +47,16 @@ class CallCoordinatorTest {
         12_000L to TurnEvent.UserStarted,
         13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
     )
+
+    @Test
+    fun aTurnTheDailyLimitRefusesEndsTheCallWithTheLimitLineAndNoApology() = runTest {
+        val call = Call(this, twoTurns, modelRefusal = DailyLimitReached())
+        call.coordinator.call()
+        assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
+        assertEquals(FakeSpeechOut.limitLine.words, call.coordinator.transcript.value.last().text)
+        assertEquals(emptyList(), call.speechOut.apologisedAtMs)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
 
     @Test
     fun aWholeTurnRoutesTheUsersWordsToTheModelAndTheReplyToSpeech() = runTest {

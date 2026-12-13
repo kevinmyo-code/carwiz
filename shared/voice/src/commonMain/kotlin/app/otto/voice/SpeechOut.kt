@@ -18,5 +18,9 @@ interface SpeechOut {
 
     fun apologise()
 
+    fun limitReached(): OttoLine
+
+    suspend fun finishPlaying()
+
     fun stop()
 }
