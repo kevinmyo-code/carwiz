@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -25,11 +26,18 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun userFinished() = lock.withLock { open = false }
 
-    suspend fun finalText(): String {
-        val steps = timer.speechToTextSteps()
+    suspend fun finalText(keepWaiting: () -> Boolean): String {
+        val traced = timer.speechToTextSteps()
+        val wordsAfterEnd = MutableStateFlow(false)
+        val steps = { step: SpeechToTextStep ->
+            if (step is SpeechToTextStep.Interim || step is SpeechToTextStep.FinalPiece) wordsAfterEnd.value = true
+            traced(step)
+        }
         awaitSetUp()
         val asked = timer.stopwatch()
-        val words = timer.within(VendorWait.SpeechToTextFinal) { speechToText.finishTurn(steps) }
+        val words = timer.within(VendorWait.SpeechToTextFinal, VendorWait.SpeechToTextNoInterim, { wordsAfterEnd.value || keepWaiting() }) {
+            speechToText.finishTurn(steps)
+        }
         if (words.isNotBlank()) return words
         timer.heardNoWords(asked)
         throw NoWordsHeard()

@@ -62,7 +62,7 @@ class VendorHangTest {
 
     @Test
     fun speechToTextThatNeverSendsTheFinalTextGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS), VendorWait.SpeechToTextFinal)
+        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS), VendorWait.SpeechToTextNoInterim)
     }
 
     @Test
