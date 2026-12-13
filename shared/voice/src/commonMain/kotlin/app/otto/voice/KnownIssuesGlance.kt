@@ -12,7 +12,8 @@ internal object KnownIssuesGlance {
         null -> "$LABEL for the ${vehicle.spoken}: still loading. $NOT_NONE"
         is KnowledgeLookup.Found -> found(vehicle, lookup.pack)
         KnowledgeLookup.NotMatched -> "$LABEL: NHTSA lists no ${vehicle.spoken}, so there are no records to check."
-        is KnowledgeLookup.Unavailable -> "$LABEL for the ${vehicle.spoken}: could not be loaded in this call. $NOT_NONE"
+        is KnowledgeLookup.Unavailable ->
+            "$LABEL for the ${vehicle.spoken}: could not be loaded yet. Call ${OttoTool.LookUpKnownIssues.toolName} to try again. $NOT_NONE"
     }
 
     private fun found(vehicle: VehicleKey, pack: KnowledgePack): String = listOfNotNull(

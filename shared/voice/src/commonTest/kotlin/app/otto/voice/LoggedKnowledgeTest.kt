@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.TimeSource
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 
 class LoggedKnowledgeTest {
     private suspend fun logged(answer: KnowledgeLookup, takesMs: Long, lines: MutableList<String>, clock: TimeSource): KnowledgeLookup =
@@ -28,4 +29,13 @@ class LoggedKnowledgeTest {
     fun theLookupAnswerPassesThroughUnchanged() = runTest {
         assertEquals(KnowledgeLookup.Found(m3Pack), logged(KnowledgeLookup.Found(m3Pack), 0, mutableListOf(), testScheduler.timeSource))
     }
+
+    @Test
+    fun aLookupCutShortByTheToolsWaitLogsATimeout() = runTest {
+        val lines = mutableListOf<String>()
+        val knowledge = LoggedKnowledge(FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 8_000), lines::add, testScheduler.timeSource)
+        assertEquals(null, withTimeoutOrNull(KnownIssues.WAIT_FOR_LOOKUP) { knowledge.lookUp(m3) })
+        assertEquals(listOf("known_issues lookup=timeout ms=5000"), lines)
+    }
 }
+

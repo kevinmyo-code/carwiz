@@ -16,9 +16,9 @@ internal object KnownIssuesReport {
                 "model differently, or the car may not be sold in the US. Check the make, model, and year with the user, and " +
                 "answer only from ${Evidence.GeneralKnowledge}."
         is KnowledgeLookup.Unavailable ->
-            "Not available: the recall and complaint records for the ${vehicle.spoken} could not be loaded in this call " +
-                "(${lookup.reason}). $NOT_NONE Say you cannot check them right now, and suggest checking the VIN on the NHTSA " +
-                "recall site or with a dealer."
+            "Not available: the recall and complaint records for the ${vehicle.spoken} could not be loaded just now " +
+                "(${lookup.reason}). $NOT_NONE Call this again in a moment to try again. If it still fails, say you cannot " +
+                "check them right now, and suggest checking the VIN on the NHTSA recall site or with a dealer."
     }
 
     fun notLookedUp(details: CarDetails): String =
