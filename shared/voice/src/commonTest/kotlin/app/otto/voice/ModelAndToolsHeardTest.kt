@@ -18,13 +18,15 @@ class ModelAndToolsHeardTest {
 
     private val lowCoolant = listOf(ModelEvent.Text("Your coolant is low. "), ModelEvent.Text("Top it up soon."))
     private val okay = listOf(ModelEvent.Text("Okay."))
+    private val howsMyCar = ModelMessage.UserSaid("How's my car?")
+    private val clearMyCodes = ModelMessage.UserSaid("Clear my codes.")
 
     @Test
     fun aReplyHeardOnlyToItsFirstSentenceKeepsOnlyThatSentenceInTheHistory() = runTest {
         val model = model(lowCoolant, okay)
         val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard("Your coolant is low. ".length)
+        otto.answer(howsMyCar).toList()
+        otto.heard(howsMyCar, "Your coolant is low. ".length)
         otto.answer(ModelMessage.UserSaid("What else?")).toList()
         assertEquals(
             listOf(ModelMessage.UserSaid("How's my car?"), ModelMessage.OttoSaid("Your coolant is low. "), ModelMessage.UserSaid("What else?")),
@@ -36,8 +38,8 @@ class ModelAndToolsHeardTest {
     fun aRoundCutWhileItStreamsKeepsTheWordsHeardSoFar() = runTest {
         val model = model(lowCoolant, okay)
         val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?"))
-            .onEach { if (it.startsWith("Top")) otto.heard("Your coolant is low. ".length) }
+        otto.answer(howsMyCar)
+            .onEach { if (it.startsWith("Top")) otto.heard(howsMyCar, "Your coolant is low. ".length) }
             .take(2)
             .toList()
         otto.answer(ModelMessage.UserSaid("What else?")).toList()
@@ -48,8 +50,8 @@ class ModelAndToolsHeardTest {
     fun aReplyCutBeforeAnyWordWasHeardLeavesNoOttoLineInTheHistory() = runTest {
         val model = model(lowCoolant, okay)
         val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard(0)
+        otto.answer(howsMyCar).toList()
+        otto.heard(howsMyCar, 0)
         otto.answer(ModelMessage.UserSaid("What else?")).toList()
         assertEquals(listOf(ModelMessage.UserSaid("How's my car?"), ModelMessage.UserSaid("What else?")), model.asked.last().conversation)
     }
@@ -58,9 +60,9 @@ class ModelAndToolsHeardTest {
     fun wordsHeardLaterComeBackIntoTheHistory() = runTest {
         val model = model(lowCoolant, okay)
         val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).toList()
-        otto.heard(0)
-        otto.heard("Your coolant is low. Top it up soon.".length)
+        otto.answer(howsMyCar).toList()
+        otto.heard(howsMyCar, 0)
+        otto.heard(howsMyCar, "Your coolant is low. Top it up soon.".length)
         otto.answer(ModelMessage.UserSaid("What else?")).toList()
         assertEquals(ModelMessage.OttoSaid("Your coolant is low. Top it up soon."), model.asked.last().conversation[1])
     }
@@ -73,12 +75,34 @@ class ModelAndToolsHeardTest {
             okay,
         )
         val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
-        otto.answer(ModelMessage.UserSaid("Clear my codes.")).toList()
-        otto.heard("Clearing them.\nDone. ".length)
+        otto.answer(clearMyCodes).toList()
+        otto.heard(clearMyCodes, "Clearing them.\nDone. ".length)
         otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
         assertEquals(
             listOf(ModelMessage.OttoSaid("Clearing them."), ModelMessage.OttoSaid("Done. ")),
             model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>(),
         )
+    }
+
+    @Test
+    fun wordsHeardOfATurnTheModelNeverSawLeaveTheReplyBeforeIt() = runTest {
+        val model = model(lowCoolant, okay)
+        val otto = answerer(model)
+        otto.answer(howsMyCar).toList()
+        otto.heard(ModelMessage.UserSaid("And?"), 0)
+        otto.answer(ModelMessage.UserSaid("Also the oil?")).toList()
+        assertEquals(ModelMessage.OttoSaid("Your coolant is low. Top it up soon."), model.asked.last().conversation[1])
+    }
+
+    @Test
+    fun wordsHeardOfAnEarlierTurnWithTheSameWordsLeaveTheLaterTurnAlone() = runTest {
+        val model = model(lowCoolant, lowCoolant, okay)
+        val otto = answerer(model)
+        val first = ModelMessage.UserSaid("Again?")
+        otto.answer(first).toList()
+        otto.answer(ModelMessage.UserSaid("Again?")).toList()
+        otto.heard(first, 0)
+        otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
+        assertEquals(2, model.asked.last().conversation.count { it == ModelMessage.OttoSaid("Your coolant is low. Top it up soon.") })
     }
 }

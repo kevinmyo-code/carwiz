@@ -16,5 +16,5 @@ interface Answerer {
 
     fun interrupted()
 
-    fun heard(chars: Int)
+    fun heard(turn: ModelMessage.FromUser, chars: Int)
 }

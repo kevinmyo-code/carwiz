@@ -11,6 +11,7 @@ class OttoTalk(
     private val canResume: Boolean = false,
     private val silence: () -> Unit = {},
     private val floor: Int = 0,
+    val tellHeard: (chars: Int) -> Unit = {},
 ) {
     private var pausedAt: TimeMark? = null
     private var cut = false

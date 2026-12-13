@@ -33,7 +33,7 @@ class FakeAnswerer(
 
     val heard = mutableListOf<Int>()
 
-    override fun heard(chars: Int) {
+    override fun heard(turn: ModelMessage.FromUser, chars: Int) {
         heard += chars
     }
 

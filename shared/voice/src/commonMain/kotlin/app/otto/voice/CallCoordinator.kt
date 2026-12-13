@@ -154,7 +154,7 @@ class CallCoordinator(
         if (talk == null || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
-        if (!talk.active) answerer.heard(talk.spokenChars)
+        if (!talk.active) talk.tellHeard(talk.spokenChars)
     }
 
     private fun CoroutineScope.resay(talk: OttoTalk): OttoTalk? {
@@ -181,11 +181,11 @@ class CallCoordinator(
                 }
             }
             val saidItAll = !again.isFrozen && again.handedChars == again.shownChars
-            answerer.heard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
+            talk.tellHeard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()
-        return OttoTalk(saying, again, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor)
+        return OttoTalk(saying, again, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
     }
 
     private fun heardSoFar(text: String) {
@@ -243,14 +243,17 @@ class CallCoordinator(
         guess: ModelMessage.UserSaid? = null,
     ): OttoTalk {
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
+        var answered: ModelMessage.FromUser? = null
+        val tellHeard: (Int) -> Unit = { chars -> answered?.let { answerer.heard(it, chars) } }
         val answering = recovery.answerOnceWarm(this, turn) { asked ->
             asking()
+            answered = asked
             answerer.answer(asked, early)
         }
         val count = TalkCount()
         val onCut = trimOnCut { reason, shownChars, spokenChars ->
             timer.replyCut(reason, shownChars, spokenChars)
-            answerer.heard(spokenChars)
+            tellHeard(spokenChars)
         }
         var speaking: Job? = null
         val replying = launch {
@@ -258,10 +261,10 @@ class CallCoordinator(
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
-            if (count.isFrozen) answerer.heard(count.spokenChars)
+            if (count.isFrozen) tellHeard(count.spokenChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
-        return OttoTalk(replying, count, onCut, canResume = !onHold, silence = { speaking?.cancel() })
+        return OttoTalk(replying, count, onCut, canResume = !onHold, silence = { speaking?.cancel() }, tellHeard = tellHeard)
     }
 
     private suspend fun open(count: TalkCount) {

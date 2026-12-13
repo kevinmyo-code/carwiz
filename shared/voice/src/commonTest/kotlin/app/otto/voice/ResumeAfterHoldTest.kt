@@ -194,4 +194,18 @@ class ResumeAfterHoldTest {
         calling.cancel()
         assertEquals(ModelMessage.OttoSaid("One."), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
     }
+
+    @Test
+    fun aTurnCutBeforeTheModelSawItKeepsTheReplyBeforeIt() = runTest {
+        val parts = Parts(this, listOf(threeSentences, okay))
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("Any codes?")
+        delay(5_000)
+        parts.call.type("And?")
+        parts.call.type("Also the oil?")
+        delay(3_000)
+        calling.cancel()
+        assertTrue(ModelMessage.OttoSaid("One. Two. Three.") in parts.model.asked.last().conversation, "history ${parts.model.asked.last().conversation}")
+    }
 }

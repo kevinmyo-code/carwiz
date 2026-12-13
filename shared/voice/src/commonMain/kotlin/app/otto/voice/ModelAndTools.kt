@@ -26,6 +26,7 @@ class ModelAndTools(
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
+    private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
@@ -50,6 +51,7 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
+        answering = turn
         conversation += turn
         emitted = 0
         userTurns++
@@ -101,8 +103,8 @@ class ModelAndTools(
         return calls
     }
 
-    override fun heard(chars: Int) {
-        turnHeard = chars
+    override fun heard(turn: ModelMessage.FromUser, chars: Int) {
+        if (turn === answering) turnHeard = chars
     }
 
     private fun heardConversation(): List<ModelMessage> {
