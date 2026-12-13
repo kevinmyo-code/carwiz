@@ -7,11 +7,18 @@ import app.otto.voice.NameMatch
 import app.otto.voice.OwnerReports
 import app.otto.voice.VehicleKey
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -112,6 +119,22 @@ class BackendVehicleKnowledgeTest {
     fun aLostConnectionIsUnavailable() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         assertEquals(KnowledgeLookup.Unavailable("the backend could not be reached"), knowledge.lookUp(m3))
+    }
+
+    @Test
+    fun cancellingALookupCancelsItsRequest() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val cancelled = AtomicBoolean(false)
+        val client = OkHttpClient.Builder().eventListener(
+            object : EventListener() {
+                override fun canceled(call: Call) = cancelled.set(true)
+            },
+        ).build()
+        val looking = launch { BackendVehicleKnowledge(client, server.url("/").toString()).lookUp(m3) }
+        runCurrent()
+        checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        looking.cancelAndJoin()
+        assertTrue(cancelled.get())
     }
 
     @Test
