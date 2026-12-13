@@ -46,13 +46,19 @@ class TurnDetector(
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
         private var heardReply = false
+        private var echoTailLeft = 0
 
         suspend fun hear(window: AudioWindow, playing: Boolean) {
             val prob = voiceActivity.speechProbability(window)
-            followPlayback(playing)
+            val audible = playing || echoTailLeft > 0
+            echoTailLeft = if (playing) ECHO_TAIL_WINDOWS else maxOf(0, echoTailLeft - 1)
+            followPlayback(audible)
             remember(window)
-            if (gate.firesOn(prob, peakLevel(window), playing)) bargeIn()
-            if (!playing || policy.inActivity) handle(policy.onWindow(prob))
+            if (gate.firesOn(prob, peakLevel(window), audible)) {
+                if (playing) bargeIn()
+                forceStart()
+            }
+            if (!audible || policy.inActivity) handle(policy.onWindow(prob))
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
@@ -90,6 +96,9 @@ class TurnDetector(
         private suspend fun bargeIn() {
             timer.bargeInHeard()
             out.send(TurnEvent.BargeIn)
+        }
+
+        private suspend fun forceStart() {
             policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS) }
         }
 
@@ -124,6 +133,7 @@ class TurnDetector(
 
     companion object {
         const val ECHO_TAIL_MS = 640
+        private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
         private const val TURN_END_PRE_ROLL_MS = 200
         private const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }
