@@ -29,6 +29,7 @@ class CarWatch(
 ) {
     private val link = AdapterLink(radio, time, log, foreground, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
+    private val drive = DriveWatch(log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
 
@@ -42,6 +43,8 @@ class CarWatch(
 
     val reads = CallReads(log)
 
+    val alerts: Flow<DriveAlert> = drive.alerts
+
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
     init {
@@ -51,6 +54,7 @@ class CarWatch(
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
+        scope.launch { drive.run(link.state, link.ready) }
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {

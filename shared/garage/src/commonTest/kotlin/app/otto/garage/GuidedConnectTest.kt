@@ -210,7 +210,7 @@ class GuidedConnectTest {
         assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
     }
 
-    private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
+    private fun scans() = radio.links.sumOf { link -> link.sent.count { it == "0A" } }
 
     @Test
     fun aGuidedCallAfterAnInAppPickReportsTheCarWaitingForANameWithoutReadingAgain() = runTest {
@@ -224,7 +224,7 @@ class GuidedConnectTest {
         val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
         assertEquals(GuidedStep.NeedsName(obdLink, emptyList()), watch.guided.connect(within = 8.seconds))
         assertEquals(offer, watch.scanning.state.value)
-        assertEquals(1, codeReads())
+        assertEquals(1, scans())
     }
 
     @Test

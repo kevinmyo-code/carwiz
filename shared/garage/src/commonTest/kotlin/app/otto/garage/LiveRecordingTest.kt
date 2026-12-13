@@ -98,7 +98,7 @@ class LiveRecordingTest {
         val newest = speeds.last().at
         assertTrue(speeds.first().at >= newest - 5.minutes)
         assertEquals(301, speeds.size)
-        assertEquals(1 + 2, sent("03"))
+        assertEquals(1 + 2, sent("0A"))
     }
 
     @Test
