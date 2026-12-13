@@ -108,10 +108,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aBargeInTellsTheModelHowMuchOfTheReplyWasHeard() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
         launch {
@@ -125,10 +125,10 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aReplyTheUserCutIsNotSaidAgainAfterALaterHold() = runTest {
         val turns = ScriptedTurns(
-            1_000L to TurnEvent.UserStarted,
+            1_000L to TurnEvent.UserStarted(),
             2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
             2_600L to TurnEvent.BargeIn,
-            2_600L to TurnEvent.UserStarted,
+            2_600L to TurnEvent.UserStarted(),
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."), sentenceAudio = 1.seconds)
         launch {
@@ -146,7 +146,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
 
     @Test
     fun aGreetingTheUserCutBeforeItPlayedIsNotOwedAfterAHold() = runTest {
-        val call = CoordinatedCall(this, ScriptedTurns(500L to TurnEvent.UserStarted), pickupStartsIn = 1.seconds)
+        val call = CoordinatedCall(this, ScriptedTurns(500L to TurnEvent.UserStarted()), pickupStartsIn = 1.seconds)
         launch {
             delay(550)
             call.speechToText.heardSoFar.emit("Wait")
