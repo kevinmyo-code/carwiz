@@ -40,7 +40,7 @@ class TurnDetector(
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
-        private val policy = EndOfTurnPolicy(smartAvailable = true)
+        private val policy = EndOfTurnPolicy()
         private val gate = BargeInGate()
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()

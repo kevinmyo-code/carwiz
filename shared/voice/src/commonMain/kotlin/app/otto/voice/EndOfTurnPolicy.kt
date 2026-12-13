@@ -1,10 +1,6 @@
 package app.otto.voice
 
-internal class EndOfTurnPolicy(
-    var smartAvailable: Boolean,
-    private val answerExpected: () -> Boolean = { false },
-    private val wordsFinished: () -> Boolean = { false },
-) {
+internal class EndOfTurnPolicy {
     sealed interface Action {
         data class StartActivity(val onsetWindows: Int) : Action
 
@@ -26,6 +22,7 @@ internal class EndOfTurnPolicy(
     private enum class Phase { Idle, Candidate, Speaking, Silence }
 
     private var phase = Phase.Idle
+    private var smartAvailable = true
     private var candidateWindows = 0
     private var silenceMs = 0
     private var speechMs = 0
@@ -124,7 +121,7 @@ internal class EndOfTurnPolicy(
         val onset = candidateWindows
         candidateWindows = 0
         speechMs = onset * AudioWindow.MS
-        shortMayWait = !answerExpected()
+        shortMayWait = true
         startTurn()
         return listOf(Action.StartActivity(onset))
     }
@@ -149,7 +146,6 @@ internal class EndOfTurnPolicy(
 
     private fun clearBar(score: Float): Float? = when {
         score >= EARLY_THRESHOLD -> EARLY_THRESHOLD
-        score >= EARLY_THRESHOLD_WORDS && speechMs >= SHORT_SPEECH_MS && wordsFinished() -> EARLY_THRESHOLD_WORDS
         else -> null
     }
 
@@ -231,7 +227,6 @@ internal class EndOfTurnPolicy(
         const val CAP_MS = 2_500
         const val THRESHOLD = 0.5f
         const val EARLY_THRESHOLD = 0.95f
-        const val EARLY_THRESHOLD_WORDS = 0.80f
         const val EARLY_MS = 300
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800
