@@ -191,6 +191,12 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theInstructionsFindThePortFromTheCarAndHedgeWhenItIsNotChecked() {
+        assertTrue("To help them find the port, call find_obd_port" in instructions)
+        assertTrue("say you are not sure of the exact spot" in instructions)
+    }
+
+    @Test
     fun aUsPhoneTellsOttoToUseMilesMilesPerHourAndFahrenheit() {
         assertTrue("Give distances in miles, speeds in miles per hour, and temperatures in degrees Fahrenheit." in instructions, instructions)
     }

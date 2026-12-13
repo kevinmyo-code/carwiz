@@ -1,3 +1,9 @@
 package app.otto.voice
 
-data class ToolPorts(val readings: CarReadings, val book: CarDetailsBook, val setup: AdapterSetup)
+data class ToolPorts(
+    val readings: CarReadings,
+    val book: CarDetailsBook,
+    val setup: AdapterSetup,
+    val locations: PortLocations,
+    val car: () -> CarSnapshot,
+)

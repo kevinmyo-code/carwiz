@@ -42,6 +42,7 @@ class AskedCarToolsTest {
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
         NoAdapterSetup,
+        NoPortLocations,
         units,
         TimeSource.Monotonic,
         frame = { within -> frame.also { asked += within } },

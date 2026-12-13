@@ -54,6 +54,12 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "and what to do next.",
         { emptyList() },
     ),
+    FindObdPort(
+        "find_obd_port",
+        "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
+            "is checked, or that the car is not in the table.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
@@ -69,6 +75,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
                 ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
                 ConnectAdapter -> SetupReport.of(setup.connect())
+                FindObdPort -> PortReport.of(car(), locations)
             }
         }
     }

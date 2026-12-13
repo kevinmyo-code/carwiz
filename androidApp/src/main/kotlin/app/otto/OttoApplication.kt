@@ -18,6 +18,7 @@ import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -35,6 +36,7 @@ import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GaragePortLocations
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.phoneCall
@@ -100,7 +102,19 @@ class OttoApplication : Application(), BackgroundHost {
     }
 
     private val carTools: CarTools by lazy {
-        GarageCarTools({ carSnapshot(garage.garage.value, Clock.System.now()) }, { adapterSeen(garage.garage.value, carWatch.state.value) }, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), GarageAdapterSetup(carWatch.guided::connect), units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests, Clock.System::now)
+        GarageCarTools(
+            { carSnapshot(garage.garage.value, Clock.System.now()) },
+            { adapterSeen(garage.garage.value, carWatch.state.value) },
+            carWatch.live,
+            GarageDetailsBook(garage, Clock.System::now, ::newCarId),
+            GarageAdapterSetup(carWatch.guided::connect),
+            GaragePortLocations(checkedPorts),
+            units,
+            TimeSource.Monotonic,
+            carWatch.reads::freezeFrame,
+            carWatch.reads::monitorTests,
+            Clock.System::now,
+        )
     }
 
     val currentCall: CurrentCall by lazy {

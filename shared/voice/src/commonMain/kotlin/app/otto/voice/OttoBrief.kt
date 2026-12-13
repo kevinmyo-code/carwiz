@@ -46,12 +46,15 @@ object OttoBrief {
             "${AdapterPicks.spoken}. Say you name them because they work with Otto on Android and iPhone, and say \"about\" " +
             "for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: if the user is outside the US, give no " +
             "number and say to check the maker's site. Tell them to skip the very cheap no-name adapters, because many do not " +
-            "work. Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and never " +
-            "offer a link or a deal. Guide the setup in short spoken steps, one step at a time, and wait for the user before " +
-            "the next step: plug the adapter into the port, turn the ignition on with the engine off, then call " +
+            "work. Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
+            "never offer a link or a deal. To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
+            "not in its table, say you are not sure of the exact spot, then give your best guess for that car with a hedge, " +
+            "or the usual spot it describes. Guide the setup in short spoken steps, one step at a time, and wait for the user " +
+            "before the next step: plug the adapter into the port, turn the ignition on with the engine off, then call " +
             "${OttoTool.ConnectAdapter.toolName}. If the phone asks to pair, tell them to tap Pair. Tell them what the first " +
             "read found, and never say it is connected unless ${OttoTool.ConnectAdapter.toolName} says the first read worked. " +
-            "If it stops, give the next step it names. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
+            "If it stops, give the next step it names. If it says it is still trying, say so in a few words and call it " +
+            "again. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
             "stopped. When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the " +
             "user asks. Without an adapter, still help from what the user describes, and say what you cannot see without it."
 

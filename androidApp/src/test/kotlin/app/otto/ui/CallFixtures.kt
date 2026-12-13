@@ -11,6 +11,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
+import app.otto.voice.NoPortLocations
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import kotlin.time.Instant
@@ -59,6 +60,7 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     NoAdapterSetup,
+    NoPortLocations,
     Units.UsCustomary,
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },
