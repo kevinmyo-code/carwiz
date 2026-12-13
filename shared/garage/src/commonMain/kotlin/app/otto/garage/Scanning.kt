@@ -171,7 +171,8 @@ class Scanning(
                 is ScanOutcome.Scanned -> {
                     val scan = Scan(now(), outcome.scan)
                     val unknownVin = garage.editUnlessErasedSince(mark) { before ->
-                        before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) to before.hasNoCarWithVinOf(scan)
+                        val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar)
+                        after to after.hasNoCarWithVinOf(scan)
                     } ?: return
                     if (unknownVin) log("refresh dropped: its VIN matches no car") else logOdometerWithoutVin(scan, linkedCar)
                 }

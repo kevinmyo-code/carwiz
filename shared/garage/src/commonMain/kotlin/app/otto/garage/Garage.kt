@@ -94,7 +94,9 @@ data class Garage(
 
     fun refresh(scan: Scan, lastRead: CarId?): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved ?: return this
+        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved
+            ?: firstScanOfTheOnlyCar()?.let { receive(scan, it) } as? Received.Saved
+            ?: return this
         val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
@@ -106,8 +108,12 @@ data class Garage(
         return when (target) {
             is FilingTarget.UserPicked -> Filing.UserPicked(car)
             is FilingTarget.LastRead -> Filing.LastRead(car).takeIf { vin == null }
+            is FilingTarget.FirstScan -> Filing.FirstScan(car)
         }
     }
+
+    private fun firstScanOfTheOnlyCar(): FilingTarget? =
+        cars.singleOrNull()?.takeIf { it.vin == null && it.scans.isEmpty() }?.let { FilingTarget.FirstScan(it.id) }
 
     private fun CarScan.findings(): CarScan = copy(odometer = null)
 

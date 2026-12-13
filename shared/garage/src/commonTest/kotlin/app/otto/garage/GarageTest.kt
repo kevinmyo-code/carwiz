@@ -224,4 +224,18 @@ class GarageTest {
         val refreshed = twoCars.refresh(scan(20, carScan(stored = codes("P0171"))), lastRead = corolla)
         assertEquals(1, refreshed.car(corolla)?.scans?.size)
     }
+
+    @Test
+    fun theFirstRefreshOfTheOnlyCarBeforeItHasAVinIsFiledOnItWithItsVin() {
+        val onboarded = Garage().add(corolla, "New car")
+        val refreshed = onboarded.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null)
+        assertEquals(corollaVin, refreshed.car(corolla)?.vin)
+        assertEquals(listOf(at(20)), refreshed.car(corolla)?.scans?.map { it.at })
+    }
+
+    @Test
+    fun aRefreshWithAnUnknownVinNeverGoesToTheOnlyCarOnceItHasBeenScanned() {
+        val scanned = Garage().add(corolla, "New car", scans = listOf(scan(10)))
+        assertEquals(scanned, scanned.refresh(scan(20, carScan(civicVin)), lastRead = corolla))
+    }
 }
