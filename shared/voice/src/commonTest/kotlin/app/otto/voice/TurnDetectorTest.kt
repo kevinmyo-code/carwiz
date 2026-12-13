@@ -95,19 +95,19 @@ class TurnDetectorTest {
         }
         val events = detector.events(windows) { false }.toList()
         assertEquals(
-            listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)),
+            listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.MicCut, TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)),
             events,
         )
         assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
     }
 
     @Test
-    fun aMicCutWithNoTurnOpenEndsNothing() = runTest {
+    fun aMicCutWithNoTurnOpenEndsNoTurnButIsStillPassedOn() = runTest {
         val detector = TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks), micCuts = flow {
             delay(500)
             emit(Unit)
         })
         val events = detector.events(ScriptedVoice(quiet(1_000), speech(640), quiet(1_000)).windows()) { false }.toList()
-        assertEquals(listOf(TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events)
+        assertEquals(listOf(TurnEvent.MicCut, TurnEvent.UserStarted, TurnEvent.UserFinished(TurnEndReason.Early)), events)
     }
 }

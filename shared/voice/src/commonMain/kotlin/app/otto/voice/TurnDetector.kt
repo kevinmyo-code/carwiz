@@ -66,6 +66,7 @@ class TurnDetector(
             handle(policy.micCut())
             audio.clear()
             recent.clear()
+            out.send(TurnEvent.MicCut)
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
