@@ -13,4 +13,9 @@ class InstallsController < ApplicationController
       daily_turn_limit: Rails.configuration.x.daily_turn_limit
     }
   end
+
+  def destroy
+    install.forget!
+    head :no_content
+  end
 end
