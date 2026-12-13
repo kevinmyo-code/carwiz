@@ -1,6 +1,6 @@
 package app.otto.car
 
-import app.otto.garage.OnDemand
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.MonitorTest
 import app.otto.obd.MonitorTests
@@ -9,7 +9,7 @@ import app.otto.voice.CylinderCount
 import app.otto.voice.TestResult
 import app.otto.voice.TestResults
 
-fun testResults(read: OnDemand<MonitorTests>, units: Units): TestResults = read.answered(TestResults::Unavailable) { tests ->
+fun testResults(read: CallRead<MonitorTests>, units: Units): TestResults = read.answered(TestResults::Unavailable) { tests ->
     when (tests) {
         MonitorTests.OlderProtocol -> TestResults.OlderProtocol
         MonitorTests.NoneSupported -> TestResults.NoneReported

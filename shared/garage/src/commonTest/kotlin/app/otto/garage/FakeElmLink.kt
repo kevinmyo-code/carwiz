@@ -2,9 +2,13 @@ package app.otto.garage
 
 import app.otto.obd.ByteLink
 import app.otto.obd.LinkClosedException
+import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 
 val healthyCar = mapOf(
     "ATZ" to "ELM327 v1.5",
@@ -25,7 +29,11 @@ val healthyCar = mapOf(
     "0101" to "410100076500",
 )
 
-class FakeElmLink(var replies: Map<String, String> = healthyCar, var dropsOn: String? = null) : ByteLink {
+class FakeElmLink(
+    var replies: Map<String, String> = healthyCar,
+    var dropsOn: String? = null,
+    private val slowReplies: SlowReplies? = null,
+) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
     var silentOn: Set<String> = emptySet()
@@ -38,6 +46,14 @@ class FakeElmLink(var replies: Map<String, String> = healthyCar, var dropsOn: St
         if (command == dropsOn) drop()
         if (command in silentOn) return
         val reply = "${replies[command] ?: "?"}\r\r>".encodeToByteArray()
+        val takes = slowReplies?.takes?.get(command)
+        if (takes != null) {
+            slowReplies.scope.launch {
+                delay(takes)
+                output.trySend(reply)
+            }
+            return
+        }
         if (output.trySend(reply).isFailure) throw LinkClosedException()
     }
 
@@ -45,3 +61,5 @@ class FakeElmLink(var replies: Map<String, String> = healthyCar, var dropsOn: St
         output.close()
     }
 }
+
+class SlowReplies(val scope: CoroutineScope, val takes: Map<String, Duration>)

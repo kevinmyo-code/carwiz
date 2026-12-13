@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import app.otto.garage.CallLive
-import app.otto.garage.OnDemand
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
@@ -54,6 +54,6 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     MutableStateFlow(CallLive.Off),
     Units.UsCustomary,
     TimeSource.Monotonic,
-    frame = { OnDemand.NoAdapter },
-    tests = { OnDemand.NoAdapter },
+    frame = { CallRead.NoAdapter },
+    tests = { CallRead.NoAdapter },
 )

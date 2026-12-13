@@ -1,7 +1,7 @@
 package app.otto.voice
 
 import app.otto.garage.CallLive
-import app.otto.garage.OnDemand
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.CylinderMisfires
 import app.otto.obd.DtcCode
@@ -31,8 +31,8 @@ class AskedCarToolsTest {
     private val asked = mutableListOf<Duration>()
 
     private fun tools(
-        frame: OnDemand<FreezeFrame> = OnDemand.NoAdapter,
-        tests: OnDemand<MonitorTests> = OnDemand.NoAdapter,
+        frame: CallRead<FreezeFrame> = CallRead.NoAdapter,
+        tests: CallRead<MonitorTests> = CallRead.NoAdapter,
         units: Units = Units.UsCustomary,
     ) = GarageCarTools(
         MutableStateFlow(CarSnapshot.NoCar),
@@ -55,7 +55,7 @@ class AskedCarToolsTest {
 
     @Test
     fun theFreezeFrameReachesOttoInThePhonesUnitsWithItsCodeAndWhatItDoesNotHold() = runTest {
-        val answer = tools(OnDemand.Done(Reading.Read(frame))).run(readFrame)
+        val answer = tools(CallRead.Done(Reading.Read(frame))).run(readFrame)
         val lines = answer.lines()
         assertTrue(lines[0].startsWith("Freeze frame saved when P0301 set ("), answer)
         assertEquals("- coolant temperature: 181 °F", lines[1])
@@ -67,7 +67,7 @@ class AskedCarToolsTest {
 
     @Test
     fun aMetricPhoneHearsTheFreezeFrameInCelsiusAndKilometresPerHour() = runTest {
-        val answer = tools(OnDemand.Done(Reading.Read(frame)), units = Units.Metric).run(readFrame)
+        val answer = tools(CallRead.Done(Reading.Read(frame)), units = Units.Metric).run(readFrame)
         assertTrue("- coolant temperature: 83 °C" in answer, answer)
         assertTrue("- vehicle speed: 50 km/h" in answer, answer)
     }
@@ -75,10 +75,10 @@ class AskedCarToolsTest {
     @Test
     fun eachReasonANeededReadFailedIsSaidPlainly() = runTest {
         val reasons = mapOf(
-            OnDemand.NoAdapter to "the adapter is not connected",
-            OnDemand.LinkLost to "the adapter link dropped during the read",
-            OnDemand.TookTooLong to "the car did not answer in time, and the engine may be off",
-            OnDemand.Done(Reading.NotRead.NoData) to "no data",
+            CallRead.NoAdapter to "the adapter is not connected",
+            CallRead.LinkLost to "the adapter link dropped during the read",
+            CallRead.InProgress to "the car has not finished answering, and the engine may be off",
+            CallRead.Done(Reading.NotRead.NoData) to "no data",
         )
         reasons.forEach { (outcome, reason) ->
             assertEquals("The freeze frame was not read: $reason.", tools(frame = outcome).run(readFrame))
@@ -106,7 +106,7 @@ class AskedCarToolsTest {
             ),
         )
         assertEquals(listOf(CylinderMisfires(1, 0, null), CylinderMisfires(3, 14, null)), results.misfires)
-        val answer = tools(tests = OnDemand.Done(Reading.Read(results))).run(readTests)
+        val answer = tools(tests = CallRead.Done(Reading.Read(results))).run(readTests)
         assertTrue("Misfire count this drive cycle: cylinder 3 14, the others 0." in answer, answer)
         assertTrue("- catalyst monitor bank 1, maker-defined test 91: passed with margin (value 0.25, upper limit 0.7)" in answer, answer)
         assertTrue("Not read: misfire monitor cylinder 4 (no data)." in answer, answer)
@@ -116,7 +116,7 @@ class AskedCarToolsTest {
     @Test
     fun aTemperatureTestReachesOttoInThePhonesUnits() = runTest {
         val heater = MonitorTest(MonitorId(0x61), TestId(0x91), TestScale.Known(0x96, TestUnit.Shown(LiveUnit.Temperature)), 90.0, null, 100.0)
-        val read = OnDemand.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x61) to Reading.Read(listOf(heater))))))
+        val read = CallRead.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x61) to Reading.Read(listOf(heater))))))
         assertTrue("(value 194 °F, upper limit 212 °F)" in tools(tests = read, units = Units.UsCustomary).run(readTests))
         assertTrue("(value 90 °C, upper limit 100 °C)" in tools(tests = read, units = Units.Imperial).run(readTests))
     }
@@ -124,14 +124,14 @@ class AskedCarToolsTest {
     @Test
     fun anUnknownUnitReachesOttoAsUnknown() = runTest {
         val raw = MonitorTest(MonitorId(0x01), TestId(0x85), TestScale.Unknown(0x70), 16.0, 5.0, 32.0)
-        val answer = tools(tests = OnDemand.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x01) to Reading.Read(listOf(raw))))))).run(readTests)
+        val answer = tools(tests = CallRead.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x01) to Reading.Read(listOf(raw))))))).run(readTests)
         assertTrue("raw value 16, lower limit 5, upper limit 32, unit unknown" in answer, answer)
     }
 
     @Test
     fun anOlderProtocolAndNoMonitorsAreToldApart() = runTest {
-        assertTrue(tools(tests = OnDemand.Done(Reading.Read(MonitorTests.OlderProtocol))).run(readTests).contains("older OBD protocol"))
-        assertEquals("The car reports no monitor test results.", tools(tests = OnDemand.Done(Reading.Read(MonitorTests.NoneSupported))).run(readTests))
+        assertTrue(tools(tests = CallRead.Done(Reading.Read(MonitorTests.OlderProtocol))).run(readTests).contains("older OBD protocol"))
+        assertEquals("The car reports no monitor test results.", tools(tests = CallRead.Done(Reading.Read(MonitorTests.NoneSupported))).run(readTests))
     }
 
     private fun misfire(monitor: Int, test: Int, count: Double) =

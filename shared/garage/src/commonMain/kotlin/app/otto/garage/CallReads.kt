@@ -1,0 +1,81 @@
+package app.otto.garage
+
+import app.otto.obd.DebugLog
+import app.otto.obd.FreezeFrame
+import app.otto.obd.LinkClosedException
+import app.otto.obd.LogTopic
+import app.otto.obd.MonitorTests
+import app.otto.obd.ReadyAdapter
+import app.otto.obd.Reading
+import kotlin.time.Duration
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+
+sealed interface CallRead<out T> {
+    data object NoAdapter : CallRead<Nothing>
+    data object InProgress : CallRead<Nothing>
+    data object LinkLost : CallRead<Nothing>
+    data class Done<out T>(val reading: Reading<T>) : CallRead<T>
+}
+
+class CallReads(private val log: DebugLog = DebugLog.Off) {
+    private val frame = MutableStateFlow<CallRead<FreezeFrame>>(CallRead.NoAdapter)
+    private val tests = MutableStateFlow<CallRead<MonitorTests>>(CallRead.NoAdapter)
+
+    suspend fun run(callUp: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
+        callUp.distinctUntilChanged().collectLatest { up ->
+            frame.value = CallRead.NoAdapter
+            tests.value = CallRead.NoAdapter
+            if (up) adapter.collectLatest { ready -> if (ready == null) unread(CallRead.NoAdapter) else readUntilDone(ready) }
+        }
+    }
+
+    suspend fun freezeFrame(within: Duration): CallRead<FreezeFrame> = settled(frame, within)
+
+    suspend fun monitorTests(within: Duration): CallRead<MonitorTests> = settled(tests, within)
+
+    private suspend fun <T> settled(state: MutableStateFlow<CallRead<T>>, within: Duration): CallRead<T> =
+        state.value.takeIf { it != CallRead.InProgress }
+            ?: withTimeoutOrNull(within) { state.first { it != CallRead.InProgress } }
+            ?: CallRead.InProgress
+
+    private suspend fun readUntilDone(ready: ReadyAdapter) {
+        try {
+            while (true) {
+                val frameRead = read(frame, "freeze frame") { ready.freezeFrame() }
+                val testsRead = read(tests, "monitor tests") { ready.monitorTests() }
+                if (frameRead && testsRead) return
+                delay(LiveRecorder.ASK_AGAIN_AFTER)
+            }
+        } catch (_: LinkClosedException) {
+            log("link closed during a background read")
+            unread(CallRead.LinkLost)
+        }
+    }
+
+    private suspend fun <T> read(state: MutableStateFlow<CallRead<T>>, what: String, reading: suspend () -> Reading<T>): Boolean {
+        if (state.value.isRead()) return true
+        state.value = CallRead.InProgress
+        val result = reading()
+        log("$what read for the call: $result")
+        state.value = CallRead.Done(result)
+        return result is Reading.Read
+    }
+
+    private fun unread(next: CallRead<Nothing>) {
+        frame.unread(next)
+        tests.unread(next)
+    }
+
+    private fun <T> MutableStateFlow<CallRead<T>>.unread(next: CallRead<Nothing>) = update { if (it.isRead()) it else next }
+
+    private fun CallRead<*>.isRead(): Boolean = this is CallRead.Done && reading is Reading.Read
+
+    private fun log(message: String) = log.write(LogTopic.Live, message)
+}

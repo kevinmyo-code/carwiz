@@ -4,7 +4,7 @@ import app.otto.car.liveWindow
 import app.otto.car.storedFrame
 import app.otto.car.testResults
 import app.otto.garage.CallLive
-import app.otto.garage.OnDemand
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
@@ -18,8 +18,8 @@ class GarageCarTools(
     private val live: StateFlow<CallLive>,
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
-    private val frame: suspend (within: Duration) -> OnDemand<FreezeFrame>,
-    private val tests: suspend (within: Duration) -> OnDemand<MonitorTests>,
+    private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
+    private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
 ) : CarTools, CarReadings {
     override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this)
 

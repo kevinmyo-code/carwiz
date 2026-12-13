@@ -1,6 +1,6 @@
 package app.otto.car
 
-import app.otto.garage.OnDemand
+import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.FreezeFrame
@@ -11,7 +11,7 @@ import app.otto.voice.FrameValue
 import app.otto.voice.Measured
 import app.otto.voice.StoredFrame
 
-fun storedFrame(read: OnDemand<FreezeFrame>, units: Units): StoredFrame = read.answered(StoredFrame::Unavailable) { frame ->
+fun storedFrame(read: CallRead<FreezeFrame>, units: Units): StoredFrame = read.answered(StoredFrame::Unavailable) { frame ->
     when (frame) {
         FreezeFrame.NoneStored -> StoredFrame.NoneStored
         is FreezeFrame.Stored -> frame(frame, units)
