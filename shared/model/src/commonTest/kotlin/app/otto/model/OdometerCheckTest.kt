@@ -11,8 +11,14 @@ class OdometerCheckTest {
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
 
     @Test
-    fun aFirstReadingIsAlwaysPlausible() {
+    fun aFirstReadingUpToTheCapIsPlausible() {
         assertEquals(OdometerCheck.Plausible, checkOdometer(Miles(5), last = null, now))
+        assertEquals(OdometerCheck.Plausible, checkOdometer(Miles(MOST_MILES_ON_A_FIRST_READING), last = null, now))
+    }
+
+    @Test
+    fun aFirstReadingAboveTheCapIsHeldBack() {
+        assertEquals(OdometerCheck.FirstReadingTooHigh, checkOdometer(Miles(MOST_MILES_ON_A_FIRST_READING + 1), last = null, now))
     }
 
     @Test

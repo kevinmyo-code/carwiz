@@ -77,6 +77,22 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun aFirstOdometerAboveAMillionMilesIsHeldBack() = runTest {
+        val result = save("make" to "Toyota", "odometer_miles" to "6400000")
+        assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
+        assertEquals(
+            "Saved make Toyota. The odometer was not saved: 6400000 miles is more than a car's odometer is likely to show. " +
+                "Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
+            result,
+        )
+    }
+
+    @Test
+    fun aConfirmedFirstOdometerAboveAMillionMilesIsSaved() = runTest {
+        assertEquals("Saved odometer 1200000 miles.", save("odometer_miles" to "1200000", "odometer_confirmed" to "true"))
+    }
+
+    @Test
     fun aConfirmedOdometerIsSavedEvenFarBelowTheLastReading() = runTest {
         val book = RecordingBook(last = lastWeek)
         assertEquals("Saved odometer 6400 miles.", save("odometer_miles" to "6400", "odometer_confirmed" to "true", into = book))

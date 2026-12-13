@@ -38,6 +38,7 @@ internal object CarDetailsTool {
         val said = "${odometer.said} ${units.distance.spoken}"
         val why = when (check) {
             OdometerCheck.Plausible -> return null
+            OdometerCheck.FirstReadingTooHigh -> "is more than a car's odometer is likely to show"
             is OdometerCheck.FarBelowLast -> "is far below the last reading, ${spokenReading(check.last, units)}"
             is OdometerCheck.TooFarAboveLast -> "is more than the car could have driven since the last reading, ${spokenReading(check.last, units)}"
         }
