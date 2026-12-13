@@ -9,9 +9,12 @@ internal object MaintenanceFacts {
             "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
             "again confirmed only if they say it is right."
 
+    private const val QUICK_CHECK_OPEN = "When the car facts list a maintenance quick check, offer it once in the call."
+
+    private const val AFTER_SETUP = "If details are missing, offer it right after you say \"That's all I need\"."
+
     private const val QUICK_CHECK =
-        "When the car facts list a maintenance quick check, offer it once in the call. If details are missing, offer it right " +
-            "after you say \"That's all I need\". If no details are missing, offer it once you have helped with what the user called " +
+        "If no details are missing, offer it once you have helped with what the user called " +
             "about, or straight away if they called for nothing in particular. Offer it in a turn of its own: never in the same turn " +
             "as the adapter offer or any other question. If your reply already asks something, wait for a later turn. If the user " +
             "called about a problem that could make the car unsafe, help with that first. Offer it in a few words, such as \"I can " +
@@ -19,7 +22,8 @@ internal object MaintenanceFacts {
             "item at a time, such as \"When was your last oil change?\", and save each answer that way. If the user does not know " +
             "an item, wants to skip it, or turns the check down, save each item left as not known and move on."
 
-    val GUIDE = "$LOGGING $QUICK_CHECK"
+    fun guide(detailsMissing: Boolean): String =
+        listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
     fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
