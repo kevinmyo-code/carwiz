@@ -80,6 +80,12 @@ class SaveConfirmationsTest {
     }
 
     @Test
+    fun aFirstCarSetUpInOneAnswerClosesSetUp() {
+        val setUp = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = emptyList()))
+        assertEquals(ConfirmNext.CloseOut, said(details(civic, miles, newCar = true), car = setUp, carBefore = CarSnapshot.NoCar).next)
+    }
+
+    @Test
     fun everyLineUsesEachOfItsWordings() {
         val confirmations = SaveConfirmations(Random(11))
         val saves = listOf(details(civic, newCar = true), details(yearAndEngine), details(skipped = setOf(CriticalDetail.Engine)), CleanSave.ServiceSkipped(ServiceItem.OilChange))

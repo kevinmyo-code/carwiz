@@ -22,7 +22,7 @@ class SaveConfirmations(private val random: Random) {
         return when {
             before != TurnWords.None -> ConfirmNext.Wait to null
             gap != null -> ConfirmNext.GapQuestion to GapQuestion.of(gap).replaceFirstChar(Char::uppercaseChar)
-            GapQuestion.first(carBefore) != null -> ConfirmNext.CloseOut to say(SaveLine.CloseOut, "", opened = false)
+            GapQuestion.inSetup(carBefore) -> ConfirmNext.CloseOut to say(SaveLine.CloseOut, "", opened = false)
             else -> ConfirmNext.Wait to null
         }
     }

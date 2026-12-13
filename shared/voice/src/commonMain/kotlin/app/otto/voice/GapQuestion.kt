@@ -20,6 +20,8 @@ internal object GapQuestion {
         is CriticalGap.StaleOdometer -> STALE_ODOMETER
     }
 
+    fun inSetup(car: CarSnapshot): Boolean = car == CarSnapshot.NoCar || first(car) != null
+
     fun first(car: CarSnapshot): CriticalGap? = when (car) {
         CarSnapshot.NoCar -> null
         is CarSnapshot.NotScanned -> car.setup.gaps.firstOrNull()
