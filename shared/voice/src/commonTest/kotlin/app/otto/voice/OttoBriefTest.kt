@@ -128,7 +128,7 @@ class OttoBriefTest {
     @Test
     fun ottoHearsWhenTheAdapterHistoryIsNotKnownYetAndDoesNotOfferTheGuide() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Unknown, nothingRemembered, Units.UsCustomary)
-        assertTrue("- OBD adapter: not known yet, because the garage has not loaded. Do not offer the adapter guide until it is known." in facts, facts)
+        assertTrue("- OBD adapter: Otto cannot tell yet whether an adapter has connected on this phone. Do not offer the adapter guide until it is known." in facts, facts)
     }
 
     @Test

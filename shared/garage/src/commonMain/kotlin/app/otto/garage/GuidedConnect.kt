@@ -49,6 +49,7 @@ class GuidedConnect(
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(): GuidedStep {
+        (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
         val target = garage.load().selected
         val adapter = link.value.heldAdapter ?: when (val end = scanning.search(target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
             is SearchEnd.Picked -> end.adapter
@@ -58,13 +59,17 @@ class GuidedConnect(
         }
         return when (val end = scanning.read(adapter, target)) {
             is ReadEnd.Filed -> firstRead(adapter, end.scan, end.car)
-            is ReadEnd.Unfiled -> firstRead(adapter, end.scan, car = null)
+            is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)
         }
     }
 
-    private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId?): GuidedStep =
-        if (scan.reads.stored is Reading.Read) GuidedStep.FirstRead(adapter, scan.reads.activeCodes(), car) else GuidedStep.CodesNotRead(adapter)
+    private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId): GuidedStep =
+        scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car) } ?: GuidedStep.CodesNotRead(adapter)
+
+    private fun needsName(adapter: NearbyAdapter?, scan: Scan): GuidedStep = GuidedStep.NeedsName(adapter, scan.storedCodes())
+
+    private fun Scan.storedCodes(): List<ActiveCode>? = if (reads.stored is Reading.Read) reads.activeCodes() else null
 
     private inner class Attempt(val step: Deferred<Result<GuidedStep>>) {
         @Volatile private var finished: ComparableTimeMark? = null
