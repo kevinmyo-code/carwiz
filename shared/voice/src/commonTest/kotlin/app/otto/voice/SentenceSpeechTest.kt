@@ -163,9 +163,13 @@ class SentenceSpeechTest {
     @Test
     fun eachSentenceCountsAsSpokenOnceAllItsAudioReachesTheSpeaker() = runTest {
         val parts = parts()
-        val spoken = mutableListOf<Pair<Long, Int>>()
-        parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = { spoken += parts.speaker.played.size.toLong() to it }) {}
-        assertEquals(listOf(1L to "One.".length, 2L to "Two.".length), spoken)
+        var spokenChars = 0
+        val spoken = mutableListOf<Pair<Long, String>>()
+        parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = {
+            spokenChars += it
+            spoken += parts.speaker.played.size.toLong() to "One. Two.".take(spokenChars)
+        }) {}
+        assertEquals(listOf(1L to "One.", 2L to "One. Two."), spoken)
     }
 
     @Test
