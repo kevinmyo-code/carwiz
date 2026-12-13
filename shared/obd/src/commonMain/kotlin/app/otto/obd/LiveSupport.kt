@@ -2,7 +2,7 @@ package app.otto.obd
 
 data class LiveSupport(val pids: Set<LivePid>, val oxygenSensors: OxygenSensorLayout)
 
-private const val RANGE_SIZE = 0x20
+internal const val RANGE_SIZE = 0x20
 private const val BITMAP_BYTES = 4
 private const val BITS_PER_BYTE = 8
 

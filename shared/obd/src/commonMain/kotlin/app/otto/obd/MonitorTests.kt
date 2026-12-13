@@ -53,8 +53,7 @@ data class MisfireTotal(val thisDrive: Int?, val lastTenAverage: Int?)
 private fun List<MonitorTest>.count(test: Int): Int? = firstOrNull { it.test.id == test }?.value?.toInt()
 
 internal const val TEST_SERVICE = 0x06
-internal val monitorRanges: List<Int> = (0..0xE0 step 0x20).toList()
-private const val RANGE_SIZE = 0x20
+internal val monitorRanges: List<Int> = (0..0xE0 step RANGE_SIZE).toList()
 private const val RECORD_BYTES = 9
 private const val CLOSE_TO_LIMIT = 0.1
 
