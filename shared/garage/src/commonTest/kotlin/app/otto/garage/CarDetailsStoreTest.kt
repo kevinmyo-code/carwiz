@@ -77,7 +77,7 @@ class CarDetailsStoreTest {
     fun aDecodeWithAWarningOttoDoesNotKnowIsDroppedAndLogged() = runTest {
         file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","warnings":["Haunted"]}}]}"""
         assertEquals(null, loggedStore.load().garage.cars.single().decode)
-        assertTrue("Haunted" in lines.single())
+        assertEquals("Otto/Garage dropped unreadable VIN decode of car a", lines.single())
     }
 
     @Test
@@ -111,7 +111,7 @@ class CarDetailsStoreTest {
         val load = loggedStore.load()
         assertEquals(emptyList(), load.problems)
         assertEquals(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList())), load.garage.cars)
-        assertTrue(lines.single().let { it.startsWith("Otto/Garage") && "soon" in it })
+        assertEquals("Otto/Garage dropped unreadable VIN decode of car a", lines.single())
     }
 
     @Test
@@ -125,7 +125,7 @@ class CarDetailsStoreTest {
     fun aDecodeWithAnOutcomeOttoDoesNotKnowIsDroppedAndLogged() = runTest {
         file.text = """{"cars":[{"id":"a","name":"Corolla","vin":"${corollaVin.value}","decode":{"outcome":"Maybe"}}]}"""
         assertEquals(null, loggedStore.load().garage.cars.single().decode)
-        assertTrue("Maybe" in lines.single())
+        assertEquals("Otto/Garage dropped unreadable VIN decode of car a", lines.single())
     }
 
     @Test
