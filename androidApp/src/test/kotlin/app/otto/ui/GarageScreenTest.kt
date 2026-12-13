@@ -142,9 +142,10 @@ class GarageScreenTest {
     }
 
     @Test
-    fun aDroppedLinkShowsTheReconnectTry() {
+    fun aReconnectingLinkSaysItWaitsForTheAdapter() {
         showLink(LinkState.Reconnecting(obdLink, attempt = 3))
-        compose.onNodeWithText("Connection to OBDLink CX dropped. Reconnecting, try 3.").assertExists()
+        compose.onNodeWithText("Waiting for OBDLink CX. Otto connects when it is in range.").assertExists()
+        compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
     }
 
     @Test
