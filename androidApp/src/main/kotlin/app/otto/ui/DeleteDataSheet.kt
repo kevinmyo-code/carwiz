@@ -24,7 +24,8 @@ fun DeleteDataSheet(state: DeleteData, actions: DeleteDataActions) {
             onDismiss = actions.onClose,
             buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
         ) {
-            Text(stringResource(state.server.deletedText), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+            Text(stringResource(state.end.server.deletedText), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+            if (state.end.oldTokenKept) Text(stringResource(R.string.my_data_old_token_kept), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
         }
         is DeleteData.Asking -> AskSheet(state.problem, deleting = false, actions)
         DeleteData.Deleting -> AskSheet(problem = null, deleting = true, actions)
@@ -69,6 +70,7 @@ private val ServerPart.deletedText: Int
 private val DeletionEnd.NotDone.text: Int
     get() = when (this) {
         DeletionEnd.NotDone.CallRunning -> R.string.my_data_not_deleted_call
+        DeletionEnd.NotDone.TokenUnreadable -> R.string.my_data_not_deleted_token
         DeletionEnd.NotDone.ServerNotReached -> R.string.my_data_not_deleted_server
         DeletionEnd.NotDone.PhoneNotCleared -> R.string.my_data_not_cleared_on_phone
     }

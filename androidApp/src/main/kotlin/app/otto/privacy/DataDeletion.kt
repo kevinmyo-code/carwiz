@@ -4,7 +4,6 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
-import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -18,33 +17,43 @@ class DataDeletion(
     private val log: DebugLog,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    suspend fun delete(): DeletionEnd {
-        if (callRunning()) return DeletionEnd.NotDone.CallRunning
-        val server = removedFromServer() ?: return DeletionEnd.NotDone.ServerNotReached
-        if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared
-        token.forget()
-        registerFresh()
-        return DeletionEnd.Deleted(server)
+    private sealed interface Stored {
+        data class Token(val value: String) : Stored
+
+        data object None : Stored
+
+        data object Unreadable : Stored
     }
 
-    private suspend fun removedFromServer(): ServerPart? = try {
-        withContext(io) {
-            val stored = token.stored() ?: return@withContext ServerPart.NoInstallKnown
+    suspend fun delete(): DeletionEnd {
+        if (callRunning()) return DeletionEnd.NotDone.CallRunning
+        val read = attempt("install token not read") { token.stored()?.let(Stored::Token) ?: Stored.None } ?: Stored.Unreadable
+        val stored = when (read) {
+            is Stored.Token -> read.value
+            Stored.None -> null
+            Stored.Unreadable -> return DeletionEnd.NotDone.TokenUnreadable
+        }
+        val server = removedFromServer(stored) ?: return DeletionEnd.NotDone.ServerNotReached
+        if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared
+        val forgotten = attempt("old install token not cleared") { token.forget() } != null
+        if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
+        return DeletionEnd.Deleted(server, oldTokenKept = !forgotten)
+    }
+
+    private suspend fun removedFromServer(stored: String?): ServerPart? {
+        if (stored == null) return ServerPart.NoInstallKnown
+        return attempt("server not reached") {
             server.remove(stored)
             ServerPart.Deleted
         }
+    }
+
+    private suspend fun <T : Any> attempt(failure: String, work: () -> T): T? = try {
+        withContext(io) { work() }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        log.write(LogTopic.Garage, "delete my data: server not reached: ${e::class.simpleName}")
+        log.write(LogTopic.Garage, "delete my data: $failure: ${e::class.simpleName}")
         null
-    }
-
-    private suspend fun registerFresh() {
-        try {
-            withContext(io) { token.value() }
-        } catch (e: IOException) {
-            log.write(LogTopic.Garage, "delete my data: fresh install not registered, the next call registers it: ${e::class.simpleName}")
-        }
     }
 }

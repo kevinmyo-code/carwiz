@@ -20,6 +20,7 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import java.security.ProviderException
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +134,24 @@ class DeleteDataSheetTest {
         compose.onNodeWithText("Otto deleted your data from this phone.").assertExists()
         compose.onNodeWithText("Otto deleted your data from its server and from this phone.").assertDoesNotExist()
         assertEquals(1, phoneDeletions)
+    }
+
+    @Test
+    fun aTokenThatCannotBeClearedIsNamedUnderTheDeletedData() {
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Your data is deleted").assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertExists()
+    }
+
+    @Test
+    fun aTokenThatCannotBeReadSaysNothingWasDeleted() {
+        store.readFails = ProviderException("keystore is locked")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again.").assertExists()
+        assertEquals(0, phoneDeletions)
     }
 
     @Test
