@@ -52,6 +52,7 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 | Decision | What is known |
 | --- | --- |
 | How long the phone keeps a car's knowledge pack | Proposed: until the car is deleted from the garage, refreshed once a week. Rails caches each car for 7 days and serves an older copy, marked stale, when NHTSA fails. See [vehicle knowledge](../backend/README.md#vehicle-knowledge). |
+| Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. The phone must say which model each recall was filed under, which #163 tracks. Each recall carries `filed_under` for that. See [name matching](../backend/README.md#name-matching). |
 | Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
 
 ## Proposed: decide before any power-user work
