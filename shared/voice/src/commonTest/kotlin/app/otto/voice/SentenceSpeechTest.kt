@@ -198,6 +198,17 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun aSentenceWithNoAudioLeavesNoGapInTheCountOfTheSentencesAfterIt() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, silent = setOf("Two."))
+        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val count = TalkCount()
+        speech.speak(flowOf("One. Two. Three."), onSpoken = count::spoken) {}
+        delay(2_000)
+        assertEquals("One. Two. Three.".length, count.heardChars)
+    }
+
+    @Test
     fun aSentenceInSeveralChunksIsSpokenFromItsFirstAudioAndHeardAfterItsLast() = runTest {
         val clock = TestClock(testScheduler.timeSource)
         val tts = FakeTextToSpeech(clock, laterAudioMs = listOf(1_000))

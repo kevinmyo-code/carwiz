@@ -88,11 +88,12 @@ class SentenceSpeech(
     private fun spokenAudio(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit): Flow<ReplyAudio> = flow {
         val splitter = SentenceSplitter()
         val text = StringBuilder()
-        var spokenTo = 0
+        var splitTo = 0
+        var countedTo = 0
         suspend fun speakAndCount(sentence: String) {
-            val end = text.indexOf(sentence, spokenTo) + sentence.length
-            speakSentence(sentence, end - spokenTo, onSpoken)
-            spokenTo = end
+            val end = text.indexOf(sentence, splitTo) + sentence.length
+            if (speakSentence(sentence, end - countedTo, onSpoken)) countedTo = end
+            splitTo = end
         }
         reply.buffer(Channel.UNLIMITED).collect { delta ->
             text.append(delta)
@@ -101,7 +102,7 @@ class SentenceSpeech(
         splitter.flush()?.let { speakAndCount(it) }
     }
 
-    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String, chars: Int, onSpoken: (SpokenSentence) -> Unit) {
+    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String, chars: Int, onSpoken: (SpokenSentence) -> Unit): Boolean {
         var spoken: SpokenSentence? = null
         audioOf(sentence).collect { audio ->
             val startsAt = timer.stopwatch() + speaker.untilQuiet
@@ -112,6 +113,7 @@ class SentenceSpeech(
                 onSpoken(it)
             }
         }
+        return spoken != null
     }
 
     private fun queued(sentence: SpokenSentence): SpokenSentence {
