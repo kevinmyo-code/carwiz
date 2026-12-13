@@ -35,8 +35,8 @@ class Car internal constructor(
     suspend fun odometer(): Reading<CarOdometer> = when (val supported = supported(odometerRanges) { listOf(LIVE_SERVICE, it) }) {
         is Reading.NotRead -> supported
         is Reading.Read ->
-            if (ODOMETER_PID in supported.value) value(listOf(LIVE_SERVICE, ODOMETER_PID), ::kilometresIn) else Reading.Read(CarOdometer.NotSupported)
-    }.logged("odometer")
+            if (ODOMETER_PID in supported.value) value(listOf(LIVE_SERVICE, ODOMETER_PID), ::kilometresIn, HiddenReply.Odometer) else Reading.Read(CarOdometer.NotSupported)
+    }.also { elm.log("read odometer: ${it.withoutValue()}") }
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = when (val causes = askData(frameRequest(FRAME_CAUSE_PID)).decode(::frameCausesIn)) {
         is Reading.NotRead -> causes
@@ -80,11 +80,11 @@ class Car internal constructor(
         return Reading.Read(supported)
     }
 
-    private suspend fun <T> value(request: List<Int>, valueIn: (List<Int>) -> T?): Reading<T> =
-        askData(request).decode { data -> data.firstNotNullOfOrNull(valueIn) }
+    private suspend fun <T> value(request: List<Int>, valueIn: (List<Int>) -> T?, hides: HiddenReply? = null): Reading<T> =
+        askData(request, hides).decode { data -> data.firstNotNullOfOrNull(valueIn) }
 
-    private suspend fun askData(request: List<Int>): Reading<List<List<Int>>> =
-        ask(request).decode { messages -> messages.map { it.drop(request.size) } }
+    private suspend fun askData(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> =
+        ask(request, hides).decode { messages -> messages.map { it.drop(request.size) } }
 
     internal fun waitingBeforeEachRequest(wait: suspend () -> Unit): Car = Car(elm, protocol, wait)
 
@@ -94,6 +94,11 @@ class Car internal constructor(
     }
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
+}
+
+private fun Reading<CarOdometer>.withoutValue(): String = when (this) {
+    is Reading.Read -> "Read(${value::class.simpleName})"
+    is Reading.NotRead -> toString()
 }
 
 private const val LIVE_SERVICE = 0x01
