@@ -28,10 +28,11 @@ class TimeoutRecovery(
         }
     }
 
-    suspend fun apologiseWhenVendorFails(reply: suspend () -> Unit) {
+    suspend fun apologiseWhenVendorFails(afterTrouble: () -> Unit = {}, reply: suspend () -> Unit) {
         try {
             reply()
         } catch (trouble: VendorTrouble) {
+            afterTrouble()
             speechOut.apologise()
         }
     }

@@ -148,7 +148,7 @@ class CallCoordinator(
 
     private suspend fun reply(answer: Flow<String>) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
     }
 }
