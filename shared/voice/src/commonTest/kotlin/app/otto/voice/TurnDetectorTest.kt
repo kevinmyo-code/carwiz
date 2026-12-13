@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -137,6 +140,19 @@ class TurnDetectorTest {
     }
 
     private fun lateTailSpeech(level: Int) = ScriptedVoice(echo(3_200), quiet(416), Heard(224, 0.6f, level), quiet(1_000))
+
+    @Test
+    fun aMicThatRestartsAfterAHoldStartsWithNoEchoTailLeftOver() = runTest {
+        val voice = ScriptedVoice()
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200), quiet(96)).windows())
+            delay(5_000)
+            emitAll(ScriptedVoice(Heard(640, 0.6f, 5_000), quiet(1_000)).windows())
+        }
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(windows, playingUntil(3_200)).toList()
+        assertEquals(TurnEvent.UserStarted(), events.first())
+    }
 
     @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {

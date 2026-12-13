@@ -4,6 +4,7 @@ import app.otto.voice.EndOfTurnPolicy.Action
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.time.Duration
+import kotlin.time.TimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
@@ -17,7 +18,7 @@ class TurnDetector(
     private val timer: TurnTimer,
 ) : TurnDetection {
     private sealed interface Input {
-        class Window(val window: AudioWindow) : Input
+        class Window(val window: AudioWindow, val afterMicGap: Boolean) : Input
 
         class Checked(val checkId: Int, val score: Float) : Input
 
@@ -27,13 +28,18 @@ class TurnDetector(
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
         val inputs = Channel<Input>(Channel.UNLIMITED)
         launch {
-            windows.collect { inputs.send(Input.Window(it)) }
+            var last: TimeMark? = null
+            windows.collect {
+                val afterMicGap = last?.let { heard -> heard.elapsedNow() > MIC_GAP } ?: false
+                last = timer.stopwatch()
+                inputs.send(Input.Window(it, afterMicGap))
+            }
             inputs.close()
         }
         val turn = Turn(this, inputs)
         for (input in inputs) {
             when (input) {
-                is Input.Window -> turn.hear(input.window, playing())
+                is Input.Window -> turn.hear(input.window, playing(), input.afterMicGap)
                 is Input.Checked -> turn.checked(input.checkId, input.score)
                 is Input.CheckFailed -> turn.checkFailed(input.checkId, input.cause)
             }
@@ -54,7 +60,8 @@ class TurnDetector(
         private var carried: EchoTailStart? = null
         private var quietWindows: Int? = null
 
-        suspend fun hear(window: AudioWindow, playing: Boolean) {
+        suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
+            if (afterMicGap) forgetEchoTail()
             val prob = voiceActivity.speechProbability(window)
             val level = peakLevel(window)
             val audible = playing || echoTailLeft > 0
@@ -111,6 +118,14 @@ class TurnDetector(
                 echoTailSpeech == 0 && inTail && prob >= EndOfTurnPolicy.START_PROB -> growEchoTailSpeech(level)
                 else -> endEchoTailSpeech()
             }
+        }
+
+        private fun forgetEchoTail() {
+            echoTailLeft = 0
+            echoTailSpeech = 0
+            echoTailPeak = 0
+            quietWindows = null
+            carried = null
         }
 
         private fun growEchoTailSpeech(level: Int) {
@@ -180,6 +195,7 @@ class TurnDetector(
     companion object {
         const val ECHO_TAIL_MS = 640
         const val LEAD_IN_WINDOWS = 3
+        private val MIC_GAP = 500.milliseconds
         private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
         internal const val MAX_PRE_ROLL_WINDOWS = BargeInGate.PRE_ROLL_WINDOWS + ECHO_TAIL_WINDOWS
         private const val TURN_END_PRE_ROLL_MS = 200
