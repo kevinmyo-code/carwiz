@@ -51,7 +51,9 @@ internal object MaintenanceFacts {
         setup.quickCheck.joinToString(", ", "- Maintenance items not in the log yet: ", ". ") { ServiceWords.spoken(it) } +
             if (setup.quickCheckAnsweredThisCall) ANSWERED_THIS_CALL else STARTED_BEFORE
 
-    private const val ANSWERED_THIS_CALL = "An item was answered in this call, so do not offer the quick check again: ask the next of these, one at a time."
+    private const val ANSWERED_THIS_CALL =
+        "An item was answered in this call. If the user agreed to the quick check, ask the next of these, one at a time. If you " +
+            "have not offered it yet, offer it once, for these items only."
 
     private const val STARTED_BEFORE =
         "Do not bring the quick check up unless the user asks to finish it. If they ask, ask the next of these, one at a time."
