@@ -2,7 +2,7 @@ require "test_helper"
 
 class NhtsaApiTest < ActiveSupport::TestCase
   Canned = Struct.new(:status, :body) do
-    def get(_path, _query) = [ status, body ]
+    def get(_path, _query, **) = [ status, body ]
   end
 
   def canned(status, body) = NhtsaApi.new(Canned.new(status, body))
@@ -63,8 +63,22 @@ class NhtsaApiTest < ActiveSupport::TestCase
   test "a model list longer than one page is read to the end" do
     models = NhtsaFixtures.new.api.models(make: "FORD", model_year: 2013)
 
-    assert_equal 52, models.length
     assert_includes models, "F-150 SUPERCAB"
     assert_includes models, "TRANSIT CONNECT"
+  end
+
+  test "a model list adds the decoder's names for the make, which name the model numbers NHTSA files recalls under" do
+    models = NhtsaFixtures.new.api.models(make: "BMW", model_year: 2004)
+
+    assert_includes models, "3 SERIES"
+    assert_includes models, "330I"
+    assert_includes NhtsaFixtures.new.api.models(make: "FORD", model_year: 2013), "F-150"
+  end
+
+  test "a model list leaves out decoder names of other makes that hold the make's name" do
+    models = NhtsaFixtures.new.api.models(make: "FORD", model_year: 2013)
+
+    assert_not_includes models, "BRADFORD BUILT"
+    assert_equal models.uniq, models
   end
 end

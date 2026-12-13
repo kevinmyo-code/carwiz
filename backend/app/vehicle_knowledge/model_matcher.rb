@@ -1,4 +1,6 @@
 class ModelMatcher
+  RULES = { exact: :exact, normalized: :normalized, alias: :spoken_alias, family: :spoken_family }.freeze
+
   def self.match(make:, model:, listed:) = new(make:, model:, listed:).match
 
   def initialize(make:, model:, listed:)
@@ -9,39 +11,47 @@ class ModelMatcher
   end
 
   def match
-    exact || normalized || aliased || family || ModelMatch.none
+    RULES.each do |kind, rule|
+      names = send(rule)
+      return ModelMatch.new(kind:, nhtsa_models: (names + names.flat_map { related(it) }).uniq.sort) if names.any?
+    end
+    ModelMatch.none
   end
 
   private
 
-  def exact
-    found(:exact, @listed & [ @spaced ])
+  def exact = @listed & [ @spaced ]
+
+  def normalized = @listed.select { ModelName.key(it) == @key }
+
+  def spoken_alias = aliased(@spaced)
+
+  def spoken_family = family(@spaced)
+
+  def related(name) = aliased(name) + family(name) + bases(name)
+
+  def aliased(name)
+    patterns = VehicleAliases.listed_patterns(make: @make, model: name)
+    named = @listed.select { |listed| patterns.any? { it.match?(listed) } }
+    named.empty? ? [] : named + [ name ]
   end
 
-  def normalized
-    found(:normalized, @listed.select { ModelName.key(it) == @key })
+  def family(name)
+    key = ModelName.key(name)
+    @listed.flat_map { |listed| (base = family_base(listed, key)) ? [ listed, base ] : [] }
   end
 
-  def aliased
-    patterns = VehicleAliases.listed_patterns(make: @make, model: @spaced)
-    named = @listed.select { |name| patterns.any? { it.match?(name) } }
-    found(:alias, named.empty? ? [] : named + [ @spaced ])
-  end
-
-  def family
-    found(:family, @listed.flat_map { |name| (base = family_base(name)) ? [ name, base ] : [] })
-  end
-
-  def family_base(name)
-    words = ModelName.words(name)
+  def family_base(listed, key)
+    words = ModelName.words(listed)
     (1...words.length).each do |count|
       base = words.first(count)
-      return base.join(" ") if ModelName.key(base.join) == @key
+      return base.join(" ") if ModelName.key(base.join) == key
     end
     nil
   end
 
-  def found(kind, names)
-    ModelMatch.new(kind:, nhtsa_models: names.uniq.sort) if names.any?
+  def bases(name)
+    words = ModelName.words(name)
+    (1...words.length).map { words.first(it).join(" ") } & @listed
   end
 end

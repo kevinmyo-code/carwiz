@@ -4,7 +4,7 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
 
   class SlowNhtsa < NhtsaFixtures
-    def get(path, query)
+    def get(...)
       sleep 0.05
       super
     end
@@ -23,6 +23,7 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     assert_equal [ VehicleKnowledgeLookup::Found ], found.map(&:class).uniq
     assert_equal 1, found.map { it.pack.id }.uniq.length
     assert_equal 1, VehicleKnowledgePack.count
-    assert_equal [ "complaints/complaintsByVehicle", "recalls/recallsByVehicle", "vehicles/models", "vehicles/models" ], nhtsa.request_paths.sort
+    assert_equal [ "api/vehicles/GetModelsForMakeYear/make/BMW/modelyear/2011", "complaints/complaintsByVehicle", "recalls/recallsByVehicle", "vehicles/models", "vehicles/models" ],
+      nhtsa.request_paths.sort
   end
 end

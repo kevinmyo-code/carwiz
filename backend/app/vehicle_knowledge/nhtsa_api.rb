@@ -18,16 +18,7 @@ class NhtsaApi
   end
 
   def models(make:, model_year:)
-    listed = []
-    shaped("vehicles/models") do
-      loop do
-        page = json("vehicles/models", make:, modelYear: model_year, max: @page_size, offset: listed.length)
-        rows = page.fetch("results")
-        listed.concat(rows.map { it.fetch("vehicleModel") })
-        break if rows.empty? || listed.length >= page.fetch("meta").fetch("pagination").fetch("total")
-      end
-    end
-    listed.uniq.sort
+    (listed_models(make:, model_year:) + decoder_models(make:, model_year:)).uniq.sort
   end
 
   def recalls(make:, model:, model_year:)
@@ -42,14 +33,35 @@ class NhtsaApi
 
   private
 
+  def listed_models(make:, model_year:)
+    listed = []
+    shaped("vehicles/models") do
+      loop do
+        page = json("vehicles/models", make:, modelYear: model_year, max: @page_size, offset: listed.length)
+        rows = page.fetch("results")
+        listed.concat(rows.map { it.fetch("vehicleModel") })
+        break if rows.empty? || listed.length >= page.fetch("meta").fetch("pagination").fetch("total")
+      end
+    end
+    listed
+  end
+
+  def decoder_models(make:, model_year:)
+    path = "api/vehicles/GetModelsForMakeYear/make/#{ERB::Util.url_encode(make)}/modelyear/#{model_year}"
+    shaped(path) do
+      rows = json(path, host: NhtsaTransport::DECODER_HOST, format: "json").fetch("Results")
+      rows.select { ModelName.spaced(text(it, "Make_Name")) == make }.map { ModelName.spaced(text(it, "Model_Name")) }
+    end
+  end
+
   def shaped(path)
     yield
   rescue KeyError, TypeError, ArgumentError => error
     raise Unavailable, "NHTSA #{path} answered in an unknown shape: #{error.class}"
   end
 
-  def json(path, **query)
-    status, body = @transport.get(path, query)
+  def json(path, host: NhtsaTransport::HOST, **query)
+    status, body = @transport.get(path, query, host:)
     parsed = JSON.parse(body)
     return parsed if status == 200 || (status == NO_RESULTS_STATUS && empty_answer?(parsed))
     raise Unavailable, "NHTSA #{path} answered #{status}"

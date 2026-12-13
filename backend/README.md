@@ -55,14 +55,22 @@ A complaint that names several components counts once in each, so the component 
 
 ### Name matching
 
-Rails reads NHTSA's model list for the make and year from `https://api.nhtsa.gov/vehicles/models?make=<make>&modelYear=<year>`, 100 names a page. It then tries each rule below in turn and stops at the first that finds a name.
+Rails reads NHTSA's model list for the make and year from `https://api.nhtsa.gov/vehicles/models?make=<make>&modelYear=<year>`, 100 names a page. It adds the names that NHTSA's VIN decoder lists for the same make and year, from `https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/<make>/modelyear/<year>?format=json`, keeping only rows whose make is the make asked for. The decoder names model numbers, such as `330I` for 2004 BMW, that the model list leaves out but the recall API files recalls under. Rails tries each rule below in turn and stops at the first that finds a name.
 
 | `matched_as` | Rule | Example |
 | --- | --- | --- |
 | `exact` | The name in upper case, with runs of spaces made one, is on the list. | `accord` for 2012 Honda: `ACCORD` |
 | `normalized` | The name matches a listed name once both drop every character that is not a letter or a digit. | `CRV` for 2010 Honda: `CR-V` |
-| `alias` | A row of `VehicleAliases::MODELS`, in `app/vehicle_knowledge/vehicle_aliases.rb`, maps the name to listed names. The spoken name is kept too, because NHTSA files recalls under it. | `330i` for 2004 BMW: `3 SERIES` and `330I` |
-| `family` | Listed names start with the name's words. Their shared base name is kept too. | `F150` for 2013 Ford: `F-150 REGULAR CAB`, `F-150 SUPER CREW`, `F-150 SUPERCAB`, and `F-150` |
+| `alias` | A row of `VehicleAliases::MODELS`, in `app/vehicle_knowledge/vehicle_aliases.rb`, maps the name to listed names. The spoken name is kept too, because NHTSA files recalls under it. | `330i` for a list without `330I`: `3 SERIES` and `330I` |
+| `family` | Listed names start with the name's words. Their shared base name is kept too. | `F150` for a list without `F-150`: `F-150 REGULAR CAB`, `F-150 SUPER CREW`, `F-150 SUPERCAB`, and `F-150` |
+
+Each name the first rule finds then widens once through the alias and family rules, and adds any listed name made of its leading words. So a listed series or base name never stops at a name that holds no recalls.
+
+| Spoken name | `matched_as` | `nhtsa_models` |
+| --- | --- | --- |
+| `3 Series` or `3-Series` for 2004 BMW | `exact` or `normalized` | `3 SERIES`, and each 3 model number the decoder lists, such as `325I` and `330I` |
+| `F-150 SuperCab` for 2013 Ford | `exact` | `F-150 SUPERCAB` and `F-150` |
+| `F150` for 2013 Ford | `normalized` | `F-150` and each body under it |
 
 | Make | Spoken name | Listed names |
 | --- | --- | --- |

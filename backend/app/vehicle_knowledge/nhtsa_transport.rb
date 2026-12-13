@@ -2,12 +2,13 @@ require "net/http"
 
 class NhtsaTransport
   HOST = "https://api.nhtsa.gov"
+  DECODER_HOST = "https://vpic.nhtsa.dot.gov"
   CLIENT_NAME = "otto-backend"
   OPEN_TIMEOUT_S = 5
   READ_TIMEOUT_S = 20
 
-  def get(path, query)
-    uri = URI("#{HOST}/#{path}?#{URI.encode_www_form(query)}")
+  def get(path, query, host: HOST)
+    uri = URI("#{host}/#{path}?#{URI.encode_www_form(query)}")
     request = Net::HTTP::Get.new(uri)
     request["user-agent"] = CLIENT_NAME
     request["accept"] = "application/json"

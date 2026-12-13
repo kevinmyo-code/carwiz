@@ -45,10 +45,19 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     pack = response.parsed_body
-    assert_equal "family", pack["matched_as"]
+    assert_equal "exact", pack["matched_as"]
     assert_equal 25, pack["complaints"]["total"]
     assert_equal 3, pack["recalls"].length
     assert_includes pack["complaints"]["components"].pluck("component"), "SERVICE BRAKES, HYDRAULIC"
+  end
+
+  test "a BMW series gets the recalls NHTSA files under its model numbers" do
+    look_up("BMW", "3 Series", 2004)
+
+    assert_response :ok
+    assert_includes response.parsed_body["recalls"].pluck("campaign_number"), "20V018000"
+    assert_equal 5, response.parsed_body["recalls"].length
+    assert_equal 25, response.parsed_body["complaints"]["total"]
   end
 
   test "a car looked up again within 7 days is answered from the cache" do
