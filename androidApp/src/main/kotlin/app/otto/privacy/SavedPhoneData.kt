@@ -1,6 +1,5 @@
 package app.otto.privacy
 
-import app.otto.garage.Garage
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.log.AndroidDebugLog
@@ -26,10 +25,7 @@ class SavedPhoneData(
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
         "adapter link" to { letGo() },
         "held adapter" to { hold.write(null) },
-        "garage" to {
-            garage.update { Garage() }
-            garage.dismissProblems()
-        },
+        "garage" to { garage.erase() },
         "garage copies" to { garageCopies.dropAll() },
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
         "shared debug log" to { deleteIfThere(sharedLog) },
