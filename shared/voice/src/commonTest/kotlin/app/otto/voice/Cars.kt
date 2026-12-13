@@ -32,3 +32,12 @@ val gtiNotSetUp = CarSnapshot.NotScanned(
 )
 
 val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), codes = emptyList())
+
+val civicWithTwoCodes = gtiWithACatalystCode.copy(
+    car = "Civic",
+    codes = listOf(CarCode("P0301", "Cylinder 1 misfire detected"), CarCode("P0171", "System too lean, bank 1")),
+)
+
+val gtiWithTheSameCodeTwice = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes + gtiWithACatalystCode.codes)
+
+val obdLinkConnected = AdapterSeen.ConnectedNow("OBDLink CX")

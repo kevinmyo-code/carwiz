@@ -4,6 +4,7 @@ import app.otto.voice.Clip
 import app.otto.voice.ClipSounds
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -15,6 +16,9 @@ internal class AvAudioSpeaker(private val graph: CallAudioGraph, private val sou
 
     override val playing: Boolean
         get() = synchronized(lock) { until?.hasNotPassedNow() == true }
+
+    override val untilQuiet: Duration
+        get() = synchronized(lock) { until?.let { maxOf(Duration.ZERO, -it.elapsedNow()) } ?: Duration.ZERO }
 
     override fun play(clip: Clip) = queue(sounds.pcm(clip))
 

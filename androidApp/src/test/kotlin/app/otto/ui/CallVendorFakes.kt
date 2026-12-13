@@ -25,6 +25,7 @@ fun fakeVendors() = VoiceVendors(
     textToSpeech = SilentVoice(),
     voiceActivity = { 0f },
     turnEndModel = { 0f },
+    consultant = { error("this test runs no consult") },
 )
 
 fun oneClipEach() = ClipPicker({ kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) }, Random(1))

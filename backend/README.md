@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, relays the voice cascade's Gemini calls with the Gemini key, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, relays the voice cascade's Gemini calls with the Gemini key, runs consults on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,10 +8,11 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `DELETE /install` | `204` after the install, its usage turns, and its turn records are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `DELETE /install` | `204` after the install, its usage turns, its turn records, and its consults are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and no copy is cached. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
+| `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
@@ -109,6 +110,29 @@ bin/rails vehicle_knowledge:scorecard
 ### The test fixtures
 
 The tests replay NHTSA answers from `test/fixtures/files/nhtsa/` and never call NHTSA. `bin/rails vehicle_knowledge:record_fixtures` records them again from the live API for the cars in `NhtsaFixtures::CARS`. It keeps the first 25 complaints of each answer and drops each complaint's `summary` and `vin`.
+
+## Consults
+
+Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemini-4-neon`. The phone's gate decides whether a consult runs. Rails holds the key, the daily cap, and the saved answers. See [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon).
+
+| Field | Type |
+| --- | --- |
+| `why` | The ground of the spoken offer that the user said yes to: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
+| `question` | String, up to 1,000 characters, may be empty. |
+| `car` | The car's name as the user gave it, 1 to 100 characters. |
+| `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
+| `facts` | The car's facts as text, 1 to 20,000 characters. |
+
+- Rails sends the facts and the question to `gemini-4-neon` with `generateContent`, at the low thinking level, with `maxOutputTokens` 8,192 and the instruction that the timing run in #158 used. It answers with the model's text, without its thoughts.
+- A finish other than `STOP` is a failure, and so is a blank answer. A `MAX_TOKENS` finish with a cut off answer is a failure too, so a partial diagnosis is never spoken. A failure gets `502` and gives the consult back. [KEVIN: any finish other than `STOP` fails, not only `MAX_TOKENS`.]
+- A consult that saves no answer gives its slot back in an `ensure`, so it does not count toward the cap. That covers a failure, a Gemini error, a reply that is not a JSON object, and a save that raises. A process killed mid-consult leaves its row, but the cap stops counting that row once it is 60 s old.
+- A hang-up on the phone cancels the request, but Rails does not notice. It may still finish the call to Gemini and save the answer, which counts as one of the day's consults and is reused if the same car and codes come back within 7 days.
+- Under the same lock, an unanswered consult on the same car and codes created in the last 60 s, `Consult::RUNS_FOR`, answers `409` with `in_progress` true and uses no consult. So a redial after a hang-up does not pay for a second call. An older unanswered row is taken to be left by a dead process, and no longer blocks. [KEVIN: an unanswered consult counts as running for 60 s.]
+- A consult row keeps the install, the `why`, the UTC day, the answer, and `findings_hmac`, an HMAC-SHA256 under `VIN_HASH_KEY` of the car's name and its sorted codes. The same car and codes reuse an answer saved in the last 7 days, and a reuse uses no consult. A consult with no codes has no `findings_hmac`, so it is never reused. [KEVIN: a consult with no codes is never reused.]
+- Under the install's lock, a consult that is not a reuse counts today's answered consults and the unanswered ones still inside the 60 s running window. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. [KEVIN: the cap is a constant, not a setting like `DAILY_TURN_LIMIT`.] The call to Gemini runs after the lock is released.
+- Rows older than 7 days are deleted at the install's next consult. `DELETE /install` deletes them all. [KEVIN: an install that never consults again keeps its last answers until it is deleted.]
+- A body that holds a VIN anywhere, by the turn records check, gets `400`.
+- Each consult writes one log line, `consult`, with the `why`, the outcome (`reserved`, `reused`, `in_progress`, `refused`, or `failed`), and the status. The call to Gemini also writes a `gemini_relay` line with `leg=consult`. The log filter hides the car, the question, the facts, the codes, and the answer, so no line holds them or the key.
 
 ## Repeated turn ids
 

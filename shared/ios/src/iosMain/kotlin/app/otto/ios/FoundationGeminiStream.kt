@@ -1,6 +1,6 @@
 package app.otto.ios
 
-import app.otto.gemini.GeminiFailed
+import app.otto.gemini.GeminiRefusal
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiStream
 import app.otto.gemini.SseEvents
@@ -34,7 +34,7 @@ internal class FoundationGeminiStream(
         val answer = http.send(HttpRequest(url, "POST", headers(null) + (CONTENT_TYPE to JSON), GeminiRoute.turnCountBody(asked)))
         log.write("turn_count status=${answer.status}")
         if (answer.status == UNAUTHORIZED) install.forget()
-        if (answer.status !in OK) throw GeminiFailed("turn count refused: ${GeminiFailed.category(answer.status.toString())}")
+        if (answer.status !in OK) throw GeminiRefusal.of("turn count", answer.status, answer.body)
         counted = asked
     }
 
@@ -55,7 +55,7 @@ internal class FoundationGeminiStream(
         } catch (refused: HttpRefused) {
             status = refused.status.toString()
             if (refused.status == UNAUTHORIZED) install.forget()
-            throw GeminiFailed("$model refused: ${GeminiFailed.category(status)}")
+            throw GeminiRefusal.of(model, refused.status, refused.body)
         } finally {
             log.write("gemini_call model=$model status=$status total_ms=${sent.elapsedNow().inWholeMilliseconds}")
         }

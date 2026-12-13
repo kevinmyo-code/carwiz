@@ -4,6 +4,7 @@ class Install < ApplicationRecord
   has_many :usage_turns, dependent: :delete_all
   has_many :turn_records, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
+  has_many :consults, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -47,6 +48,17 @@ class Install < ApplicationRecord
     KnowledgeLookupHour.count!(id, at:)
   rescue ActiveRecord::InvalidForeignKey
     raise Gone
+  end
+
+  def reserve_consult(findings_hmac, why:, day:)
+    held do
+      consults.expired.delete_all
+      saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
+      running = findings_hmac && consults.running.exists?(findings_hmac:)
+      outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
+      ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+    end
   end
 
   def store_turn_records(records)

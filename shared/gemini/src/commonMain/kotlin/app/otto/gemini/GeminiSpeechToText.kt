@@ -33,6 +33,7 @@ class GeminiSpeechToText(
 
     override suspend fun warmUp() {
         val current = synchronized(lock) { usable() ?: open(Socket.Warm) }
+        current.limitReached?.let { throw it }
         if (!current.broken) current.awaitReady()
     }
 
@@ -44,7 +45,7 @@ class GeminiSpeechToText(
 
     override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
         val finishing = synchronized(lock) {
-            val heard = turn?.takeIf { it.heard } ?: return ""
+            val heard = turn?.takeIf { it.heard } ?: return turn?.limitReached?.let { throw it } ?: ""
             turn = null
             ending += heard
             warmIfRoom()
@@ -78,7 +79,7 @@ class GeminiSpeechToText(
     }
 
     private fun open(socket: Socket): LiveTurn {
-        val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log)) { partials.tryEmit(it) }
+        val opened = LiveTurn(sockets, TurnSocketMark(socket, clock, log), log) { partials.tryEmit(it) }
         turn = opened
         if (socket == Socket.Warm) rewarmLater(opened)
         return opened

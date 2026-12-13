@@ -1,12 +1,19 @@
 package app.otto.gemini
 
+import app.otto.voice.DailyLimitReached
 import app.otto.voice.SpeechToTextStep
+import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CompletableDeferred
 
-class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private val heardSoFar: (String) -> Unit) : LiveListener {
+class LiveTurn(
+    sockets: LiveSockets,
+    private val mark: TurnSocketMark,
+    private val log: VoiceLog,
+    private val heardSoFar: (String) -> Unit,
+) : LiveListener {
     private val ready = CompletableDeferred<Unit>()
     private val words = CompletableDeferred<String>()
     private val lock = SynchronizedObject()
@@ -28,6 +35,10 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         private set
 
     val failedToOpen: Boolean get() = synchronized(lock) { broken && !setUp }
+
+    @Volatile
+    var limitReached: DailyLimitReached? = null
+        private set
 
     private lateinit var socket: LiveSocket
 
@@ -72,15 +83,19 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     override fun heard(text: String) = synchronized(lock) {
         if (broken) return@synchronized
         when (val message = LiveTranscribeWire.parse(text)) {
-            null -> Unit
             LiveMessage.SetupComplete -> setUpDone()
             is LiveMessage.Words -> took(message)
             is LiveMessage.Refused -> fail(message.reason)
+            is LiveMessage.Unreadable -> unreadable(message.kind, text.length)
         }
     }
 
     override fun closed(code: Int) = synchronized(lock) {
         if (!words.isCompleted) fail(LiveTranscribeWire.closeReason(code))
+    }
+
+    override fun refused(failure: Exception) = synchronized(lock) {
+        if (!words.isCompleted) fail(failure)
     }
 
     private fun setUpDone() {
@@ -130,6 +145,11 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         message.final?.let { steps(SpeechToTextStep.FinalPiece(it.length)) }
     }
 
+    private fun unreadable(kind: String, chars: Int) {
+        log.write("stt_unreadable kind=$kind chars=$chars")
+        fail("unreadable_message")
+    }
+
     private fun sendAudio(all: Boolean) {
         val bytes = unsent
         var at = 0
@@ -145,9 +165,11 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         if (!broken && !socket.send(message)) fail("send_refused")
     }
 
-    private fun fail(reason: String) {
+    private fun fail(reason: String) = fail(GeminiFailed("${GeminiRefusal.SPEECH_TO_TEXT} refused: $reason"))
+
+    private fun fail(failure: Exception) {
         broken = true
-        val failure = GeminiFailed("speech to text refused: $reason")
+        if (failure is DailyLimitReached) limitReached = failure
         ready.completeExceptionally(failure)
         words.completeExceptionally(failure)
         socket.close()

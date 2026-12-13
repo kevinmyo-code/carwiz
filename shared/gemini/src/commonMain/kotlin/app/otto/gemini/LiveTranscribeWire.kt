@@ -3,11 +3,12 @@ package app.otto.gemini
 import app.otto.voice.AudioWindow
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -42,8 +43,13 @@ object LiveTranscribeWire {
         put("data", Base64.encode(pcm))
     }
 
-    fun parse(text: String): LiveMessage? {
-        val message = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
+    fun parse(text: String): LiveMessage {
+        val element = try {
+            Json.parseToJsonElement(text)
+        } catch (e: SerializationException) {
+            return LiveMessage.Unreadable("not_json")
+        }
+        val message = element as? JsonObject ?: return LiveMessage.Unreadable("not_object")
         message.errorCategory()?.let { return LiveMessage.Refused(it) }
         val content = message.obj("serverContent")
         if (message.blockReason() != null || content?.blockReason() != null) return LiveMessage.Refused("blocked")

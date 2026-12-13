@@ -1,11 +1,13 @@
 package app.otto.gemini
 
+import app.otto.voice.DailyLimitReached
 import app.otto.voice.VoiceLog
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -20,6 +22,7 @@ class OkHttpLiveSocketsTest {
     private val heard = LinkedBlockingQueue<String>()
     private val closedWith = LinkedBlockingQueue<Int>()
     private val serverClosing = LinkedBlockingQueue<Int>()
+    private val refusedWith = LinkedBlockingQueue<Exception>()
     private val listener = object : LiveListener {
         override fun heard(text: String) {
             heard.put(text)
@@ -27,6 +30,10 @@ class OkHttpLiveSocketsTest {
 
         override fun closed(code: Int) {
             closedWith.put(code)
+        }
+
+        override fun refused(failure: Exception) {
+            refusedWith.put(failure)
         }
     }
     private val sockets = OkHttpLiveSockets(OkHttpClient(), GeminiRoute.Direct("fake-key", liveHost = server.url("/").toString().replaceFirst("http", "ws")), VoiceLog {})
@@ -85,10 +92,24 @@ class OkHttpLiveSocketsTest {
     }
 
     @Test
-    fun aRefusedUpgradeReachesTheTurnAsItsHttpStatus() {
+    fun aRefusedUpgradeReachesTheTurnAsAFailureNamedByItsHttpStatus() {
         server.enqueue(MockResponse().setResponseCode(403))
         sockets.open(listener)
-        assertEquals(403, closedWith.poll(WAIT_S, TimeUnit.SECONDS))
+        assertEquals("speech to text refused: server_error_auth", refusedWith.poll(WAIT_S, TimeUnit.SECONDS)?.message)
+    }
+
+    @Test
+    fun theBackendRefusingTheSocketAtTheDailyLimitIsTheLimitReached() {
+        server.enqueue(MockResponse().setResponseCode(429).setBody("{\"turns_today\": 40, \"daily_turn_limit\": 40}"))
+        sockets.open(listener)
+        assertIs<DailyLimitReached>(refusedWith.poll(WAIT_S, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun anotherRefusalWithTheSameStatusIsNotTheDailyLimit() {
+        server.enqueue(MockResponse().setResponseCode(429).setBody("{\"error\": {\"status\": \"RESOURCE_EXHAUSTED\"}}"))
+        sockets.open(listener)
+        assertEquals("speech to text refused: server_error_quota", refusedWith.poll(WAIT_S, TimeUnit.SECONDS)?.message)
     }
 
     private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }

@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -36,6 +37,17 @@ class AudioTrackSpeakerTest {
         assertTrue(speaker.playing)
         nowMs = 1_500
         assertFalse(speaker.playing)
+    }
+
+    @Test
+    fun theSpeakerTellsHowLongTheAudioAlreadyQueuedHasLeftToPlay() {
+        assertEquals(0.milliseconds, speaker.untilQuiet)
+        speaker.play(Clip("ring_1", "ring"))
+        nowMs = 200
+        speaker.play(ReplyAudio(ShortArray(ReplyAudio.SAMPLE_RATE_HZ)))
+        assertEquals(1_300.milliseconds, speaker.untilQuiet)
+        speaker.stop()
+        assertEquals(0.milliseconds, speaker.untilQuiet)
     }
 
     @Test
