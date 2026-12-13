@@ -36,6 +36,7 @@ class OttoCall(
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
+        textOnly = { !modes.mode.value.spoken },
     )
 
     val car: String? = car.car().name

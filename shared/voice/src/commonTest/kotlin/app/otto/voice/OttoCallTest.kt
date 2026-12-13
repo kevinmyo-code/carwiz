@@ -149,7 +149,23 @@ class OttoCallTest {
     }
 
     @Test
-    fun aFollowUpThatMadeNoSoundStaysOutOfTheHistory() = runTest {
+    fun aChatOnlyCallPutsTheQuestionItShowedIntoTheHistory() = runTest {
+        val unrecorded = ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(1))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, unrecorded, car = CarSnapshot.NoCar)
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("A 2019 Golf.")
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(
+            listOf(ModelMessage.OttoSaid("Let's set up your car. What do you drive?"), ModelMessage.UserSaid("A 2019 Golf.")),
+            parts.model.asked.last().conversation.take(2),
+        )
+    }
+
+    @Test
+    fun aFollowUpThatMadeNoSoundInASpokenCallStaysOutOfTheHistory() = runTest {
         val parts = OttoCallParts(this, AudioMode.Speaker, silent = setOf("What's going on with GTI?"))
         val calling = launch { parts.call.run() }
         delay(5_000)

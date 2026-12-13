@@ -27,6 +27,7 @@ class CallCoordinator(
     private val speechOut: SpeechOut,
     private val memory: Memory,
     private val timer: TurnTimer,
+    private val textOnly: () -> Boolean = { false },
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -289,16 +290,16 @@ class CallCoordinator(
     private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
         var ready = false
         var asked = false
-        val heardAsked = { sentence: SpokenSentence ->
-            count.spoken(sentence)
+        val ask = {
             if (!asked) answerer.asked(line.words)
             asked = true
         }
         val saying = launch {
-            speechOut.say(line, heardAsked) {
+            speechOut.say(line, { sentence -> count.spoken(sentence).also { ask() } }) {
                 ready = true
                 lines.ottoSaid(line.words)
                 count.shown(line.words)
+                if (textOnly()) ask()
             }
         }
         val window = launch {
