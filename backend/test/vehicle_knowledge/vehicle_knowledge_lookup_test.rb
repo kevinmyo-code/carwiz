@@ -20,14 +20,29 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     end
   end
 
+  class GatedNhtsa < NhtsaFixtures
+    attr_reader :asked
+
+    def initialize
+      super
+      @asked = Thread::Queue.new
+      @gate = Concurrent::Event.new
+    end
+
+    def open = @gate.set
+
+    def get(...)
+      @asked << true
+      @gate.wait
+      super
+    end
+  end
+
   teardown { [ PackRecall, PackComplaintCount, VehicleKnowledgePack, NhtsaModelList ].each(&:delete_all) }
 
   def look_up(api, **options) = VehicleKnowledgeLookup.new(api, **options).call(make: "BMW", model: "M3", model_year: 2011)
 
-  def timed
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    [ yield, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started ]
-  end
+  def wait_until_asked(nhtsa) = assert(nhtsa.asked.pop(timeout: 5), "NHTSA was never asked")
 
   def wait_for_pack
     give_up = 5.seconds.from_now
@@ -35,33 +50,38 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
   end
 
   test "a second lookup of a car that is being fetched answers at once, and NHTSA is asked once" do
-    nhtsa = SlowNhtsa.new(0.1)
-    lookups = Array.new(2) { Thread.new { timed { look_up(nhtsa.api) } } }
+    nhtsa = GatedNhtsa.new
+    fetching = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
+    wait_until_asked(nhtsa)
 
-    found, waiting = lookups.map(&:value).sort_by { it.first.is_a?(VehicleKnowledgeLookup::Found) ? 0 : 1 }
+    waiting = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
 
-    assert_kind_of VehicleKnowledgeLookup::Found, found.first
-    assert_equal VehicleKnowledgeLookup::Unavailable.new("another lookup of this car is fetching it from NHTSA"), waiting.first
-    assert_operator waiting.last, :<, 0.25
-    assert_operator found.last, :>=, 0.5
+    assert waiting.join(5), "the lookup waited for the fetch"
+    assert_equal VehicleKnowledgeLookup::Unavailable.new("another lookup of this car is fetching it from NHTSA"), waiting.value
+    nhtsa.open
+    assert_kind_of VehicleKnowledgeLookup::Found, fetching.value
     assert_equal 1, VehicleKnowledgePack.count
     assert_equal M3_PATHS, nhtsa.request_paths.sort
+  ensure
+    nhtsa.open
+    fetching.join
   end
 
   test "a lookup while another refreshes the car gets the kept copy at once" do
     look_up(NhtsaFixtures.new.api)
     travel 8.days
-    nhtsa = SlowNhtsa.new(0.1)
+    nhtsa = GatedNhtsa.new
     refreshing = Thread.new { look_up(nhtsa.api) }
-    sleep 0.05
+    wait_until_asked(nhtsa)
 
-    kept, waited_s = timed { look_up(nhtsa.api) }
-    refreshing.join
+    lookup = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
 
-    assert_kind_of VehicleKnowledgeLookup::Found, kept
-    assert_not NhtsaCache.fresh?(kept.pack)
-    assert_operator waited_s, :<, 0.25
+    assert lookup.join(5), "the lookup waited for the refresh"
+    assert_kind_of VehicleKnowledgeLookup::Found, lookup.value
+    assert_not NhtsaCache.fresh?(lookup.value.pack)
   ensure
+    nhtsa.open
+    refreshing.join
     travel_back
   end
 
@@ -89,14 +109,14 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
   end
 
   test "a lookup stops waiting after its answer time, and the fetch goes on to fill the cache" do
-    nhtsa = SlowNhtsa.new(0.05)
+    nhtsa = GatedNhtsa.new
 
-    answer, waited_s = timed { look_up(nhtsa.api, answer_wait_s: 0.05) }
+    answer = look_up(nhtsa.api, answer_wait_s: 0.05)
+    nhtsa.open
     wait_for_pack
 
     assert_kind_of VehicleKnowledgeLookup::Unavailable, answer
     assert_match "did not answer within 0.05 s", answer.reason
-    assert_operator waited_s, :<, 0.2
     assert_equal M3_PATHS, nhtsa.request_paths.sort
     assert_kind_of VehicleKnowledgeLookup::Found, look_up(nhtsa.api)
     assert_empty nhtsa.request_paths
