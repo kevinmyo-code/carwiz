@@ -11,41 +11,47 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 internal object ScanHistoryFacts {
-    const val MOST_CODES = 6
+    const val MOST_CODES = 3
+    const val MOST_CHARS = 700
 
     fun lines(history: ScanHistory<CarCode>, units: Units): List<String> {
         if (history.scans < 2) return emptyList()
-        val listed = history.codes.take(MOST_CODES)
-        val left = history.codes.size - listed.size
-        return listOf(headerLine(history)) +
-            listed.map(::codeLine) +
-            listOfNotNull(notListedLine(left)) +
+        return (minOf(MOST_CODES, history.codes.size) downTo 0)
+            .map { listed -> block(history, listed, units) }
+            .first { block -> block.sumOf { it.length } <= MOST_CHARS }
+    }
+
+    private fun block(history: ScanHistory<CarCode>, listed: Int, units: Units): List<String> =
+        listOf(headerLine(history, history.codes.size - listed)) +
+            history.codes.take(listed).map(::codeLine) +
             listOfNotNull(history.odometer?.let { odometerLine(it, units) })
-    }
 
-    private fun notListedLine(left: Int): String? = when (left) {
-        0 -> null
-        1 -> "- 1 older code from the scan history is not listed."
-        else -> "- $left older codes from the scan history are not listed."
+    private fun headerLine(history: ScanHistory<CarCode>, left: Int): String {
+        val leftOut = when (left) {
+            0 -> ""
+            1 -> ", 1 older code left out"
+            else -> ", $left older codes left out"
+        }
+        return "- Scan history: ${history.scans} scans, ${day(history.first)} to ${day(history.last)}$leftOut. " +
+            "A code that went away can come back, so never call one fixed."
     }
-
-    private fun headerLine(history: ScanHistory<CarCode>): String =
-        "- Scan history: ${history.scans} scans from ${day(history.first)} to ${day(history.last)}. A code no longer present " +
-            "may come back, so never say it is fixed."
 
     private fun codeLine(code: CodeHistory<CarCode>): String {
-        val seen = "- ${code.code.code} (${code.code.meaning}): first seen ${day(code.firstSeen)}"
-        val back = code.cameBack?.let { ", came back ${day(it)} after a scan without it" }.orEmpty()
-        val latest = when (val now = code.latest) {
-            InLatestScan.Present -> ", present in the latest scan"
-            InLatestScan.NotChecked -> ", last seen ${day(code.lastSeen)}, not checked in the latest scan"
-            is InLatestScan.NotPresent -> ", last seen ${day(code.lastSeen)}, not present in the latest scan or any scan since ${day(now.since)}${cleared(now)}"
+        val named = when (code.latest) {
+            InLatestScan.Present -> code.code.code
+            else -> "${code.code.code} (${code.code.meaning})"
         }
-        return "$seen$back$latest."
+        val back = code.cameBack?.let { ", came back ${day(it)}" }.orEmpty()
+        val latest = when (val now = code.latest) {
+            InLatestScan.Present -> ", in the latest scan"
+            InLatestScan.NotChecked -> ", not checked in the latest scan"
+            is InLatestScan.NotPresent -> ", not present since ${day(now.since)}${cleared(now)}"
+        }
+        return "- $named: first seen ${day(code.firstSeen)}$back$latest."
     }
 
     private fun cleared(gone: InLatestScan.NotPresent): String =
-        if (gone.monitorsReset) ", and the readiness monitors reset then, so it may have been cleared" else ""
+        if (gone.monitorsReset) ", monitors reset then, so it may have been cleared" else ""
 
     private fun odometerLine(span: OdometerSpan, units: Units): String =
         "- Odometer across scans: ${distance(span.first, units)} to ${distance(span.last, units)}${perDay(span, units)}."

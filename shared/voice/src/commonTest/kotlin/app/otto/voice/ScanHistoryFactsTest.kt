@@ -43,23 +43,32 @@ class ScanHistoryFactsTest {
         )
         assertEquals(
             listOf(
-                "- Scan history: 4 scans from 2026-11-01 to 2026-12-11. A code no longer present may come back, so never say it is fixed.",
-                "- P0420 (Catalyst efficiency below threshold, bank 1): first seen 2026-11-01, present in the latest scan.",
-                "- P0300 (Random or multiple cylinder misfire detected): first seen 2026-11-06, came back 2026-12-11 after a scan " +
-                    "without it, present in the latest scan.",
-                "- P0442 (Evaporative emission system leak detected, small leak): first seen 2026-11-01, last seen 2026-11-11, " +
-                    "not present in the latest scan or any scan since 2026-11-21.",
+                "- Scan history: 4 scans, 2026-11-01 to 2026-12-11. A code that went away can come back, so never call one fixed.",
+                "- P0420: first seen 2026-11-01, in the latest scan.",
+                "- P0300: first seen 2026-11-06, came back 2026-12-11, in the latest scan.",
+                "- P0442 (Evaporative emission system leak detected, small leak): first seen 2026-11-01, not present since 2026-11-21.",
             ),
             historyLines(history(codes)),
         )
     }
 
     @Test
+    fun aCodeInTheLatestScanIsNotNamedAgainButAGoneOneIs() {
+        val codes = listOf(
+            CodeHistory(catalyst, first, last, cameBack = null, InLatestScan.Present),
+            CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days, monitorsReset = false)),
+        )
+        val lines = historyLines(history(codes))
+        assertFalse(lines.any { catalyst.meaning in it }, "$lines")
+        assertTrue(lines.any { evap.meaning in it }, "$lines")
+    }
+
+    @Test
     fun aCodeNoLongerSeenIsNeverCalledFixed() {
         val gone = CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days, monitorsReset = false))
         val lines = historyLines(history(listOf(gone)))
-        assertTrue(lines.any { "not present in the latest scan" in it }, "$lines")
-        assertFalse(lines.any { "fixed" in it && "never say it is fixed" !in it }, "$lines")
+        assertTrue(lines.any { "not present since" in it }, "$lines")
+        assertFalse(lines.any { "fixed" in it && "never call one fixed" !in it }, "$lines")
     }
 
     @Test
@@ -93,13 +102,27 @@ class ScanHistoryFactsTest {
         }
         val lines = historyLines(history(codes))
         assertEquals(codes.take(ScanHistoryFacts.MOST_CODES).map { it.code.code }, lines.filter { it.startsWith("- P03") }.map { it.substring(2, 7) })
-        assertTrue("- 2 older codes from the scan history are not listed." in lines, "$lines")
+        assertTrue(lines.first().startsWith("- Scan history: 4 scans, 2026-11-01 to 2026-12-11, 2 older codes left out."), "$lines")
     }
 
     @Test
     fun oneCodeLeftOutIsCountedInTheSingular() {
         val codes = (0..ScanHistoryFacts.MOST_CODES).map { CodeHistory(CarCode("P03" + it.toString().padStart(2, '0'), "Misfire"), first, last - it.days, null, InLatestScan.Present) }
-        assertTrue("- 1 older code from the scan history is not listed." in historyLines(history(codes)))
+        assertTrue(", 1 older code left out." in historyLines(history(codes)).first())
+    }
+
+    @Test
+    fun theWorstCaseBlockStaysWithinItsBudget() {
+        val longMeaning = "Electric/Auxiliary Transmission Fluid Pump Control Module Internal Temperature Sensor Circuit Range/Performance"
+        val codes = (0 until 40).map { index ->
+            val gone = InLatestScan.NotPresent(since = last - index.days, monitorsReset = true)
+            CodeHistory(CarCode("P0C" + index.toString().padStart(2, '0'), longMeaning), first, last - index.days, cameBack = last - index.days, gone)
+        }
+        val span = OdometerSpan(reading(199_000, first), reading(299_000, last))
+        val lines = historyLines(history(codes, span, scans = 9_999), Units.Metric)
+        assertTrue(lines.size <= 5, "$lines")
+        assertTrue(lines.sumOf { it.length } <= ScanHistoryFacts.MOST_CHARS, "${lines.sumOf { it.length }}: $lines")
+        assertTrue(lines.any { it.startsWith("- P0C00 ($longMeaning)") }, "$lines")
     }
 
     @Test
