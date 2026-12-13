@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource

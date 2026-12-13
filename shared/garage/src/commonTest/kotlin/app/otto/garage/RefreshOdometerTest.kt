@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals

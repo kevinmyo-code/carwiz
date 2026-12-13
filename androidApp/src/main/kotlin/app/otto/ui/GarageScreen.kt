@@ -17,12 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.model.CarId
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 

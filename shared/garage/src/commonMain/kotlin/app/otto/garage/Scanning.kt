@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.DebugLog

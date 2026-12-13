@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor

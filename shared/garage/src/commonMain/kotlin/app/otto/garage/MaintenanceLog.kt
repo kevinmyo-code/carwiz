@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.newestFirst

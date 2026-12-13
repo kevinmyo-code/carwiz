@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -9,11 +10,7 @@ import app.otto.model.known
 import app.otto.obd.AdapterProfile
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
-import kotlin.jvm.JvmInline
 import kotlin.time.Instant
-
-@JvmInline
-value class CarId(val value: String)
 
 data class Scan(val at: Instant, val reads: CarScan)
 
