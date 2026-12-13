@@ -16,7 +16,7 @@ class GarageDetailsBook(
     private val now: () -> Instant,
     private val newCarId: () -> CarId,
 ) : CarDetailsBook {
-    override suspend fun lastOdometer(): OdometerReading? = garage.load().let { current -> current.selected?.let(current::car)?.odometer }
+    override suspend fun lastOdometer(): OdometerReading? = garage.load().let { current -> current.selected?.let(current::car)?.odometers?.current }
 
     override suspend fun save(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDetail>): SavedOn = garage.edit { current ->
         val heard = current.hear(details, odometer, notKnown, now(), newCarId())

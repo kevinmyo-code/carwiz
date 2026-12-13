@@ -6,13 +6,14 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 
 class HeardDetailsTest {
     private val now = at(1_700_000_000)
-    private val reading = OdometerReading(Miles(88_000), now)
+    private val reading = OdometerReading(Miles(88_000), now, OdometerSource.Told)
     private val fresh = CarId("fresh")
     private val corolla = CarId("corolla")
     private val twoCars = Garage().add(CarId("civic"), "Daily driver", civicVin).add(corolla, "Mum's Corolla")
@@ -21,7 +22,7 @@ class HeardDetailsTest {
     fun whatOttoHearsIsSavedOnTheSelectedCar() {
         val heard = twoCars.hear(CarDetails("Toyota", null, 2018, null, Fuel.Hybrid), Miles(88_000), emptySet(), now, fresh)
         assertEquals(CarDetails("Toyota", null, 2018, null, Fuel.Hybrid), heard.car(corolla)?.told)
-        assertEquals(reading, heard.car(corolla)?.odometer)
+        assertEquals(reading, heard.car(corolla)?.odometers?.told)
         assertEquals(twoCars.cars.map { it.id }, heard.cars.map { it.id })
     }
 
@@ -31,7 +32,7 @@ class HeardDetailsTest {
             .hear(CarDetails("Subaru", null, null, null, null), null, emptySet(), now, fresh)
             .hear(CarDetails(null, null, 2016, null, null), null, emptySet(), now, fresh)
         assertEquals(CarDetails("Subaru", null, 2016, null, null), heard.car(corolla)?.told)
-        assertEquals(null, heard.car(corolla)?.odometer)
+        assertEquals(null, heard.car(corolla)?.odometers?.told)
     }
 
     @Test
@@ -41,7 +42,7 @@ class HeardDetailsTest {
         assertEquals(fresh, heard.selected)
         assertEquals("Subaru Outback", car?.name)
         assertEquals(CarDetails("Subaru", "Outback", null, null, null), car?.told)
-        assertEquals(reading, car?.odometer)
+        assertEquals(reading, car?.odometers?.told)
     }
 
     @Test

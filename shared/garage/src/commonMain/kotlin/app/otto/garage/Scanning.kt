@@ -170,12 +170,24 @@ class Scanning(
         when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> garage.update {
-                    it.rememberAdapter(adapter.address, outcome.profile).refresh(Scan(now(), outcome.scan), linkedCar)
+                is ScanOutcome.Scanned -> {
+                    val scan = Scan(now(), outcome.scan)
+                    val unknownVin = garage.edit { before ->
+                        before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar) to before.hasNoCarWithVinOf(scan)
+                    }
+                    if (unknownVin) log("refresh dropped: its VIN matches no car") else logOdometerWithoutVin(scan, linkedCar)
                 }
                 else -> log("refresh got ${outcome::class.simpleName}")
             }
         }
+    }
+
+    suspend fun readFromCar(read: OdometerFromCar) {
+        val owner = garage.edit { before ->
+            val after = before.readOdometerFromCar(read, now())
+            after to before.carWith(read.vin)?.id?.takeIf { after != before }
+        }
+        log(owner?.let { "odometer from the car filed for car ${it.value}" } ?: "odometer from the car not saved: no car has its VIN, or the reading is implausible")
     }
 
     suspend fun dismiss() = turn.withLock {
@@ -262,12 +274,15 @@ class Scanning(
     private suspend fun file(scan: Scan, target: CarId?, prepare: (Garage) -> Garage = { it }): ReadEnd {
         val received = garage.edit { before ->
             val garage = prepare(before)
-            when (val result = garage.receive(scan, target)) {
+            when (val result = garage.receive(scan, target?.let(FilingTarget::UserPicked))) {
                 is Received.Saved -> result.garage to result
                 is Received.UnknownCar -> garage to result
             }
         }
-        if (received is Received.Saved) linkedCar = received.car
+        if (received is Received.Saved) {
+            linkedCar = received.car
+            logOdometerWithoutVin(scan, received.car)
+        }
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> ScanState.NewCar(received.scan, received.couldBe)
@@ -276,6 +291,15 @@ class Scanning(
             is Received.Saved -> ReadEnd.Filed(received.car, scan)
             is Received.UnknownCar -> ReadEnd.Unfiled(scan)
         }
+    }
+
+    private fun Garage.hasNoCarWithVinOf(scan: Scan): Boolean {
+        val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
+        return scan.reads.stored is Reading.Read && carWith(vin) == null
+    }
+
+    private fun logOdometerWithoutVin(scan: Scan, car: CarId?) {
+        if (scan.odometerWithoutVin()) log("odometer from the scan not saved for car ${car?.value}: the VIN was not read")
     }
 
     private fun log(message: String) = log.write(LogTopic.Scan, message)
