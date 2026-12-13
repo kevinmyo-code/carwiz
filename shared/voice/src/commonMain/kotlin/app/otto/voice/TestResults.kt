@@ -2,6 +2,10 @@ package app.otto.voice
 
 data class CylinderCount(val cylinder: Int, val thisDrive: Int?, val lastTenAverage: Int?)
 
+data class MisfireTotal(val thisDrive: Int?, val lastTenAverage: Int?)
+
+enum class TestOutcome { NotRunYet, PassedWithNoLimit, PassedWithMargin, PassedCloseToLimit, Failed }
+
 data class TestResult(
     val monitor: String,
     val test: String,
@@ -9,7 +13,7 @@ data class TestResult(
     val value: Double,
     val lowest: Double?,
     val highest: Double?,
-    val passed: Boolean,
+    val outcome: TestOutcome,
 )
 
 sealed interface TestResults {
@@ -19,5 +23,10 @@ sealed interface TestResults {
 
     data object NoneReported : TestResults
 
-    data class Reported(val misfires: List<CylinderCount>, val tests: List<TestResult>, val notRead: List<String>) : TestResults
+    data class Reported(
+        val misfires: List<CylinderCount>,
+        val misfireTotal: MisfireTotal?,
+        val tests: List<TestResult>,
+        val notRead: List<String>,
+    ) : TestResults
 }

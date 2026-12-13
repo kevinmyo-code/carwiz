@@ -10,10 +10,14 @@ class MonitorTestsToolTest {
 
     private suspend fun answer(results: TestResults) = OttoTool.answer(readTests, FakeCarReadings(tests = results))
 
-    private fun reported(misfires: List<CylinderCount> = emptyList(), tests: List<TestResult> = emptyList(), notRead: List<String> = emptyList()) =
-        TestResults.Reported(misfires, tests, notRead)
+    private fun reported(
+        misfires: List<CylinderCount> = emptyList(),
+        tests: List<TestResult> = emptyList(),
+        notRead: List<String> = emptyList(),
+        total: MisfireTotal? = null,
+    ) = TestResults.Reported(misfires, total, tests, notRead)
 
-    private val catalyst = TestResult("catalyst monitor bank 1", "maker-defined test 91", "", 0.25, null, 0.7, passed = true)
+    private val catalyst = TestResult("catalyst monitor bank 1", "maker-defined test 91", "", 0.25, null, 0.7, TestOutcome.PassedWithMargin)
 
     @Test
     fun misfireCountsNameTheCylinderThatMisfiresAndSayTheOthersAreZero() = runTest {
@@ -21,6 +25,19 @@ class MonitorTestsToolTest {
         val answer = answer(reported(misfires))
         assertTrue("Misfire count this drive cycle: cylinder 3 14, the others 0." in answer, answer)
         assertTrue("Average misfire count over the last ten drive cycles: cylinder 3 5, the others 0." in answer, answer)
+    }
+
+    @Test
+    fun theMisfireTotalForAllCylindersIsSaidWithoutAVerdict() = runTest {
+        val answer = answer(reported(total = MisfireTotal(thisDrive = 14, lastTenAverage = 3)))
+        assertTrue("All cylinders together: 14 misfires this drive cycle, an average of 3 over the last ten." in answer, answer)
+        assertTrue("passed" !in answer && "zeros" !in answer, answer)
+    }
+
+    @Test
+    fun aTestThatPassedWithNoLimitSaysPassed() = runTest {
+        val open = TestResult("EGR monitor bank 1", "maker-defined test 81", "counts", 0.0, null, null, TestOutcome.PassedWithNoLimit)
+        assertTrue("- EGR monitor bank 1, maker-defined test 81: passed (value 0 counts)" in answer(reported(tests = listOf(open))))
     }
 
     @Test
@@ -37,25 +54,25 @@ class MonitorTestsToolTest {
 
     @Test
     fun aTestThatBarelyPassedIsCloseToItsLimit() = runTest {
-        val near = TestResult("oxygen sensor monitor bank 1 sensor 1", "rich to lean sensor threshold voltage", "mV", 480.0, null, 488.0, passed = true)
+        val near = TestResult("oxygen sensor monitor bank 1 sensor 1", "rich to lean sensor threshold voltage", "mV", 480.0, null, 488.0, TestOutcome.PassedCloseToLimit)
         assertTrue("- oxygen sensor monitor bank 1 sensor 1, rich to lean sensor threshold voltage: passed, close to its limit (value 480 mV, upper limit 488 mV)" in answer(reported(tests = listOf(near))))
     }
 
     @Test
     fun aFailedTestSaysFailedWithItsLimits() = runTest {
-        val leak = TestResult("EVAP leak monitor, 0.020 inch leak", "maker-defined test 80", "counts", 12.0, 2.0, 10.0, passed = false)
+        val leak = TestResult("EVAP leak monitor, 0.020 inch leak", "maker-defined test 80", "counts", 12.0, 2.0, 10.0, TestOutcome.Failed)
         assertTrue("- EVAP leak monitor, 0.020 inch leak, maker-defined test 80: failed (value 12 counts, lower limit 2 counts, upper limit 10 counts)" in answer(reported(tests = listOf(leak))))
     }
 
     @Test
     fun aTestOfAllZerosMayNotHaveRunYet() = runTest {
-        val idle = TestResult("EGR monitor bank 1", "maker-defined test 81", "kPa", 0.0, 0.0, 0.0, passed = true)
+        val idle = TestResult("EGR monitor bank 1", "maker-defined test 81", "kPa", 0.0, null, 0.0, TestOutcome.NotRunYet)
         assertTrue("- EGR monitor bank 1, maker-defined test 81: reported all zeros, which often means it has not run since the codes were cleared" in answer(reported(tests = listOf(idle))))
     }
 
     @Test
     fun aTestInAnUnknownUnitGivesTheRawValue() = runTest {
-        val raw = TestResult("oxygen sensor monitor bank 1 sensor 1", "maker-defined test 85", null, 16.0, 5.0, 32.0, passed = true)
+        val raw = TestResult("oxygen sensor monitor bank 1 sensor 1", "maker-defined test 85", null, 16.0, 5.0, 32.0, TestOutcome.PassedWithMargin)
         assertTrue("- oxygen sensor monitor bank 1 sensor 1, maker-defined test 85: passed with margin (raw value 16, lower limit 5, upper limit 32, unit unknown)" in answer(reported(tests = listOf(raw))))
     }
 

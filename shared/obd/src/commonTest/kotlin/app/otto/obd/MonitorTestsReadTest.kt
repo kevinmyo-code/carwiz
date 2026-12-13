@@ -17,15 +17,16 @@ class MonitorTestsReadTest {
         "0640" to "464000000001",
         "0660" to "466000000001",
         "0680" to "468000000001",
-        "06A0" to "46A078000000",
+        "06A0" to "46A0F8000000",
     )
     private val oxygenSensor = "0601" to "4601010A0BB800000FA0" + "018570001000050020"
     private val catalyst = "0621" to "462191200040000000B3"
+    private val allCylinders = "06A1" to "46A10B24000000000000" + "A10C24000E0000FFFF"
     private val cylinder1 = "06A2" to "46A20B24000000000000" + "A20C24000000000000"
     private val cylinder2 = "06A3" to "46A30B24000000000000" + "A30C24000000000000"
     private val cylinder3 = "06A4" to "46A40B24000500000000" + "A40C24000E00000000"
     private val cylinder4 = "06A5" to "NO DATA"
-    private val car = obdLinkCx + ranges + oxygenSensor + catalyst + cylinder1 + cylinder2 + cylinder3 + cylinder4
+    private val car = obdLinkCx + ranges + oxygenSensor + catalyst + allCylinders + cylinder1 + cylinder2 + cylinder3 + cylinder4
 
     private suspend fun TestScope.tests(replies: Map<String, String>): Pair<Reading<MonitorTests>, List<String>> {
         val adapter = FakeAdapter(backgroundScope, replies)
@@ -45,7 +46,7 @@ class MonitorTestsReadTest {
     fun eachMonitorTheCarSupportsIsReadAndNoOtherIsAsked() = runTest {
         val (read, sent) = tests(car)
         val results = assertIs<MonitorTests.Results>(assertIs<Reading.Read<MonitorTests>>(read).value)
-        assertEquals(listOf(0x01, 0x21, 0xA2, 0xA3, 0xA4, 0xA5).map(::MonitorId).toSet(), results.results.keys)
+        assertEquals(listOf(0x01, 0x21, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5).map(::MonitorId).toSet(), results.results.keys)
         assertTrue("0602" !in sent)
         assertTrue("06C0" !in sent)
     }
@@ -57,7 +58,7 @@ class MonitorTestsReadTest {
         assertEquals(TestScale.Known(0x0A, TestUnit.Fixed("mV")), threshold.scale)
         assertEquals(366.0, threshold.value, 1e-6)
         assertEquals(488.0, threshold.highest!!, 1e-6)
-        assertTrue(threshold.passed)
+        assertEquals(TestVerdict.PassedWithMargin, threshold.verdict)
     }
 
     @Test
@@ -80,7 +81,7 @@ class MonitorTestsReadTest {
     @Test
     fun aValuePastItsLimitFails() = runTest {
         val failing = car + ("0621" to "462191200100000000B3")
-        assertTrue(!results(failing).testsOf(0x21).single().passed)
+        assertEquals(TestVerdict.Failed, results(failing).testsOf(0x21).single().verdict)
     }
 
     @Test
@@ -130,6 +131,41 @@ class MonitorTestsReadTest {
             results.misfires,
         )
         assertEquals(Reading.NotRead.NoData, results.results[MonitorId(0xA5)])
+    }
+
+    @Test
+    fun aTestJustInsideItsLimitIsCloseAndOneWellInsideHasMargin() = runTest {
+        val close = car + ("0621" to "4621912000B0000000B3")
+        assertEquals(TestVerdict.PassedCloseToLimit, results(close).testsOf(0x21).single().verdict)
+        assertEquals(TestVerdict.PassedWithMargin, results().testsOf(0x21).single().verdict)
+    }
+
+    @Test
+    fun theVerdictIsJudgedInSaeUnitsSoItDoesNotChangeWithThePhonesUnits() = runTest {
+        val warm = results(car + ("0621" to "4621F196037A800003E8")).testsOf(0x21).single()
+        assertEquals(TestVerdict.PassedWithMargin, warm.verdict)
+        assertEquals("°F", warm.shownIn(Units.UsCustomary).unit)
+    }
+
+    @Test
+    fun aTestWhoseRawWordsAreAllZeroHasNotRunWhateverItsScale() = runTest {
+        val signed = results(car + ("0621" to "4621F196000000000000")).testsOf(0x21).single()
+        assertEquals(TestVerdict.NotRunYet, signed.verdict)
+        val unsigned = results(car + ("0621" to "46219120000000000000")).testsOf(0x21).single()
+        assertEquals(TestVerdict.NotRunYet, unsigned.verdict)
+    }
+
+    @Test
+    fun aZeroWithLimitsAtTheEndsOfItsScaleHasRunAndPassed() = runTest {
+        val open = results(car + ("0621" to "4621912400000000FFFF")).testsOf(0x21).single()
+        assertEquals(TestVerdict.PassedWithNoLimit, open.verdict)
+    }
+
+    @Test
+    fun theMisfireCountForAllCylindersIsItsOwnTotalNotATestVerdict() = runTest {
+        val results = results()
+        assertEquals(MisfireTotal(thisDrive = 14, lastTenAverage = 0), results.misfireTotal)
+        assertTrue(results.systemTests.none { it.monitor.id in 0xA1..0xAD })
     }
 
     @Test

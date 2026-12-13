@@ -7,15 +7,16 @@ import app.otto.obd.CylinderMisfires
 import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
+import app.otto.obd.LiveUnit
 import app.otto.obd.MonitorId
 import app.otto.obd.MonitorTest
 import app.otto.obd.MonitorTests
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.obd.TestId
-import app.otto.obd.LiveUnit
 import app.otto.obd.TestScale
 import app.otto.obd.TestUnit
+import app.otto.obd.TestVerdict
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -96,10 +97,11 @@ class AskedCarToolsTest {
 
     @Test
     fun monitorTestsReachOttoWithMisfiresPerCylinderSystemTestsAndWhatWasNotRead() = runTest {
-        val catalyst = MonitorTest(MonitorId(0x21), TestId(0x91), TestScale.Known(0x20, TestUnit.Fixed("")), 0.25, null, 0.7)
+        val catalyst = MonitorTest(MonitorId(0x21), TestId(0x91), TestScale.Known(0x20, TestUnit.Fixed("")), 0.25, null, 0.7, TestVerdict.PassedWithMargin)
         val results = MonitorTests.Results(
             mapOf(
                 MonitorId(0x21) to Reading.Read(listOf(catalyst)),
+                MonitorId(0xA1) to Reading.Read(listOf(misfire(0xA1, 0x0C, 14.0))),
                 MonitorId(0xA2) to Reading.Read(listOf(misfire(0xA2, 0x0C, 0.0))),
                 MonitorId(0xA4) to Reading.Read(listOf(misfire(0xA4, 0x0C, 14.0))),
                 MonitorId(0xA5) to Reading.NotRead.NoData,
@@ -111,19 +113,21 @@ class AskedCarToolsTest {
         assertTrue("- catalyst monitor bank 1, maker-defined test 91: passed with margin (value 0.25, upper limit 0.7)" in answer, answer)
         assertTrue("Not read: misfire monitor cylinder 4 (no data)." in answer, answer)
         assertTrue("misfire monitor cylinder 3" !in answer, answer)
+        assertTrue("All cylinders together: 14 misfires this drive cycle." in answer, answer)
+        assertTrue("misfire monitor, all cylinders" !in answer, answer)
     }
 
     @Test
     fun aTemperatureTestReachesOttoInThePhonesUnits() = runTest {
-        val heater = MonitorTest(MonitorId(0x61), TestId(0x91), TestScale.Known(0x96, TestUnit.Shown(LiveUnit.Temperature)), 90.0, null, 100.0)
+        val heater = MonitorTest(MonitorId(0x61), TestId(0x91), TestScale.Known(0x96, TestUnit.Shown(LiveUnit.Temperature)), 90.0, null, 100.0, TestVerdict.PassedWithMargin)
         val read = CallRead.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x61) to Reading.Read(listOf(heater))))))
-        assertTrue("(value 194 °F, upper limit 212 °F)" in tools(tests = read, units = Units.UsCustomary).run(readTests))
-        assertTrue("(value 90 °C, upper limit 100 °C)" in tools(tests = read, units = Units.Imperial).run(readTests))
+        assertTrue("passed with margin (value 194 °F, upper limit 212 °F)" in tools(tests = read, units = Units.UsCustomary).run(readTests))
+        assertTrue("passed with margin (value 90 °C, upper limit 100 °C)" in tools(tests = read, units = Units.Imperial).run(readTests))
     }
 
     @Test
     fun anUnknownUnitReachesOttoAsUnknown() = runTest {
-        val raw = MonitorTest(MonitorId(0x01), TestId(0x85), TestScale.Unknown(0x70), 16.0, 5.0, 32.0)
+        val raw = MonitorTest(MonitorId(0x01), TestId(0x85), TestScale.Unknown(0x70), 16.0, 5.0, 32.0, TestVerdict.PassedWithMargin)
         val answer = tools(tests = CallRead.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x01) to Reading.Read(listOf(raw))))))).run(readTests)
         assertTrue("raw value 16, lower limit 5, upper limit 32, unit unknown" in answer, answer)
     }
@@ -135,5 +139,5 @@ class AskedCarToolsTest {
     }
 
     private fun misfire(monitor: Int, test: Int, count: Double) =
-        MonitorTest(MonitorId(monitor), TestId(test), TestScale.Known(0x24, TestUnit.Fixed("counts")), count, null, null)
+        MonitorTest(MonitorId(monitor), TestId(test), TestScale.Known(0x24, TestUnit.Fixed("counts")), count, null, null, TestVerdict.PassedWithNoLimit)
 }

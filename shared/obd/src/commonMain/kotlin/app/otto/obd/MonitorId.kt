@@ -8,6 +8,8 @@ value class MonitorId(val id: Int) {
 
     val misfireCylinder: Int? get() = (id - ALL_CYLINDERS).takeIf { id in CYLINDERS }
 
+    val isMisfire: Boolean get() = id == ALL_CYLINDERS || id in CYLINDERS
+
     internal companion object {
         const val ALL_CYLINDERS = 0xA1
         val CYLINDERS = 0xA2..0xAD

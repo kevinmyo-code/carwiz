@@ -3,7 +3,6 @@ package app.otto.voice
 import kotlin.math.abs
 
 internal object MonitorTestsReport {
-    private const val CLOSE_TO_LIMIT = 0.1
     private const val HEDGE = "A test near or past its limit shows where to look. It does not prove that a part has failed."
 
     fun of(results: TestResults): String = when (results) {
@@ -17,6 +16,7 @@ internal object MonitorTestsReport {
         add("Monitor test results, read just now:")
         misfireLine("Misfire count this drive cycle", results.misfires.counted { it.thisDrive })?.let(::add)
         misfireLine("Average misfire count over the last ten drive cycles", results.misfires.counted { it.lastTenAverage })?.let(::add)
+        results.misfireTotal?.let(::totalLine)?.let(::add)
         results.tests.forEach { add("- ${it.monitor}, ${it.test}: ${it.verdict()}") }
         if (results.notRead.isNotEmpty()) add("Not read: ${results.notRead.joinToString()}.")
         add(HEDGE)
@@ -33,21 +33,21 @@ internal object MonitorTestsReport {
         return "$title: ${misfiring.joinToString { "cylinder ${it.first} ${it.second}" }}$others."
     }
 
-    private fun TestResult.verdict(): String {
-        if (value == 0.0 && (lowest ?: 0.0) == 0.0 && (highest ?: 0.0) == 0.0) {
-            return "reported all zeros, which often means it has not run since the codes were cleared"
-        }
-        val outcome = when {
-            !passed -> "failed"
-            listOfNotNull(lowest, highest).none { it != 0.0 } -> "passed"
-            closeness() < CLOSE_TO_LIMIT -> "passed, close to its limit"
-            else -> "passed with margin"
-        }
-        return "$outcome (${limits()})"
+    private fun totalLine(total: MisfireTotal): String? {
+        val parts = listOfNotNull(
+            total.thisDrive?.let { "$it misfires this drive cycle" },
+            total.lastTenAverage?.let { "an average of $it over the last ten" },
+        )
+        return if (parts.isEmpty()) null else "All cylinders together: ${parts.joinToString()}."
     }
 
-    private fun TestResult.closeness(): Double =
-        listOfNotNull(lowest, highest).filter { it != 0.0 }.minOf { abs(value - it) / abs(it) }
+    private fun TestResult.verdict(): String = when (outcome) {
+        TestOutcome.NotRunYet -> "reported all zeros, which often means it has not run since the codes were cleared"
+        TestOutcome.PassedWithNoLimit -> "passed (${limits()})"
+        TestOutcome.PassedWithMargin -> "passed with margin (${limits()})"
+        TestOutcome.PassedCloseToLimit -> "passed, close to its limit (${limits()})"
+        TestOutcome.Failed -> "failed (${limits()})"
+    }
 
     private fun TestResult.limits(): String = buildList {
         add(if (unit == null) "raw value ${plain(value)}" else "value ${amount(value)}")
