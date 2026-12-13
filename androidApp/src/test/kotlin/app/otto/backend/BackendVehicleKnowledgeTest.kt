@@ -3,7 +3,6 @@ package app.otto.backend
 import app.otto.voice.ComponentReports
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.KnowledgePack
-import app.otto.voice.NameMatch
 import app.otto.voice.OwnerReports
 import app.otto.voice.VehicleKey
 import java.util.concurrent.TimeUnit
@@ -53,7 +52,6 @@ class BackendVehicleKnowledgeTest {
     fun aPackBecomesRecallsAndOwnerReports() = runTest {
         answer("m3-2011")
         val pack = (knowledge.lookUp(m3) as KnowledgeLookup.Found).pack
-        assertEquals(NameMatch.Exact, pack.match)
         assertEquals(listOf("M3"), pack.filedUnder)
         assertEquals(Instant.parse("2026-12-13T09:30:00Z"), pack.readAt)
         assertEquals(false, pack.stale)
@@ -80,7 +78,6 @@ class BackendVehicleKnowledgeTest {
         assertEquals(
             KnowledgeLookup.Found(
                 KnowledgePack(
-                    match = NameMatch.Family,
                     filedUnder = listOf("F-150", "F-150 REGULAR CAB", "F-150 SUPER CREW", "F-150 SUPERCAB"),
                     readAt = Instant.parse("2026-12-01T18:04:11Z"),
                     stale = true,

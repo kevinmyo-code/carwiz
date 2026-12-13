@@ -3,15 +3,12 @@ package app.otto.voice
 import kotlin.time.Instant
 
 data class KnowledgePack(
-    val match: NameMatch,
     val filedUnder: List<String>,
     val readAt: Instant,
     val stale: Boolean,
     val recalls: List<RecallCampaign>,
     val ownerReports: OwnerReports,
 )
-
-enum class NameMatch { Exact, Normalized, Alias, Family }
 
 data class RecallCampaign(
     val campaignNumber: String,

@@ -4,7 +4,6 @@ import app.otto.voice.ComponentReports
 import app.otto.voice.Evidence
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.KnowledgePack
-import app.otto.voice.NameMatch
 import app.otto.voice.OwnerReports
 import app.otto.voice.RecallCampaign
 import kotlin.time.Instant
@@ -17,13 +16,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-
-private val matchByName = mapOf(
-    "exact" to NameMatch.Exact,
-    "normalized" to NameMatch.Normalized,
-    "alias" to NameMatch.Alias,
-    "family" to NameMatch.Family,
-)
 
 internal fun knowledgeLookup(code: Int, body: String): KnowledgeLookup = when (code) {
     200 -> readPack(body)?.let(KnowledgeLookup::Found) ?: KnowledgeLookup.Unavailable("the backend's answer could not be read")
@@ -49,7 +41,6 @@ private fun pack(answer: JsonObject): KnowledgePack {
     val complaints = answer.obj("complaints")
     require(complaints.text("evidence") == Evidence.OwnerReports.name) { "complaints are not owner reports" }
     return KnowledgePack(
-        match = requireNotNull(matchByName[answer.text("matched_as")]) { "unknown matched_as" },
         filedUnder = answer.list("nhtsa_models").map { it.text() },
         readAt = Instant.parse(answer.text("fetched_at")),
         stale = answer.flag("stale"),

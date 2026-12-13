@@ -77,26 +77,21 @@ class KnownIssuesToolTest {
 
     @Test
     fun aMatchAcrossSeveralModelNamesWarnsThatARecordMayBeForARelatedModel() = runTest {
-        val f150 = m3Pack.copy(match = NameMatch.Family, filedUnder = listOf("F-150", "F-150 SUPERCAB"))
+        val f150 = m3Pack.copy(filedUnder = listOf("F-150", "F-150 SUPERCAB"))
         assertTrue(
             "NHTSA files this car under several model names (F-150, F-150 SUPERCAB), so a record may be for a related model " +
                 "rather than the user's exact car." in answer(KnowledgeLookup.Found(f150)),
         )
-        assertFalse("several model names" in answer(KnowledgeLookup.Found(m3Pack.copy(match = NameMatch.Normalized))))
+        assertFalse("several model names" in answer(KnowledgeLookup.Found(m3Pack)))
     }
 
     @Test
     fun anExactMatchFiledUnderSeveralNamesStillWarnsThatARecordMayBeForARelatedModel() = runTest {
-        val camry = m3Pack.copy(match = NameMatch.Exact, filedUnder = listOf("CAMRY", "CAMRY HYBRID", "CAMRY SOLARA"))
+        val camry = m3Pack.copy(filedUnder = listOf("CAMRY", "CAMRY HYBRID", "CAMRY SOLARA"))
         assertTrue(
             "NHTSA files this car under several model names (CAMRY, CAMRY HYBRID, CAMRY SOLARA), so a record may be for a " +
                 "related model rather than the user's exact car." in answer(KnowledgeLookup.Found(camry)),
         )
-    }
-
-    @Test
-    fun aFamilyMatchFiledUnderOneNameGivesNoRelatedModelWarning() = runTest {
-        assertFalse("several model names" in answer(KnowledgeLookup.Found(m3Pack.copy(match = NameMatch.Family, filedUnder = listOf("M3")))))
     }
 
     @Test

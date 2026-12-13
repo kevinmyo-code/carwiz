@@ -20,7 +20,6 @@ val airBagRecall = RecallCampaign(
 )
 
 val m3Pack = KnowledgePack(
-    match = NameMatch.Exact,
     filedUnder = listOf("M3"),
     readAt = Instant.parse("2026-12-10T09:30:00Z"),
     stale = false,
