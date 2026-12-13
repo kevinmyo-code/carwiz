@@ -173,6 +173,15 @@ class GarageTest {
     }
 
     @Test
+    fun anAllZeroOdometerIsNotSavedSoItCannotOutrankTheToldReading() {
+        val told = OdometerReading(Miles(80_000), at(5), OdometerSource.Told)
+        val received = twoCars.readOdometer(civic, told).receive(scan(10, carScan(civicVin, odometer = kilometres(0.0))), target = null)
+        val odometers = assertIs<Received.Saved>(received).garage.car(civic)?.odometers
+        assertEquals(null, odometers?.car)
+        assertEquals(told, odometers?.current)
+    }
+
+    @Test
     fun anOdometerBeyondWhatACarCouldShowIsNotSaved() {
         val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(429_496_729.5))), target = null))
         assertEquals(OdometerReadings.None, received.garage.car(civic)?.odometers)
