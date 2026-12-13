@@ -69,6 +69,11 @@ class FirstPersonTest {
         assertEquals(emptyList(), texts.filter { nameAlone.containsMatchIn(it) })
     }
 
+    @Test
+    fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
+        assertEquals(emptyList(), spokenLines.filter { ConsultPhrases.holdsAnAskPhrase(it) || ConsultPhrases.holdsAYesPhrase(it) })
+    }
+
     private val logServiceCalls: List<Map<String, String>> = listOf(
         mapOf("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500"),
         mapOf("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "164000"),

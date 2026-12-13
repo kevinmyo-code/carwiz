@@ -98,8 +98,16 @@ class ModelAndTools(
         conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
-    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean = coroutineScope {
-        val answers = calls.map { call -> answering(call) }
+    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
+        val answers = mutableListOf<Answering>()
+        try {
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }) }
+        } finally {
+            repeat(answers.count { it.consulting }) { consult.ended() }
+        }
+    }
+
+    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {
         val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consulting } -> checkIn(OttoBrief.LOOKING_INTO_IT)
@@ -108,10 +116,10 @@ class ModelAndTools(
         val outcomes = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
         }
-        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return@coroutineScope false
+        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return false
         emit(spoken.line)
         conversation += ModelMessage.OttoSaid(spoken.line)
-        true
+        return true
     }
 
     private suspend fun FlowCollector<String>.checkIn(line: String) {
@@ -123,7 +131,7 @@ class ModelAndTools(
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
         if (call.name != OttoTool.Consult.toolName) return Answering(consulting = false, async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call) }) })
-        return when (val gate = consult.admit(call, userTurns, userSaid)) {
+        return when (val gate = consult.admit(userTurns, userSaid)) {
             is ConsultGate.Eligible -> Answering(consulting = true, async { answerOf(call, VendorWait.Consult) { consult.run(call, gate.why) } })
             is ConsultGate.OfferInstead -> Answering(consulting = false, CompletableDeferred(ToolOutcome.Told(ConsultReport.OFFER_IT)))
             is ConsultGate.Refused -> Answering(consulting = false, CompletableDeferred(ToolOutcome.Told(gate.reason.told)))

@@ -3,7 +3,7 @@ package app.otto.voice
 internal object ConsultReport {
     const val OFFER_IT =
         "Not run yet: the user did not ask for a deeper look. Offer one in one short question, saying it takes about ten seconds. " +
-            "Call this tool again with accepted_offer true only if the user says yes on their next turn."
+            "If the user answers on their next turn, call this tool again, and it checks whether they said yes."
 
     fun of(reply: ConsultReply): ToolOutcome = when (reply) {
         is ConsultReply.Answered -> ToolOutcome.Told(

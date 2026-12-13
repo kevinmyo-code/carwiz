@@ -3,13 +3,15 @@ package app.otto.voice
 class ConsultTool(private val consultant: Consultant, private val tools: CarTools, private val log: VoiceLog) {
     private var consultsThisCall = 0
     private var offer: Offer? = null
+    private var running = 0
 
-    fun admit(call: ModelEvent.ToolCall, turn: Int, userSaid: String?): ConsultGate {
+    fun admit(turn: Int, userSaid: String?): ConsultGate {
         val offeredLastTurn = offer?.takeIf { it.turn == turn - 1 }?.ground
-        val gate = ConsultGate.of(ConsultContext(ConsultAsked.of(call.arguments), userSaid, tools.car(), tools.adapter(), consultsThisCall, offeredLastTurn))
+        val gate = ConsultGate.of(ConsultContext(userSaid, tools.car(), tools.adapter(), consultsThisCall, running > 0, offeredLastTurn))
         when (gate) {
             is ConsultGate.Eligible -> {
                 consultsThisCall++
+                running++
                 offer = null
             }
             is ConsultGate.OfferInstead -> {
@@ -28,6 +30,11 @@ class ConsultTool(private val consultant: Consultant, private val tools: CarTool
         val reply = consultant.consult(ConsultRequest(why, ConsultAsked.of(call.arguments).question, name, ConsultFacts.codes(car), facts))
         log.write("consult ran why=${why.wire} outcome=${ConsultReport.outcome(reply)}")
         return ConsultReport.of(reply)
+    }
+
+    fun ended() {
+        check(running > 0) { "a consult ended that was never admitted" }
+        running--
     }
 
     private data class Offer(val turn: Int, val ground: ConsultWhy)

@@ -15,8 +15,8 @@ import kotlinx.coroutines.test.runTest
 class ConsultTurnTest {
     private val log = mutableListOf<String>()
     private val readings = mapOf("read_freeze_frame" to "frame", "read_monitor_tests" to "tests", "summarize_live_data" to "live")
-    private val saidYes = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "true", "pushback" to "false", "question" to "Why the misfire?"))
-    private val unasked = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "false", "pushback" to "false", "question" to "Is it bad?"))
+    private val claimed = ModelEvent.ToolCall("consult", mapOf("accepted_offer" to "true", "pushback" to "true", "question" to "Why the misfire?"))
+    private val unasked = ModelEvent.ToolCall("consult", mapOf("question" to "Is it bad?"))
     private val askedDeeper = ModelMessage.UserSaid("Can you take a deeper look?")
 
     private fun TestScope.answerer(model: FakeLanguageModel, consultant: Consultant) =
@@ -41,7 +41,7 @@ class ConsultTurnTest {
         val model = model(
             listOf(unasked),
             listOf(ModelEvent.Text("Would you like me to take a deeper look?")),
-            listOf(saidYes),
+            listOf(unasked),
             listOf(ModelEvent.Text("I think it is the injector.")),
         )
         val answerer = answerer(model, consultant)
@@ -54,14 +54,38 @@ class ConsultTurnTest {
     }
 
     @Test
-    fun aYesTheModelMadeUpWithNoOfferSaysNoWaitingLineAndNeverReachesThePort() = runTest {
+    fun aYesAndAPushbackTheModelClaimsOnlyLetOttoOfferAndNeverReachThePort() = runTest {
         val consultant = FakeConsultant()
-        val model = model(listOf(saidYes), listOf(ModelEvent.Text("It is a lean code.")))
+        val model = model(listOf(claimed), listOf(ModelEvent.Text("It is a lean code.")))
         val said = answerer(model, consultant).answer(ModelMessage.UserSaid("Is it bad?")).toList()
         assertEquals(listOf("It is a lean code."), said)
         assertEquals(emptyList(), consultant.asked)
         val answered = model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single()
-        assertEquals(ConsultRefusal.NoOfferMade.told, answered.result)
+        assertEquals(ConsultReport.OFFER_IT, answered.result)
+    }
+
+    @Test
+    fun twoConsultCallsInOneRoundRunOneConsult() = runTest {
+        val consultant = FakeConsultant(takesMs = 10_600)
+        val model = model(listOf(unasked, unasked), listOf(ModelEvent.Text("I think it is the injector.")))
+        val said = answerer(model, consultant).answer(askedDeeper).toList()
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n", "I think it is the injector."), said)
+        assertEquals(1, consultant.asked.size)
+        val answers = model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().map { it.result }
+        assertEquals(ConsultRefusal.AlreadyRunning.told, answers.last())
+    }
+
+    @Test
+    fun aConsultCutOffByTheUserNoLongerCountsAsRunning() = runTest {
+        val consultant = FakeConsultant(takesMs = 10_600)
+        val model = model(listOf(unasked), listOf(unasked), listOf(ModelEvent.Text("I think it is the injector.")))
+        val answerer = answerer(model, consultant)
+        val first = launch { answerer.answer(askedDeeper).toList() }
+        delay(2_000)
+        first.cancelAndJoin()
+        val said = answerer.answer(askedDeeper).toList()
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n", "I think it is the injector."), said)
+        assertEquals(2, consultant.asked.size)
     }
 
     @Test

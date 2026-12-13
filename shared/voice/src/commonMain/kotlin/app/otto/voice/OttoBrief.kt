@@ -44,12 +44,12 @@ object OttoBrief {
             "the user called about. " + MaintenanceFacts.GUIDE + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
     private val CONSULT_GUIDE =
-        "For a hard diagnosis you can get a deeper look with ${OttoTool.Consult.toolName}. Never offer a deeper look in your own words. " +
-            "Call it when the user asks for a deeper look, a second opinion, or a check again, or when one would help with a hard " +
-            "diagnosis, such as after the user pushes back on your answer. It runs only when the user asked, and otherwise tells you " +
-            "whether you may offer one. If it tells you to offer, ask in one short question, and call it again with accepted_offer true " +
-            "only if the user says yes on their next turn. Never call it for small things. Say nothing before a deeper look runs, " +
-            "because a waiting line is spoken for you. Then say what it found in two to four short sentences, in your own words. "
+        "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Never offer a deeper look in your own words. " +
+            "Call it when the user asks for a deeper look or a second opinion, when the user pushes back on your answer, or on the user's " +
+            "next turn after it told you to offer one. It reads the user's own words and decides whether a deeper look runs, so it may tell " +
+            "you to offer one or that none ran. If it tells you to offer, ask in one short question. A request to check the car again is not " +
+            "a deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
+            "Then say what it found in two to four short sentences, in your own words. "
 
     private val ADAPTER_GUIDE =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -80,9 +80,9 @@ object OttoBrief {
 
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
-    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish that deeper look. I can still help from what I see in the car's data."
+    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data."
 
-    const val LOOKING_INTO_IT = "Let me look into this properly. It takes about ten seconds."
+    const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
