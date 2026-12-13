@@ -18,12 +18,12 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
-    fun paused(scope: CoroutineScope, finalText: suspend () -> String) {
+    fun paused(scope: CoroutineScope, finalText: suspend (interimSeen: () -> Boolean) -> String) {
         if (shown.isEmpty()) shown += ""
         val part = shown.lastIndex
         finals += scope.async {
             val heard = try {
-                Result.success(finalText())
+                Result.success(finalText { shown[part].isNotBlank() })
             } catch (trouble: VendorTrouble) {
                 lastInterim(part, trouble)
             }
