@@ -370,6 +370,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - A delete icon on Transcript and a "Delete all calls" text button on Past calls, each behind a sheet that asks first.
 - "Call with Otto" as the Transcript title of a call with no car.
 - A Calls section in Settings with the "Help improve Otto" switch row.
+- A "Your data" section in Settings with a "Delete my data" outlined button. Kevin placed it in Settings with its own sheet that asks first. The sheet title is "Delete my data?". While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your data is deleted" with a Done button. When it fails, the sheet stays open, says what happened in `strong`, and the solid button says "Try again". A failure that deleted nothing says "Nothing was deleted." first.
 
 ### App
 

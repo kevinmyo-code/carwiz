@@ -1,0 +1,97 @@
+package app.otto.privacy
+
+import app.otto.garage.CarId
+import app.otto.garage.Garage
+import app.otto.garage.GarageStore
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedGarage
+import app.otto.garage.SavedHold
+import app.otto.log.AndroidDebugLog
+import app.otto.log.RollingLogFile
+import app.otto.model.Vin
+import app.otto.obd.LogTopic
+import app.otto.storage.FileText
+import app.otto.storage.PastCallsFolder
+import app.otto.storage.SetAsideFolder
+import app.otto.ui.pastCall
+import app.otto.voice.CallHistory
+import app.otto.voice.PastCalls
+import app.otto.voice.VoiceLog
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SavedPhoneDataTest {
+    private val folder = createTempDirectory("phone").toFile()
+    private val now = Instant.parse("2026-12-13T09:00:00Z")
+    private val garageCopies = SetAsideFolder(folder, "garage-unreadable") { now }
+    private val garageFile = FileText(File(folder, "garage.json"))
+    private val garage = SavedGarage(GarageStore(garageFile, garageCopies))
+    private val holdFile = File(folder, "held-adapter.json")
+    private val hold = SavedHold(FileText(holdFile))
+    private val pastCalls = PastCallsFolder(folder)
+    private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
+    private val logFile = RollingLogFile(File(folder, "logs"))
+    private val log = AndroidDebugLog(logFile, writer = { it.run() })
+    private val sharedLog = File(folder, "cache/logs/otto-debug.log")
+    private var disconnects = 0
+
+    private val phone = SavedPhoneData({ disconnects++ }, garage, hold, garageCopies, history, log, sharedLog)
+
+    @AfterTest
+    fun cleanUp() {
+        folder.deleteRecursively()
+    }
+
+    private suspend fun fillThePhone() {
+        garage.update { it.add(CarId("civic"), "Dad's Civic", Vin.parse("1HGCM82633A004352")) }
+        hold.write(NearbyAdapter("00:11", "OBDLink CX"))
+        garageCopies.keep("""{"cars": "damaged"}""")
+        history.keep(pastCall())
+        pastCalls.unreadable.keep("damaged calls")
+        log.write(LogTopic.Scan, "connect 00:11 OBDLink CX")
+        logFile.exportTo(sharedLog)
+    }
+
+    @Test
+    fun everythingTheUserKeptOnThePhoneIsDeleted() = runTest {
+        fillThePhone()
+        assertTrue(phone.delete())
+        assertEquals(1, disconnects)
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+        assertEquals(null, hold.read())
+        assertEquals(emptyList(), folder.listFiles().orEmpty().filter { it.name.startsWith("garage-unreadable") })
+        val reread = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {}).apply { load() }
+        assertEquals(PastCalls.Kept(emptyList()), reread.calls.value)
+        assertEquals(null, pastCalls.unreadable.keptAt())
+        assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
+        assertFalse(sharedLog.exists())
+    }
+
+    @Test
+    fun deletingTwiceEndsTheSame() = runTest {
+        fillThePhone()
+        assertTrue(phone.delete())
+        assertTrue(phone.delete())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+    }
+
+    @Test
+    fun aPartThatCannotBeDeletedIsReportedAndTheRestIsStillDeleted() = runTest {
+        fillThePhone()
+        holdFile.delete()
+        File(holdFile, "blocker").apply { parentFile.mkdirs() }.writeText("")
+        assertFalse(phone.delete())
+        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
+        assertFalse(sharedLog.exists())
+    }
+}
