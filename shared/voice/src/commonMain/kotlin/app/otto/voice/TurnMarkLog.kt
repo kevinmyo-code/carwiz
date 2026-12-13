@@ -21,8 +21,16 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
+            is TurnMark.TurnStart -> "turn_start state=${mark.state.wire}"
+            is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
+            is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
+            is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"
+            is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
         },
     )
+
+    private fun cut(reason: CutReason, shownChars: Int, spokenChars: Int) =
+        "reason=${reason.wire} shown_chars=$shownChars spoken_chars=$spokenChars"
 
     private fun tail(step: SpeechToTextStep, ms: Long) = when (step) {
         SpeechToTextStep.EndSent -> "stt_activity_end sent ms=$ms"
