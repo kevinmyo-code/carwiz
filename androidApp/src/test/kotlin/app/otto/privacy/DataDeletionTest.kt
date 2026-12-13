@@ -125,6 +125,13 @@ class DataDeletionTest {
     }
 
     @Test
+    fun aPhoneWithNoTokenDoesNotSayAnOldTokenStayedWhenTheClearFails() = runTest {
+        store.token = null
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
+    }
+
+    @Test
     fun aTokenThatCannotBeClearedStillReportsTheDeleteAndSaysTheOldTokenStayed() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         store.clearFails = IllegalStateException("the install token could not be saved")

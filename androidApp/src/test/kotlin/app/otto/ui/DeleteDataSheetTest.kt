@@ -157,6 +157,16 @@ class DeleteDataSheetTest {
     }
 
     @Test
+    fun aPhoneWithNoTokenIsNotToldAnOldTokenStayed() {
+        store.token = null
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText("Otto deleted your data from this phone.").assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertDoesNotExist()
+    }
+
+    @Test
     fun aTokenThatCannotBeReadSaysNothingWasDeleted() {
         store.readFails = ProviderException("keystore is locked")
         show()
