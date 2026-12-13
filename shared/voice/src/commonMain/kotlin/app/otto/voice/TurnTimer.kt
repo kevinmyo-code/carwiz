@@ -27,6 +27,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun openingSkipped(wait: VendorWait) = marks.mark(TurnMark.OpeningSkipped(wait))
 
+    fun turnEndCheckFailed(cause: String) = marks.mark(TurnMark.TurnEndCheckFailed(cause))
+
     fun turnEnded(reason: TurnEndReason, silence: Duration) {
         val ended = clock.markNow()
         turnEnd = ended
