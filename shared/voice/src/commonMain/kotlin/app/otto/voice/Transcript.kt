@@ -13,6 +13,7 @@ class Transcript(private val callTime: () -> Duration) {
     private val all = MutableStateFlow(emptyList<TranscriptLine>())
     val lines: StateFlow<List<TranscriptLine>> = all.asStateFlow()
     private var userSaying: Int? = null
+    val nextLine: Int get() = all.value.size
 
     fun ottoSaid(text: String) {
         add(TranscriptLine(Who.Otto, text, at = callTime()))
@@ -45,6 +46,22 @@ class Transcript(private val callTime: () -> Duration) {
             val line = index
             if (line == null) index = add(TranscriptLine(Who.Otto, delta, at = callTime())) else extend(line, delta)
             emit(delta)
+        }
+    }
+
+    fun ottoCut(fromLine: Int, spokenChars: Int) {
+        val kept = spokenPart(all.value, fromLine, spokenChars)
+        all.value = kept.filterNotNull()
+        userSaying = userSaying?.let { line -> line - kept.take(line).count { it == null } }
+    }
+
+    private fun spokenPart(lines: List<TranscriptLine>, fromLine: Int, spokenChars: Int): List<TranscriptLine?> {
+        var left = spokenChars
+        return lines.mapIndexed { index, line ->
+            if (index < fromLine || line.who != Who.Otto) return@mapIndexed line
+            val spoken = line.text.take(left)
+            left -= spoken.length
+            line.copy(text = spoken).takeIf { spoken.isNotEmpty() }
         }
     }
 

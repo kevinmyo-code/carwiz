@@ -14,6 +14,8 @@ class SpokenQuestion(private val lines: Transcript) {
         lines.userSaying(joined(shown))
     }
 
+    val unasked: Boolean get() = finals.isNotEmpty()
+
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
     fun paused(scope: CoroutineScope, finalText: suspend () -> String) {
@@ -44,6 +46,8 @@ class SpokenQuestion(private val lines: Transcript) {
         forget()
         throw checkNotNull(heard.lastOrNull()?.exceptionOrNull()) { "a question was asked before the user paused" }
     }
+
+    suspend fun heardNothing(): Boolean = finals.toList().awaitAll().all { it.exceptionOrNull() is NoWordsHeard }
 
     fun asked() = clear()
 
