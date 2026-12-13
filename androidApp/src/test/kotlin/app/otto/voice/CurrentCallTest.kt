@@ -22,6 +22,7 @@ class CurrentCallTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        NoKnowledge,
         rememberNothing,
         VoiceLog {},
     )

@@ -1,0 +1,18 @@
+{
+  "matched_as": "family",
+  "make": "FORD",
+  "model_year": 2013,
+  "nhtsa_models": ["F-150", "F-150 REGULAR CAB", "F-150 SUPER CREW", "F-150 SUPERCAB"],
+  "fetched_at": "2026-12-01T18:04:11+00:00",
+  "stale": true,
+  "recalls": [],
+  "complaints": {
+    "evidence": "OwnerReports",
+    "total": 0,
+    "components": []
+  },
+  "sources": [
+    { "evidence": "Recall", "name": "NHTSA recalls", "url": "https://api.nhtsa.gov/recalls/recallsByVehicle" },
+    { "evidence": "OwnerReports", "name": "NHTSA owner complaints", "url": "https://api.nhtsa.gov/complaints/complaintsByVehicle" }
+  ]
+}

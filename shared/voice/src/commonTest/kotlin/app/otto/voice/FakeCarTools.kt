@@ -17,7 +17,7 @@ class FakeCarTools(
 
     override fun adapter() = adapter
 
-    override suspend fun run(call: ModelEvent.ToolCall): String {
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String {
         ran += call
         delay(takesMsFor[call.name] ?: takesMs)
         carAfter[call.name]?.let { snapshot = it }

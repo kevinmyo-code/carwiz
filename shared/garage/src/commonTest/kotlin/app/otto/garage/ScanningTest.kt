@@ -110,6 +110,14 @@ class ScanningTest {
     }
 
     @Test
+    fun searchCutShortByALostPermissionSaysWhy() = runTest {
+        radio.sightings = flow { radio.readiness = RadioReadiness.NotAllowed }
+        val scanning = scanning()
+        scanning.search(target = null)
+        assertEquals(ScanState.Failed(ScanProblem.NotAllowed, target = null), scanning.state.value)
+    }
+
+    @Test
     fun searchThatFoundAdaptersKeepsThemListedWhenItStops() = runTest {
         radio.sightings = flow {
             emit(obdLink)

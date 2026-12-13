@@ -3,7 +3,12 @@ package app.otto.voice
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class OttoCall(
     first: AudioMode,
@@ -11,6 +16,7 @@ class OttoCall(
     vendors: VoiceVendors,
     clips: ClipPicker,
     car: CarTools,
+    knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
     clock: TimeSource = TimeSource.Monotonic,
@@ -18,12 +24,14 @@ class OttoCall(
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val timer = TurnTimer(clock, TurnMarkLog(log))
+    private val carTools = car
+    private val issues = KnownIssues(knowledge)
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker)
     private val coordinator = CallCoordinator(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
         vendors.speechToText,
-        ModelAndTools(vendors.model, car, timer, vendors.consultant, log),
+        ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
@@ -36,9 +44,13 @@ class OttoCall(
 
     suspend fun run() {
         modes.begin()
+        val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
+            issues.want(carTools.car())
+            CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()
         } finally {
+            looking.cancel()
             lasted = started.elapsedNow()
             modes.end()
         }

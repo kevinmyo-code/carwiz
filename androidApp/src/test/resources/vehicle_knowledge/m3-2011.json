@@ -1,0 +1,48 @@
+{
+  "matched_as": "exact",
+  "make": "BMW",
+  "model_year": 2011,
+  "nhtsa_models": ["M3"],
+  "fetched_at": "2026-12-13T09:30:00Z",
+  "stale": false,
+  "recalls": [
+    {
+      "campaign_number": "20V017000",
+      "component": "AIR BAGS:FRONTAL:DRIVER SIDE:INFLATOR MODULE",
+      "summary": "BMW of North America, LLC (BMW) is recalling certain 2007-2013 328i, 335i, and M3 Coupes. The driver's frontal air bag inflator may explode due to propellant degradation occurring after long-term exposure to high absolute humidity, temperature and temperature cycling.",
+      "consequence": "An inflator explosion may result in sharp metal fragments striking the driver or other occupants resulting in serious injury or death.",
+      "remedy": "BMW will notify owners, and dealers will replace the driver air bag. All repairs will be performed free of charge. The recall began March 11, 2020.",
+      "park_it": false,
+      "park_outside": false,
+      "over_the_air": false,
+      "filed_under": ["M3"],
+      "evidence": "Recall",
+      "reported_on": "2020-01-15"
+    },
+    {
+      "campaign_number": "19V472000",
+      "component": "ELECTRICAL SYSTEM:WIRING:FUSES AND CIRCUIT BREAKERS",
+      "summary": "BMW of North America, LLC (BMW) is recalling certain 2008-2012 M3 Coupe and M3 Convertible, and 2008-2011 M3 Sedan vehicles. The connection of the positive battery cable at the fuse box terminal may degrade, resulting in an intermittent loss of electrical power.",
+      "consequence": "A loss of electrical power can cause the vehicle to stall, increasing the risk of a crash.",
+      "remedy": "BMW will notify owners, and dealers will replace and secure the positive battery cable connector, free of charge. The recall began August 14, 2019.",
+      "park_it": false,
+      "park_outside": true,
+      "over_the_air": false,
+      "filed_under": ["M3"],
+      "evidence": "Recall",
+      "reported_on": "2019-06-19"
+    }
+  ],
+  "complaints": {
+    "evidence": "OwnerReports",
+    "total": 25,
+    "components": [
+      { "component": "ENGINE", "complaints": 12, "crashes": 0, "fires": 1, "injuries": 0, "deaths": 0, "newest_filed_on": "2023-09-05" },
+      { "component": "AIR BAGS", "complaints": 7, "crashes": 2, "fires": 0, "injuries": 3, "deaths": 0, "newest_filed_on": "2021-04-02" }
+    ]
+  },
+  "sources": [
+    { "evidence": "Recall", "name": "NHTSA recalls", "url": "https://api.nhtsa.gov/recalls/recallsByVehicle" },
+    { "evidence": "OwnerReports", "name": "NHTSA owner complaints", "url": "https://api.nhtsa.gov/complaints/complaintsByVehicle" }
+  ]
+}

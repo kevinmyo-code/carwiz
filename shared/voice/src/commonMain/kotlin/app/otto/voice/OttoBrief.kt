@@ -32,6 +32,7 @@ object OttoBrief {
             "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
+            KnownIssuesGuide.TEXT + " " +
             "When the car " +
             "facts list details you still need, ask for them before you help with anything else, even an open issue. " +
             "If you have not asked for one yet in this call, start with \"Before we start\". Ask for one detail at a " +
