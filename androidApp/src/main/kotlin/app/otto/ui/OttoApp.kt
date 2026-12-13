@@ -100,7 +100,7 @@ fun OttoApp(
             Column(Modifier.fillMaxSize()) {
                 val screen = Modifier.fillMaxWidth().weight(1f)
                 if (refused) BackgroundRefusedNotice()
-                if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
+                if (callScreen != null && callLive && !callShown) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
                 when {
                     callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
                     transcript != null -> TranscriptScreen(

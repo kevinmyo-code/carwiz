@@ -158,6 +158,7 @@
     <string name="call_listening">Listening</string>
     <string name="call_thinking">Thinking</string>
     <string name="call_talking">Talking</string>
+    <string name="call_on_hold">On hold</string>
     <string name="call_you">You</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>

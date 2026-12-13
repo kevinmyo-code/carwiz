@@ -45,7 +45,7 @@ fun CallScreen(
     photoButton: @Composable () -> Unit = {},
     thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
-    val look = callLook(state.call)
+    val look = callLook(state)
     Column(modifier.background(OttoTheme.colors.callPage)) {
         TopBar(onLeave) {
             Column(Modifier.weight(1f)) {

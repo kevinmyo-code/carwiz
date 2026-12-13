@@ -150,6 +150,25 @@ class CallScreenTest {
     }
 
     @Test
+    fun aCallHeldForAPhoneCallSaysOnHold() {
+        show(pickedUp.copy(onHold = true))
+        compose.onNodeWithText("ON HOLD").assertExists()
+        compose.onNodeWithText("LISTENING").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHeldCallInChatOnlyStillSaysWhatOttoIsDoing() {
+        show(pickedUp.copy(onHold = true, mode = AudioMode.ChatOnly))
+        compose.onNodeWithText("LISTENING").assertExists()
+    }
+
+    @Test
+    fun anEndedCallSaysEndedEvenIfItWasHeld() {
+        show(pickedUp.copy(call = CallState.Ended, onHold = true))
+        compose.onNodeWithText("CALL ENDED").assertExists()
+    }
+
+    @Test
     fun aDroppedCallSaysSoApartFromANormalEnd() {
         show(pickedUp.copy(call = CallState.Dropped))
         compose.onNodeWithText("CALL DROPPED").assertExists()

@@ -11,4 +11,5 @@ data class CallScreenState(
     val mode: AudioMode,
     val length: () -> Duration,
     val photoTrouble: PhotoTrouble? = null,
+    val onHold: Boolean = false,
 )
