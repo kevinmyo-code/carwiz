@@ -64,6 +64,18 @@ class KnownIssuesToolTest {
     }
 
     @Test
+    fun recallsThatSayToParkTheCarAreListedFirstSoTheCutNeverDropsThem() = runTest {
+        val routine = (1..11).map { airBagRecall.copy(campaignNumber = "20V0${it}0000") }
+        val doNotDrive = airBagRecall.copy(campaignNumber = "15V001000", parkIt = true)
+        val parkOutside = airBagRecall.copy(campaignNumber = "14V002000", parkOutside = true)
+        val answer = answer(KnowledgeLookup.Found(m3Pack.copy(recalls = routine + doNotDrive + parkOutside)))
+        val listed = answer.lines().filter { it.startsWith("- Campaign") }.map { it.removePrefix("- Campaign ").substringBefore(",") }
+        assertEquals(listOf("15V001000", "14V002000") + routine.take(8).map { it.campaignNumber }, listed)
+        assertTrue("Recall: 13 safety recalls for this model and year, those the maker says to park first, then newest first." in answer, answer)
+        assertTrue("And 3 older recalls not listed here." in answer, answer)
+    }
+
+    @Test
     fun aMatchAcrossSeveralModelNamesWarnsThatARecordMayBeForARelatedModel() = runTest {
         val f150 = m3Pack.copy(match = NameMatch.Family, filedUnder = listOf("F-150", "F-150 SUPERCAB"))
         assertTrue(

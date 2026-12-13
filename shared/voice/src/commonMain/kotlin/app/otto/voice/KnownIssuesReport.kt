@@ -46,12 +46,15 @@ internal object KnownIssuesReport {
                 "that NHTSA lists none for this model and year, and that a dealer can check the VIN to know for sure."
         }
         val older = recalls.size - MOST_RECALLS
+        val order = if (recalls.any(::parkFirst)) "those the maker says to park first, then newest first" else "newest first"
         return (
-            listOf("${Evidence.Recall}: ${counted(recalls.size, "safety recall", "safety recalls")} for this model and year, newest first.") +
-                recalls.take(MOST_RECALLS).map(::recall) +
+            listOf("${Evidence.Recall}: ${counted(recalls.size, "safety recall", "safety recalls")} for this model and year, $order.") +
+                recalls.sortedByDescending(::parkFirst).take(MOST_RECALLS).map(::recall) +
                 listOfNotNull("And $older older recalls not listed here.".takeIf { older > 0 })
             ).joinToString("\n")
     }
+
+    private fun parkFirst(recall: RecallCampaign): Boolean = recall.parkIt || recall.parkOutside
 
     private fun recall(recall: RecallCampaign): String = with(recall) {
         listOfNotNull(
