@@ -21,7 +21,7 @@ class ConsultTool(private val consultant: Consultant, private val tools: CarTool
         return gate
     }
 
-    suspend fun run(call: ModelEvent.ToolCall, why: ConsultWhy): String {
+    suspend fun run(call: ModelEvent.ToolCall, why: ConsultWhy): ToolOutcome {
         val car = tools.car()
         val name = checkNotNull(car.name) { "the car left the app between the consult gate and the consult" }
         val facts = ConsultFacts.of(car, tools.adapter(), tools)

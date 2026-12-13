@@ -51,14 +51,14 @@ class FirstPersonTest {
     }
 
     private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ConsultReport.OFFER_IT +
-        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.Failed("no answer")).map(ConsultReport::of)
+        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached).map { ConsultReport.of(it).result }
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
     }
 
     private val spokenLines: List<String> =
-        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
+        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES)

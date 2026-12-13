@@ -61,6 +61,17 @@ class ConsultTurnTest {
         assertEquals(ConsultRefusal.NoOfferMade.told, answered.result)
     }
 
+    @Test
+    fun aFailedConsultEndsTheTurnWithAFixedLineAndNoMoreModelRounds() = runTest {
+        val model = model(listOf(unasked), listOf(ModelEvent.Text("I guess it is the injector.")))
+        val answerer = answerer(model, FakeConsultant(ConsultReply.Failed("the backend answered 504"), takesMs = 3_000))
+        val said = answerer.answer(askedDeeper).toList()
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n", OttoBrief.DEEPER_LOOK_FAILED), said)
+        assertEquals(1, model.asked.size)
+        answerer.answer(ModelMessage.UserSaid("OK.")).toList()
+        assertTrue(ModelMessage.OttoSaid(OttoBrief.DEEPER_LOOK_FAILED) in model.asked.last().conversation)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aConsultLongerThanTheToolWaitStillAnswers() = runTest {

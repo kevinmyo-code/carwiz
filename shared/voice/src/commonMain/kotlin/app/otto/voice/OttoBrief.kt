@@ -80,6 +80,8 @@ object OttoBrief {
 
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
+    const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish that deeper look. I can still help from what I see in the car's data."
+
     const val LOOKING_INTO_IT = "Let me look into this properly. It takes about ten seconds."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {

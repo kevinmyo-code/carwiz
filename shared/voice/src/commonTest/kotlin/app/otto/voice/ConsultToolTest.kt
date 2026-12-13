@@ -37,23 +37,23 @@ class ConsultToolTest {
 
     @Test
     fun anAnswerGoesBackToTheModelToSayInTheFirstPerson() = runTest {
-        val said = tool(FakeConsultant(ConsultReply.Answered("Test the rear oxygen sensor first.", reused = false))).run(yes, ConsultWhy.UserAsked)
-        assertTrue("Test the rear oxygen sensor first." in said, said)
-        assertTrue("first person" in said, said)
+        val outcome = tool(FakeConsultant(ConsultReply.Answered("Test the rear oxygen sensor first.", reused = false))).run(yes, ConsultWhy.UserAsked)
+        val told = (outcome as ToolOutcome.Told).result
+        assertTrue("Test the rear oxygen sensor first." in told, told)
+        assertTrue("first person" in told, told)
     }
 
     @Test
-    fun aFailedConsultIsToldAsAFailureAndNeverAsAnEmptyDiagnosis() = runTest {
-        val said = tool(FakeConsultant(ConsultReply.Failed("finish_reason=MAX_TOKENS with no answer"))).run(yes, ConsultWhy.UserAsked)
-        assertTrue(said.startsWith("Failed:"), said)
-        assertTrue("could not finish the deeper look" in said, said)
+    fun aFailedConsultIsAFixedLineOttoSaysNeverTextForTheModelOrAnEmptyDiagnosis() = runTest {
+        val outcome = tool(FakeConsultant(ConsultReply.Failed("the backend answered 502"))).run(yes, ConsultWhy.UserAsked)
+        assertEquals(ToolOutcome.Spoken(OttoBrief.DEEPER_LOOK_FAILED), outcome)
     }
 
     @Test
     fun theDailyCapIsToldSoOttoCanSayWhenTheNextOneIsPossible() = runTest {
-        val said = tool(FakeConsultant(ConsultReply.DailyCapReached)).run(yes, ConsultWhy.UserAsked)
-        assertTrue(said.startsWith("Not done:"), said)
-        assertTrue("tomorrow" in said, said)
+        val told = (tool(FakeConsultant(ConsultReply.DailyCapReached)).run(yes, ConsultWhy.UserAsked) as ToolOutcome.Told).result
+        assertTrue(told.startsWith("Not done:"), told)
+        assertTrue("tomorrow" in told, told)
     }
 
     @Test
