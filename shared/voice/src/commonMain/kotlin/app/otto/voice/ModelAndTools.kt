@@ -21,6 +21,7 @@ class ModelAndTools(
     private val timer: TurnTimer,
     consultant: Consultant,
     log: VoiceLog,
+    private val confirmations: SaveConfirmations,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
     private val conversation = mutableListOf<ModelMessage>()
@@ -29,9 +30,10 @@ class ModelAndTools(
     private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
-    private var ottoSpokeThisRound = false
+    private var spokeThisRound = false
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
+    private var confirming: Confirming? = null
     private var userTurns = 0
     private var userSaid: String? = null
 
@@ -59,14 +61,29 @@ class ModelAndTools(
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
         answeredThisTurn = false
+        confirming = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
-        for (round in 1..MAX_ROUNDS) {
-            val calls = round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
-            if (calls.isEmpty()) return@flow
-            conversation += calls.map { ModelMessage.ToolCalled(it) }
-            if (runAll(calls)) return@flow
+        try {
+            if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
+        } finally {
+            confirming?.takeUnless { it.marked }?.let { timer.confirmFixed(it.tools, ConfirmNext.Cut) }
         }
+    }
+
+    private suspend fun FlowCollector<String>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
+        for (round in 1..MAX_ROUNDS) {
+            val calls = try {
+                round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
+            } catch (trouble: VendorTrouble) {
+                if (confirming == null) throw trouble
+                return true
+            }
+            if (calls.isEmpty()) return true
+            conversation += calls.map { ModelMessage.ToolCalled(it) }
+            if (runAll(calls)) return false
+        }
+        return true
     }
 
     private suspend fun FlowCollector<String>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
@@ -98,7 +115,8 @@ class ModelAndTools(
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
-        ottoSpokeThisRound = said.isNotEmpty()
+        if (said.isNotBlank()) confirming?.modelAdded = true
+        spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
         return calls
     }
@@ -111,13 +129,14 @@ class ModelAndTools(
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->
             if (index !in heard) return@mapIndexedNotNull message
-            heard.getValue(index).takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
+            trimmed(conversation[index], heard.getValue(index))
         }
     }
 
     private fun keepOnlyWhatWasHeard() {
         heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
-            if (kept.isBlank()) conversation.removeAt(index) else conversation[index] = ModelMessage.OttoSaid(kept)
+            val message = trimmed(conversation[index], kept)
+            if (message == null) conversation.removeAt(index) else conversation[index] = message
         }
         turnSaid.clear()
         turnHeard = null
@@ -126,9 +145,20 @@ class ModelAndTools(
     private fun heardThisTurn(): Map<Int, String> {
         val chars = turnHeard ?: return emptyMap()
         return turnSaid.associate { said ->
-            val full = (conversation[said.index] as ModelMessage.OttoSaid).text
+            val full = spoken(conversation[said.index])
             said.index to full.take((chars - said.from).coerceIn(0, full.length))
         }
+    }
+
+    private fun spoken(message: ModelMessage): String = when (message) {
+        is ModelMessage.OttoSaid -> message.text
+        is ModelMessage.ToolAnswered -> message.told.orEmpty()
+        else -> error("only spoken words and a line told beside a tool answer are trimmed to what was heard")
+    }
+
+    private fun trimmed(message: ModelMessage, kept: String): ModelMessage? = when (message) {
+        is ModelMessage.ToolAnswered -> message.copy(told = kept.ifBlank { null })
+        else -> kept.takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
     }
 
     private suspend fun FlowCollector<String>.say(text: String) {
@@ -170,16 +200,17 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
         val answers = mutableListOf<Answering>()
+        val carBefore = tools.car()
         try {
-            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }) }
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }, carBefore) }
         } catch (cutOff: Exception) {
             answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
             throw cutOff
         }
     }
 
-    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {
-        val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
+    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
+        val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
@@ -187,12 +218,55 @@ class ModelAndTools(
         val outcomes = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
         }
-        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return false
+        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
+        if (spoken != null) {
+            speak(spoken.line)
+            if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
+            return true
+        }
+        val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
+        tellBeside(saves.map { it.save }, carBefore)
+        return false
+    }
+
+    private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
+        val before = TurnWords.of(answeredThisTurn)
+        val line = confirmations.line(saves, before)
+        confirming = confirming?.plus(saves) ?: Confirming(saves.map { it.tool }, carBefore, before)
+        val index = conversation.lastIndex
+        conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)
+        turnSaid += SaidAt(index, emitted)
+        answeredThisTurn = true
+        ottoSpokeThisTurn = true
+        say(line)
+        say(LINE_BREAK)
+    }
+
+    private suspend fun FlowCollector<String>.followUp(confirming: Confirming) {
+        val followUp = when {
+            confirming.modelAdded -> FollowUp(null, ConfirmNext.ModelWords)
+            confirming.before == TurnWords.Said -> FollowUp(null, ConfirmNext.Wait)
+            else -> confirmations.followUp(confirming.carBefore, tools.car())
+        }
+        confirming.marked = true
+        timer.confirmFixed(confirming.tools, followUp.next)
+        followUp.words?.let { speak(it) }
+    }
+
+    private class Confirming(val tools: List<OttoTool>, val carBefore: CarSnapshot, val before: TurnWords) {
+        var modelAdded = false
+        var marked = false
+
+        fun plus(saves: List<CleanSave>) = Confirming(tools + saves.map { it.tool }, carBefore, before).also { it.modelAdded = modelAdded }
+    }
+
+    private suspend fun FlowCollector<String>.speak(line: String) {
         val from = emitted
-        say(spoken.line)
-        addSaid(spoken.line, from)
-        if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
-        return true
+        try {
+            say(line)
+        } finally {
+            addSaid(line, from)
+        }
     }
 
     private suspend fun FlowCollector<String>.checkIn(line: String) {
@@ -203,12 +277,17 @@ class ModelAndTools(
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
-        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+        if (call.name != OttoTool.Consult.toolName) return Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
         return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)
             is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
             is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
         }
+    }
+
+    private fun outcomeOf(answer: ToolAnswer): ToolOutcome = when (answer) {
+        is ToolAnswer.Told -> ToolOutcome.Told(answer.told)
+        is ToolAnswer.Saved -> ToolOutcome.Saved(answer.told, answer.save)
     }
 
     private fun CoroutineScope.consulting(call: ModelEvent.ToolCall, why: ConsultWhy): Answering {

@@ -16,7 +16,7 @@ class KnownIssuesToolTest {
     private suspend fun TestScope.answer(lookup: KnowledgeLookup, car: CarSnapshot = m3Car, knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(lookup)): String {
         val issues = KnownIssues(knowledge)
         backgroundScope.launch { issues.keepLooking() }
-        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST).told
     }
 
     @Test

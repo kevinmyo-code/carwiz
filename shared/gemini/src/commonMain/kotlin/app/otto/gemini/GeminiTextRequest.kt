@@ -97,7 +97,10 @@ object GeminiTextRequest {
         is ModelMessage.ToolAnswered -> USER to buildJsonObject {
             putJsonObject("functionResponse") {
                 put("name", message.tool)
-                putJsonObject("response") { put("result", message.result) }
+                putJsonObject("response") {
+                    put("result", message.result)
+                    message.told?.let { put("note", OttoBrief.alreadyTold(it)) }
+                }
             }
         }
     }

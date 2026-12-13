@@ -80,18 +80,20 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     companion object {
         private val SECONDS = 10..300
 
-        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): ToolAnswer = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
-                SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
-                    ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
+                SummarizeLiveData -> ToolAnswer.Told(
+                    call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
+                        ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
+                        ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
+                )
                 SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
                 LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
-                ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
-                ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
-                ConnectAdapter -> SetupReport.of(setup.connect())
-                FindObdPort -> PortReport.of(car(), locations)
-                LookUpKnownIssues -> issues.report(car())
+                ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
+                ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
+                ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
+                FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
+                LookUpKnownIssues -> ToolAnswer.Told(issues.report(car()))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
             }
         }

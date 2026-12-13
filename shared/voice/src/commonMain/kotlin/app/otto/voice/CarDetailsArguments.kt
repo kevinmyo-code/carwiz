@@ -4,12 +4,11 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
-import app.otto.model.Miles
 import app.otto.model.Units
 import app.otto.model.known
 import kotlin.time.Instant
 
-internal data class HeardOdometer(val said: Int, val miles: Miles, val confirmed: Boolean)
+internal data class HeardOdometer(val said: SaidDistance, val confirmed: Boolean)
 
 internal data class HeardDetails(
     val details: CarDetails,
@@ -96,7 +95,7 @@ internal object CarDetailsArguments {
         )
         val confirmed = read(ODOMETER_CONFIRMED) { it.toBooleanStrictOrNull() } ?: false
         val odometer = read(odometer(units)) { text ->
-            wholeNumber(text)?.takeIf { it >= 0 }?.let { HeardOdometer(it, units.distance.toMiles(it), confirmed) }
+            wholeNumber(text)?.takeIf { it >= 0 }?.let { HeardOdometer(SaidDistance(it, units.distance), confirmed) }
         }
         val notKnown = given[NOT_KNOWN]?.split(",").orEmpty().map(String::trim).filter(String::isNotEmpty).mapNotNull { name ->
             detailNamed(name).also { if (it == null) notUnderstood += "$NOT_KNOWN \"$name\"" }

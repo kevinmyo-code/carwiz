@@ -239,7 +239,7 @@ internal class TurnStartOverOttoTest {
             ScriptedVoice(quiet(8_000)),
             turns(1_000L to 2_000L, 2_600L to 3_000L),
             speechToText,
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1))),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

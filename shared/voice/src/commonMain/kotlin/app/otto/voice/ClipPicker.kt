@@ -2,7 +2,7 @@ package app.otto.voice
 
 import kotlin.random.Random
 
-class ClipPicker(private val library: ClipLibrary, private val random: Random) {
+class ClipPicker(private val library: ClipLibrary, val random: Random) {
     private val last = mutableMapOf<ClipKind, OttoLine>()
 
     fun greeting(opening: Opening): Greeting {

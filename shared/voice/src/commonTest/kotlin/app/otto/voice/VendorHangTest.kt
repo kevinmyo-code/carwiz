@@ -39,6 +39,7 @@ class VendorHangTest {
                 timer,
                 unusedConsultant,
                 {},
+                SaveConfirmations(Random(1)),
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),

@@ -38,7 +38,8 @@ class FirstPersonTest {
         listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
-            listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
+            listOf(AdapterPicks.spoken, AdapterPicks.CLONES) +
+            SaveLine.entries.flatMap { line -> line.wordings.flatMap { listOf(it.said("oil change", opened = true), it.said("oil change", opened = false)) } }
 
     @Test
     fun noCarFactsTheModelIsGivenNameHimInTheThirdPerson() {
@@ -70,7 +71,7 @@ class FirstPersonTest {
         val books = listOf(RecordingBook(last = lastWeek) to RecordingMaintenance(), RecordingBook() to RecordingMaintenance(Logged.NoCar))
         return books.flatMap { (details, maintenance) ->
             logServiceCalls.map { arguments ->
-                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now)
+                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now).told
             }
         }
     }

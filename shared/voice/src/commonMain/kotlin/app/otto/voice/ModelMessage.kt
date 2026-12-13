@@ -11,5 +11,5 @@ sealed interface ModelMessage {
 
     data class ToolCalled(val call: ModelEvent.ToolCall) : ModelMessage
 
-    data class ToolAnswered(val tool: String, val result: String) : ModelMessage
+    data class ToolAnswered(val tool: String, val result: String, val told: String? = null) : ModelMessage
 }
