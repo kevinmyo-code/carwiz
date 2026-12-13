@@ -38,4 +38,14 @@ sealed interface TurnMark {
     data class VendorFailed(val wait: VendorWait, val after: Duration, val cause: String) : TurnMark
 
     data class HeardNoWords(val after: Duration) : TurnMark
+
+    data class TurnStart(val state: CallState) : TurnMark
+
+    data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark
+
+    data class ApologyPlayed(val reason: ApologyReason) : TurnMark
 }

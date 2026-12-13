@@ -33,7 +33,7 @@ class TimeoutRecovery(
             reply()
         } catch (trouble: VendorTrouble) {
             afterTrouble()
-            speechOut.apologise()
+            apologise(trouble)
         }
     }
 
@@ -50,7 +50,12 @@ class TimeoutRecovery(
         warmedUpOnce.value = true
         true
     } catch (trouble: VendorTrouble) {
-        speechOut.apologise()
+        apologise(trouble)
         false
+    }
+
+    private fun apologise(trouble: VendorTrouble) {
+        speechOut.apologise()
+        timer.apologyPlayed(ApologyReason.Vendor(trouble.wait))
     }
 }
