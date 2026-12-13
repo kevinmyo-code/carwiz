@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -59,7 +60,9 @@ class AdapterLink(
         launch { inUse.filter { it }.collect { wake() } }
         combine(wanted, allowed.distinctUntilChanged(), sleeping) { hold, open, asleep ->
             Triple(hold, open, hold != null && hold === asleep)
-        }.distinctUntilChanged().collectLatest { (hold, open, asleep) ->
+        }.distinctUntilChanged().onEach { (hold, open, asleep) ->
+            hold?.pausing = !open && !asleep
+        }.collectLatest { (hold, open, asleep) ->
             when {
                 hold == null -> current.value = LinkState.Idle
                 hold.ended -> Unit
@@ -204,6 +207,8 @@ class AdapterLink(
 
         @Volatile var hasWorked = restored
 
+        @Volatile var pausing = false
+
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
             if (taken) scanAsked.trySend(Unit)
@@ -217,7 +222,7 @@ class AdapterLink(
                     try {
                         reply.complete(Connection.Open(ready.scan()))
                     } finally {
-                        reply.complete(Connection.Open(ScanOutcome.LinkLost))
+                        reply.complete(if (pausing) Connection.Failed(ScanProblem.Paused) else Connection.Open(ScanOutcome.LinkLost))
                     }
                 }
             }

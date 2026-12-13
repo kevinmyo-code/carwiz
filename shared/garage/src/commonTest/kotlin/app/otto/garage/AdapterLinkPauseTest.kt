@@ -3,6 +3,8 @@ package app.otto.garage
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -31,4 +33,16 @@ class AdapterLinkPauseTest {
         val (_, link) = openLink(DebugLog.Off, allowed)
         assertEquals(Connection.Failed(ScanProblem.Paused), link.scan(obdLink, known = null))
     }
+
+    @Test
+    fun aScanRunningWhenTheLinkPausesFailsAsPausedNotAsADroppedLink() = runTest {
+        val (radio, link) = openLink(DebugLog.Off, allowed)
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("03" to 3.seconds))
+        val scan = async { link.scan(obdLink, known = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        allowed.value = false
+        testScheduler.runCurrent()
+        assertEquals(Connection.Failed(ScanProblem.Paused), scan.await())
+    }
 }
+
