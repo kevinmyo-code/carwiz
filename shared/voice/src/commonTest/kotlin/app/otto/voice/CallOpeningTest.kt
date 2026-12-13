@@ -72,7 +72,7 @@ class CallOpeningTest {
     fun aRecordedPickupFollowsTheRing() = runTest {
         val call = Call(this, gtiWithACatalystCode, clips = FakeClipLibrary())
         call.coordinator.call()
-        assertEquals(listOf(0L to "ring", RING_MS to "pickup"), call.speaker.played.map { it.heardAtMs to it.what.substringBefore('_') })
+        assertEquals(listOf(0L to "ring", RING_MS to "pickup"), call.speaker.played.take(2).map { it.heardAtMs to it.what.substringBefore('_') })
     }
 
     @Test
@@ -100,10 +100,10 @@ class CallOpeningTest {
     fun withNoRecordedPickupOttoSpeaksHisGreetingAtPickupBeforeTheUserSaysAnything() = runTest {
         val call = Call(this, gtiWithACatalystCode)
         call.coordinator.call()
-        assertTrue(call.greeting in SpokenGreetings.fitting(Opening.UserLeads(car = "GTI")), "greeted with ${call.greeting}")
-        assertEquals(call.greeting, call.textToSpeech.spoken.joinToString(" "))
+        assertTrue(call.greeting in SpokenGreetings.pickups(followUpComing = true), "greeted with ${call.greeting}")
+        assertEquals(call.greeting, call.textToSpeech.spoken.first())
         assertEquals(250L, call.speaker.played.first { it.what == "audio" }.atMs)
-        assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
+        assertEquals(otto(call.greeting), call.coordinator.transcript.value.untimed().first())
     }
 
     @Test
@@ -113,7 +113,7 @@ class CallOpeningTest {
         val played = call.speaker.played.single { it.what.startsWith("pickup") }
         assertEquals(0L, played.atMs)
         assertEquals(clip(played.what).words, call.greeting)
-        assertEquals(emptyList(), call.textToSpeech.spoken)
+        assertTrue(call.greeting !in call.textToSpeech.spoken, "spoke ${call.textToSpeech.spoken}")
         assertEquals(listOf(TurnMark.Pickup(0.milliseconds)), call.marks.all<TurnMark.Pickup>())
     }
 
@@ -207,12 +207,14 @@ class CallOpeningTest {
     }
 
     @Test
-    fun aCarWithEveryDetailGetsOnlyTheGreetingAndTheUsersQuestionStartsTheConversation() = runTest {
+    fun aCarWithEveryDetailGetsAPlainGreetingThenAQuestionAboutTheCarAndTheUsersAnswerGoesOnFromIt() = runTest {
         val call = Call(this, gtiWithACatalystCode, anAnswer)
         call.coordinator.call()
-        assertTrue(call.greeting.endsWith("?"), "greeted with ${call.greeting}")
-        assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
-        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
+        assertTrue(!call.greeting.endsWith("?"), "greeted with ${call.greeting}")
+        val followUp = call.coordinator.transcript.value[1].text
+        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with $followUp")
+        assertEquals(listOf(otto(call.greeting), otto(followUp), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
 
     @Test
@@ -275,12 +277,65 @@ class CallOpeningTest {
         assertEquals(listOf("ring_1"), call.speaker.played.map { it.what })
     }
 
+    @Test
+    fun aRecordedPickupPlaysAtOnceAndTheCarGreetingFollowsWhenReadyInTime() = runTest {
+        val call = Call(this, gtiWithACatalystCode, anAnswer, clips = FakeClipLibrary())
+        call.coordinator.call()
+        val (pickup, followUp) = call.coordinator.transcript.value.untimed().take(2).map { it.text }
+        assertEquals(listOf("ring", "pickup", "audio"), call.speaker.played.take(3).map { it.what.substringBefore('_') })
+        assertTrue(followUp in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with $followUp")
+        assertTrue("GTI" in followUp && !pickup.endsWith("?"), "$pickup then $followUp")
+        assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
+        assertEquals(emptyList(), call.marks.all<TurnMark.FollowUpMissed>())
+    }
+
+    @Test
+    fun aCarGreetingNotReadyWithinTheWindowOfThePickupIsSkippedAndOttoListens() = runTest {
+        val late = FOLLOW_UP_PICKUP_MS + CallCoordinator.FOLLOW_UP_WINDOW.inWholeMilliseconds + 100
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(FOLLOW_UP_PICKUP_MS, late - FOLLOW_UP_PICKUP_MS))
+        call.coordinator.call()
+        assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf("ring_1", "audio"), call.speaker.played.map { it.what })
+        assertEquals(listOf(TurnMark.FollowUpMissed(CallCoordinator.FOLLOW_UP_WINDOW)), call.marks.all<TurnMark.FollowUpMissed>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.OpeningSkipped>())
+    }
+
+    @Test
+    fun aCarGreetingReadyJustInsideTheWindowIsSpoken() = runTest {
+        val inTime = FOLLOW_UP_PICKUP_MS + CallCoordinator.FOLLOW_UP_WINDOW.inWholeMilliseconds - 100
+        val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(FOLLOW_UP_PICKUP_MS, inTime - FOLLOW_UP_PICKUP_MS))
+        call.coordinator.call()
+        assertEquals(2, call.coordinator.transcript.value.size)
+        assertEquals(emptyList(), call.marks.all<TurnMark.FollowUpMissed>())
+    }
+
+    @Test
+    fun theSetupOpensWithAPlainRecordedPickupAndThenTheQuestion() = runTest {
+        val hello = Clip("pickup_hello", "Otto here.")
+        val offer = Clip("pickup_offer", "Otto here. How can I help?")
+        val clips = FakeClipLibrary(FakeClipLibrary.recorded + (ClipKind.Pickup to listOf(hello, offer)))
+        val call = Call(this, gtiNotSetUp, anAnswer, clips = clips)
+        call.coordinator.call()
+        val question = "Before we start, what make and model is your car?"
+        assertEquals(listOf(otto(hello.words), otto(question), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
+    }
+
+    @Test
+    fun withNoCarNamedAndNothingToAskOttoMayPickUpWithAQuestionAndSaysNothingMore() = runTest {
+        val offer = Clip("pickup_offer", "Otto here. How can I help?")
+        val clips = FakeClipLibrary(FakeClipLibrary.recorded + (ClipKind.Pickup to listOf(offer)))
+        val call = Call(this, gtiWithACatalystCode.copy(car = " "), anAnswer, clips = clips)
+        call.coordinator.call()
+        assertEquals(listOf(otto(offer.words), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
+    }
+
     private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
 
     private fun otto(text: String) = TranscriptLine(TranscriptLine.Who.Otto, text)
 
     private companion object {
         const val RING_MS = 800L
+        const val FOLLOW_UP_PICKUP_MS = 1_000L
         const val ANSWER = "A Golf GTI."
         const val REPLY = "Got it, what year is it?"
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)

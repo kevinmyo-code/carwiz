@@ -1,0 +1,17 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "rate": 24000,
+  "sentence": "{sentence}",
+  "body": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "{sentence}"}]
+      }
+    ],
+    "generationConfig": {
+      "responseModalities": ["AUDIO"],
+      "speechConfig": {"voiceConfig": {"voice": "Puck"}}
+    }
+  }
+}

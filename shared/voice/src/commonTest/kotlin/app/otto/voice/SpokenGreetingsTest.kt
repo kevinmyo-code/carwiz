@@ -12,66 +12,64 @@ class SpokenGreetingsTest {
     private val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
     private val everyOpening = listOf(noName, moose, setup)
 
-    private val offers = SpokenGreetings.lines.filterIsInstance<Greeting.Offer>().map { it.words }.toSet()
-    private val hellos = SpokenGreetings.lines.filterIsInstance<Greeting.Hello>().map { it.words }.toSet()
+    private val offers = SpokenGreetings.pickups.filter(SpokenGreetings::asks).toSet()
+    private val hellos = SpokenGreetings.pickups.filterNot(SpokenGreetings::asks).toSet()
 
-    private fun greetings(opening: Opening, seed: Int = 7, count: Int = 500): List<String> {
+    private fun greetings(opening: Opening, seed: Int = 7, count: Int = 500): List<Greeting> {
         val picker = ClipPicker(unrecorded, Random(seed))
-        return List(count) { picker.greeting(opening).words }
+        return List(count) { picker.greeting(opening) }
     }
 
+    private fun pickups(opening: Opening, seed: Int = 7) = greetings(opening, seed).map { it.pickup.words }
+
     @Test
-    fun theSameSpokenGreetingNeverComesTwiceInARow() {
+    fun theSameSpokenPickupNeverComesTwiceInARow() {
         for (opening in everyOpening) {
             for (seed in 1..5) {
-                assertEquals(emptyList(), greetings(opening, seed).zipWithNext().filter { (a, b) -> a == b }, "$opening seed $seed")
+                assertEquals(emptyList(), pickups(opening, seed).zipWithNext().filter { (a, b) -> a == b }, "$opening seed $seed")
             }
         }
     }
 
     @Test
-    fun withNoNamedCarOttoOffersHelpWithoutAName() {
-        assertEquals(offers, greetings(noName).toSet())
+    fun withNoNamedCarAnyPickupMayPlayAndNothingFollows() {
+        assertEquals(hellos + offers, pickups(noName).toSet())
+        assertTrue(greetings(noName).all { it.followUp == null })
     }
 
     @Test
-    fun withANamedCarSomeGreetingsAskAfterTheCarByItsName() {
-        val picked = greetings(moose).toSet()
-        val naming = picked - offers
-        assertTrue(offers.all { it in picked }, "picked $picked")
-        assertTrue(naming.isNotEmpty(), "picked $picked")
-        assertTrue(naming.all { "Moose" in it && it.endsWith("?") }, "naming $naming")
-        assertTrue(offers.none { "Moose" in it })
+    fun withANamedCarAPlainPickupIsFollowedByAQuestionThatNamesTheCar() {
+        assertEquals(hellos, pickups(moose).toSet())
+        val followUps = greetings(moose).map { it.followUp?.words }.toSet()
+        assertEquals(SpokenGreetings.followUps(moose).toSet<String?>(), followUps)
+        assertTrue(followUps.all { it != null && "Moose" in it && SpokenGreetings.asks(it) }, "$followUps")
     }
 
     @Test
     fun aBlankCarNameIsNeverSpoken() {
-        assertEquals(offers, greetings(Opening.UserLeads(car = " ")).toSet())
+        assertEquals(emptyList(), SpokenGreetings.followUps(Opening.UserLeads(car = " ")))
     }
 
     @Test
-    fun beforeOttosOwnQuestionTheGreetingAsksNothing() {
-        val picked = greetings(setup)
-        assertEquals(hellos, picked.toSet())
-        assertTrue(picked.none { "?" in it }, "picked ${picked.toSet()}")
+    fun beforeOttosOwnQuestionThePickupAsksNothing() {
+        assertEquals(hellos, pickups(setup).toSet())
+        assertTrue(greetings(setup).all { it.followUp == OttoLine.Spoken(setup.question) })
     }
 
     @Test
-    fun aRecordedPickupStillTakesTheGreetingSlotForEveryOpening() {
+    fun aRecordedPickupStillTakesThePickupSlotForEveryOpening() {
         val pickups = FakeClipLibrary.recorded.getValue(ClipKind.Pickup).map(OttoLine::Recorded).toSet()
         for (opening in everyOpening) {
             val picker = ClipPicker(FakeClipLibrary(), Random(7))
-            val lines = List(50) { picker.greeting(opening) }
+            val lines = List(50) { picker.greeting(opening).pickup }
             assertEquals(pickups, lines.toSet(), "$opening")
             assertEquals(emptyList(), lines.zipWithNext().filter { (a, b) -> a == b })
         }
     }
 
     @Test
-    fun everyGreetingIsShortAndEndsAsASentence() {
-        val spoken = everyOpening.flatMap { greetings(it).toSet() }.toSet()
-        assertEquals(SpokenGreetings.lines.size, spoken.size)
-        for (line in spoken) {
+    fun everyPickupAndCarFollowUpIsShortAndEndsAsASentence() {
+        for (line in SpokenGreetings.pickups + SpokenGreetings.followUps(moose)) {
             assertTrue(line.first().isUpperCase(), line)
             assertTrue(line.endsWith(".") || line.endsWith("?"), line)
             assertTrue(line.split(" ").size <= MAX_WORDS, "$line has more than $MAX_WORDS words")
@@ -79,9 +77,10 @@ class SpokenGreetingsTest {
     }
 
     @Test
-    fun everyOfferAsksAndEveryHelloDoesNot() {
-        assertTrue(offers.all { it.endsWith("?") }, "$offers")
-        assertTrue(hellos.all { it.endsWith(".") && "?" !in it }, "$hellos")
+    fun halfThePickupsAskAndHalfDoNot() {
+        assertEquals(3, offers.size)
+        assertEquals(3, hellos.size)
+        assertTrue(hellos.none { "?" in it }, "$hellos")
     }
 
     private companion object {

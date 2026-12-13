@@ -59,8 +59,9 @@ class OttoCallTest {
         delay(2_000)
         calling.cancel()
         val lines = parts.call.transcript.value
-        assertEquals(listOf(Who.Otto, Who.User, Who.Otto), lines.map { it.who })
-        assertEquals(listOf("Any codes?", "You have one code, P0420."), lines.drop(1).map { it.text })
+        assertEquals(listOf(Who.Otto, Who.Otto, Who.User, Who.Otto), lines.map { it.who })
+        assertTrue("GTI" in lines[1].text, "followed the pickup with ${lines[1].text}")
+        assertEquals(listOf("Any codes?", "You have one code, P0420."), lines.drop(2).map { it.text })
         assertEquals(listOf(gtiWithACatalystCode), parts.model.asked.map { it.car })
         assertEquals(emptyList(), parts.textToSpeech.spoken)
         assertEquals(emptyList(), parts.speaker.played)
@@ -119,9 +120,10 @@ class OttoCallTest {
         calling.cancel()
         val asked = parts.model.asked.single()
         assertEquals(gtiWithACatalystCode, asked.car)
-        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
-        assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value.untimed()[1])
-        assertEquals(listOf("You have one code, P0420."), parts.textToSpeech.spoken)
+        val followUp = parts.call.transcript.value[1].text
+        assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
+        assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value.untimed()[2])
+        assertEquals(listOf(followUp, "You have one code, P0420."), parts.textToSpeech.spoken)
     }
 
     @Test
@@ -173,7 +175,7 @@ class OttoCallTest {
         delay(1_000)
         calling.cancel()
         assertEquals(listOf("pickup after_call_start_ms=250", "greeting_heard after_call_start_ms=800"), parts.log)
-        assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.joinToString(" "))
+        assertEquals(parts.call.transcript.value.map { it.text }, parts.textToSpeech.spoken)
     }
 
     @Test
@@ -184,7 +186,7 @@ class OttoCallTest {
         delay(1_000)
         calling.cancel()
         assertEquals(emptyList(), parts.speaker.played)
-        assertEquals(listOf(Who.Otto), parts.call.transcript.value.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), parts.call.transcript.value.map { it.who })
     }
 
     @Test
