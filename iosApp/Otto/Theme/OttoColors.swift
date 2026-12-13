@@ -11,7 +11,7 @@ enum OttoColors {
     static let bezel = tone(dark: 0x737C85, light: 0x101214)
     static let quiet = tone(dark: 0x2A3036, light: 0xD0D4D7)
     static let key = tone(dark: 0x1B1F23, light: 0xFFFFFF)
-    static let call = tone(dark: 0x1A7F45, light: 0x1A7F45)
+    static let call = tone(dark: 0x1E8469, light: 0x1E8469)
     static let onCall = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
     static let hangUp = tone(dark: 0xC92A2A, light: 0xC92A2A)
     static let onHangUp = tone(dark: 0xFFFFFF, light: 0xFFFFFF)

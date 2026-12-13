@@ -14,12 +14,6 @@ sealed interface ParameterType {
 data class ToolParameter(val name: String, val type: ParameterType, val description: String, val required: Boolean = true)
 
 enum class OttoTool(val toolName: String, val description: String, val parameters: (Units) -> List<ToolParameter>) {
-    ReadLiveData(
-        "read_live_data",
-        "Read the newest live value of everything the car reports during this call, such as engine speed, " +
-            "vehicle speed, coolant temperature, load, fuel trims, and oxygen sensors, each with its age.",
-        { emptyList() },
-    ),
     SummarizeLiveData(
         "summarize_live_data",
         "Summarize the car's live values over the last few seconds of this call: the lowest, the highest, and " +
@@ -88,7 +82,6 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
 
         suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
-                ReadLiveData -> LiveReport.now(readings.live())
                 SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
                     ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                     ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."

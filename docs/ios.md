@@ -67,7 +67,7 @@ The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. 
 4. An App Store Connect API key with the App Manager role. Add it in Codemagic under **Teams > Integrations > Developer Portal**, named `Otto App Store Connect`. The key stays in Codemagic and is never committed.
 5. An `otto_backend` environment variable group, as above, because a TestFlight build must reach the backend.
 
-Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is a placeholder, a green disc on graphite.
+Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
 
 ## Not built yet
 
@@ -77,5 +77,5 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Past calls. The iPhone does not keep a transcript after a call ends.
 - Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
-- Photos, Settings, and the Cluster icon glyphs. The keys use SF Symbols that match the meaning, not the Cluster paths.
+- Photos, Settings, the Punched icons, the dial on the call key, the drawn wordmark, and Newsreader for Otto's lines. The keys use SF Symbols that match the meaning. See [the brand in the Cluster spec](design/cluster.md#brand).
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.

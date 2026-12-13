@@ -66,6 +66,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
 
+    fun liveInTurn(live: LiveBlock) = marks.mark(TurnMark.LiveInTurn(live.text.length, live.newestAge, live.state))
+
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
     fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))
@@ -87,6 +89,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun turnStarted(state: CallState) = marks.mark(TurnMark.TurnStart(state))
 
     fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
+
+    fun turnDropped(missed: VendorTrouble) = marks.mark(TurnMark.TurnDropped(missed.wait, WordsMissing.of(missed)))
 
     fun finalFromInterim(chars: Int, why: WordsMissing) = marks.mark(TurnMark.FinalFromInterim(chars, why))
 

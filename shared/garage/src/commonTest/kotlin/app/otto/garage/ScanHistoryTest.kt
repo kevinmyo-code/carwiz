@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.CodeHistory
 import app.otto.model.InLatestScan
 import app.otto.model.Miles

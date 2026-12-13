@@ -8,6 +8,8 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.noIssueRecords
+import app.otto.voice.noLiveData
 import app.otto.voice.nothingMissing
 import app.otto.voice.scannedWithNothingMissing
 import kotlin.test.Test
@@ -20,7 +22,7 @@ class DemoLanguageModelTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
 
     private suspend fun answer(car: CarSnapshot): String =
-        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, listOf(ModelMessage.UserSaid("Any codes?")))).toList()
+        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData)).toList()
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
@@ -65,7 +67,7 @@ class DemoLanguageModelTest {
     fun aPhotoTurnGetsTheCannedPhotoLine() = runTest {
         val photo = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
         val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One."), ModelMessage.UserShowed(photo))
-        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, conversation)).toList().joinToString("") { (it as ModelEvent.Text).delta }
+        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, noIssueRecords, conversation, noLiveData)).toList().joinToString("") { (it as ModelEvent.Text).delta }
         assertEquals(DemoLanguageModel.PHOTO_LINE, said)
     }
 }

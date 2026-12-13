@@ -27,7 +27,7 @@ class ScanHistoryFactsTest {
         ScanHistory(scans, first, last, codes, odometer)
 
     private fun factLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary): List<String> =
-        OttoBrief.facts(gtiWithACatalystCode.copy(history = history), obdLinkConnected, nothingRemembered, units).lines()
+        OttoBrief.facts(gtiWithACatalystCode.copy(history = history), obdLinkConnected, issuesNotLookedUp, nothingRemembered, units).lines()
 
     private fun historyLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary): List<String> =
         factLines(history, units).dropWhile { !it.startsWith("- Scan history:") }.takeWhile { !it.startsWith("- OBD adapter:") }

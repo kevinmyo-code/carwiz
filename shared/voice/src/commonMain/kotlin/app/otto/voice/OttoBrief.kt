@@ -17,17 +17,19 @@ object OttoBrief {
             "could make the car unsafe, say that first. If you do not know, say so and say what would help. Offer " +
             "more detail instead of reading everything out. When the user sends a photo, say what you see, how sure " +
             "you are, and what to do next, and tie it to the car facts when they fit. " + WEAK_POINTS_RULE + " " +
-            "During the call you can read the car's live values with ${OttoTool.ReadLiveData.toolName} and " +
-            "${OttoTool.SummarizeLiveData.toolName}. Use them when the user describes how the car runs, sounds, or " +
-            "feels, and say what the values mean rather than reading numbers out. When live values would help, you " +
-            "may offer a short road test by voice, such as a gentle acceleration or a steady cruise for half a " +
-            "minute, then summarize that stretch and explain what you saw. When the user asks about a code or a " +
+            "The app adds the car's newest live values to the user's latest message, each with its age. Answer " +
+            "questions about live values from them, and never say a value is normal when they do not show it. Use " +
+            "them when the user describes how the car runs, sounds, or feels, and say what the values mean rather " +
+            "than reading numbers out. ${OttoTool.SummarizeLiveData.toolName} gives how the values moved over the " +
+            "last few seconds. When live values would help, you may offer a short road test by voice, such as a " +
+            "gentle acceleration or a steady cruise for half a minute, then summarize that stretch and explain what " +
+            "you saw. When the user asks about a code or a " +
             "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
             "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
             "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
             "barely, or that the code set on a cold engine at idle. Give distances in " +
             "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
-            "If the tools say live data is not available, say so in a few words and work from the codes. The user " +
+            "If the live values say live data is not available, say so in a few words and work from the codes. The user " +
             "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
             "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
@@ -96,10 +98,11 @@ object OttoBrief {
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
-    fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
+    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
+        add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")

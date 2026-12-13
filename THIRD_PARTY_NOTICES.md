@@ -42,3 +42,15 @@ The app bundles six font files of Barlow Condensed and Barlow Semi Condensed, as
 - Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, tag commit `697600fcece1685b0ba409eb82868546def9a84e`, the static TrueType files in `fonts/ttf/`.
 - License: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). The license text is `OFL.txt` from the same tag. It ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK.
 - Changes: none. carwiz renames each file to an Android resource name and uses it as released.
+
+## Newsreader font
+
+The app bundles one font file of Newsreader, as a font resource in `androidApp/src/main/res/font/`. It sets Otto's lines, the `speech` style in the Cluster design spec in `docs/design/cluster.md`.
+
+| File | Upstream file | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `newsreader_16pt_regular.ttf` | `Newsreader16pt-Regular.ttf` | 121,824 | `0636887c9f72f77ce188f0b31029be58e65adae5a47e6d2887ad5020c2c75036` |
+
+- Source: the Newsreader project by Production Type, github.com/productiontype/Newsreader, commit `cfcb4f7af0e52c25e8df2a2431814c8e5fe2e155`, the static TrueType file in `fonts/static/ttf/`. It is the 16 pt optical size, version 1.003.
+- License: SIL Open Font License 1.1, Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader). The license text is `OFL.txt` from the same commit. It ships in `androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt`, so it is inside the APK. Android allows only font files in `res/font/`, so the text sits beside the Barlow license instead.
+- Changes: none. carwiz renames the file to an Android resource name and uses it as released.

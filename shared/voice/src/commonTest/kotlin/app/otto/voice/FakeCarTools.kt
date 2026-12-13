@@ -6,10 +6,12 @@ class FakeCarTools(
     private val results: Map<String, String> = emptyMap(),
     var snapshot: CarSnapshot = CarSnapshot.NoCar,
     var adapter: AdapterSeen = AdapterSeen.Never,
+    var window: LiveWindow = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList()),
     private val takesMs: Long = 12,
     private val takesMsFor: Map<String, Long> = emptyMap(),
     private val carAfter: Map<String, CarSnapshot> = emptyMap(),
     private val adapterAfter: Map<String, AdapterSeen> = emptyMap(),
+    private val windowAfter: Map<String, LiveWindow> = emptyMap(),
 ) : CarTools {
     val ran = mutableListOf<ModelEvent.ToolCall>()
 
@@ -17,11 +19,14 @@ class FakeCarTools(
 
     override fun adapter() = adapter
 
+    override fun live() = window
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String {
         ran += call
         delay(takesMsFor[call.name] ?: takesMs)
         carAfter[call.name]?.let { snapshot = it }
         adapterAfter[call.name]?.let { adapter = it }
+        windowAfter[call.name]?.let { window = it }
         return results.getValue(call.name)
     }
 }

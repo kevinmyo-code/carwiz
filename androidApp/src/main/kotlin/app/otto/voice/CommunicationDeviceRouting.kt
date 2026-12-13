@@ -6,30 +6,37 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 
 @RequiresApi(Build.VERSION_CODES.S)
-class CommunicationDeviceRouting(private val audio: AudioManager, private val log: VoiceLog) : AudioRouting {
+class CommunicationDeviceRouting(
+    private val audio: AudioManager,
+    private val log: VoiceLog,
+    private val bluetoothAllowed: () -> Boolean,
+) : AudioRouting {
     override fun route(mode: AudioMode): Boolean {
-        val type = when (mode) {
-            AudioMode.Speaker -> AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-            AudioMode.Earpiece -> AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            AudioMode.ChatOnly -> {
-                release()
-                return true
-            }
+        if (!mode.spoken) {
+            release()
+            return true
         }
-        val device = audio.availableCommunicationDevices.firstOrNull { it.type == type }
-        if (device == null) {
+        val available = audio.availableCommunicationDevices
+        val candidates = preferredDevices(mode).mapNotNull { type -> available.firstOrNull { it.type == type } }
+        if (candidates.isEmpty()) {
             log.write("route mode=${mode.name} failed: no ${mode.name.lowercase()} on this phone")
             return false
         }
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
-        val routed = audio.setCommunicationDevice(device)
-        log.write("route mode=${mode.name} device=$type ok=$routed")
-        return routed
+        return candidates.any { select(mode, it) }
     }
 
     override fun release() {
         audio.clearCommunicationDevice()
         audio.mode = AudioManager.MODE_NORMAL
         log.write("route released")
+    }
+
+    private fun select(mode: AudioMode, device: AudioDeviceInfo): Boolean {
+        if (audio.communicationDevice?.type == device.type) return true
+        val routed = audio.setCommunicationDevice(device)
+        val permission = if (bluetoothAllowed()) "" else " bluetooth_connect=denied"
+        log.write("route mode=${mode.name} device=${deviceName(device.type)} ok=$routed$permission")
+        return routed
     }
 }

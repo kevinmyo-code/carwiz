@@ -1,12 +1,12 @@
 package app.otto.voice
 
 import app.otto.garage.ActiveCode
-import app.otto.garage.CarId
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
+import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test

@@ -53,6 +53,11 @@ internal class TurnStartOverOttoTest {
         }
 
         fun transcript() = coordinator.transcript.value.untimed()
+
+        fun apologies(): Int {
+            val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+            return speaker.played.count { it.what in apologies }
+        }
     }
 
     private fun turns(vararg startAndEndMs: Pair<Long, Long>) = ScriptedTurns(
@@ -150,12 +155,39 @@ internal class TurnStartOverOttoTest {
     }
 
     @Test
-    fun aTurnWithNoInterimWhoseFinalTextNeverComesIsApologisedForAtTheCapWhileOttoIsIdle() = runTest {
+    fun aTurnWithNoInterimWhoseFinalTextNeverComesEndsQuietlyAtTheCapWhileOttoIsIdle() = runTest {
         val call = Call(this, turns(AFTER_OTTOS_OPENING_MS to TURN_END_MS), heard = listOf(QUESTION), finalTextMs = listOf(FINAL_NEVER_COMES_MS))
+        val afterTheCap = call.stateAt(TURN_END_MS + NO_INTERIM_CAP.inWholeMilliseconds + 100)
         call.coordinator.call()
-        val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
-        assertEquals(listOf(TURN_END_MS + NO_INTERIM_CAP.inWholeMilliseconds), call.speaker.played.filter { it.what in apologies }.map { it.atMs })
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(CallState.Listening), afterTheCap)
         assertEquals(listOf(NO_INTERIM_CAP), call.marks.all<TurnMark.TimedOut>().map { it.after })
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextNoInterim, WordsMissing.TimedOut)), call.marks.all<TurnMark.TurnDropped>())
+        assertEquals(emptyList(), call.answerer.asked)
+    }
+
+    @Test
+    fun aQuietTurnWithNoWordsLeavesTheNextTurnAnswered() = runTest {
+        val call = Call(
+            this,
+            turns(AFTER_OTTOS_OPENING_MS to TURN_END_MS, 6_800L to 7_300L),
+            heard = listOf(QUESTION, FOLLOW_UP),
+            finalTextMs = listOf(FINAL_NEVER_COMES_MS, 200),
+        )
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(FOLLOW_UP), call.answerer.asked)
+        assertEquals(listOf(otto(PICKUP), user(FOLLOW_UP), otto(REPLY)), call.transcript())
+    }
+
+    @Test
+    fun aBlankFinalTextWithNoInterimEndsTheTurnQuietlyWhileOttoIsIdle() = runTest {
+        val call = Call(this, turns(AFTER_OTTOS_OPENING_MS to TURN_END_MS), heard = listOf(""))
+        val after = call.stateAt(TURN_END_MS + 300)
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(CallState.Listening), after)
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.NoWords)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.answerer.asked)
     }
 
@@ -192,6 +224,8 @@ internal class TurnStartOverOttoTest {
         val call = Call(this, turns(AFTER_OTTOS_OPENING_MS to TURN_END_MS), heard = listOf(QUESTION), finalTextMs = listOf(FINAL_NEVER_COMES_MS), interimAfterEndMs = 900)
         call.coordinator.call()
         assertEquals(listOf(FULL_FINAL_WAIT), call.marks.all<TurnMark.TimedOut>().map { it.after })
+        assertEquals(1, call.apologies())
+        assertEquals(emptyList(), call.marks.all<TurnMark.TurnDropped>())
     }
 
     @Test

@@ -22,12 +22,12 @@ class PausedBeforeSetUpTest {
         val feed = SpeechToTextFeed(GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}, TurnTimer(testScheduler.timeSource) { marks += it })
         feed.heard(window())
         feed.userFinished()
-        val first = async { feed.finalText { true } }
+        val first = async { feed.finalText(overOtto = false) { true } }
         runCurrent()
         feed.userStarted()
         feed.heard(window())
         feed.userFinished()
-        val second = async { runCatching { feed.finalText { true } } }
+        val second = async { runCatching { feed.finalText(overOtto = false) { true } } }
         runCurrent()
         sockets.opened.first().hear("setup-complete")
         runCurrent()

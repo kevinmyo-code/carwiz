@@ -11,6 +11,9 @@ import app.otto.voice.PhotoType
 import app.otto.voice.Recall
 import app.otto.voice.VoiceLog
 import app.otto.voice.scannedWithNothingMissing
+import app.otto.voice.noIssueRecords
+import app.otto.voice.noLiveData
+import app.otto.voice.nothingMissing
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -42,7 +45,7 @@ class GeminiPhotoRequestTest {
         server.enqueue(MockResponse())
         server.enqueue(MockResponse().setBody(Fixtures.text("text/reply.sse")))
         model.warmUp(recall)
-        model.stream(ModelRequest(gti, AdapterSeen.Before, listOf(ModelMessage.UserShowed(tinyJpeg)))).toList()
+        model.stream(ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserShowed(tinyJpeg)), noLiveData)).toList()
         received()
         val body = Fixtures.parse(received().body.readUtf8())
         val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
@@ -51,7 +54,7 @@ class GeminiPhotoRequestTest {
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)
         assertEquals(
-            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, AdapterSeen.Before, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json")),
+            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json"), Fixtures.parse("""{"text": ${JsonPrimitive(noLiveData.text)}}""")),
             turn.getValue("parts").jsonArray.map { it.jsonObject },
         )
     }
