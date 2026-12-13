@@ -1,0 +1,509 @@
+{
+  "status": 200,
+  "body": {
+    "count": 25,
+    "message": "Results returned successfully",
+    "results": [
+      {
+        "odiNumber": 11746545,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": true,
+        "fire": false,
+        "numberOfInjuries": 3,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/29/2026",
+        "dateComplaintFiled": "06/25/2026",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11664996,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": true,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/31/2025",
+        "dateComplaintFiled": "06/05/2025",
+        "components": "VEHICLE SPEED CONTROL",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11661364,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/16/2025",
+        "dateComplaintFiled": "05/16/2025",
+        "components": "ELECTRICAL SYSTEM,EXTERIOR LIGHTING,VISIBILITY/WIPER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11657631,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/29/2025",
+        "dateComplaintFiled": "04/29/2025",
+        "components": "ELECTRICAL SYSTEM,SERVICE BRAKES,FUEL/PROPULSION SYSTEM",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11655866,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/21/2025",
+        "dateComplaintFiled": "04/21/2025",
+        "components": "EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11595621,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/25/2024",
+        "dateComplaintFiled": "06/20/2024",
+        "components": "STRUCTURE",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325XI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11575028,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": true,
+        "fire": false,
+        "numberOfInjuries": 1,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/17/2023",
+        "dateComplaintFiled": "03/02/2024",
+        "components": "AIR BAGS,VEHICLE SPEED CONTROL,SERVICE BRAKES",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11500404,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "01/05/2023",
+        "dateComplaintFiled": "01/05/2023",
+        "components": "EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11469025,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/13/2022",
+        "dateComplaintFiled": "06/13/2022",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11427969,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/05/2020",
+        "dateComplaintFiled": "08/05/2021",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330XI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11424673,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "06/19/2021",
+        "dateComplaintFiled": "07/13/2021",
+        "components": "ELECTRICAL SYSTEM,AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325XI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11419329,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": true,
+        "fire": false,
+        "numberOfInjuries": 1,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/21/2021",
+        "dateComplaintFiled": "06/02/2021",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325XI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11419139,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": true,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/26/2021",
+        "dateComplaintFiled": "06/01/2021",
+        "components": "ELECTRICAL SYSTEM,UNKNOWN OR OTHER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11418962,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/08/2021",
+        "dateComplaintFiled": "05/29/2021",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11418569,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "05/26/2021",
+        "dateComplaintFiled": "05/26/2021",
+        "components": "FUEL SYSTEM, DIESEL",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11406257,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "04/08/2020",
+        "dateComplaintFiled": "04/03/2021",
+        "components": "EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11400402,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "03/10/2021",
+        "dateComplaintFiled": "03/11/2021",
+        "components": "UNKNOWN OR OTHER,VISIBILITY/WIPER",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11398889,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "03/01/2021",
+        "dateComplaintFiled": "03/03/2021",
+        "components": "AIR BAGS,SEATS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11394822,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/15/2015",
+        "dateComplaintFiled": "02/05/2021",
+        "components": "POWER TRAIN",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330XI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11377873,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": true,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "11/28/2020",
+        "dateComplaintFiled": "12/04/2020",
+        "components": "ELECTRICAL SYSTEM,AIR BAGS,SERVICE BRAKES",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11355131,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/17/2020",
+        "dateComplaintFiled": "09/15/2020",
+        "components": "EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11352949,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "09/03/2020",
+        "dateComplaintFiled": "09/03/2020",
+        "components": "EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11351363,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "08/14/2020",
+        "dateComplaintFiled": "08/26/2020",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11349406,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "03/17/2020",
+        "dateComplaintFiled": "08/13/2020",
+        "components": "AIR BAGS",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "325CI",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      },
+      {
+        "odiNumber": 11341318,
+        "manufacturer": "BMW of North America, LLC",
+        "crash": false,
+        "fire": false,
+        "numberOfInjuries": 0,
+        "numberOfDeaths": 0,
+        "dateOfIncident": "07/16/2020",
+        "dateComplaintFiled": "07/24/2020",
+        "components": "ELECTRICAL SYSTEM,EXTERIOR LIGHTING",
+        "products": [
+          {
+            "type": "Vehicle",
+            "productYear": "2004",
+            "productMake": "BMW",
+            "productModel": "330I",
+            "manufacturer": "BMW of North America, LLC"
+          }
+        ]
+      }
+    ]
+  }
+}
