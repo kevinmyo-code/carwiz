@@ -18,6 +18,7 @@ enum class ConsultRefusal(val wire: String, val told: String) {
     TurnCapReached("turn_cap", "Not run: a deeper look already ran on this turn. Answer from what it found."),
     CallCapReached(
         "call_cap",
-        "Not run: you have taken ${ConsultGate.MOST_IN_A_CALL} deeper looks in this call, the most for one call. Answer from what you found.",
+        "Not run: you have taken ${ConsultGate.MOST_IN_A_CALL} deeper looks in this call, the most for one call. " +
+            "If the user asked for one, tell them you cannot take another in this call. Answer from what you found.",
     ),
 }

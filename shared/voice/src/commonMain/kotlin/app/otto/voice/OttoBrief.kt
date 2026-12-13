@@ -48,7 +48,8 @@ object OttoBrief {
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
             "for a deeper look or a second opinion, when the user pushes back on your answer, when the car facts say one may be offered, " +
             "and on the user's next turn after a deeper look was offered. Never offer one in your own words: the tool speaks the offer for " +
-            "you, and a deeper look runs only when the user answers that offer with a plain yes. A request to check the car again is not a " +
+            "you. When the user asks for a deeper look, it runs at once. Otherwise a deeper look runs only when the user answers that offer " +
+            "with a plain yes. A request to check the car again is not a " +
             "deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
             "Then say what it found in two to four short sentences, in your own words. "
 
