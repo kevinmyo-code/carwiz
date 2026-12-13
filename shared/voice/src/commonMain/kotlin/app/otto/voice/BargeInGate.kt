@@ -48,21 +48,22 @@ internal class BargeInGate {
 
     fun threshold(): Int = maxOf(MIN_LEVEL, (echoFloor() * ECHO_MARGIN).toInt())
 
-    fun firesOn(prob: Float, level: Int, playing: Boolean): Boolean {
+    fun firesOn(prob: Float, level: Int, playing: Boolean, inEchoTail: Boolean = false): Boolean {
         if (userGuardLeft > 0) userGuardLeft--
+        val audible = playing || inEchoTail
         val warmingUp = warmUpLeft > 0
-        if (warmingUp && playing) warmUpLeft--
+        if (warmingUp && audible) warmUpLeft--
         return when {
             verdictWindowsLeft > 0 -> {
                 watch(prob)
                 false
             }
-            !armed || !playing || disabled -> false
-            else -> listen(prob, level, warmingUp)
+            !armed || !audible || disabled -> false
+            else -> listen(prob, level, warmingUp, judged = playing)
         }
     }
 
-    private fun listen(prob: Float, level: Int, warmingUp: Boolean): Boolean {
+    private fun listen(prob: Float, level: Int, warmingUp: Boolean, judged: Boolean): Boolean {
         val threshold = threshold()
         val qualifies = prob >= PROB && level >= threshold
         span = ((span shl 1) or (if (qualifies) 1 else 0)) and SPAN_MASK
@@ -74,7 +75,7 @@ internal class BargeInGate {
             span = 0
             return false
         }
-        fire(spanPeakLevel(), threshold)
+        fire(spanPeakLevel(), threshold, judged)
         return true
     }
 
@@ -87,12 +88,12 @@ internal class BargeInGate {
         return maxLevel
     }
 
-    private fun fire(maxLevel: Int, threshold: Int) {
+    private fun fire(maxLevel: Int, threshold: Int, judged: Boolean) {
         fireLevel = maxLevel
         fireThreshold = threshold
         armed = false
         span = 0
-        verdictWindowsLeft = VERDICT_MS / AudioWindow.MS
+        verdictWindowsLeft = if (judged) VERDICT_MS / AudioWindow.MS else 0
         speechAfterMs = 0
         userGuardLeft = USER_GUARD_WINDOWS
     }

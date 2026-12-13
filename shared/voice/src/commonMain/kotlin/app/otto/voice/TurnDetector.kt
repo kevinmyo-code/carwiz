@@ -56,7 +56,7 @@ class TurnDetector(
             followPlayback(audible)
             remember(window)
             followEchoTailSpeech(prob, playing, audible)
-            if (gate.firesOn(prob, peakLevel(window), audible)) {
+            if (gate.firesOn(prob, peakLevel(window), playing, inEchoTail = audible && !playing)) {
                 if (playing) bargeIn()
                 forceStart()
             }

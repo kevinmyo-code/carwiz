@@ -107,6 +107,15 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun shortAnswersStartedInOttosEchoTailDoNotCountAsOttoInterruptingHimself() = runTest {
+        val shortAnswer = Heard(320, 0.9f, 10_000)
+        val voice = ScriptedVoice(echo(3_200), shortAnswer, quiet(1_480), echo(2_000), shortAnswer, quiet(1_680), echo(1_000), speech(640, level = 10_000), quiet(1_000))
+        val playing = { testScheduler.currentTime.let { it < 3_200 || it in 5_000 until 7_000 || it in 9_000 until 12_000 } }
+        val events = heard(voice, FakeTurnEndModel(), playing)
+        assertEquals(1, events.count { it == TurnEvent.BargeIn })
+    }
+
+    @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)
