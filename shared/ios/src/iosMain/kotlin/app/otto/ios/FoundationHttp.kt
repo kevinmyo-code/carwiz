@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiRefusal
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.Channel
@@ -33,7 +34,7 @@ internal class FoundationHttp {
                 }
 
                 override fun received(bytes: ByteArray) {
-                    if (refusedWith == null) splitter.feed(bytes).forEach { trySend(it) } else refusal += bytes
+                    if (refusedWith == null) splitter.feed(bytes).forEach { trySend(it) } else refusal = (refusal + bytes).take(GeminiRefusal.BODY_BYTES.toInt()).toByteArray()
                 }
 
                 override fun finished(error: NSError?) {
