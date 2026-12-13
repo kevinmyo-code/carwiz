@@ -77,6 +77,15 @@ class ConsultTurnTest {
     }
 
     @Test
+    fun theModelSpeakingBeforeItConsultsGetsNoOffer() = runTest {
+        val consultant = FakeConsultant()
+        val model = model(listOf(ModelEvent.Text("Has it been idling rough? "), consult), listOf(ModelEvent.Text("Tell me more.")))
+        val said = answerer(model, consultant).answer(ModelMessage.UserSaid("What is wrong with it?")).toList()
+        assertEquals(listOf("Has it been idling rough? ", "\n", "Tell me more."), said)
+        assertEquals(ConsultRefusal.SpokeBeforeOffer.told, model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single().result)
+    }
+
+    @Test
     fun twoConsultCallsInOneRoundRunOneConsult() = runTest {
         val consultant = FakeConsultant(takesMs = 10_600)
         val model = model(listOf(consult), listOf(consult, consult), listOf(ModelEvent.Text("I think it is the injector.")))

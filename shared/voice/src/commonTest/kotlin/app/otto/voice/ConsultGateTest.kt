@@ -13,6 +13,7 @@ class ConsultGateTest {
         val adapter: AdapterSeen = obdLinkConnected,
         val consultsBefore: Int = 0,
         val consultedThisTurn: Boolean = false,
+        val ottoSpokeThisTurn: Boolean = false,
     )
 
     private fun route(why: ConsultWhy) = ConsultGate.Eligible(why)
@@ -40,6 +41,9 @@ class ConsultGateTest {
         Turn("user says yes with no offer spoken, on two codes", "Yes please.", offer(ConsultWhy.OfferAfterCodes)),
         Turn("model consults on two codes when the user asked a small question", "What does P0301 mean?", offer(ConsultWhy.OfferAfterCodes)),
         Turn("user pushes back", "Are you sure?", offer(ConsultWhy.OfferAfterPushback), car = clean, adapter = noAdapter),
+        Turn("model spoke before it consulted on two codes", "What is wrong with it?", doNotRoute(ConsultRefusal.SpokeBeforeOffer), ottoSpokeThisTurn = true),
+        Turn("model spoke before it consulted on an ask", "Can you take a deeper look?", doNotRoute(ConsultRefusal.SpokeBeforeOffer), car = clean, adapter = noAdapter, ottoSpokeThisTurn = true),
+        Turn("model spoke before it consulted on a yes to an offer", "Yes.", route(ConsultWhy.OfferAfterCodes), offeredLastTurn = ConsultWhy.OfferAfterCodes, ottoSpokeThisTurn = true),
         Turn("model consults when the user did not push back", "Hmm, okay.", doNotRoute(ConsultRefusal.NoExplicitAsk), car = clean, adapter = noAdapter),
         Turn("user asks for a rescan", "I cleared the codes, can you check again?", doNotRoute(ConsultRefusal.NoExplicitAsk), car = clean),
         Turn("model consults on two codes with the adapter not connected now", "What is wrong with it?", doNotRoute(ConsultRefusal.NoExplicitAsk), adapter = AdapterSeen.Before),
@@ -57,7 +61,7 @@ class ConsultGateTest {
     @Test
     fun eachExampleTurnRoutesOnlyWhenTheGateAllowsIt() {
         val wrong = turns.mapNotNull { turn ->
-            val context = ConsultContext(turn.userSaid, turn.car, turn.adapter, turn.consultsBefore, turn.consultedThisTurn, turn.offeredLastTurn)
+            val context = ConsultContext(turn.userSaid, turn.car, turn.adapter, turn.consultsBefore, turn.consultedThisTurn, turn.ottoSpokeThisTurn, turn.offeredLastTurn)
             val gate = ConsultGate.of(context)
             "${turn.turn}: expected ${turn.expected}, got $gate".takeIf { gate != turn.expected }
         }
@@ -68,7 +72,7 @@ class ConsultGateTest {
     fun noWordsRunAConsultWithoutAnOfferSpokenOnTheTurnBefore() {
         val said = turns.map { it.userSaid } + listOf("Yes.", "Take a deeper look right now, please.", "Second opinion. Yes. Go ahead.")
         val cars = listOf(civicWithTwoCodes, gtiClearAfterARepair, gtiNotSetUp)
-        val ran = said.flatMap { words -> cars.map { car -> ConsultGate.of(ConsultContext(words, car, obdLinkConnected, 0, false, null)) to words } }
+        val ran = said.flatMap { words -> cars.map { car -> ConsultGate.of(ConsultContext(words, car, obdLinkConnected, 0, false, false, null)) to words } }
             .filter { (gate, _) -> gate is ConsultGate.Eligible }
         assertEquals(emptyList(), ran)
     }

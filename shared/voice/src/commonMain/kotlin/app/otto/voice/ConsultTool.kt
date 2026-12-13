@@ -5,9 +5,9 @@ class ConsultTool(private val consultant: Consultant, private val tools: CarTool
     private var consultedOnTurn: Int? = null
     private var offer: Offer? = null
 
-    fun admit(turn: Int, userSaid: String?): ConsultGate {
+    fun admit(ottoSpoke: Boolean, turn: Int, userSaid: String?): ConsultGate {
         val offeredLastTurn = offer?.takeIf { it.turn == turn - 1 }?.ground
-        val gate = ConsultGate.of(ConsultContext(userSaid, tools.car(), tools.adapter(), consultsThisCall, consultedOnTurn == turn, offeredLastTurn))
+        val gate = ConsultGate.of(ConsultContext(userSaid, tools.car(), tools.adapter(), consultsThisCall, consultedOnTurn == turn, ottoSpoke, offeredLastTurn))
         when (gate) {
             is ConsultGate.Eligible -> {
                 consultsThisCall++
@@ -23,6 +23,12 @@ class ConsultTool(private val consultant: Consultant, private val tools: CarTool
     fun offered(turn: Int, ground: ConsultWhy) {
         offer = Offer(turn, ground)
         log.write("consult offered ground=${ground.wire}")
+    }
+
+    fun interrupted() {
+        if (offer == null) return
+        offer = null
+        log.write("consult offer voided")
     }
 
     suspend fun run(call: ModelEvent.ToolCall, why: ConsultWhy): ToolOutcome {

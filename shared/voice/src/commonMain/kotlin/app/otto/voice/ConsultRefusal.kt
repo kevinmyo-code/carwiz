@@ -9,6 +9,11 @@ enum class ConsultRefusal(val wire: String, val told: String) {
         "offer_not_accepted",
         "Not run: the user did not answer the offer with a plain yes, such as yes or go ahead. Answer what they said from the car facts you have.",
     ),
+    SpokeBeforeOffer(
+        "spoke_before_offer",
+        "Not offered: you spoke before calling this tool, and an offer must be the only thing said on its turn. Finish your answer now, " +
+            "and on a later turn call ${OttoTool.Consult.toolName} again without speaking first.",
+    ),
     NoCar("no_car", "Not run: there is no car in the app to look into. Help from what the user describes."),
     TurnCapReached("turn_cap", "Not run: a deeper look already ran on this turn. Answer from what it found."),
     CallCapReached(

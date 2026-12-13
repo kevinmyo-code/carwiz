@@ -6,5 +6,6 @@ data class ConsultContext(
     val adapter: AdapterSeen,
     val consultsThisCall: Int,
     val consultedThisTurn: Boolean,
+    val ottoSpokeThisTurn: Boolean,
     val offeredLastTurn: ConsultWhy?,
 )
