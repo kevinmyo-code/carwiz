@@ -56,14 +56,64 @@ class ScanHistoryTest {
     }
 
     @Test
-    fun aScanThatFailedToReadTheCodesDoesNotClearOne() {
+    fun aScanThatFailedToReadTheKindACodeWasSeenAsDoesNotClearIt() {
         val history = historyOf(
             "P0442",
             scan(10, carScan(stored = codes("P0442"))),
             scan(20, carScan(stored = Reading.NotRead.TimedOut)),
-            scan(30, carScan(pending = Reading.NotRead.NoData)),
         )
-        assertEquals(InLatestScan.Present, history.latest)
+        assertEquals(InLatestScan.NotChecked, history.latest)
+    }
+
+    @Test
+    fun aStoredCodeClearsWhenStoredCodesWereReadThoughOtherKindsWereNot() {
+        val history = historyOf(
+            "P0442",
+            scan(10, carScan(stored = codes("P0442"), permanent = Reading.NotRead.NoData)),
+            scan(20, carScan(pending = Reading.NotRead.NoData, permanent = Reading.NotRead.NoData)),
+        )
+        assertEquals(InLatestScan.NotPresent(since = at(20)), history.latest)
+    }
+
+    @Test
+    fun aPermanentCodeIsNotClearedByAScanThatFailedToReadPermanentCodes() {
+        val history = historyOf(
+            "P0420",
+            scan(10, carScan(permanent = codes("P0420"))),
+            scan(20, carScan(permanent = Reading.NotRead.NoData)),
+        )
+        assertEquals(InLatestScan.NotChecked, history.latest)
+    }
+
+    @Test
+    fun aPermanentCodeSeenAgainAfterAnUncheckedScanDidNotComeBack() {
+        val history = historyOf(
+            "P0420",
+            scan(10, carScan(permanent = codes("P0420"))),
+            scan(20, carScan(permanent = Reading.NotRead.TimedOut)),
+            scan(30, carScan(permanent = codes("P0420"))),
+        )
+        assertEquals(CodeHistory(code("P0420"), at(10), lastSeen = at(30), cameBack = null, InLatestScan.Present), history)
+    }
+
+    @Test
+    fun aCodeSeenAsTwoKindsClearsOnlyOnceBothKindsWereRead() {
+        val scans = arrayOf(
+            scan(10, carScan(stored = codes("P0420"), permanent = codes("P0420"))),
+            scan(20, carScan(permanent = Reading.NotRead.NoData)),
+        )
+        assertEquals(InLatestScan.NotChecked, historyOf("P0420", *scans).latest)
+        assertEquals(InLatestScan.NotPresent(since = at(30)), historyOf("P0420", *scans, scan(30, carScan())).latest)
+    }
+
+    @Test
+    fun aPendingCodeIsNotCheckedByAScanThatReadOnlyStoredCodes() {
+        val history = historyOf(
+            "P0171",
+            scan(10, carScan(pending = codes("P0171"))),
+            scan(20, carScan(pending = Reading.NotRead.TimedOut)),
+        )
+        assertEquals(InLatestScan.NotChecked, history.latest)
     }
 
     @Test

@@ -26,6 +26,8 @@ data class CodeHistory<C>(
 sealed interface InLatestScan {
     data object Present : InLatestScan
 
+    data object NotChecked : InLatestScan
+
     data class NotPresent(val since: Instant) : InLatestScan
 }
 

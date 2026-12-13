@@ -37,6 +37,7 @@ internal object ScanHistoryFacts {
         val back = code.cameBack?.let { ", came back ${day(it)} after a scan without it" }.orEmpty()
         val latest = when (val now = code.latest) {
             InLatestScan.Present -> ", present in the latest scan"
+            InLatestScan.NotChecked -> ", last seen ${day(code.lastSeen)}, not checked in the latest scan"
             is InLatestScan.NotPresent -> ", last seen ${day(code.lastSeen)}, not present in the latest scan or any scan since ${day(now.since)}"
         }
         return "$seen$back$latest."

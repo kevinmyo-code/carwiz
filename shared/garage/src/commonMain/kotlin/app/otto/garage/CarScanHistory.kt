@@ -6,34 +6,44 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerTrend
 import app.otto.model.ScanHistory
 import app.otto.obd.CarScan
+import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 
 fun SavedCar.scanHistory(): ScanHistory<DtcCode>? {
     if (scans.isEmpty()) return null
-    val codes = linkedMapOf<DtcCode, CodeHistory<DtcCode>>()
+    val tracks = linkedMapOf<DtcCode, CodeTrack>()
     for (scan in scans) {
-        val present = scan.reads.activeCodes().map { it.code }.toSet()
-        if (scan.reads.readsEveryCode()) codes.entries.filter { it.key !in present }.forEach { it.setValue(it.value.missing(scan)) }
-        present.forEach { code -> codes[code] = codes[code]?.seen(scan) ?: firstSighting(code, scan) }
+        val seen = scan.reads.activeCodes().associate { it.code to it.kinds }
+        val read = scan.reads.kindsRead()
+        tracks.entries.filter { it.key !in seen }.forEach { it.setValue(it.value.missing(scan, read)) }
+        seen.forEach { (code, kinds) -> tracks[code] = tracks[code]?.seen(scan, kinds, read) ?: CodeTrack.first(code, scan, kinds) }
     }
     val readings = scans.mapNotNull { odometerOf(it) }
-    return ScanHistory(scans.size, scans.first().at, scans.last().at, codes.values.sortedByDescending { it.lastSeen }, trend(readings))
+    val codes = tracks.values.map { it.history }.sortedByDescending { it.lastSeen }
+    return ScanHistory(scans.size, scans.first().at, scans.last().at, codes, trend(readings))
 }
 
-private fun CarScan.readsEveryCode(): Boolean = stored is Reading.Read && pending is Reading.Read
+private data class CodeTrack(val history: CodeHistory<DtcCode>, val seenAs: Set<CodeKind>) {
+    fun seen(scan: Scan, kinds: Set<CodeKind>, read: Set<CodeKind>): CodeTrack {
+        val cameBack = if (history.latest is InLatestScan.NotPresent) scan.at else history.cameBack
+        return CodeTrack(history.copy(lastSeen = scan.at, cameBack = cameBack, latest = InLatestScan.Present), seenAs - read + kinds)
+    }
 
-private fun firstSighting(code: DtcCode, scan: Scan) = CodeHistory(code, scan.at, scan.at, cameBack = null, InLatestScan.Present)
+    fun missing(scan: Scan, read: Set<CodeKind>): CodeTrack {
+        if (history.latest is InLatestScan.NotPresent) return this
+        val unread = seenAs - read
+        val latest = if (unread.isEmpty()) InLatestScan.NotPresent(since = scan.at) else InLatestScan.NotChecked
+        return CodeTrack(history.copy(latest = latest), unread)
+    }
 
-private fun CodeHistory<DtcCode>.seen(scan: Scan): CodeHistory<DtcCode> = when (latest) {
-    InLatestScan.Present -> copy(lastSeen = scan.at)
-    is InLatestScan.NotPresent -> copy(lastSeen = scan.at, cameBack = scan.at, latest = InLatestScan.Present)
+    companion object {
+        fun first(code: DtcCode, scan: Scan, kinds: Set<CodeKind>) =
+            CodeTrack(CodeHistory(code, scan.at, scan.at, cameBack = null, InLatestScan.Present), kinds)
+    }
 }
 
-private fun CodeHistory<DtcCode>.missing(scan: Scan): CodeHistory<DtcCode> = when (latest) {
-    InLatestScan.Present -> copy(latest = InLatestScan.NotPresent(since = scan.at))
-    is InLatestScan.NotPresent -> this
-}
+private fun CarScan.kindsRead(): Set<CodeKind> = codeReads().filter { it.second is Reading.Read }.map { it.first }.toSet()
 
 private fun SavedCar.odometerOf(scan: Scan): OdometerReading? =
     scan.odometerFromCar()?.takeIf { it.vin == vin }?.let { carReading(it.odometer, scan.at) }

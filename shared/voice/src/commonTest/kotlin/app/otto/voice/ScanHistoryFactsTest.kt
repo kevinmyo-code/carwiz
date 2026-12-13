@@ -65,6 +65,14 @@ class ScanHistoryFactsTest {
     }
 
     @Test
+    fun aCodeTheLatestScanDidNotCheckIsNeverCalledPresent() {
+        val unchecked = CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotChecked)
+        val line = historyLines(history(listOf(unchecked))).single { it.startsWith("- P0442") }
+        assertTrue("not checked in the latest scan" in line, line)
+        assertFalse("present" in line, line)
+    }
+
+    @Test
     fun aSingleScanAddsNoHistoryBeyondTheLatestScan() {
         val facts = factLines(oneScan(last, listOf(catalyst)))
         assertTrue(facts.none { it.startsWith("- Scan history:") || it.startsWith("- Odometer across scans:") }, "$facts")

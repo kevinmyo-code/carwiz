@@ -43,5 +43,5 @@ fun CarScan.activeCodes(): List<ActiveCode> {
 fun Readiness.monitorCount(): MonitorCount =
     MonitorCount(complete = monitors.values.count { it == MonitorState.Complete }, supported = monitors.size)
 
-private fun CarScan.codeReads(): List<Pair<CodeKind, Reading<List<DtcCode>>>> =
+internal fun CarScan.codeReads(): List<Pair<CodeKind, Reading<List<DtcCode>>>> =
     listOf(CodeKind.Stored to stored, CodeKind.Pending to pending, CodeKind.Permanent to permanent)
