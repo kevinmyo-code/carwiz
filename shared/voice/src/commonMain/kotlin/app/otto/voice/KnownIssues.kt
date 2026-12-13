@@ -19,19 +19,21 @@ class KnownIssues(private val knowledge: VehicleKnowledge) {
 
     internal suspend fun keepLooking() {
         wanted.filterNotNull().collectLatest { vehicle ->
-            if (vehicle !in looked.value) {
-                val lookup = knowledge.lookUp(vehicle)
-                looked.update { it + (vehicle to lookup) }
-            }
+            if (vehicle !in looked.value) lookUp(vehicle)
         }
     }
 
     internal suspend fun report(car: CarSnapshot): String {
         val vehicle = VehicleKey.of(car.details) ?: return KnownIssuesReport.notLookedUp(car.details)
         want(car)
-        val lookup = withTimeoutOrNull(WAIT_FOR_LOOKUP) { looked.map { it[vehicle] }.filterNotNull().first() }
+        val lookup = withTimeoutOrNull(WAIT_FOR_LOOKUP) {
+            if (looked.value[vehicle] is KnowledgeLookup.Unavailable) lookUp(vehicle) else looked.map { it[vehicle] }.filterNotNull().first()
+        }
         return lookup?.let { KnownIssuesReport.of(vehicle, it) } ?: KnownIssuesReport.stillLooking(vehicle)
     }
+
+    private suspend fun lookUp(vehicle: VehicleKey): KnowledgeLookup =
+        knowledge.lookUp(vehicle).also { lookup -> looked.update { it + (vehicle to lookup) } }
 
     internal fun glance(car: CarSnapshot): String {
         val vehicle = VehicleKey.of(car.details) ?: return KnownIssuesGlance.notLookedUp(car.details)

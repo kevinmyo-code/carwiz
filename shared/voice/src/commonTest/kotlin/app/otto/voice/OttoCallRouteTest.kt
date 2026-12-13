@@ -22,7 +22,7 @@ class OttoCallRouteTest {
         assertEquals(AudioMode.Handset, parts.call.mode.value)
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
-        assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log)
+        assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log.filterNot { it.startsWith("known_issues") })
     }
 
     @Test
