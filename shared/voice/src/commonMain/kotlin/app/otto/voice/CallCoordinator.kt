@@ -125,8 +125,8 @@ class CallCoordinator(
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
-            lines.ottoSaid(greeting.words)
             speechOut.say(greeting) { heardIn ->
+                lines.ottoSaid(greeting.words)
                 timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
