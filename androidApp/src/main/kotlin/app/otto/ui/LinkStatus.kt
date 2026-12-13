@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
 import app.otto.garage.heldAdapter
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -16,6 +17,7 @@ import app.otto.theme.OttoTheme
 @Composable
 fun LinkStatus(
     link: LinkState,
+    held: NearbyAdapter?,
     onDisconnect: () -> Unit,
     notificationsOff: Boolean,
     onOpenAppSettings: () -> Unit,
@@ -29,10 +31,8 @@ fun LinkStatus(
         } else {
             LinkLine(line)
         }
-        if (link.heldAdapter != null) {
-            if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
-            SecondButton(stringResource(R.string.disconnect), onDisconnect)
-        }
+        if (link.heldAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
+        if (held != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
     }
 }
 

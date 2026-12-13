@@ -431,6 +431,8 @@ The spec gives no copy for these. Each one is a proposal for Kevin.
 | `background_watching_connected` | "Connected to %1$s.", the notification text while the adapter is connected |
 | `background_watching_waiting` | "Waiting for %1$s. Otto connects when it is in range.", the notification text while the adapter is connecting, reconnecting, or paused |
 
+The link line shows Disconnect while the adapter is still saved. That includes a link that stopped because Otto lost its Bluetooth permission: the line says it is not connected and why, and Disconnect forgets the adapter.
+
 ### The call screen
 
 The call screen sits on `callPage`. The call bar is hidden on it.

@@ -17,6 +17,7 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.garage.VinDecode
+import app.otto.garage.heldAdapter
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -57,11 +58,12 @@ class GarageScreenTest {
     private var shared = 0
     private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
                 link = link,
+                held = held,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
                 onOpen = { opened += it },
@@ -75,8 +77,8 @@ class GarageScreenTest {
         }
     }
 
-    private fun showLink(link: LinkState, notificationsOff: Boolean = false) {
-        show(link, notificationsOff)
+    private fun showLink(link: LinkState, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) {
+        show(link, notificationsOff, held)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("SCAN"))
     }
 
@@ -166,6 +168,13 @@ class GarageScreenTest {
     fun aLostLinkHasNothingToDisconnect() {
         showLink(LinkState.Lost(obdLink, ScanProblem.CouldNotConnect))
         compose.onNodeWithText("Disconnect").assertDoesNotExist()
+    }
+
+    @Test
+    fun aLostLinkThatIsStillSavedCanBeDisconnected() {
+        showLink(LinkState.Lost(obdLink, ScanProblem.NotAllowed), held = obdLink)
+        compose.onNodeWithText("Disconnect").performClick()
+        assertEquals(1, disconnected)
     }
 
     @Test

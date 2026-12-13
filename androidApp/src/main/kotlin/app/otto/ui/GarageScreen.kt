@@ -20,6 +20,7 @@ import app.otto.R
 import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.theme.OttoSpace
@@ -29,6 +30,7 @@ import app.otto.theme.OttoTheme
 fun GarageScreen(
     garage: Garage,
     link: LinkState,
+    held: NearbyAdapter?,
     scan: ScanState,
     scanActions: ScanActions,
     onOpen: (CarId) -> Unit,
@@ -68,7 +70,7 @@ fun GarageScreen(
                 )
             }
             if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
-            if (link != LinkState.Idle) item { LinkStatus(link, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
+            if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
             item { ScanPanel(scan, scanActions, below) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog, below) }
         }
@@ -93,6 +95,7 @@ private fun GaragePreview() {
         GarageScreen(
             garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), CarId("Daily driver")),
             link = LinkState.Idle,
+            held = null,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
             onOpen = {},

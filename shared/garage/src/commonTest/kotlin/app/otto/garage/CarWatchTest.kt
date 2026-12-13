@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -176,14 +177,16 @@ class CarWatchTest {
     }
 
     @Test
-    fun aSavedHoldStoppedForPermissionIsForgottenOnDisconnect() = runTest {
+    fun aSavedHoldStoppedForPermissionIsShownHeldAndForgottenOnDisconnect() = runTest {
         SavedHold(holdFile).write(obdLink)
         radio.refuse = ScanProblem.NotAllowed
         val watch = watch()
         runCurrent()
+        assertEquals(obdLink, watch.held.first())
         watch.disconnect()
         runCurrent()
         assertEquals(LinkState.Idle, watch.state.value)
+        assertEquals(null, watch.held.first())
         assertEquals(null, SavedHold(holdFile).read())
     }
 
