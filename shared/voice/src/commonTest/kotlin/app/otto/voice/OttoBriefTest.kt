@@ -135,6 +135,28 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aNamedCarWithNoEngineSaysTheEngineIsNotKnown() {
+        val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, emptyList(), listOf(CriticalDetail.Engine))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+        assertTrue("- Details: 2016 Subaru Outback.\n- Engine: not known from the VIN." in facts, facts)
+    }
+
+    @Test
+    fun aCarWithAToldEngineGetsNoNotKnownLine() {
+        val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, Engine.Combustion(2.5, 4), null), null, emptyList())
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+        assertTrue("- Engine:" !in facts, facts)
+    }
+
+    @Test
+    fun aCarWithNothingKnownYetGetsNoEngineLine() {
+        listOf(CarSnapshot.NoCar, gtiNotSetUp).forEach { car ->
+            val facts = OttoBrief.facts(car, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+            assertTrue("- Engine:" !in facts, facts)
+        }
+    }
+
+    @Test
     fun theInstructionsTellOttoToSaveWhatTheUserDoesNotKnowAndStillHelp() {
         assertTrue("If the user does not know a detail, save it as not known and move on" in instructions)
         assertTrue("say when a missing detail limits your answer" in instructions)
