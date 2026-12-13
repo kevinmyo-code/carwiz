@@ -18,6 +18,9 @@ object GeminiRefusal {
             GeminiFailed("$what refused: ${GeminiFailed.category(status.toString())}")
         }
 
+    fun ofRelaySocket(status: Int): Exception =
+        if (status == TOO_MANY_REQUESTS) DailyLimitReached() else of(SPEECH_TO_TEXT, status, null)
+
     private fun namesTheDailyLimit(body: String): Boolean = try {
         (Json.parseToJsonElement(body) as? JsonObject)?.containsKey(DAILY_LIMIT) == true
     } catch (notJson: SerializationException) {

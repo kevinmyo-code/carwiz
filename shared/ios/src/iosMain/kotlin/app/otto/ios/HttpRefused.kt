@@ -1,3 +1,3 @@
 package app.otto.ios
 
-class HttpRefused(val status: Int) : Exception("the server answered $status")
+class HttpRefused(val status: Int, val body: String) : Exception("the server answered $status")

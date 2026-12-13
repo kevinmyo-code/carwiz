@@ -25,17 +25,23 @@ internal class FoundationHttp {
         routes.add(
             task,
             object : TaskListener {
+                private var refusedWith: Int? = null
+                private var refusal = ByteArray(0)
+
                 override fun answered(status: Int) {
-                    if (status !in OK) close(HttpRefused(status))
+                    if (status !in OK) refusedWith = status
                 }
 
                 override fun received(bytes: ByteArray) {
-                    splitter.feed(bytes).forEach { trySend(it) }
+                    if (refusedWith == null) splitter.feed(bytes).forEach { trySend(it) } else refusal += bytes
                 }
 
                 override fun finished(error: NSError?) {
+                    val refused = refusedWith
                     if (error != null) {
                         close(TransportFailed(error.localizedDescription))
+                    } else if (refused != null) {
+                        close(HttpRefused(refused, refusal.decodeToString()))
                     } else {
                         splitter.rest()?.let { trySend(it) }
                         close()
