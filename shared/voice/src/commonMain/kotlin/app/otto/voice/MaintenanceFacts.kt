@@ -47,5 +47,5 @@ internal object MaintenanceFacts {
     private fun startedLine(setup: CarSetup): String =
         setup.quickCheck.joinToString(", ", "- Maintenance items not in the log yet: ", ".") { ServiceWords.spoken(it) } +
             " The user already started the maintenance quick check, so do not offer it again. If you are partway through it in this " +
-            "call, ask the next of these, one at a time."
+            "call, or the user asks to finish it, ask the next of these, one at a time."
 }
