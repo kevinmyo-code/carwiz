@@ -58,13 +58,14 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 
 ## Proposed: Otto's memory
 
-These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick.
+These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick. Its slice 0, scan history for Otto and the move of `CarId` to `shared/model`, needs no ruling.
 
 | Decision | What is known |
 | --- | --- |
-| What Otto remembers and who decides | Proposed: facts about the user, facts about a car, and open issues, written only after a call from the user's own words. LEGION's model saved what nobody asked for, and #454 there took the save away from it. |
-| How deletes and backup treat memory | Proposed: deleting a call forgets what Otto learned only from it, memory stays out of Android backup, and Delete my data deletes it. Memory works with "Help improve Otto" off, with no switch of its own. |
-| Drive history outside calls | Proposed: sample every 30 s in the background while the engine runs, sharing the sampler with #53, and keep one summary per drive for 1 year. Otto mentions a trend only when the user asks about that part of the car, until the safety limits decision. |
+| What Otto remembers and who decides | Proposed: facts about the user and a car, open issues, and a one-line note per call, written only after a call from the user's own words. Car topics only. A repair goes to the maintenance log, not to memory. Otto asks about at most one open issue in a call, in his first answer, which changes [Otto's memory](architecture.md#ottos-memory). LEGION's model saved what nobody asked for, and #454 there took the save away from it. |
+| Sending the transcript again after a call | Proposed: allowed, as a new outbound flow listed in [the draft privacy policy](privacy-policy.md) apart from #202's training upload. Calls saved before memory ships are not sent. Memory works with "Help improve Otto" off. |
+| How deletes, backup, and expiry treat memory | Proposed: memory stays out of Android backup and device transfer, so a new phone starts with none until Checkpoint 3. Deleting a call forgets what Otto learned only from it. A memory expires with its call at 1 year. The user deletes a memory and cannot edit it. |
+| Drive history outside calls | Proposed: sample every 30 s in the background while the engine runs, sharing the sampler with #53, and keep one summary per drive for 1 year. Trend margins, and whether Otto mentions a trend unprompted, wait for the safety limits decision. |
 
 ## Proposed: decide before any power-user work
 
