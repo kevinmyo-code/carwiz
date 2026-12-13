@@ -1,9 +1,11 @@
 package app.otto.garage
 
+import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
@@ -21,17 +23,26 @@ internal data class DecodeRecord(
     val year: Int? = null,
     val liters: Double? = null,
     val cylinders: Int? = null,
+    val engineCode: String? = null,
+    val induction: String? = null,
     val electricMotor: Boolean = false,
     val fuel: String? = null,
+    val build: BuildRecord? = null,
     val checkDigitWrong: Boolean = false,
     val warnings: List<String> = emptyList(),
     val problem: String? = null,
 ) {
     fun decode(): VinDecode? = when (outcome) {
-        DECODED -> decodeWarnings()?.let { VinDecode.Decoded(CarDetails(make, model, year, engineOf(liters, cylinders, electricMotor), fuelNamed(fuel)), it) }
+        DECODED -> decodedDetails()?.let { details -> decodeWarnings()?.let { VinDecode.Decoded(details, it) } }
         UNKNOWN_VIN -> VinDecode.UnknownVin
         FAILED -> VinDecode.Failed(LookupProblem.entries.firstOrNull { it.name == problem } ?: LookupProblem.BadAnswer)
         else -> null
+    }
+
+    private fun decodedDetails(): CarDetails? {
+        val induction = induction?.let { inductionNamed(it) ?: return null }
+        val build = build?.let { it.build() ?: return null } ?: Build.None
+        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, electricMotor), fuelNamed(fuel), build)
     }
 
     private fun decodeWarnings(): Set<DecodeWarning>? {
@@ -46,16 +57,19 @@ internal data class DecodeRecord(
 
         fun of(decode: VinDecode): DecodeRecord = when (decode) {
             is VinDecode.Decoded -> with(decode.details) {
-                val combustion = engine as? Engine.Combustion
+                val engine = EngineFields.of(engine)
                 DecodeRecord(
                     outcome = DECODED,
                     make = make,
                     model = model,
                     year = year,
-                    liters = combustion?.liters,
-                    cylinders = combustion?.cylinders,
-                    electricMotor = engine == Engine.ElectricMotor,
+                    liters = engine.liters,
+                    cylinders = engine.cylinders,
+                    engineCode = engine.code,
+                    induction = engine.induction,
+                    electricMotor = engine.electricMotor,
                     fuel = fuel?.name,
+                    build = BuildRecord.of(build),
                     warnings = decode.warnings.map { it.name }.sorted(),
                 )
             }
@@ -72,29 +86,45 @@ internal data class ToldRecord(
     val year: Int? = null,
     val liters: Double? = null,
     val cylinders: Int? = null,
+    val engineCode: String? = null,
+    val induction: String? = null,
     val electricMotor: Boolean = false,
     val fuel: String? = null,
+    val build: BuildRecord? = null,
 ) {
     fun details(): CarDetails? {
         val known = fuel?.let { fuelNamed(it) ?: return null }
-        return CarDetails(make, model, year, engineOf(liters, cylinders, electricMotor), known)
+        val induction = induction?.let { inductionNamed(it) ?: return null }
+        val build = build?.let { it.build() ?: return null } ?: Build.None
+        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, electricMotor), known, build)
     }
 
     companion object {
         fun of(details: CarDetails) = with(details) {
-            val combustion = engine as? Engine.Combustion
-            ToldRecord(make, model, year, combustion?.liters, combustion?.cylinders, engine == Engine.ElectricMotor, fuel?.name)
+            val engine = EngineFields.of(engine)
+            ToldRecord(make, model, year, engine.liters, engine.cylinders, engine.code, engine.induction, engine.electricMotor, fuel?.name, BuildRecord.of(build))
         }
     }
 }
 
-private fun engineOf(liters: Double?, cylinders: Int?, electricMotor: Boolean): Engine? = when {
+private data class EngineFields(val liters: Double?, val cylinders: Int?, val code: String?, val induction: String?, val electricMotor: Boolean) {
+    companion object {
+        fun of(engine: Engine?): EngineFields {
+            val combustion = engine as? Engine.Combustion
+            return EngineFields(combustion?.liters, combustion?.cylinders, combustion?.code, combustion?.induction?.name, engine == Engine.ElectricMotor)
+        }
+    }
+}
+
+private fun engineOf(liters: Double?, cylinders: Int?, code: String?, induction: Induction?, electricMotor: Boolean): Engine? = when {
     electricMotor -> Engine.ElectricMotor
-    liters != null -> Engine.Combustion(liters, cylinders)
+    liters != null -> Engine.Combustion(liters, cylinders, code, induction)
     else -> null
 }
 
 private fun fuelNamed(name: String?): Fuel? = Fuel.entries.firstOrNull { it.name == name }
+
+private fun inductionNamed(name: String): Induction? = Induction.entries.firstOrNull { it.name == name }
 
 @Serializable
 internal data class OdometerRecord(val miles: Int, val at: Long) {
