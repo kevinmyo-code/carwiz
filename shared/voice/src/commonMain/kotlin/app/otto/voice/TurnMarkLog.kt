@@ -15,6 +15,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
             is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
+            is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"

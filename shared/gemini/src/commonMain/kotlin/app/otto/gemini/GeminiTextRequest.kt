@@ -21,6 +21,7 @@ import kotlinx.serialization.json.putJsonObject
 object GeminiTextRequest {
     const val MODEL = "gemini-3.5-flash-lite"
     private const val MAX_OUTPUT_TOKENS = 800
+    private const val THINKING_LEVEL = "minimal"
     private const val USER = "user"
     private const val OTTO = "model"
 
@@ -30,7 +31,10 @@ object GeminiTextRequest {
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
         val turns = listOf(USER to text(OttoBrief.facts(request.car, request.adapter, recall, units))) + conversationTurns(request.conversation, signatures)
         put("contents", JsonArray(merged(turns)))
-        putJsonObject("generationConfig") { put("maxOutputTokens", MAX_OUTPUT_TOKENS) }
+        putJsonObject("generationConfig") {
+            put("maxOutputTokens", MAX_OUTPUT_TOKENS)
+            putJsonObject("thinkingConfig") { put("thinkingLevel", THINKING_LEVEL) }
+        }
     }
 
     private fun declaration(tool: OttoTool, units: Units): JsonObject = buildJsonObject {
