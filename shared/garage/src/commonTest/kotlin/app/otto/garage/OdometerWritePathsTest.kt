@@ -38,7 +38,12 @@ class OdometerWritePathsTest {
             null,
             mapOf(civic to civicVin, corolla to null),
         ),
-        Path("a refresh with nothing new", { it.refresh(scan(10, carScan(civicVin, odometer = odometer)), lastRead = null) }, civic, mapOf(civic to civicVin)),
+        Path(
+            "a refresh with nothing new",
+            { received(it, scan(5, carScan(civicVin)), null).refresh(scan(10, carScan(civicVin, odometer = odometer)), lastRead = null) },
+            civic,
+            mapOf(civic to civicVin),
+        ),
         Path("a car added from a scan", { it.add(newCar, "Corolla", strangerVin, listOf(scan(10, carScan(strangerVin, odometer = odometer)))) }, newCar, mapOf(newCar to strangerVin)),
         Path("a call-start read whose VIN matches a car", { it.readOdometerFromCar(OdometerFromCar(civicVin, CarOdometer.Kilometres(160.9)), at(10)) }, civic, mapOf(civic to civicVin)),
         Path("a call-start read whose VIN matches no car", { it.readOdometerFromCar(OdometerFromCar(strangerVin, CarOdometer.Kilometres(160.9)), at(10)) }, null, mapOf(corolla to null)),
