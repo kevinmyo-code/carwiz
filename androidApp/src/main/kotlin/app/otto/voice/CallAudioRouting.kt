@@ -12,7 +12,7 @@ fun callAudioRouting(context: Context, log: VoiceLog, bluetoothAllowed: () -> Bo
     val audio = context.getSystemService(AudioManager::class.java)
     lateinit var watch: BluetoothWatch
     val refused = { watch.refused() }
-    val platform = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CommunicationDeviceRouting(audio, log, bluetoothAllowed, refused) else SpeakerphoneRouting(context, audio, log, refused)
+    val platform = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CommunicationDeviceRouting(audio, log, bluetoothAllowed, refused) else SpeakerphoneRouting(context, audio, log, refused, { watch.refusedBefore })
     watch = BluetoothWatch(platform, audio, log)
     return CallAudioRoute(AudioFocusRouting(watch, audio, log), watch.connected, watch.refusals)
 }
