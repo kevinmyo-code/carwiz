@@ -38,7 +38,8 @@ class FirstPersonTest {
         listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
-            listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
+            listOf(AdapterPicks.spoken, AdapterPicks.CLONES) +
+            SaveLine.entries.flatMap { line -> line.wordings.flatMap { listOf(it.said("oil change", opened = true), it.said("oil change", opened = false)) } }
 
     @Test
     fun noCarFactsTheModelIsGivenNameHimInTheThirdPerson() {

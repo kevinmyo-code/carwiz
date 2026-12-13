@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -249,7 +250,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             ScriptedVoice(quiet(12_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf("")),
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1))),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

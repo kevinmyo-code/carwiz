@@ -111,6 +111,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
 
+    fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))
+
     fun bargeInHeard() {
         bargeIn = clock.markNow()
     }

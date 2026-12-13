@@ -21,6 +21,7 @@ class ModelAndTools(
     private val timer: TurnTimer,
     consultant: Consultant,
     log: VoiceLog,
+    private val confirmations: SaveConfirmations,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
     private val conversation = mutableListOf<ModelMessage>()
@@ -29,7 +30,7 @@ class ModelAndTools(
     private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
-    private var ottoSpokeThisRound = false
+    private var roundSaid = RoundWords.None
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
     private var userTurns = 0
@@ -98,7 +99,7 @@ class ModelAndTools(
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
-        ottoSpokeThisRound = said.isNotEmpty()
+        roundSaid = RoundWords.of(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
         return calls
     }
@@ -179,7 +180,7 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {
-        val mayCheckIn = !ottoSpokeThisRound && !checkedInThisTurn
+        val mayCheckIn = roundSaid == RoundWords.None && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
@@ -187,12 +188,27 @@ class ModelAndTools(
         val outcomes = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
         }
-        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull() ?: return false
-        val from = emitted
-        say(spoken.line)
-        addSaid(spoken.line, from)
-        if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
+        val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
+        if (spoken != null) {
+            speak(spoken.line)
+            if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
+            return true
+        }
+        val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
+        confirm(saves.map { it.save })
         return true
+    }
+
+    private suspend fun FlowCollector<String>.confirm(saves: List<CleanSave>) {
+        val confirmation = confirmations.confirm(saves, tools.car(), roundSaid)
+        speak(confirmation.words)
+        timer.confirmFixed(saves.map { it.tool }, confirmation.next)
+    }
+
+    private suspend fun FlowCollector<String>.speak(line: String) {
+        val from = emitted
+        say(line)
+        addSaid(line, from)
     }
 
     private suspend fun FlowCollector<String>.checkIn(line: String) {
@@ -203,12 +219,17 @@ class ModelAndTools(
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
-        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call, issues).told }) })
+        if (call.name != OttoTool.Consult.toolName) return Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
         return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)
             is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
             is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
         }
+    }
+
+    private fun outcomeOf(answer: ToolAnswer): ToolOutcome = when (answer) {
+        is ToolAnswer.Told -> ToolOutcome.Told(answer.told)
+        is ToolAnswer.Saved -> ToolOutcome.Saved(answer.told, answer.save)
     }
 
     private fun CoroutineScope.consulting(call: ModelEvent.ToolCall, why: ConsultWhy): Answering {

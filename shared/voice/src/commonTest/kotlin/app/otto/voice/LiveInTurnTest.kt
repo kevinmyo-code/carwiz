@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,7 +19,7 @@ class LiveInTurnTest {
     private val noAdapter = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools) =
-        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, TurnMarkLog(lines::add)), unusedConsultant, {})
+        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, TurnMarkLog(lines::add)), unusedConsultant, {}, SaveConfirmations(Random(1)))
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -45,7 +46,7 @@ class LiveInTurnTest {
     fun aGuessIsKeptWhenOnlyTheLiveValuesChangedAndItsSnapshotServesTheWholeTurn() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle)
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks).apply { turnEnded(TurnEndReason.Early, Duration.ZERO) }, unusedConsultant, {})
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks).apply { turnEnded(TurnEndReason.Early, Duration.ZERO) }, unusedConsultant, {}, SaveConfirmations(Random(1)))
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(200)
         tools.window = revving

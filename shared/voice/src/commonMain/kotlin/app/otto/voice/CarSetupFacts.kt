@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 internal object CarSetupFacts {
-    private val fuelWords = mapOf(
+    val fuelWords = mapOf(
         Fuel.Gasoline to "gasoline",
         Fuel.Diesel to "diesel",
         Fuel.Hybrid to "hybrid",
