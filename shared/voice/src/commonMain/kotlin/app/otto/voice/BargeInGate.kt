@@ -69,7 +69,7 @@ internal class BargeInGate {
         span = ((span shl 1) or (if (qualifies) 1 else 0)) and SPAN_MASK
         spanLevel[spanPos] = level
         spanPos = (spanPos + 1) % SPAN_WINDOWS
-        if (!qualifies && (userGuardLeft == 0 || prob < SPEECH_PROB)) learn(level)
+        if (judged && !qualifies && (userGuardLeft == 0 || prob < SPEECH_PROB)) learn(level)
         if (span.countOneBits() < SUSTAIN_WINDOWS) return false
         if (warmingUp) {
             span = 0
