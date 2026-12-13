@@ -1,6 +1,6 @@
 # Recommendation: OBD adapters for Otto, and the in-call setup flow
 
-Status: proposal for issue #137, step 1. It waits for Kevin. Every `[KEVIN: ...]` marker is a choice that only Kevin makes.
+Status: issue #137. Step 1, this research, is merged. Step 2 built the in-call setup flow on `feat/adapter-guide`, with the proposed defaults below. Every `[KEVIN: ...]` marker is a choice that only Kevin makes.
 
 This page builds on [the transport recommendation](obd-adapter-transport.md), which Kevin accepted on 2026-12-11. That page covers why BLE is the main transport, how the app copes with clones, and the bench test plan. This page does not repeat it. It answers three questions from #137:
 
@@ -8,7 +8,7 @@ This page builds on [the transport recommendation](obd-adapter-transport.md), wh
 - What should Otto avoid naming?
 - How should the in-call setup flow work?
 
-Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are from `origin/dev` at `a4e40e7`.
+Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are from `origin/dev` at `a4e40e7`, except in [what was built](#what-was-built), which describes step 2.
 
 ## Recommendation
 
@@ -131,44 +131,28 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 - #126 added car details to the snapshot (`CarSetup`) and changed `CarTools.car` from a `StateFlow` to a function. It added no adapter state.
 - An empty map does not mean the user owns no adapter. They may own one that never connected, such as a classic-only unit. Otto asks "Do you have one?" before it suggests a purchase.
 
-### The tool shape in `shared/voice`
+### What was built
 
-`shared/voice` may import only `shared/model`. It reaches car data through ports it owns. The proposal keeps to that rule, and to the fast-turn decision that car data stays in context so no turn waits on a fetch.
+`shared/voice` imports only `shared/model`, and it reaches the car through ports it owns. Car data stays in context, so no turn waits on a fetch. No garage or vendor type crosses a port.
 
-1. Put the adapter state in the brief, not in a tool. Add a sealed type to `shared/voice`, next to `CarSnapshot`:
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `AdapterSeen` | `shared/voice` | `Never`, `Before`, or `ConnectedNow` with the adapter's name. `CarTools.adapter()` gives it, and each `ModelRequest` carries it. `OttoBrief.facts` turns it into one line, such as "OBD adapter: none has ever connected to this phone." |
+| `adapterSeen` | `androidApp/.../car/AdapterSeens.kt` | Builds `AdapterSeen` from `Garage.adapters` and `CarWatch.state`. A connected link wins. Otherwise an empty map means `Never`. |
+| `GuidedConnect` | `shared/garage`, as `CarWatch.guided` | Runs the same `Scanning` search and read as the scan screen, through the one link `AdapterLink` holds. It uses the held adapter when there is one, so it never opens a second link. Otherwise it reads the first nearby device named like an adapter as soon as it is seen, and does not pick other devices. A first read counts only when the stored codes were read. An attempt that outlasts the caller's wait keeps running, and the next call gets its result, unless that result is more than a minute old. |
+| `AdapterSetup`, `connect_adapter` | `shared/voice` port, `androidApp/.../voice/GarageAdapterSetup.kt` | Returns `SetupResult`: `Connected` with the first read's codes, `StillTrying` with the stage, or `Stopped` with a `SetupStop`. Each `SetupStop` holds the next step Otto gives. The app waits up to 8 s, inside the 10 s tool limit, and maps each `ScanProblem` to a stop. A read without the stored codes is the stop `CodesNotRead`. |
+| `PortLocations`, `find_obd_port` | `shared/voice` port, `androidApp/.../voice/GaragePortLocations.kt` | Reads the make, model, and year from `CarSetup`. Answers with a checked location or "not in the table". Without the make, model, or year, it tells Otto to ask for them. The table is `checkedPorts` in `shared/garage/.../PortTable.kt`. It ships empty, because the test cars are not named in the repository. |
+| `AdapterPicks` | `shared/voice` | The adapters Otto names, with the spoken price, where to buy, and one fact each. It holds the proposed defaults: the OBDLink CX at about $80 and the Veepeak OBDCheck BLE+ at about $40. The Vgate iCar Pro is left out until a bench test passes. `OttoBrief` reads this table, so a change to the picks touches one file. |
+| The guide in `OttoBrief` | `shared/voice` | Otto offers once to guide when no adapter has ever connected, and asks first whether the user owns one. It names only the picks, says why, says "about" for each price, and gives no price outside the US. It does not praise a brand, compare features unasked, push a purchase, or offer a link. It guides in short spoken steps, only while the car is parked, and stays quiet about the guide when an adapter is connected. |
 
-	```kotlin
-	sealed interface AdapterSeen {
-		data object Never : AdapterSeen
-		data class Before(val name: String?) : AdapterSeen
-		data class ConnectedNow(val name: String?) : AdapterSeen
-	}
-	```
+`[KEVIN: should the picks come from the backend instead, so a price or pick changes without an app release?]`
 
-	The Android adapter that builds the snapshot (`androidApp/.../car/CarSnapshots.kt`) fills it from `Garage.adapters` and `LinkState`. `OttoBrief` adds one line, such as "No OBD adapter has ever connected to this phone." No vendor or garage type crosses the port.
+Not done yet:
 
-2. Add one tool that starts the existing search and connect, through a port that `shared/voice` owns:
-
-	```kotlin
-	interface AdapterSetup {
-		suspend fun connect(): SetupResult
-	}
-
-	sealed interface SetupResult {
-		data class FirstRead(val adapter: String?, val codes: Int) : SetupResult
-		data class Stopped(val reason: SetupStop) : SetupResult
-	}
-
-	enum class SetupStop { BluetoothOff, NotAllowed, LocationOff, NoneFound, CouldNotConnect, AdapterSilent, NoCar }
-	```
-
-	The tool is `connect_adapter`, a new `OttoTool` entry with no parameters. The Android adapter runs the existing `Scanning` flow and maps each `ScanProblem` (`Scanning.kt:17` to `:28`) to a `SetupStop`. Several problems can share one stop. The tool answer tells Otto what to say next. A table maps each `SetupStop` to its next step, not a chain of `if` checks.
-
-3. Add one tool for the port location, `find_obd_port`, with no parameters. It reads the car's make, model, and year from `CarSetup`. It answers from a `PortLocations` port with one of two results: a checked location from the table, or "not in the table". On the second result Otto uses its own knowledge with a hedge, or the fallback below.
-
-4. Keep the adapter picks in one table in `shared/voice`: the names, the radio, the price band, and the date the price was read. The system prompt reads that table, so the picks live in one place. `[KEVIN: should the picks come from the backend instead, so a price or pick changes without an app release?]`
-
-Before the build, the Android Bluetooth permission prompt needs a check. `connect_adapter` runs during a call, and the prompt needs an activity in the foreground. The call screen is in the foreground in the usual case. A call that runs in the background cannot show the prompt (inferred).
+- The port table has no entries. `[KEVIN: the list of test cars for the curated table.]` Add each entry with the place it was checked.
+- A user who has never allowed Nearby devices gets the stop `PermissionMissing`. The tool cannot show the Android permission prompt, so Otto asks the user to allow it from the app's scan once the car is parked.
+- A first read from a car the garage does not know waits on the app's new car sheet. Otto asks the user to answer it once parked.
+- Nothing here was tried on a phone in a car.
 
 ### Where the port location comes from
 
@@ -201,13 +185,13 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says that it does not work with Otto yet. While the classic fallback is unbuilt, this applies on Android too.
 2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
 3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
-4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). Otto explains the prompt before it shows.
-5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or the count of codes.
-6. On a `SetupStop`, Otto gives the next step from the table:
-	- `NoneFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
-	- `AdapterSilent`: turn the ignition on.
-	- `BluetoothOff` or `NotAllowed`: fix the phone setting.
-	- `CouldNotConnect` on a CX: replug it, then try within 5 minutes.
+4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). `connect_adapter` cannot show the prompt. Without the permission it stops with `PermissionMissing`, and Otto asks the user to allow it from a scan in the app once the car is parked.
+5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or each code. If the search or the read is still running after 8 s, the tool says so, and Otto tells the user and calls it again.
+6. On a `SetupStop`, Otto gives the next step that `SetupStop.kt` holds for it. For example:
+	- `NoAdapterFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
+	- `CarSilent`: turn the ignition on.
+	- `BluetoothOff`, `PermissionMissing`, or `LocationOff`: fix the phone setting.
+	- `CouldNotConnect`: replug the adapter, then try within a few minutes, and tap **Pair** if the phone asks.
 
 Without an adapter, Otto still diagnoses from what the user describes, and says what it cannot see (#137).
 
