@@ -434,6 +434,8 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
+A deeper look (#158) adds one spoken line. While a consult runs, Otto says "Let me look into this properly. It takes about ten seconds." It appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. The line is a proposal for Kevin. The spec has no copy for it. It is `OttoBrief.LOOKING_INTO_IT` in `shared/voice`.
+
 ### First car and missing details (#93)
 
 Issue #93 ruled these points on 2026-12-12.

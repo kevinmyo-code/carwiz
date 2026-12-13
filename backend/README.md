@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, and relays the voice cascade's Gemini calls with the Gemini key. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, relays the voice cascade's Gemini calls with the Gemini key, and runs consults on `gemini-4-neon`. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,9 +8,10 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `DELETE /install` | `204` after the install, its usage turns, and its turn records are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `DELETE /install` | `204` after the install, its usage turns, its turn records, and its consults are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
+| `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
@@ -33,6 +34,26 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 - Rails pings the phone's WebSocket every 5 seconds, so a quiet socket survives a proxy's idle timeout. A phone that has answered no ping for 15 seconds has left, perhaps without a close. At the next ping, within 20 seconds, Rails closes its socket and Gemini's. `config.x.speech_socket_ping_s` and `config.x.speech_socket_silent_s` set the two times. A socket that Rails closes this way logs `reclaimed=phone_silent`, and one closed by a newer socket logs `reclaimed=newer_socket`.
 - The phone posts `POST /usage/turns` only for speech that comes before any model request of its turn: Otto's greeting and opening question at the start of a call. It sends the post alongside the greeting's speech request, not before it, so a cold connection does not delay the greeting. Whichever reaches Rails first counts the turn, and the other repeats it free. That speech rides on the turn id of the call's first question, so the first question's model requests then repeat it free, and a call costs no extra turn for its opening. A call that ends before the user asks anything still spends that one turn. The relay counts every other turn itself. A post with a `turn_id` that is already counted counts as a repeat.
 - Each relayed call writes one log line, `gemini_relay`, with the leg, the status, and the milliseconds spent on each step: `admit` (token and count), `upstream` (until Gemini's headers or the socket opens), `first_byte`, and `total`. The response carries the same steps in `Server-Timing`. No line holds the key, the audio, or the words.
+
+## Consults
+
+Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemini-4-neon`. The phone's gate decides whether a consult runs. Rails holds the key, the daily cap, and the saved answers. See [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon).
+
+| Field | Type |
+| --- | --- |
+| `why` | Why the phone's gate let the consult run: `user_asked`, `offer_after_codes`, or `offer_after_pushback`. |
+| `question` | String, up to 1,000 characters, may be empty. |
+| `car` | The car's name as the user gave it, 1 to 100 characters. |
+| `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
+| `facts` | The car's facts as text, 1 to 20,000 characters. |
+
+- Rails sends the facts and the question to `gemini-4-neon` with `generateContent`, at the low thinking level, with `maxOutputTokens` 8,192 and the instruction that the timing run in #158 used. It answers with the model's text, without its thoughts.
+- A finish other than `STOP` is a failure, and so is a blank answer. A `MAX_TOKENS` finish with a cut off answer is a failure too, so a partial diagnosis is never spoken. A failure gets `502` and gives the consult back.
+- A consult row keeps the install, the `why`, the UTC day, the answer, and `findings_hmac`, an HMAC-SHA256 under `VIN_HASH_KEY` of the car's name and its sorted codes. The same car and codes reuse an answer saved in the last 7 days, and a reuse uses no consult. A consult with no codes has no `findings_hmac`, so it is never reused.
+- Under the install's lock, a consult that is not a reuse counts today's consults, the ones still running included. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. The call to Gemini runs after the lock is released.
+- Rows older than 7 days are deleted at the install's next consult. `DELETE /install` deletes them all. [KEVIN: an install that never consults again keeps its last answers until it is deleted.]
+- A body that holds a VIN anywhere, by the turn records check, gets `400`.
+- Each consult writes one log line, `consult`, with the `why`, the outcome (`reserved`, `reused`, `refused`, or `failed`), and the status. The call to Gemini also writes a `gemini_relay` line with `leg=consult`. The log filter hides the car, the question, the facts, the codes, and the answer, so no line holds them or the key.
 
 ## Repeated turn ids
 
