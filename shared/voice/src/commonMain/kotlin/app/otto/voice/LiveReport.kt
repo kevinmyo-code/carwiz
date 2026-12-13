@@ -45,7 +45,7 @@ internal object LiveReport {
         return when (state) {
             LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"
             LiveState.NoAdapter -> "Live data is not available: the adapter is not connected.$last"
-            is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The engine may be off.$last"
+            is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The ignition may be off.$last"
             LiveState.NothingSupported -> "This car reports none of the live values the app can read, so live data is not available for it.$last"
             is LiveState.Sampling -> if (hasValues) "Live values now, newest reading of each:" else "Live data is on, but no value has been read yet."
         }
@@ -71,15 +71,15 @@ internal object LiveReport {
             "newest ${amount(newest.value)} ${ago(newest.at, now)}, ${values.size} readings$failures"
     }
 
-    private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals)} $unit"
+    private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
 
     private fun ago(at: ComparableTimeMark, now: ComparableTimeMark): String = "${(now - at).inWholeSeconds} s ago"
 }
 
-internal fun Double.rounded(decimals: Int): String {
+internal fun Double.rounded(decimals: Int, signed: Boolean = false): String {
     val scaled = (this * 10.0.pow(decimals)).roundToLong()
-    if (decimals == 0) return scaled.toString()
+    val sign = if (scaled < 0) "-" else if (signed && scaled > 0) "+" else ""
     val digits = abs(scaled).toString().padStart(decimals + 1, '0')
-    val sign = if (scaled < 0) "-" else ""
+    if (decimals == 0) return "$sign$digits"
     return "$sign${digits.dropLast(decimals)}.${digits.takeLast(decimals)}"
 }

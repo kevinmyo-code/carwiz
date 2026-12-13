@@ -29,6 +29,7 @@ class GarageAdapterSetup(private val guided: suspend (within: Duration) -> Guide
         ScanProblem.NoCar -> SetupStop.CarSilent
         ScanProblem.NewStandard -> SetupStop.NewStandard
         ScanProblem.LinkLost -> SetupStop.LinkLost
+        ScanProblem.Paused -> SetupStop.Paused
     }
 
     private fun stopFor(cut: SearchCut): SetupStop = when (cut) {

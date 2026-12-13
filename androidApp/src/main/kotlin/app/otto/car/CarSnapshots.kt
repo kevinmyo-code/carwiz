@@ -51,4 +51,6 @@ private fun CarScan.notRead(): List<String> = listOf(
     "pending codes" to pending,
     "permanent codes" to permanent,
     "readiness monitors" to readiness,
-).filter { (_, reading) -> reading is Reading.NotRead }.map { (name, _) -> name }
+).mapNotNull { (name, reading) -> (reading as? Reading.NotRead)?.let { name to reason(it) } }
+    .groupBy({ (_, why) -> why }, { (name, _) -> name })
+    .map { (why, names) -> "${names.joinToString()} ($why)" }

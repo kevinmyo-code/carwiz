@@ -122,7 +122,8 @@ class KnownIssuesToolTest {
     @Test
     fun unavailableRecordsSayWhyAndNeverReadAsNoRecalls() = runTest {
         val answer = answer(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"))
-        assertTrue(answer.startsWith("Not available: the recall and complaint records for the 2011 BMW M3 could not be loaded in this call (NHTSA did not answer and the backend has no copy)."), answer)
+        assertTrue(answer.startsWith("Not available: the recall and complaint records for the 2011 BMW M3 could not be loaded just now (NHTSA did not answer and the backend has no copy)."), answer)
+        assertTrue("Call this again in a moment to try again." in answer, answer)
         assertTrue("This does not mean the car has no recalls." in answer, answer)
         assertFalse("lists no recalls" in answer, answer)
     }

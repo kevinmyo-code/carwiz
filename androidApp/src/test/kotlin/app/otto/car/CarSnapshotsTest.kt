@@ -103,7 +103,7 @@ class CarSnapshotsTest {
                     CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
                     CarCode("P1234", "Meaning not known"),
                 ),
-                notRead = listOf("permanent codes"),
+                notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"),
                 setup = nothingKnown,
             ),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
@@ -111,12 +111,19 @@ class CarSnapshotsTest {
     }
 
     @Test
-    fun everyReadingThatFailedIsNamed() {
+    fun everyReadingThatFailedIsNamedWithWhyItFailed() {
         val nothing = reads(stored = Reading.NotRead.TimedOut, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.TimedOut)
             .copy(vin = Reading.NotRead.NoData, readiness = Reading.NotRead.Garbled)
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
-        assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
+        assertEquals(
+            listOf(
+                "VIN (the car's computer did not answer that request; it may not support it)",
+                "stored codes, pending codes, permanent codes (timed out)",
+                "readiness monitors (garbled reply)",
+            ),
+            snapshot.notRead,
+        )
     }
 
     @Test

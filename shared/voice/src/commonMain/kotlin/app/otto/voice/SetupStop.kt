@@ -36,6 +36,10 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false)
         adapterAnswered = true,
     ),
     LinkLost("The connection dropped during the read. Ask the user to keep the phone near the car, then try again."),
+    Paused(
+        "The adapter link paused because the app left the screen. The connection did not drop, so do not say it did. The " +
+            "link comes back by itself when the app is open again. Then call ${OttoTool.ConnectAdapter.toolName} again.",
+    ),
     SearchReplaced(
         "A scan started in the app replaced this search, and the app's scan is running now. Wait a few seconds, then " +
             "call ${OttoTool.ConnectAdapter.toolName} again.",
