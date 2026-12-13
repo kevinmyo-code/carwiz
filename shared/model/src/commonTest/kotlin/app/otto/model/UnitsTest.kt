@@ -28,6 +28,11 @@ class UnitsTest {
     }
 
     @Test
+    fun anOdometerInKilometresIsStoredInWholeMiles() {
+        assertEquals(Miles(76_712), DistanceUnit.Kilometres.toMiles(123_456.7))
+    }
+
+    @Test
     fun aDistanceInKilometresIsShownInMilesOrLeftAsIs() {
         assertEquals(62.1371, Units.UsCustomary.distance.fromKilometres(100.0), 1e-4)
         assertEquals(100.0, Units.Metric.distance.fromKilometres(100.0))

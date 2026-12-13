@@ -2,9 +2,13 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
+import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -94,6 +98,8 @@ internal data class CarRecord(
     val scans: List<ScanRecord> = emptyList(),
     val decode: JsonElement? = null,
     val odometer: JsonElement? = null,
+    val carOdometer: JsonElement? = null,
+    val odometerConflictConfirmed: Boolean = false,
     val told: JsonElement? = null,
     val notKnown: JsonElement? = null,
 ) {
@@ -103,12 +109,13 @@ internal data class CarRecord(
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
         decode(),
-        odometer.readOrNull(OdometerRecord.serializer())?.reading(),
+        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
     )
 
-    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead())
+    fun problems(): List<GarageProblem> =
+        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead())
 
     fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") }
 
@@ -127,8 +134,8 @@ internal data class CarRecord(
     private fun notKnownNotRead(): GarageProblem.DetailsNotRead? =
         notKnown?.takeIf { notKnown() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
-    private fun odometerNotRead(): GarageProblem.DetailsNotRead? =
-        odometer?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+    private fun JsonElement?.odometerNotRead(): GarageProblem.DetailsNotRead? =
+        this?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
     companion object {
         fun of(car: SavedCar) = CarRecord(
@@ -137,7 +144,9 @@ internal data class CarRecord(
             car.vin?.value,
             car.scans.map(ScanRecord::of),
             car.decode?.let { recordJson.encodeToJsonElement(DecodeRecord.serializer(), DecodeRecord.of(it)) },
-            car.odometer?.let { recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(it)) },
+            car.odometers.told?.let(::odometerElement),
+            car.odometers.car?.let(::odometerElement),
+            car.odometers.conflictConfirmed,
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
             car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
         )
@@ -152,6 +161,7 @@ internal data class ScanRecord(
     val pending: ReadRecord<List<String>>,
     val permanent: ReadRecord<List<String>>,
     val readiness: ReadRecord<ReadinessRecord>,
+    val odometer: ReadRecord<CarOdometerRecord>? = null,
 ) {
     fun scan() = Scan(
         Instant.fromEpochMilliseconds(at),
@@ -161,6 +171,7 @@ internal data class ScanRecord(
             pending = pending.reading(::parseCodes),
             permanent = permanent.reading(::parseCodes),
             readiness = readiness.reading(ReadinessRecord::readiness),
+            odometer = odometer?.reading(CarOdometerRecord::odometer),
         ),
     )
 
@@ -173,6 +184,7 @@ internal data class ScanRecord(
                 pending = ReadRecord.of(pending, ::codeTexts),
                 permanent = ReadRecord.of(permanent, ::codeTexts),
                 readiness = ReadRecord.of(readiness, ReadinessRecord::of),
+                odometer = odometer?.let { ReadRecord.of(it, CarOdometerRecord::of) },
             )
         }
     }
@@ -198,6 +210,15 @@ internal data class ReadinessRecord(
             readiness.storedCodeCount,
             readiness.monitors.entries.associate { (monitor, state) -> monitor.name to state.name },
         )
+    }
+}
+
+@Serializable
+internal data class CarOdometerRecord(val kilometres: Double? = null) {
+    fun odometer(): CarOdometer = kilometres?.let(CarOdometer::Kilometres) ?: CarOdometer.NotSupported
+
+    companion object {
+        fun of(odometer: CarOdometer) = CarOdometerRecord((odometer as? CarOdometer.Kilometres)?.value)
     }
 }
 
@@ -234,6 +255,10 @@ private fun parseCodes(texts: List<String>): List<DtcCode>? =
     texts.map { DtcCode.parse(it) ?: return null }
 
 private val recordJson = Json { ignoreUnknownKeys = true }
+
+private fun odometerElement(reading: OdometerReading): JsonElement = recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(reading))
+
+private fun JsonElement?.odometerReading(source: OdometerSource) = readOrNull(OdometerRecord.serializer())?.reading(source)
 
 private fun <T> JsonElement?.readOrNull(serializer: KSerializer<T>): T? = this?.let {
     try {

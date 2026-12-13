@@ -38,12 +38,15 @@ class CarWatch(
 
     val reads = CallReads(log)
 
+    private val odometer = CallOdometer(scanning::readFromCar, log)
+
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state, scanning::refresh) }
         scope.launch { keepHeld(hold, garage) }
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
+        scope.launch { odometer.run(callUp, link.ready) }
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {

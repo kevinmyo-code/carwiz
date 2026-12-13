@@ -6,6 +6,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +19,7 @@ class SaveCarDetailsTest {
     private val book = RecordingBook()
     private val now = Instant.parse("2026-12-12T09:00:00Z")
     private val live = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
-    private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
+    private val lastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
         OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now)
@@ -57,8 +58,8 @@ class SaveCarDetailsTest {
         val result = save("make" to "Toyota", "odometer_miles" to "6400", into = book)
         assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
         assertEquals(
-            "Saved make Toyota. The odometer was not saved: 6400 miles is far below the last reading, 64000 miles on " +
-                "2026-12-05. Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
+            "Saved make Toyota. The odometer was not saved: 6400 miles is far below the last reading, 64000 miles told by the user " +
+                "on 2026-12-05. Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
             result,
         )
     }
@@ -70,7 +71,7 @@ class SaveCarDetailsTest {
         assertEquals(emptyList(), book.saved)
         assertEquals(
             "Nothing was saved. The odometer was not saved: 1030000 kilometres is more than the car could have driven since " +
-                "the last reading, 102998 kilometres on 2026-12-05. Check the number with the user. If they confirm it, send it " +
+                "the last reading, 102998 kilometres told by the user on 2026-12-05. Check the number with the user. If they confirm it, send it " +
                 "again with odometer_confirmed true.",
             result,
         )

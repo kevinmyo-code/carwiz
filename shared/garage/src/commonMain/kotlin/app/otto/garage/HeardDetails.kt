@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import kotlin.time.Instant
 
 private const val UNNAMED_CAR = "New car"
@@ -13,7 +14,7 @@ fun Garage.hear(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDet
     val id = picked ?: newCar
     val onto = if (picked == null) add(newCar, UNNAMED_CAR) else this
     val told = onto.notKnown(id, notKnown, at).tell(id, details)
-    val read = odometer?.let { told.readOdometer(id, OdometerReading(it, at)) } ?: told
+    val read = odometer?.let { told.readOdometer(id, OdometerReading(it, at, OdometerSource.Told)) } ?: told
     return read.namedOnceKnown(id)
 }
 
