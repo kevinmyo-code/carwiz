@@ -88,6 +88,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
 
+    fun turnDropped(missed: VendorTrouble) = marks.mark(TurnMark.TurnDropped(missed.wait, WordsMissing.of(missed)))
+
     fun finalFromInterim(chars: Int, why: WordsMissing) = marks.mark(TurnMark.FinalFromInterim(chars, why))
 
     fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))

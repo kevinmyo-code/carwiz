@@ -162,6 +162,7 @@ internal class TurnStartOverOttoTest {
         assertEquals(0, call.apologies())
         assertEquals(listOf(CallState.Listening), afterTheCap)
         assertEquals(listOf(NO_INTERIM_CAP), call.marks.all<TurnMark.TimedOut>().map { it.after })
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextNoInterim, WordsMissing.TimedOut)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.answerer.asked)
     }
 
@@ -186,6 +187,7 @@ internal class TurnStartOverOttoTest {
         call.coordinator.call()
         assertEquals(0, call.apologies())
         assertEquals(listOf(CallState.Listening), after)
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.NoWords)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.answerer.asked)
     }
 
@@ -223,6 +225,7 @@ internal class TurnStartOverOttoTest {
         call.coordinator.call()
         assertEquals(listOf(FULL_FINAL_WAIT), call.marks.all<TurnMark.TimedOut>().map { it.after })
         assertEquals(1, call.apologies())
+        assertEquals(emptyList(), call.marks.all<TurnMark.TurnDropped>())
     }
 
     @Test

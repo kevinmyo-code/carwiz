@@ -153,6 +153,7 @@ class VendorFailureTest {
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
         assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.Failed)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 
