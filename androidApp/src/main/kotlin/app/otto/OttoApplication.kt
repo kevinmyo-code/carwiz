@@ -42,6 +42,7 @@ import java.io.File
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,6 +88,7 @@ class OttoApplication : Application(), BackgroundHost {
             linkGate.open,
             currentCall.calling,
             Clock.System::now,
+            TimeSource.Monotonic,
             ::newCarId,
             debugLog,
         )
@@ -101,7 +103,9 @@ class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
-    private val carTools: CarTools by lazy { GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, Clock.System::now) }
+    private val carTools: CarTools by lazy {
+        GarageCarTools(car, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, TimeSource.Monotonic, Clock.System::now)
+    }
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(

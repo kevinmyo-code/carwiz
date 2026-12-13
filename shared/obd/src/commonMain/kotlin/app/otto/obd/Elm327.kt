@@ -51,6 +51,7 @@ class Elm327 internal constructor(
         if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
         log("> $command")
         val sent = time.markNow()
+        lastReplyLate = true
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         val took = sent.elapsedNow().inWholeMilliseconds

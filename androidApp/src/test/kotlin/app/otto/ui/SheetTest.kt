@@ -1,7 +1,12 @@
 package app.otto.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,14 +25,14 @@ class SheetTest {
 
     private val taps = mutableListOf<String>()
 
-    private fun show() = compose.setContent {
+    private fun show(lines: Int = 1) = compose.setContent {
         OttoTheme {
             Sheet(
                 title = "Delete Weekend truck?",
                 onDismiss = { taps += "dismiss" },
                 buttons = { MainButton("Delete", { taps += "delete" }) },
             ) {
-                Muted("Its scans and code history are deleted too.")
+                repeat(lines) { Muted("Its scans and code history are deleted too.") }
             }
         }
     }
@@ -51,5 +56,19 @@ class SheetTest {
         show()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf("delete"), taps)
+    }
+
+    @Test
+    fun theFootButtonsStayInViewWhenTheContentScrolls() {
+        show(lines = 60)
+        compose.onNodeWithText("Delete").assertIsDisplayed()
+    }
+
+    @Test
+    fun talkBackCanCloseTheSheetFromTheScrim() {
+        show()
+        compose.onNode(hasContentDescription("Close sheet") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertEquals(listOf("dismiss"), taps)
     }
 }

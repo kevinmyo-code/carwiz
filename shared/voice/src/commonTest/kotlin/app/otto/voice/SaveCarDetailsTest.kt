@@ -11,12 +11,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class SaveCarDetailsTest {
     private val book = RecordingBook()
-    private val now = secondsIn(0)
-    private val live = LiveWindow(now, LiveState.NoAdapter, emptyList())
+    private val now = Instant.parse("2026-12-12T09:00:00Z")
+    private val live = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =

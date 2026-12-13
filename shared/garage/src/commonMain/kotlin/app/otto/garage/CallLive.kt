@@ -3,9 +3,9 @@ package app.otto.garage
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
-import kotlin.time.Instant
+import kotlin.time.ComparableTimeMark
 
-data class LiveSample(val at: Instant, val reading: Reading<Double>)
+data class LiveSample(val at: ComparableTimeMark, val reading: Reading<Double>)
 
 sealed interface LiveStatus {
     data object NoCall : LiveStatus

@@ -16,12 +16,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -32,10 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
@@ -53,26 +62,49 @@ fun Sheet(
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DrawOwnScrim()
-        BoxWithConstraints(Modifier.fillMaxSize().background(OttoTheme.colors.scrim).imePadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(OttoTheme.colors.scrim)) {
             val tallest = maxHeight * MOST_OF_THE_SCREEN
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = onDismiss))
+                Scrim(onDismiss, Modifier.weight(1f).fillMaxWidth())
                 Rising {
-                    Column(Modifier.fillMaxWidth().heightIn(max = tallest).background(OttoTheme.colors.card)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = tallest)
+                            .background(OttoTheme.colors.card)
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+                    ) {
                         HorizontalDivider(thickness = OttoStroke.sheet, color = OttoTheme.colors.bezel)
                         Column(
-                            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(OttoSpace.gutter),
+                            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.gutter),
                             verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
                         ) {
                             Text(title, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
                             content()
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), content = buttons)
                         }
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = OttoSpace.gutter, end = OttoSpace.gutter, bottom = OttoSpace.gutter),
+                            horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
+                            content = buttons,
+                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Scrim(onDismiss: () -> Unit, modifier: Modifier) {
+    val close = stringResource(R.string.close_sheet)
+    Box(
+        modifier
+            .semantics {
+                contentDescription = close
+                traversalIndex = 1f
+            }
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onDismiss),
+    )
 }
 
 @Composable

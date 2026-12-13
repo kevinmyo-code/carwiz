@@ -11,6 +11,7 @@ import app.otto.voice.NoDetailsBook
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class RecordingSpeaker : Speaker {
@@ -54,5 +55,6 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     Units.UsCustomary,
+    TimeSource.Monotonic,
     now = { Instant.DISTANT_PAST },
 )

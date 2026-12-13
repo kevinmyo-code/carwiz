@@ -6,6 +6,8 @@ import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -28,6 +30,7 @@ class LiveRecordingTest {
     private val supported = setOf(LivePid.CoolantTemperature, LivePid.EngineSpeed, LivePid.VehicleSpeed)
     private val radio = FakeRadio().apply { replies = liveCar }
     private val callUp = MutableStateFlow(false)
+    private var wallClockChange = Duration.ZERO
 
     private fun TestScope.watch() = CarWatch(
         backgroundScope,
@@ -36,7 +39,8 @@ class LiveRecordingTest {
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
         callUp = callUp,
-        now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
+        now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) + wallClockChange },
+        time = testScheduler.timeSource,
         newId = { CarId("new") },
     )
 
@@ -68,9 +72,20 @@ class LiveRecordingTest {
         val speeds = watch.samplesOf(LivePid.EngineSpeed)
         assertEquals(11, speeds.size)
         assertTrue(speeds.all { it.reading == Reading.Read(1726.0) })
-        assertEquals((0L..10L).map { Instant.fromEpochSeconds(it) }, speeds.map { it.at })
+        assertEquals((0..10).map { it.seconds }, speeds.map { it.at - speeds.first().at })
         assertEquals(supported, watch.live.value.samples.keys)
         assertEquals(0, sent("0110"))
+    }
+
+    @Test
+    fun aWallClockChangeMidCallKeepsTheCadenceAndTheAgesOfTheSamples() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(5.seconds + 500.milliseconds)
+        wallClockChange = 1.hours
+        testScheduler.advanceTimeBy(5.seconds)
+        val speeds = watch.samplesOf(LivePid.EngineSpeed)
+        assertEquals((0..10).map { it.seconds }, speeds.map { it.at - speeds.first().at })
     }
 
     @Test
