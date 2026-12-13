@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.obd.Reading
+import kotlin.concurrent.Volatile
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -76,7 +77,7 @@ class GuidedConnect(
     private fun ScanState.likelyAdapter(): NearbyAdapter? = (this as? ScanState.Searching)?.adapters?.firstOrNull { it.looksLikeAdapter() }
 
     private inner class Attempt(val step: Deferred<GuidedStep>) {
-        private var finished: ComparableTimeMark? = null
+        @Volatile private var finished: ComparableTimeMark? = null
 
         init {
             step.invokeOnCompletion { finished = time.markNow() }
