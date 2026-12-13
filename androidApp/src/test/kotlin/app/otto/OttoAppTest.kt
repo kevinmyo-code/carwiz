@@ -210,7 +210,7 @@ class OttoAppTest {
         waitForPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
-        compose.onNodeWithText("Call with Otto").assertExists()
+        compose.onNodeWithText("Call about GTI").assertExists()
         compose.onNodeWithText("OTTO · 0:00").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
