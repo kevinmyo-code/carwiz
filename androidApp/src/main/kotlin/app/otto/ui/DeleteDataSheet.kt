@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.otto.R
 import app.otto.privacy.DeletionEnd
+import app.otto.privacy.ServerPart
 import app.otto.theme.OttoTheme
 
 data class DeleteDataActions(val onAsk: () -> Unit, val onDelete: () -> Unit, val onClose: () -> Unit)
@@ -18,12 +19,13 @@ data class DeleteDataActions(val onAsk: () -> Unit, val onDelete: () -> Unit, va
 fun DeleteDataSheet(state: DeleteData, actions: DeleteDataActions) {
     when (state) {
         DeleteData.Closed -> Unit
-        DeleteData.Deleted -> Sheet(
+        is DeleteData.Deleted -> Sheet(
             title = stringResource(R.string.my_data_deleted_title),
             onDismiss = actions.onClose,
             buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
         ) {
-            Text(stringResource(R.string.my_data_deleted_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+            Text(stringResource(state.end.server.deletedText), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+            if (state.end.oldTokenKept) Text(stringResource(R.string.my_data_old_token_kept), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
         }
         is DeleteData.Asking -> AskSheet(state.problem, deleting = false, actions)
         DeleteData.Deleting -> AskSheet(problem = null, deleting = true, actions)
@@ -58,9 +60,20 @@ private fun AskSheet(problem: DeletionEnd.NotDone?, deleting: Boolean, actions: 
 }
 
 @get:StringRes
+private val ServerPart.deletedText: Int
+    get() = when (this) {
+        ServerPart.Deleted -> R.string.my_data_deleted_body
+        ServerPart.NoInstallKnown -> R.string.my_data_deleted_on_phone_body
+    }
+
+@get:StringRes
 private val DeletionEnd.NotDone.text: Int
     get() = when (this) {
         DeletionEnd.NotDone.CallRunning -> R.string.my_data_not_deleted_call
+        DeletionEnd.NotDone.TokenUnreadable -> R.string.my_data_not_deleted_token
         DeletionEnd.NotDone.ServerNotReached -> R.string.my_data_not_deleted_server
-        DeletionEnd.NotDone.PhoneNotCleared -> R.string.my_data_not_cleared_on_phone
+        is DeletionEnd.NotDone.PhoneNotCleared -> when (server) {
+            ServerPart.Deleted -> R.string.my_data_not_cleared_on_phone
+            ServerPart.NoInstallKnown -> R.string.my_data_not_cleared_phone_only
+        }
     }

@@ -21,6 +21,10 @@ class Install < ApplicationRecord
     held { destroy! }
   end
 
+  def still_kept!
+    raise Gone unless self.class.exists?(id)
+  end
+
   def turns_on(day)
     usage_turns.where(day:).sum(:charges)
   end

@@ -1,14 +1,17 @@
 package app.otto.garage
 
 import app.otto.obd.DebugLog
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class CarWatch(
     scope: CoroutineScope,
@@ -49,4 +52,17 @@ class CarWatch(
     }
 
     fun disconnect() = link.release()
+
+    suspend fun letGo() {
+        link.release()
+        val settled = withTimeoutOrNull(LET_GO_WITHIN) {
+            link.state.first { it == LinkState.Idle }
+            scanning.settle()
+        }
+        checkNotNull(settled) { "the adapter link and the scans did not stop within $LET_GO_WITHIN" }
+    }
+
+    private companion object {
+        val LET_GO_WITHIN = 10.seconds
+    }
 }

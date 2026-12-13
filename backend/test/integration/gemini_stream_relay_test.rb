@@ -115,19 +115,50 @@ class GeminiStreamRelayTest < RelayTestCase
     assert @gemini.requests.empty?
   end
 
-  test "speech is relayed only for a counted turn" do
+  test "speech on a turn the model leg counted is relayed without another charge" do
     token = register
     answer(event("hi"))
     relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
     @gemini.requests.pop(timeout: 5)
 
-    refused = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "never-counted"), BODY)
     answer(event("audio"))
     spoken = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY)
 
-    assert_equal "403", refused.code
     assert_equal "200", spoken.code
     assert_equal "/v1beta/models/#{SPEECH_MODEL}:streamGenerateContent?alt=sse", @gemini.requests.pop(timeout: 5).target
+    assert_equal 1, Install.authenticate(token).turns_on(Date.current)
+  end
+
+  test "speech on a turn never counted counts it, so the greeting need not wait for the phone's count" do
+    token = register
+    answer(event("audio"))
+    spoken = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), BODY)
+    @gemini.requests.pop(timeout: 5)
+    counted_late = relay(Net::HTTP::Post, "/usage/turns", headers(token, turn: nil), { turn_id: "call-1" }.to_json)
+    answer(event("hi"))
+    asked = relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token, turn: "call-1"), BODY)
+
+    assert_equal "200", spoken.code
+    assert_equal "200", counted_late.code
+    assert_equal "200", asked.code
+    assert_equal 1, Install.authenticate(token).turns_on(Date.current)
+  end
+
+  test "speech on a new turn past the daily limit gets 429 and Gemini hears nothing" do
+    token = register
+    use_up_today(token)
+
+    response = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "one-too-many"), BODY)
+
+    assert_equal "429", response.code
+    assert @gemini.requests.empty?
+  end
+
+  test "speech needs a turn id" do
+    token = register
+
+    assert_equal "400", relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: nil), BODY).code
+    assert @gemini.requests.empty?
   end
 
   test "speech for a turn counted more than ten minutes ago is refused" do

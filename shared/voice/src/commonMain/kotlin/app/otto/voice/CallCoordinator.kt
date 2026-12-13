@@ -111,16 +111,17 @@ class CallCoordinator(
 
     private suspend fun open() {
         recovery.skipOpeningWhenVendorFails {
-            val greeting = speechOut.greeting()
+            val opening = answerer.opening()
+            val greeting = speechOut.greeting(opening)
             lines.ottoSaid(greeting.words)
             speechOut.say(greeting) {
                 timer.pickupHanded()
                 callState.value = CallState.Speaking
             }
-            answerer.openingQuestion()?.let { question ->
-                speechOut.say(OttoLine.Spoken(question)) {
-                    lines.ottoSaid(question)
-                    answerer.asked(question)
+            if (opening is Opening.OttoAsks) {
+                speechOut.say(OttoLine.Spoken(opening.question)) {
+                    lines.ottoSaid(opening.question)
+                    answerer.asked(opening.question)
                 }
             }
         }

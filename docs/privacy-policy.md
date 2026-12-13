@@ -30,12 +30,12 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
 | Settings | Your appearance choice and your "Help improve Otto" choice. |
 | An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store, a part of the phone that keeps keys from being copied out. |
-| A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your VIN and your adapter's name and Bluetooth address. It does not hold the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
+| A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your adapter's name and Bluetooth address. It does not hold your VIN, the names you give your cars, or the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
 | Damaged-file copies | If Otto finds your garage file damaged, it keeps a copy of the damaged file. If it finds your call history damaged, it keeps one copy and deletes it after 30 days. |
 
-You can send a photo in a call in two ways. A photo that you take with the camera is saved to a temporary file, read once, and deleted. A photo that you choose with Android's photo picker is read from your gallery, and Otto does not copy or change the original. Otto shrinks each photo and saves it again as a new JPEG before sending it. [KEVIN: this step should drop the photo's metadata, such as where it was taken, but no test checks it.] The photo stays in memory only until the call ends.
+You can send a photo in a call in two ways. A photo that you take with the camera is saved to a temporary file, read once, and deleted. If Otto is closed while the camera is open, the file stays until the next camera photo or **Delete my data**. A photo that you choose with Android's photo picker is read from your gallery, and Otto does not copy or change the original. Otto shrinks each photo and saves it again as a new JPEG before sending it. [KEVIN: this step should drop the photo's metadata, such as where it was taken, but no test checks it.] The photo stays in memory only until the call ends.
 
-[KEVIN: decide how long Otto keeps a damaged garage file copy. Today the code never deletes it.]
+[KEVIN: decide how long Otto keeps a damaged garage file copy. Today only **Delete my data** deletes it.]
 
 ## What leaves your phone
 
@@ -104,24 +104,24 @@ Today, transcripts stay on your phone. The app does not upload them anywhere, so
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
 1. Our server deletes your install: the install id, the token fingerprint, every voice turn, and every turn record.
-2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; and the debug log, with the copy made when you shared it.
-3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one.
+2. Otto deletes from your phone: your garage, with your cars, their scans, code history, and maintenance logs, and your adapters; the adapter that Otto reconnects to; your past calls; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, so that nothing writes your data back.
+3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
-If Otto cannot reach the server, or the server fails, nothing is deleted, and Otto tells you so. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.
+If Otto cannot reach the server, the server fails, or Otto cannot read its install token, nothing is deleted, and Otto tells you so. If the phone holds no install token, Otto deletes only what is on the phone and does not claim to have deleted anything on the server, even when part of the phone step fails. If you are on a call, Otto asks you to hang up first. If the server step worked but Otto could not delete everything on the phone, Otto says so, and **Try again** finishes the job.
 
 Delete my data keeps your appearance setting and your **Help improve Otto** choice, so that it never turns training use back on.
 
 It does not delete:
 
 - Our server's request logs, which hold the IP address of each request. [KEVIN: how long Amazon Lightsail keeps container logs, and whether to filter IP addresses.]
-- A backup that Android already made in your Google account. Android replaces it the next time it backs up Otto. [KEVIN: not yet checked on a phone.]
+- A backup that Android already made in your Google account. Android replaces it the next time it backs up Otto. If you reinstall Otto before then, Android restores your garage from the old backup. [KEVIN: not yet checked on a phone.]
 - A debug log that you already shared with someone.
 - What Google received during your calls, which Google's terms cover. [KEVIN: link Google's terms, as above.]
 - A VIN that Otto already sent to NHTSA.
 
 ## Backup and a new phone
 
-Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, with your cars and their scans, your adapters, and your settings. Otto keeps your call transcripts and the debug log out of both the backup and the transfer to a new phone. A call that you deleted, or that expired, never comes back. The debug log, which can hold your VIN, never leaves the phone this way.
+Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, with your cars and their scans, your adapters, and your settings. Otto keeps your call transcripts and the debug log out of both the backup and the transfer to a new phone. A call that you deleted, or that expired, never comes back. The debug log, which can hold your adapter's Bluetooth address, never leaves the phone this way.
 
 Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
 

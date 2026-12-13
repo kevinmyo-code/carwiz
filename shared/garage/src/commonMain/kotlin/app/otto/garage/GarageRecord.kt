@@ -38,7 +38,7 @@ internal data class GarageRecord(
     }
 }
 
-internal data class DroppedPart(val name: String, val text: String)
+internal data class DroppedPart(val name: String)
 
 internal data class DecodedGarage(val record: GarageRecord, val dropped: List<DroppedPart>)
 
@@ -55,7 +55,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
     fun <T> optional(name: String, element: JsonElement, serializer: KSerializer<T>): T? = try {
         decodeFromJsonElement(serializer, element)
     } catch (_: SerializationException) {
-        dropped += DroppedPart(name, element.toString())
+        dropped += DroppedPart(name)
         null
     }
     val selected = optional("selected car", loose.selected, String.serializer().nullable)
@@ -112,7 +112,7 @@ internal data class CarRecord(
 
     fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead())
 
-    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
+    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") }
 
     private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
 

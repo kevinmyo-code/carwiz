@@ -244,10 +244,14 @@
     <string name="deleting_my_data">Deleting</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
+    <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>
     <string name="done">Done</string>
     <string name="my_data_not_deleted_call">Nothing was deleted. Hang up the call first, then try again.</string>
+    <string name="my_data_not_deleted_token">Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again.</string>
+    <string name="my_data_old_token_kept">Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.</string>
     <string name="my_data_not_deleted_server">Nothing was deleted. Otto could not reach its server. Check your connection and try again.</string>
     <string name="my_data_not_cleared_on_phone">Otto deleted your data from its server, but could not delete all of it from this phone. Try again.</string>
+    <string name="my_data_not_cleared_phone_only">Otto could not delete all of your data from this phone. Try again.</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
     <string name="appearance_follow_system">Follow system</string>

@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
@@ -11,6 +12,7 @@ class FakeGeminiStream(private vararg val fixtures: String) : GeminiStream {
     val calls = mutableListOf<String>()
     var warmUps = 0
         private set
+    var countMs = 0L
 
     override suspend fun warmUp() {
         warmUps++
@@ -21,6 +23,7 @@ class FakeGeminiStream(private vararg val fixtures: String) : GeminiStream {
     }
 
     override suspend fun countTurn() {
+        delay(countMs)
         calls += "count ${turns.lastOrNull()}"
     }
 

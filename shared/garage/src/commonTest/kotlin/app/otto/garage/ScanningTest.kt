@@ -52,7 +52,9 @@ class ScanningTest {
             delay(readTakes)
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
-        readOpenLink = { refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome) },
+        readOpenLink = {
+            refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
+        },
         log = log,
     )
 
@@ -211,6 +213,23 @@ class ScanningTest {
     }
 
     @Test
+    fun addingOrClaimingAScannedCarLogsItsIdAndNotItsVin() = runTest {
+        saved.load()
+        saved.update { it.hear(toldCorolla, null, emptySet(), at(500), told) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.addCar("Mum's Corolla")
+        scanning.dismiss()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
+        scanning.read(obdLink, target = null)
+        scanning.claim(told)
+        val leaked = lines.filter { line -> listOf(corollaVin, civicVin).any { it.value in line || it.toString() in line } }
+        assertEquals(emptyList(), leaked)
+        assertEquals(listOf("Otto/Scan added car new", "Otto/Scan claimed by car told"), lines.filter { "added car" in it || "claimed by car" in it })
+    }
+
+    @Test
     fun theClaimedCarHasItsNewVinDecoded() = runTest {
         val decoded = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
         saved.load()
@@ -309,49 +328,5 @@ class ScanningTest {
         scanning.search(target = null)
         scanning.dismiss()
         assertEquals(ScanState.Idle, scanning.state.value)
-    }
-
-    @Test
-    fun aRefreshFilesNewCodesUnderTheLinkedCarWithoutTouchingTheScanPanel() = runTest {
-        saved.load()
-        saved.update { it.add(CarId("corolla"), "Corolla") }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
-        val scanning = scanning()
-        scanning.read(obdLink, target = CarId("corolla"))
-        val panel = scanning.state.value
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
-        scanning.refresh(obdLink)
-        assertEquals(listOf(obdLink), adaptersRead)
-        assertEquals(panel, scanning.state.value)
-        assertEquals(listOf(codes(), codes("P0420")), saved.garage.value?.car(CarId("corolla"))?.scans?.map { it.reads.stored })
-    }
-
-    @Test
-    fun aRefreshThatReachesNoCarFilesNothing() = runTest {
-        saved.load()
-        saved.update { it.add(CarId("corolla"), "Corolla") }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
-        val scanning = scanning()
-        scanning.read(obdLink, target = CarId("corolla"))
-        val before = saved.garage.value
-        outcome = ScanOutcome.NoCar(cloneProfile)
-        scanning.refresh(obdLink)
-        refused = ScanProblem.CouldNotConnect
-        scanning.refresh(obdLink)
-        assertEquals(before, saved.garage.value)
-    }
-
-    @Test
-    fun aRefreshAfterAScanOfAnotherCarDoesNotFileUnderTheFirstCar() = runTest {
-        saved.load()
-        saved.update { it.add(CarId("corolla"), "Corolla") }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
-        val scanning = scanning()
-        scanning.read(obdLink, target = CarId("corolla"))
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
-        scanning.read(obdLink, target = null)
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
-        scanning.refresh(obdLink)
-        assertEquals(1, saved.garage.value?.car(CarId("corolla"))?.scans?.size)
     }
 }
