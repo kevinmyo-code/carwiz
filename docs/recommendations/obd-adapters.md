@@ -1,6 +1,6 @@
 # Recommendation: OBD adapters for Otto, and the in-call setup flow
 
-Status: issue #137. Step 1, this research, is merged. Step 2 built the in-call setup flow on `feat/adapter-guide`, with the proposed defaults below. Every `[KEVIN: ...]` marker is a choice that only Kevin makes.
+Status: issue #137. Step 1, this research, is on `dev`. Step 2, the in-call setup flow in [what was built](#what-was-built), is in review in #141 and uses the proposed defaults below. Every `[KEVIN: ...]` marker is a choice that only Kevin makes.
 
 This page builds on [the transport recommendation](obd-adapter-transport.md), which Kevin accepted on 2026-12-11. That page covers why BLE is the main transport, how the app copes with clones, and the bench test plan. This page does not repeat it. It answers three questions from #137:
 
@@ -137,10 +137,10 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| `AdapterSeen` | `shared/voice` | `Never`, `Before`, or `ConnectedNow` with the adapter's name. `CarTools.adapter()` gives it, and each `ModelRequest` carries it. `OttoBrief.facts` turns it into one line, such as "OBD adapter: none has ever connected to this phone." |
-| `adapterSeen` | `androidApp/.../car/AdapterSeens.kt` | Builds `AdapterSeen` from `Garage.adapters` and `CarWatch.state`. A connected link wins. Otherwise an empty map means `Never`. |
-| `GuidedConnect` | `shared/garage`, as `CarWatch.guided` | Runs the same `Scanning` search and read as the scan screen, through the one link `AdapterLink` holds. It uses the held adapter when there is one, so it never opens a second link. Otherwise it reads the first nearby device named like an adapter as soon as it is seen, and does not pick other devices. A first read counts only when the stored codes were read. An attempt that outlasts the caller's wait keeps running, and the next call gets its result, unless that result is more than a minute old. |
-| `AdapterSetup`, `connect_adapter` | `shared/voice` port, `androidApp/.../voice/GarageAdapterSetup.kt` | Returns `SetupResult`: `Connected` with the first read's codes, `StillTrying` with the stage, or `Stopped` with a `SetupStop`. Each `SetupStop` holds the next step Otto gives. The app waits up to 8 s, inside the 10 s tool limit, and maps each `ScanProblem` to a stop. A read without the stored codes is the stop `CodesNotRead`. |
+| `AdapterSeen` | `shared/voice` | `Unknown`, `Never`, `Before`, or `ConnectedNow` with the adapter's name, if it has one. `CarTools.adapter()` gives it, and each `ModelRequest` carries it. `OttoBrief.facts` turns it into one line, such as "OBD adapter: none has ever connected to this phone." |
+| `adapterSeen` | `androidApp/.../car/AdapterSeens.kt` | Builds `AdapterSeen` from `Garage.adapters` and `CarWatch.state`. A connected link wins. A garage that has not loaded is `Unknown`, and Otto does not offer the guide. Otherwise an empty map means `Never`. |
+| `GuidedConnect` | `shared/garage`, as `CarWatch.guided` | Runs the same `Scanning` search and read as the scan screen, through the one link `AdapterLink` holds. It uses the held adapter when there is one, so it never opens a second link. Otherwise it reads the first nearby device named like an adapter as soon as it is seen, and does not pick other devices. A first read counts only when the stored codes were read. `Scanning` runs one search at a time: a new search from the screen or the guide, a read, or a dismissed panel cuts the old search short, a search cannot start during a read, and only the running search writes the scan state. A guided search that the app cuts short ends as the stop `SearchReplaced`, `PickedInTheApp`, or `SearchDismissed`. An attempt that outlasts the caller's wait keeps running, and the next call gets its result, unless that result is more than a minute old. A failed attempt is thrown once, and the next call starts afresh. |
+| `AdapterSetup`, `connect_adapter` | `shared/voice` port, `androidApp/.../voice/GarageAdapterSetup.kt` | Returns `SetupResult`: `Connected` with the first read's codes, `StillTrying` with the stage, or `Stopped` with a `SetupStop`. Each `SetupStop` holds the next step Otto gives. The app waits up to 8 s, inside the 10 s tool limit, and maps each `ScanProblem` to a stop. A read without the stored codes is the stop `CodesNotRead`. After `CarSilent`, `NewStandard`, or `CodesNotRead` the link stays open, so the tool says the adapter is connected but the first read did not work. |
 | `PortLocations`, `find_obd_port` | `shared/voice` port, `androidApp/.../voice/GaragePortLocations.kt` | Reads the make, model, and year from `CarSetup`. Answers with a checked location or "not in the table". Without the make, model, or year, it tells Otto to ask for them. The table is `checkedPorts` in `shared/garage/.../PortTable.kt`. It ships empty, because the test cars are not named in the repository. |
 | `AdapterPicks` | `shared/voice` | The adapters Otto names, with the spoken price, where to buy, and one fact each. It holds the proposed defaults: the OBDLink CX at about $80 and the Veepeak OBDCheck BLE+ at about $40. The Vgate iCar Pro is left out until a bench test passes. `OttoBrief` reads this table, so a change to the picks touches one file. |
 | The guide in `OttoBrief` | `shared/voice` | Otto offers once to guide when no adapter has ever connected, and asks first whether the user owns one. It names only the picks, says why, says "about" for each price, and gives no price outside the US. It does not praise a brand, compare features unasked, push a purchase, or offer a link. It guides in short spoken steps, only while the car is parked, and stays quiet about the guide when an adapter is connected. |
@@ -150,7 +150,7 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 Not done yet:
 
 - The port table has no entries. `[KEVIN: the list of test cars for the curated table.]` Add each entry with the place it was checked.
-- A user who has never allowed Nearby devices gets the stop `PermissionMissing`. The tool cannot show the Android permission prompt, so Otto asks the user to allow it from the app's scan once the car is parked.
+- A user who has never allowed the Bluetooth permission (Nearby devices on Android 12 and later, location before) gets the stop `PermissionMissing`. The tool cannot show the Android permission prompt, so Otto asks the user to allow it from the app's scan once the car is parked.
 - A first read from a car the garage does not know waits on the app's new car sheet. Otto asks the user to answer it once parked.
 - Nothing here was tried on a phone in a car.
 
@@ -176,7 +176,7 @@ When neither the table nor the model is sure, Otto says so and describes the usu
 
 Otto's words, as a draft:
 
-> "I don't know the exact spot on your car. On most cars it's under the dashboard on the driver's side, within reach of the steering column. Look for a plug shaped like a flat trapezoid, about two fingers wide, with two rows of pins. Sometimes it sits behind a small cover marked OBD or DLC. A torch helps."
+> "I don't know the exact spot on your car. On most cars it's under the dashboard on the driver's side, within reach of the steering column. Look for a plug shaped like a flat trapezoid, about two fingers wide, with two rows of pins. Sometimes it sits behind a small cover marked OBD or DLC. A flashlight helps."
 
 The connector shape comes from the SAE J1962 standard. SAE J1962 was not read for this page, so the shape is from general knowledge.
 
