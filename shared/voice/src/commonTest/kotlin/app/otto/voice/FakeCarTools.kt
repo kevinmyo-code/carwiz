@@ -14,6 +14,12 @@ class FakeCarTools(
     private val windowAfter: Map<String, LiveWindow> = emptyMap(),
 ) : CarTools {
     val ran = mutableListOf<ModelEvent.ToolCall>()
+    var quickCheckOffers = 0
+        private set
+
+    override suspend fun quickCheckOffered() {
+        quickCheckOffers++
+    }
 
     override fun car() = snapshot
 

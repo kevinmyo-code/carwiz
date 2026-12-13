@@ -24,6 +24,7 @@ class ModelAndTools(
     private val confirmations: SaveConfirmations,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
+    private val quickCheck = QuickCheckCall()
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -94,6 +95,7 @@ class ModelAndTools(
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         val request = request(heardConversation(), live, toolsAllowed)
+        quickCheck.saveOffer(tools)
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -174,7 +176,7 @@ class ModelAndTools(
     private class SaidAt(val index: Int, val from: Int)
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean): ModelRequest {
-        val car = tools.car()
+        val car = quickCheck.seen(tools.car())
         return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, toolsAllowed)
     }
 
@@ -232,6 +234,7 @@ class ModelAndTools(
     private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
         val before = TurnWords.of(answeredThisTurn)
         val line = confirmations.line(saves, before)
+        quickCheck.saved(saves)
         confirming = confirming?.plus(saves) ?: Confirming(saves.map { it.tool }, carBefore, before)
         val index = conversation.lastIndex
         conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)

@@ -14,4 +14,6 @@ class LiveCarTools(private val readings: CarReadings, private val car: CarSnapsh
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, toolPorts(readings, car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+
+    override suspend fun quickCheckOffered() = error("this test makes no quick check offer")
 }

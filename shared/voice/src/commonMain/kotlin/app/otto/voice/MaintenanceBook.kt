@@ -7,6 +7,8 @@ interface MaintenanceBook {
     suspend fun log(entry: ServiceEntry): Logged
 
     suspend fun notKnown(item: ServiceItem): Logged
+
+    suspend fun quickCheckOffered(): Logged
 }
 
 enum class Logged { Saved, NoCar }

@@ -37,6 +37,10 @@ class GarageCarTools(
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 
+    override suspend fun quickCheckOffered() {
+        maintenance.quickCheckOffered()
+    }
+
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
