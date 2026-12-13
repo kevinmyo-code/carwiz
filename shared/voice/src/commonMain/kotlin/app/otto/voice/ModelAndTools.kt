@@ -23,7 +23,7 @@ class ModelAndTools(
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
-    override fun openingQuestion(): String? = OpeningQuestion.of(tools.car())
+    override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 
     override fun asked(question: String) {
         conversation += ModelMessage.OttoSaid(question)

@@ -24,7 +24,7 @@ class FakeAnswerer(
         recalled = recall
     }
 
-    override fun openingQuestion(): String? = null
+    override fun opening(): Opening = Opening.UserLeads(car = null)
 
     override fun asked(question: String) = Unit
 

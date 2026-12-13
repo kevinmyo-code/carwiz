@@ -123,7 +123,7 @@ class OttoCallTest {
         delay(1_000)
         calling.cancel()
         assertEquals(listOf("pickup after_call_start_ms=250"), parts.log)
-        assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.single())
+        assertEquals(parts.call.transcript.value.single().text, parts.textToSpeech.spoken.joinToString(" "))
     }
 
     @Test

@@ -7,6 +7,10 @@ data class AdapterPick(val name: String, val price: String, val from: String, va
 object AdapterPicks {
     const val PRICES_READ = "December 2026"
 
+    const val CLONES =
+        "Cheap ELM327 clones are not recommended, but they work, with limits: they are slower and less reliable, and they " +
+            "may miss some data."
+
     val proposed = listOf(
         AdapterPick("OBDLink CX", "about 80 US dollars", "obdlink.com", "can stay plugged in for weeks"),
         AdapterPick("Veepeak OBDCheck BLE Plus", "about 40 US dollars", "veepeak.com", "is better unplugged if the car sits for a week"),
