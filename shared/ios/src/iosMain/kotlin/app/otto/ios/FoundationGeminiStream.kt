@@ -1,10 +1,10 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiFailed
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.GeminiStream
+import app.otto.gemini.SseEvents
 import app.otto.voice.VoiceLog
-import app.otto.voice.gemini.GeminiFailed
-import app.otto.voice.gemini.GeminiRoute
-import app.otto.voice.gemini.GeminiStream
-import app.otto.voice.gemini.SseEvents
 import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow

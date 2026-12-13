@@ -5,7 +5,9 @@ interface AdapterSetup {
 }
 
 sealed interface SetupResult {
-    data class Connected(val adapter: String?, val codes: List<CarCode>, val savedOnACar: Boolean) : SetupResult
+    data class Connected(val adapter: String?, val codes: List<CarCode>) : SetupResult
+
+    data class NeedsName(val adapter: String?, val codes: List<CarCode>?) : SetupResult
 
     data class StillTrying(val stage: SetupStage) : SetupResult
 

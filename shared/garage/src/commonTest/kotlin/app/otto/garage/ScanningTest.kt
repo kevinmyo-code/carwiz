@@ -12,7 +12,11 @@ import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -30,6 +34,7 @@ class ScanningTest {
     private val profilesGiven = mutableListOf<AdapterProfile?>()
     private val adaptersRead = mutableListOf<NearbyAdapter>()
     private var refused: ScanProblem? = null
+    private var readTakes = Duration.ZERO
     private val told = CarId("told")
     private val toldCorolla = CarDetails("Toyota", "Corolla", 2018, engine = null, fuel = Fuel.Gasoline)
 
@@ -44,6 +49,7 @@ class ScanningTest {
         read = { adapter, known ->
             adaptersRead += adapter
             profilesGiven += known
+            delay(readTakes)
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
         readOpenLink = { refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome) },
@@ -126,6 +132,36 @@ class ScanningTest {
     }
 
     @Test
+    fun aSecondReadNeverErasesAnUnsavedScan() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        val first = assertIs<ReadEnd.Unfiled>(scanning.read(obdLink, target = null))
+        val offer = scanning.state.value
+        refused = ScanProblem.LinkLost
+        assertEquals(first, scanning.read(obdLink, target = null))
+        assertEquals(offer, scanning.state.value)
+        assertEquals(listOf(obdLink), adaptersRead)
+    }
+
+    @Test
+    fun aReadThatWaitsBehindAnotherKeepsTheFirstReadsUnsavedScan() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        readTakes = 3.seconds
+        val scanning = scanning()
+        val first = async { scanning.read(obdLink, target = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        val second = async { scanning.read(obdLink, target = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        assertIs<ScanState.ReadingCar>(scanning.state.value)
+        val firstEnd = assertIs<ReadEnd.Unfiled>(first.await())
+        assertEquals(firstEnd, second.await())
+        assertEquals(firstEnd.scan, assertIs<ScanState.NewCar>(scanning.state.value).scan)
+        assertEquals(listOf(obdLink), adaptersRead)
+    }
+
+    @Test
     fun scanOfAnUnknownCarIsOfferedAndAddedByName() = runTest {
         saved.load()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
@@ -162,6 +198,19 @@ class ScanningTest {
     }
 
     @Test
+    fun aNewCarOfferKeepsItsVinAndToldDetailsOutOfTheLog() = runTest {
+        saved.load()
+        saved.update { it.hear(toldCorolla, Miles(64_000), setOf(CriticalDetail.Engine), at(500), told) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+        val leaked = lines.filter { line -> listOf(corollaVin.value, corollaVin.toString(), "Corolla", "64000").any { it in line } }
+        assertEquals(emptyList(), leaked)
+        assertEquals("Otto/Scan scan ended: NewCar", lines.last())
+    }
+
+    @Test
     fun theClaimedCarHasItsNewVinDecoded() = runTest {
         val decoded = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
         saved.load()
@@ -181,7 +230,9 @@ class ScanningTest {
         val scanning = scanning()
         scanning.read(obdLink, target = null)
         assertEquals(mapOf(obdLink.address to cloneProfile), GarageStore(file, KeptCopies()).load().garage.adapters)
+        scanning.dismiss()
         scanning.read(obdLink, target = null)
+        scanning.dismiss()
         scanning.read(NearbyAdapter("22:33", "Other adapter"), target = null)
         assertEquals(listOf(null, cloneProfile, null), profilesGiven)
     }
@@ -245,7 +296,7 @@ class ScanningTest {
                 "Otto/Scan seen 00:11 OBDLink CX",
                 "Otto/Scan search ended, found 1",
                 "Otto/Scan connect 00:11 OBDLink CX",
-                "Otto/Scan scan ended: Found(car=CarId(value=civic))",
+                "Otto/Scan scan ended: Found",
             ),
             lines,
         )

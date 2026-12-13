@@ -6,8 +6,10 @@ import app.otto.R
 import app.otto.storage.sharedFileUri
 import java.io.File
 
+fun sharedDebugLog(context: Context) = File(context.cacheDir, "logs/otto-debug.log")
+
 fun shareDebugLog(context: Context, log: AndroidDebugLog) {
-    val export = log.file.exportTo(File(context.cacheDir, "logs/otto-debug.log"))
+    val export = log.file.exportTo(sharedDebugLog(context))
     val uri = sharedFileUri(context, export)
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")

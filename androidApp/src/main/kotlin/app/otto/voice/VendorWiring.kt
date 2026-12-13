@@ -1,27 +1,32 @@
 package app.otto.voice
 
+import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
+import app.otto.backend.BackendInstallRemoval
+import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.InstallBearer
+import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.PrefsTokenStore
+import app.otto.backend.Registration
+import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.GeminiSpeechToText
+import app.otto.gemini.GeminiSpeechWire
+import app.otto.gemini.GeminiTextRequest
+import app.otto.gemini.GeminiTextToSpeech
+import app.otto.gemini.LiveTranscribeWire
+import app.otto.gemini.OkHttpGeminiStream
+import app.otto.gemini.OkHttpLiveSockets
 import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
-import app.otto.voice.gemini.GeminiLanguageModel
-import app.otto.voice.gemini.GeminiRoute
-import app.otto.voice.gemini.GeminiSpeechToText
-import app.otto.voice.gemini.GeminiSpeechWire
-import app.otto.voice.gemini.GeminiTextRequest
-import app.otto.voice.gemini.GeminiTextToSpeech
-import app.otto.voice.gemini.LiveTranscribeWire
-import app.otto.voice.gemini.OkHttpGeminiStream
-import app.otto.voice.gemini.OkHttpLiveSockets
 import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
 import app.otto.voice.onnx.TurnModels
@@ -50,11 +55,16 @@ object VendorWiring {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
-            BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL),
+            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL) else Registration { throw noBackend() },
         ).also { install = it }
     }
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, units: Units): VoiceVendors {
+    fun installRemoval(): InstallRemoval =
+        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, BuildConfig.OTTO_BACKEND_URL) else InstallRemoval { throw noBackend() }
+
+    private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
+
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>, units: Units): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         val gemini = when (route) {
             null -> {
@@ -77,7 +87,7 @@ object VendorWiring {
         return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), turnModels)
     }
 
-    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels) = VoiceVendors(
+    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels<OrtSession>) = VoiceVendors(
         speechToText = speechToText,
         model = model,
         textToSpeech = textToSpeech,

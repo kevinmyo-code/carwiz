@@ -1,12 +1,12 @@
 # Recommendation: iOS strategy
 
-Status: decided on 2026-12-11. Kevin accepted this recommendation. The decision is recorded in [the open decisions](../open-decisions.md).
+Status: decided on 2026-12-11. Kevin accepted this recommendation. The decision is recorded in [the open decisions](../open-decisions.md). On 2026-12-12 Kevin moved iOS up, so the iPhone app is built now, in parallel with Android. See [the iOS build](../ios.md).
 
 ## Recommendation
 
 Choose option (a). Put the OBD protocol, trouble-code decoding, the domain model, the voice turn logic, and the API clients in Kotlin Multiplatform (KMP) modules. Build the Android screens in Jetpack Compose and the iOS screens in SwiftUI. Keep Bluetooth, audio, and permissions in platform code behind small common interfaces.
 
-Declare the iOS targets in the shared modules from the first commit, and build no iOS app until Android ships. The Linux CI then compiles the iOS side of the shared code, so code that only runs on the JVM fails the build early.
+Declare the iOS targets in the shared modules from the first commit, and build the iPhone app in parallel with the Android app. The Linux CI then compiles the iOS side of the shared code, so code that only runs on the JVM fails the build early.
 
 ## Why
 
@@ -53,7 +53,7 @@ Every `shared/*` module is a KMP library with an Android target, `iosArm64`, and
 - Swift export is Beta and needs iOS 18 or later. Until it is stable, iOS calls the shared code through the Objective-C header. Not checked: how well suspend functions and `Flow` read from Swift through that header.
 - KMP audio libraries exist on klibs.io, such as KRecorder and kmp-audio-recorder-player. Not checked: their maintenance and latency. Plan on platform audio code.
 - Not checked: whether the dependencies of `shared/*` compile for iOS on a Linux host. The first scaffold pull request proves it with `./gradlew compileKotlinIosArm64`.
-- iOS builds need a Mac and an Apple developer account, and neither exists for this repository yet.
+- iOS builds need macOS and an Apple developer account. Codemagic runs the builds on its cloud Macs, so no Mac is needed. The Apple developer account does not exist yet.
 - Classic Bluetooth on iOS: Apple's accessory page says the External Accessory framework talks to MFi accessories over Bluetooth Classic. Not checked: whether a non-MFi ELM327 adapter has any classic path. This risk belongs to the transport decision, not to this one.
 
 ## Sources

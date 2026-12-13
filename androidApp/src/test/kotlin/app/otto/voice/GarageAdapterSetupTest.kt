@@ -26,17 +26,20 @@ class GarageAdapterSetupTest {
     fun aFirstReadGivesTheAdapterNameAndEachCodeWithItsMeaning() = runTest {
         val p0133 = ActiveCode(DtcCode.parse("P0133")!!, setOf(CodeKind.Stored))
         assertEquals(
-            SetupResult.Connected("OBDLink CX", listOf(CarCode("P0133", "O2 Sensor Circuit Slow Response Bank 1 Sensor 1")), savedOnACar = true),
+            SetupResult.Connected("OBDLink CX", listOf(CarCode("P0133", "O2 Sensor Circuit Slow Response Bank 1 Sensor 1"))),
             result(GuidedStep.FirstRead(obdLink, listOf(p0133), CarId("gti"))),
         )
     }
 
     @Test
-    fun aFirstReadThatWaitsForTheUserToNameTheCarIsNotSavedOnACar() = runTest {
-        assertEquals(
-            SetupResult.Connected(null, emptyList(), savedOnACar = false),
-            result(GuidedStep.FirstRead(NearbyAdapter("00:22", null), emptyList(), car = null)),
-        )
+    fun aReadThatWaitsForTheUserToNameTheCarNeedsAName() = runTest {
+        assertEquals(SetupResult.NeedsName(null, emptyList()), result(GuidedStep.NeedsName(NearbyAdapter("00:22", null), emptyList())))
+    }
+
+    @Test
+    fun aNewCarWhoseCodesWereNotReadStillNeedsANameRatherThanStopping() = runTest {
+        assertEquals(SetupResult.NeedsName("OBDLink CX", codes = null), result(GuidedStep.NeedsName(obdLink, codes = null)))
+        assertEquals(SetupResult.NeedsName(null, codes = null), result(GuidedStep.NeedsName(adapter = null, codes = null)))
     }
 
     @Test

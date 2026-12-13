@@ -1,4 +1,6 @@
 class Install < ApplicationRecord
+  class Gone < StandardError; end
+
   has_many :usage_turns, dependent: :delete_all
   has_many :turn_records, dependent: :delete_all
 
@@ -16,7 +18,7 @@ class Install < ApplicationRecord
   end
 
   def forget!
-    with_lock { destroy! }
+    held { destroy! }
   end
 
   def turns_on(day)
@@ -24,7 +26,7 @@ class Install < ApplicationRecord
   end
 
   def count_turn(turn_id, day:, limit:)
-    with_lock do
+    held do
       counted = usage_turns.find_by(turn_id:)
       outcome = TurnCount.decide(counted:, used: turns_on(day), limit:)
       case outcome
@@ -38,6 +40,18 @@ class Install < ApplicationRecord
 
   def store_turn_records(records)
     rows = records.uniq { it["turn_id"] }.map { it.merge("install_id" => id) }
-    TurnRecord.insert_all(rows, unique_by: %i[install_id turn_id], returning: :turn_id).length
+    TurnRecord.transaction(requires_new: true) do
+      TurnRecord.insert_all(rows, unique_by: %i[install_id turn_id], returning: :turn_id).length
+    end
+  rescue ActiveRecord::InvalidForeignKey
+    raise Gone
+  end
+
+  private
+
+  def held(&)
+    with_lock(&)
+  rescue ActiveRecord::RecordNotFound
+    raise Gone
   end
 end

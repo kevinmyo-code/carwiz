@@ -39,6 +39,8 @@ class SettingsScreenTest {
                 onChoose = { chosen += it },
                 helpImprove = helpImprove,
                 onHelpImprove = { helpChoices += it },
+                deleteData = DeleteData.Closed,
+                deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
             )

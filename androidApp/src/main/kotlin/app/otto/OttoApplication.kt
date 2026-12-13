@@ -1,5 +1,6 @@
 package app.otto
 
+import ai.onnxruntime.OrtSession
 import android.app.Application
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -22,8 +23,11 @@ import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.log.sharedDebugLog
 import app.otto.model.Units
 import app.otto.photo.cameraShot
+import app.otto.privacy.DataDeletion
+import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.unitsFor
@@ -39,6 +43,7 @@ import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
+import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
 import app.otto.voice.voiceLog
 import java.io.File
@@ -54,7 +59,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
-class OttoApplication : Application(), BackgroundHost {
+open class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
     val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
@@ -67,17 +72,15 @@ class OttoApplication : Application(), BackgroundHost {
 
     val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
 
-    private val turnModels: TurnModels by lazy { TurnModels({ path -> assets.open(path).use { it.readBytes() } }, scope) }
+    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
 
-    val garage: SavedGarage by lazy {
-        SavedGarage(
-            GarageStore(
-                FileText(File(filesDir, "garage.json")),
-                SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now),
-                debugLog,
-            ),
-        )
-    }
+    protected open fun openTurnModel(path: String, threads: Int): OrtSession = onnxSession(assets.open(path).use { it.readBytes() }, threads)
+
+    private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
+
+    val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog)) }
+
+    private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
     private val linkGate = LinkGate()
 
@@ -86,7 +89,7 @@ class OttoApplication : Application(), BackgroundHost {
             scope,
             BleRadio(this, debugLog),
             garage,
-            SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog),
+            heldAdapter,
             linkGate.open,
             currentCall.calling,
             Clock.System::now,
@@ -125,6 +128,16 @@ class OttoApplication : Application(), BackgroundHost {
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
+        )
+    }
+
+    val dataDeletion: DataDeletion by lazy {
+        DataDeletion(
+            VendorWiring.installToken(this),
+            VendorWiring.installRemoval(),
+            SavedPhoneData(carWatch::disconnect, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this)),
+            callRunning = { currentCall.call.value?.state?.value?.over == false },
+            log = debugLog,
         )
     }
 

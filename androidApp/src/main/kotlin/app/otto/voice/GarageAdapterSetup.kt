@@ -9,7 +9,8 @@ import kotlin.time.Duration
 
 class GarageAdapterSetup(private val guided: suspend (within: Duration) -> GuidedStep) : AdapterSetup {
     override suspend fun connect(): SetupResult = when (val step = guided(READ_WITHIN)) {
-        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) }, savedOnACar = step.car != null)
+        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
+        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
         is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))

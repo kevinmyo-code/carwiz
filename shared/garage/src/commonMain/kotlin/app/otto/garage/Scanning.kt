@@ -65,6 +65,8 @@ class Scanning(
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
     private val turn = Mutex()
     private var running: Search? = null
+    private var readsInFlight = 0
+    private val oneRead = Mutex()
     private var linkedCar: CarId? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
@@ -72,7 +74,7 @@ class Scanning(
     suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd = coroutineScope {
         val search = Search(async(start = CoroutineStart.LAZY) { searchFor(target, pick) })
         val refused = turn.withLock {
-            val reading = current.value is ScanState.ReadingCar
+            val reading = readsInFlight > 0
             if (!reading) {
                 cut(SearchCut.NewSearch)
                 running = search
@@ -96,8 +98,23 @@ class Scanning(
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd {
         turn.withLock {
+            readsInFlight++
             cut(SearchCut.Read)
-            current.value = ScanState.ReadingCar(adapter, target)
+        }
+        try {
+            return oneRead.withLock { readUnlessNamePending(adapter, target) }
+        } finally {
+            withContext(NonCancellable) { turn.withLock { readsInFlight-- } }
+        }
+    }
+
+    private suspend fun readUnlessNamePending(adapter: NearbyAdapter, target: CarId?): ReadEnd {
+        val pending = turn.withLock {
+            (current.value as? ScanState.NewCar).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
+        }
+        if (pending != null) {
+            log("read of ${adapter.address} skipped: a scan waits for the user to name its car")
+            return ReadEnd.Unfiled(pending.scan)
         }
         linkedCar = null
         log("connect ${adapter.address} ${adapter.name}")
@@ -119,7 +136,7 @@ class Scanning(
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
             is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target) { it.rememberAdapter(adapter.address, outcome.profile) }
         }
-        log("scan ended: ${current.value}")
+        log("scan ended: ${current.value::class.simpleName}")
         return end
     }
 
@@ -151,7 +168,7 @@ class Scanning(
     }
 
     suspend fun dismiss() = turn.withLock {
-        if (current.value is ScanState.ReadingCar) return@withLock
+        if (readsInFlight > 0) return@withLock
         cut(SearchCut.Dismissed)
         current.value = ScanState.Idle
     }
