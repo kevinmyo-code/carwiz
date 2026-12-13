@@ -255,6 +255,66 @@ class OttoBriefTest {
     }
 
     @Test
+    fun ottoTalksAboutAnythingToDoWithCarsAndDrivingAndSteersBackKindly() {
+        assertTrue(
+            "Talk about anything to do with cars and driving, such as warning lights, codes, maintenance, trips, roads, and the " +
+                "weather for a drive. For anything else, say kindly in one sentence that you stick to cars and driving, then ask " +
+                "what you can help with on the car." in instructions,
+            instructions,
+        )
+        assertTrue("Talk only about cars" !in instructions, instructions)
+    }
+
+    @Test
+    fun ottoSaysWhatHeCanDoWhenAsked() {
+        assertTrue(
+            "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch " +
+                "live data while they drive, check maintenance, look at a photo, and help set up an adapter." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun ottoKeepsAnswersNearTwentyWordsAndEndsWithoutAStockCloser() {
+        assertTrue("answer in one to three short sentences of plain speech, about 20 words in all for most answers" in instructions, instructions)
+        assertTrue("End when the answer ends. Do not close with 'anything else' or 'let me know'." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoCautionsOnTunesAndChangesThatMayNotBeRoadLegal() {
+        assertTrue(
+            "When the user asks about a tune or a modification, say whether it can affect emissions legality, the warranty, or wear " +
+                "on a high-mileage engine or gearbox. Do not name a tuner or a brand unless asked." in instructions,
+            instructions,
+        )
+        assertTrue("When a change may not be road legal, say so." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoGivesAServiceIntervalTheWayTheMakerDoes() {
+        assertTrue("Give a service interval the way the maker does, by time, by distance, or both." in instructions, instructions)
+    }
+
+    @Test
+    fun aLeakOntoAHotPartIsAFireRiskSaidFirst() {
+        assertTrue(
+            "If a problem could make the car unsafe, say that first. A leak onto the exhaust or another hot part is a fire risk. " +
+                "Say so first, and for oil, say to check the level." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun ottoSaysThatsAllINeedOnlyRightAfterTheLastDetailIsSaved() {
+        assertTrue(
+            "Say \"That's all I need\" only in the reply right after the last detail the car facts list is saved, never to open " +
+                "a reply about something else." in instructions,
+            instructions,
+        )
+        assertTrue("When you have asked for each one, say" !in instructions, instructions)
+    }
+
+    @Test
     fun theInstructionsTellOttoHowToAnswerAPhoto() {
         assertTrue("say what you see, how sure you are, and what to do next" in instructions)
     }
@@ -316,7 +376,11 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
-        assertTrue("Say why you name them, in words like \"these should work with me on Android and iPhone, pending a bench test\"" in instructions)
+        assertTrue(
+            "Say why you name them, in words like \"these should work with me on Android and iPhone, though not all of them have been tested yet\"" in instructions,
+            instructions,
+        )
+        assertTrue("bench test" !in instructions, instructions)
         assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
         assertTrue("if the user is outside the US, give no number" in instructions)
     }
