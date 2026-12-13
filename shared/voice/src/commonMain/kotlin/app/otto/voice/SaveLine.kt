@@ -50,4 +50,11 @@ internal enum class SaveLine(val wordings: List<Wording>) {
             Wording("No worries") { "I'll skip the $it for now." },
         ),
     ),
+    CloseOut(
+        listOf(
+            Wording(null) { "That's all I need. What can I help you with?" },
+            Wording(null) { "That's all I need. What's going on with the car?" },
+            Wording(null) { "That's all I need. What can I do for you today?" },
+        ),
+    ),
 }

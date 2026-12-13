@@ -171,15 +171,16 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
         val answers = mutableListOf<Answering>()
+        val carBefore = tools.car()
         try {
-            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }) }
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }, carBefore) }
         } catch (cutOff: Exception) {
             answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
             throw cutOff
         }
     }
 
-    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {
+    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
         val mayCheckIn = roundSaid == RoundWords.None && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
@@ -195,12 +196,12 @@ class ModelAndTools(
             return true
         }
         val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
-        confirm(saves.map { it.save })
+        confirm(saves.map { it.save }, carBefore)
         return true
     }
 
-    private suspend fun FlowCollector<String>.confirm(saves: List<CleanSave>) {
-        val confirmation = confirmations.confirm(saves, tools.car(), roundSaid)
+    private suspend fun FlowCollector<String>.confirm(saves: List<CleanSave>, carBefore: CarSnapshot) {
+        val confirmation = confirmations.confirm(saves, carBefore, tools.car(), roundSaid)
         speak(confirmation.words)
         timer.confirmFixed(saves.map { it.tool }, confirmation.next)
     }

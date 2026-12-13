@@ -138,4 +138,19 @@ class FixedSaveConfirmationTest {
         assertTrue("What engine" !in reply && "That's all I need" !in reply, reply)
         assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=wait") }, parts.log.joinToString("\n"))
     }
+
+    @Test
+    fun aSaveThatFillsTheLastGapClosesSetUpInOneModelCall() = runTest {
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        val setUp = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = emptyList()))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometer, tools = SavingCarTools(needsOdometer, setUp, now), rounds = listOf(listOf(saveOdometer), modelConfirms))
+        val calling = launch { parts.call.run() }
+        parts.typed("48,200")
+        calling.cancel()
+        val reply = parts.ottoLines().last()
+        assertEquals(1, parts.model.asked.size)
+        assertTrue("48,200 miles" in reply, reply)
+        assertTrue(Regex("""That's all I need\. [^.?]+\?$""").containsMatchIn(reply), reply)
+        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=close_out") }, parts.log.joinToString("\n"))
+    }
 }

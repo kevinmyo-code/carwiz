@@ -206,9 +206,9 @@ Kevin ruled on #198, on 2026-12-13, that a clean save from `save_car_details` or
 - `CarTools.run` returns a `ToolAnswer`. The two save tools return `Saved` with a `CleanSave` when nothing needs a question to the user. A held odometer, a date or mileage doubt, a value not understood, no car in the garage, nothing saved, and a tool failure each return `Told`, and the model answers in a second round as before. The text the model reads is the same in both cases.
 - `ModelAndTools` speaks the fixed line only when every tool call in the round is a clean save. A save beside any other tool still goes back to the model, because the model must read the other answer. A line the tool itself speaks, such as an apology or a deeper look offer, still wins.
 - `SaveConfirmations` builds the line from the saved values, in the phone's units. A reading is grouped by thousands, such as 48,200 miles, and a date is spoken in words, such as September 1, 2026. When one call saves several things, the line leads with the first car, the odometer alone, or the list of details, then adds the other details of a new car as "Also saved your ...", then the details the user does not know. Several clean saves in one round are joined, and only the first keeps its opener.
-- In setup, while the car still has gaps after the save, Otto then asks the next gap with the question from `GapQuestion`, the same table the call's opening uses. With no gaps left, or outside setup, he stops and waits for the user. The line and the question enter the model's conversation as Otto's words, after the tool call and its answer, so the next round knows what was asked.
+- In setup, while the car still has gaps after the save, Otto then asks the next gap with the question from `GapQuestion`, the same table the call's opening uses. When the save fills the last gap, Otto closes setup with "That's all I need." and a short open question. Outside setup, he stops and waits for the user. `ModelAndTools` reads the car before the tools run and again after, so it knows which case applies. The line and the question enter the model's conversation as Otto's words, after the tool call and its answer, so the next round knows what was asked.
 - When the model spoke any words in the same round as the save, the fixed line drops its opener, so Otto never says "got it" twice, and Otto asks no gap question. This is a fixed rule, not safety detection: the brief puts a possible safety problem before any setup question, so when the model gives safety advice and saves the odometer in one round, the advice stays the last thing Otto asks of the user. Only a round with no model words, such as a plain answer to a setup question, gets the next gap question. `RoundWords` says which case applies.
-- Each confirmation logs `confirm_fixed tool= next=`, with the tool names and `gap_question` or `wait`. It logs no values.
+- Each confirmation logs `confirm_fixed tool= next=`, with the tool names and `gap_question`, `close_out`, or `wait`. It logs no values.
 - Each line rotates among three wordings, picked with the call's `Random` from `ClipPicker`, and never the same wording twice in a row. The first wording of each line is Kevin's. The others are proposed. [KEVIN: sign off copy]
 
 | Line | Wordings |
@@ -219,6 +219,7 @@ Kevin ruled on #198, on 2026-12-13, that a clean save from `save_car_details` or
 | Detail not known | "No problem, we'll skip the engine." / "That's fine, we'll leave the engine for now." / "No worries, we can skip the engine." |
 | Service logged | "Logged your oil change, about 3 months ago, at 45,000 miles." / "Got it, I've logged your oil change, about 3 months ago, at 45,000 miles." / "Okay, I've saved your oil change, about 3 months ago, at 45,000 miles." |
 | Service not known or skipped | "No problem, I'll skip the oil change." / "That's fine, we'll leave the oil change out." / "No worries, I'll skip the oil change for now." |
+| Setup close-out | "That's all I need. What can I help you with?" / "That's all I need. What's going on with the car?" / "That's all I need. What can I do for you today?" [KEVIN: sign off copy] |
 | Other details of a new car | "Also saved your engine, 2.0 litre, and odometer, 48,200 miles." [KEVIN: sign off copy] |
 
 The gap questions after a save are the opening's questions with a capital letter, such as "What engine does your car have?" and "What does your odometer read now?" for an odometer that is out of date. [KEVIN: sign off copy]
@@ -226,6 +227,7 @@ The gap questions after a save are the opening's questions with a capital letter
 Checks on a phone, which unit tests cannot cover:
 
 - Set up a new car by voice. After each answer, Otto confirms it and asks the next detail with no pause for a second model round. The phone log shows one `model_first_token` line and one `confirm_fixed tool=save_car_details next=gap_question` line for each of those turns.
+- Answer the last setup question. Otto confirms it, says "That's all I need.", and asks what he can help with. The log shows `confirm_fixed tool=save_car_details next=close_out`.
 - Tell Otto about an oil change outside setup. He reads it back and waits. The log shows `confirm_fixed tool=log_service next=wait`.
 - Give an odometer reading far above the last one. Otto still checks the number with you, through a second model round.
 - Listen for "Got it." from the model followed by a confirmation that starts with the value and asks nothing more.
