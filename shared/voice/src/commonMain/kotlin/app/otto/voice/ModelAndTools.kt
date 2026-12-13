@@ -25,7 +25,7 @@ class ModelAndTools(
     private val consult = ConsultTool(consultant, tools, issues, log)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
-    private val heardText = mutableMapOf<Int, String>()
+    private var turnHeard: Int? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
     private var ottoSpokeThisRound = false
@@ -49,8 +49,8 @@ class ModelAndTools(
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
+        keepOnlyWhatWasHeard()
         conversation += turn
-        turnSaid.clear()
         emitted = 0
         userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
@@ -102,16 +102,31 @@ class ModelAndTools(
     }
 
     override fun heard(chars: Int) {
-        turnSaid.forEach { said ->
-            val full = (conversation[said.index] as ModelMessage.OttoSaid).text
-            val kept = full.take((chars - said.from).coerceIn(0, full.length))
-            if (kept.length == full.length) heardText.remove(said.index) else heardText[said.index] = kept
+        turnHeard = chars
+    }
+
+    private fun heardConversation(): List<ModelMessage> {
+        val heard = heardThisTurn()
+        return conversation.mapIndexedNotNull { index, message ->
+            if (index !in heard) return@mapIndexedNotNull message
+            heard.getValue(index).takeIf { it.isNotEmpty() }?.let(ModelMessage::OttoSaid)
         }
     }
 
-    private fun heardConversation(): List<ModelMessage> = conversation.mapIndexedNotNull { index, message ->
-        val heard = heardText[index] ?: return@mapIndexedNotNull message
-        ModelMessage.OttoSaid(heard).takeIf { heard.isNotEmpty() }
+    private fun keepOnlyWhatWasHeard() {
+        heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
+            if (kept.isEmpty()) conversation.removeAt(index) else conversation[index] = ModelMessage.OttoSaid(kept)
+        }
+        turnSaid.clear()
+        turnHeard = null
+    }
+
+    private fun heardThisTurn(): Map<Int, String> {
+        val chars = turnHeard ?: return emptyMap()
+        return turnSaid.associate { said ->
+            val full = (conversation[said.index] as ModelMessage.OttoSaid).text
+            said.index to full.take((chars - said.from).coerceIn(0, full.length))
+        }
     }
 
     private suspend fun FlowCollector<String>.say(text: String) {

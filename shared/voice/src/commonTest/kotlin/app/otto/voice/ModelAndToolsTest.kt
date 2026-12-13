@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -44,8 +45,10 @@ class ModelAndToolsTest {
     fun aRoundCutWhileItStreamsKeepsTheWordsHeardSoFar() = runTest {
         val model = model(lowCoolant, okay)
         val otto = answerer(model)
-        otto.answer(ModelMessage.UserSaid("How's my car?")).take(1).toList()
-        otto.heard("Your coolant is low. ".length)
+        otto.answer(ModelMessage.UserSaid("How's my car?"))
+            .onEach { if (it.startsWith("Top")) otto.heard("Your coolant is low. ".length) }
+            .take(2)
+            .toList()
         otto.answer(ModelMessage.UserSaid("What else?")).toList()
         assertEquals(ModelMessage.OttoSaid("Your coolant is low. "), model.asked.last().conversation[1])
     }
