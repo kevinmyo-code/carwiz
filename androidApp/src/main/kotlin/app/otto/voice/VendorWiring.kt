@@ -3,6 +3,7 @@ package app.otto.voice
 import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
+import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
@@ -70,7 +71,7 @@ object VendorWiring {
         val gemini = when (route) {
             null -> {
                 log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL and no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
-                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), turnModels)
+                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, turnModels)
             }
             is GeminiRoute.Direct -> {
                 log.write("DIRECT GEMINI KEY: this debug build has no OTTO_BACKEND_URL, so it calls Gemini with the key built into the APK")
@@ -85,16 +86,17 @@ object VendorWiring {
         val stream = OkHttpGeminiStream(gemini, route, log)
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
         val speechToText = GeminiSpeechToText(sockets, CoroutineScope(SupervisorJob() + Dispatchers.Default), TimeSource.Monotonic, log)
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), turnModels)
+        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream), consultant, turnModels)
     }
 
-    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, turnModels: TurnModels<OrtSession>) = VoiceVendors(
+    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, consultant: Consultant, turnModels: TurnModels<OrtSession>) = VoiceVendors(
         speechToText = speechToText,
         model = model,
         textToSpeech = textToSpeech,
         voiceActivity = SileroVoiceActivity(turnModels.silero),
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
-        consultant = NoConsultant,
+        consultant = consultant,
     )
 
     val clips: ClipLibrary = PlaceholderClips
