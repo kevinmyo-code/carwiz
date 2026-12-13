@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
+import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction

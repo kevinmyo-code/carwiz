@@ -1,11 +1,11 @@
 package app.otto.car
 
-import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
 import app.otto.model.BodyStyle
 import app.otto.model.Build
 import app.otto.model.CarDetails
+import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
 import app.otto.model.Fuel
