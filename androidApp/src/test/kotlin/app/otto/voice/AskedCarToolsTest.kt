@@ -74,6 +74,14 @@ class AskedCarToolsTest {
     }
 
     @Test
+    fun theFreezeFrameGivesTheFuelTrimsWithTheirSign() = runTest {
+        val trims = frame.copy(values = mapOf(LivePid.ShortTermFuelTrimBank1 to Reading.Read(-3.125), LivePid.LongTermFuelTrimBank1 to Reading.Read(10.15625)))
+        val answer = tools(CallRead.Done(Reading.Read(trims))).run(readFrame, KnownIssues(NoKnowledge)).told
+        assertTrue("- short term fuel trim bank 1: -3.1 %" in answer, answer)
+        assertTrue("- long term fuel trim bank 1: +10.2 %" in answer, answer)
+    }
+
+    @Test
     fun aMetricPhoneHearsTheFreezeFrameInCelsiusAndKilometresPerHour() = runTest {
         val answer = tools(CallRead.Done(Reading.Read(frame)), units = Units.Metric).run(readFrame, KnownIssues(NoKnowledge)).told
         assertTrue("- coolant temperature: 83 °C" in answer, answer)
