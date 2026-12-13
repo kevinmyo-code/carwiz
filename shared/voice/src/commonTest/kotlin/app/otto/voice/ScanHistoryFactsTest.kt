@@ -39,12 +39,11 @@ class ScanHistoryFactsTest {
         val codes = listOf(
             CodeHistory(catalyst, first, last, cameBack = null, InLatestScan.Present),
             CodeHistory(misfire, first + 5.days, last, cameBack = last, InLatestScan.Present),
-            CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days)),
+            CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days, monitorsReset = false)),
         )
         assertEquals(
             listOf(
-                "- Scan history: 4 scans from 2026-11-01 to 2026-12-11. A code not present in the latest scan may have been " +
-                    "cleared or may come back, so never say it is fixed.",
+                "- Scan history: 4 scans from 2026-11-01 to 2026-12-11. A code no longer present may come back, so never say it is fixed.",
                 "- P0420 (Catalyst efficiency below threshold, bank 1): first seen 2026-11-01, present in the latest scan.",
                 "- P0300 (Random or multiple cylinder misfire detected): first seen 2026-11-06, came back 2026-12-11 after a scan " +
                     "without it, present in the latest scan.",
@@ -58,10 +57,20 @@ class ScanHistoryFactsTest {
 
     @Test
     fun aCodeNoLongerSeenIsNeverCalledFixed() {
-        val gone = CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days))
+        val gone = CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days, monitorsReset = false))
         val lines = historyLines(history(listOf(gone)))
         assertTrue(lines.any { "not present in the latest scan" in it }, "$lines")
         assertFalse(lines.any { "fixed" in it && "never say it is fixed" !in it }, "$lines")
+    }
+
+    @Test
+    fun aCodeMayHaveBeenClearedOnlyWhenTheMonitorsResetAsItWent() {
+        val line = { reset: Boolean ->
+            val gone = CodeHistory(evap, first, first + 10.days, cameBack = null, InLatestScan.NotPresent(since = first + 20.days, monitorsReset = reset))
+            historyLines(history(listOf(gone))).single { it.startsWith("- P0442") }
+        }
+        assertTrue("may have been cleared" in line(true), line(true))
+        assertFalse("cleared" in line(false), line(false))
     }
 
     @Test

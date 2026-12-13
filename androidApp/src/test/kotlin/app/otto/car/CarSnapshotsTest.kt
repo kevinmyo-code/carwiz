@@ -119,7 +119,7 @@ class CarSnapshotsTest {
                 last = at,
                 codes = listOf(
                     CodeHistory(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), at, at, null, InLatestScan.Present),
-                    CodeHistory(CarCode("P0171", "System Too Lean Bank 1"), at - 2.days, at - 2.days, null, InLatestScan.NotPresent(since = at)),
+                    CodeHistory(CarCode("P0171", "System Too Lean Bank 1"), at - 2.days, at - 2.days, null, InLatestScan.NotPresent(since = at, monitorsReset = false)),
                 ),
                 odometer = OdometerTrend.NotRead,
             ),

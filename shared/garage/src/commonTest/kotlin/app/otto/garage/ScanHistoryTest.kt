@@ -7,6 +7,9 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.OdometerTrend
 import app.otto.obd.DtcCode
+import app.otto.obd.Monitor
+import app.otto.obd.MonitorState
+import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +55,7 @@ class ScanHistoryTest {
             scan(30, carScan()),
             scan(40, carScan()),
         )
-        assertEquals(CodeHistory(code("P0442"), at(10), lastSeen = at(20), cameBack = null, InLatestScan.NotPresent(since = at(30))), history)
+        assertEquals(CodeHistory(code("P0442"), at(10), lastSeen = at(20), cameBack = null, InLatestScan.NotPresent(since = at(30), monitorsReset = false)), history)
     }
 
     @Test
@@ -72,7 +75,7 @@ class ScanHistoryTest {
             scan(10, carScan(stored = codes("P0442"), permanent = Reading.NotRead.NoData)),
             scan(20, carScan(pending = Reading.NotRead.NoData, permanent = Reading.NotRead.NoData)),
         )
-        assertEquals(InLatestScan.NotPresent(since = at(20)), history.latest)
+        assertEquals(InLatestScan.NotPresent(since = at(20), monitorsReset = false), history.latest)
     }
 
     @Test
@@ -103,7 +106,7 @@ class ScanHistoryTest {
             scan(20, carScan(permanent = Reading.NotRead.NoData)),
         )
         assertEquals(InLatestScan.NotChecked, historyOf("P0420", *scans).latest)
-        assertEquals(InLatestScan.NotPresent(since = at(30)), historyOf("P0420", *scans, scan(30, carScan())).latest)
+        assertEquals(InLatestScan.NotPresent(since = at(30), monitorsReset = false), historyOf("P0420", *scans, scan(30, carScan())).latest)
     }
 
     @Test
@@ -136,7 +139,25 @@ class ScanHistoryTest {
             scan(30, carScan(stored = codes("P0300"))),
             scan(40, carScan()),
         )
-        assertEquals(CodeHistory(code("P0300"), at(10), at(30), cameBack = at(30), InLatestScan.NotPresent(since = at(40))), history)
+        assertEquals(CodeHistory(code("P0300"), at(10), at(30), cameBack = at(30), InLatestScan.NotPresent(since = at(40), monitorsReset = false)), history)
+    }
+
+    @Test
+    fun aCodeGoneAfterFewerMonitorsCompleteWentWithAMonitorReset() {
+        val complete = readiness(false, Monitor.Misfire to MonitorState.Complete, Monitor.Catalyst to MonitorState.Complete)
+        val reset = readiness(false, Monitor.Misfire to MonitorState.Incomplete, Monitor.Catalyst to MonitorState.Incomplete)
+        val history = historyOf("P0420", scan(10, carScan(stored = codes("P0420"), readiness = complete)), scan(20, carScan(readiness = reset)))
+        assertEquals(InLatestScan.NotPresent(since = at(20), monitorsReset = true), history.latest)
+    }
+
+    @Test
+    fun aCodeGoneWithoutAMonitorCountDropWentWithNoReset() {
+        val complete = readiness(false, Monitor.Misfire to MonitorState.Complete)
+        val gone = { after: Reading<Readiness> ->
+            historyOf("P0420", scan(10, carScan(stored = codes("P0420"), readiness = complete)), scan(20, carScan(readiness = after))).latest
+        }
+        assertEquals(InLatestScan.NotPresent(since = at(20), monitorsReset = false), gone(complete))
+        assertEquals(InLatestScan.NotPresent(since = at(20), monitorsReset = false), gone(Reading.NotRead.TimedOut))
     }
 
     @Test

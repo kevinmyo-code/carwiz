@@ -28,7 +28,7 @@ sealed interface InLatestScan {
 
     data object NotChecked : InLatestScan
 
-    data class NotPresent(val since: Instant) : InLatestScan
+    data class NotPresent(val since: Instant, val monitorsReset: Boolean) : InLatestScan
 }
 
 sealed interface OdometerTrend {

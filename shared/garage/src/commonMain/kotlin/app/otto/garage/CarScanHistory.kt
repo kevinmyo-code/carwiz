@@ -24,26 +24,35 @@ fun SavedCar.scanHistory(): ScanHistory<DtcCode>? {
     return ScanHistory(scans.size, scans.first().at, scans.last().at, codes, trend(readings))
 }
 
-private data class CodeTrack(val history: CodeHistory<DtcCode>, val seenAs: Set<CodeKind>) {
+private data class CodeTrack(val history: CodeHistory<DtcCode>, val seenAs: Set<CodeKind>, val monitorsWhenSeen: Int?) {
     fun seen(scan: Scan, kinds: Set<CodeKind>, read: Set<CodeKind>): CodeTrack {
         val cameBack = if (history.latest is InLatestScan.NotPresent) scan.at else history.cameBack
-        return CodeTrack(history.copy(lastSeen = scan.at, cameBack = cameBack, latest = InLatestScan.Present), seenAs - read + kinds)
+        val seenNow = history.copy(lastSeen = scan.at, cameBack = cameBack, latest = InLatestScan.Present)
+        return CodeTrack(seenNow, seenAs - read + kinds, scan.reads.monitorsComplete())
     }
 
     fun missing(scan: Scan, read: Set<CodeKind>): CodeTrack {
         if (history.latest is InLatestScan.NotPresent) return this
         val unread = seenAs - read
-        val latest = if (unread.isEmpty()) InLatestScan.NotPresent(since = scan.at) else InLatestScan.NotChecked
-        return CodeTrack(history.copy(latest = latest), unread)
+        val latest = if (unread.isEmpty()) InLatestScan.NotPresent(since = scan.at, monitorsReset(scan)) else InLatestScan.NotChecked
+        return copy(history = history.copy(latest = latest), seenAs = unread)
+    }
+
+    private fun monitorsReset(scan: Scan): Boolean {
+        val before = monitorsWhenSeen ?: return false
+        val after = scan.reads.monitorsComplete() ?: return false
+        return after < before
     }
 
     companion object {
         fun first(code: DtcCode, scan: Scan, kinds: Set<CodeKind>) =
-            CodeTrack(CodeHistory(code, scan.at, scan.at, cameBack = null, InLatestScan.Present), kinds)
+            CodeTrack(CodeHistory(code, scan.at, scan.at, cameBack = null, InLatestScan.Present), kinds, scan.reads.monitorsComplete())
     }
 }
 
 private fun CarScan.kindsRead(): Set<CodeKind> = codeReads().filter { it.second is Reading.Read }.map { it.first }.toSet()
+
+private fun CarScan.monitorsComplete(): Int? = (readiness as? Reading.Read)?.value?.monitorCount()?.complete
 
 private fun SavedCar.odometerOf(scan: Scan): OdometerReading? =
     scan.odometerFromCar()?.takeIf { it.vin == vin }?.let { carReading(it.odometer, scan.at) }

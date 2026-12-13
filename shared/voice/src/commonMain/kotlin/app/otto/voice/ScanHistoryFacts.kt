@@ -29,8 +29,8 @@ internal object ScanHistoryFacts {
     }
 
     private fun headerLine(history: ScanHistory<CarCode>): String =
-        "- Scan history: ${history.scans} scans from ${day(history.first)} to ${day(history.last)}. A code not present in the " +
-            "latest scan may have been cleared or may come back, so never say it is fixed."
+        "- Scan history: ${history.scans} scans from ${day(history.first)} to ${day(history.last)}. A code no longer present " +
+            "may come back, so never say it is fixed."
 
     private fun codeLine(code: CodeHistory<CarCode>): String {
         val seen = "- ${code.code.code} (${code.code.meaning}): first seen ${day(code.firstSeen)}"
@@ -38,10 +38,13 @@ internal object ScanHistoryFacts {
         val latest = when (val now = code.latest) {
             InLatestScan.Present -> ", present in the latest scan"
             InLatestScan.NotChecked -> ", last seen ${day(code.lastSeen)}, not checked in the latest scan"
-            is InLatestScan.NotPresent -> ", last seen ${day(code.lastSeen)}, not present in the latest scan or any scan since ${day(now.since)}"
+            is InLatestScan.NotPresent -> ", last seen ${day(code.lastSeen)}, not present in the latest scan or any scan since ${day(now.since)}${cleared(now)}"
         }
         return "$seen$back$latest."
     }
+
+    private fun cleared(gone: InLatestScan.NotPresent): String =
+        if (gone.monitorsReset) ", and the readiness monitors reset then, so it may have been cleared" else ""
 
     private fun odometerLine(history: ScanHistory<CarCode>, units: Units): String {
         val start = "- Odometer across scans:"
