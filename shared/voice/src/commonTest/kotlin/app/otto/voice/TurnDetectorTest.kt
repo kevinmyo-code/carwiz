@@ -155,6 +155,21 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun aHoldShorterThanAMicGapAsOttoStopsLeavesOnlyWhatRemainsOfHisEchoTail() = runTest {
+        val voice = ScriptedVoice()
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200)).windows())
+            delay(400)
+            emitAll(ScriptedVoice(Heard(576, 0.6f, 5_000), quiet(1_000)).windows())
+        }
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(windows, playingUntil(3_200)).toList()
+        val started = events.first()
+        assertTrue(started is TurnEvent.UserStarted, "events $events")
+        assertEquals(EchoTailStart(onset = 432.milliseconds, peak = 5_000, floor = 4_000), started.fromEchoTail)
+    }
+
+    @Test
     fun theUserTalkingOverThePickupClipIsIgnoredWhileTheEchoCancellerWarmsUp() = runTest {
         val events = heard(ScriptedVoice(speech(320, level = 25_000)), FakeTurnEndModel(), playing = { true })
         assertEquals(emptyList(), events)
