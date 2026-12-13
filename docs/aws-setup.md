@@ -478,12 +478,41 @@ The container runs `bin/rails db:prepare` before the server starts, so each depl
 
 The health check calls `/up` every 20 seconds and allows 5 failures in a row, so the container has about 100 seconds to update the schema and boot.
 
+### How long the container log is kept
+
+Kevin ruled on 2026-12-13, in #186, that the server request logs hold no IP address and that the container logs are kept for 7 days. The backend logs no IP address. See [the backend readme](../backend/README.md#request-logs).
+
+Lightsail sets the retention, and nothing in this repository or the console changes it. Checked on 2026-12-13:
+
+- The Lightsail user guide says: "The latest three days of log entries are stored before the oldest ones are replaced by the newest entries."
+- The Lightsail quota table lists "Container service logs storage days" at 4, marked not adjustable: "The maximum number of days that container service logs are stored."
+- A container in a Lightsail deployment takes only an image, a command, environment variables, and ports. It has no log setting, so Lightsail cannot send the log to CloudWatch Logs.
+
+So Lightsail keeps 3 to 4 days of the container log, never 7. That meets a 7-day ceiling. It does not keep a full 7 days.
+
+If Kevin wants a full 7 days, the cheapest way found is a copy in CloudWatch Logs, where retention can be set to 7 days. This is a proposal. Nothing is built. It needs these parts:
+
+1. A log group with 7-day retention, made once:
+
+	```
+	aws logs create-log-group --log-group-name /carwiz/backend --region us-east-2
+	aws logs put-retention-policy --log-group-name /carwiz/backend --retention-in-days 7 --region us-east-2
+	```
+
+2. A scheduled GitHub Actions workflow that runs at least once a day. It reads the log since its last run with `aws lightsail get-container-log --start-time`, and writes the events with `aws logs put-log-events`.
+3. The deploy role, or a second role, allowed `lightsail:GetContainerLog`, `logs:CreateLogStream`, and `logs:PutLogEvents` on that group. The deploy role trusts only `master`, and a scheduled run uses the default branch.
+
+At today's log volume, the cost is likely nothing, because the CloudWatch free tier covers the first 5 GB ingested each month (see [the running costs](recommendations/running-costs.md)). This is an estimate. A run that misses more than 3 days loses the entries in between.
+
 Sources:
 
 - Push an image: https://docs.aws.amazon.com/cli/latest/reference/lightsail/push-container-image.html
 - Create a deployment and its health check fields: https://docs.aws.amazon.com/cli/latest/reference/lightsail/create-container-service-deployment.html
 - Deployment states: https://docs.aws.amazon.com/cli/latest/reference/lightsail/get-container-service-deployments.html
 - Container logs: https://docs.aws.amazon.com/cli/latest/reference/lightsail/get-container-log.html
+- Container log retention: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-viewing-container-service-container-logs.html and the "Container service logs storage days" quota at https://docs.aws.amazon.com/general/latest/gr/lightsail.html
+- The fields of a container: https://docs.aws.amazon.com/lightsail/2016-11-28/api-reference/API_Container.html
+- Log group retention: https://docs.aws.amazon.com/cli/latest/reference/logs/put-retention-policy.html
 - Failed deployments keep the previous one: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services-deployments.html
 - The `lightsailctl` plugin: https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-install-software.html and https://github.com/aws/lightsailctl
 - Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
