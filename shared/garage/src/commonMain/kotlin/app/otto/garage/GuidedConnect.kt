@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.obd.Reading
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -26,14 +27,24 @@ class GuidedConnect(
 
     suspend fun connect(within: Duration): GuidedStep {
         val current = choosing.withLock { attempt?.takeIf { it.unheard() } ?: start().also { attempt = it } }
-        val step = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
+        val result = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
         forget(current)
-        return step
+        return result.getOrThrow()
     }
 
     private suspend fun forget(heard: Attempt) = choosing.withLock { if (attempt === heard) attempt = null }
 
-    private fun start(): Attempt = Attempt(scope.async { run() })
+    private fun start(): Attempt = Attempt(
+        scope.async {
+            try {
+                Result.success(run())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                Result.failure(failed)
+            }
+        },
+    )
 
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
@@ -55,7 +66,7 @@ class GuidedConnect(
     private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId?): GuidedStep =
         if (scan.reads.stored is Reading.Read) GuidedStep.FirstRead(adapter, scan.reads.activeCodes(), car) else GuidedStep.CodesNotRead(adapter)
 
-    private inner class Attempt(val step: Deferred<GuidedStep>) {
+    private inner class Attempt(val step: Deferred<Result<GuidedStep>>) {
         @Volatile private var finished: ComparableTimeMark? = null
 
         init {

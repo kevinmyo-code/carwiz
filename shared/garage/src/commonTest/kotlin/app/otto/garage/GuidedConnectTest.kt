@@ -4,6 +4,7 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -26,7 +27,7 @@ class GuidedConnectTest {
     private val radio = FakeRadio()
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
 
-    private suspend fun TestScope.watch(withCar: Boolean = true): CarWatch {
+    private suspend fun TestScope.watch(withCar: Boolean = true, radio: AdapterRadio = this@GuidedConnectTest.radio): CarWatch {
         if (withCar) saved.update { it.add(gti, "GTI") }
         return CarWatch(
             backgroundScope,
@@ -187,5 +188,24 @@ class GuidedConnectTest {
         assertEquals(GuidedStep.CutShort(SearchCut.Dismissed), guided.await())
         testScheduler.advanceTimeBy(40.seconds)
         assertEquals(ScanState.Idle, watch.scanning.state.value)
+    }
+
+    @Test
+    fun anAttemptThatFailedIsNotGivenAgainSoTheNextAskRetries() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        val failingOnce = object : AdapterRadio by radio {
+            var failed = false
+
+            override fun readiness(): RadioReadiness {
+                if (!failed) {
+                    failed = true
+                    error("the radio failed")
+                }
+                return radio.readiness()
+            }
+        }
+        val guided = watch(radio = failingOnce).guided
+        assertFailsWith<IllegalStateException> { guided.connect(within = 8.seconds) }
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
     }
 }
