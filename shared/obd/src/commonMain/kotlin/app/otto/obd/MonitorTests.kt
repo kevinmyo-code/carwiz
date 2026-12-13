@@ -1,5 +1,7 @@
 package app.otto.obd
 
+import app.otto.model.Units
+
 sealed interface MonitorTests {
     data object OlderProtocol : MonitorTests
 
@@ -28,7 +30,15 @@ data class MonitorTest(
     val highest: Double?,
 ) {
     val passed: Boolean get() = (lowest == null || value >= lowest) && (highest == null || value <= highest)
+
+    fun shownIn(units: Units): ShownTest {
+        val shown = (scale as? TestScale.Known)?.unit?.shownIn(units)
+        val of: (Double) -> Double = shown?.let { it::of } ?: { it }
+        return ShownTest(shown?.symbol, of(value), lowest?.let(of), highest?.let(of))
+    }
 }
+
+data class ShownTest(val unit: String?, val value: Double, val lowest: Double?, val highest: Double?)
 
 data class CylinderMisfires(val cylinder: Int, val thisDrive: Int?, val lastTenAverage: Int?)
 

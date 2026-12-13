@@ -1,14 +1,28 @@
 package app.otto.obd
 
+import app.otto.model.Units
+
 sealed interface TestScale {
     val id: Int
 
-    data class Known(override val id: Int, val unit: String) : TestScale
+    data class Known(override val id: Int, val unit: TestUnit) : TestScale
 
     data class Unknown(override val id: Int) : TestScale
 }
 
-internal class Scaling(val signed: Boolean, val factor: Double, val unit: String, val offset: Double = 0.0) {
+sealed interface TestUnit {
+    fun shownIn(units: Units): ShownUnit
+
+    data class Fixed(val symbol: String) : TestUnit {
+        override fun shownIn(units: Units) = ShownUnit(symbol, 0) { it }
+    }
+
+    data class Shown(val unit: LiveUnit) : TestUnit {
+        override fun shownIn(units: Units) = unit.shownIn(units)
+    }
+}
+
+internal class Scaling(val signed: Boolean, val factor: Double, val unit: TestUnit, val offset: Double = 0.0) {
     fun valueOf(raw: Int): Double = (if (signed) signedWord(raw) else raw) * factor + offset
 
     fun isScaleEnd(raw: Int, low: Boolean): Boolean = raw == if (low) lowestRaw else highestRaw
@@ -24,13 +38,21 @@ private const val WORD = 0x10000
 
 private fun signedWord(raw: Int): Int = if (raw >= SIGNED_LOWEST) raw - WORD else raw
 
-internal val rawCounts = Scaling(signed = false, factor = 1.0, unit = "")
+internal val rawCounts = Scaling(signed = false, factor = 1.0, unit = TestUnit.Fixed(""))
 
 internal fun scalingOf(id: Int): Scaling? = testScalings[id]
 
-private fun unsigned(factor: Double, unit: String, offset: Double = 0.0) = Scaling(false, factor, unit, offset)
+private val celsius = TestUnit.Shown(LiveUnit.Temperature)
+private val kilometresPerHour = TestUnit.Shown(LiveUnit.Speed)
+private val kilometres = TestUnit.Shown(LiveUnit.Distance)
 
-private fun signed(factor: Double, unit: String) = Scaling(true, factor, unit)
+private fun unsigned(factor: Double, unit: String, offset: Double = 0.0) = unsigned(factor, TestUnit.Fixed(unit), offset)
+
+private fun unsigned(factor: Double, unit: TestUnit, offset: Double = 0.0) = Scaling(false, factor, unit, offset)
+
+private fun signed(factor: Double, unit: String) = signed(factor, TestUnit.Fixed(unit))
+
+private fun signed(factor: Double, unit: TestUnit) = Scaling(true, factor, unit)
 
 private val testScalings: Map<Int, Scaling> = mapOf(
     0x01 to unsigned(1.0, ""),
@@ -40,8 +62,8 @@ private val testScalings: Map<Int, Scaling> = mapOf(
     0x05 to unsigned(0.0000305, ""),
     0x06 to unsigned(0.000305, ""),
     0x07 to unsigned(0.25, "rpm"),
-    0x08 to unsigned(0.01, "km/h"),
-    0x09 to unsigned(1.0, "km/h"),
+    0x08 to unsigned(0.01, kilometresPerHour),
+    0x09 to unsigned(1.0, kilometresPerHour),
     0x0A to unsigned(0.122, "mV"),
     0x0B to unsigned(0.001, "V"),
     0x0C to unsigned(0.01, "V"),
@@ -54,7 +76,7 @@ private val testScalings: Map<Int, Scaling> = mapOf(
     0x13 to unsigned(1.0, "milliohms"),
     0x14 to unsigned(1.0, "ohms"),
     0x15 to unsigned(1.0, "kilohms"),
-    0x16 to unsigned(0.1, "°C", offset = -40.0),
+    0x16 to unsigned(0.1, celsius, offset = -40.0),
     0x17 to unsigned(0.01, "kPa"),
     0x18 to unsigned(0.0117, "kPa"),
     0x19 to unsigned(0.079, "kPa"),
@@ -69,7 +91,7 @@ private val testScalings: Map<Int, Scaling> = mapOf(
     0x22 to unsigned(1.0, "Hz"),
     0x23 to unsigned(1.0, "kHz"),
     0x24 to unsigned(1.0, "counts"),
-    0x25 to unsigned(1.0, "km"),
+    0x25 to unsigned(1.0, kilometres),
     0x26 to unsigned(0.1, "mV/ms"),
     0x27 to unsigned(0.01, "g/s"),
     0x28 to unsigned(1.0, "g/s"),
@@ -110,7 +132,7 @@ private val testScalings: Map<Int, Scaling> = mapOf(
     0x8D to signed(0.00390625, "mA"),
     0x8E to signed(0.001, "A"),
     0x90 to signed(1.0, "ms"),
-    0x96 to signed(0.1, "°C"),
+    0x96 to signed(0.1, celsius),
     0x99 to signed(0.1, "kPa"),
     0x9C to signed(0.01, "°"),
     0x9D to signed(0.5, "°"),

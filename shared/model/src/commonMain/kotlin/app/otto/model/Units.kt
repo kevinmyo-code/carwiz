@@ -16,6 +16,8 @@ enum class DistanceUnit(val symbol: String, val spoken: String, private val perM
     ;
 
     fun fromMiles(distance: Miles): Int = (distance.value * perMile).roundToInt()
+
+    fun fromKilometres(distance: Double): Double = distance * perMile / KILOMETRES_PER_MILE
 }
 
 enum class SpeedUnit(val symbol: String, val spoken: String, private val perKilometrePerHour: Double) {

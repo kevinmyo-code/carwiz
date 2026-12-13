@@ -27,7 +27,7 @@ class GarageCarTools(
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
-    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN))
+    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
 
     private companion object {
         val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

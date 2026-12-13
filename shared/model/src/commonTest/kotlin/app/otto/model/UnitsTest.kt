@@ -28,6 +28,12 @@ class UnitsTest {
     }
 
     @Test
+    fun aDistanceInKilometresIsShownInMilesOrLeftAsIs() {
+        assertEquals(62.1371, Units.UsCustomary.distance.fromKilometres(100.0), 1e-4)
+        assertEquals(100.0, Units.Metric.distance.fromKilometres(100.0))
+    }
+
+    @Test
     fun aSpeedInKilometresPerHourIsShownInMilesPerHourOrLeftAsIs() {
         assertEquals(62.1371, Units.UsCustomary.speed.fromKilometresPerHour(100.0), 1e-4)
         assertEquals(100.0, Units.Metric.speed.fromKilometresPerHour(100.0))

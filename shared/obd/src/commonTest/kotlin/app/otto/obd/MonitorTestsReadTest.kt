@@ -1,5 +1,7 @@
 package app.otto.obd
 
+import app.otto.model.Units
+import kotlin.math.round
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -52,7 +54,7 @@ class MonitorTestsReadTest {
     fun aResultIsDecodedWithItsStandardUnitAndScaling() = runTest {
         val threshold = results().testsOf(0x01).first()
         assertEquals(TestId(0x01), threshold.test)
-        assertEquals(TestScale.Known(0x0A, "mV"), threshold.scale)
+        assertEquals(TestScale.Known(0x0A, TestUnit.Fixed("mV")), threshold.scale)
         assertEquals(366.0, threshold.value, 1e-6)
         assertEquals(488.0, threshold.highest!!, 1e-6)
         assertTrue(threshold.passed)
@@ -85,11 +87,36 @@ class MonitorTestsReadTest {
     fun aSignedScalingDecodesANegativeValue() = runTest {
         val cold = car + ("0621" to "4621F196FF9CFC18012C")
         val test = results(cold).testsOf(0x21).single()
-        assertEquals(TestScale.Known(0x96, "°C"), test.scale)
+        assertEquals(TestScale.Known(0x96, TestUnit.Shown(LiveUnit.Temperature)), test.scale)
         assertEquals(-10.0, test.value, 1e-6)
         assertEquals(-100.0, test.lowest!!, 1e-6)
         assertEquals(30.0, test.highest!!, 1e-6)
     }
+
+    @Test
+    fun aTemperatureTestIsShownInThePhonesUnits() = runTest {
+        val cold = results(car + ("0621" to "4621F196FF9CFC18012C")).testsOf(0x21).single()
+        assertEquals(ShownTest("°F", 14.0, -148.0, 86.0), cold.shownIn(Units.UsCustomary).rounded())
+        assertEquals(ShownTest("°C", -10.0, -100.0, 30.0), cold.shownIn(Units.Imperial).rounded())
+    }
+
+    @Test
+    fun aSpeedOrDistanceTestIsShownInThePhonesUnitsAndOtherUnitsStayAsTheyAre() = runTest {
+        val speed = results(car + ("0621" to "4621F10900640000FFFF")).testsOf(0x21).single()
+        assertEquals(ShownTest("mph", 62.0, null, null), speed.shownIn(Units.UsCustomary).rounded())
+        assertEquals(ShownTest("km/h", 100.0, null, null), speed.shownIn(Units.Metric).rounded())
+        val distance = results(car + ("0621" to "4621F125006400000064")).testsOf(0x21).single()
+        assertEquals(ShownTest("mi", 62.0, null, 62.0), distance.shownIn(Units.UsCustomary).rounded())
+        val volts = results().testsOf(0x01).first()
+        assertEquals(ShownTest("mV", 366.0, null, 488.0), volts.shownIn(Units.UsCustomary).rounded())
+    }
+
+    @Test
+    fun aTestInAnUnknownUnitIsShownRawWithNoUnit() = runTest {
+        assertEquals(ShownTest(null, 16.0, 5.0, 32.0), results().testsOf(0x01)[1].shownIn(Units.UsCustomary))
+    }
+
+    private fun ShownTest.rounded() = ShownTest(unit, round(value), lowest?.let(::round), highest?.let(::round))
 
     @Test
     fun misfireCountsArePerCylinderAndACylinderNotReadStaysAFailure() = runTest {

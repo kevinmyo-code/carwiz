@@ -13,7 +13,9 @@ import app.otto.obd.MonitorTests
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.obd.TestId
+import app.otto.obd.LiveUnit
 import app.otto.obd.TestScale
+import app.otto.obd.TestUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -94,7 +96,7 @@ class AskedCarToolsTest {
 
     @Test
     fun monitorTestsReachOttoWithMisfiresPerCylinderSystemTestsAndWhatWasNotRead() = runTest {
-        val catalyst = MonitorTest(MonitorId(0x21), TestId(0x91), TestScale.Known(0x20, ""), 0.25, null, 0.7)
+        val catalyst = MonitorTest(MonitorId(0x21), TestId(0x91), TestScale.Known(0x20, TestUnit.Fixed("")), 0.25, null, 0.7)
         val results = MonitorTests.Results(
             mapOf(
                 MonitorId(0x21) to Reading.Read(listOf(catalyst)),
@@ -112,6 +114,14 @@ class AskedCarToolsTest {
     }
 
     @Test
+    fun aTemperatureTestReachesOttoInThePhonesUnits() = runTest {
+        val heater = MonitorTest(MonitorId(0x61), TestId(0x91), TestScale.Known(0x96, TestUnit.Shown(LiveUnit.Temperature)), 90.0, null, 100.0)
+        val read = OnDemand.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x61) to Reading.Read(listOf(heater))))))
+        assertTrue("(value 194 °F, upper limit 212 °F)" in tools(tests = read, units = Units.UsCustomary).run(readTests))
+        assertTrue("(value 90 °C, upper limit 100 °C)" in tools(tests = read, units = Units.Imperial).run(readTests))
+    }
+
+    @Test
     fun anUnknownUnitReachesOttoAsUnknown() = runTest {
         val raw = MonitorTest(MonitorId(0x01), TestId(0x85), TestScale.Unknown(0x70), 16.0, 5.0, 32.0)
         val answer = tools(tests = OnDemand.Done(Reading.Read(MonitorTests.Results(mapOf(MonitorId(0x01) to Reading.Read(listOf(raw))))))).run(readTests)
@@ -125,5 +135,5 @@ class AskedCarToolsTest {
     }
 
     private fun misfire(monitor: Int, test: Int, count: Double) =
-        MonitorTest(MonitorId(monitor), TestId(test), TestScale.Known(0x24, "counts"), count, null, null)
+        MonitorTest(MonitorId(monitor), TestId(test), TestScale.Known(0x24, TestUnit.Fixed("counts")), count, null, null)
 }
