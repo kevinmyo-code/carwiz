@@ -5,10 +5,12 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -25,6 +27,7 @@ class OttoCallTest {
         val knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(),
         rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
         val routing: FakeAudioRouting = FakeAudioRouting(),
+        val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
@@ -33,7 +36,7 @@ class OttoCallTest {
         val log = mutableListOf<String>()
         val call = OttoCall(
             first,
-            CallAudio(Microphone { emptyFlow() }, speaker, routing),
+            CallAudio(Microphone { emptyFlow() }, speaker, routing, holds),
             VoiceVendors(
                 speechToText = FakeSpeechToText(clock),
                 model = model,
@@ -149,6 +152,28 @@ class OttoCallTest {
         val failure = assertFailsWith<IllegalStateException> { parts.call.run() }
         assertEquals("route Speaker failed", failure.message)
         assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
+    }
+
+    @Test
+    fun aPhoneCallHoldsOttoUntilItEndsAndTheScreenSeesTheHold() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(1)
+        assertTrue(parts.call.onHold.value)
+        assertFalse(parts.speaker.playing)
+        parts.holds.value = CallHold.Released
+        delay(1)
+        assertFalse(parts.call.onHold.value)
+        parts.holds.value = CallHold.Held(HoldCause.Loss)
+        delay(1)
+        calling.cancel()
+        calling.join()
+        assertEquals(
+            listOf("hold_start reason=loss_transient", "hold_end reason=gain", "hold_start reason=loss", "hold_end reason=call_end"),
+            parts.log.filter { it.startsWith("hold_") },
+        )
     }
 
     @Test

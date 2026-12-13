@@ -31,7 +31,8 @@ class AudioModeSwitchTest {
                 }
             }
         }
-        val switch = AudioModeSwitch(first, routing, microphone, textToSpeech, speaker)
+        val log = mutableListOf<String>()
+        val switch = AudioModeSwitch(first, routing, microphone, textToSpeech, speaker, VoiceLog { log += it })
     }
 
     @Test
@@ -131,5 +132,51 @@ class AudioModeSwitchTest {
         parts.switch.switchTo(AudioMode.Earpiece)
         assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
         assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+    }
+
+    @Test
+    fun aHoldSilencesOttoAndTurnsTheMicOffUntilItIsReleased() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        val heardAtMs = mutableListOf<Long>()
+        val hearing = launch { parts.switch.microphone.windows().collect { heardAtMs += parts.clock.nowMs } }
+        parts.switch.speaker.play(clip("pickup_1"))
+        delay(100)
+        parts.switch.hold(HoldCause.LossTransient)
+        delay(1)
+        assertEquals(0, parts.listening)
+        assertFalse(parts.speaker.playing)
+        assertTrue(parts.switch.onHold.value)
+        assertEquals(emptyList(), parts.switch.textToSpeech.speak("You have one code.").toList())
+        parts.switch.speaker.play(clip("pickup_2"))
+        assertEquals(listOf("pickup_1"), parts.speaker.played.map { it.what })
+        delay(400)
+        parts.switch.resume()
+        delay(100)
+        hearing.cancel()
+        assertFalse(parts.switch.onHold.value)
+        assertEquals(listOf(32L, 64L, 96L, 533L, 565L, 597L), heardAtMs)
+        assertEquals(listOf("hold_start reason=loss_transient", "hold_end reason=gain"), parts.log)
+    }
+
+    @Test
+    fun hangingUpWhileHeldEndsTheHoldAndReleasesTheRoute() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        parts.switch.hold(HoldCause.Loss)
+        parts.switch.end()
+        assertEquals(listOf("hold_start reason=loss", "hold_end reason=call_end"), parts.log)
+        assertEquals(listOf(AudioMode.Speaker, null), parts.routing.routed)
+    }
+
+    @Test
+    fun aSecondLossWhileHeldStartsNoSecondHold() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        parts.switch.hold(HoldCause.LossTransient)
+        parts.switch.hold(HoldCause.Loss)
+        parts.switch.resume()
+        parts.switch.resume()
+        assertEquals(listOf("hold_start reason=loss_transient", "hold_end reason=gain"), parts.log)
     }
 }

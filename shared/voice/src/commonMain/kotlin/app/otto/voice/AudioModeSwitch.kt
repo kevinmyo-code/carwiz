@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 
 class AudioModeSwitch(
     first: AudioMode,
@@ -17,15 +17,18 @@ class AudioModeSwitch(
     private val mic: Microphone,
     private val voice: TextToSpeech,
     private val out: Speaker,
+    private val log: VoiceLog,
 ) {
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
-    private val spoken: Boolean get() = current.value.spoken
+    private val held = MutableStateFlow(false)
+    val onHold: StateFlow<Boolean> = held.asStateFlow()
+    private val spoken: Boolean get() = current.value.spoken && !held.value
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        current.map { it.spoken }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
+        combine(current, held) { mode, onHold -> mode.spoken && !onHold }.distinctUntilChanged().flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
 
     val textToSpeech = object : TextToSpeech {
@@ -66,8 +69,22 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
+    fun hold(cause: HoldCause) {
+        if (ended || held.value) return
+        held.value = true
+        out.stop()
+        log.write("hold_start reason=${cause.wire}")
+    }
+
+    fun resume() {
+        if (ended || !held.value) return
+        held.value = false
+        log.write("hold_end reason=gain")
+    }
+
     fun end() {
         ended = true
+        if (held.value) log.write("hold_end reason=call_end")
         routing.release()
     }
 }
