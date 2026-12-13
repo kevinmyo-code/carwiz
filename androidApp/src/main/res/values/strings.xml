@@ -70,6 +70,12 @@
     <string name="code_kind_permanent_lower">permanent</string>
     <string name="history">History</string>
     <string name="history_line">First seen %1$s, last seen %2$s</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
+    <string name="maintenance_about">About %1$s</string>
+    <string name="service_oil_change">Oil change</string>
+    <string name="service_tire_rotation">Tire rotation</string>
+    <string name="service_brake_pads">Brake pads</string>
     <string name="last_scan_readings">Last scan readings</string>
     <string name="readiness_failed">Could not read the readiness monitors. Scan again.</string>
     <string name="monitor_complete">Ready</string>
