@@ -10,6 +10,7 @@ class OttoTalk(
     private val onCut: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit,
     private val canResume: Boolean = false,
     private val silence: () -> Unit = {},
+    private val floor: Int = 0,
 ) {
     private var pausedAt: TimeMark? = null
     private var cut = false
@@ -17,9 +18,10 @@ class OttoTalk(
     val active: Boolean get() = job.isActive
     val paused: Boolean get() = pausedAt != null
     val pausedFor: Duration get() = pausedAt?.elapsedNow() ?: Duration.ZERO
+    val spokenChars: Int get() = maxOf(floor, count.spokenChars)
 
     fun cancel(reason: CutReason) {
-        if (job.isActive || paused) onCut(reason, count.shownChars, count.spokenChars)
+        if (job.isActive || paused) onCut(reason, count.shownChars, spokenChars)
         pausedAt = null
         cut = true
         job.cancel()

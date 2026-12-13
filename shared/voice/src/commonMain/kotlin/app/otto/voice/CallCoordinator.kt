@@ -145,7 +145,7 @@ class CallCoordinator(
         if (talk == null || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
-        if (!talk.active) answerer.heard(talk.count.spokenChars)
+        if (!talk.active) answerer.heard(talk.spokenChars)
     }
 
     private fun CoroutineScope.resay(talk: OttoTalk): OttoTalk? {
@@ -155,20 +155,27 @@ class CallCoordinator(
             return null
         }
         val from = talk.count.heardChars
-        val floor = talk.count.spokenChars
+        val floor = talk.spokenChars
         val again = TalkCount()
+        again.shown(talk.count.text)
+        timer.stopwatch().let { now -> again.spoken(from, now, now) }
+        var speaking: Job? = null
         val saying = launch {
             talk.join()
-            val rest = talk.count.text.drop(from)
-            if (rest.isNotBlank()) {
+            again.shown(talk.count.text.drop(again.shownChars))
+            val rest = again.text.drop(from)
+            if (rest.isNotBlank() && !again.isFrozen) {
                 timer.resumeResay(rest.length)
-                reply(flowOf(rest), again)
+                replyUntilPaused(flowOf(rest), again) { voice ->
+                    speaking = voice
+                    if (again.isFrozen) voice.cancel()
+                }
             }
-            answerer.heard(talk.count.shownChars)
+            answerer.heard(if (again.isFrozen) maxOf(floor, again.spokenChars) else again.shownChars)
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()
-        return OttoTalk(saying, again, { reason, _, spoken -> talk.cutAt(reason, maxOf(floor, from + spoken)) })
+        return OttoTalk(saying, again, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor)
     }
 
     private fun heardSoFar(text: String) {

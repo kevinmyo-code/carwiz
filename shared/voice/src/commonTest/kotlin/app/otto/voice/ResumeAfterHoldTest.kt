@@ -85,6 +85,30 @@ class ResumeAfterHoldTest {
     }
 
     @Test
+    fun aSecondHoldDuringTheResayPausesItAndItGoesOnFromTheSentenceNotHeard() = runTest {
+        val parts = Parts(this, listOf(threeSentences, okay))
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("Any codes?")
+        delay(1_300)
+        parts.hold()
+        delay(1_700)
+        parts.release()
+        delay(1_000)
+        parts.hold()
+        delay(1_000)
+        parts.release()
+        delay(3_000)
+        assertEquals(listOf("One.", "Two.", "Three.", "Two.", "Three.", "Three."), parts.repliesSpoken)
+        assertEquals(1, parts.call.transcript.value.count { it.text == "One. Two. Three." })
+        assertEquals(listOf(" Two. Three.".length, " Three.".length), parts.log.filter { it.startsWith("resume_resay chars=") }.map { it.substringAfter("=").toInt() })
+        parts.call.type("And?")
+        delay(2_000)
+        calling.cancel()
+        assertEquals(ModelMessage.OttoSaid("One. Two. Three."), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
+    }
+
+    @Test
     fun aReplyHeldBeforeAnyWordWasHeardIsSaidWholeWhenTheHoldEnds() = runTest {
         val parts = Parts(this, listOf(threeSentences))
         val calling = launch { parts.call.run() }
