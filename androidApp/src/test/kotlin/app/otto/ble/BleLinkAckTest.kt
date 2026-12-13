@@ -5,13 +5,12 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
+import android.bluetooth.BluetoothManager
 import app.otto.garage.Connection
-import app.otto.garage.ScanProblem
 import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
 import java.util.UUID
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
@@ -21,7 +20,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
-import org.robolectric.shadows.ShadowBluetoothDevice
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [AckingGatt::class])
@@ -41,7 +39,7 @@ class BleLinkAckTest {
     private fun bleUuid(short: String): UUID = UUID.fromString("0000$short-0000-1000-8000-00805F9B34FB")
 
     private fun adapter(): BluetoothDevice {
-        val device = ShadowBluetoothDevice.newInstance(address)
+        val device = RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address)
         shadowOf(device).setGattConnectionInterceptor { real ->
             val gatt = Shadow.extract<AckingGatt>(real)
             gatt.writeAck = writeAck
@@ -77,14 +75,14 @@ class BleLinkAckTest {
     }
 
     @Test
-    fun notificationsThatAreNeverAcknowledgedFailTheConnect() = runTest {
-        descriptorAck = GattAck.Never
-        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+    fun notifySetupAcknowledgedWithAnErrorStillOpens() = runTest {
+        descriptorAck = GattAck.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
+        openLink().write("ATZ\r".encodeToByteArray())
     }
 
     @Test
-    fun notificationsAcknowledgedWithAnErrorFailTheConnect() = runTest {
-        descriptorAck = GattAck.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
-        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+    fun notifySetupThatIsNeverAcknowledgedStillOpens() = runTest {
+        descriptorAck = GattAck.Never
+        openLink().write("ATZ\r".encodeToByteArray())
     }
 }

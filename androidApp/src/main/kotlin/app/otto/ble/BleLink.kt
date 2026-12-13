@@ -114,23 +114,21 @@ internal class BleLink private constructor(
             fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid == end.service && it.uuid == end.uuid }
             val notifyEnd = real(ends.notify)
             log.write(LogTopic.Ble, "serial notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
-            if (!enableNotifications(gatt, notifyEnd, events, log)) return Connection.Failed(ScanProblem.CouldNotConnect)
+            enableNotifications(gatt, notifyEnd, events, log)
             return Connection.Open(BleLink(gatt, real(ends.write), events, maxWriteFor(mtu), log))
         }
 
         @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-        private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents, log: DebugLog): Boolean {
+        private suspend fun enableNotifications(gatt: BluetoothGatt, notifyEnd: BluetoothGattCharacteristic, events: GattEvents, log: DebugLog) {
             gatt.setCharacteristicNotification(notifyEnd, true)
-            val cccd = notifyEnd.getDescriptor(CCCD) ?: return true
+            val cccd = notifyEnd.getDescriptor(CCCD) ?: return
             val value = if (notifyEnd.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
                 BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             } else {
                 BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
             }
             val status = if (gatt.send(cccd, value)) withTimeoutOrNull(NOTIFY_SETUP) { events.notifying.await() } else null
-            val acknowledged = status == BluetoothGatt.GATT_SUCCESS
-            if (!acknowledged) log.write(LogTopic.Ble, "notifications not acknowledged: status=$status")
-            return acknowledged
+            if (status != BluetoothGatt.GATT_SUCCESS) log.write(LogTopic.Ble, "notifications not acknowledged: status=$status, opening anyway")
         }
     }
 }
