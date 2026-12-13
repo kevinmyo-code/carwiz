@@ -208,4 +208,21 @@ class GuidedConnectTest {
         assertFailsWith<IllegalStateException> { guided.connect(within = 8.seconds) }
         assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
     }
+
+    private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
+
+    @Test
+    fun aGuidedCallAfterAnInAppPickReportsTheCarWaitingForANameWithoutReadingAgain() = runTest {
+        radio.sightings = everySecond(speaker)
+        val watch = watch(withCar = false)
+        val guided = async { watch.guided.connect(within = 8.seconds) }
+        testScheduler.advanceTimeBy(2.seconds)
+        launch { watch.scanning.read(obdLink, target = null) }
+        assertEquals(GuidedStep.CutShort(SearchCut.Read), guided.await())
+        testScheduler.advanceTimeBy(10.seconds)
+        val offer = assertIs<ScanState.NewCar>(watch.scanning.state.value)
+        assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), car = null), watch.guided.connect(within = 8.seconds))
+        assertEquals(offer, watch.scanning.state.value)
+        assertEquals(1, codeReads())
+    }
 }
