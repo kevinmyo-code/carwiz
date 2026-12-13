@@ -4,6 +4,8 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.OdometerReading
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
@@ -14,7 +16,14 @@ sealed interface CarSnapshot {
     data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
 }
 
-data class CarSetup(val details: CarDetails, val odometer: OdometerReading?, val gaps: List<CriticalGap>, val notKnown: List<CriticalDetail> = emptyList())
+data class CarSetup(
+    val details: CarDetails,
+    val odometer: OdometerReading?,
+    val gaps: List<CriticalGap>,
+    val notKnown: List<CriticalDetail> = emptyList(),
+    val log: List<ServiceEntry> = emptyList(),
+    val quickCheck: List<ServiceItem> = emptyList(),
+)
 
 val CarSnapshot.name: String?
     get() = when (this) {

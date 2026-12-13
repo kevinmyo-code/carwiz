@@ -4,12 +4,18 @@ import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
+import app.otto.garage.logService
+import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -24,7 +30,8 @@ import kotlin.time.Instant
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
-    private val nothingKnown = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
+    private val nothingKnown =
+        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries)
 
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
@@ -40,6 +47,7 @@ class CarSnapshotsTest {
                 decoded.copy(fuel = Fuel.Hybrid),
                 oldReading,
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
+                quickCheck = ServiceItem.entries,
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
         )
@@ -83,5 +91,16 @@ class CarSnapshotsTest {
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
         assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
+    }
+
+    @Test
+    fun ottoGetsTheCarsMaintenanceLogAndOnlyTheQuickCheckItemsStillToAsk() {
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
+        val garage = Garage(cars = listOf(car("GTI")), selected = CarId("GTI"))
+            .logService(CarId("GTI"), oil)
+            .serviceNotKnown(CarId("GTI"), ServiceItem.BrakePads, at - 2.days)
+        val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
+        assertEquals(listOf(oil), setup.log)
+        assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
     }
 }

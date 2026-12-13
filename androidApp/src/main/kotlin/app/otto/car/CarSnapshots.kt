@@ -16,7 +16,14 @@ import kotlin.time.Instant
 
 fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
     val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
-    val setup = CarSetup(car.details, car.odometer, car.criticalGaps(now), car.notKnownDetails(now))
+    val setup = CarSetup(
+        car.details,
+        car.odometer,
+        car.criticalGaps(now),
+        car.notKnownDetails(now),
+        car.maintenance.newestFirst(),
+        car.maintenance.quickCheck(now),
+    )
     val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
     return CarSnapshot.Scanned(
         car = car.name,

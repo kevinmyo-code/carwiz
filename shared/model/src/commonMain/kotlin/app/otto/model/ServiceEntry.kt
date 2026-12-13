@@ -22,3 +22,5 @@ sealed interface DoneWhen {
 }
 
 data class ServiceEntry(val item: ServiceItem, val done: DoneWhen, val mileage: Miles?, val source: EntrySource)
+
+fun List<ServiceEntry>.newestFirst(): List<ServiceEntry> = sortedByDescending { it.done.roughly }

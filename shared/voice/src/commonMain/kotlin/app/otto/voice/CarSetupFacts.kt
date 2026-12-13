@@ -26,7 +26,7 @@ internal object CarSetupFacts {
         gapsLine(setup.gaps, units),
         setup.notKnown.takeIf { it.isNotEmpty() }
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
-    )
+    ) + MaintenanceFacts.lines(setup, units)
 
     private fun detailsLine(details: CarDetails): String? {
         val name = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }

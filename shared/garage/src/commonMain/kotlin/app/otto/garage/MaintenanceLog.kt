@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.newestFirst
 import app.otto.model.stillNotKnown
 import kotlin.time.Instant
 
@@ -10,7 +11,7 @@ data class MaintenanceLog(val entries: List<ServiceEntry> = emptyList(), val not
 
     fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
 
-    fun newestFirst(): List<ServiceEntry> = entries.sortedByDescending { it.done.roughly }
+    fun newestFirst(): List<ServiceEntry> = entries.newestFirst()
 
     fun quickCheck(now: Instant): List<ServiceItem> =
         ServiceItem.entries.filter { item -> entries.none { it.item == item } && !notKnown.stillNotKnown(item, now) }

@@ -1,7 +1,9 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
+import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.Units
 import kotlin.time.Instant
 
 internal object ServiceWords {
@@ -21,12 +23,21 @@ internal object ServiceWords {
 
     fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(item, toldNow(done), mileage)
 
+    fun logged(entry: ServiceEntry, units: Units): String =
+        words(entry.item, logged(entry.done), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
+
     private fun words(item: ServiceItem, done: String, mileage: String?): String =
         "${spoken(item)} $done" + mileage?.let { ", at $it" }.orEmpty()
 
     private fun toldNow(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${day(done.day)}"
         is DoneWhen.About -> if (done.monthsAgo == 0) "this month" else "about ${months(done.monthsAgo)} ago"
+    }
+
+    private fun logged(done: DoneWhen): String = when (done) {
+        is DoneWhen.On -> "on ${day(done.day)}"
+        is DoneWhen.About ->
+            if (done.monthsAgo == 0) "in the month up to ${day(done.toldAt)}" else "about ${months(done.monthsAgo)} before ${day(done.toldAt)}"
     }
 
     private fun months(count: Int): String = if (count == 1) "1 month" else "$count months"
