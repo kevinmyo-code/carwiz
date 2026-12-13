@@ -6,7 +6,7 @@ This page builds on [the transport recommendation](obd-adapter-transport.md), wh
 
 - Which adapters can Otto tell a user to buy today?
 - What should Otto avoid naming?
-- How should the in-call setup flow work after #126 merges?
+- How should the in-call setup flow work?
 
 Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are from `origin/dev` at `a4e40e7`.
 
@@ -30,7 +30,7 @@ The Android app connects over BLE only. The classic Bluetooth fallback, decided 
 | `BleLink` opens GATT with `TRANSPORT_LE`. | `androidApp/src/main/kotlin/app/otto/ble/BleLink.kt:76` |
 | Known GATT layouts: `FFE0` with `FFE1`, `FFF0` with `FFF1` and `FFF2`, and the Nordic UART service. | `androidApp/src/main/kotlin/app/otto/ble/SerialEnds.kt:20` to `:28` |
 | With no known layout, the link uses the first notify characteristic and the first write characteristic. | `SerialEnds.kt:37` to `:39` |
-| Each write waits for its acknowledgement before the next chunk. | `BleLink.kt:41` to `:48` |
+| A write characteristic with the write property gets write with response: each chunk waits up to 2 s for its acknowledgement, and a missing one does not fail the write. Any other write characteristic gets write without response, with a 10 ms pause after each chunk. | `BleLink.kt:41` to `:53`, `:69` to `:70` |
 | The name list (`OBD`, `ELM`, `VLINK`, `VGATE`, `VEEPEAK`, `ICAR`, `V020`) only ranks sightings. It filters nothing out. | `shared/garage/src/commonMain/kotlin/app/otto/garage/AdapterRadio.kt:25`, `Scanning.kt:150` to `:151` |
 | `ByteLink` is a suspend `write` and a `Flow` of incoming bytes. It names no transport. | `shared/obd/src/commonMain/kotlin/app/otto/obd/ByteLink.kt:5` to `:9` |
 | `AdapterRadio` is the only port to the radio. A classic radio would be a second implementation of it. | `AdapterRadio.kt:17` to `:23` |
@@ -119,7 +119,7 @@ This is a coverage note. The launch regions are not decided, and Kevin's region 
 
 `[KEVIN: the launch regions, and whether Otto quotes prices outside the US. Proposed: Otto quotes US prices only, and elsewhere says where to look without a number.]`
 
-## The in-call setup flow, after #126 merges
+## The in-call setup flow
 
 The flow follows #137: Otto notices that no adapter has connected, explains what one is, says what to buy, helps find the port, guides the plug-in, and confirms the first read. It runs inside the normal call with no new setup screen, as [the product brief](../product-brief.md) requires.
 
@@ -128,7 +128,7 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 - Use `Garage.adapters`. It is a map from adapter address to `AdapterProfile` (`shared/garage/.../Garage.kt:33`). `Scanning` adds an entry each time an adapter answers (`Scanning.kt:90`, `:94`, `:117`, `:130`), through `rememberAdapter` (`Garage.kt:50`). An empty map means that no adapter has ever answered on this install.
 - The garage backs up and restores with Android backup (decided 2026-12-12). So a user on a new phone keeps the history, and Otto does not tell them to buy an adapter they own.
 - Do not use `SavedHold`. It stores only the adapter held now (`SavedHold.kt:13` to `:26`). It is empty after the user forgets the adapter, so it cannot tell "never" from "not now".
-- #126 adds car details to the snapshot (`CarSetup`) and changes `CarTools.car` from a `StateFlow` to a function. It adds no adapter state. Nothing in #126 needs to change.
+- #126 added car details to the snapshot (`CarSetup`) and changed `CarTools.car` from a `StateFlow` to a function. It added no adapter state.
 - An empty map does not mean the user owns no adapter. They may own one that never connected, such as a classic-only unit. Otto asks "Do you have one?" before it suggests a purchase.
 
 ### The tool shape in `shared/voice`
@@ -164,7 +164,7 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 
 	The tool is `connect_adapter`, a new `OttoTool` entry with no parameters. The Android adapter runs the existing `Scanning` flow and maps each `ScanProblem` (`Scanning.kt:17` to `:28`) to a `SetupStop`. Several problems can share one stop. The tool answer tells Otto what to say next. A table maps each `SetupStop` to its next step, not a chain of `if` checks.
 
-3. Add one tool for the port location, `find_obd_port`, with no parameters. It reads the car's make, model, and year from the `CarSetup` that #126 adds. It answers from a `PortLocations` port with one of two results: a checked location from the table, or "not in the table". On the second result Otto uses its own knowledge with a hedge, or the fallback below.
+3. Add one tool for the port location, `find_obd_port`, with no parameters. It reads the car's make, model, and year from `CarSetup`. It answers from a `PortLocations` port with one of two results: a checked location from the table, or "not in the table". On the second result Otto uses its own knowledge with a hedge, or the fallback below.
 
 4. Keep the adapter picks in one table in `shared/voice`: the names, the radio, the price band, and the date the price was read. The system prompt reads that table, so the picks live in one place. `[KEVIN: should the picks come from the backend instead, so a price or pick changes without an app release?]`
 
@@ -188,7 +188,7 @@ Recommendation: start with the curated table for the test cars, plus the model's
 
 ### The honest fallback
 
-When neither the table nor the model is sure, Otto says so and describes the usual spot. A 1998 EPA letter to makers puts the connector in the passenger compartment, between the driver's end of the dashboard and 300 mm past the car's centerline. The preferred spot is between the steering column and the centerline.
+When neither the table nor the model is sure, Otto says so and describes the usual spot. Not confirmed: a 1998 EPA letter to makers may put the connector in the passenger compartment, between the driver's end of the dashboard and 300 mm past the car's centerline, with the preferred spot between the steering column and the centerline. That claim comes from a search snippet. The letter itself was not opened. See [Not confirmed](#not-confirmed).
 
 Otto's words, as a draft:
 
@@ -232,6 +232,7 @@ Otto names two adapters, one price band each, and one place to buy. Then it stop
 - The sleep current of the Vgate iCar Pro BLE4.0 and the Veepeak OBDCheck BLE.
 - The chip inside the Veepeak and Vgate adapters.
 - Whether BlueDriver or the Carista adapter work with third-party apps.
+- The 1998 EPA letter VPCD-98-14 on where the connector goes. Its content comes from a search snippet, and the letter was not opened. Otto's fallback words do not depend on it.
 
 Before Otto names any adapter, run the bench test in [the transport recommendation](obd-adapter-transport.md#risks-and-what-to-test-first) on each adapter Otto names. Record the GATT layout and the sleep current.
 
