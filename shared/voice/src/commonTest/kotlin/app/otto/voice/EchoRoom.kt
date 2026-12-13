@@ -33,7 +33,7 @@ class EchoRoom(private val speaker: Speaker, private vararg val cues: Cue) : Voi
         if (wasPlaying && !playing) stops++
         wasPlaying = playing
         val heard = user ?: if (playing) echo(AudioWindow.MS) else silence
-        emit(ScriptedVoice.windowOf(heard))
+        emit(ScriptedVoice.windowOf(heard, ScriptedVoice.capturedNow()))
     }
 
     private companion object {
