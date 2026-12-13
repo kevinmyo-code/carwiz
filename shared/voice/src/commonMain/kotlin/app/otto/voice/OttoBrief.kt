@@ -44,11 +44,11 @@ object OttoBrief {
             "the user called about. " + MaintenanceFacts.GUIDE + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
     private val CONSULT_GUIDE =
-        "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Never offer a deeper look in your own words. " +
-            "Call it when the user asks for a deeper look or a second opinion, when the user pushes back on your answer, or on the user's " +
-            "next turn after it told you to offer one. It reads the user's own words and decides whether a deeper look runs, so it may tell " +
-            "you to offer one or that none ran. If it tells you to offer, ask in one short question. A request to check the car again is not " +
-            "a deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
+        "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
+            "for a deeper look or a second opinion, when the user pushes back on your answer, when the car facts say one may be offered, " +
+            "and on the user's next turn after a deeper look was offered. Never offer one in your own words: the tool speaks the offer for " +
+            "you, and a deeper look runs only when the user answers that offer with a plain yes. A request to check the car again is not a " +
+            "deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
             "Then say what it found in two to four short sentences, in your own words. "
 
     private val ADAPTER_GUIDE =
@@ -81,6 +81,8 @@ object OttoBrief {
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
     const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data."
+
+    const val DEEPER_LOOK_OFFER = "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?"
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 

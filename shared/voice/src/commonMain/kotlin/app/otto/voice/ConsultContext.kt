@@ -5,6 +5,6 @@ data class ConsultContext(
     val car: CarSnapshot,
     val adapter: AdapterSeen,
     val consultsThisCall: Int,
-    val consultRunning: Boolean,
+    val consultedThisTurn: Boolean,
     val offeredLastTurn: ConsultWhy?,
 )

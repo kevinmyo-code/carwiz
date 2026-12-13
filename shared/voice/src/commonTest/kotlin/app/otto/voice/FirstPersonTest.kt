@@ -50,7 +50,7 @@ class FirstPersonTest {
         listOf(tool.description) + Units.entries.flatMap { units -> tool.parameters(units).map { it.description } }
     }
 
-    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ConsultReport.OFFER_IT +
+    private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ToolOutcome.Offer(ConsultWhy.UserAsked).result +
         listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.StillRunning).map { ConsultReport.of(it).result }
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
@@ -58,7 +58,7 @@ class FirstPersonTest {
     }
 
     private val spokenLines: List<String> =
-        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
+        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
@@ -71,7 +71,9 @@ class FirstPersonTest {
 
     @Test
     fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
-        assertEquals(emptyList(), spokenLines.filter { ConsultPhrases.holdsAnAskPhrase(it) || ConsultPhrases.holdsAYesPhrase(it) })
+        val greetings = cars.flatMap { SpokenGreetings.fitting(OpeningQuestion.opening(it)) }
+        assertTrue(greetings.isNotEmpty())
+        assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.asksForADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }
 
     private val logServiceCalls: List<Map<String, String>> = listOf(

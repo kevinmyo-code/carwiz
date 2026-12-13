@@ -13,31 +13,26 @@ sealed interface ConsultGate {
 
         private val limits: List<Pair<ConsultRefusal, (ConsultContext) -> Boolean>> = listOf(
             ConsultRefusal.NoCar to { context: ConsultContext -> context.car == CarSnapshot.NoCar },
-            ConsultRefusal.AlreadyRunning to { context: ConsultContext -> context.consultRunning },
+            ConsultRefusal.TurnCapReached to { context: ConsultContext -> context.consultedThisTurn },
             ConsultRefusal.CallCapReached to { context: ConsultContext -> context.consultsThisCall >= MOST_IN_A_CALL },
         )
 
-        private val runs: List<(ConsultContext) -> ConsultWhy?> = listOf(
-            { context -> ConsultWhy.UserAsked.takeIf { ConsultPhrases.asksForADeeperLook(context.userSaid) } },
-            { context -> context.offeredLastTurn.takeIf { ConsultPhrases.saysYes(context.userSaid) } },
-        )
-
-        private val offers: List<Pair<ConsultWhy, (ConsultContext) -> Boolean>> = listOf(
+        private val grounds: List<Pair<ConsultWhy, (ConsultContext) -> Boolean>> = listOf(
+            ConsultWhy.UserAsked to { context: ConsultContext -> ConsultPhrases.asksForADeeperLook(context.userSaid) },
             ConsultWhy.OfferAfterCodes to { context: ConsultContext -> offerOpen(context.car, context.adapter) },
             ConsultWhy.OfferAfterPushback to { context: ConsultContext -> ConsultPhrases.pushesBack(context.userSaid) },
         )
 
         fun of(context: ConsultContext): ConsultGate =
             limits.firstOrNull { (_, reached) -> reached(context) }?.let { Refused(it.first) }
-                ?: runs.firstNotNullOfOrNull { it(context) }?.let(::Eligible)
-                ?: notRun(context)
+                ?: context.offeredLastTurn?.let { answered(it, context.userSaid) }
+                ?: grounds.firstOrNull { (_, holds) -> holds(context) }?.let { OfferInstead(it.first) }
+                ?: Refused(ConsultRefusal.NoExplicitAsk)
 
         fun offerOpen(car: CarSnapshot, adapter: AdapterSeen): Boolean =
             adapter is AdapterSeen.ConnectedNow && car is CarSnapshot.Scanned && car.codes.map { it.code }.distinct().size >= CODES_FOR_AN_OFFER
 
-        private fun notRun(context: ConsultContext): ConsultGate = when {
-            context.offeredLastTurn != null -> Refused(ConsultRefusal.OfferNotAccepted)
-            else -> offers.firstOrNull { (_, holds) -> holds(context) }?.let { OfferInstead(it.first) } ?: Refused(ConsultRefusal.NoExplicitAsk)
-        }
+        private fun answered(offer: ConsultWhy, userSaid: String?): ConsultGate =
+            if (ConsultPhrases.isPlainYes(userSaid)) Eligible(offer) else Refused(ConsultRefusal.OfferNotAccepted)
     }
 }

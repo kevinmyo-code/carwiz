@@ -209,8 +209,8 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsLeaveTheOfferToTheConsultTool() {
-        assertTrue("Never offer a deeper look in your own words." in instructions)
-        assertTrue("It reads the user's own words and decides whether a deeper look runs" in instructions)
+        assertTrue("Never offer one in your own words: the tool speaks the offer for you" in instructions)
+        assertTrue("a deeper look runs only when the user answers that offer with a plain yes" in instructions)
         assertTrue("A request to check the car again is not a deeper look." in instructions)
         assertTrue("accepted_offer" !in instructions)
         assertTrue("Never call it for small things." in instructions)
