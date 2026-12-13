@@ -47,7 +47,7 @@ class GeminiLanguageModelTest {
         assertEquals(
             listOf(
                 ModelEvent.Text("Let me look. "),
-                ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp", "samples" to "3", "fresh" to "true")),
+                ModelEvent.ToolCall("read_freeze_frame", mapOf("reading" to "coolant_temp", "samples" to "3", "fresh" to "true")),
                 ModelEvent.Finished(ModelFinish.Stop),
             ),
             answer("text/tool-call.sse"),
@@ -101,21 +101,21 @@ class GeminiLanguageModelTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
-        val call = ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp"))
+        val call = ModelEvent.ToolCall("read_freeze_frame", mapOf("reading" to "coolant_temp"))
         val conversation = asked.conversation + listOf(
             ModelMessage.OttoSaid("Let me look. "),
             ModelMessage.ToolCalled(call),
-            ModelMessage.ToolAnswered("read_live_data", "92 C"),
+            ModelMessage.ToolAnswered("read_freeze_frame", "92 C"),
         )
         model.stream(asked.copy(conversation = conversation)).toList()
         val sent = contents(stream.asked.single().second)
         assertEquals(listOf("user", "model", "user"), sent.map { it.role })
         assertEquals(
-            Fixtures.parse("""{"functionCall": {"name": "read_live_data", "args": {"reading": "coolant_temp"}}}"""),
+            Fixtures.parse("""{"functionCall": {"name": "read_freeze_frame", "args": {"reading": "coolant_temp"}}}"""),
             sent[1].parts[1],
         )
         assertEquals(
-            Fixtures.parse("""{"functionResponse": {"name": "read_live_data", "response": {"result": "92 C"}}}"""),
+            Fixtures.parse("""{"functionResponse": {"name": "read_freeze_frame", "response": {"result": "92 C"}}}"""),
             sent[2].parts.single(),
         )
     }
@@ -149,12 +149,13 @@ class GeminiLanguageModelTest {
         model.stream(asked).toList()
         val declarations = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
         assertEquals(OttoTool.entries.map { it.toolName }, declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
-        assertEquals(setOf("name", "description"), declarations[0].jsonObject.keys)
+        val named = declarations.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
+        assertEquals(setOf("name", "description"), named.getValue("read_freeze_frame").jsonObject.keys)
         assertEquals(
             Fixtures.parse(
                 """{"type": "object", "properties": {"seconds": {"type": "integer", "description": "How many seconds back to look, from 10 to 300."}}, "required": ["seconds"]}""",
             ),
-            declarations[1].jsonObject.getValue("parameters"),
+            named.getValue("summarize_live_data").jsonObject.getValue("parameters"),
         )
     }
 
@@ -262,8 +263,8 @@ class GeminiLanguageModelTest {
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         model.warmUp(recall)
         val toolRound = asked.conversation + listOf(
-            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_live_data", mapOf("reading" to "coolant_temp"))),
-            ModelMessage.ToolAnswered("read_live_data", "92 C"),
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", mapOf("reading" to "coolant_temp"))),
+            ModelMessage.ToolAnswered("read_freeze_frame", "92 C"),
         )
         val nextQuestion = toolRound + listOf(ModelMessage.OttoSaid("It runs at 92 C."), ModelMessage.UserSaid("Is that hot?"))
         listOf(asked.conversation, toolRound, nextQuestion).forEach { model.stream(asked.copy(conversation = it)).toList() }

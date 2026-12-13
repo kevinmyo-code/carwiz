@@ -37,7 +37,7 @@ class VendorFailureTest {
         var turnsEnded = 0
         private var warmUps = 0
         val model = FakeLanguageModel(clock, breaks.modelRounds ?: listOf(listOf(ModelEvent.Text("Your car looks fine."))))
-        private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readNow)))
+        private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readFrame)))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
@@ -60,7 +60,7 @@ class VendorFailureTest {
                         else -> model.stream(request)
                     }
                 },
-                FakeCarTools(mapOf(readNow.name to "engine speed 790 rpm")),
+                FakeCarTools(mapOf(readFrame.name to "no frame stored")),
                 KnownIssues(FakeVehicleKnowledge()),
                 timer,
                 unusedConsultant,
@@ -216,7 +216,7 @@ class VendorFailureTest {
 
     @Test
     fun anEmptyRoundAfterAToolCallGetsAnApologyAndIsLogged() = runTest {
-        val call = emptyRounds(listOf(readNow), emptyList())
+        val call = emptyRounds(listOf(readFrame), emptyList())
         call.coordinator.call()
         assertEquals(1, call.apologies())
         assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
@@ -224,7 +224,7 @@ class VendorFailureTest {
 
     @Test
     fun anEmptyRoundAfterOttoAnsweredEndsTheTurnQuietlyAndIsLogged() = runTest {
-        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), readNow), emptyList())
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), readFrame), emptyList())
         call.coordinator.call()
         assertEquals(0, call.apologies())
         assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
@@ -251,6 +251,6 @@ class VendorFailureTest {
 
     private companion object {
         const val AFTER_THE_TURN_MS = 20_000L
-        val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
+        val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
     }
 }

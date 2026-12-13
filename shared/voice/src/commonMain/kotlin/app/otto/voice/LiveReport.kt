@@ -11,17 +11,17 @@ internal object LiveReport {
     private const val BLOCK_HEADING = "Live data the app added to this turn. The user did not say it."
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
 
-    fun now(live: LiveWindow): String {
+    fun block(live: LiveWindow): LiveBlock {
         val newest = live.series.mapNotNull { series -> series.points.lastOrNull()?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
-        return buildList {
+        val text = buildList {
+            add(BLOCK_HEADING)
             add(stateLine(live.state, hasValues = newest.isNotEmpty()))
             addAll(newest)
             notSupportedLine(live.state)?.let(::add)
             if (newest.isNotEmpty()) add(NOT_SIMULTANEOUS)
         }.joinToString("\n")
+        return LiveBlock(text, newestValueAge(live), live.state)
     }
-
-    fun block(live: LiveWindow): LiveBlock = LiveBlock("$BLOCK_HEADING\n${now(live)}", newestValueAge(live), live.state)
 
     private fun newestValueAge(live: LiveWindow): Duration? =
         live.series.mapNotNull { series -> series.points.lastOrNull { it is LivePoint.Value } }.minOfOrNull { live.at - it.at }

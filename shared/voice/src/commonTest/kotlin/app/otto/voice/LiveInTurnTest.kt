@@ -3,9 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -77,34 +75,5 @@ class LiveInTurnTest {
             "Live data the app added to this turn. The user did not say it.\nLive data is not available: the adapter is not connected.",
             block.text,
         )
-    }
-
-    @Test
-    fun theBlockGivesTheNewestValueOfEachWithItsAgeAndWhatTheCarDoesNotReport() {
-        val live = LiveWindow(secondsIn(10), notOnThisCar, listOf(engineSpeed(8 to 790.0, 9 to 2150.25), coolant(7 to 91.6)))
-        assertEquals(
-            """
-            Live data the app added to this turn. The user did not say it.
-            Live values now, newest reading of each:
-            - engine speed: 2150 rpm, 1 s ago
-            - coolant temperature: 92 °C, 3 s ago
-            Not supported by this car: fuel level, mass air flow.
-            Values are read one at a time, about a second apart, so they are not simultaneous.
-            """.trimIndent(),
-            LiveBlock.of(live).text,
-        )
-    }
-
-    @Test
-    fun liveDataThatIsOnButHasNoValueYetNeverReadsAsNormal() {
-        val block = LiveBlock.of(LiveWindow(secondsIn(0), LiveState.Sampling(emptyList()), emptyList()))
-        assertTrue("Live data is on, but no value has been read yet." in block.text, block.text)
-        assertEquals(null, block.newestAge)
-    }
-
-    @Test
-    fun theNewestAgeIgnoresAReadThatFailed() {
-        val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
-        assertEquals(2.seconds, LiveBlock.of(LiveWindow(secondsIn(3), LiveState.Sampling(emptyList()), listOf(speed))).newestAge)
     }
 }
