@@ -117,7 +117,7 @@ class AdapterLink(
 
     private suspend fun pause(hold: Hold) {
         log(hold.adapter, "paused until the app or the service is in the foreground")
-        settle(hold, ScanProblem.LinkLost, LinkState.Paused(hold.adapter))
+        settle(hold, ScanProblem.Paused, LinkState.Paused(hold.adapter))
     }
 
     private suspend fun keepOpen(hold: Hold) {

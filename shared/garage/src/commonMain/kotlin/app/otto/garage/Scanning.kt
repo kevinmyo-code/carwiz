@@ -42,6 +42,7 @@ enum class ScanProblem {
     NoCar,
     NewStandard,
     LinkLost,
+    Paused,
 }
 
 sealed interface ScanState {

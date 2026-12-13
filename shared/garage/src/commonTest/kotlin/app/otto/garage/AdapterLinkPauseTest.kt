@@ -24,4 +24,12 @@ class AdapterLinkPauseTest {
         assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), link.state.value)
         assertEquals(obdLink, link.held.first())
     }
+
+    @Test
+    fun aScanAskedWhileTheLinkIsPausedFailsAsPausedNotAsADroppedLink() = runTest {
+        allowed.value = false
+        val (_, link) = openLink(DebugLog.Off, allowed)
+        assertEquals(Connection.Failed(ScanProblem.Paused), link.scan(obdLink, known = null))
+    }
 }
+

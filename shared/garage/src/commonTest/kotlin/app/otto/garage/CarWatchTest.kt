@@ -26,8 +26,8 @@ class CarWatchTest {
     private val holdFile = MemoryFile()
     private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved) =
-        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved, callUp: Boolean = false) =
+        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = flowOf(callUp), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {
@@ -305,4 +305,14 @@ class CarWatchTest {
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(1 + 1 + 2, codeReads())
     }
+
+    @Test
+    fun aLiveCallKeepsTheLinkOpenWhileTheAppIsOffScreen() = runTest {
+        foreground.value = false
+        val watch = watch(callUp = true)
+        assertIs<ReadEnd.Unfiled>(watch.scanning.read(obdLink, target = null))
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+    }
 }
+
