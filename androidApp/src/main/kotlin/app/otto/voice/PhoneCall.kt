@@ -1,12 +1,13 @@
 package app.otto.voice
 
+import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.media.AudioManager
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.onnx.TurnModels
 
-fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, turnModels: TurnModels, units: Units, log: DebugLog, first: AudioMode): OttoCall {
+fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, turnModels: TurnModels<OrtSession>, units: Units, log: DebugLog, first: AudioMode): OttoCall {
     val voice = voiceLog(log)
     val audio = CallAudio(
         AudioRecordMicrophone(context, voice),
