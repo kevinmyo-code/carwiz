@@ -35,6 +35,7 @@ class ScanningTest {
     private val adaptersRead = mutableListOf<NearbyAdapter>()
     private var refused: ScanProblem? = null
     private var readTakes = Duration.ZERO
+    private var refreshTakes = Duration.ZERO
     private val told = CarId("told")
     private val toldCorolla = CarDetails("Toyota", "Corolla", 2018, engine = null, fuel = Fuel.Gasoline)
 
@@ -52,7 +53,10 @@ class ScanningTest {
             delay(readTakes)
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
-        readOpenLink = { refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome) },
+        readOpenLink = {
+            delay(refreshTakes)
+            refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
+        },
         log = log,
     )
 
@@ -335,6 +339,23 @@ class ScanningTest {
         wipe.join()
         assertEquals(Garage(), saved.garage.value)
         assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
+    fun settlingWaitsForARefreshThatFinishesDuringItSoAWipeAfterItSticks() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        refreshTakes = 3.seconds
+        val scanning = scanning()
+        launch { scanning.refresh(obdLink) }
+        testScheduler.advanceTimeBy(1.seconds)
+        val wipe = launch {
+            scanning.settle()
+            saved.update { Garage() }
+        }
+        testScheduler.advanceTimeBy(5.seconds)
+        wipe.join()
+        assertEquals(Garage(), saved.garage.value)
     }
 
     @Test

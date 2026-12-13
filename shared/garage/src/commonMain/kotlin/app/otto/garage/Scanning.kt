@@ -67,6 +67,7 @@ class Scanning(
     private val turn = Mutex()
     private var running: Search? = null
     private val readsInFlight = MutableStateFlow(0)
+    private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
     private var linkedCar: CarId? = null
 
@@ -157,6 +158,15 @@ class Scanning(
     }
 
     suspend fun refresh(adapter: NearbyAdapter) {
+        turn.withLock { refreshesInFlight.value++ }
+        try {
+            refreshOpenLink(adapter)
+        } finally {
+            withContext(NonCancellable) { turn.withLock { refreshesInFlight.value-- } }
+        }
+    }
+
+    private suspend fun refreshOpenLink(adapter: NearbyAdapter) {
         when (val connection = readOpenLink(adapter)) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
@@ -177,8 +187,9 @@ class Scanning(
     suspend fun settle() {
         while (true) {
             readsInFlight.first { it == 0 }
+            refreshesInFlight.first { it == 0 }
             val settled = turn.withLock {
-                val idle = readsInFlight.value == 0
+                val idle = readsInFlight.value == 0 && refreshesInFlight.value == 0
                 if (idle) {
                     cut(SearchCut.Dismissed)
                     current.value = ScanState.Idle
