@@ -10,13 +10,22 @@ class SpeechToTextFeedTest {
     private val speechToText = FakeSpeechToText(TestClock(TimeSource.Monotonic))
     private val feed = SpeechToTextFeed(speechToText, TurnTimer(TimeSource.Monotonic, RecordedMarks()))
 
-    private fun windows(count: Int) = List(count) { AudioWindow(shortArrayOf(it.toShort())) }
+    private fun windows(count: Int) = List(count) { AudioWindow(shortArrayOf(it.toShort()), TimeSource.Monotonic.markNow()) }
 
     @Test
-    fun beforeTheFirstTurnEndsEveryWindowGoesStraightToSpeechToText() = runTest {
-        val heard = windows(40)
-        heard.forEach { feed.heard(it) }
-        assertEquals(heard, speechToText.sent)
+    fun beforeTheFirstTurnStartsNothingReachesSpeechToText() = runTest {
+        windows(40).forEach { feed.heard(it) }
+        assertEquals(emptyList(), speechToText.sent)
+    }
+
+    @Test
+    fun theFirstTurnSendsItsPreRollThenTheLiveWindows() = runTest {
+        val held = windows(40)
+        held.forEach { feed.heard(it) }
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        val live = AudioWindow(shortArrayOf(-1), TimeSource.Monotonic.markNow())
+        feed.heard(live)
+        assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
     }
 
     @Test
@@ -32,7 +41,7 @@ class SpeechToTextFeedTest {
         val held = windows(40)
         held.forEach { feed.heard(it) }
         feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
-        val live = AudioWindow(shortArrayOf(-1))
+        val live = AudioWindow(shortArrayOf(-1), TimeSource.Monotonic.markNow())
         feed.heard(live)
         assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
     }
@@ -62,7 +71,7 @@ class SpeechToTextFeedTest {
         windows(40).forEach { feed.heard(it) }
         feed.micCut()
         feed.userStarted(TurnDetector.MAX_PRE_ROLL_WINDOWS)
-        val live = AudioWindow(shortArrayOf(-1))
+        val live = AudioWindow(shortArrayOf(-1), TimeSource.Monotonic.markNow())
         feed.heard(live)
         assertEquals(listOf(live), speechToText.sent)
     }

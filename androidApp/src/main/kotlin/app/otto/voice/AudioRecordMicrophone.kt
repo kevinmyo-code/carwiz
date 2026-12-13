@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -18,7 +19,7 @@ class AudioRecordMicrophone(private val context: Context, private val log: Voice
             try {
                 record.startRecording()
                 log.write("mic on rate=${AudioWindow.SAMPLE_RATE_HZ} window=${AudioWindow.SAMPLES}")
-                while (true) emit(AudioWindow(record.readWindow()))
+                while (true) emit(AudioWindow(record.readWindow(), TimeSource.Monotonic.markNow()))
             } finally {
                 effects.release()
             }

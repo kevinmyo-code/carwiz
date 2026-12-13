@@ -173,11 +173,11 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun speechToTextGetsWhatTheUserSaysOverThePickupClip() = runTest {
+    fun speechToTextGetsWhatTheUserSaidOverThePickupClipOnlyFromTheFirstTurnsPreRoll() = runTest {
         val turns = ScriptedTurns(1_100L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
         val call = CoordinatedCall(this, turns, voice = ScriptedVoice(quiet(64), speech(1_024), quiet(2_112)))
         call.coordinator.call()
-        assertEquals(32, call.speechWindowsSent())
+        assertEquals(BargeInGate.PRE_ROLL_WINDOWS, call.speechWindowsSent())
     }
 
     @Test
