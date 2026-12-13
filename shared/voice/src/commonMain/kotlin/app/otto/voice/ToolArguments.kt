@@ -1,7 +1,7 @@
 package app.otto.voice
 
 internal object ToolArguments {
-    private val shownAsSent = setOf("item", "not_known", "confirmed", "odometer_confirmed", "electric_motor", "fuel", "seconds")
+    private val shownAsSent = ServiceArguments.loggedAsSent + CarDetailsArguments.loggedAsSent + OttoTool.SECONDS_ARGUMENT
     private const val LONGEST_SHOWN = 40
     private val unsafe = Regex("[^A-Za-z0-9_,.-]")
 

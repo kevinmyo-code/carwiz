@@ -28,6 +28,7 @@ internal object CarDetailsArguments {
     private const val ODOMETER_PREFIX = "odometer_"
     const val ODOMETER_CONFIRMED = "odometer_confirmed"
     private const val NOT_KNOWN = "not_known"
+    val loggedAsSent = setOf(NOT_KNOWN, ODOMETER_CONFIRMED, ELECTRIC, FUEL)
     val detailNames = mapOf(
         CriticalDetail.Make to "make",
         CriticalDetail.Model to "model",

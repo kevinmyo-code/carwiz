@@ -23,6 +23,7 @@ internal object ServiceArguments {
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private val MONTHS = 0..240
+    val loggedAsSent = setOf(ITEM, NOT_KNOWN, CONFIRMED)
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     private fun mileage(units: Units) = MILEAGE_PREFIX + units.distance.spoken
