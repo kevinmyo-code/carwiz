@@ -1,15 +1,16 @@
 package app.otto.voice.gemini
 
 import app.otto.voice.SpeechToTextStep
-import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import kotlin.concurrent.Volatile
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CompletableDeferred
 
 class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private val heardSoFar: (String) -> Unit) : LiveListener {
     private val ready = CompletableDeferred<Unit>()
     private val words = CompletableDeferred<String>()
-    private val unsent = ByteArrayOutputStream()
+    private val lock = SynchronizedObject()
+    private var unsent = ByteArray(0)
     private val finals = StringBuilder()
     private var interim = ""
     private var interimSeen = false
@@ -26,12 +27,12 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     var heard = false
         private set
 
-    val failedToOpen: Boolean get() = synchronized(this) { broken && !setUp }
+    val failedToOpen: Boolean get() = synchronized(lock) { broken && !setUp }
 
-    private val socket: LiveSocket
+    private lateinit var socket: LiveSocket
 
     init {
-        synchronized(this) {
+        synchronized(lock) {
             socket = sockets.open(this)
             send(LiveTranscribeWire.setup())
         }
@@ -41,9 +42,9 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
 
     suspend fun awaitSettled() = ready.join()
 
-    fun hear(pcm: ShortArray) = synchronized(this) {
+    fun hear(pcm: ShortArray) = synchronized(lock) {
         if (broken) return@synchronized
-        unsent.write(littleEndian(pcm))
+        unsent += littleEndian(pcm)
         when {
             !heard -> firstAudio()
             setUp && !ending -> sendAudio(all = false)
@@ -51,7 +52,7 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     }
 
     suspend fun finish(steps: (SpeechToTextStep) -> Unit): String {
-        synchronized(this) {
+        synchronized(lock) {
             this.steps = steps
             ending = true
             if (setUp && heard) end()
@@ -63,12 +64,12 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         }
     }
 
-    fun close() = synchronized(this) {
+    fun close() = synchronized(lock) {
         broken = true
         socket.close()
     }
 
-    override fun heard(text: String) = synchronized(this) {
+    override fun heard(text: String) = synchronized(lock) {
         if (broken) return@synchronized
         when (val message = LiveTranscribeWire.parse(text)) {
             null -> Unit
@@ -78,7 +79,7 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
         }
     }
 
-    override fun closed(code: Int) = synchronized(this) {
+    override fun closed(code: Int) = synchronized(lock) {
         if (!words.isCompleted) fail(LiveTranscribeWire.closeReason(code))
     }
 
@@ -130,15 +131,14 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
     }
 
     private fun sendAudio(all: Boolean) {
-        val bytes = unsent.toByteArray()
+        val bytes = unsent
         var at = 0
         while (bytes.size - at >= LiveTranscribeWire.SEND_BYTES || (all && at < bytes.size)) {
             val until = minOf(at + LiveTranscribeWire.SEND_BYTES, bytes.size)
             send(LiveTranscribeWire.audio(bytes.copyOfRange(at, until)))
             at = until
         }
-        unsent.reset()
-        unsent.write(bytes, at, bytes.size - at)
+        unsent = bytes.copyOfRange(at, bytes.size)
     }
 
     private fun send(message: String) {
@@ -158,10 +158,9 @@ class LiveTurn(sockets: LiveSockets, private val mark: TurnSocketMark, private v
 
         fun tidy(text: String) = text.replace(SPACES, " ").trim()
 
-        fun littleEndian(pcm: ShortArray): ByteArray {
-            val buffer = ByteBuffer.allocate(pcm.size * Short.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
-            buffer.asShortBuffer().put(pcm)
-            return buffer.array()
+        fun littleEndian(pcm: ShortArray): ByteArray = ByteArray(pcm.size * Short.SIZE_BYTES) { i ->
+            val sample = pcm[i / Short.SIZE_BYTES].toInt()
+            (if (i % Short.SIZE_BYTES == 0) sample else sample shr Byte.SIZE_BITS).toByte()
         }
     }
 }

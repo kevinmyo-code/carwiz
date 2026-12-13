@@ -1,14 +1,12 @@
 package app.otto.voice.gemini
 
-import okhttp3.Request
-
 sealed interface GeminiRoute {
     val warmUpUrl: String
     val liveUrl: String
 
     fun streamUrl(model: String): String
 
-    fun sign(request: Request.Builder, turn: String?): Request.Builder
+    fun headers(turn: String?): Map<String, String>
 
     class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LIVE_HOST) : GeminiRoute {
         override val warmUpUrl = host
@@ -16,7 +14,7 @@ sealed interface GeminiRoute {
 
         override fun streamUrl(model: String) = "$host${streamPath(model)}"
 
-        override fun sign(request: Request.Builder, turn: String?): Request.Builder = request.header("x-goog-api-key", key)
+        override fun headers(turn: String?): Map<String, String> = mapOf("x-goog-api-key" to key)
     }
 
     class ViaBackend(backend: String) : GeminiRoute {
@@ -26,7 +24,7 @@ sealed interface GeminiRoute {
 
         override fun streamUrl(model: String) = "$root${streamPath(model)}"
 
-        override fun sign(request: Request.Builder, turn: String?): Request.Builder = turn?.let { request.header(TURN_HEADER, it) } ?: request
+        override fun headers(turn: String?): Map<String, String> = turn?.let { mapOf(TURN_HEADER to it) }.orEmpty()
     }
 
     companion object {

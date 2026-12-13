@@ -6,6 +6,8 @@ import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
 import app.otto.voice.gemini.TurnSocketMark.Socket
 import kotlin.time.TimeSource
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -23,24 +25,25 @@ class GeminiSpeechToText(
 ) : SpeechToText {
     private val partials = MutableSharedFlow<String>(extraBufferCapacity = PARTIALS_HELD, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val heardSoFar: Flow<String> = partials.asSharedFlow()
+    private val lock = SynchronizedObject()
     private var turn: LiveTurn? = null
     private val ending = mutableSetOf<LiveTurn>()
     private var rewarm: Job? = null
     private var failedWarmOpens = 0
 
     override suspend fun warmUp() {
-        val current = synchronized(this) { usable() ?: open(Socket.Warm) }
+        val current = synchronized(lock) { usable() ?: open(Socket.Warm) }
         if (!current.broken) current.awaitReady()
     }
 
     override suspend fun awaitSetUp() {
-        synchronized(this) { turn }?.awaitSettled()
+        synchronized(lock) { turn }?.awaitSettled()
     }
 
-    override fun send(window: AudioWindow) = synchronized(this) { (usable() ?: open(Socket.Fresh)).hear(window.pcm) }
+    override fun send(window: AudioWindow) = synchronized(lock) { (usable() ?: open(Socket.Fresh)).hear(window.pcm) }
 
     override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
-        val finishing = synchronized(this) {
+        val finishing = synchronized(lock) {
             val heard = turn?.takeIf { it.heard } ?: return ""
             turn = null
             ending += heard
@@ -50,14 +53,14 @@ class GeminiSpeechToText(
         return try {
             finishing.finish(steps)
         } finally {
-            synchronized(this) {
+            synchronized(lock) {
                 ending -= finishing
                 warmIfRoom()
             }
         }
     }
 
-    override fun close() = synchronized(this) {
+    override fun close() = synchronized(lock) {
         rewarm?.cancel()
         turn?.close()
         turn = null
@@ -91,7 +94,7 @@ class GeminiSpeechToText(
         }
     }
 
-    private fun replaceIdle(idle: LiveTurn) = synchronized(this) {
+    private fun replaceIdle(idle: LiveTurn) = synchronized(lock) {
         if (turn !== idle || idle.heard) return@synchronized
         if (ending.isNotEmpty()) return@synchronized rewarmLater(idle)
         val failed = idle.failedToOpen

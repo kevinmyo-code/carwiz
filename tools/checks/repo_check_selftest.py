@@ -22,7 +22,7 @@ SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "ruby_source
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
-GEMINI = "androidApp/src/main/kotlin/app/otto/voice/gemini"
+GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/voice/gemini"
 
 CASES = [
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),

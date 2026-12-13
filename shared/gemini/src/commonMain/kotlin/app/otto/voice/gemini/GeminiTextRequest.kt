@@ -7,7 +7,7 @@ import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.ParameterType
 import app.otto.voice.Recall
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -79,7 +79,7 @@ object GeminiTextRequest {
         is ModelMessage.UserShowed -> USER to buildJsonObject {
             putJsonObject("inlineData") {
                 put("mimeType", message.photo.type.mime)
-                put("data", Base64.getEncoder().encodeToString(message.photo.bytes))
+                put("data", Base64.encode(message.photo.bytes))
             }
         }
         is ModelMessage.OttoSaid -> OTTO to text(message.text)

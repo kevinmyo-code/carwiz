@@ -84,7 +84,7 @@ CATCH_ALL_NAMES_ALLOWED = {
 SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
-GEMINI_ADAPTERS = "androidApp/src/main/kotlin/app/otto/voice/gemini/"
+GEMINI_ADAPTERS = "shared/gemini/src/commonMain/kotlin/app/otto/voice/gemini/"
 RELAY_ALLOWLIST = "backend/app/gemini/gemini_allowlist.rb"
 MODEL_CONSTANT = re.compile(r'\bconst val MODEL = "([^"]+)"')
 SHARED_MAY_IMPORT = {
@@ -92,6 +92,8 @@ SHARED_MAY_IMPORT = {
 	"obd": ("obd", "model"),
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
+	"gemini": ("gemini", "voice", "model"),
+	"ios": ("ios", "voice", "model"),
 }
 
 

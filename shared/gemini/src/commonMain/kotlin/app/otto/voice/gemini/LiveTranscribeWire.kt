@@ -1,8 +1,7 @@
 package app.otto.voice.gemini
 
 import app.otto.voice.AudioWindow
-import java.net.URLEncoder
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -23,7 +22,7 @@ object LiveTranscribeWire {
     private const val ABNORMAL_CLOSE = 1006
     private val HTTP_STATUS = 400..599
 
-    fun url(key: String, address: String): String = "$address?key=${URLEncoder.encode(key, Charsets.UTF_8.name())}"
+    fun url(key: String, address: String): String = "$address?key=${QueryEscape.of(key)}"
 
     fun setup(): String = buildJsonObject {
         putJsonObject("setup") {
@@ -40,7 +39,7 @@ object LiveTranscribeWire {
 
     fun audio(pcm: ByteArray): String = realtime("audio") {
         put("mimeType", "audio/pcm;rate=${AudioWindow.SAMPLE_RATE_HZ}")
-        put("data", Base64.getEncoder().encodeToString(pcm))
+        put("data", Base64.encode(pcm))
     }
 
     fun parse(text: String): LiveMessage? {
