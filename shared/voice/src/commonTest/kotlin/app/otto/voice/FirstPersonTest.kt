@@ -48,6 +48,7 @@ class FirstPersonTest {
 
     private val knownIssuesAnswers: List<String> = listOf(
         KnowledgeLookup.Found(m3Pack),
+        KnowledgeLookup.Found(m3Pack.copy(recalls = emptyList())),
         KnowledgeLookup.Found(m3Pack.copy(match = NameMatch.Family, stale = true, recalls = listOf(airBagRecall.copy(parkIt = true, parkOutside = true, overTheAir = true)))),
         KnowledgeLookup.NotMatched,
         KnowledgeLookup.Unavailable("the backend could not be reached"),

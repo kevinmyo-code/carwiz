@@ -45,7 +45,10 @@ internal object KnownIssuesReport {
     }
 
     private fun recalls(recalls: List<RecallCampaign>): String {
-        if (recalls.isEmpty()) return "${Evidence.Recall}: NHTSA lists no safety recalls for this model and year."
+        if (recalls.isEmpty()) {
+            return "${Evidence.Recall}: NHTSA lists no recalls for this model and year. $NOT_NONE Never give this as good news. Say " +
+                "that NHTSA lists none for this model and year, and that a dealer can check the VIN to know for sure."
+        }
         val older = recalls.size - MOST_RECALLS
         return (
             listOf("${Evidence.Recall}: ${counted(recalls.size, "safety recall", "safety recalls")} for this model and year, newest first.") +

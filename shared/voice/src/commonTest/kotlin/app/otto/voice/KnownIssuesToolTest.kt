@@ -33,9 +33,14 @@ class KnownIssuesToolTest {
     }
 
     @Test
-    fun aModelWithNoRecallsAndNoComplaintsSaysSoPlainly() = runTest {
+    fun aModelWithNoRecallsIsNeverGoodNewsAndSendsTheUserToADealerToCheckTheVin() = runTest {
         val answer = answer(KnowledgeLookup.Found(m3Pack.copy(recalls = emptyList(), ownerReports = OwnerReports(0, emptyList()))))
-        assertTrue("Recall: NHTSA lists no safety recalls for this model and year." in answer, answer)
+        assertTrue(
+            "Recall: NHTSA lists no recalls for this model and year. This does not mean the car has no recalls. Never give this " +
+                "as good news. Say that NHTSA lists none for this model and year, and that a dealer can check the VIN to know for " +
+                "sure." in answer,
+            answer,
+        )
         assertTrue("OwnerReports: owners filed no complaints with NHTSA for this model and year." in answer, answer)
     }
 
@@ -89,7 +94,7 @@ class KnownIssuesToolTest {
         val answer = answer(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"))
         assertTrue(answer.startsWith("Not available: the recall and complaint records for the 2011 BMW M3 could not be loaded in this call (NHTSA did not answer and the backend has no copy)."), answer)
         assertTrue("This does not mean the car has no recalls." in answer, answer)
-        assertFalse("lists no safety recalls" in answer, answer)
+        assertFalse("lists no recalls" in answer, answer)
     }
 
     @Test
