@@ -1,0 +1,130 @@
+package app.otto.garage
+
+import app.otto.model.CodeHistory
+import app.otto.model.InLatestScan
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
+import app.otto.model.OdometerTrend
+import app.otto.obd.DtcCode
+import app.otto.obd.Reading
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
+
+class ScanHistoryTest {
+    private val day = 1.days.inWholeSeconds
+
+    private fun car(vararg scans: Scan) = SavedCar(CarId("car"), "Car", corollaVin, scans.toList())
+
+    private fun code(text: String) = DtcCode.parse(text)!!
+
+    private fun history(vararg scans: Scan) = car(*scans).scanHistory()!!
+
+    private fun historyOf(text: String, vararg scans: Scan): CodeHistory<DtcCode> = history(*scans).codes.single { it.code == code(text) }
+
+    @Test
+    fun aCarWithNoScanHasNoHistory() {
+        assertNull(car().scanHistory())
+    }
+
+    @Test
+    fun aSingleScanSeesEachCodeForTheFirstTimeAndPresentNow() {
+        val history = history(scan(10, carScan(stored = codes("P0420"))))
+        assertEquals(1, history.scans)
+        assertEquals(listOf(CodeHistory(code("P0420"), at(10), at(10), cameBack = null, InLatestScan.Present)), history.codes)
+        assertEquals(OdometerTrend.NotRead, history.odometer)
+    }
+
+    @Test
+    fun aCodeSeenInEveryScanWasNeverCleared() {
+        val history = historyOf("P0420", scan(10, carScan(stored = codes("P0420"))), scan(20, carScan(pending = codes("P0420"))))
+        assertEquals(CodeHistory(code("P0420"), firstSeen = at(10), lastSeen = at(20), cameBack = null, InLatestScan.Present), history)
+    }
+
+    @Test
+    fun aCodeMissingFromALaterScanIsNotPresentSinceThatScan() {
+        val history = historyOf(
+            "P0442",
+            scan(10, carScan(stored = codes("P0442"))),
+            scan(20, carScan(stored = codes("P0442"))),
+            scan(30, carScan()),
+            scan(40, carScan()),
+        )
+        assertEquals(CodeHistory(code("P0442"), at(10), lastSeen = at(20), cameBack = null, InLatestScan.NotPresent(since = at(30))), history)
+    }
+
+    @Test
+    fun aScanThatFailedToReadTheCodesDoesNotClearOne() {
+        val history = historyOf(
+            "P0442",
+            scan(10, carScan(stored = codes("P0442"))),
+            scan(20, carScan(stored = Reading.NotRead.TimedOut)),
+            scan(30, carScan(pending = Reading.NotRead.NoData)),
+        )
+        assertEquals(InLatestScan.Present, history.latest)
+    }
+
+    @Test
+    fun aCodeThatCameBackIsPresentAgainAndSaysWhen() {
+        val history = historyOf(
+            "P0300",
+            scan(10, carScan(stored = codes("P0300"))),
+            scan(20, carScan()),
+            scan(30, carScan(stored = codes("P0300"))),
+        )
+        assertEquals(CodeHistory(code("P0300"), at(10), lastSeen = at(30), cameBack = at(30), InLatestScan.Present), history)
+    }
+
+    @Test
+    fun aCodeThatCameBackAndWentAgainKeepsWhenItCameBack() {
+        val history = historyOf(
+            "P0300",
+            scan(10, carScan(stored = codes("P0300"))),
+            scan(20, carScan()),
+            scan(30, carScan(stored = codes("P0300"))),
+            scan(40, carScan()),
+        )
+        assertEquals(CodeHistory(code("P0300"), at(10), at(30), cameBack = at(30), InLatestScan.NotPresent(since = at(40))), history)
+    }
+
+    @Test
+    fun codesAreNewestSeenFirst() {
+        val history = history(
+            scan(10, carScan(stored = codes("P0442"))),
+            scan(20, carScan(stored = codes("P0442", "P0420"))),
+            scan(30, carScan(stored = codes("P0420"))),
+        )
+        assertEquals(listOf(code("P0420"), code("P0442")), history.codes.map { it.code })
+    }
+
+    @Test
+    fun theOdometerTrendRunsFromTheFirstToTheLastScanThatReadIt() {
+        val history = history(
+            scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))),
+            scan(10 * day, carScan(corollaVin, odometer = null)),
+            scan(20 * day, carScan(corollaVin, odometer = Reading.NotRead.TimedOut)),
+            scan(40 * day, carScan(corollaVin, odometer = kilometres(66_304.97))),
+        )
+        val trend = history.odometer as OdometerTrend.Across
+        assertEquals(4, history.scans)
+        assertEquals(OdometerReading(Miles(40_000), at(0), OdometerSource.Car), trend.first)
+        assertEquals(OdometerReading(Miles(41_200), at(40 * day), OdometerSource.Car), trend.last)
+        assertEquals(2, trend.readings)
+        assertEquals(Miles(1_200), trend.driven)
+        assertEquals(40.days, trend.span)
+    }
+
+    @Test
+    fun oneReadingIsNoTrend() {
+        val history = history(scan(0, carScan(corollaVin, odometer = kilometres(64_373.76))), scan(day, carScan(corollaVin)))
+        assertEquals(OdometerTrend.Once(OdometerReading(Miles(40_000), at(0), OdometerSource.Car)), history.odometer)
+    }
+
+    @Test
+    fun aReadingFromAScanWithoutThisCarsVinIsLeftOut() {
+        val history = history(scan(0, carScan(odometer = kilometres(64_373.76))), scan(day, carScan(civicVin, odometer = kilometres(70_000.0))))
+        assertEquals(OdometerTrend.NotRead, history.odometer)
+    }
+}

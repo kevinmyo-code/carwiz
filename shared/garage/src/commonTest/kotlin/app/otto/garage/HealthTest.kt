@@ -52,23 +52,6 @@ class HealthTest {
     }
 
     @Test
-    fun historyListsEachCodeWithWhenItWasFirstAndLastSeenNewestFirst() {
-        val history = car(
-            scan(10, carScan(stored = codes("P0442"))),
-            scan(20, carScan(stored = codes("P0442", "P0420"))),
-            scan(30, carScan(stored = codes("P0420"))),
-            scan(40, carScan(stored = Reading.NotRead.TimedOut)),
-        ).codeHistory()
-        assertEquals(
-            listOf(
-                CodeSighting(DtcCode.parse("P0420")!!, firstSeen = at(20), lastSeen = at(30)),
-                CodeSighting(DtcCode.parse("P0442")!!, firstSeen = at(10), lastSeen = at(20)),
-            ),
-            history,
-        )
-    }
-
-    @Test
     fun monitorsCountTheCompleteOnesOfThoseTheCarSupports() {
         val reads = readiness(
             false,
