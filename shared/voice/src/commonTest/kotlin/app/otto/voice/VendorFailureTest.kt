@@ -211,6 +211,15 @@ class VendorFailureTest {
     }
 
     @Test
+    fun anEmptyRoundAfterOttoAnsweredEndsTheTurnQuietlyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), readNow), emptyList())
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals("Your car looks fine.", call.coordinator.transcript.value.last { it.who == TranscriptLine.Who.Otto }.text.trim())
+    }
+
+    @Test
     fun aRoundCutOffByTheTokenLimitLogsThatReason() = runTest {
         val call = emptyRounds(listOf(ModelEvent.Finished(ModelFinish.MaxTokens)))
         call.coordinator.call()
