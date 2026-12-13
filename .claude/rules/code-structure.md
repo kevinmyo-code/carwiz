@@ -25,6 +25,7 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 - Dependencies point inward. `androidApp` depends on `shared/*`. No shared module depends on `androidApp` (checked).
 - Shared common code imports no Android or vendor SDK package (checked). The list is `PLATFORM_IMPORTS` in `repo_check.py`.
 - A shared module imports only itself and the modules in the table (checked). A new module gets `shared/model`. To widen it, edit `SHARED_MAY_IMPORT` in `repo_check.py` in the same pull request and say why.
+- The code in `shared/<module>` declares the package `app.otto.<module>` or a package under it (checked). The import check reads the module from the third part of an imported name, so `shared/gemini` uses `app.otto.gemini`, not `app.otto.voice.gemini`.
 
 ## Ports and adapters
 

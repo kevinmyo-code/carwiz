@@ -1,4 +1,5 @@
 import AVFAudio
+import Combine
 import Foundation
 import OttoShared
 
@@ -30,7 +31,7 @@ final class CallModel: ObservableObject {
         startedAt = Date()
         AVAudioApplication.requestRecordPermission { [weak self] allowed in
             DispatchQueue.main.async {
-                self?.phone.start(mode: allowed ? AudioMode.speaker : AudioMode.chatOnly)
+                self?.phone.start(mode: allowed ? AudioMode.speaker : AudioMode.chatonly)
             }
         }
     }

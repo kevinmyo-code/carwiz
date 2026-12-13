@@ -1,5 +1,9 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.GeminiSpeechToText
+import app.otto.gemini.GeminiTextToSpeech
 import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
@@ -14,10 +18,6 @@ import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
-import app.otto.voice.gemini.GeminiLanguageModel
-import app.otto.voice.gemini.GeminiRoute
-import app.otto.voice.gemini.GeminiSpeechToText
-import app.otto.voice.gemini.GeminiTextToSpeech
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.time.Clock
