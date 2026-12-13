@@ -90,6 +90,7 @@
     <string name="link_connecting">Connecting to %1$s</string>
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_reconnecting">Waiting for %1$s. Otto connects when it is in range.</string>
+    <string name="link_asleep">Otto stopped looking for %1$s to save battery. It looks again when you open the app, call, or scan.</string>
     <string name="link_paused">The link to %1$s is paused. Otto reconnects when you open the app.</string>
     <string name="link_lost">Not connected to %1$s</string>
     <string name="disconnect">Disconnect</string>

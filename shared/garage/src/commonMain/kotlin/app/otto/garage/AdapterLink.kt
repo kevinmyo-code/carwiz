@@ -9,6 +9,8 @@ import app.otto.obd.ScanOutcome
 import app.otto.obd.openAdapter
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -19,7 +21,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -27,12 +31,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class AdapterLink(
     private val radio: AdapterRadio,
+    private val time: TimeSource,
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
+    private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
     private val wanted = MutableStateFlow<Hold?>(null)
+    private val sleeping = MutableStateFlow<Hold?>(null)
     private val linkChange = Mutex()
     private var restorable = true
 
@@ -48,11 +55,15 @@ class AdapterLink(
         }
     }.distinctUntilChanged()
 
-    suspend fun run() {
-        combine(wanted, allowed.distinctUntilChanged(), ::Pair).collectLatest { (hold, open) ->
+    suspend fun run() = coroutineScope {
+        launch { inUse.filter { it }.collect { wake() } }
+        combine(wanted, allowed.distinctUntilChanged(), sleeping) { hold, open, asleep ->
+            Triple(hold, open, hold != null && hold === asleep)
+        }.distinctUntilChanged().collectLatest { (hold, open, asleep) ->
             when {
                 hold == null -> current.value = LinkState.Idle
                 hold.ended -> Unit
+                asleep -> current.value = LinkState.Asleep(hold.adapter)
                 open -> keepOpen(hold)
                 else -> pause(hold)
             }
@@ -65,6 +76,11 @@ class AdapterLink(
         replace(Hold(adapter, known, restored = true))
     }
 
+    fun wake() {
+        val asleep = sleeping.getAndUpdate { null } ?: return
+        log(asleep.adapter, "woken")
+    }
+
     fun release() {
         val held = wanted.value ?: return
         log(held.adapter, "released")
@@ -73,7 +89,7 @@ class AdapterLink(
 
     suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        if (!askHeld(adapter, reply)) replace(Hold(adapter, known, restored = false).also { it.ask(reply) })
+        if (askHeld(adapter, reply)) wake() else replace(Hold(adapter, known, restored = false).also { it.ask(reply) })
         return reply.await()
     }
 
@@ -95,6 +111,7 @@ class AdapterLink(
         restorable = false
         val previous = wanted.value
         wanted.value = next
+        sleeping.value = null
         previous?.end()
     }
 
@@ -106,16 +123,17 @@ class AdapterLink(
     private suspend fun keepOpen(hold: Hold) {
         val adapter = hold.adapter
         var profile = hold.known
-        var hasWorked = hold.restored
         var attempt = 0
+        var failingSince: TimeMark? = null
         current.value = LinkState.Connecting(adapter)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
-                hasWorked = true
+                hold.hasWorked = true
                 attempt = 0
+                failingSince = null
             }
-            val after = if (hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
+            val after = if (hold.hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
             if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
                 hold.keptSaved = after == AfterFailure.StopAndKeepSaved
@@ -123,12 +141,20 @@ class AdapterLink(
                 hold.end()
                 return
             }
+            val failing = (failingSince ?: time.markNow().also { failingSince = it }).elapsedNow()
+            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, failing)
             attempt++
             val wait = reconnectDelay(attempt)
             log(adapter, "attempt $attempt in $wait after $problem")
             settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
             hold.awaitScanOr(wait)
         }
+    }
+
+    private suspend fun sleep(hold: Hold, problem: ScanProblem, failing: Duration) {
+        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, or a scan")
+        settle(hold, problem, LinkState.Asleep(hold.adapter))
+        sleeping.value = hold
     }
 
     private suspend fun settle(hold: Hold, problem: ScanProblem, next: LinkState) = linkChange.withLock {
@@ -166,7 +192,7 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, val restored: Boolean) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, restored: Boolean) {
         private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
             it.complete(Connection.Failed(ScanProblem.LinkLost))
         }
@@ -175,6 +201,8 @@ class AdapterLink(
         val ended: Boolean get() = requests.isClosedForSend
 
         @Volatile var keptSaved = false
+
+        @Volatile var hasWorked = restored
 
         fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
             val taken = requests.trySend(reply).isSuccess
