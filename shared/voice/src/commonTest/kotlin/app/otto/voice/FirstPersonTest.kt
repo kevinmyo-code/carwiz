@@ -51,7 +51,7 @@ class FirstPersonTest {
     }
 
     private val consultAnswers: List<String> = ConsultRefusal.entries.map { it.told } + ConsultReport.OFFER_IT +
-        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached).map { ConsultReport.of(it).result }
+        listOf(ConsultReply.Answered("It is likely the injector.", reused = false), ConsultReply.DailyCapReached, ConsultReply.StillRunning).map { ConsultReport.of(it).result }
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }

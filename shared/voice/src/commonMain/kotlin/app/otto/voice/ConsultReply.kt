@@ -9,5 +9,7 @@ sealed interface ConsultReply {
 
     data object DailyCapReached : ConsultReply
 
+    data object StillRunning : ConsultReply
+
     data class Failed(val reason: String) : ConsultReply
 }

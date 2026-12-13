@@ -54,6 +54,7 @@ class BackendConsultant(private val client: OkHttpClient, backend: String) : Con
     private fun reply(code: Int, body: String): ConsultReply = when (code) {
         in ANSWERED -> answer(code, body)
         DAILY_CAP -> ConsultReply.DailyCapReached
+        STILL_RUNNING -> ConsultReply.StillRunning
         else -> ConsultReply.Failed("the backend answered $code")
     }
 
@@ -73,6 +74,7 @@ class BackendConsultant(private val client: OkHttpClient, backend: String) : Con
     private companion object {
         val ANSWERED = setOf(200, 201)
         const val DAILY_CAP = 429
+        const val STILL_RUNNING = 409
         val JSON = "application/json".toMediaType()
     }
 }

@@ -66,6 +66,12 @@ class BackendConsultantTest {
     }
 
     @Test
+    fun aConsultStillRunningOnTheSameFindingsIsItsOwnReply() = runTest {
+        answer(409, """{"in_progress":true,"consults_today":1,"daily_consult_limit":3}""")
+        assertEquals(ConsultReply.StillRunning, consultant.consult(request))
+    }
+
+    @Test
     fun noAnswerFromTheModelOrABlankAnswerIsAFailureNeverAnEmptyDiagnosis() = runTest {
         answer(502, """{"error":"the consult model gave no answer"}""")
         answer(201, """{"answer":"  ","reused":false}""")

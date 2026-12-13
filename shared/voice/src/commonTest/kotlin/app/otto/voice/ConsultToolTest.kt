@@ -62,6 +62,14 @@ class ConsultToolTest {
     }
 
     @Test
+    fun aConsultStillRunningFromEarlierIsToldSoOttoCanSayToAskAgainSoon() = runTest {
+        val told = (tool(FakeConsultant(ConsultReply.StillRunning)).run(call, ConsultWhy.UserAsked) as ToolOutcome.Told).result
+        assertTrue(told.startsWith("Not done:"), told)
+        assertTrue("still running" in told, told)
+        assertEquals("consult ran why=user_asked outcome=still_running", log.single())
+    }
+
+    @Test
     fun eachConsultLogsWhyItRanAndHowItEndedWithNoCarName() = runTest {
         val tool = tool(FakeConsultant(ConsultReply.Answered("Likely a vacuum leak.", reused = true)), car = gtiClearAfterARepair, adapter = AdapterSeen.Never)
         tool.admit(turn = 1, userSaid = "Is it bad?")
