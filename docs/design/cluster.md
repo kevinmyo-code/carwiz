@@ -451,7 +451,7 @@ The call states in order for a normal call are Ringing, Recorded pickup (Talking
 
 A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
 
-- To offer a deeper look, Otto says "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?" and the turn ends. It is `OttoBrief.DEEPER_LOOK_OFFER` in `shared/voice`.
+- To offer a deeper look, Otto says "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?" and the turn ends. It is `OttoBrief.DEEPER_LOOK_OFFER` in `shared/voice`. Otto offers on two or more codes, on pushback, or when the user mentions or asks about a deeper look. When the user asks for one directly, such as "Can you take a deeper look?", Otto skips the offer and says the waiting line at once (Kevin, 2026-12-13, #158).
 - While a consult runs, Otto says "Let me think this through properly. It takes about ten seconds." It is `OttoBrief.LOOKING_INTO_IT`.
 - When a consult fails, Otto says "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
 
