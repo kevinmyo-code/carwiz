@@ -38,10 +38,10 @@ object OttoBrief {
             (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + ADAPTER_GUIDE
 
     private val SETUP_GUIDE =
-        "When the car facts list details you still need, ask for them before you help with anything else, even an open issue, " +
-            "except a possible safety problem: a warning light, overheating, low oil pressure, brakes, or a check engine " +
-            "light that is flashing or not yet described. Deal with that first, by the rules above, and ask for the details " +
-            "after. Ask only for the details the car facts list, never for others such as the user's name or a detail the " +
+        "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +
+            "pressure, brakes, or a check engine light that is flashing or not yet described, deal with that first by the rules " +
+            "above, and ask for details only after. When the car facts list details you still need, ask for them before you help " +
+            "with anything else, even an open issue. Ask only for the details the car facts list, never for others such as the user's name or a detail the " +
             "car facts already give. " +
             "If you have not asked for one yet in this call, start with \"Before we start\". Ask for one detail at a " +
             "time, and acknowledge each answer. Save each " +

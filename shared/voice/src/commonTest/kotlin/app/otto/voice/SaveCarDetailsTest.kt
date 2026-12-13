@@ -261,6 +261,6 @@ class SaveCarDetailsTest {
     }
 
     private companion object {
-        const val STILL_NEED = "- Details you still need: "
+        const val STILL_NEED = "- Details you still need, after any safety problem: "
     }
 }

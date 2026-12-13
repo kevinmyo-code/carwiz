@@ -63,7 +63,7 @@ internal object CarSetupFacts {
     }
 
     private fun gapsLine(gaps: List<CriticalGap>, units: Units): String? =
-        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need: ", ".") { gap(it, units) }
+        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need, after any safety problem: ", ".") { gap(it, units) }
 
     private fun gap(gap: CriticalGap, units: Units): String = when (gap) {
         is CriticalGap.Missing -> CarDetailsArguments.detailNames.getValue(gap.detail)
