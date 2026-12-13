@@ -3,7 +3,9 @@ package app.otto.voice
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -41,14 +43,14 @@ class OttoCall(
 
     suspend fun run() {
         modes.begin()
+        val looking = Job(currentCoroutineContext()[Job])
         try {
-            coroutineScope {
-                issues.want(carTools.car())
-                val looking = launch { issues.keepLooking() }
-                coordinator.call()
-                looking.cancel()
-            }
+            issues.want(carTools.car())
+            // CONSTRAINT: the lookup runs under the caller's job, not run's, so hanging up never waits for a vendor that ignores cancellation.
+            CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
+            coordinator.call()
         } finally {
+            looking.cancel()
             lasted = started.elapsedNow()
             modes.end()
         }
