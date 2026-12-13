@@ -11,13 +11,15 @@ import kotlinx.coroutines.launch
 class FakeAdapter(
     private val scope: CoroutineScope,
     var replies: Map<String, String>,
-    private val delays: Map<String, Duration> = emptyMap(),
+    var delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
     private val dropsOn: String? = null,
+    private val onProtocol: Map<String, Map<String, String>> = emptyMap(),
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     private var protocolClosed = false
+    private var protocol: String? = null
     val sent = mutableListOf<String>()
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
@@ -31,7 +33,11 @@ class FakeAdapter(
         sent += command
         if (command == dropsOn) return drop()
         if (command == "ATPC") protocolClosed = true
-        val answer = afterProtocolClose[command]?.takeIf { protocolClosed } ?: replies[command] ?: "?"
+        if (command.startsWith("ATTP") || command.startsWith("ATSP")) protocol = command
+        val answer = onProtocol[protocol]?.get(command)
+            ?: afterProtocolClose[command]?.takeIf { protocolClosed }
+            ?: replies[command]
+            ?: "?"
         val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"
         scope.launch {
             delay(delays[command] ?: Duration.ZERO)

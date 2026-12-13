@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -47,6 +48,26 @@ class SpeculationTest {
     }
 
     @Test
+    fun aKeptGuessLogsItsOwnStartAndNoSecondModelRequestInAnyRound() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
+        val answerer = ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
+        delay(400)
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationStart>().size)
+        assertEquals(emptyList(), marks.all<TurnMark.ModelRequest>())
+    }
+
+    @Test
+    fun aDiscardedGuessLogsOneModelRequestForTheFreshRequest() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
+        delay(200)
+        answerer.answer(final, speculation).toList()
+        assertEquals(listOf(TurnMark.ModelRequest(200.milliseconds)), marks.all<TurnMark.ModelRequest>())
+    }
+
+    @Test
     fun aKeptGuessPutsTheFinalWordsInTheConversation() = runTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")), listOf(ModelEvent.Text("It is the catalyst.")))
         val answerer = ModelAndTools(model, FakeCarTools(), timer())
@@ -68,11 +89,39 @@ class SpeculationTest {
     }
 
     @Test
+    fun aGuessThatLostTheFinalWordsMinusSignIsAnsweredAfresh() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of 5 percent bad"))
+        delay(100)
+        val said = answerer.answer(ModelMessage.UserSaid("Is a trim of -5 percent bad?"), speculation).toList()
+        assertEquals(listOf("You asked: Is a trim of -5 percent bad?"), said)
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
+    @Test
+    fun aGuessWithTheSameMinusSignAndADifferentHyphenIsKept() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a short-term trim of -5 bad"))
+        delay(100)
+        answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
+    }
+
+    @Test
+    fun aGuessWithATypographicMinusSignMatchesTheSameNumberWithAHyphenMinus() = runTest {
+        val answerer = ModelAndTools(echo(), FakeCarTools(), timer())
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of \u22125 bad"))
+        delay(100)
+        answerer.answer(ModelMessage.UserSaid("Is a trim of -5 bad?"), speculation).toList()
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
+    }
+
+    @Test
     fun aScanThatLandsBetweenTheGuessAndTheFinalWordsIsAnsweredAfresh() = runTest {
         val tools = FakeCarTools()
         val answerer = ModelAndTools(echo(), tools, timer())
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
-        tools.car.value = gtiWithACatalystCode
+        tools.snapshot = gtiWithACatalystCode
         delay(100)
         answerer.answer(final, speculation).toList()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
@@ -129,7 +178,7 @@ class SpeculationTest {
     fun aGuessAfterATurnCutOffBetweenItsTwoToolsIsKept() = runTest {
         val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
         val answerer = ModelAndTools(model, tools, timer())
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
         delay(7_000)
@@ -204,6 +253,31 @@ class SpeculationTest {
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
+    @Test
+    fun aGuessWhoseReplyIsCancelledBeforeItStartsStopsItsStream() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val model = SlowModel { testScheduler.currentTime }
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(3_200)),
+            ScriptedTurns(
+                1_000L to TurnEvent.UserStarted,
+                2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                2_000L to TurnEvent.UserStarted,
+            ),
+            FakeSpeechToText(clock, interims = listOf("Any codes")),
+            ModelAndTools(model, FakeCarTools(), timer),
+            FakeSpeechOut(clock),
+            FakeMemory(),
+            timer,
+        )
+        coordinator.call()
+        assertEquals(1, model.started)
+        assertEquals(0, model.finished)
+        assertEquals(listOf(2_000L), model.stoppedAt)
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Unused)), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
     private fun echo(failFirst: Boolean = false) = object : LanguageModel {
         private var streams = 0
 
@@ -215,6 +289,28 @@ class SpeculationTest {
             if (failing) throw IllegalStateException("the model refused")
             val asked = request.conversation.last() as ModelMessage.UserSaid
             emit(ModelEvent.Text("You asked: ${asked.text}"))
+        }
+    }
+
+    private class SlowModel(private val now: () -> Long) : LanguageModel {
+        var started = 0
+            private set
+        var finished = 0
+            private set
+        val stoppedAt = mutableListOf<Long>()
+
+        override suspend fun warmUp(recall: Recall) = Unit
+
+        override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
+            started++
+            try {
+                delay(60_000)
+            } catch (stopped: CancellationException) {
+                stoppedAt += now()
+                throw stopped
+            }
+            finished++
+            emit(ModelEvent.Text("You have one code."))
         }
     }
 }

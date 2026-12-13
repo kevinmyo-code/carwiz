@@ -79,12 +79,18 @@ class Speculation private constructor(private val guessed: ModelRequest, private
 
         private fun wordsOf(request: ModelRequest): String? {
             val said = request.conversation.lastOrNull() as? ModelMessage.UserSaid ?: return null
-            return said.text.lowercase()
-                .map { if (it.isLetterOrDigit()) it else ' ' }
+            val text = said.text.lowercase().replace(MINUS_SIGN, '-')
+            return text.indices
+                .map { if (text[it].isLetterOrDigit() || isMinusSign(text, it)) text[it] else ' ' }
                 .joinToString("")
                 .split(' ')
                 .filter { it.isNotEmpty() }
                 .joinToString(" ")
         }
+
+        private const val MINUS_SIGN = '\u2212'
+
+        private fun isMinusSign(text: String, at: Int): Boolean =
+            text[at] == '-' && text.getOrNull(at + 1)?.isDigit() == true && text.getOrNull(at - 1)?.isLetterOrDigit() != true
     }
 }

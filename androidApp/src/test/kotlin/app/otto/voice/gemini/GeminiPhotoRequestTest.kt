@@ -9,6 +9,8 @@ import app.otto.voice.OttoBrief
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Recall
+import app.otto.voice.VoiceLog
+import app.otto.voice.nothingMissing
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -21,7 +23,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import app.otto.voice.VoiceLog
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -29,7 +30,7 @@ import okhttp3.mockwebserver.MockWebServer
 class GeminiPhotoRequestTest {
     private val server = MockWebServer().apply { start() }
     private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog {}), Units.UsCustomary)
-    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList())
+    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(emptyList(), emptyList())
     private val tinyJpeg = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 
@@ -50,7 +51,7 @@ class GeminiPhotoRequestTest {
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)
         assertEquals(
-            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, recall))}}"""), Fixtures.json("text/photo-part.json")),
+            listOf(Fixtures.parse("""{"text": ${JsonPrimitive(OttoBrief.facts(gti, recall, Units.UsCustomary))}}"""), Fixtures.json("text/photo-part.json")),
             turn.getValue("parts").jsonArray.map { it.jsonObject },
         )
     }

@@ -92,6 +92,7 @@ private fun Failed(problem: ScanProblem, actions: ScanActions) {
                 MainButton(stringResource(R.string.location_settings), { actions.onFix(problem) })
                 SecondButton(stringResource(R.string.try_again), actions.onStart)
             }
+            ScanProblem.NewStandard -> Unit
             else -> MainButton(stringResource(R.string.try_again), actions.onStart)
         }
         QuietButton(stringResource(R.string.close), actions.onDismiss)

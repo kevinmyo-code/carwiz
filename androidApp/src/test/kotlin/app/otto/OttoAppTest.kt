@@ -70,6 +70,8 @@ class OttoAppTest {
         (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size == count
     }
 
+    private fun aCarSoHomeShowsPastCalls() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+
     private fun ActivityController<MainActivity>.tapTheNotification() {
         compose.runOnUiThread { newIntent(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
         compose.waitForIdle()
@@ -101,7 +103,7 @@ class OttoAppTest {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
     }
 
@@ -113,8 +115,26 @@ class OttoAppTest {
             compose.onNodeWithContentDescription("Open GTI").performClick()
             compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
             compose.onNodeWithText(HANG_UP).performClick()
-            compose.onNodeWithText(HOME).assertExists()
+            compose.onNodeWithText(HOME, substring = true).assertExists()
         }
+    }
+
+    @Test
+    fun aFirstInstallOffersToSetUpTheFirstCarAndChatStartsATypedCall() {
+        launch()
+        compose.onNodeWithText(FIRST_RUN).assertExists()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(HANG_UP).assertExists()
+        assertEquals(AudioMode.ChatOnly, app.currentCall.call.value?.mode?.value)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun aGarageWithACarShowsHomeInsteadOfTheFirstRun() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        launch()
+        compose.onNodeWithContentDescription("Open GTI").assertExists()
+        compose.onNodeWithText(FIRST_RUN).assertDoesNotExist()
     }
 
     @Test
@@ -122,7 +142,7 @@ class OttoAppTest {
         launch().callHiddenBehindHome()
         endTheCall()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
     }
 
     @Test
@@ -140,7 +160,7 @@ class OttoAppTest {
         activity.callHiddenBehindHome()
         endTheCall()
         activity.tapTheNotification()
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
@@ -172,6 +192,7 @@ class OttoAppTest {
 
     @Test
     fun hangingUpSaysTheCallWasSaved() {
+        aCarSoHomeShowsPastCalls()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
@@ -182,13 +203,14 @@ class OttoAppTest {
 
     @Test
     fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
+        aCarSoHomeShowsPastCalls()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
         waitForPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
-        compose.onNodeWithText("Call with Otto").assertExists()
+        compose.onNodeWithText("Call about GTI").assertExists()
         compose.onNodeWithText("OTTO · 0:00").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
@@ -196,6 +218,7 @@ class OttoAppTest {
 
     @Test
     fun aCallDeletedFromItsTranscriptLeavesPastCalls() {
+        aCarSoHomeShowsPastCalls()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
@@ -211,6 +234,7 @@ class OttoAppTest {
 
     @Test
     fun aTranscriptWhoseCallIsDeletedElsewhereGoesBackToPastCalls() {
+        aCarSoHomeShowsPastCalls()
         val activity = launch()
         val calls = activity.calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
@@ -261,6 +285,7 @@ class OttoAppTest {
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
         const val HOME = "YOUR MECHANIC"
+        const val FIRST_RUN = "Set up your first car"
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"
         const val CALL_SAVED = "Call saved to Past calls"

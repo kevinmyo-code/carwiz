@@ -1,5 +1,6 @@
 class Install < ApplicationRecord
-  has_many :usage_turns
+  has_many :usage_turns, dependent: :delete_all
+  has_many :turn_records, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -12,6 +13,10 @@ class Install < ApplicationRecord
 
   def self.digest(token)
     OpenSSL::Digest::SHA256.hexdigest(token)
+  end
+
+  def forget!
+    with_lock { destroy! }
   end
 
   def turns_on(day)

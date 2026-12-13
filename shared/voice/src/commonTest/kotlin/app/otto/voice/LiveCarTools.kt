@@ -1,9 +1,12 @@
 package app.otto.voice
 
-import kotlinx.coroutines.flow.MutableStateFlow
+import app.otto.model.Units
+import kotlin.time.Instant
 
-class LiveCarTools(private val live: LiveWindow, car: CarSnapshot = CarSnapshot.NoCar) : CarTools {
-    override val car = MutableStateFlow(car)
+class LiveCarTools(private val readings: CarReadings, private val car: CarSnapshot = CarSnapshot.NoCar) : CarTools {
+    constructor(live: LiveWindow, car: CarSnapshot = CarSnapshot.NoCar) : this(FakeCarReadings(live), car)
 
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, live)
+    override fun car() = car
+
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, readings, NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
 }

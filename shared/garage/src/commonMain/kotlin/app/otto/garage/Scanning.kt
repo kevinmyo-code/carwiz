@@ -23,6 +23,7 @@ enum class ScanProblem {
     NotAnAdapter,
     AdapterSilent,
     NoCar,
+    NewStandard,
     LinkLost,
 }
 
@@ -31,7 +32,7 @@ sealed interface ScanState {
     data class Searching(val adapters: List<NearbyAdapter>, val target: CarId?) : ScanState
     data class ReadingCar(val adapter: NearbyAdapter, val target: CarId?) : ScanState
     data class Found(val car: CarId) : ScanState
-    data class NewCar(val scan: Scan) : ScanState {
+    data class NewCar(val scan: Scan, val couldBe: List<SavedCar>) : ScanState {
         val vin: Vin? get() = (scan.reads.vin as? Reading.Read)?.value
     }
     data class Failed(val problem: ScanProblem, val target: CarId?) : ScanState
@@ -89,8 +90,12 @@ class Scanning(
                 garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
                 fail(ScanProblem.NoCar, target)
             }
+            is ScanOutcome.NewStandard -> {
+                garage.update { it.rememberAdapter(adapter.address, outcome.profile) }
+                fail(ScanProblem.NewStandard, target)
+            }
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
-            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target, adapter, outcome.profile)
+            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target) { it.rememberAdapter(adapter.address, outcome.profile) }
         }
         log("scan ended: ${current.value}")
     }
@@ -102,6 +107,12 @@ class Scanning(
         log("added car ${id.value} with ${offer.vin}")
         linkedCar = id
         current.value = ScanState.Found(id)
+    }
+
+    suspend fun claim(car: CarId) {
+        val offer = current.value as? ScanState.NewCar ?: return
+        log("claimed by car ${car.value} with ${offer.vin}")
+        file(offer.scan, car)
     }
 
     suspend fun refresh(adapter: NearbyAdapter) {
@@ -120,9 +131,9 @@ class Scanning(
         current.value = ScanState.Idle
     }
 
-    private suspend fun file(scan: Scan, target: CarId?, adapter: NearbyAdapter, profile: AdapterProfile) {
+    private suspend fun file(scan: Scan, target: CarId?, prepare: (Garage) -> Garage = { it }) {
         val received = garage.edit { before ->
-            val garage = before.rememberAdapter(adapter.address, profile)
+            val garage = prepare(before)
             when (val result = garage.receive(scan, target)) {
                 is Received.Saved -> result.garage to result
                 is Received.UnknownCar -> garage to result
@@ -131,7 +142,7 @@ class Scanning(
         if (received is Received.Saved) linkedCar = received.car
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
-            is Received.UnknownCar -> ScanState.NewCar(received.scan)
+            is Received.UnknownCar -> ScanState.NewCar(received.scan, received.couldBe)
         }
     }
 

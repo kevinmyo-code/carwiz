@@ -41,20 +41,23 @@ class Elm327 internal constructor(
 ) {
     private val lock = Mutex()
     private var lastReplyLate = false
+    private var lastReplyHides: HiddenReply? = null
     private var failedReads = 0
 
-    internal suspend fun send(command: String, timeout: Duration): List<String>? = lock.withLock {
-        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${visible(it)}") }
+    internal suspend fun send(command: String, timeout: Duration, hides: HiddenReply? = null): List<String>? = lock.withLock {
+        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${shown(it, lastReplyHides)}") }
         val stale = StringBuilder()
         while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
-        if (stale.isNotEmpty()) log("dropped ${visible(stale.toString())}")
+        if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
         log("> $command")
         val sent = time.markNow()
+        lastReplyLate = true
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         val took = sent.elapsedNow().inWholeMilliseconds
-        log(reply?.let { "< ${visible(it)} ($took ms)" } ?: "< no reply after $took ms")
+        log(reply?.let { "< ${shown(it, hides)} ($took ms)" } ?: "< no reply after $took ms")
         lastReplyLate = reply == null
+        lastReplyHides = hides
         reply?.let { replyLines(it, command) }
     }
 
@@ -62,8 +65,9 @@ class Elm327 internal constructor(
         request: List<Int>,
         timeout: Duration = OBD_REPLY,
         noDataMeansAsleep: Boolean = true,
+        hides: HiddenReply? = null,
     ): Reading<List<List<Int>>> {
-        val reading = exchange(request, timeout)
+        val reading = exchange(request, timeout, hides)
         if (reading is Reading.Read) {
             failedReads = 0
             return reading
@@ -72,7 +76,7 @@ class Elm327 internal constructor(
         if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
         failedReads = 0
         log("re-init after $REINIT_AFTER_FAILED_READS failed reads")
-        return if (reinitProtocol()) exchange(request, timeout) else reading
+        return if (reinitProtocol()) exchange(request, timeout, hides) else reading
     }
 
     private suspend fun reinitProtocol(): Boolean {
@@ -81,8 +85,8 @@ class Elm327 internal constructor(
         return exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
     }
 
-    private suspend fun exchange(request: List<Int>, timeout: Duration): Reading<List<List<Int>>> {
-        val lines = send(request.joinToString("") { it.hexByte() }, timeout) ?: return Reading.NotRead.TimedOut
+    internal suspend fun exchange(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<List<List<Int>>> {
+        val lines = send(request.joinToString("") { it.hexByte() }, timeout, hides) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
 
@@ -104,6 +108,7 @@ class Elm327 internal constructor(
         val OBD_REPLY = 5.seconds
         val FIRST_OBD_REPLY = 15.seconds
         val CAR_PROBE = listOf(0x01, 0x00)
+        val UDS_CAR_PROBE = listOf(0x22, 0xF8, 0x10)
         private val LATE_REPLY_GRACE = 1.seconds
         private const val REINIT_AFTER_FAILED_READS = 3
     }

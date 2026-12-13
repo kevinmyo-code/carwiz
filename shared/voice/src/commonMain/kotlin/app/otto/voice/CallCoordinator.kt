@@ -81,6 +81,7 @@ class CallCoordinator(
                     reply?.cancel()
                     question.forget()
                     speechOut.stop()
+                    timer.typedTurnStarted()
                     lines.userSent(event.turn)
                     reply = answer({ event.turn })
                 }
@@ -105,13 +106,9 @@ class CallCoordinator(
             asking()
             answerer.answer(asked, early)
         }
-        return launch {
-            try {
-                reply(lines.ottoSaying(answering))
-            } finally {
-                early?.drop()
-            }
-        }
+        val replying = launch { reply(lines.ottoSaying(answering)) }
+        if (early != null) replying.invokeOnCompletion { early.drop() }
+        return replying
     }
 
     private suspend fun warmUp() {

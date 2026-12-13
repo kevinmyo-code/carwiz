@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
@@ -38,7 +39,7 @@ class CarDetailsSectionTest {
 
     @Test
     fun aDecodedCarShowsEachDetailAsFoundFromTheVin() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false)))
+        show(corolla(VinDecode.Decoded(corolla, warnings = emptySet())))
         compose.onNodeWithText("TOYOTA").assertExists()
         compose.onNodeWithText("1.8 L, 4 cylinders").assertExists()
         compose.onNodeWithText("Gasoline").assertExists()
@@ -47,7 +48,7 @@ class CarDetailsSectionTest {
 
     @Test
     fun aDetailTheVinDidNotGiveIsNotListedAsFound() {
-        show(corolla(VinDecode.Decoded(corolla.copy(engine = null, fuel = null), checkDigitWrong = false)))
+        show(corolla(VinDecode.Decoded(corolla.copy(engine = null, fuel = null), warnings = emptySet())))
         compose.onNodeWithText("MODEL").assertExists()
         compose.onNodeWithText("ENGINE").assertDoesNotExist()
         compose.onNodeWithText("FUEL").assertDoesNotExist()
@@ -55,8 +56,14 @@ class CarDetailsSectionTest {
 
     @Test
     fun aVinThatFailsItsCheckDigitWarnsTheDetailsMayBeWrong() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = true)))
+        show(corolla(VinDecode.Decoded(corolla, warnings = setOf(DecodeWarning.CheckDigitWrong))))
         compose.onNodeWithText("This VIN fails its check digit, so these details may belong to another car. Check the VIN.").assertExists()
+    }
+
+    @Test
+    fun aModelYearTheLookupDoubtsWarnsTheDetailsMayBeWrong() {
+        show(corolla(VinDecode.Decoded(corolla, setOf(DecodeWarning.ModelYearWrong))))
+        compose.onNodeWithText("The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.").assertExists()
     }
 
     @Test
@@ -68,13 +75,13 @@ class CarDetailsSectionTest {
 
     @Test
     fun aKnownOdometerShowsItsMilesOnAUsPhone() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)), Units.UsCustomary)
+        show(corolla(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days)), Units.UsCustomary)
         compose.onNodeWithText("64,000 mi").assertExists()
     }
 
     @Test
     fun aKnownOdometerShowsKilometresOnAPhoneElsewhere() {
-        show(corolla(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days)), Units.Metric)
+        show(corolla(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days)), Units.Metric)
         compose.onNodeWithText("102,998 km").assertExists()
         compose.onNodeWithText("64,000 mi").assertDoesNotExist()
     }

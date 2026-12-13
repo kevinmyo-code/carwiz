@@ -21,14 +21,27 @@ class CarGapsTest {
 
     @Test
     fun aDecodedCarWithARecentOdometerNeedsNothing() {
-        val car = car(VinDecode.Decoded(corolla, checkDigitWrong = false), OdometerReading(Miles(64_000), now - 2.days))
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet()), OdometerReading(Miles(64_000), now - 2.days))
         assertEquals(emptyList(), car.criticalGaps(now))
     }
 
     @Test
     fun aDecodedCarWithoutAnOdometerNeedsOnlyTheOdometer() {
-        val car = car(VinDecode.Decoded(corolla.copy(engine = null), checkDigitWrong = false))
+        val car = car(VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet()))
         assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.Missing(CriticalDetail.Odometer)), car.criticalGaps(now))
+    }
+
+    @Test
+    fun whatTheUserToldFillsWhatTheVinDidNotGive() {
+        val car = car(VinDecode.UnknownVin, OdometerReading(Miles(64_000), now - 2.days))
+            .copy(told = CarDetails("Toyota", "Corolla", 2018, null, Fuel.Gasoline))
+        assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Engine)), car.criticalGaps(now))
+    }
+
+    @Test
+    fun whatTheUserToldCorrectsWhatTheVinDecodeFound() {
+        val car = car(VinDecode.Decoded(corolla, warnings = emptySet())).copy(told = CarDetails(null, null, 2019, null, Fuel.Hybrid))
+        assertEquals(CarDetails("TOYOTA", "Corolla", 2019, Engine.Combustion(1.8, 4), Fuel.Hybrid), car.details)
     }
 
     @Test

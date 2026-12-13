@@ -1,0 +1,274 @@
+# Recommendation: OBD adapters for Otto, and the in-call setup flow
+
+Status: proposal for issue #137, step 1. It waits for Kevin. Every `[KEVIN: ...]` marker is a choice that only Kevin makes.
+
+This page builds on [the transport recommendation](obd-adapter-transport.md), which Kevin accepted on 2026-12-11. That page covers why BLE is the main transport, how the app copes with clones, and the bench test plan. This page does not repeat it. It answers three questions from #137:
+
+- Which adapters can Otto tell a user to buy today?
+- What should Otto avoid naming?
+- How should the in-call setup flow work after #126 merges?
+
+Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are from `origin/dev` at `a4e40e7`.
+
+## Recommendation
+
+- Name the OBDLink CX first. It is the only adapter checked here that works with Otto's code today, works on an iPhone over BLE, publishes its GATT layout, and draws under 2 mA asleep. Otto's design keeps the adapter plugged in, so the sleep current matters.
+- Name the Veepeak OBDCheck BLE+ as the cheaper choice. It runs BLE on both phones and lists every OBD-II protocol, J1850 included. It draws up to 15 mA on standby, and Veepeak tells owners to unplug it if the car sits for more than a week.
+- Do not name the Vgate iCar Pro BLE4.0 until a bench test passes. Its GATT layout is not in Otto's list of known layouts, so it depends on the fallback path.
+- Do not name any classic-only adapter. Otto has no classic Bluetooth code today, so the OBDLink MX+, the OBDLink LX, the BAFX 34t5, and classic clones do not connect on either phone.
+- Do not name a generic "ELM327 v1.5" or "v2.1" mini adapter. Otto can say that any BLE adapter from a known brand will likely work, and that the cheapest no-name ones often fail.
+- `[KEVIN: which adapters Otto names. Proposed: OBDLink CX first, Veepeak OBDCheck BLE+ second, Vgate iCar Pro BLE4.0 only after a bench test.]`
+
+## What the app supports today
+
+The Android app connects over BLE only. The classic Bluetooth fallback, decided on 2026-12-11, is not built.
+
+| Fact | Where |
+| --- | --- |
+| The app builds one radio, `BleRadio`, and hands it to `CarWatch`. | `androidApp/src/main/kotlin/app/otto/OttoApplication.kt:85` |
+| `BleRadio` finds adapters with the BLE scanner only. | `androidApp/src/main/kotlin/app/otto/ble/BleRadio.kt:37`, `:54` |
+| `BleLink` opens GATT with `TRANSPORT_LE`. | `androidApp/src/main/kotlin/app/otto/ble/BleLink.kt:76` |
+| Known GATT layouts: `FFE0` with `FFE1`, `FFF0` with `FFF1` and `FFF2`, and the Nordic UART service. | `androidApp/src/main/kotlin/app/otto/ble/SerialEnds.kt:20` to `:28` |
+| With no known layout, the link uses the first notify characteristic and the first write characteristic. | `SerialEnds.kt:37` to `:39` |
+| Each write waits for its acknowledgement before the next chunk. | `BleLink.kt:41` to `:48` |
+| The name list (`OBD`, `ELM`, `VLINK`, `VGATE`, `VEEPEAK`, `ICAR`, `V020`) only ranks sightings. It filters nothing out. | `shared/garage/src/commonMain/kotlin/app/otto/garage/AdapterRadio.kt:25`, `Scanning.kt:150` to `:151` |
+| `ByteLink` is a suspend `write` and a `Flow` of incoming bytes. It names no transport. | `shared/obd/src/commonMain/kotlin/app/otto/obd/ByteLink.kt:5` to `:9` |
+| `AdapterRadio` is the only port to the radio. A classic radio would be a second implementation of it. | `AdapterRadio.kt:17` to `:23` |
+
+A search of `androidApp/` and `shared/` for `RFCOMM`, `BluetoothSocket`, `createRfcomm`, `SPP`, and the SPP UUID `00001101` finds nothing.
+
+There is no `iosApp/` folder on `dev`. No iPhone adapter link exists. [The iOS strategy](ios-strategy.md) names Kable as one way to build a BLE link for both phones.
+
+`[KEVIN: build the classic Bluetooth fallback before the Android launch, or drop it? Without it, an Android user who already owns an MX+, an LX, or a classic clone cannot use Otto.]`
+
+## Adapters checked
+
+### Does it work with Otto?
+
+| Adapter | Radio | Otto on Android today | iPhone later, over BLE | Other apps can use it |
+| --- | --- | --- | --- | --- |
+| OBDLink CX | BLE 5.1 | Yes, known layout | Yes | Yes. OBDLink lists third-party apps and publishes a developer note. |
+| Veepeak OBDCheck BLE+ | BLE and classic, Bluetooth 5.0 | Likely. Layout not published. | Yes | Yes. Veepeak has no app of its own. |
+| Veepeak OBDCheck BLE | BLE for iOS, classic for Android (retail listing) | Likely, if its BLE side answers on Android. Not checked. | Yes | Yes |
+| Vgate iCar Pro BLE4.0 | Two names: `IOS-VLINK` and `ANDROID-VLINK` | Not known. Layout not in Otto's list. | Yes | Yes, "compatible with most apps" |
+| OBDLink MX+ | Classic, Bluetooth 3.0 | No. Classic is not built. | No. iOS pairs it in Settings, the MFi path (inferred). | Yes, "dozens of 3rd party apps" |
+| OBDLink LX | Classic | No | No. "Only OBDLink MX+ and CX currently support iOS." | Android only |
+| BAFX 34t5 | Classic (inferred from "Android only") | No | No | Android and Windows apps |
+| BlueDriver | Its own design | No | No | No. A rival says it works with its own app only. Not confirmed with BlueDriver. |
+| Carista adapter | Not checked | Not checked | Not checked | Not confirmed. The Carista app needs a subscription for its advanced features. |
+| Generic mini "ELM327 v1.5" or "v2.1" | BLE or classic, often unlabeled | Some BLE units work. Not checked per unit. | BLE units only | Varies |
+
+### Details
+
+| Adapter | GATT layout | Chip | US price, read 2026-12-13 | Current draw | Protocols |
+| --- | --- | --- | --- | --- | --- |
+| OBDLink CX | Service `FFF0`. Notify `FFF1`. Write `FFF2`. Also `180A`, and `FEF5` for internal use. Max MTU 247. No queued writes. | STN, from LEGION code, not on the vendor page | $79.95, obdlink.com. Amazon about $79.95 in June 2026, secondary. | 55 mA running. Sleep under 1 mA (product page) or under 2 mA (developer note). | CAN, J1939, raw CAN, ISO 9141, ISO 14230. No J1850. |
+| Veepeak OBDCheck BLE+ | Not published | Not stated. "Compatible with ELM327 v2.2" | $41.99 on sale, veepeak.com | 35 mA or less running. 15 mA or less standby. | J1850 PWM and VPW, ISO 9141-2, ISO 14230-4, ISO 15765-4 CAN. No MS-CAN, SW-CAN, or J1939. |
+| Veepeak OBDCheck BLE | Not published | Not stated | $31.98 at Walmart, search snippet only | 45 mA max running. About 12 mA asleep, secondary. | Not checked |
+| Vgate iCar Pro BLE4.0 | Reported as service `18F0` with notify `2AF0` and write `2AF1`, and also service `E7810A71-73AE-499D-8C15-FAA9AEF0C3F2` with `BEF8D6C9-9C21-4C9E-B632-BD58C1009F9F`. Secondary. Units may differ. | Labeled "elm327 V2.3". Cannot be a genuine Elm chip if new (inferred, see below). | $33.99 on sale, vgatemall.com | Sleeps 30 minutes after the engine stops. No figure on the vendor page. Under 30 mA standby on a retail listing, secondary. | All OBD-II protocols, J1850, J1939 |
+| OBDLink MX+ | Classic, no GATT | STN | $139.95, obdlink.com | 62 mA running. 2 mA sleep. Auto sleep and wake. | All OBD-II, plus Ford MS-CAN and GM SW-CAN |
+
+Where to buy in the US:
+
+- The OBDLink CX sells on obdlink.com with free US shipping. Its Amazon listing is "OBDLink CX Bimmercode Bluetooth 5.1 BLE OBD2 Adapter for BMW/Mini". The adapter works on any OBD-II car. The listing name targets BMW coders.
+- The Veepeak OBDCheck BLE+ sells on veepeak.com. The BLE sells at Walmart and Newegg.
+- The Vgate iCar Pro sells on vgatemall.com, eBay, and Walmart.
+- Amazon and Walmart pages did not load for this research. Amazon returned 503, and Walmart showed a bot check. Check each price on the live page before Otto quotes it.
+
+Two facts change what Otto says during setup:
+
+- The OBDLink CX bonds. Subscribing to `FFF1` or writing to `FFF2` makes the phone show a pairing prompt. Bonding is open only for the first 5 minutes after the adapter powers on. So Otto must tell a CX owner to tap **Pair** when the phone asks, and to replug the adapter if more than 5 minutes have passed.
+- The Vgate iCar Pro shows two names. Its page tells Android users to pick `ANDROID-VLINK`, which other apps use over classic Bluetooth (inferred). Otto's BLE scan sees `IOS-VLINK` only (inferred). Otto must not tell an Android user to pair `ANDROID-VLINK` in system settings.
+
+## Clones to avoid
+
+Elm Electronics, the maker of the real ELM327, has wound down. Its site says it "no longer sell[s] our integrated circuits", with a 2023 copyright line. So an adapter made today cannot hold a new genuine ELM327 chip (inferred). Every "ELM327" sold now is a clone or a maker's own compatible firmware. That is why the brand matters more than the version number.
+
+| Sign | What it means | Source |
+| --- | --- | --- |
+| `ATI` returns `v1.5` | Elm never made a v1.5. The adapter is a clone. | ELM327 datasheet, version history: "Elm Electronics never made a v1.5". Primary. |
+| `ATI` returns `v2.1` on a very cheap mini adapter | Genuine v2.1 existed. A 2022 teardown of a $3 "v2.1" unit found one small non-PIC chip, many bugs, and support for fewer commands than ELM327 v1.0. | CNX Software, 2022. Secondary. |
+| A "v2.1" fake renamed to "v1.5" | One forum report says the makers of bad v2.1 units changed the version string to v1.5 and kept the same behavior. | FORScan forum. Secondary. |
+| A PIC18F25K80 inside | Some PIC-based "v1.5" clones support the full v1.0 command set. A PIC inside is not proof of a good clone. One Wi-Fi unit with a PIC18F25K80 still failed as a bad clone. | Transparent Car blog, FORScan forum. Secondary. Genuine v2.x used the PIC18F25K80 (secondary). |
+| Commands that return `?` | The adapter lacks them. A clone mimics the ELM327 in software, not in hardware. | ELM327 datasheet, page 78. Primary. |
+
+Otto already copes with clones by probing each command and storing an adapter profile. See [how the app copes with clones](obd-adapter-transport.md#how-the-app-copes-with-clones). No complete, checked list of which commands each fake lacks was found.
+
+## Shutdown, recall, and lock-in news
+
+Searches on 2026-12-13 found no shutdown, recall, or end-of-life notice for OBDLink, Veepeak, or Vgate. The NHTSA recall database was not searched for adapters.
+
+| Maker | What was found | Lock-in |
+| --- | --- | --- |
+| OBD Solutions (OBDLink) | A private company in Phoenix, Arizona, founded in 2002. A 3-year warranty. No 2026 news found. | The OBDLink app works only with OBDLink adapters. The CX itself is open: OBDLink publishes its UUIDs for app developers and lists third-party apps. |
+| Veepeak | No recall or shutdown found. The Mini WiFi model is discontinued (OBD Advisor, secondary). | None. Veepeak has no app and lists third-party apps. |
+| Vgate | No notice found. The iCar Pro 2S, with Bluetooth 5.3, is sold as the newer model. The maker's legal name was not confirmed. | None found |
+| Elm Electronics | Wound down. Sells no more chips. | Not applicable |
+| Carista | The Carista app sells Pro features for $49.99 a year, $19.99 for 3 months, or $9.99 a month (App Store listing). One review says an app update dropped support for an adapter. | The adapter's use outside the Carista app was not confirmed. Do not recommend it. |
+| BlueDriver | Its App Store listing needs iOS 16. OBDLink says BlueDriver works with one app only. | Closed, per a rival's claim. Do not recommend it. |
+
+## Other regions
+
+This is a coverage note. The launch regions are not decided, and Kevin's region is not assumed here.
+
+- Singapore. No OBDLink CX listing was found on Lazada or Shopee. Carousell has CX listings without visible prices, and one reseller sells an "export set" with no warranty. Newegg Singapore lists the MX+ at S$193.98. Import resellers list the Veepeak OBDCheck BLE at S$86 to S$109 and the BLE+ at S$103 to S$111. These prices come from search snippets, not from pages read directly. Each is roughly twice the US price.
+- United Kingdom. Desertcart UK lists the Veepeak OBDCheck BLE at £44.59 and the BLE+ at £45.86. An eBay.de listing shows the BLE+ at £43.99.
+- Australia. MyDeal lists the Veepeak OBDCheck BLE at A$127.95.
+- Car coverage. Veepeak's manual lists OBD-II support for cars from 1996 in the USA, 1998 in Canada, 2001 petrol and 2004 diesel in the EU and UK, and 2006 petrol and 2007 diesel in Australia. It gives no year for Singapore. Not checked: when Singapore required OBD on new cars.
+- The OBDLink store ships free in the US. Its shipping terms for other countries were not checked.
+
+`[KEVIN: the launch regions, and whether Otto quotes prices outside the US. Proposed: Otto quotes US prices only, and elsewhere says where to look without a number.]`
+
+## The in-call setup flow, after #126 merges
+
+The flow follows #137: Otto notices that no adapter has connected, explains what one is, says what to buy, helps find the port, guides the plug-in, and confirms the first read. It runs inside the normal call with no new setup screen, as [the product brief](../product-brief.md) requires.
+
+### How Otto knows that no adapter has ever connected
+
+- Use `Garage.adapters`. It is a map from adapter address to `AdapterProfile` (`shared/garage/.../Garage.kt:33`). `Scanning` adds an entry each time an adapter answers (`Scanning.kt:90`, `:94`, `:117`, `:130`), through `rememberAdapter` (`Garage.kt:50`). An empty map means that no adapter has ever answered on this install.
+- The garage backs up and restores with Android backup (decided 2026-12-12). So a user on a new phone keeps the history, and Otto does not tell them to buy an adapter they own.
+- Do not use `SavedHold`. It stores only the adapter held now (`SavedHold.kt:13` to `:26`). It is empty after the user forgets the adapter, so it cannot tell "never" from "not now".
+- #126 adds car details to the snapshot (`CarSetup`) and changes `CarTools.car` from a `StateFlow` to a function. It adds no adapter state. Nothing in #126 needs to change.
+- An empty map does not mean the user owns no adapter. They may own one that never connected, such as a classic-only unit. Otto asks "Do you have one?" before it suggests a purchase.
+
+### The tool shape in `shared/voice`
+
+`shared/voice` may import only `shared/model`. It reaches car data through ports it owns. The proposal keeps to that rule, and to the fast-turn decision that car data stays in context so no turn waits on a fetch.
+
+1. Put the adapter state in the brief, not in a tool. Add a sealed type to `shared/voice`, next to `CarSnapshot`:
+
+	```kotlin
+	sealed interface AdapterSeen {
+		data object Never : AdapterSeen
+		data class Before(val name: String?) : AdapterSeen
+		data class ConnectedNow(val name: String?) : AdapterSeen
+	}
+	```
+
+	The Android adapter that builds the snapshot (`androidApp/.../car/CarSnapshots.kt`) fills it from `Garage.adapters` and `LinkState`. `OttoBrief` adds one line, such as "No OBD adapter has ever connected to this phone." No vendor or garage type crosses the port.
+
+2. Add one tool that starts the existing search and connect, through a port that `shared/voice` owns:
+
+	```kotlin
+	interface AdapterSetup {
+		suspend fun connect(): SetupResult
+	}
+
+	sealed interface SetupResult {
+		data class FirstRead(val adapter: String?, val codes: Int) : SetupResult
+		data class Stopped(val reason: SetupStop) : SetupResult
+	}
+
+	enum class SetupStop { BluetoothOff, NotAllowed, LocationOff, NoneFound, CouldNotConnect, AdapterSilent, NoCar }
+	```
+
+	The tool is `connect_adapter`, a new `OttoTool` entry with no parameters. The Android adapter runs the existing `Scanning` flow and maps each `ScanProblem` (`Scanning.kt:17` to `:28`) to a `SetupStop`. Several problems can share one stop. The tool answer tells Otto what to say next. A table maps each `SetupStop` to its next step, not a chain of `if` checks.
+
+3. Add one tool for the port location, `find_obd_port`, with no parameters. It reads the car's make, model, and year from the `CarSetup` that #126 adds. It answers from a `PortLocations` port with one of two results: a checked location from the table, or "not in the table". On the second result Otto uses its own knowledge with a hedge, or the fallback below.
+
+4. Keep the adapter picks in one table in `shared/voice`: the names, the radio, the price band, and the date the price was read. The system prompt reads that table, so the picks live in one place. `[KEVIN: should the picks come from the backend instead, so a price or pick changes without an app release?]`
+
+Before the build, the Android Bluetooth permission prompt needs a check. `connect_adapter` runs during a call, and the prompt needs an activity in the foreground. The call screen is in the foreground in the usual case. A call that runs in the background cannot show the prompt (inferred).
+
+### Where the port location comes from
+
+| Source | Coverage | Rights | Verdict |
+| --- | --- | --- | --- |
+| EPA "OBD Diagnostic Link Connector (DLC) Charts" | Model years 1996 to 2000, US models. Built from maker answers under Clean Air Act section 208. EPA says some entries are best estimates. | A US government work, so likely public domain (inferred, not checked). | Too old for most users. Use it for the older test cars. |
+| CarMD OBD Port API | US vehicles since 1996, by VIN or by year, make, and model, with images. | Commercial. Price not checked. | `[KEVIN: worth a price quote?]` |
+| Consumer guides such as OBD Advisor, AutoPi, and Klavkarr | Partial. OBD Advisor claims 100 or more checked vehicles. | No license found. Do not scrape. | Not usable |
+| OBDb on GitHub | Parameters and codes, not port locations | CC BY-SA | Not usable for this |
+| The model's general knowledge | Broad, often right for common cars, never checked | No issue | Use it with a hedge: "On most Civics of that age it's under the dash, left of the steering column." |
+| A curated table for the test cars | Only the test cars | Ours | Build first. Check each entry in the real car. |
+| The knowledge base from #111 | Planned per make, model, year, and engine | Per source, still open in #111 | Add the port location as one structured field when #111 lands. Then retire the curated table into it. |
+
+Recommendation: start with the curated table for the test cars, plus the model's knowledge with a hedge, plus the fallback. Move the table into the #111 knowledge base when it exists. No open, current dataset of port locations by make, model, and year was found.
+
+`[KEVIN: the list of test cars for the curated table.]`
+
+### The honest fallback
+
+When neither the table nor the model is sure, Otto says so and describes the usual spot. A 1998 EPA letter to makers puts the connector in the passenger compartment, between the driver's end of the dashboard and 300 mm past the car's centerline. The preferred spot is between the steering column and the centerline.
+
+Otto's words, as a draft:
+
+> "I don't know the exact spot on your car. On most cars it's under the dashboard on the driver's side, within reach of the steering column. Look for a plug shaped like a flat trapezoid, about two fingers wide, with two rows of pins. Sometimes it sits behind a small cover marked OBD or DLC. A torch helps."
+
+The connector shape comes from the SAE J1962 standard. SAE J1962 was not read for this page, so the shape is from general knowledge.
+
+### The guided steps
+
+1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says that it does not work with Otto yet. While the classic fallback is unbuilt, this applies on Android too.
+2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
+3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
+4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). Otto explains the prompt before it shows.
+5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or the count of codes.
+6. On a `SetupStop`, Otto gives the next step from the table:
+	- `NoneFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
+	- `AdapterSilent`: turn the ignition on.
+	- `BluetoothOff` or `NotAllowed`: fix the phone setting.
+	- `CouldNotConnect` on a CX: replug it, then try within 5 minutes.
+
+Without an adapter, Otto still diagnoses from what the user describes, and says what it cannot see (#137).
+
+### What Otto says about cost and where to buy
+
+Otto names two adapters, one price band each, and one place to buy. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase.
+
+> "You'll need a small plug-in Bluetooth adapter. Two that work with Otto on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Skip the very cheap no-name ones. Many don't work."
+
+- Otto says "about", because prices drift. The picks table holds the date each price was read.
+- Otto says why it names these two: they work with Otto on both phones. That is a fact about Otto, not an advert.
+- `[KEVIN: affiliate links, yes or no. Proposed: no, as #137 proposes. An affiliate link needs a disclosure under the FTC endorsement rules (general knowledge, not checked) and changes how the line sounds.]`
+- `[KEVIN: should Otto name an adapter for Android users who need Ford MS-CAN or GM SW-CAN? Only the MX+ covers those, and it needs the unbuilt classic fallback.]`
+
+## Not confirmed
+
+- The GATT layouts of the Veepeak BLE+, the Veepeak BLE, and generic BLE clones. No primary source publishes them.
+- The Vgate iCar Pro BLE4.0 layout. Both reported layouts come from user posts, and units may differ. Whether Otto's fallback picks the right pair on this adapter is not known.
+- Whether the OBDLink MX+ uses MFi on an iPhone. The quick start guide pairs it in iOS Settings under "Other Devices", which fits MFi. OBDLink does not say.
+- Live Amazon and Walmart prices. Both pages blocked the fetch.
+- Singapore prices, which come from search snippets.
+- The sleep current of the Vgate iCar Pro BLE4.0 and the Veepeak OBDCheck BLE.
+- The chip inside the Veepeak and Vgate adapters.
+- Whether BlueDriver or the Carista adapter work with third-party apps.
+
+Before Otto names any adapter, run the bench test in [the transport recommendation](obd-adapter-transport.md#risks-and-what-to-test-first) on each adapter Otto names. Record the GATT layout and the sleep current.
+
+`[KEVIN: approve buying the bench test adapters: an OBDLink CX, a Veepeak OBDCheck BLE+, and a Vgate iCar Pro BLE4.0, about $156 at the makers' prices.]`
+
+## Sources
+
+All read 2026-12-13 unless marked.
+
+Primary:
+
+- OBDLink CX product page: https://www.obdlink.com/products/obdlink-cx/
+- OBDLink CX adapter notes, UUIDs, MTU, bonding, and sleep: https://support.obdlink.com/support/solutions/articles/43000746707-obdlink-cx-adapter-notes
+- OBDLink MX+ product page: https://www.obdlink.com/products/obdlink-mxp/
+- OBDLink MX+ iOS quick start guide: https://www.scantool.net/scantool/downloads/263/mxp_qsg_ios.pdf
+- OBDLink compatible apps: https://www.obdlink.com/compatible-apps
+- OBDLink app, App Store: https://apps.apple.com/us/app/obdlink/id879636351
+- Veepeak OBDCheck BLE+ product page: https://www.veepeak.com/product/obdcheck-ble-plus/
+- Veepeak OBDCheck BLE+ user instructions, V2.2509: https://cdn.shopify.com/s/files/1/0596/9123/7423/files/OBDCheck_BLE_Plus_User_Instructions-English.pdf
+- Vgate store and iCar Pro BLE4.0 page: https://www.vgatemall.com/ and https://www.vgatemall.com/products-detail/i-9/
+- Elm Electronics home page: https://www.elmelectronics.com/
+- ELM327 datasheet, revision K: https://www.elmelectronics.com/wp-content/uploads/2017/01/ELM327DS.pdf
+- EPA DLC charts, hosted by NC DEQ: https://deq.nc.gov/motor/inspect/dlc-locations/download
+- EPA letter VPCD-98-14 on connector location, archived: https://webarchive.library.unt.edu/eot2008/20081106013114/http://www.epa.gov/otaq/cert/dearmfr/vpcd9814.pdf (seen in a search snippet, not opened)
+- Carista OBD2, App Store: https://apps.apple.com/us/app/carista-obd2/id954363569
+- BlueDriver, App Store: https://apps.apple.com/us/app/-/id445403397
+- PR #126 file list: https://github.com/kevinmyo-code/carwiz/pull/126/files
+
+Secondary:
+
+- OBDLink, "MX+ vs BlueDriver", a rival's claim: https://www.obdlink.com/mxp/vs-bluedriver
+- Vgate GATT layout reports: https://abrp.featurebase.app/p/add-odb-support-for-vgate-icar-pro-bluetooth-40-ble-2 and https://developer.cloud.tencent.com/ask/sof/1648550
+- CNX Software, fake ELM327 adapters, 2022: https://www.cnx-software.com/2022/08/27/beware-of-fake-elm327-obd-ii-bluetooth-adapters/
+- Transparent Car, counterfeit ARM ELM327, 2021: https://transparentcar.blogspot.com/2021/04/counterfeit-arm-elm327-is-worse-than.html
+- FORScan forum, known problems with clones: https://forum.forscan.org/viewtopic.php?p=5601
+- Wikipedia, ELM327: https://en.wikipedia.org/wiki/ELM327
+- OBD Advisor, Veepeak BLE versus BLE+: https://obdadvisor.com/veepeak-ble-vs-ble-plus/
+- ASINsight, OBDLink CX on Amazon, June 2026: https://www.asinsight.com/report/US/obdlink-cx
+- CarMD OBD Port API: https://dev-website.carmd.com/?p=3683
+- OBDb: https://github.com/OBDb

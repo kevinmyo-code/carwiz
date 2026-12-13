@@ -2,11 +2,11 @@ package app.otto.ui
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -63,7 +63,7 @@ class CarDashboardTest {
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
-        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false),
+        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
         odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
     )
 
@@ -146,7 +146,7 @@ class CarDashboardTest {
         show(car("Corolla", reads()))
         find("Rename")
         compose.onNodeWithText("Rename").performClick()
-        compose.onNodeWithContentDescription("Name").performTextReplacement("Daily ")
+        compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Daily ")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("rename Daily"), taps)
     }

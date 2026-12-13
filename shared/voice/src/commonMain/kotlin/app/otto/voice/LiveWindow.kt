@@ -1,13 +1,13 @@
 package app.otto.voice
 
-import kotlin.time.Instant
+import kotlin.time.ComparableTimeMark
 
 sealed interface LivePoint {
-    val at: Instant
+    val at: ComparableTimeMark
 
-    data class Value(override val at: Instant, val value: Double) : LivePoint
+    data class Value(override val at: ComparableTimeMark, val value: Double) : LivePoint
 
-    data class Failed(override val at: Instant, val reason: String) : LivePoint
+    data class Failed(override val at: ComparableTimeMark, val reason: String) : LivePoint
 }
 
 data class LiveSeries(val name: String, val unit: String, val decimals: Int, val points: List<LivePoint>)
@@ -24,4 +24,4 @@ sealed interface LiveState {
     data class Sampling(val notSupported: List<String>) : LiveState
 }
 
-data class LiveWindow(val at: Instant, val state: LiveState, val series: List<LiveSeries>)
+data class LiveWindow(val at: ComparableTimeMark, val state: LiveState, val series: List<LiveSeries>)

@@ -2,21 +2,27 @@ package app.otto.car
 
 import app.otto.garage.Garage
 import app.otto.garage.activeCodes
+import app.otto.garage.criticalGaps
+import app.otto.garage.notKnownDetails
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
 import app.otto.obd.Reading
 import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.CarCode
+import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import kotlin.time.Instant
 
-fun carSnapshot(garage: Garage?): CarSnapshot {
+fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
     val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
-    val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name)
+    val setup = CarSetup(car.details, car.odometer, car.criticalGaps(now), car.notKnownDetails(now))
+    val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
     return CarSnapshot.Scanned(
         car = car.name,
         at = latest.at,
         codes = latest.reads.activeCodes().map { CarCode(it.code.value, meaning(SaeCodeMeanings.of(it.code))) },
         notRead = latest.reads.notRead(),
+        setup = setup,
     )
 }
 

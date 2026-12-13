@@ -10,6 +10,7 @@ import app.otto.voice.Recall
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -25,33 +26,44 @@ object GeminiTextRequest {
 
     fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>, units: Units): JsonObject = buildJsonObject {
         putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units)) } } }
-        putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it)) } } } }
+        putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it, units)) } } } }
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
-        val turns = listOf(USER to text(OttoBrief.facts(request.car, recall))) + conversationTurns(request.conversation, signatures)
+        val turns = listOf(USER to text(OttoBrief.facts(request.car, recall, units))) + conversationTurns(request.conversation, signatures)
         put("contents", JsonArray(merged(turns)))
         putJsonObject("generationConfig") { put("maxOutputTokens", MAX_OUTPUT_TOKENS) }
     }
 
-    private fun declaration(tool: OttoTool): JsonObject = buildJsonObject {
+    private fun declaration(tool: OttoTool, units: Units): JsonObject = buildJsonObject {
         put("name", tool.toolName)
         put("description", tool.description)
-        if (tool.parameters.isEmpty()) return@buildJsonObject
+        val parameters = tool.parameters(units)
+        if (parameters.isEmpty()) return@buildJsonObject
         putJsonObject("parameters") {
             put("type", "object")
             putJsonObject("properties") {
-                tool.parameters.forEach { parameter ->
+                parameters.forEach { parameter ->
                     putJsonObject(parameter.name) {
-                        put("type", schemaType(parameter.type))
+                        schema(parameter.type)
                         put("description", parameter.description)
                     }
                 }
             }
-            putJsonArray("required") { tool.parameters.forEach { add(it.name) } }
+            val required = parameters.filter { it.required }
+            if (required.isNotEmpty()) putJsonArray("required") { required.forEach { add(it.name) } }
         }
     }
 
-    private fun schemaType(type: ParameterType): String = when (type) {
-        ParameterType.Integer -> "integer"
+    private fun JsonObjectBuilder.schema(type: ParameterType) {
+        when (type) {
+            ParameterType.Integer -> put("type", "integer")
+            ParameterType.Number -> put("type", "number")
+            ParameterType.Text -> put("type", "string")
+            ParameterType.YesNo -> put("type", "boolean")
+            is ParameterType.OneOf -> {
+                put("type", "string")
+                putJsonArray("enum") { type.values.forEach { add(it) } }
+            }
+        }
     }
 
     private fun conversationTurns(conversation: List<ModelMessage>, signatures: Map<Int, String>): List<Pair<String, JsonObject>> {
