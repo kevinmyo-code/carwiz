@@ -2,11 +2,15 @@ package app.otto.voice
 
 import android.content.Context
 import app.otto.BuildConfig
+import app.otto.backend.BackendInstallRemoval
+import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.InstallBearer
+import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.PrefsTokenStore
+import app.otto.backend.Registration
 import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
@@ -50,9 +54,14 @@ object VendorWiring {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
-            BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL),
+            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL) else Registration { throw noBackend() },
         ).also { install = it }
     }
+
+    fun installRemoval(): InstallRemoval =
+        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, BuildConfig.OTTO_BACKEND_URL) else InstallRemoval { throw noBackend() }
+
+    private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
     fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels, units: Units): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")

@@ -22,8 +22,11 @@ import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.log.sharedDebugLog
 import app.otto.model.Units
 import app.otto.photo.cameraShot
+import app.otto.privacy.DataDeletion
+import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.unitsFor
@@ -69,15 +72,11 @@ class OttoApplication : Application(), BackgroundHost {
 
     private val turnModels: TurnModels by lazy { TurnModels({ path -> assets.open(path).use { it.readBytes() } }, scope) }
 
-    val garage: SavedGarage by lazy {
-        SavedGarage(
-            GarageStore(
-                FileText(File(filesDir, "garage.json")),
-                SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now),
-                debugLog,
-            ),
-        )
-    }
+    private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
+
+    val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog)) }
+
+    private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
     private val linkGate = LinkGate()
 
@@ -86,7 +85,7 @@ class OttoApplication : Application(), BackgroundHost {
             scope,
             BleRadio(this, debugLog),
             garage,
-            SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog),
+            heldAdapter,
             linkGate.open,
             currentCall.calling,
             Clock.System::now,
@@ -125,6 +124,16 @@ class OttoApplication : Application(), BackgroundHost {
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
+        )
+    }
+
+    val dataDeletion: DataDeletion by lazy {
+        DataDeletion(
+            VendorWiring.installToken(this),
+            VendorWiring.installRemoval(),
+            SavedPhoneData(carWatch::disconnect, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this)),
+            callRunning = { currentCall.call.value?.state?.value?.over == false },
+            log = debugLog,
         )
     }
 

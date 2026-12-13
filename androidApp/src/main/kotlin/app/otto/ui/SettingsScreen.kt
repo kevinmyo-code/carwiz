@@ -36,6 +36,8 @@ fun SettingsScreen(
     onChoose: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    deleteData: DeleteData,
+    deleteDataActions: DeleteDataActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -55,7 +57,13 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.settings_calls))
             SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
         }
+        Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.gutter)) {
+            SectionTitle(stringResource(R.string.settings_data))
+            Muted(stringResource(R.string.delete_my_data_about))
+            SecondButton(stringResource(R.string.delete_my_data), deleteDataActions.onAsk, Modifier.fillMaxWidth())
+        }
     }
+    DeleteDataSheet(deleteData, deleteDataActions)
 }
 
 @Composable
@@ -96,6 +104,8 @@ private fun SettingsPreview() {
             onChoose = {},
             helpImprove = true,
             onHelpImprove = {},
+            deleteData = DeleteData.Closed,
+            deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
