@@ -11,8 +11,11 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
     private var requested = false
 
     override fun route(mode: AudioMode): Boolean {
+        if (!mode.spoken) return inner.route(mode).also { giveBack() }
+        val held = requested
+        take()
         val routed = inner.route(mode)
-        if (mode.spoken && routed) take() else if (!mode.spoken) giveBack()
+        if (!routed && !held) giveBack()
         return routed
     }
 

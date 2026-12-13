@@ -2,10 +2,12 @@ package app.otto.voice
 
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -52,11 +54,35 @@ class AudioFocusRoutingTest {
     }
 
     @Test
-    fun aRouteThatFailsTakesNoFocus() {
+    fun theCallTakesFocusBeforeItRoutesSoMusicNeverPlaysOverTheCallRoute() {
+        var focusAtRoute: AudioFocusRequest? = null
+        val watching = object : AudioRouting {
+            override fun route(mode: AudioMode): Boolean {
+                focusAtRoute = shadowOf(audio).lastAudioFocusRequest?.audioFocusRequest
+                return true
+            }
+
+            override fun release() = Unit
+        }
+        AudioFocusRouting(watching, audio) { log += it }.route(AudioMode.Speaker)
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, focusAtRoute?.focusGain)
+    }
+
+    @Test
+    fun aFirstRouteThatFailsGivesTheFocusBack() {
         phoneWithSpeaker()
         val routing = callAudioRouting(audio, { log += it }) { true }
-        routing.route(AudioMode.Earpiece)
-        assertNull(shadowOf(audio).lastAudioFocusRequest)
+        assertFalse(routing.route(AudioMode.Earpiece))
+        assertSame(shadowOf(audio).lastAudioFocusRequest.audioFocusRequest, shadowOf(audio).lastAbandonedAudioFocusRequest)
+    }
+
+    @Test
+    fun aSwitchThatFailsMidCallKeepsTheFocusTheCallHolds() {
+        phoneWithSpeaker()
+        val routing = callAudioRouting(audio, { log += it }) { true }
+        routing.route(AudioMode.Speaker)
+        assertFalse(routing.route(AudioMode.Earpiece))
+        assertNull(shadowOf(audio).lastAbandonedAudioFocusRequest)
     }
 
     @Test
