@@ -37,12 +37,8 @@ internal object KnownIssuesReport {
         ownerReports(pack.ownerReports),
     ).joinToString("\n")
 
-    private fun matchNote(pack: KnowledgePack): String? = when (pack.match) {
-        NameMatch.Exact, NameMatch.Normalized -> null
-        NameMatch.Alias, NameMatch.Family ->
-            "NHTSA files this car under several model names (${pack.filedUnder.joinToString()}), so a record may be for a " +
-                "related model rather than the user's exact car."
-    }
+    private fun matchNote(pack: KnowledgePack): String? =
+        "NHTSA files this car under several model names (${pack.filedUnder.joinToString()}), so a record may be for a related model rather than the user's exact car.".takeIf { pack.filedUnder.size > 1 }
 
     private fun recalls(recalls: List<RecallCampaign>): String {
         if (recalls.isEmpty()) {

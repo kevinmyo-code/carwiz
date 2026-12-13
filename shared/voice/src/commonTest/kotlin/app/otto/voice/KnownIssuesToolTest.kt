@@ -74,6 +74,20 @@ class KnownIssuesToolTest {
     }
 
     @Test
+    fun anExactMatchFiledUnderSeveralNamesStillWarnsThatARecordMayBeForARelatedModel() = runTest {
+        val camry = m3Pack.copy(match = NameMatch.Exact, filedUnder = listOf("CAMRY", "CAMRY HYBRID", "CAMRY SOLARA"))
+        assertTrue(
+            "NHTSA files this car under several model names (CAMRY, CAMRY HYBRID, CAMRY SOLARA), so a record may be for a " +
+                "related model rather than the user's exact car." in answer(KnowledgeLookup.Found(camry)),
+        )
+    }
+
+    @Test
+    fun aFamilyMatchFiledUnderOneNameGivesNoRelatedModelWarning() = runTest {
+        assertFalse("several model names" in answer(KnowledgeLookup.Found(m3Pack.copy(match = NameMatch.Family, filedUnder = listOf("M3")))))
+    }
+
+    @Test
     fun staleRecordsSayTheyAreOutOfDateAndWhenTheyWereRead() = runTest {
         val answer = answer(KnowledgeLookup.Found(m3Pack.copy(stale = true)))
         assertTrue("read on 2026-12-10." in answer, answer)
