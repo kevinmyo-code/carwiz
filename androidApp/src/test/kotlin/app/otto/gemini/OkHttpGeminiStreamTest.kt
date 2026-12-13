@@ -1,0 +1,105 @@
+package app.otto.gemini
+
+import app.otto.voice.VoiceLog
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+
+class OkHttpGeminiStreamTest {
+    private val server = MockWebServer().apply { start() }
+    private val client = OkHttpClient.Builder().readTimeout(SLOW_S, TimeUnit.SECONDS).build()
+    private val log = LinkedBlockingQueue<String>()
+    private val stream = OkHttpGeminiStream(client, GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog(log::put))
+    private val body = JsonObject(emptyMap())
+
+    @AfterTest
+    fun stop() = server.shutdown()
+
+    @Test
+    fun eventsStreamFromTheSseBodyAndTheKeyRidesInAHeader() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n: keep-alive\ndata: {\"n\": 2}\n\n"))
+        val events = stream.events("gemini-test", body).toList()
+        assertEquals(listOf("1", "2"), events.map { it.getValue("n").jsonPrimitive.content })
+        val request = received()
+        assertEquals("/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
+        assertEquals("fake-key", request.getHeader("x-goog-api-key"))
+        assertNull(request.getHeader(GeminiRoute.TURN_HEADER))
+    }
+
+    @Test
+    fun viaTheBackendTheCallGoesUnderGeminiWithItsTurnAndNoKey() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-7")
+        relayed.events("gemini-test", body).toList()
+        val request = received()
+        assertEquals("/gemini/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
+        assertEquals("call-7", request.getHeader(GeminiRoute.TURN_HEADER))
+        assertNull(request.getHeader("x-goog-api-key"))
+    }
+
+    @Test
+    fun eachCallLogsItsTimingWithTheServersSteps() = runBlocking {
+        server.enqueue(MockResponse().setHeader("server-timing", "admit;dur=2.0, upstream;dur=210.5").setBody("data: {\"n\": 1}\n\n"))
+        stream.events("gemini-test", body).toList()
+        val line = checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS))
+        assertTrue(line.startsWith("gemini_call model=gemini-test status=200 headers_ms="), line)
+        assertTrue("first_event_ms=" in line && "total_ms=" in line, line)
+        assertTrue(line.endsWith("server_timing=admit;dur=2.0,upstream;dur=210.5"), line)
+    }
+
+    @Test
+    fun aRefusedRequestFailsWithItsCategoryAndNotTheBody() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(403).setBody("{\"error\": {\"message\": \"bad key fake-key\"}}"))
+        val failed = assertFailsWith<GeminiFailed> { stream.events("gemini-test", body).toList() }
+        assertEquals("gemini-test refused: server_error_auth", failed.message)
+    }
+
+    @Test
+    fun stoppingTheStreamMidBodyCancelsTheCallQuietly() = runBlocking {
+        val first = "data: {\"n\": 1}\n\n"
+        server.enqueue(MockResponse().setBody(first + ": " + "x".repeat(TAIL_BYTES) + "\n").throttleBody(first.length.toLong(), 1, TimeUnit.SECONDS))
+        val got = Channel<JsonObject>(Channel.UNLIMITED)
+        val streaming = launch(Dispatchers.Default) { stream.events("gemini-test", body).collect { got.send(it) } }
+        withTimeout(QUICK_MS) { got.receive() }
+        withTimeout(QUICK_MS) { streaming.cancelAndJoin() }
+    }
+
+    @Test
+    fun aWarmUpThatGetsNoAnswerStopsWhenItsCallerStops() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val warming = launch(Dispatchers.Default) { stream.warmUp() }
+        delay(WARM_START_MS)
+        withTimeout(QUICK_MS) { warming.cancelAndJoin() }
+        assertEquals("HEAD", received().method)
+    }
+
+    private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }
+
+    private companion object {
+        const val WAIT_S = 5L
+        const val SLOW_S = 20L
+        const val QUICK_MS = 3_000L
+        const val WARM_START_MS = 300L
+        const val TAIL_BYTES = 400
+    }
+}

@@ -42,7 +42,7 @@ extension CallShown {
 
     private static func look(_ state: CallState) -> (String, MeterMotion) {
         switch state {
-        case CallState.pickingUp: ("Ringing", .ringing)
+        case CallState.pickingup: ("Ringing", .ringing)
         case CallState.listening: ("Listening", .listening)
         case CallState.thinking: ("Thinking", .thinking)
         case CallState.speaking: ("Talking", .talking)
@@ -54,7 +54,7 @@ extension CallShown {
     private static func mode(_ mode: AudioMode) -> CallMode {
         switch mode {
         case AudioMode.earpiece: .earpiece
-        case AudioMode.chatOnly: .chatOnly
+        case AudioMode.chatonly: .chatOnly
         default: .speaker
         }
     }
@@ -79,7 +79,7 @@ extension CallMode {
         switch self {
         case .speaker: AudioMode.speaker
         case .earpiece: AudioMode.earpiece
-        case .chatOnly: AudioMode.chatOnly
+        case .chatOnly: AudioMode.chatonly
         }
     }
 }

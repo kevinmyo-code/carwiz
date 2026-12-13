@@ -6,7 +6,7 @@ This page records what the owner asked for on 2026-12-10. It is the starting sco
 
 carwiz is a consumer mobile app. It turns a phone and an OBD2 adapter into a mechanic you can talk to. Using it is meant to feel like a phone call to a mechanic.
 
-The app ships on Android first. The iOS app follows.
+On 2026-12-10 the owner asked for Android first and iOS after it. On 2026-12-12 Kevin moved iOS up, so the iOS app is built now, in parallel with Android. See [the open decisions](open-decisions.md#decided).
 
 ## What a user can do
 

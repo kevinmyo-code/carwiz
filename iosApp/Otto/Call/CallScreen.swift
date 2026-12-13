@@ -102,12 +102,12 @@ private struct CallTranscript: View {
             .padding(.horizontal, 16)
         }
         .defaultScrollAnchor(.bottom)
-        .mask(
+        .mask {
             VStack(spacing: 0) {
                 LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 24)
                 Color.black
             }
-        )
+        }
         .frame(maxHeight: .infinity)
     }
 }
