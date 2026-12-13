@@ -53,8 +53,8 @@ class CallOpeningTest {
     fun withNoRecordedPickupOttoSpeaksHisGreetingAtPickupBeforeTheUserSaysAnything() = runTest {
         val call = Call(this, gtiWithACatalystCode)
         call.coordinator.call()
-        assertTrue(call.greeting in SpokenGreetings.lines, "greeted with ${call.greeting}")
-        assertEquals(listOf(call.greeting), call.textToSpeech.spoken)
+        assertTrue(call.greeting in SpokenGreetings.fitting(Opening.UserLeads(car = "GTI")), "greeted with ${call.greeting}")
+        assertEquals(call.greeting, call.textToSpeech.spoken.joinToString(" "))
         assertEquals(FakeSpeaker.Played(250, "audio", 250), call.speaker.played.first())
         assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
     }
@@ -82,6 +82,7 @@ class CallOpeningTest {
         val call = Call(this, gtiNotSetUp, anAnswer)
         call.coordinator.call()
         val question = "Before we start, what make and model is your car?"
+        assertTrue("?" !in call.greeting, "greeted with ${call.greeting}")
         assertEquals(listOf(call.greeting, question, REPLY), call.textToSpeech.spoken)
         assertEquals(listOf(250L, 500L), call.speaker.played.take(2).map { it.atMs })
         assertEquals(listOf(otto(call.greeting), otto(question), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
@@ -93,6 +94,7 @@ class CallOpeningTest {
         val call = Call(this, CarSnapshot.NoCar, anAnswer)
         call.coordinator.call()
         val question = "Let's set up your car. What do you drive?"
+        assertTrue("?" !in call.greeting, "greeted with ${call.greeting}")
         assertEquals(listOf(otto(call.greeting), otto(question), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf(ModelMessage.OttoSaid(question), ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
@@ -110,6 +112,7 @@ class CallOpeningTest {
     fun aCarWithEveryDetailGetsOnlyTheGreetingAndTheUsersQuestionStartsTheConversation() = runTest {
         val call = Call(this, gtiWithACatalystCode, anAnswer)
         call.coordinator.call()
+        assertTrue(call.greeting.endsWith("?"), "greeted with ${call.greeting}")
         assertEquals(listOf(otto(call.greeting), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid(ANSWER)), call.model.asked.single().conversation)
     }
