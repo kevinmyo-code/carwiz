@@ -124,4 +124,23 @@ class TurnMarkLogTest {
             lines,
         )
     }
+
+    @Test
+    fun aDroppedTurnSaysWhichWaitEndedItAndHowTheWordsWereMissing() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        listOf(
+            TurnMark.TurnDropped(VendorWait.SpeechToTextNoInterim, WordsMissing.TimedOut),
+            TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.NoWords),
+            TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.Failed),
+        ).forEach(log::mark)
+        assertEquals(
+            listOf(
+                "turn_dropped why=no_words wait=stt_no_interim missing=timed_out",
+                "turn_dropped why=no_words wait=stt_final missing=no_words",
+                "turn_dropped why=no_words wait=stt_final missing=failed",
+            ),
+            lines,
+        )
+    }
 }

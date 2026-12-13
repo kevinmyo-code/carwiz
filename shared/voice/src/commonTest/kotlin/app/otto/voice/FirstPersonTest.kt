@@ -31,7 +31,7 @@ class FirstPersonTest {
     private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
-        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
+        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, issuesNotLookedUp, nothingRemembered, units) } }
     }
 
     private val spokenLines: List<String> =

@@ -84,8 +84,9 @@ class CallCoordinator(
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
                     val guess = question.guess()
-                    question.paused(this, feed::finalText)
-                    if (held == null) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
+                    val overOtto = held != null
+                    question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
+                    if (!overOtto) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
                 }
                 is TurnEvent.Sent -> {
                     settling?.cancel()
