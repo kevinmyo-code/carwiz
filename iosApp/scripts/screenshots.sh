@@ -4,13 +4,21 @@ set -euo pipefail
 app="iosApp/build/Build/Products/Debug-iphonesimulator/Otto.app"
 out="${1:-screenshots}"
 device=$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
+import json, re, sys
 devices = json.load(sys.stdin)["devices"]
 def version(runtime):
-    return [int(part) for part in runtime.rsplit(".iOS-", 1)[1].split("-")]
-runtimes = sorted((r for r in devices if ".iOS-" in r), key=version)
-phones = [d for d in devices[runtimes[-1]] if d["name"].startswith("iPhone")]
-print(phones[0]["udid"])
+    match = re.search(r"\.iOS-(\d+)(?:-(\d+))?(?:-(\d+))?", runtime)
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+phones = [
+    (version(runtime), device["udid"])
+    for runtime, listed in devices.items()
+    if version(runtime) is not None
+    for device in listed
+    if device["name"].startswith("iPhone")
+]
+if not phones:
+    sys.exit("no available iPhone simulator")
+print(max(phones)[1])
 ')
 
 mkdir -p "$out"
