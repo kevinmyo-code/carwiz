@@ -45,10 +45,11 @@ class SavedPhoneDataTest {
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
+    private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private var lettingGo: suspend () -> Unit = {}
     private var letGo = 0
 
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog, cameraPhoto)
 
     @AfterTest
     fun cleanUp() {
@@ -63,6 +64,7 @@ class SavedPhoneDataTest {
         pastCalls.unreadable.keep("damaged calls")
         log.write(LogTopic.Scan, "connect 00:11 OBDLink CX")
         logFile.exportTo(sharedLog)
+        cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
     }
 
     @Test
@@ -78,6 +80,7 @@ class SavedPhoneDataTest {
         assertEquals(null, pastCalls.unreadable.keptAt())
         assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
         assertFalse(sharedLog.exists())
+        assertFalse(cameraPhoto.exists())
     }
 
     @Test

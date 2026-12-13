@@ -21,6 +21,7 @@ class SavedPhoneData(
     private val history: CallHistory,
     private val log: AndroidDebugLog,
     private val sharedLog: File,
+    private val cameraPhoto: File,
 ) : PhoneData {
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
         "adapter link" to { letGo() },
@@ -31,7 +32,8 @@ class SavedPhoneData(
         },
         "garage copies" to { garageCopies.dropAll() },
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
-        "shared debug log" to { withContext(Dispatchers.IO) { Files.deleteIfExists(sharedLog.toPath()) } },
+        "shared debug log" to { deleteIfThere(sharedLog) },
+        "camera photo" to { deleteIfThere(cameraPhoto) },
         "debug log" to { log.clear() },
     )
 
@@ -39,6 +41,10 @@ class SavedPhoneData(
         val failed = steps.mapNotNull { (name, step) -> attempt(name, step) }
         if (failed.isNotEmpty()) log.write(LogTopic.Garage, "delete my data: not deleted: ${failed.joinToString()}")
         return failed.isEmpty()
+    }
+
+    private suspend fun deleteIfThere(file: File) {
+        withContext(Dispatchers.IO) { Files.deleteIfExists(file.toPath()) }
     }
 
     private suspend fun attempt(name: String, step: suspend () -> Unit): String? = try {

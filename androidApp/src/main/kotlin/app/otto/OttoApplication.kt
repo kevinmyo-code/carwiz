@@ -135,7 +135,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             VendorWiring.installToken(this),
             VendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this)),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
         )
