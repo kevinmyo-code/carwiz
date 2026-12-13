@@ -33,14 +33,18 @@ internal object KnownIssuesReport {
         "Records for the ${vehicle.spoken} from $SOURCE, read on ${day(pack.readAt)}.",
         matchNote(pack),
         "These records are out of date: NHTSA did not answer the last refresh, so a newer recall may be missing. Say when they were read.".takeIf { pack.stale },
-        recalls(pack.recalls),
+        recalls(pack.recalls, nameModels = pack.filedUnder.size > 1),
         ownerReports(pack.ownerReports),
     ).joinToString("\n")
 
     private fun matchNote(pack: KnowledgePack): String? =
-        "NHTSA files this car under several model names (${pack.filedUnder.joinToString()}), so a record may be for a related model rather than the user's exact car.".takeIf { pack.filedUnder.size > 1 }
+        (
+            "NHTSA files this car under several model names (${pack.filedUnder.joinToString()}). Each recall says which of them " +
+                "it was filed under, and one filed only under another name may be for a related model rather than the user's " +
+                "exact car. The owner reports count all of these names."
+            ).takeIf { pack.filedUnder.size > 1 }
 
-    private fun recalls(recalls: List<RecallCampaign>): String {
+    private fun recalls(recalls: List<RecallCampaign>, nameModels: Boolean): String {
         if (recalls.isEmpty()) {
             return "${Evidence.Recall}: NHTSA lists no recalls for this model and year. $NOT_NONE Never give this as good news. Say " +
                 "that NHTSA lists none for this model and year, and that a dealer can check the VIN to know for sure."
@@ -49,16 +53,17 @@ internal object KnownIssuesReport {
         val order = if (recalls.any(::parkFirst)) "those the maker says to park first, then newest first" else "newest first"
         return (
             listOf("${Evidence.Recall}: ${counted(recalls.size, "safety recall", "safety recalls")} for this model and year, $order.") +
-                recalls.sortedByDescending(::parkFirst).take(MOST_RECALLS).map(::recall) +
+                recalls.sortedByDescending(::parkFirst).take(MOST_RECALLS).map { recall(it, nameModels) } +
                 listOfNotNull("And $older older recalls not listed here.".takeIf { older > 0 })
             ).joinToString("\n")
     }
 
     private fun parkFirst(recall: RecallCampaign): Boolean = recall.parkIt || recall.parkOutside
 
-    private fun recall(recall: RecallCampaign): String = with(recall) {
+    private fun recall(recall: RecallCampaign, nameModels: Boolean): String = with(recall) {
         listOfNotNull(
             "- Campaign $campaignNumber, reported ${day(reportedOn)}, ${plain(component)}.",
+            "Filed under ${filedUnder.joinToString(" and ")}.".takeIf { nameModels },
             "The maker says not to drive the car until it is repaired.".takeIf { parkIt },
             "The maker says to park it outside, away from buildings, until it is repaired.".takeIf { parkOutside },
             "Defect: $summary",

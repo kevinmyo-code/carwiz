@@ -79,19 +79,28 @@ class KnownIssuesToolTest {
     fun aMatchAcrossSeveralModelNamesWarnsThatARecordMayBeForARelatedModel() = runTest {
         val f150 = m3Pack.copy(filedUnder = listOf("F-150", "F-150 SUPERCAB"))
         assertTrue(
-            "NHTSA files this car under several model names (F-150, F-150 SUPERCAB), so a record may be for a related model " +
-                "rather than the user's exact car." in answer(KnowledgeLookup.Found(f150)),
+            "NHTSA files this car under several model names (F-150, F-150 SUPERCAB). Each recall says which of them it was " +
+                "filed under, and one filed only under another name may be for a related model rather than the user's exact " +
+                "car. The owner reports count all of these names." in answer(KnowledgeLookup.Found(f150)),
         )
-        assertFalse("several model names" in answer(KnowledgeLookup.Found(m3Pack)))
+        val m3Answer = answer(KnowledgeLookup.Found(m3Pack))
+        assertFalse("several model names" in m3Answer, m3Answer)
+        assertFalse("Filed under" in m3Answer, m3Answer)
     }
 
     @Test
-    fun anExactMatchFiledUnderSeveralNamesStillWarnsThatARecordMayBeForARelatedModel() = runTest {
-        val camry = m3Pack.copy(filedUnder = listOf("CAMRY", "CAMRY HYBRID", "CAMRY SOLARA"))
-        assertTrue(
-            "NHTSA files this car under several model names (CAMRY, CAMRY HYBRID, CAMRY SOLARA), so a record may be for a " +
-                "related model rather than the user's exact car." in answer(KnowledgeLookup.Found(camry)),
+    fun aCarFiledUnderSeveralNamesSaysWhichModelsEachRecallWasFiledUnder() = runTest {
+        val camry = m3Pack.copy(
+            filedUnder = listOf("CAMRY", "CAMRY HYBRID", "CAMRY SOLARA"),
+            recalls = listOf(
+                airBagRecall.copy(campaignNumber = "20V017000", filedUnder = listOf("CAMRY SOLARA")),
+                airBagRecall.copy(campaignNumber = "19V472000", filedUnder = listOf("CAMRY", "CAMRY HYBRID")),
+            ),
         )
+        val recalls = answer(KnowledgeLookup.Found(camry)).lines().filter { it.startsWith("- Campaign") }
+        assertEquals(2, recalls.size, recalls.toString())
+        assertTrue(recalls[0].startsWith("- Campaign 20V017000, reported 2020-01-15, air bags, frontal, driver side, inflator module. Filed under CAMRY SOLARA. Defect:"), recalls[0])
+        assertTrue(recalls[1].startsWith("- Campaign 19V472000, reported 2020-01-15, air bags, frontal, driver side, inflator module. Filed under CAMRY and CAMRY HYBRID. Defect:"), recalls[1])
     }
 
     @Test
