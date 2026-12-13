@@ -72,6 +72,16 @@ class GeminiLanguageModelTest {
     }
 
     @Test
+    fun theReplyThinksAtTheMinimalLevelSoThinkingCannotEatTheTokenLimit() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        GeminiLanguageModel(stream, Units.UsCustomary).apply { warmUp(recall) }.stream(asked).toList()
+        assertEquals(
+            Fixtures.parse("""{"maxOutputTokens": 800, "thinkingConfig": {"thinkingLevel": "minimal"}}"""),
+            stream.asked.single().second.getValue("generationConfig"),
+        )
+    }
+
+    @Test
     fun theBriefNamesTheUnitsTheModelWasGiven() = runTest {
         Units.entries.forEach { units ->
             val stream = FakeGeminiStream("text/reply.sse")
