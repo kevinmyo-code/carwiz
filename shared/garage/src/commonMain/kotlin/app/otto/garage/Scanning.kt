@@ -136,7 +136,7 @@ class Scanning(
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
             is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target) { it.rememberAdapter(adapter.address, outcome.profile) }
         }
-        log("scan ended: ${current.value}")
+        log("scan ended: ${current.value::class.simpleName}")
         return end
     }
 
