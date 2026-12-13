@@ -177,6 +177,23 @@ class OttoCallTest {
     }
 
     @Test
+    fun aTypedQuestionWhileHeldGetsATextAnswerAndNothingIsSpoken() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        val spokenBefore = parts.textToSpeech.spoken.toList()
+        parts.call.type("Any codes?")
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(spokenBefore, parts.textToSpeech.spoken)
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 100 })
+    }
+
+    @Test
     fun theCallLengthCountsFromTheStartAndStopsWhenTheCallEnds() = runTest {
         val parts = Parts(this, AudioMode.ChatOnly)
         val calling = launch { parts.call.run() }
