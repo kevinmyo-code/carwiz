@@ -2,6 +2,9 @@ package app.otto.voice
 
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class AudioFocusRouting(private val inner: AudioRouting, private val audio: AudioManager, private val log: VoiceLog) : AudioRouting {
     private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -10,6 +13,8 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
         .build()
     private var requested = false
     private var spokenMode: AudioMode? = null
+    private val holding = MutableStateFlow<CallHold>(CallHold.Released)
+    val holds: StateFlow<CallHold> = holding.asStateFlow()
 
     @Synchronized
     override fun route(mode: AudioMode): Boolean {
@@ -37,19 +42,28 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
     @Synchronized
     private fun focusChanged(change: Int) {
         val mode = spokenMode
-        if (change != AudioManager.AUDIOFOCUS_GAIN || mode == null) {
-            log.write("focus changed to ${focusChangeName(change)}, the call goes on")
-            return
+        val cause = holdCauses[change]
+        when {
+            mode == null -> log.write("focus changed to ${focusChangeName(change)} after the call routed nothing")
+            cause != null -> {
+                log.write("focus changed to ${focusChangeName(change)}, holding the call")
+                holding.value = CallHold.Held(cause)
+            }
+            change == AudioManager.AUDIOFOCUS_GAIN -> {
+                log.write("focus changed to gain, rerouting mode=${mode.name}")
+                inner.route(mode)
+                holding.value = CallHold.Released
+            }
+            else -> log.write("focus changed to ${focusChangeName(change)}, the call goes on")
         }
-        log.write("focus changed to gain, rerouting mode=${mode.name}")
-        inner.route(mode)
     }
 
     private fun take() {
-        if (requested) return
+        if (requested && holding.value == CallHold.Released) return
         requested = true
         val result = audio.requestAudioFocus(request)
         log.write("focus gain=transient result=${focusResultName(result)}")
+        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) holding.value = CallHold.Released
     }
 
     private fun giveBack() {
@@ -59,6 +73,11 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
         log.write("focus abandoned")
     }
 }
+
+private val holdCauses = mapOf(
+    AudioManager.AUDIOFOCUS_LOSS to HoldCause.Loss,
+    AudioManager.AUDIOFOCUS_LOSS_TRANSIENT to HoldCause.LossTransient,
+)
 
 private fun focusResultName(result: Int): String = when (result) {
     AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> "granted"
