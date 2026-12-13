@@ -19,6 +19,7 @@ class SentenceSpeech(
     private val clips: ClipPicker,
     private val timer: TurnTimer,
 ) : SpeechOut {
+    private val playingOrQueued = mutableListOf<SpokenSentence>()
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -33,7 +34,7 @@ class SentenceSpeech(
             val heardIn = speaker.untilQuiet
             speaker.play(line.clip)
             val endsIn = speaker.untilQuiet
-            if (endsIn > heardIn) onSpoken(SpokenSentence(line.words.length, timer.stopwatch() + heardIn, timer.stopwatch() + endsIn))
+            if (endsIn > heardIn) onSpoken(queued(SpokenSentence(line.words.length, timer.stopwatch() + heardIn, timer.stopwatch() + endsIn)))
             onStart(heardIn)
         }
         is OttoLine.Spoken -> say(line.words, onSpoken, onStart)
@@ -68,6 +69,8 @@ class SentenceSpeech(
 
     override fun stop() {
         speaker.stop()
+        playingOrQueued.forEach(SpokenSentence::stop)
+        playingOrQueued.clear()
         timer.speechStopped()
     }
 
@@ -104,11 +107,17 @@ class SentenceSpeech(
             val startsAt = timer.stopwatch() + speaker.untilQuiet
             emit(audio)
             val endsAt = timer.stopwatch() + speaker.untilQuiet
-            spoken?.playsUntil(endsAt) ?: SpokenSentence(chars, startsAt, endsAt).also {
+            spoken?.playsUntil(endsAt) ?: queued(SpokenSentence(chars, startsAt, endsAt)).also {
                 spoken = it
                 onSpoken(it)
             }
         }
+    }
+
+    private fun queued(sentence: SpokenSentence): SpokenSentence {
+        playingOrQueued.removeAll { it.heard }
+        playingOrQueued += sentence
+        return sentence
     }
 
     private fun audioOf(sentence: String): Flow<ReplyAudio> =

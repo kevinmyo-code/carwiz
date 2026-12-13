@@ -187,6 +187,17 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun stoppingTheSpeechVoidsSentencesThatHadNotStartedOrEnded() = runTest {
+        val parts = parts()
+        val count = TalkCount()
+        parts.speech.speak(flowOf("One. Two."), onSpoken = count::spoken) {}
+        delay(100)
+        parts.speech.stop()
+        delay(2_000)
+        assertEquals(listOf(4, 0), listOf(count.spokenChars, count.heardChars))
+    }
+
+    @Test
     fun aSentenceInSeveralChunksIsSpokenFromItsFirstAudioAndHeardAfterItsLast() = runTest {
         val clock = TestClock(testScheduler.timeSource)
         val tts = FakeTextToSpeech(clock, laterAudioMs = listOf(1_000))
