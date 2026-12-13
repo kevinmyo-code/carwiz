@@ -9,7 +9,13 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -22,7 +28,8 @@ import okhttp3.mockwebserver.SocketPolicy
 
 class BackendConsultantTest {
     private val server = MockWebServer().apply { start() }
-    private val consultant = BackendConsultant(OkHttpClient(), server.url("/").toString())
+    private val client = OkHttpClient()
+    private val consultant = BackendConsultant(client, server.url("/").toString())
     private val request = ConsultRequest(ConsultWhy.OfferAfterCodes, "Why does it shake?", "Civic", listOf("P0301", "P0171"), "Car: Civic.\nFreeze frame: idle.")
 
     @AfterTest
@@ -68,6 +75,16 @@ class BackendConsultantTest {
         answer(401)
         val replies = List(6) { consultant.consult(request) }
         assertEquals(List(6) { true }, replies.map { it is ConsultReply.Failed }, "$replies")
+    }
+
+    @Test
+    fun hangingUpDuringAConsultCancelsTheRequest() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(201).setHeadersDelay(4, TimeUnit.SECONDS))
+        val consulting = launch(Dispatchers.IO) { consultant.consult(request) }
+        checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertEquals(1, client.dispatcher.runningCallsCount())
+        consulting.cancelAndJoin()
+        withTimeout(1_000) { while (client.dispatcher.runningCallsCount() > 0) delay(20) }
     }
 
     @Test

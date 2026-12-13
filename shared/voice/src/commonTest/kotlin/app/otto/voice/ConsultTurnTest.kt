@@ -5,7 +5,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -70,6 +73,34 @@ class ConsultTurnTest {
         assertEquals(1, model.asked.size)
         answerer.answer(ModelMessage.UserSaid("OK.")).toList()
         assertTrue(ModelMessage.OttoSaid(OttoBrief.DEEPER_LOOK_FAILED) in model.asked.last().conversation)
+    }
+
+    @Test
+    fun hangingUpDuringAConsultCancelsItAndNothingIsSpokenAfterwards() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val consultant = FakeConsultant(takesMs = 10_600)
+        val model = model(listOf(unasked), listOf(ModelEvent.Text("I think it is the injector.")))
+        val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
+        val speechOut = FakeSpeechOut(clock)
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(3_200)),
+            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            FakeSpeechToText(clock, heard = listOf("Can you take a deeper look?")),
+            ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), timer, consultant, log::add),
+            speechOut,
+            FakeMemory(),
+            timer,
+        )
+        val calling = launch { coordinator.call() }
+        delay(6_000)
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n"), speechOut.spoken)
+        calling.cancelAndJoin()
+        delay(60_000)
+        assertEquals(listOf(OttoBrief.LOOKING_INTO_IT, "\n"), speechOut.spoken)
+        assertEquals(1, consultant.cancelled)
+        assertEquals(1, model.asked.size)
+        assertEquals(emptyList(), speechOut.apologisedAtMs)
+        assertEquals(CallState.Ended, coordinator.state.value)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
