@@ -561,6 +561,23 @@ A checklist row shows these tags. Overdue and Due carry amber. Soon is neutral. 
 
 Due lines. Overdue shows the miles over. Due shows a date and how many days away. Other lines show "In" the miles "or by" a date. An item with no record shows "No record yet" and the line "Tick it when it is next done".
 
+#### The maintenance log slice (#154)
+
+Issue #154 builds the first slice of this section: the log, Otto filling it on a call, and the Car screen showing it. The Maintenance screen, the Log sheet, intervals, and sharing are not built yet. Until intervals exist, the Car screen's Maintenance section lists the log entries, newest first, instead of the first three open items. Each row follows the Logbook row: the date in `label`, the item in `heading`, and the mileage in `code`. A row has no receipt column, because the slice keeps no receipts.
+
+The spec gives no copy for these. Each one is a proposal for Kevin.
+
+| Key | Text |
+| --- | --- |
+| `maintenance_empty` | "No entries yet. Tell Otto on a call when a service is done, and it lands here." |
+| `maintenance_about` | "About %1$s", with a month and year, for an entry told as "about N months ago" |
+| `service_oil_change` | "Oil change" |
+| `service_tire_rotation` | "Tire rotation" |
+| `service_brake_pads` | "Brake pads" |
+| `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
+
+Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
+
 ## 5. Contrast and theme
 
 ### Contrast
