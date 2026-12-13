@@ -7,7 +7,7 @@ import kotlinx.coroutines.sync.withLock
 class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer: TurnTimer) {
     private val lock = Mutex()
     private val held = ArrayDeque<AudioWindow>()
-    private var open = true
+    private var open = false
 
     suspend fun heard(window: AudioWindow) = lock.withLock {
         if (open) {

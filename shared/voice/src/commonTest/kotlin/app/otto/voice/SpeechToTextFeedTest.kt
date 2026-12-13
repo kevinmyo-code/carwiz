@@ -13,10 +13,19 @@ class SpeechToTextFeedTest {
     private fun windows(count: Int) = List(count) { AudioWindow(shortArrayOf(it.toShort())) }
 
     @Test
-    fun beforeTheFirstTurnEndsEveryWindowGoesStraightToSpeechToText() = runTest {
-        val heard = windows(40)
-        heard.forEach { feed.heard(it) }
-        assertEquals(heard, speechToText.sent)
+    fun beforeTheFirstTurnStartsNothingReachesSpeechToText() = runTest {
+        windows(40).forEach { feed.heard(it) }
+        assertEquals(emptyList(), speechToText.sent)
+    }
+
+    @Test
+    fun theFirstTurnSendsItsPreRollThenTheLiveWindows() = runTest {
+        val held = windows(40)
+        held.forEach { feed.heard(it) }
+        feed.userStarted(BargeInGate.PRE_ROLL_WINDOWS)
+        val live = AudioWindow(shortArrayOf(-1))
+        feed.heard(live)
+        assertEquals(held.takeLast(BargeInGate.PRE_ROLL_WINDOWS) + live, speechToText.sent)
     }
 
     @Test

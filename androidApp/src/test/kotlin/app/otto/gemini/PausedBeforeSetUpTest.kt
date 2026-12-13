@@ -20,6 +20,7 @@ class PausedBeforeSetUpTest {
     @Test
     fun aSecondPartWhoseAudioWentOutWithTheFirstLogsNoWordsNotAVendorFailure() = runTest {
         val feed = SpeechToTextFeed(GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}, TurnTimer(testScheduler.timeSource) { marks += it })
+        feed.userStarted(preRollWindows = 0)
         feed.heard(window())
         feed.userFinished()
         val first = async { feed.finalText(overOtto = false) { true } }
