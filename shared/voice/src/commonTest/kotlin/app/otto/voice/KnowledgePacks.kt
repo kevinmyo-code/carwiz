@@ -33,3 +33,5 @@ val m3Pack = KnowledgePack(
         ),
     ),
 )
+
+val issuesNotLookedUp = "- Recalls and owner reports: not looked up in this test."

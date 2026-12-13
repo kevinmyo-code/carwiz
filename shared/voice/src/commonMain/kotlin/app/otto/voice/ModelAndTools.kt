@@ -41,7 +41,7 @@ class ModelAndTools(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
-        return Speculation.start(scope, model, ModelRequest(tools.car(), tools.adapter(), conversation + guess, LiveBlock.of(tools.live())), timer)
+        return Speculation.start(scope, model, request(conversation + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
@@ -68,7 +68,7 @@ class ModelAndTools(
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = ModelRequest(tools.car(), tools.adapter(), conversation.toList(), live, toolsAllowed)
+        val request = request(conversation.toList(), live, toolsAllowed)
         (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
             if (firstToken && event !is ModelEvent.Finished) {
                 timer.firstToken(round, sent)
@@ -90,6 +90,11 @@ class ModelAndTools(
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
         return calls
+    }
+
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean): ModelRequest {
+        val car = tools.car()
+        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, toolsAllowed)
     }
 
     private fun tidyConversation() {

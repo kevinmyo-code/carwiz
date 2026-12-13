@@ -98,10 +98,11 @@ object OttoBrief {
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
-    fun facts(car: CarSnapshot, adapter: AdapterSeen, recall: Recall, units: Units): String = buildList {
+    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
         addAll(carLines(car, units))
         add(adapterLine(adapter))
+        add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")

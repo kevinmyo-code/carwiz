@@ -20,7 +20,7 @@ class MaintenanceFactsTest {
     private val everyItem = ServiceItem.entries
 
     private fun facts(setup: CarSetup, units: Units = Units.UsCustomary, adapter: AdapterSeen = AdapterSeen.Before) =
-        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, nothingRemembered, units)
+        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, issuesNotLookedUp, nothingRemembered, units)
 
     @Test
     fun theItemsStillToAskAreListedAsTheQuickCheck() {
