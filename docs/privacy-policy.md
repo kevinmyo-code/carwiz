@@ -15,6 +15,7 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 - Android backup copies your cars and scans to your Google account. Otto keeps your call transcripts and its debug log out of that backup.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
 - Otto keeps no recordings of your voice.
+- To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
 - **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
@@ -60,6 +61,12 @@ Otto sends microphone sound only while a call is on. [KEVIN: the code sends soun
 
 When a car in your garage has a VIN, Otto sends the VIN straight from your phone to the vPIC service of the US National Highway Traffic Safety Administration (NHTSA). NHTSA returns the make, model, year, and engine. This request does not go through our server. [KEVIN: link NHTSA's privacy policy.]
 
+### Recall lookups, through our server to the US government
+
+During a call, Otto looks up the safety recalls and owner complaint counts for your car, so that it can tell you about known issues. The app sends only the car's make, model, and year to our server, with your install token. It does not send the VIN, the car's name, the odometer reading, the trouble codes, or anything you said. Our server asks the API of the US National Highway Traffic Safety Administration (NHTSA) with the make, model, and year, a generic client name, and nothing about your install. [KEVIN: link NHTSA's privacy policy.]
+
+The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year. [KEVIN: the server side of this lookup is in #161, which must merge with the phone side.]
+
 ### A debug log, only when you choose
 
 The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log on its own.
@@ -74,6 +81,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | Until the install is deleted. [KEVIN: retention for an install that is never deleted. Today nothing else deletes it.] |
 | Turn records: the install id, a random turn id, what you said, what Otto said, the tools Otto used with their results, the time each step took, the model and prompt version, and a keyed one-way code made from the VIN | To study and improve Otto's answers. The server never stores the VIN itself. [KEVIN: confirm the purpose.] | Until the install is deleted. [KEVIN: the server can store turn records, but the app sends none yet. Decide consent and retention before the app sends them.] |
 | Request logs: the time, the address requested, the IP address of the request, and how long each step took | To run and fix the server. | [KEVIN: how long Amazon Lightsail keeps container logs.] |
+| NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
 
 The install id is not linked to your name, email address, or Google account. The server does not log the audio, the words, or the photos that it forwards to Gemini.
 

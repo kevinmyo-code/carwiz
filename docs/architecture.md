@@ -208,6 +208,24 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - `find_obd_port` reaches the port table through the `PortLocations` port. The table is `checkedPorts` in `shared/garage`, and it ships empty until the test cars are named.
 - `AdapterPicks` in `shared/voice` is the one table of adapters that Otto names. `OttoBrief` reads it.
 
+## Known issues in a call
+
+Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half is in #161 and its readme section on vehicle knowledge. The phone half works as follows.
+
+- `VehicleKnowledge` in `shared/voice` is the port. It takes a `VehicleKey`, which holds only the make, the model, and the year, so nothing else about the car can leave the phone through it. A lookup ends as `Found` with a `KnowledgePack`, as `NotMatched` when NHTSA lists no such model, or as `Unavailable` with a reason. A failure never reads as a car with no recalls.
+- A `KnowledgePack` holds the recalls as `RecallCampaign` values and the complaint counts per component as `OwnerReports`. It also holds how the model name matched NHTSA's, the model names NHTSA files the car under, when the backend read NHTSA, and whether that copy is stale. `Evidence` names each kind of finding: `Recall`, `OwnerReports`, and `GeneralKnowledge`, which is the model's own knowledge with no record behind it.
+- `KnownIssues` holds one call's lookups. `OttoCall` looks the car up in the background when the call starts. `ModelAndTools` asks again after each tool call, so a make, model, and year that `save_car_details` fills during the call are looked up too. Each make, model, and year is looked up once per call, and a failed lookup is not tried again in that call.
+- The packs stay in memory until the call ends. The phone stores none. How long the phone may keep a pack is an open decision for Kevin.
+- `look_up_known_issues` in `OttoTool` answers from the call's lookup and never calls the backend inside a turn. If the lookup is still on its way, the tool waits up to 5 s, then says the records are still loading. Its answer marks each finding with its kind. It lists up to 10 recalls, newest first, each with its campaign number, part, defect, risk, and remedy, and whether the maker says to park the car. It gives the complaint total and the 5 most reported parts, each with its count, its newest filing date, and any crashes, fires, injuries, or deaths. It says when the copy is stale, when NHTSA files the car under several model names, and when the records are not available.
+- `OttoBrief` holds one rule per `Evidence` kind, written in `KnownIssuesGuide`. Otto states a recall plainly, names the part and the fix, and tells the user to check the VIN, because not every car of a model is included. He gives the campaign number only when asked. He says owner reports are what owners commonly report for the model, with the count, and never a diagnosis of the user's car. He says when an answer comes from general knowledge.
+- `BackendVehicleKnowledge` in `androidApp` is the adapter. It calls `GET /vehicle_knowledge` with the install token and parses the answer into the domain types. A `404` with `matched_as: none` is `NotMatched`. Any other `404`, a `401`, a `503`, any other status, an answer it cannot read, a recall not marked `Recall`, or a lost connection is `Unavailable` with its reason. `VendorWiring` picks it when the build has `OTTO_BACKEND_URL`. A build without it answers `Unavailable`, and so does the iPhone build, through `NoVehicleKnowledge` in `shared/ios`.
+
+Checks on a phone, which unit tests cannot cover:
+
+- Start a call about a car whose make, model, and year are saved, and ask about recalls. Otto calls `look_up_known_issues`, names a recall's part and fix, and tells you to check the VIN. Compare with the NHTSA recall site.
+- Start a call for a new car, give its make, model, and year, then ask what owners report. Otto gives counts as what owners commonly report, not as a fault in your car.
+- Save a model that NHTSA does not list, such as a model sold only outside the US, and ask about recalls. Otto says he has no record for it, not that it has no recalls.
+
 ## Units
 
 Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. A phone set to the United Kingdom gets miles, mph, and degrees Celsius. Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
