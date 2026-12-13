@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,6 +99,15 @@ class GarageDetailsBookTest {
         val result = tools.run(save("odometer_miles" to "8800"))
         assertTrue(result.startsWith("Nothing was saved. The odometer was not saved: 8800 miles is far below the last reading, 88000 miles"), result)
         assertEquals(OdometerReading(Miles(88_000), now, OdometerSource.Told), savedCar(moose).odometers.told)
+    }
+
+    @Test
+    fun inAConflictATellingIsCheckedAgainstTheCarsReading() = runTest {
+        val fromCar = OdometerReading(Miles(30_000), now - 2.days, OdometerSource.Car)
+        val told = OdometerReading(Miles(80_000), now - 1.days, OdometerSource.Told)
+        garage.update { it.add(moose, "Moose").readOdometer(moose, fromCar).readOdometer(moose, told) }
+        assertEquals("Saved odometer 30500 miles.", tools.run(save("odometer_miles" to "30500")))
+        assertEquals(Miles(30_500), savedCar(moose).odometers.told?.miles)
     }
 
     @Test

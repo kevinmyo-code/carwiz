@@ -19,8 +19,10 @@ import app.otto.ui.reads
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.OdometerFacts
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -40,11 +42,21 @@ class CarSnapshotsTest {
         assertEquals(
             CarSetup(
                 decoded.copy(fuel = Fuel.Hybrid),
-                oldReading,
+                OdometerFacts(OdometerReadings.of(oldReading), asOf = at),
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
         )
+    }
+
+    @Test
+    fun aFreshReadingFromTheCarMeansOttoDoesNotAskForTheOdometer() {
+        val told = OdometerReading(Miles(64_000), at - 90.days, OdometerSource.Told)
+        val fromCar = OdometerReading(Miles(70_000), at - 1.days, OdometerSource.Car)
+        val corolla = car("Corolla").copy(odometers = OdometerReadings.of(told, fromCar))
+        val setup = (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup
+        assertEquals(OdometerFacts(OdometerReadings.of(told, fromCar), asOf = at), setup.odometer)
+        assertTrue(setup.gaps.none { it.detail == CriticalDetail.Odometer }, "${setup.gaps}")
     }
 
     @Test

@@ -58,8 +58,8 @@ class SaveCarDetailsTest {
         val result = save("make" to "Toyota", "odometer_miles" to "6400", into = book)
         assertEquals(listOf(SavedDetails(CarDetails("Toyota", null, null, null, null), null)), book.saved)
         assertEquals(
-            "Saved make Toyota. The odometer was not saved: 6400 miles is far below the last reading, 64000 miles on " +
-                "2026-12-05. Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
+            "Saved make Toyota. The odometer was not saved: 6400 miles is far below the last reading, 64000 miles told by the user " +
+                "on 2026-12-05. Check the number with the user. If they confirm it, send it again with odometer_confirmed true.",
             result,
         )
     }
@@ -71,7 +71,7 @@ class SaveCarDetailsTest {
         assertEquals(emptyList(), book.saved)
         assertEquals(
             "Nothing was saved. The odometer was not saved: 1030000 kilometres is more than the car could have driven since " +
-                "the last reading, 102998 kilometres on 2026-12-05. Check the number with the user. If they confirm it, send it " +
+                "the last reading, 102998 kilometres told by the user on 2026-12-05. Check the number with the user. If they confirm it, send it " +
                 "again with odometer_confirmed true.",
             result,
         )
