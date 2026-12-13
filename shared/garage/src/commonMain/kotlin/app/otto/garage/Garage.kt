@@ -61,8 +61,10 @@ data class Garage(
         return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
     }
 
-    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
-        change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
+    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage {
+        val before = car(id)?.details ?: return this
+        return change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }.namedAfter(id, before)
+    }
 
     fun tell(id: CarId, heard: CarDetails): Garage =
         change(id) { it.copy(told = heard.orElse(it.told), notKnown = it.notKnown - heard.known()) }
@@ -92,9 +94,11 @@ data class Garage(
         return Received.Saved(garage.copy(selected = owner), owner)
     }
 
-    fun refresh(scan: Scan, lastRead: CarId?): Garage {
+    fun refresh(scan: Scan, lastRead: CarId?, firstScanDecode: VinDecode? = null): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved ?: return this
+        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved
+            ?: firstScan(scan, firstScanDecode)
+            ?: return this
         val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
@@ -106,7 +110,22 @@ data class Garage(
         return when (target) {
             is FilingTarget.UserPicked -> Filing.UserPicked(car)
             is FilingTarget.LastRead -> Filing.LastRead(car).takeIf { vin == null }
+            is FilingTarget.FirstScan -> Filing.FirstScan(car)
         }
+    }
+
+    fun firstScanCar(scan: Scan): SavedCar? {
+        val vin = (scan.reads.vin as? Reading.Read)?.value ?: return null
+        if (scan.reads.stored !is Reading.Read || carWith(vin) != null) return null
+        return cars.singleOrNull()?.takeIf { it.vin == null && it.scans.isEmpty() }
+    }
+
+    private fun firstScan(scan: Scan, decode: VinDecode?): Received.Saved? {
+        val decoded = decode as? VinDecode.Decoded ?: return null
+        val car = firstScanCar(scan)?.takeIf { it.told.toldMatches(decoded.details) } ?: return null
+        val vin = (scan.reads.vin as Reading.Read).value
+        val saved = receive(scan, FilingTarget.FirstScan(car.id)) as? Received.Saved ?: return null
+        return Received.Saved(saved.garage.decoded(car.id, vin, decoded), car.id)
     }
 
     private fun CarScan.findings(): CarScan = copy(odometer = null)

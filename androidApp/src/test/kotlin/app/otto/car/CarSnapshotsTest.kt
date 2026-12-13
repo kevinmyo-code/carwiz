@@ -21,6 +21,7 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.Vin
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -103,7 +104,7 @@ class CarSnapshotsTest {
                     CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
                     CarCode("P1234", "Meaning not known"),
                 ),
-                notRead = listOf("permanent codes"),
+                notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"),
                 setup = nothingKnown,
             ),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
@@ -111,12 +112,19 @@ class CarSnapshotsTest {
     }
 
     @Test
-    fun everyReadingThatFailedIsNamed() {
+    fun everyReadingThatFailedIsNamedWithWhyItFailed() {
         val nothing = reads(stored = Reading.NotRead.TimedOut, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.TimedOut)
             .copy(vin = Reading.NotRead.NoData, readiness = Reading.NotRead.Garbled)
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
-        assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
+        assertEquals(
+            listOf(
+                "VIN (the car's computer did not answer that request; it may not support it)",
+                "stored codes, pending codes, permanent codes (timed out)",
+                "readiness monitors (garbled reply)",
+            ),
+            snapshot.notRead,
+        )
     }
 
     @Test
@@ -128,5 +136,14 @@ class CarSnapshotsTest {
         val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
         assertEquals(listOf(oil), setup.log)
         assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
+    }
+
+    @Test
+    fun ottoKnowsWhenTheCarsVinIsWaitingForItsDecode() {
+        val vin = Vin.parse("19XFC2F59GE000002")!!
+        val waiting = Garage(cars = listOf(car("GTI").copy(vin = vin)), selected = CarId("GTI"))
+        assertEquals(true, (carSnapshot(waiting, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
+        val decoded = waiting.copy(cars = waiting.cars.map { it.copy(decode = VinDecode.UnknownVin) })
+        assertEquals(false, (carSnapshot(decoded, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
     }
 }

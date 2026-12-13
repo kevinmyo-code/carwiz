@@ -41,6 +41,10 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         if (call.name in SAVING_TOOLS) ToolAnswer.Told(NOT_SAVED)
         else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now())
 
+    override suspend fun quickCheckOffered() {
+        NoGarage.quickCheckOffered()
+    }
+
     private object NoAdapterReadings : CarReadings {
         override fun live(): LiveWindow = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
 
@@ -58,6 +62,8 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         override suspend fun log(entry: ServiceEntry): Nothing = error(NOT_SAVED)
 
         override suspend fun notKnown(item: ServiceItem): Nothing = error(NOT_SAVED)
+
+        override suspend fun quickCheckOffered(): Nothing = error(NOT_SAVED)
     }
 
     private object NoAdapterSetup : AdapterSetup {

@@ -28,6 +28,7 @@ class ScanAfterEraseTest {
         newId = { CarId("new") },
         read = { _, _ -> reply.await() },
         readOpenLink = { reply.await() },
+        decodeVin = { VinDecode.Failed(LookupProblem.Unreachable) },
     )
 
     private suspend fun onThePhone() = GarageStore(file, KeptCopies()).load().garage

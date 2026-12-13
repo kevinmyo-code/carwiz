@@ -57,6 +57,7 @@ class ScanningTest {
         readOpenLink = {
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
+        decodeVin = { vinNeverDecodes.decode(it) },
         log = log,
     )
 
@@ -201,7 +202,7 @@ class ScanningTest {
         assertEquals(ScanState.Found(told), scanning.state.value)
         val car = GarageStore(file, KeptCopies()).load().garage.cars.single()
         assertEquals(told, car.id)
-        assertEquals("Toyota Corolla", car.name)
+        assertEquals("2018 Toyota Corolla", car.name)
         assertEquals(corollaVin, car.vin)
         assertEquals(listOf(scan(1_000, carScan(corollaVin, stored = codes("P0420")))), car.scans)
         assertEquals(toldCorolla, car.told)

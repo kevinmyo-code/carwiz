@@ -71,9 +71,9 @@ class LiveBlockTest {
     }
 
     @Test
-    fun aSilentCarSaysWhyAndThatTheEngineMayBeOff() {
+    fun aSilentCarSaysWhyAndThatTheIgnitionMayBeOff() {
         assertEquals(
-            "$heading\nThe car is not answering live data requests (no data). The engine may be off.",
+            "$heading\nThe car is not answering live data requests (no data). The ignition may be off.",
             block(LiveWindow(secondsIn(0), LiveState.CarSilent("no data"), emptyList())),
         )
     }

@@ -9,17 +9,22 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class MaintenanceRecord(val entries: List<ServiceEntryRecord> = emptyList(), val notKnown: Map<String, Long> = emptyMap()) {
+internal data class MaintenanceRecord(
+    val entries: List<ServiceEntryRecord> = emptyList(),
+    val notKnown: Map<String, Long> = emptyMap(),
+    val offeredAt: Long? = null,
+) {
     fun log(): MaintenanceLog? {
         val read = entries.map { it.entry() ?: return null }
         val skipped = notKnown.entries.associate { (name, at) -> (itemNamed(name) ?: return null) to Instant.fromEpochMilliseconds(at) }
-        return MaintenanceLog(read, skipped)
+        return MaintenanceLog(read, skipped, offeredAt?.let(Instant::fromEpochMilliseconds))
     }
 
     companion object {
         fun of(log: MaintenanceLog) = MaintenanceRecord(
             log.entries.map(ServiceEntryRecord::of),
             log.notKnown.entries.associate { (item, at) -> item.name to at.toEpochMilliseconds() },
+            log.offeredAt?.toEpochMilliseconds(),
         )
     }
 }

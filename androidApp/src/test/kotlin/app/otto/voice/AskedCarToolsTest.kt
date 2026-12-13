@@ -67,10 +67,18 @@ class AskedCarToolsTest {
         val lines = answer.lines()
         assertTrue(lines[0].startsWith("Freeze frame saved when P0301 set ("), answer)
         assertEquals("- coolant temperature: 181 °F", lines[1])
-        assertEquals("- engine speed: not read (no data)", lines[2])
+        assertEquals("- engine speed: not read (the car's computer did not answer that request; it may not support it)", lines[2])
         assertEquals("- vehicle speed: 31 mph", lines[3])
         assertTrue(lines[4].startsWith("Not in this freeze frame: engine load, "), answer)
         assertTrue("coolant temperature," !in lines[4], answer)
+    }
+
+    @Test
+    fun theFreezeFrameGivesTheFuelTrimsWithTheirSign() = runTest {
+        val trims = frame.copy(values = mapOf(LivePid.ShortTermFuelTrimBank1 to Reading.Read(-3.125), LivePid.LongTermFuelTrimBank1 to Reading.Read(10.15625)))
+        val answer = tools(CallRead.Done(Reading.Read(trims))).run(readFrame, KnownIssues(NoKnowledge)).told
+        assertTrue("- short term fuel trim bank 1: -3.1 %" in answer, answer)
+        assertTrue("- long term fuel trim bank 1: +10.2 %" in answer, answer)
     }
 
     @Test
@@ -86,7 +94,7 @@ class AskedCarToolsTest {
             CallRead.NoAdapter to "the adapter is not connected",
             CallRead.LinkLost to "the adapter link dropped during the read",
             CallRead.InProgress to "the car has not finished answering, and the engine may be off",
-            CallRead.Done(Reading.NotRead.NoData) to "no data",
+            CallRead.Done(Reading.NotRead.NoData) to "the car's computer did not answer that request; it may not support it",
         )
         reasons.forEach { (outcome, reason) ->
             assertEquals("The freeze frame was not read: $reason.", tools(frame = outcome).run(readFrame, KnownIssues(NoKnowledge)).told)
@@ -118,7 +126,7 @@ class AskedCarToolsTest {
         val answer = tools(tests = CallRead.Done(Reading.Read(results))).run(readTests, KnownIssues(NoKnowledge)).told
         assertTrue("Misfire count this drive cycle: cylinder 3 14, the others 0." in answer, answer)
         assertTrue("- catalyst monitor bank 1, maker-defined test 91: passed with margin (value 0.25, upper limit 0.7)" in answer, answer)
-        assertTrue("Not read: misfire monitor cylinder 4 (no data)." in answer, answer)
+        assertTrue("Not read: misfire monitor cylinder 4 (the car's computer did not answer that request; it may not support it)." in answer, answer)
         assertTrue("misfire monitor cylinder 3" !in answer, answer)
         assertTrue("All cylinders together: 14 misfires this drive cycle." in answer, answer)
         assertTrue("misfire monitor, all cylinders" !in answer, answer)

@@ -8,8 +8,8 @@ import app.otto.model.checkOdometer
 import kotlin.time.Instant
 
 internal object CarDetailsTool {
-    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, units: Units, now: Instant): ToolAnswer {
-        val heard = CarDetailsArguments.heard(arguments, units, now)
+    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, alreadyKnown: Set<CriticalDetail>, units: Units, now: Instant): ToolAnswer {
+        val heard = CarDetailsArguments.heard(arguments, units, now).let { it.copy(notKnown = it.notKnown - alreadyKnown) }
         val check = heard.odometer?.takeUnless { it.confirmed }?.let { checkOdometer(it.said.miles, book.lastOdometer(), now) } ?: OdometerCheck.Plausible
         val kept = if (check == OdometerCheck.Plausible) heard else heard.copy(odometer = null)
         val forTheUser = listOfNotNull(

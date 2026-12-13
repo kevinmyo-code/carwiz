@@ -4,6 +4,7 @@ import app.otto.garage.Garage
 import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
+import app.otto.garage.decodePending
 import app.otto.garage.notKnownDetails
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
@@ -27,6 +28,8 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         car.maintenance.newestFirst(),
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
+        quickCheckOfferDue = car.maintenance.offerDue(now),
+        vinDecodePending = car.decodePending,
     )
     val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
     return CarSnapshot.Scanned(
@@ -51,4 +54,6 @@ private fun CarScan.notRead(): List<String> = listOf(
     "pending codes" to pending,
     "permanent codes" to permanent,
     "readiness monitors" to readiness,
-).filter { (_, reading) -> reading is Reading.NotRead }.map { (name, _) -> name }
+).mapNotNull { (name, reading) -> (reading as? Reading.NotRead)?.let { name to reason(it) } }
+    .groupBy({ (_, why) -> why }, { (name, _) -> name })
+    .map { (why, names) -> "${names.joinToString()} ($why)" }

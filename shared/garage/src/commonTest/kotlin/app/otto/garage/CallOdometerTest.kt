@@ -48,6 +48,7 @@ class CallOdometerTest {
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
+        decoder = vinNeverDecodes,
         log = DebugLog { _, message -> lines += message },
     )
 
