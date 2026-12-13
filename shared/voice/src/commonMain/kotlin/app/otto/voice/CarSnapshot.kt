@@ -6,6 +6,8 @@ import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
@@ -21,6 +23,8 @@ data class CarSetup(
     val odometer: OdometerFacts?,
     val gaps: List<CriticalGap>,
     val notKnown: List<CriticalDetail> = emptyList(),
+    val log: List<ServiceEntry> = emptyList(),
+    val quickCheck: List<ServiceItem> = emptyList(),
     val candidates: List<Candidate> = emptyList(),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates)

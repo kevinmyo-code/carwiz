@@ -34,6 +34,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists eleven choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
+| The maintenance quick check | [Issue #154](https://github.com/kevinmyo-code/carwiz/issues/154) proposes three choices for Kevin. The code follows each proposal until Kevin rules. Otto offers the quick check and does not force it. The first set is oil change, tire rotation, and brake pads, in `ServiceItem`. Otto works out nothing that is due next, so the third choice, general service intervals with a pointer to the owner's manual, is not built. |
 
 ## Cloud agent tooling
 
