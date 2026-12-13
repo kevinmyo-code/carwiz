@@ -59,6 +59,15 @@ class OttosEchoTailTest {
     }
 
     @Test
+    fun ottosGreetingHeardBackBeforeTheUserSpeaksNeverReachesSpeechToText() = runTest {
+        val call = Call(this, listOf(QUESTION), scripted(ringAndPickup, quiet(960), speech(800, level = 8_000), quiet(3_000)))
+        call.coordinator.call()
+        assertEquals(listOf(QUESTION), call.answerer.asked)
+        assertEquals(0, call.windowsSentAt(ringAndPickup.level))
+        assertEquals(800 / AudioWindow.MS, call.windowsSentAt(8_000))
+    }
+
+    @Test
     fun aLoudAnswerTheMomentOttosReplyStopsIsAnsweredWithAllItsAudio() = runTest {
         val answer = speech(800, level = LOUD_ANSWER_LEVEL)
         val call = Call(this, listOf(QUESTION, ANSWER), afterTheReply(waitMs = 0, answer))

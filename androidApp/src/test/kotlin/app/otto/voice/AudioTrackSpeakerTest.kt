@@ -15,7 +15,7 @@ class AudioTrackSpeakerTest {
     private var nowMs = 0L
     private val asked = mutableListOf<Clip>()
     private val halfASecond = ShortArray(ReplyAudio.SAMPLE_RATE_HZ / 2)
-    private val speaker = AudioTrackSpeaker({ clip -> halfASecond.also { asked += clip } }, {}, now = { nowMs })
+    private val speaker = AudioTrackSpeaker({ clip -> halfASecond.also { asked += clip } }, {}, now = { nowMs }, writer = Executor {})
 
     @Test
     fun aClipPlaysForAsLongAsItsSound() {

@@ -4,6 +4,7 @@ import app.otto.voice.AudioWindow
 import app.otto.voice.MicWindows
 import app.otto.voice.Microphone
 import app.otto.voice.VoiceLog
+import kotlin.time.TimeSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
 import kotlinx.coroutines.channels.Channel
@@ -19,7 +20,7 @@ internal class AvAudioMicrophone(private val graph: CallAudioGraph, private val 
         val format = input.outputFormatForBus(BUS)
         val windows = MicWindows(format.sampleRate.toInt())
         input.installTapOnBus(BUS, TAP_FRAMES, format) { buffer, _ ->
-            buffer?.firstChannel()?.let { samples -> windows.feed(samples).forEach { trySend(it) } }
+            buffer?.firstChannel()?.let { samples -> windows.feed(samples, TimeSource.Monotonic.markNow()).forEach { trySend(it) } }
         }
         try {
             graph.start()

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TurnDetectorTest {
     private val marks = RecordedMarks()
 
@@ -152,6 +154,40 @@ class TurnDetectorTest {
         val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
         val events = detector.events(windows, playingUntil(3_200)).toList()
         assertEquals(TurnEvent.UserStarted(), events.first())
+    }
+
+    @Test
+    fun aHoldShorterThanAMicGapAsOttoStopsLeavesOnlyWhatRemainsOfHisEchoTail() = runTest {
+        val voice = ScriptedVoice()
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200)).windows())
+            delay(400)
+            emitAll(ScriptedVoice(Heard(576, 0.6f, 5_000), quiet(1_000)).windows())
+        }
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(windows, playingUntil(3_200)).toList()
+        val started = events.first()
+        assertTrue(started is TurnEvent.UserStarted, "events $events")
+        assertEquals(EchoTailStart(onset = 432.milliseconds, peak = 5_000, floor = 4_000), started.fromEchoTail)
+    }
+
+    @Test
+    fun ottosEchoCapturedJustAfterHeStopsButHeardLateInABurstStaysInHisEchoTail() = runTest {
+        val voice = ScriptedVoice()
+        val lastWords = Heard(AudioWindow.MS, 0.9f, 3_000)
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200)).windows())
+            val captured = List(TurnDetector.ECHO_TAIL_MS / AudioWindow.MS) {
+                delay(AudioWindow.MS.toLong())
+                ScriptedVoice.windowOf(lastWords, ScriptedVoice.capturedNow())
+            }
+            captured.forEach { emit(it) }
+            emitAll(ScriptedVoice(quiet(1_000)).windows())
+        }
+        val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
+        val events = detector.events(windows, playingUntil(3_200)).toList()
+        assertEquals(emptyList(), events)
+        assertEquals(listOf(TurnMark.EchoTailSpeech(608.milliseconds, at = 32.milliseconds, peak = 3_000, floor = 4_000)), marks.all<TurnMark.EchoTailSpeech>())
     }
 
     @Test

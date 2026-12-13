@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -53,7 +54,7 @@ class UnreadableLiveMessageTest {
 
     private fun socket() = sockets.opened.first()
 
-    private fun window() = AudioWindow(ShortArray(AudioWindow.SAMPLES))
+    private fun window() = AudioWindow(ShortArray(AudioWindow.SAMPLES), TimeSource.Monotonic.markNow())
 
     private companion object {
         const val NOT_JSON = "{\"serverContent\": {\"inputTranscription\": {\"text\": \"is P0420 bad"

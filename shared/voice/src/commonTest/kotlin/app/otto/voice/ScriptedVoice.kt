@@ -1,8 +1,11 @@
 package app.otto.voice
 
+import kotlin.time.ComparableTimeMark
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestCoroutineScheduler
 
 data class Heard(val ms: Int, val prob: Float, val level: Int)
 
@@ -19,7 +22,7 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
         for (part in script) {
             repeat(part.ms / AudioWindow.MS) {
                 delay(AudioWindow.MS.toLong())
-                emit(windowOf(part))
+                emit(windowOf(part, capturedNow()))
             }
         }
     }
@@ -31,6 +34,10 @@ class ScriptedVoice(private vararg val script: Heard) : VoiceActivity, Microphon
     companion object {
         private const val SCALE = 1_000f
 
-        fun windowOf(heard: Heard) = AudioWindow(shortArrayOf(heard.level.toShort(), (heard.prob * SCALE).toInt().toShort()))
+        fun windowOf(heard: Heard, capturedAt: ComparableTimeMark) =
+            AudioWindow(shortArrayOf(heard.level.toShort(), (heard.prob * SCALE).toInt().toShort()), capturedAt)
+
+        suspend fun capturedNow(): ComparableTimeMark =
+            checkNotNull(currentCoroutineContext()[TestCoroutineScheduler]) { "scripted audio runs only under runTest" }.timeSource.markNow()
     }
 }
