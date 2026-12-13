@@ -153,4 +153,46 @@ class FixedSaveConfirmationTest {
         assertTrue(Regex("""That's all I need\. [^.?]+\?$""").containsMatchIn(reply), reply)
         assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details next=close_out") }, parts.log.joinToString("\n"))
     }
+
+    @Test
+    fun aSilentSaveInALaterRoundAfterWordsInTheFirstStillAsksNothing() = runTest {
+        val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe.")
+        val lookUp = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
+        val parts = setUpCall(listOf(listOf(advice, lookUp), listOf(saveOdometer.copy(arguments = mapOf("odometer_miles" to "48000"))), modelConfirms))
+        val calling = launch { parts.call.run() }
+        parts.typed("My check engine light is flashing, and it's at 48,000 miles.")
+        calling.cancel()
+        val confirmation = parts.ottoLines().last().lines().last()
+        assertEquals(2, parts.model.asked.size)
+        assertTrue("48,000 miles" in confirmation, confirmation)
+        assertTrue(listOf("Got it", "Okay", "Thanks", "What engine").none { it in confirmation }, confirmation)
+    }
+
+    @Test
+    fun twoCleanSavesInOneRoundGiveOneLineAndOneQuestion() = runTest {
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        val saveEngine = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
+        val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "3"))
+        val parts = setUpCall(listOf(listOf(saveEngine, logOil), modelConfirms), after = needsOdometer)
+        val calling = launch { parts.call.run() }
+        parts.typed("It's a 2.0 litre, and the oil was changed three months ago.")
+        calling.cancel()
+        val reply = parts.ottoLines().last()
+        assertEquals(1, parts.model.asked.size)
+        assertTrue("engine, 2.0 litre" in reply && "oil change, about 3 months ago" in reply && reply.endsWith("What does your odometer read?"), reply)
+        assertTrue(parts.log.any { it.endsWith("confirm_fixed tool=save_car_details+log_service next=gap_question") }, parts.log.joinToString("\n"))
+    }
+
+    @Test
+    fun aCleanSaveBesideAHeldSaveStillAsksTheModel() = runTest {
+        val lastWeek = OdometerReading(Miles(41_200), now - 7.days, OdometerSource.Told)
+        val held = saveOdometer.copy(arguments = mapOf("odometer_miles" to "92000"))
+        val clean = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
+        val parts = setUpCall(listOf(listOf(held, clean), listOf(ModelEvent.Text("Did you say 92,000 miles?"))), RecordingBook(last = lastWeek))
+        val calling = launch { parts.call.run() }
+        parts.typed("92,000, and it's a 2.0 litre.")
+        calling.cancel()
+        assertEquals(2, parts.model.asked.size)
+        assertEquals("Did you say 92,000 miles?", parts.ottoLines().last())
+    }
 }

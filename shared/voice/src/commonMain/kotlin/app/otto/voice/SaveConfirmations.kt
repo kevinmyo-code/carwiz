@@ -11,16 +11,16 @@ data class Confirmation(val words: String, val next: ConfirmNext)
 class SaveConfirmations(private val random: Random) {
     private val last = mutableMapOf<SaveLine, Wording>()
 
-    fun confirm(saves: List<CleanSave>, carBefore: CarSnapshot, carAfter: CarSnapshot, before: RoundWords): Confirmation {
-        val said = saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == RoundWords.None) }
+    fun confirm(saves: List<CleanSave>, carBefore: CarSnapshot, carAfter: CarSnapshot, before: TurnWords): Confirmation {
+        val said = saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == TurnWords.None) }
         val (next, asked) = next(carBefore, carAfter, before)
         return Confirmation((said + listOfNotNull(asked)).joinToString(" "), next)
     }
 
-    private fun next(carBefore: CarSnapshot, carAfter: CarSnapshot, before: RoundWords): Pair<ConfirmNext, String?> {
+    private fun next(carBefore: CarSnapshot, carAfter: CarSnapshot, before: TurnWords): Pair<ConfirmNext, String?> {
         val gap = GapQuestion.first(carAfter)
         return when {
-            before != RoundWords.None -> ConfirmNext.Wait to null
+            before != TurnWords.None -> ConfirmNext.Wait to null
             gap != null -> ConfirmNext.GapQuestion to GapQuestion.of(gap).replaceFirstChar(Char::uppercaseChar)
             GapQuestion.first(carBefore) != null -> ConfirmNext.CloseOut to say(SaveLine.CloseOut, "", opened = false)
             else -> ConfirmNext.Wait to null

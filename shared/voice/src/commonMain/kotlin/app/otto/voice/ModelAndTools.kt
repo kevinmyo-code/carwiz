@@ -30,7 +30,7 @@ class ModelAndTools(
     private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
-    private var roundSaid = RoundWords.None
+    private var spokeThisRound = false
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
     private var userTurns = 0
@@ -99,7 +99,7 @@ class ModelAndTools(
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
-        roundSaid = RoundWords.of(said.toString())
+        spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
         return calls
     }
@@ -181,7 +181,7 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
-        val mayCheckIn = roundSaid == RoundWords.None && !checkedInThisTurn
+        val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
@@ -201,7 +201,7 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<String>.confirm(saves: List<CleanSave>, carBefore: CarSnapshot) {
-        val confirmation = confirmations.confirm(saves, carBefore, tools.car(), roundSaid)
+        val confirmation = confirmations.confirm(saves, carBefore, tools.car(), TurnWords.of(answeredThisTurn))
         speak(confirmation.words)
         timer.confirmFixed(saves.map { it.tool }, confirmation.next)
     }

@@ -25,7 +25,7 @@ class SaveConfirmationsTest {
     private fun details(details: CarDetails = CarDetails.None, odometer: SaidDistance? = null, skipped: Set<CriticalDetail> = emptySet(), newCar: Boolean = false) =
         CleanSave.Details(newCar, details, odometer, skipped)
 
-    private fun said(vararg saves: CleanSave, car: CarSnapshot = gtiWithACatalystCode, carBefore: CarSnapshot = car, before: RoundWords = RoundWords.None) =
+    private fun said(vararg saves: CleanSave, car: CarSnapshot = gtiWithACatalystCode, carBefore: CarSnapshot = car, before: TurnWords = TurnWords.None) =
         SaveConfirmations(firstWording).confirm(saves.toList(), carBefore, car, before)
 
     @Test
@@ -65,12 +65,12 @@ class SaveConfirmationsTest {
 
     @Test
     fun anyWordsFromTheModelBeforeTheSaveDropTheOpenerAndEveryQuestion() {
-        assertEquals(Confirmation("48,200 miles.", ConfirmNext.Wait), said(details(odometer = miles), car = needsFuel, before = RoundWords.Said))
-        assertEquals(Confirmation("We'll skip the engine.", ConfirmNext.Wait), said(details(skipped = setOf(CriticalDetail.Engine)), car = needsFuel, before = RoundWords.Said))
-        assertEquals(Confirmation("48,200 miles.", ConfirmNext.Wait), said(details(odometer = miles), carBefore = needsFuel, before = RoundWords.Said))
-        assertEquals(RoundWords.Said, RoundWords.of("Pull over when it's safe."))
-        assertEquals(RoundWords.Said, RoundWords.of("Got it. What fuel does it take?"))
-        assertEquals(RoundWords.None, RoundWords.of(" "))
+        assertEquals(Confirmation("48,200 miles.", ConfirmNext.Wait), said(details(odometer = miles), car = needsFuel, before = TurnWords.Said))
+        assertEquals(Confirmation("We'll skip the engine.", ConfirmNext.Wait), said(details(skipped = setOf(CriticalDetail.Engine)), car = needsFuel, before = TurnWords.Said))
+        assertEquals(Confirmation("48,200 miles.", ConfirmNext.Wait), said(details(odometer = miles), carBefore = needsFuel, before = TurnWords.Said))
+        assertEquals(TurnWords.Said, TurnWords.of(modelSpoke = true))
+        assertEquals(TurnWords.Said, TurnWords.of(modelSpoke = true))
+        assertEquals(TurnWords.None, TurnWords.of(modelSpoke = false))
     }
 
     @Test
@@ -80,9 +80,19 @@ class SaveConfirmationsTest {
     }
 
     @Test
+    fun everyLineUsesEachOfItsWordings() {
+        val confirmations = SaveConfirmations(Random(11))
+        val saves = listOf(details(civic, newCar = true), details(yearAndEngine), details(skipped = setOf(CriticalDetail.Engine)), CleanSave.ServiceSkipped(ServiceItem.OilChange))
+        for (save in saves) {
+            val lines = List(40) { confirmations.confirm(listOf(save), gtiWithACatalystCode, gtiWithACatalystCode, TurnWords.None).words }.toSet()
+            assertEquals(3, lines.size, "$lines")
+        }
+    }
+
+    @Test
     fun aLineNeverRepeatsItsLastWordingAndUsesEveryWording() {
         val confirmations = SaveConfirmations(Random(7))
-        val lines = List(30) { confirmations.confirm(listOf(details(odometer = miles)), gtiWithACatalystCode, gtiWithACatalystCode, RoundWords.None).words }
+        val lines = List(30) { confirmations.confirm(listOf(details(odometer = miles)), gtiWithACatalystCode, gtiWithACatalystCode, TurnWords.None).words }
         assertEquals(emptyList(), lines.zipWithNext().filter { (before, after) -> before == after })
         assertEquals(SaveLine.Odometer.wordings.size, lines.toSet().size)
     }
