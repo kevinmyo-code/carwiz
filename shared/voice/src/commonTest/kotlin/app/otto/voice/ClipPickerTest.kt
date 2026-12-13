@@ -45,4 +45,19 @@ class ClipPickerTest {
         val picker = ClipPicker(FakeClipLibrary(emptyMap()), Random(1))
         assertFailsWith<IllegalStateException> { picker.next(ClipKind.Filler) }
     }
+
+    @Test
+    fun theGreetingIsARecordedPickupWhenOneExists() {
+        val picker = ClipPicker(FakeClipLibrary(), Random(7))
+        val greetings = List(50) { picker.greeting() }
+        assertEquals(FakeClipLibrary.recorded.getValue(ClipKind.Pickup).map(OttoLine::Recorded).toSet(), greetings.toSet())
+    }
+
+    @Test
+    fun withNoRecordedPickupTheGreetingIsSpokenNeverTwiceInARowAndEveryLineIsUsed() {
+        val picker = ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(7))
+        val greetings = List(50) { picker.greeting() }
+        assertEquals(SpokenGreetings.lines.map(OttoLine::Spoken).toSet(), greetings.toSet())
+        assertEquals(emptyList(), greetings.zipWithNext().filter { (a, b) -> a == b })
+    }
 }

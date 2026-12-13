@@ -36,6 +36,14 @@ class TimeoutRecovery(
         }
     }
 
+    suspend fun skipOpeningWhenVendorFails(opening: suspend () -> Unit) {
+        try {
+            opening()
+        } catch (trouble: VendorTrouble) {
+            timer.openingSkipped(trouble.wait)
+        }
+    }
+
     private suspend fun warmedUp(): Boolean = try {
         timer.within(VendorWait.WarmUp) { warmUp() }
         warmedUpOnce.value = true
