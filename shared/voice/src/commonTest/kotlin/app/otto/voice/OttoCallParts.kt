@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
@@ -17,6 +18,7 @@ class OttoCallParts(
     val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
     microphone: Microphone = Microphone { emptyFlow() },
     val bluetooth: MutableStateFlow<Boolean> = MutableStateFlow(false),
+    val refusals: MutableSharedFlow<Unit> = MutableSharedFlow(extraBufferCapacity = 1),
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val speaker = FakeSpeaker(clock)
@@ -25,7 +27,7 @@ class OttoCallParts(
     val log = mutableListOf<String>()
     val call = OttoCall(
         first,
-        CallAudio(microphone, speaker, routing, holds, bluetooth),
+        CallAudio(microphone, speaker, routing, holds, bluetooth, refusals),
         VoiceVendors(
             speechToText = FakeSpeechToText(clock),
             model = model,

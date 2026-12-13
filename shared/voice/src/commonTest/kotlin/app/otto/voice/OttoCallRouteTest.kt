@@ -46,4 +46,21 @@ class OttoCallRouteTest {
         assertEquals(listOf(AudioMode.Handset, AudioMode.Speaker, null), parts.routing.routed)
         assertEquals(AudioMode.Speaker, parts.call.voiceMode.value)
     }
+
+    @Test
+    fun aCarThatRefusesTheCallAgainAfterSpeakerOffTurnsTheSpeakerBackOn() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, bluetooth = MutableStateFlow(true))
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.refusals.emit(Unit)
+        delay(1)
+        assertEquals(AudioMode.Speaker, parts.call.mode.value)
+        parts.call.switchTo(AudioMode.Handset)
+        parts.refusals.emit(Unit)
+        delay(1)
+        assertEquals(AudioMode.Speaker, parts.call.mode.value)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf(AudioMode.Handset, AudioMode.Speaker, AudioMode.Handset, AudioMode.Speaker, null), parts.routing.routed)
+    }
 }

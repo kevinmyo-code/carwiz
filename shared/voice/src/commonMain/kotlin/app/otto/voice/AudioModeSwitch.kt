@@ -100,6 +100,13 @@ class AudioModeSwitch(
         rerouteOnResume = true
     }
 
+    fun bluetoothRefused() {
+        if (ended || current.value != AudioMode.Handset) return
+        if (held.value == null) return switchTo(AudioMode.Speaker)
+        current.value = AudioMode.Speaker
+        rerouteOnResume = true
+    }
+
     fun hold(cause: HoldCause): Boolean {
         if (ended) return false
         val holding = held.value != null

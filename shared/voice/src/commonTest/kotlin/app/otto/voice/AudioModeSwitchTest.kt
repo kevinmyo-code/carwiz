@@ -303,4 +303,37 @@ class AudioModeSwitchTest {
         parts.switch.resume()
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Handset), parts.routing.routed)
     }
+
+    @Test
+    fun aCarThatRefusesTheCallPutsTheSpeakerOnEachTime() = runTest {
+        val parts = Parts(this, car = true)
+        parts.switch.begin()
+        parts.switch.bluetoothRefused()
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+        parts.switch.switchTo(AudioMode.Handset)
+        parts.switch.bluetoothRefused()
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+        assertEquals(listOf<AudioMode?>(AudioMode.Handset, AudioMode.Speaker, AudioMode.Handset, AudioMode.Speaker), parts.routing.routed)
+    }
+
+    @Test
+    fun aRefusalOffTheHandsetChangesNothing() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        parts.switch.bluetoothRefused()
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+        assertEquals(listOf<AudioMode?>(AudioMode.Speaker), parts.routing.routed)
+    }
+
+    @Test
+    fun aRefusalDuringAHoldIsRoutedWhenTheHoldEnds() = runTest {
+        val parts = Parts(this, car = true)
+        parts.switch.begin()
+        parts.switch.hold(HoldCause.LossTransient)
+        parts.switch.bluetoothRefused()
+        assertEquals(AudioMode.Speaker, parts.switch.mode.value)
+        assertEquals(listOf<AudioMode?>(AudioMode.Handset), parts.routing.routed)
+        parts.switch.resume()
+        assertEquals(listOf<AudioMode?>(AudioMode.Handset, AudioMode.Speaker), parts.routing.routed)
+    }
 }

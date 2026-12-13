@@ -11,4 +11,5 @@ class CallAudio(
     val routing: AudioRouting,
     val holds: Flow<CallHold> = emptyFlow(),
     val bluetooth: StateFlow<Boolean> = MutableStateFlow(false),
+    val bluetoothRefusals: Flow<Unit> = emptyFlow(),
 )
