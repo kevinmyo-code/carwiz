@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, limits voice turns per install, stores voice turn records, and relays the voice cascade's Gemini calls with the Gemini key. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, and relays the voice cascade's Gemini calls with the Gemini key. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,7 +8,8 @@ A Rails API app. It registers installs of the phone app, checks them, limits voi
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `POST /usage/turns` with `turn_id` | `201` when the turn is counted, `200` when that `turn_id` was already counted, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. |
+| `DELETE /install` | `204` after the install, its usage turns, and its turn records are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone does not call this yet. |
+| `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
@@ -23,8 +24,8 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 | Leg | Model | Transport | Before Rails forwards it |
 | --- | --- | --- | --- |
-| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted is not counted again, so each tool round of a turn passes free. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
-| `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | The turn in `X-Otto-Turn` must have been counted in the last 10 minutes, or `403`. |
+| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted passes free within the [repeat rules](#repeated-turn-ids), so each tool round of a turn costs nothing. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
+| `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | The turn in `X-Otto-Turn` must have been counted or repeated in the last 10 minutes, or `403`. |
 | `live` | `gemini-transcribe-live-1`, and `gemini-3.5-transcribe-live` until every phone runs the new app | WebSocket | Today's turns must be under the limit, or `429`. The install holds at most 2 sockets at once. A third socket closes the install's oldest one. The first frame must be a `setup` for one of these models, or Rails closes the socket with `1008`. |
 
 - Rails reads a `POST` body whole, up to 20,000,000 bytes even when it is chunked, then streams Gemini's answer to the phone chunk by chunk. Puma corks the socket of a streamed answer on Linux, which holds a small chunk for up to 200 ms, so the relay uncorks it and each chunk leaves at once. A WebSocket is relayed frame by frame in both directions.
@@ -32,6 +33,19 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 - Rails pings the phone's WebSocket every 5 seconds, so a quiet socket survives a proxy's idle timeout. A phone that has answered no ping for 15 seconds has left, perhaps without a close. At the next ping, within 20 seconds, Rails closes its socket and Gemini's. `config.x.speech_socket_ping_s` and `config.x.speech_socket_silent_s` set the two times. A socket that Rails closes this way logs `reclaimed=phone_silent`, and one closed by a newer socket logs `reclaimed=newer_socket`.
 - The phone never posts `POST /usage/turns` for a relayed turn, because the relay counts it. A post with the same `turn_id` counts as a repeat.
 - Each relayed call writes one log line, `gemini_relay`, with the leg, the status, and the milliseconds spent on each step: `admit` (token and count), `upstream` (until Gemini's headers or the socket opens), `first_byte`, and `total`. The response carries the same steps in `Server-Timing`. No line holds the key, the audio, or the words.
+
+## Repeated turn ids
+
+The phone sends one turn id for each question, and every model request of that question repeats it: a guess made before the user stops talking, the final request, and each tool round. A repeat is free within these limits:
+
+- A turn id answers up to 8 model requests for one charge, the first included.
+- A repeat must come within 10 minutes of the turn's last allowed request. An allowed repeat restarts those 10 minutes, and so does the speech leg's 10 minutes.
+
+A repeat past either limit is charged as a new turn. It counts against today's limit, restarts the 8 requests and the 10 minutes, and is answered. At the daily limit it gets `429` and changes nothing. A fresh repeat with requests left still answers at the daily limit.
+
+The phone can reuse an id for a real question. It sends its guess under the next id before the final transcript, and if speech to text then fails, the next question reuses that id, perhaps much later. Charging the repeat answers that question. An app that resends one id still spends a daily turn for every 8 requests or every 10 minutes.
+
+A turn's row keeps the day of its latest charge and the number of charges on that day, and today's usage is the sum of today's charges. A charge on a new UTC day moves the row to that day. A free repeat does not, so a turn that starts just before midnight finishes its tool rounds after it.
 
 ## Turn records
 
@@ -50,7 +64,7 @@ Rails stores the VIN only as `HMAC-SHA256(VIN_HASH_KEY, vin)`, in lowercase hex,
 
 A record that holds a VIN anywhere outside the `vin` field is refused, so a VIN cannot reach the database inside a transcript or a tool result. The check looks in every string, key and value, for a run of 17 VIN characters in either case that holds at least one letter, follows no letter, digit, or dot, and is followed by no letter or digit. Numbers are not checked, so a long reading is never taken for a VIN. The phone must keep VINs out of the text it uploads. The log filter masks any request parameter whose value passes the same check, whatever its name.
 
-No string may hold a null byte, because Postgres cannot store one. Consent and retention are open decisions, so nothing deletes records yet, and the endpoint must not reach testers before Kevin rules on them.
+No string may hold a null byte, because Postgres cannot store one. `DELETE /install` deletes an install's records with the install. Consent and retention are open decisions, so nothing else deletes records yet, and the endpoint must not reach testers before Kevin rules on them.
 
 ## Configuration
 

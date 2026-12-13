@@ -1,0 +1,96 @@
+package app.otto.voice
+
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
+import kotlin.time.TimeMark
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.launch
+
+class Speculation private constructor(private val guessed: ModelRequest, private val timer: TurnTimer) {
+    private val events = Channel<ModelEvent>(Channel.UNLIMITED)
+    private val firstEvent = CompletableDeferred<TimeMark>()
+    private val failed = CompletableDeferred<Unit>()
+    private val started = timer.stopwatch()
+    private var settled = false
+    private lateinit var streaming: Job
+
+    suspend fun take(asked: ModelRequest): Flow<ModelEvent>? {
+        settled = true
+        val loss = when {
+            !asksTheSame(asked) -> SpeculationLoss.Changed
+            failed.isCompleted -> SpeculationLoss.Failed
+            else -> null
+        }
+        if (loss != null) {
+            streaming.cancel()
+            timer.speculationDiscarded(loss)
+            return null
+        }
+        timer.speculationKept(saved())
+        return events.consumeAsFlow()
+    }
+
+    fun drop() {
+        streaming.cancel()
+        if (settled) return
+        settled = true
+        timer.speculationDiscarded(SpeculationLoss.Unused)
+    }
+
+    private suspend fun stream(model: LanguageModel) {
+        try {
+            model.stream(guessed).collect {
+                firstEvent.complete(timer.stopwatch())
+                events.send(it)
+            }
+            events.close()
+        } catch (e: CancellationException) {
+            events.cancel()
+            throw e
+        } catch (e: Exception) {
+            failed.complete(Unit)
+            events.close(e)
+        }
+    }
+
+    private suspend fun saved(): Duration {
+        val ahead = started.elapsedNow()
+        if (!firstEvent.isCompleted) return ahead
+        return ahead - firstEvent.await().elapsedNow()
+    }
+
+    private fun asksTheSame(asked: ModelRequest): Boolean =
+        withoutTheQuestion(asked) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
+
+    companion object {
+        fun start(scope: CoroutineScope, model: LanguageModel, guessed: ModelRequest, timer: TurnTimer): Speculation {
+            val speculation = Speculation(guessed, timer)
+            timer.speculationStarted(wordsOf(guessed)?.length ?: 0)
+            speculation.streaming = scope.launch { speculation.stream(model) }
+            return speculation
+        }
+
+        private fun withoutTheQuestion(request: ModelRequest) = request.copy(conversation = request.conversation.dropLast(1))
+
+        private fun wordsOf(request: ModelRequest): String? {
+            val said = request.conversation.lastOrNull() as? ModelMessage.UserSaid ?: return null
+            val text = said.text.lowercase().replace(MINUS_SIGN, '-')
+            return text.indices
+                .map { if (text[it].isLetterOrDigit() || isMinusSign(text, it)) text[it] else ' ' }
+                .joinToString("")
+                .split(' ')
+                .filter { it.isNotEmpty() }
+                .joinToString(" ")
+        }
+
+        private const val MINUS_SIGN = '\u2212'
+
+        private fun isMinusSign(text: String, at: Int): Boolean =
+            text[at] == '-' && text.getOrNull(at + 1)?.isDigit() == true && text.getOrNull(at - 1)?.isLetterOrDigit() != true
+    }
+}

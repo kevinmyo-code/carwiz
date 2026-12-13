@@ -21,7 +21,7 @@ class AnswerSpeedGateTest {
 
     private val legionCloudSpeech = onBudget.copy(firstAudioMs = listOf(780))
 
-    private class ScriptedCall(scope: TestScope, vendors: Vendors) {
+    private class ScriptedCall(scope: TestScope, vendors: Vendors, interims: List<String> = emptyList()) {
         val marks = RecordedMarks()
         val clock = TestClock(scope.testScheduler.timeSource)
         val timer = TurnTimer(scope.testScheduler.timeSource, marks)
@@ -36,7 +36,7 @@ class AnswerSpeedGateTest {
             speech(1_000),
             quiet(3_000),
         )
-        val speechToText = FakeSpeechToText(clock, warmUpMs = listOf(500), finalTextMs = vendors.finalTextMs)
+        val speechToText = FakeSpeechToText(clock, warmUpMs = listOf(500), finalTextMs = vendors.finalTextMs, interims = interims)
         val model = FakeLanguageModel(
             clock,
             listOf(
@@ -48,7 +48,7 @@ class AnswerSpeedGateTest {
             warmUpMs = 900,
             firstTokenMs = vendors.firstTokenMs,
         )
-        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = vendors.firstAudioMs)
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
@@ -97,6 +97,17 @@ class AnswerSpeedGateTest {
             (endOfTurn + onBudget.finalTextMs[turn] + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds
         }
         assertEquals(expected, call.answerFirstWords())
+    }
+
+    @Test
+    fun aStableInterimStartsTheModelAtTheTurnEndSoNoTurnWaitsForTheFinalText() = runTest {
+        val call = ScriptedCall(this, onBudget, interims = listOf("any codes on my car"))
+        call.coordinator.call()
+        val endOfTurn = 320L
+        val expected = (0 until TURNS).map { turn -> (endOfTurn + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds }
+        assertEquals(expected, call.answerFirstWords())
+        assertEquals(onBudget.finalTextMs.map { it.milliseconds }, call.marks.all<TurnMark.SpeculationKept>().map { it.saved })
+        assertEquals(TURNS, call.model.asked.size)
     }
 
     @Test

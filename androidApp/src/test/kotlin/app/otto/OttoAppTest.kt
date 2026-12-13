@@ -2,7 +2,12 @@ package app.otto
 
 import android.Manifest
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performScrollTo
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,10 +15,19 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
 import app.otto.garage.CarId
+import app.otto.settings.Appearance
+import app.otto.storage.PastCallsFolder
+import app.otto.theme.OttoColors
+import app.otto.ui.assertCorner
+import app.otto.ui.assertTopCorner
+import app.otto.ui.screen
 import app.otto.ui.CallViewModel
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.PastCalls
+import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -23,9 +37,13 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.android.controller.ActivityController
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h780dp")
 class OttoAppTest {
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -36,7 +54,7 @@ class OttoAppTest {
 
     private fun ActivityController<MainActivity>.calls() = ViewModelProvider(get())[CallViewModel::class.java]
 
-    private fun ActivityController<MainActivity>.callHiddenBehindTheGarage(): CallViewModel = calls().also {
+    private fun ActivityController<MainActivity>.callHiddenBehindHome(): CallViewModel = calls().also {
         compose.runOnUiThread { it.start(AudioMode.ChatOnly) }
         compose.runOnUiThread { it.hide() }
         compose.waitForIdle()
@@ -47,14 +65,21 @@ class OttoAppTest {
         compose.waitForIdle()
     }
 
+    private fun waitForPastCalls(count: Int) = compose.waitUntil(5_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size == count
+    }
+
+    private fun aCarSoHomeShowsPastCalls() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+
     private fun ActivityController<MainActivity>.tapTheNotification() {
         compose.runOnUiThread { newIntent(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
         compose.waitForIdle()
     }
 
     @Test
-    fun aLiveCallBehindTheGarageShowsTheCallBarWhichReturnsToTheCall() {
-        launch().callHiddenBehindTheGarage()
+    fun aLiveCallBehindHomeShowsTheCallBarWhichReturnsToTheCall() {
+        launch().callHiddenBehindHome()
         compose.onNodeWithText(CALL_BAR).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
@@ -62,29 +87,80 @@ class OttoAppTest {
     }
 
     @Test
+    fun theCallScreenPaintsTheStatusBarWithTheCallPage() {
+        val activity = launch()
+        compose.runOnUiThread {
+            activity.calls().start(AudioMode.ChatOnly)
+            ViewCompat.dispatchApplyWindowInsets(activity.get().window.decorView, statusBarOnly)
+        }
+        compose.waitForIdle()
+        activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.callPage)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun hangingUpReturnsHomeWithNoCallBar() {
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
+        compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
+    }
+
+    @Test
+    fun everyCallStartedFromACarHangsUpOntoHome() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        val calls = launch().calls()
+        repeat(2) {
+            compose.onNodeWithContentDescription("Open GTI").performClick()
+            compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+            compose.onNodeWithText(HANG_UP).performClick()
+            compose.onNodeWithText(HOME, substring = true).assertExists()
+        }
+    }
+
+    @Test
+    fun aFirstInstallOffersToSetUpTheFirstCarAndChatStartsATypedCall() {
+        launch()
+        compose.onNodeWithText(FIRST_RUN).assertExists()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(HANG_UP).assertExists()
+        assertEquals(AudioMode.ChatOnly, app.currentCall.call.value?.mode?.value)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun aGarageWithACarShowsHomeInsteadOfTheFirstRun() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        launch()
+        compose.onNodeWithContentDescription("Open GTI").assertExists()
+        compose.onNodeWithText(FIRST_RUN).assertDoesNotExist()
+    }
+
+    @Test
     fun anEndedCallShowsNoCallBar() {
-        launch().callHiddenBehindTheGarage()
+        launch().callHiddenBehindHome()
         endTheCall()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        compose.onNodeWithText(GARAGE).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
     }
 
     @Test
     fun tappingTheNotificationDuringACallOpensTheCallScreen() {
         val activity = launch()
-        activity.callHiddenBehindTheGarage()
+        activity.callHiddenBehindHome()
         activity.tapTheNotification()
         compose.onNodeWithText(HANG_UP).assertExists()
         app.currentCall.close()
     }
 
     @Test
-    fun tappingTheNotificationAfterTheCallEndedKeepsTheGarage() {
+    fun tappingTheNotificationAfterTheCallEndedKeepsHome() {
         val activity = launch()
-        activity.callHiddenBehindTheGarage()
+        activity.callHiddenBehindHome()
         endTheCall()
         activity.tapTheNotification()
-        compose.onNodeWithText(GARAGE).assertExists()
+        compose.onNodeWithText(HOME, substring = true).assertExists()
         compose.onNodeWithText(CLOSE).assertDoesNotExist()
     }
 
@@ -109,16 +185,112 @@ class OttoAppTest {
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("Call Otto about GTI").performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }
 
+    @Test
+    fun hangingUpSaysTheCallWasSaved() {
+        aCarSoHomeShowsPastCalls()
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(CALL_SAVED).assertExists()
+    }
+
+    @Test
+    fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
+        aCarSoHomeShowsPastCalls()
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithText("Call about GTI").assertExists()
+        compose.onNodeWithText("OTTO · 0:00").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
+    }
+
+    @Test
+    fun aCallDeletedFromItsTranscriptLeavesPastCalls() {
+        aCarSoHomeShowsPastCalls()
+        val calls = launch().calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        assertTrue(File(app.filesDir, PastCallsFolder.NAME).walk().filter(File::isFile).none { OTTO_LINE in it.readText() })
+    }
+
+    @Test
+    fun aTranscriptWhoseCallIsDeletedElsewhereGoesBackToPastCalls() {
+        aCarSoHomeShowsPastCalls()
+        val activity = launch()
+        val calls = activity.calls()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.onNodeWithText(HANG_UP).performClick()
+        waitForPastCalls(1)
+        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
+        runBlocking { app.callHistory.deleteAll() }
+        waitForPastCalls(0)
+        compose.onNodeWithText("No calls yet.").assertExists()
+        compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText(HOME).assertExists()
+    }
+
+    @Test
+    fun homeOpensSettingsWhichKeepsTheAppearanceChosen() {
+        val activity = launch().get()
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Dark").performClick()
+        assertEquals(Appearance.Dark, app.savedAppearance.appearance.value)
+        compose.waitForIdle()
+        activity.screen("app-settings-dark").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun settingsTurnsHelpImproveOttoOffAndKeepsTheChoice() {
+        launch()
+        assertTrue(app.savedHelpImprove.on.value)
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
+        assertFalse(app.savedHelpImprove.on.value)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
+        launch().get().screen("app-home-follow-night").assertCorner(OttoColors.Dark.page)
+    }
+
+    @Test
+    fun followSystemDrawsTheLightPageWhenThePhoneIsLight() {
+        launch().get().screen("app-home-follow-day").assertCorner(OttoColors.Light.page)
+    }
+
     private companion object {
-        const val CALL_BAR = "On a call with Otto, tap to return"
+        val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
+        const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
-        const val GARAGE = "My garage"
+        const val HOME = "YOUR MECHANIC"
+        const val FIRST_RUN = "Set up your first car"
+        const val SETTINGS = "Settings"
+        const val PAST_CALLS = "Past calls"
+        const val CALL_SAVED = "Call saved to Past calls"
+        const val OTTO_LINE = "Otto here"
+        const val OPEN_PAST_CALL = "Open the call of"
         const val BACKGROUND_REFUSED = "Android did not let Otto keep running in the background"
     }
 }

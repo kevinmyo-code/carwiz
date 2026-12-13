@@ -6,6 +6,9 @@
     <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
     <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
     <string name="add_car">Add car</string>
+    <string name="selected_tag">Selected</string>
+    <string name="missing_tag">Missing</string>
+    <string name="adapter">Adapter</string>
     <string name="open_car">Open %1$s</string>
     <string name="delete_car">Delete %1$s</string>
     <string name="delete_car_title">Delete %1$s?</string>
@@ -14,16 +17,11 @@
     <string name="cancel">Cancel</string>
 
     <string name="health_not_scanned">Not scanned yet</string>
-    <string name="health_clear">All clear. Scanned %1$s</string>
     <string name="health_incomplete">Last scan was incomplete. Scan again</string>
     <string name="health_engine_light">Engine light on</string>
     <plurals name="health_codes">
         <item quantity="one">%1$d active code</item>
         <item quantity="other">%1$d active codes</item>
-    </plurals>
-    <plurals name="health_engine_light_codes">
-        <item quantity="one">Engine light on. %1$d code</item>
-        <item quantity="other">Engine light on. %1$d codes</item>
     </plurals>
 
     <string name="add_car_title">Add a car</string>
@@ -35,28 +33,36 @@
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
     <string name="save_car">Save to garage</string>
 
-    <string name="garage">Garage</string>
     <string name="rename">Rename</string>
     <string name="rename_title">Rename the car</string>
     <string name="save">Save</string>
     <string name="vin_unknown">VIN not read yet</string>
-    <string name="engine_light">Engine light</string>
-    <string name="engine_light_on">On</string>
-    <string name="engine_light_off">Off</string>
+    <string name="switch_car">Switch</string>
+    <string name="call_otto_about">Call Otto about %1$s</string>
     <string name="codes">Codes</string>
-    <plurals name="codes_active">
-        <item quantity="one">%1$d active</item>
-        <item quantity="other">%1$d active</item>
-    </plurals>
     <string name="monitors">Monitors</string>
-    <string name="monitors_ready">%1$d of %2$d</string>
+    <string name="monitors_figure">%1$d/%2$d</string>
+    <string name="monitors_ready">%1$d of %2$d ready</string>
+    <string name="last_scan">Last scan</string>
+    <plurals name="age_minutes">
+        <item quantity="one">minute ago</item>
+        <item quantity="other">minutes ago</item>
+    </plurals>
+    <plurals name="age_hours">
+        <item quantity="one">hour ago</item>
+        <item quantity="other">hours ago</item>
+    </plurals>
+    <plurals name="age_days">
+        <item quantity="one">day ago</item>
+        <item quantity="other">days ago</item>
+    </plurals>
     <string name="not_read">Not read</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
     <string name="code_meaning_unknown">No generic meaning. It may be a maker-specific code.</string>
     <string name="no_codes">No codes.</string>
-    <string name="codes_not_scanned">Scan the car to read its codes.</string>
+    <string name="codes_not_scanned">Not scanned yet.</string>
     <string name="codes_no_answer">The car gave no answer for %1$s codes.</string>
     <string name="codes_failed">Could not read the %1$s codes. Scan again.</string>
     <string name="code_kind_stored_lower">stored</string>
@@ -71,7 +77,6 @@
 
     <string name="scan">Scan</string>
     <string name="scan_title">Scan</string>
-    <string name="last_scan">Last scan %1$s</string>
     <string name="scan_idle">Plug the adapter in, turn the ignition on, then scan.</string>
     <string name="scan_searching">Looking for adapters. Keep the ignition on.</string>
     <string name="scan_reading">Reading the VIN, codes and monitors with %1$s. Keep the ignition on.</string>
@@ -88,10 +93,13 @@
     <string name="background_call_text">Tap to go back to the call.</string>
     <string name="background_watching">Otto is watching %1$s</string>
     <string name="background_watching_text">Otto stays connected to your adapter. Tap to open Otto.</string>
-    <string name="background_refused">Android did not let Otto keep running in the background. The call or the adapter link may stop when you leave the app.</string>
-    <string name="notifications_off">Notifications are off. Otto keeps going when you leave the app, but you will not see him in the notification shade.</string>
+    <string name="background_refused">Android did not let Otto keep running in the background.</string>
+    <string name="background_refused_line">The call or the adapter link may stop when you leave the app.</string>
+    <string name="notifications_off">Notifications are off.</string>
+    <string name="notifications_off_line">Otto keeps going when you leave the app, but you will not see him in the notification shade.</string>
     <string name="try_again">Try again</string>
     <string name="close">Close</string>
+    <string name="close_sheet">Close sheet</string>
     <string name="allow">Allow</string>
     <string name="app_settings">App settings</string>
     <string name="turn_on_bluetooth">Turn on Bluetooth</string>
@@ -113,12 +121,15 @@
     <string name="problem_adapter_silent_tip">Unplug it, wait a few seconds, plug it back in, and try again.</string>
     <string name="problem_no_car">The adapter could not reach the car.</string>
     <string name="problem_no_car_tip">Turn the ignition on. The engine can stay off. Then try again.</string>
+    <string name="problem_new_standard">This car uses the newer OBD standard, OBD on UDS. Otto cannot read it yet.</string>
+    <string name="problem_new_standard_tip">This scan says nothing about the car\'s health.</string>
     <string name="problem_link_lost">The connection dropped during the scan.</string>
     <string name="problem_link_lost_tip">Keep the phone near the car and try again.</string>
 
     <string name="garage_problem_title">Otto could not read all of your saved garage</string>
     <string name="garage_problem_unreadable">The garage file on this phone could not be read, so Otto started an empty garage. Otto kept a copy of the old file.</string>
     <string name="garage_problem_vin_not_read">The VIN saved for %1$s, %2$s, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.</string>
+    <string name="garage_problem_details_not_read">Otto could not read the details saved for %1$s, so it left them out: %2$s. Otto kept a copy of the old file.</string>
 
     <string name="share_debug_log">Share debug log</string>
     <string name="debug_log_subject">Otto debug log</string>
@@ -126,16 +137,21 @@
     <string name="new_car_title">New car found</string>
     <string name="new_car_body">VIN %1$s is not in your garage. Name it to add it with this scan.</string>
     <string name="new_car_body_no_vin">The car did not give its VIN. Name it to add it with this scan.</string>
+    <string name="new_car_pick">VIN %1$s is new to your garage. If it is a car you already have, pick it to give it this VIN and scan.</string>
+    <string name="new_car_pick_no_vin">The car did not give its VIN. If it is a car you already have, pick it to give it this scan.</string>
+    <string name="new_car_is_mine">This is my %1$s</string>
+    <string name="new_car_add_new">Add a new car</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
     <string name="call_otto">Call Otto</string>
     <string name="call_title">Otto</string>
-    <string name="call_picking_up">Otto is picking up</string>
-    <string name="call_listening">Otto is listening</string>
-    <string name="call_chat_listening">Type a message to Otto</string>
-    <string name="call_thinking">Otto is thinking</string>
-    <string name="call_speaking">Otto is talking</string>
+    <string name="call_ringing">Ringing</string>
+    <string name="call_listening">Listening</string>
+    <string name="call_thinking">Thinking</string>
+    <string name="call_talking">Talking</string>
+    <string name="call_you">You</string>
+    <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
@@ -145,7 +161,7 @@
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>
-    <string name="call_bar">On a call with Otto, tap to return</string>
+    <string name="call_bar">On a call with Otto. Tap to return</string>
     <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker and Earpiece need the microphone.</string>
     <string name="call_mic_ask_again">Tap Speaker or Earpiece to allow it.</string>
     <string name="call_photo">Photo</string>
@@ -180,19 +196,19 @@
     <string name="details_bad_answer">The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens.</string>
     <string name="details_unknown_vin">The VIN lookup has no record of this VIN.</string>
     <string name="details_check_digit">This VIN fails its check digit, so these details may belong to another car. Check the VIN.</string>
+    <string name="details_model_year">The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.</string>
     <string name="detail_make">Make</string>
     <string name="detail_model">Model</string>
     <string name="detail_year">Year</string>
     <string name="detail_engine">Engine</string>
     <string name="detail_fuel">Fuel</string>
     <string name="detail_odometer">Odometer</string>
-    <string name="detail_unknown">Not known</string>
+    <string name="found_from_vin">From the VIN</string>
+    <string name="not_asked">Not asked</string>
     <string name="engine_liters">%1$.1f L</string>
     <string name="engine_liters_cylinders">%1$.1f L, %2$d cylinders</string>
     <string name="engine_electric_motor">Electric motor</string>
-    <string name="odometer_reading">%1$,d mi, %2$s</string>
-    <string name="details_needed">Otto still needs: %1$s.</string>
-    <string name="details_complete">Otto has every detail it needs.</string>
+    <string name="odometer_reading">%1$,d %2$s</string>
     <string name="gap_make">make</string>
     <string name="gap_model">model</string>
     <string name="gap_year">year</string>
@@ -209,4 +225,54 @@
     <string name="fuel_natural_gas">Natural gas</string>
     <string name="fuel_propane">Propane</string>
     <string name="fuel_hydrogen">Hydrogen</string>
+    <string name="settings">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="settings_calls">Calls</string>
+    <string name="help_improve">Help improve Otto</string>
+    <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
+    <string name="appearance_follow_system">Follow system</string>
+    <string name="appearance_follow_system_about">Uses the dark or light setting of your phone</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_dark_about">A backlit cluster, for night and the garage</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_light_about">A printed gauge face, for daylight</string>
+    <string name="home_tagline">Your mechanic</string>
+    <string name="home_return">Return to call</string>
+    <string name="first_run_label">Otto · your mechanic</string>
+    <string name="first_run_title">Set up your first car</string>
+    <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
+    <string name="first_run_with_otto">Do it with Otto</string>
+    <string name="first_run_chat">Chat with Otto</string>
+    <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
+    <string name="first_run_garage">Open the garage</string>
+    <string name="home_no_car">No car yet</string>
+    <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
+    <string name="health_word_clear">All clear</string>
+    <string name="health_word_incomplete">Scan incomplete</string>
+    <string name="home_clear_scanned">No codes. Scanned %1$s</string>
+    <plurals name="home_codes_scanned">
+        <item quantity="one">%1$d active code. Scanned %2$s</item>
+        <item quantity="other">%1$d active codes. Scanned %2$s</item>
+    </plurals>
+    <string name="past_calls">Past calls</string>
+    <string name="past_calls_none">No calls yet.</string>
+    <string name="past_calls_none_line">Call Otto and the call lands here.</string>
+    <string name="past_calls_unreadable">Otto could not read your past calls.</string>
+    <string name="call_saved">Call saved to Past calls</string>
+    <string name="call_not_saved">Otto could not save this call</string>
+    <string name="call_not_deleted">Otto could not delete this call</string>
+    <string name="calls_not_deleted">Otto could not delete your calls</string>
+    <string name="delete_call">Delete this call</string>
+    <string name="delete_call_title">Delete this call?</string>
+    <string name="delete_call_body">Otto deletes its transcript from this phone.</string>
+    <string name="delete_all_calls">Delete all calls</string>
+    <string name="delete_all_calls_title">Delete all calls?</string>
+    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone.</string>
+    <string name="transcript_title">Call about %1$s</string>
+    <string name="transcript_title_no_car">Call with Otto</string>
+    <string name="open_past_call">Open the call of %1$s</string>
+    <string name="call_length_minutes">%1$d min</string>
+    <string name="call_length_seconds">%1$d s</string>
 </resources>

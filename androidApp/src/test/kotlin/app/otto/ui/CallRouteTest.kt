@@ -8,18 +8,17 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.CallAudio
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
-import app.otto.voice.SnapshotCarTools
 import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -31,9 +30,9 @@ class CallRouteTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly)
+    private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly, length = { Duration.ZERO })
     private val viewModel = CallViewModel(
-        CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}),
+        CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
         VoiceLog {},
     )
 
@@ -51,7 +50,7 @@ class CallRouteTest {
 
     @Test
     fun leavingTheAppKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -63,7 +62,7 @@ class CallRouteTest {
 
     @Test
     fun backLeavesTheCallScreenAndKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -76,7 +75,7 @@ class CallRouteTest {
 
     @Test
     fun backOnAnEndedCallClosesIt() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {})
+        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         current.end()
@@ -91,7 +90,7 @@ class CallRouteTest {
         CallAudio(Microphone { emptyFlow() }, RecordingSpeaker(), RecordingRouting()),
         fakeVendors(),
         oneClipEach(),
-        SnapshotCarTools(MutableStateFlow(CarSnapshot.NoCar)),
+        carTools(),
         rememberNothing,
         VoiceLog {},
     )

@@ -1,0 +1,12 @@
+package app.otto.voice
+
+import app.otto.model.Units
+import kotlin.time.Instant
+
+class LiveCarTools(private val readings: CarReadings, private val car: CarSnapshot = CarSnapshot.NoCar) : CarTools {
+    constructor(live: LiveWindow, car: CarSnapshot = CarSnapshot.NoCar) : this(FakeCarReadings(live), car)
+
+    override fun car() = car
+
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, readings, NoBook, Units.UsCustomary, Instant.DISTANT_PAST)
+}

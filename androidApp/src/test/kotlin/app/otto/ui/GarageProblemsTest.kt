@@ -19,7 +19,7 @@ class GarageProblemsTest {
     private var dismissed = 0
 
     private fun show(problems: List<GarageProblem>) = compose.setContent {
-        OttoTheme { GarageProblemsDialog(problems, onDismiss = { dismissed++ }) }
+        OttoTheme { GarageProblemsSheet(problems, onDismiss = { dismissed++ }) }
     }
 
     @Test
@@ -38,6 +38,14 @@ class GarageProblemsTest {
         show(listOf(GarageProblem.VinNotRead("Mum's car", "NOT-A-VIN")))
         compose.onNodeWithText(
             "The VIN saved for Mum's car, NOT-A-VIN, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.",
+        ).assertExists()
+    }
+
+    @Test
+    fun detailsThatCouldNotBeReadNameTheCarAndTheText() {
+        show(listOf(GarageProblem.DetailsNotRead("Mum's car", "\"lots\"")))
+        compose.onNodeWithText(
+            "Otto could not read the details saved for Mum's car, so it left them out: \"lots\". Otto kept a copy of the old file.",
         ).assertExists()
     }
 }

@@ -13,7 +13,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 
 ## Rules
 
-- The repository is private, and Otto is a paid commercial app. Still commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
+- The repository is public. The owner made it public on 2026-12-12, because Otto is a portfolio piece first and public repositories get free CI minutes. Commit no keys, tokens, personal data, device logs, or voice recordings. Keys go in `local.properties` on a laptop, or in a network secret in a cloud environment.
 - Everything an agent needs must be in this repository or on GitHub. A cloud session cannot read the owner's laptop, and it keeps no memory between sessions. Write durable facts and decisions into `docs/`.
 - Product direction and the open decisions belong to the owner. Ask before you settle one.
 - Quote the owner only for a deliberate ruling.
@@ -34,14 +34,14 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 
 The team workflow is decided. Follow [the team workflow](docs/proposals/team-workflow.md): roles, method, branching, the QA round, and the definition of done. These two rules also hold.
 
-- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. Delete your branch when its pull request merges or is abandoned. Never leave more than 3 branches on GitHub. If you cannot delete one, ask Kevin to.
+- Work lands on `dev` by pull request. `master` takes only a pull request from `dev`. Push to neither directly. GitHub deletes a branch when its pull request merges. Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 
 ## Where things are
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, and the `design/`, `proposals/`, `recommendations/`, and `notes/` folders. `design/cluster.md` is the signed-off UI spec. |
+| `docs/` | The product brief, the v1 requirements, the open decisions, the architecture, the reuse notes, the cloud guide, the QA review guide, the draft privacy policy, and the `design/`, `proposals/`, `recommendations/`, and `notes/` folders. `design/cluster.md` is the signed-off UI spec. |
 | `.claude/skills/` | Vendored skills: pstack, Kotlin, Compose, Android testing, adb, and planning. `ATTRIBUTION.md` lists the sources. |
 | `.claude/agents/` | The pstack agents `poteto-agent` and `comment-sicko`. |
 | `.claude/docs/`, `.claude/README.md` | The pstack guide and the Claude Code adapter. |
@@ -51,7 +51,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `tools/hooks/` | The hook script. |
 | `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack, and `vendor_obdex_codes.py`, which refreshes the trouble code list. |
 | `scripts/` | `setup-android-sdk.sh`, which installs the Android SDK in a cloud session. |
-| `.github/workflows/` | `checks.yml`, the CI checks and debug APK. `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. `deploy-backend.yml`, which deploys the backend to Lightsail when started by hand. See [the AWS setup](docs/aws-setup.md#deploy-the-backend). |
+| `.github/workflows/` | `checks.yml`, the CI checks and debug APK. `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. `deploy-backend.yml`, which deploys the backend to Lightsail when started by hand. See [the AWS setup](docs/aws-setup.md#deploy-the-backend). `release-aab.yml`, which builds a signed bundle for Play internal testing when started by hand. See [the release guide](docs/release.md). |
 | `androidApp/` | The Android app, in Jetpack Compose, with the Gemini voice adapters under `voice/gemini/` and the background service under `background/`. The application id `app.otto` is a placeholder until the package id decision. |
 | `shared/model/` | Kotlin Multiplatform domain types. |
 | `shared/obd/` | Kotlin Multiplatform OBD and ELM327 code. It reaches the adapter only through `ByteLink`. |

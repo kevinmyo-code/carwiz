@@ -8,21 +8,21 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
+import app.otto.ui.carTools
 import app.otto.ui.fakeVendors
 import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
 import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
-import app.otto.voice.SnapshotCarTools
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,14 +38,14 @@ class BackgroundWorkTest {
     private val link = MutableStateFlow<LinkState>(LinkState.Idle)
     private val garage = MutableStateFlow<Garage?>(Garage().add(CarId("gti"), "GTI"))
 
-    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {})
+    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
 
     private fun call(mode: AudioMode) = OttoCall(
         mode,
         CallAudio(Microphone { emptyFlow() }, RecordingSpeaker(), RecordingRouting()),
         fakeVendors(),
         oneClipEach(),
-        SnapshotCarTools(MutableStateFlow(CarSnapshot.NoCar)),
+        carTools(),
         rememberNothing,
         VoiceLog {},
     )

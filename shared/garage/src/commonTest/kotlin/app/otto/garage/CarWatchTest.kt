@@ -6,6 +6,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -19,7 +20,7 @@ class CarWatchTest {
     private val foreground = MutableStateFlow(true)
 
     private fun TestScope.watch(hold: TextFile = holdFile) =
-        CarWatch(backgroundScope, radio, saved, SavedHold(hold), foreground, now = { at(1_000) }, newId = { CarId("new") })
+        CarWatch(backgroundScope, radio, saved, SavedHold(hold), foreground, callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {

@@ -1,18 +1,27 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.obd.AdapterProfile
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScanningTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val radio = FakeRadio()
@@ -22,6 +31,8 @@ class ScanningTest {
     private val profilesGiven = mutableListOf<AdapterProfile?>()
     private val adaptersRead = mutableListOf<NearbyAdapter>()
     private var refused: ScanProblem? = null
+    private val told = CarId("told")
+    private val toldCorolla = CarDetails("Toyota", "Corolla", 2018, engine = null, fuel = Fuel.Gasoline)
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -132,6 +143,40 @@ class ScanningTest {
     }
 
     @Test
+    fun aCarOttoHeardAboutOnACallIsOfferedForANewVinAndClaimsTheScanKeepingWhatTheUserSaid() = runTest {
+        saved.load()
+        saved.update { it.hear(toldCorolla, Miles(64_000), setOf(CriticalDetail.Engine), at(500), told) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0420")))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        assertEquals(listOf(told), assertIs<ScanState.NewCar>(scanning.state.value).couldBe.map { it.id })
+        scanning.claim(told)
+        assertEquals(ScanState.Found(told), scanning.state.value)
+        val car = GarageStore(file, KeptCopies()).load().garage.cars.single()
+        assertEquals(told, car.id)
+        assertEquals("Toyota Corolla", car.name)
+        assertEquals(corollaVin, car.vin)
+        assertEquals(listOf(scan(1_000, carScan(corollaVin, stored = codes("P0420")))), car.scans)
+        assertEquals(toldCorolla, car.told)
+        assertEquals(mapOf(CriticalDetail.Engine to at(500)), car.notKnown)
+        assertEquals(OdometerReading(Miles(64_000), at(500)), car.odometer)
+    }
+
+    @Test
+    fun theClaimedCarHasItsNewVinDecoded() = runTest {
+        val decoded = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet())
+        saved.load()
+        saved.update { it.hear(toldCorolla, null, emptySet(), at(500), told) }
+        backgroundScope.launch { VinDecoding(saved, VinDecoder { decoded }).run() }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.claim(told)
+        runCurrent()
+        assertEquals(decoded, saved.garage.value?.car(told)?.decode)
+    }
+
+    @Test
     fun theAdapterProfileIsKeptOnThePhoneAndGivenToItsNextScan() = runTest {
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
         val scanning = scanning()
@@ -150,11 +195,19 @@ class ScanningTest {
     }
 
     @Test
+    fun anAdapterOnACarOfTheNewStandardStillHasItsProfileKept() = runTest {
+        outcome = ScanOutcome.NewStandard(cloneProfile)
+        scanning().read(obdLink, target = null)
+        assertEquals(mapOf(obdLink.address to cloneProfile), saved.garage.value?.adapters)
+    }
+
+    @Test
     fun eachWayAScanFailsIsNamed() = runTest {
         saved.load()
         val cases = listOf(
             ScanOutcome.AdapterSilent to ScanProblem.AdapterSilent,
             ScanOutcome.NoCar(cloneProfile) to ScanProblem.NoCar,
+            ScanOutcome.NewStandard(cloneProfile) to ScanProblem.NewStandard,
             ScanOutcome.LinkLost to ScanProblem.LinkLost,
         )
         for ((result, problem) in cases) {

@@ -29,6 +29,12 @@ The "What is known" column carries a label where the fact was not checked for th
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. An iOS build needs a Mac. |
 
+## Design proposals
+
+| Decision | What is known |
+| --- | --- |
+| The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists eleven choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
+
 ## Cloud agent tooling
 
 | Decision | What is known |
@@ -56,6 +62,8 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-12. Price shape: a flat download price buys the features that need no AI, such as scans, the garage, and the logbook. The AI mechanic is an optional subscription of about $3 a month. Every user gets a limited free allowance of voice calls and chat with Otto, so they can try it before they subscribe. The size of the allowance is set with the prices.
 - 2026-12-12. Power-user tooling waits until after v1. Otto does not run a paid head-to-head test of competitor apps.
 - 2026-12-12. Talking to Otto while the car moves is in v1. The app does not detect motion or limit the call when the car moves, as other car apps do not. During a call, Otto reads live data and trouble codes to diagnose what the driver feels on the road. Otto's edge over other OBD apps with AI is a fast, natural voice, so voice speed stays a priority.
+- 2026-12-12. Road testing has no separate mode, toggle, or screen. It happens inside the normal call. The driver can ask for it or describe what they feel, and Otto can offer it by voice, such as a gentle acceleration or a steady cruise while he watches the live data. Live data is sampled during every call while the adapter is connected. See #108 and [live data in a call](architecture.md#live-data-in-a-call).
+- 2026-12-12. Units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. A phone set to the United Kingdom gets miles, mph, and degrees Celsius, as UK dashboards read (ruled later on 2026-12-12). Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
 - 2026-12-10. The working name is carwiz. Android ships before iOS. The repository is public during setup.
 - 2026-12-11. Agents work the pstack way, and code carries no comments. pstack is vendored so that cloud sessions have it.
 - 2026-12-11. The team workflow is [the team workflow proposal](proposals/team-workflow.md), approved the same day. Kevin then changed the method to checkpoint sprints: each sprint ends at a build he lives with for a few days before he plans the next one. It sets the roles, the method, trunk-based branching, an independent QA round before every merge, the definition of done, and GitHub Issues as the tracker. Kevin merges every pull request. Later that day Kevin replaced trunk-based branching with `dev` and `master`.
@@ -66,6 +74,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-11. The backend is a Rails app. It holds vendor keys, checks installs, limits usage, and stores voice turn transcripts.
 - 2026-12-11. Voice turn data is kept for training and audit, as transcripts only. No audio is recorded. The 2026-12-12 entry settles consent and retention.
 - 2026-12-12. Otto keeps the text transcript of each call and keeps no audio. Transcripts show in Past calls and are used to train and improve Otto. Training use is on by default: onboarding says so plainly, and a "Help improve Otto" switch in Settings turns it off. Each transcript is deleted after 1 year. The user can delete one call or all calls. The privacy policy and the Google Play Data safety form must say all of this before any beta.
+- 2026-12-12. Call transcripts are left out of Android backup and device transfer, so a deleted or year-old call never comes back from a Google account or on a new phone. The garage, the scans, and the settings still back up and restore. See [call history on the phone](architecture.md#call-history-on-the-phone).
 - 2026-12-11. Users sign in with Google or Apple only and get all their data on another device. Otto has a memory of short facts about the user and open issues for each car, which the user can see and delete. See [the architecture](architecture.md).
 - 2026-12-11. The backend follows Simple AI's stack, so that Kevin learns it: Rails on AWS, with Postgres, and S3 for files such as logbook receipts. See [the architecture](architecture.md).
 - 2026-12-11. Rails runs on AWS Lightsail containers, to save cost while Otto has about 5 users. See [the architecture](architecture.md) and [the running costs](recommendations/running-costs.md).

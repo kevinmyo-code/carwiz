@@ -1,11 +1,17 @@
 package app.otto
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.log.shareDebugLog
@@ -13,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
+import app.otto.ui.PastCallsViewModel
 import app.otto.voice.voiceLog
 
 class MainActivity : ComponentActivity() {
@@ -34,6 +41,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val history: PastCallsViewModel by viewModels {
+        viewModelFactory {
+            initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         (application as OttoApplication).background.gate.appShown(true)
@@ -51,11 +64,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val app = application as OttoApplication
         setContent {
-            OttoTheme {
-                val app = application as OttoApplication
-                OttoApp(garage, calls, app.background.refusal.raised, onShareLog = { shareDebugLog(this, app.debugLog) })
+            val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
+            val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
+            val dark = appearance.isDark(isSystemInDarkTheme())
+            DisposableEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose {}
+            }
+            OttoTheme(dark) {
+                OttoApp(
+                    garage,
+                    calls,
+                    history,
+                    app.units,
+                    app.background.refusal.raised,
+                    appearance = appearance,
+                    onChooseAppearance = app.savedAppearance::choose,
+                    helpImprove = helpImprove,
+                    onHelpImprove = app.savedHelpImprove::choose,
+                    onShareLog = { shareDebugLog(this, app.debugLog) },
+                )
             }
         }
     }

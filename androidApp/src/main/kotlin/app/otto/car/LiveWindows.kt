@@ -1,0 +1,46 @@
+package app.otto.car
+
+import app.otto.garage.CallLive
+import app.otto.garage.LiveSample
+import app.otto.garage.LiveStatus
+import app.otto.model.Units
+import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
+import app.otto.obd.Reading
+import app.otto.obd.ShownUnit
+import app.otto.voice.LivePoint
+import app.otto.voice.LiveSeries
+import app.otto.voice.LiveState
+import app.otto.voice.LiveWindow
+import kotlin.time.ComparableTimeMark
+
+fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow = LiveWindow(
+    at = at,
+    state = state(live.status, live.oxygenSensors),
+    series = live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
+        val shown = pid.unit.shownIn(units)
+        LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) })
+    },
+)
+
+private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
+    LiveStatus.NoCall, LiveStatus.Asking -> LiveState.Starting
+    LiveStatus.NoAdapter -> LiveState.NoAdapter
+    is LiveStatus.CarSilent -> LiveState.CarSilent(reason(status.reason))
+    LiveStatus.NothingSupported -> LiveState.NothingSupported
+    is LiveStatus.Sampling -> LiveState.Sampling(LivePid.entries.filter { it !in status.supported }.map { it.labelIn(oxygenSensors) })
+}
+
+private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val reading = sample.reading) {
+    is Reading.Read -> LivePoint.Value(sample.at, shown.of(reading.value))
+    is Reading.NotRead -> LivePoint.Failed(sample.at, reason(reading))
+}
+
+internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
+    Reading.NotRead.NoData -> "no data"
+    Reading.NotRead.Rejected -> "the adapter rejected the request"
+    Reading.NotRead.TimedOut -> "timed out"
+    Reading.NotRead.Garbled -> "garbled reply"
+    Reading.NotRead.ProtocolUnknown -> "protocol unknown"
+    is Reading.NotRead.AdapterError -> "adapter error ${notRead.message}"
+}

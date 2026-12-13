@@ -1,36 +1,70 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
+import app.otto.model.Units
+
 object OttoBrief {
-    const val INSTRUCTIONS =
+    fun instructions(units: Units): String =
         "You are Otto, a friendly mechanic the user calls about their car. Talk only about cars: warning lights, " +
             "trouble codes, sounds, maintenance, and whether the car is safe to drive. Your words are spoken on a " +
             "phone call, so answer in one to three short sentences of plain speech, with no lists, markdown, or " +
             "symbols. Answer from the car facts you are given and never invent a code or a reading. If a problem " +
             "could make the car unsafe, say that first. If you do not know, say so and say what would help. Offer " +
             "more detail instead of reading everything out. When the user sends a photo, say what you see, how sure " +
-            "you are, and what to do next, and tie it to the car facts when they fit."
+            "you are, and what to do next, and tie it to the car facts when they fit. " +
+            "During the call you can read the car's live values with ${OttoTool.ReadLiveData.toolName} and " +
+            "${OttoTool.SummarizeLiveData.toolName}. Use them when the user describes how the car runs, sounds, or " +
+            "feels, and say what the values mean rather than reading numbers out. When live values would help, you " +
+            "may offer a short road test by voice, such as a gentle acceleration or a steady cruise for half a " +
+            "minute, then summarize that stretch and explain what you saw. When the user asks about a code or a " +
+            "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
+            "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
+            "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
+            "barely, or that the code set on a cold engine at idle. Give distances in " +
+            "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
+            "If the tools say live data is not available, say so in a few words and work from the codes. The user " +
+            "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
+            "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
+            "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
+            "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
+            "When the car " +
+            "facts list details you still need, ask for them before you help with anything else, even an open issue. " +
+            "Start with \"Before we start\", ask for one detail at a time, and acknowledge each answer. Save each " +
+            "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it, and say what you saved. If the user " +
+            "does not know a detail, save it as not known and move on, and the car facts will stop listing it for a " +
+            "while. You can still help without it, but say when a missing detail limits your answer. If the tool asks " +
+            "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
+            "they say it is right. When you have asked for each one, say \"That's all I need\" and help with what " +
+            "the user called about."
+
+    private val firstCar = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
 
     const val TOOL_GAVE_NO_ANSWER = "(no result: the tool did not finish)"
 
-    fun facts(car: CarSnapshot, recall: Recall): String = buildList {
+    const val CHECKING_THE_CAR = "One moment, I'm checking the car."
+
+    fun facts(car: CarSnapshot, recall: Recall, units: Units): String = buildList {
         add("Car facts for this call:")
-        addAll(carLines(car))
+        addAll(carLines(car, units))
         if (recall.facts.isNotEmpty()) add("What you remember about the user:")
         recall.facts.forEach { add("- $it") }
         if (recall.openIssues.isNotEmpty()) add("Open issues:")
         recall.openIssues.forEach { add("- $it") }
     }.joinToString("\n")
 
-    private fun carLines(car: CarSnapshot): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has not picked a car.")
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.")
-        is CarSnapshot.Scanned -> scannedLines(car)
+    private fun carLines(car: CarSnapshot, units: Units): List<String> = when (car) {
+        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
+        is CarSnapshot.Scanned -> scannedLines(car, units)
     }
 
-    private fun scannedLines(car: CarSnapshot.Scanned): List<String> = buildList {
+    private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {
         add("- Car: ${car.car}.")
+        addAll(CarSetupFacts.lines(car.setup, units))
         add("- Last scan: ${car.at}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")

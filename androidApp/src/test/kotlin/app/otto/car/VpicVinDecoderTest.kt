@@ -1,5 +1,6 @@
 package app.otto.car
 
+import app.otto.garage.DecodeWarning
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
@@ -32,7 +33,7 @@ class VpicVinDecoderTest {
     @Test
     fun aCleanDecodeGivesEveryDetail() = runTest {
         answer("accord")
-        assertEquals(VinDecode.Decoded(CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6), Fuel.Gasoline), checkDigitWrong = false), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("HONDA", "Accord", 2003, Engine.Combustion(3.0, 6), Fuel.Gasoline), warnings = emptySet()), decoder.decode(vin))
         val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("/DecodeVinValues/1HGCM82633A004352?format=json", request.path)
     }
@@ -40,19 +41,31 @@ class VpicVinDecoderTest {
     @Test
     fun aBatteryCarHasAnElectricMotorAndAWrongCheckDigitIsKept() = runTest {
         answer("model3")
-        assertEquals(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), checkDigitWrong = true), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("TESLA", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
     }
 
     @Test
     fun aHybridKeepsItsCombustionEngine() = runTest {
         answer("prius")
-        assertEquals(VinDecode.Decoded(CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4), Fuel.Hybrid), checkDigitWrong = true), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4), Fuel.Hybrid), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
     }
 
     @Test
     fun aPartialDecodeLeavesTheBlanksUnknown() = runTest {
         answer("golf")
-        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), checkDigitWrong = true), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)), decoder.decode(vin))
+    }
+
+    @Test
+    fun errorCodeElevenWarnsThatTheModelYearMayBeWrong() = runTest {
+        server.enqueue(MockResponse().setBody("""{"Results":[{"Make":"FORD","Model":"Focus","ModelYear":"2012","ErrorCode":"11"}]}"""))
+        assertEquals(setOf(DecodeWarning.ModelYearWrong), (decoder.decode(vin) as VinDecode.Decoded).warnings)
+    }
+
+    @Test
+    fun aWrongCheckDigitAndAWrongModelYearAreBothKept() = runTest {
+        server.enqueue(MockResponse().setBody("""{"Results":[{"Make":"FORD","Model":"Focus","ModelYear":"2012","ErrorCode":"1, 11"}]}"""))
+        assertEquals(setOf(DecodeWarning.CheckDigitWrong, DecodeWarning.ModelYearWrong), (decoder.decode(vin) as VinDecode.Decoded).warnings)
     }
 
     @Test
@@ -64,7 +77,7 @@ class VpicVinDecoderTest {
     @Test
     fun aFuelTheAppDoesNotKnowIsLeftUnknownNotGuessed() = runTest {
         server.enqueue(MockResponse().setBody("""{"Results":[{"Make":"FORD","Model":"Model T","ModelYear":"1981","FuelTypePrimary":"Neat Ethanol (E100)"}]}"""))
-        assertEquals(VinDecode.Decoded(CarDetails("FORD", "Model T", 1981, null, null), checkDigitWrong = false), decoder.decode(vin))
+        assertEquals(VinDecode.Decoded(CarDetails("FORD", "Model T", 1981, null, null), warnings = emptySet()), decoder.decode(vin))
     }
 
     @Test

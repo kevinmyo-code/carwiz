@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.voice.TranscriptLine.Who
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -8,18 +9,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
-class Transcript {
+class Transcript(private val callTime: () -> Duration) {
     private val all = MutableStateFlow(emptyList<TranscriptLine>())
     val lines: StateFlow<List<TranscriptLine>> = all.asStateFlow()
     private var userSaying: Int? = null
 
     fun ottoSaid(text: String) {
-        add(TranscriptLine(Who.Otto, text))
+        add(TranscriptLine(Who.Otto, text, at = callTime()))
     }
 
     fun userSaying(text: String) {
         val line = userSaying
-        if (line != null) replace(line, text) else if (text.isNotBlank()) userSaying = add(TranscriptLine(Who.User, text))
+        if (line != null) replace(line, text) else if (text.isNotBlank()) userSaying = add(TranscriptLine(Who.User, text, at = callTime()))
     }
 
     fun userDone() {
@@ -33,36 +34,36 @@ class Transcript {
 
     fun userSent(turn: ModelMessage.FromUser) {
         when (turn) {
-            is ModelMessage.UserSaid -> add(TranscriptLine(Who.User, turn.text))
-            is ModelMessage.UserShowed -> add(TranscriptLine(Who.User, "", turn.photo))
+            is ModelMessage.UserSaid -> add(TranscriptLine(Who.User, turn.text, at = callTime()))
+            is ModelMessage.UserShowed -> add(TranscriptLine(Who.User, "", turn.photo, callTime()))
         }
     }
 
     fun ottoSaying(reply: Flow<String>): Flow<String> = flow {
-        var at: Int? = null
+        var index: Int? = null
         reply.collect { delta ->
-            val line = at
-            if (line == null) at = add(TranscriptLine(Who.Otto, delta)) else extend(line, delta)
+            val line = index
+            if (line == null) index = add(TranscriptLine(Who.Otto, delta, at = callTime())) else extend(line, delta)
             emit(delta)
         }
     }
 
     private fun add(line: TranscriptLine): Int {
-        var at = 0
+        var index = 0
         all.update { lines ->
-            at = lines.size
+            index = lines.size
             lines + line
         }
-        return at
+        return index
     }
 
-    private fun remove(at: Int) = all.update { lines -> lines.filterIndexed { index, _ -> index != at } }
+    private fun remove(index: Int) = all.update { lines -> lines.filterIndexed { position, _ -> position != index } }
 
-    private fun extend(at: Int, delta: String) = edit(at) { it + delta }
+    private fun extend(index: Int, delta: String) = edit(index) { it + delta }
 
-    private fun replace(at: Int, text: String) = edit(at) { text }
+    private fun replace(index: Int, text: String) = edit(index) { text }
 
-    private fun edit(at: Int, change: (String) -> String) = all.update { lines ->
-        lines.mapIndexed { index, line -> if (index == at) line.copy(text = change(line.text)) else line }
+    private fun edit(index: Int, change: (String) -> String) = all.update { lines ->
+        lines.mapIndexed { position, line -> if (position == index) line.copy(text = change(line.text)) else line }
     }
 }

@@ -1,18 +1,29 @@
 package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CurrentCall(
     private val scope: CoroutineScope,
     private val newCall: (AudioMode) -> OttoCall,
     private val log: VoiceLog,
     private val forgetLeftoverShot: () -> Unit,
+    private val keep: suspend (PastCall) -> Unit,
+    private val now: () -> Instant,
 ) {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
@@ -21,10 +32,14 @@ class CurrentCall(
 
     val onACall: Boolean get() = live.value?.state?.value?.over == false
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val calling: Flow<Boolean> = live.flatMapLatest { call -> call?.state?.map { !it.over } ?: flowOf(false) }.distinctUntilChanged()
+
     fun start(mode: AudioMode) {
         if (onACall) return
         forgetLeftoverShot()
         val call = newCall(mode)
+        val started = now()
         live.value = call
         log.write("call started in $mode")
         running = scope.launch {
@@ -34,6 +49,8 @@ class CurrentCall(
                 throw e
             } catch (e: Exception) {
                 log.write("call dropped: $e")
+            } finally {
+                withContext(NonCancellable) { keep(PastCall.of(call, started)) }
             }
         }
     }

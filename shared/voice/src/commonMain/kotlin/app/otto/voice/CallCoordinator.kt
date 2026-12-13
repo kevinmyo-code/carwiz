@@ -25,7 +25,7 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
-    private val lines = Transcript()
+    private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
@@ -73,13 +73,15 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
+                    val guess = question.guess()
                     question.paused(this, feed::finalText)
-                    reply = answer(question::whole, question::asked)
+                    reply = answer(question::whole, question::asked, guess)
                 }
                 is TurnEvent.Sent -> {
                     reply?.cancel()
                     question.forget()
                     speechOut.stop()
+                    timer.typedTurnStarted()
                     lines.userSent(event.turn)
                     reply = answer({ event.turn })
                 }
@@ -94,12 +96,19 @@ class CallCoordinator(
         sending.cancel()
     }
 
-    private suspend fun CoroutineScope.answer(turn: suspend () -> ModelMessage.FromUser, asking: () -> Unit = {}): Job {
+    private suspend fun CoroutineScope.answer(
+        turn: suspend () -> ModelMessage.FromUser,
+        asking: () -> Unit = {},
+        guess: ModelMessage.UserSaid? = null,
+    ): Job {
+        val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         val answering = recovery.answerOnceWarm(this, turn) { asked ->
             asking()
-            answerer.answer(asked)
+            answerer.answer(asked, early)
         }
-        return launch { reply(lines.ottoSaying(answering)) }
+        val replying = launch { reply(lines.ottoSaying(answering)) }
+        if (early != null) replying.invokeOnCompletion { early.drop() }
+        return replying
     }
 
     private suspend fun warmUp() {

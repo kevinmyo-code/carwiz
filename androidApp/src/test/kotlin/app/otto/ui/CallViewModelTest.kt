@@ -1,5 +1,9 @@
 package app.otto.ui
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
@@ -11,15 +15,11 @@ import app.otto.voice.Microphone
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
-import app.otto.voice.SnapshotCarTools
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import app.otto.voice.nothingMissing
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -33,7 +33,6 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,6 +54,7 @@ class CallViewModelTest {
         Instant.parse("2026-12-11T08:00:00Z"),
         listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
         emptyList(),
+        nothingMissing,
     )
 
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
@@ -82,7 +82,7 @@ class CallViewModelTest {
                 CallAudio(Microphone { microphone }, speaker, routing),
                 fakeVendors(),
                 oneClipEach(),
-                SnapshotCarTools(MutableStateFlow(gti)),
+                carTools(gti),
                 rememberNothing,
                 VoiceLog { log += it },
                 testScheduler.timeSource,
@@ -90,6 +90,8 @@ class CallViewModelTest {
         },
         log = VoiceLog { log += it },
         forgetLeftoverShot = { leftoverShotsForgotten++ },
+        keep = {},
+        now = { Instant.DISTANT_PAST },
     )
 
     @Test
@@ -165,6 +167,17 @@ class CallViewModelTest {
     }
 
     @Test
+    fun aRecreatedScreenCountsTheCallFromItsStart() = runTest(main) {
+        viewModel().start(AudioMode.Speaker)
+        runCurrent()
+        advanceTimeBy(10.minutes)
+        val back = viewModel()
+        runCurrent()
+        assertEquals(10.minutes, back.screen.value?.length?.invoke())
+        back.hangUp()
+    }
+
+    @Test
     fun aPhotoChosenAfterALongTimeAwayStillReachesOtto() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
@@ -172,7 +185,7 @@ class CallViewModelTest {
         advanceTimeBy(10.minutes)
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto), calls.screen.value?.transcript?.get(1))
+        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(1))
         assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()

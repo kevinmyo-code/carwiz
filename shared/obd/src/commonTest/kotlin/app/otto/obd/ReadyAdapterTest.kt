@@ -6,7 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 
 class ReadyAdapterTest {
@@ -92,6 +95,26 @@ class ReadyAdapterTest {
         assertIs<ScanOutcome.NoCar>(outcomes[0])
         assertIs<ScanOutcome.Scanned>(outcomes[1])
         assertEquals(1, adapter.sent.count { it == "ATZ" })
+    }
+
+    @Test
+    fun aScanDoesNotWaitForTheLiveRecordersSearchForAnEngineThatIsOff() = runTest {
+        val liveCar = fullCar + ("0120" to "41208002B011") + ("0140" to "414040000000")
+        val adapter = FakeAdapter(backgroundScope, liveCar + ("0100" to "SEARCHING...\rUNABLE TO CONNECT"), delays = mapOf("0100" to 10.seconds))
+        adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            coroutineScope {
+                val recording = async { ready.supportedLive() }
+                delay(1.seconds)
+                adapter.replies = liveCar
+                adapter.delays = emptyMap()
+                val asked = testScheduler.currentTime
+                assertIs<ScanOutcome.Scanned>(ready.scan())
+                val waitedMs = testScheduler.currentTime - asked
+                assertTrue(waitedMs < 2.seconds.inWholeMilliseconds, "the scan waited $waitedMs ms")
+                assertIs<Reading.Read<LiveSupport>>(recording.await())
+            }
+        }
     }
 
     @Test

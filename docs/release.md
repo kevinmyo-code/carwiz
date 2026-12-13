@@ -1,0 +1,130 @@
+# Build a release bundle for Google Play internal testing
+
+The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto and keeps it as a workflow artifact. It uploads nothing to Google Play. You download the bundle and upload it to the internal testing track yourself.
+
+The workflow runs only when you start it. It reads four repository secrets and one repository variable. Commit none of the values on this page. The upload keystore and its passwords go only into GitHub secrets and your password manager.
+
+## Settle the package id first
+
+Google Play says that package names are unique and permanent, and that they cannot be deleted or reused. So the first bundle that you upload fixes the application id of that app in Play Console. An upload to the internal testing track counts. The id is still the placeholder `app.otto`, and the package id is an [open decision](open-decisions.md#decide-before-launch).
+
+The id is `otto.applicationId` in `gradle.properties`. Change that one line when the decision is made, and before the first upload. The `namespace` in `androidApp/build.gradle.kts` is the Kotlin package of the source code. It does not need to change with the application id.
+
+## What Play App Signing means for the upload key
+
+Google Play requires Play App Signing for every app created after August 2021. Play App Signing uses two keys:
+
+- Google holds the app signing key. Google signs the APKs that testers and users install with that key, and you never get a copy.
+- You hold the upload key. You sign each bundle with it, and Google checks that signature before it accepts the bundle.
+
+When you upload the first bundle and let Google generate the app signing key, the key that signed that bundle becomes the upload key. Every later bundle must carry the same upload key.
+
+If you lose the upload key, or if someone else gets it, make a new one and request an upload key reset in Play Console. The reset does not touch the app signing key, so installed copies of Otto keep updating. Without Play App Signing, a lost key would end all updates to the app.
+
+## Create the upload key
+
+Run `keytool` on your laptop, outside the repository folder. `keytool` comes with any JDK, including the one inside Android Studio.
+
+```
+keytool -genkeypair -v -keystore otto-upload.jks -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` asks for a keystore password and for the name on the certificate. Use a password of 32 letters and digits, and keep it in your password manager. The certificate name does not appear in the app. The key stays valid for 10,000 days, about 27 years. Google recommends at least 25 years.
+
+A PKCS12 keystore uses the keystore password for the key too. So `ANDROID_UPLOAD_KEY_PASSWORD` gets the same value as `ANDROID_UPLOAD_KEYSTORE_PASSWORD`.
+
+Keep `otto-upload.jks` in your password manager as a file attachment. GitHub secrets cannot be read back, so the GitHub copy is not a backup.
+
+## Add the secrets
+
+Encode the keystore as base64 and pipe it straight into the secret, so that it never shows in a terminal:
+
+```
+base64 < otto-upload.jks | gh secret set ANDROID_UPLOAD_KEYSTORE_BASE64 --repo kevinmyo-code/carwiz
+gh secret set ANDROID_UPLOAD_KEYSTORE_PASSWORD --repo kevinmyo-code/carwiz
+gh secret set ANDROID_UPLOAD_KEY_PASSWORD --repo kevinmyo-code/carwiz
+gh secret set ANDROID_UPLOAD_KEY_ALIAS --repo kevinmyo-code/carwiz --body upload
+```
+
+`gh secret set` asks for each password, so the passwords stay out of the shell history. In the browser, open **Settings**, choose **Secrets and variables**, choose **Actions**, and add each one with **New repository secret**. To paste the keystore there, copy the output of `base64 < otto-upload.jks` into the value field.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | The keystore file, encoded as base64. |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | The keystore password. |
+| `ANDROID_UPLOAD_KEY_ALIAS` | The key alias, `upload` if you used the command above. |
+| `ANDROID_UPLOAD_KEY_PASSWORD` | The key password, the same as the keystore password for a PKCS12 keystore. |
+
+A release build calls Gemini only through the backend, so the workflow also needs the repository variable `OTTO_BACKEND_URL`. The `checks` workflow reads the same variable. Set it to the public domain of the Lightsail container service from [the AWS setup](aws-setup.md#what-to-hand-back), if it is not set yet:
+
+```
+gh variable set OTTO_BACKEND_URL --repo kevinmyo-code/carwiz --body https://<container service public domain>
+```
+
+## Run the workflow
+
+GitHub offers a manual run only for a workflow file that is on the default branch, `dev`. Start a run on the branch that holds the code you want to test:
+
+```
+gh workflow run release-aab.yml --repo kevinmyo-code/carwiz --ref dev
+gh run watch --repo kevinmyo-code/carwiz
+```
+
+To give testers a new version name, add `-f version_name=0.2.0`. With no version name, the run uses `otto.versionName` from `gradle.properties`.
+
+In the browser, open **Actions**, choose **release-aab**, and choose **Run workflow**. Pick the branch, and fill in the version name if you want one.
+
+A good run is green. Its signature check prints the version code and the SHA-256 fingerprint of the upload certificate. After the first upload, Play Console shows the same fingerprint as the upload certificate on its app signing page.
+
+A run fails in these cases:
+
+- A secret or the `OTTO_BACKEND_URL` variable is missing. The first step names each missing value.
+- The keystore secret is not base64, the keystore password is wrong, or the keystore holds no key with that alias. The decode step says which.
+- The bundle is not signed with the upload key. The signature check fails, and the run keeps no artifact.
+
+## Download the bundle
+
+Each run keeps one artifact, `otto-release-aab-<run number>`, for 30 days. Download it with the run ID that `gh run watch` printed:
+
+```
+gh run download <run ID> --repo kevinmyo-code/carwiz --name otto-release-aab-<run number>
+```
+
+In the browser, open the run and choose the artifact under **Artifacts**. GitHub delivers it as a zip file that holds `androidApp-release.aab`.
+
+To upload it, open the app in Play Console, open **Internal testing**, create a release, and add the `.aab` file.
+
+## How the version code is set
+
+The version code is the run number of the `release-aab` workflow, passed to Gradle as `-Potto.versionCode`. Each new run gets a higher number. Google Play rejects a bundle whose version code it has seen before.
+
+A re-run of a run keeps the old run number. If Google Play already has the bundle from that run, start a new run instead.
+
+A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless you pass `-Potto.versionCode=<number>`.
+
+## What a release build holds
+
+- The release build never holds the Gemini key. `androidApp/build.gradle.kts` sets the release `GEMINI_API_KEY` field to an empty string, so the app reaches Gemini through the backend relay at `OTTO_BACKEND_URL`. Gradle refuses to build a release bundle without `OTTO_BACKEND_URL`.
+- Gradle refuses to build a release bundle without the upload key, and it names each missing setting. There is no unsigned release bundle. `./gradlew build` and debug builds need no key.
+- R8 is off, so the code is not shrunk or obfuscated. Turn it on only after testing a minified build on a phone, because ONNX Runtime, OkHttp, and kotlinx.serialization need keep rules that nobody has checked yet.
+
+## Build a signed bundle on a laptop
+
+Put the four settings in `local.properties`, which Git ignores. `ANDROID_UPLOAD_KEYSTORE_FILE` takes the absolute path of the keystore, not the base64 text:
+
+```
+OTTO_BACKEND_URL=https://<container service public domain>
+ANDROID_UPLOAD_KEYSTORE_FILE=/absolute/path/to/otto-upload.jks
+ANDROID_UPLOAD_KEYSTORE_PASSWORD=<keystore password>
+ANDROID_UPLOAD_KEY_ALIAS=upload
+ANDROID_UPLOAD_KEY_PASSWORD=<keystore password>
+```
+
+Then run `./gradlew :androidApp:bundleRelease`. The bundle is `androidApp/build/outputs/bundle/release/androidApp-release.aab`. The same names also work as environment variables, which is how the workflow passes them.
+
+Sources:
+
+- Package names are permanent: https://support.google.com/googleplay/android-developer/answer/9859152
+- Play App Signing, the two keys, upload key resets, and key validity: https://developer.android.com/studio/publish/app-signing
+- Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
+- Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow

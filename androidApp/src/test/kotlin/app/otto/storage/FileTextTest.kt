@@ -29,4 +29,10 @@ class FileTextTest {
         assertEquals("second", FileText(File(folder, "garage.json")).read())
         assertEquals(listOf("garage.json"), folder.list()?.toList())
     }
+
+    @Test
+    fun writingMakesTheMissingFolder() = runTest {
+        FileText(File(folder, "calls/past.json")).write("kept")
+        assertEquals("kept", FileText(File(folder, "calls/past.json")).read())
+    }
 }

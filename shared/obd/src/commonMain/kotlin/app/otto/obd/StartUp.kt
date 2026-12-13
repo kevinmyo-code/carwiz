@@ -74,6 +74,18 @@ internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(
     }
 }
 
+internal suspend fun Elm327.answersOnUds(): Boolean {
+    val answered = UDS_PROTOCOLS.firstOrNull { protocol ->
+        send("ATTP${protocol.number}", Elm327.AT_REPLY).isOk() &&
+            exchange(Elm327.UDS_CAR_PROBE, Elm327.OBD_REPLY) is Reading.Read
+    }
+    if (answered == null) send(AdapterSetting.AutomaticProtocol.command, Elm327.AT_REPLY)
+    log(answered?.let { "car answers OBD on UDS on $it" } ?: "no car on OBD on UDS")
+    return answered != null
+}
+
+private val UDS_PROTOCOLS = listOf(ObdProtocol.Can11Bit500k, ObdProtocol.Can29Bit500k)
+
 private fun List<String>?.settingReply(): SettingReply = when {
     isOk() -> SettingReply.Accepted
     this != null && "?" in this -> SettingReply.Rejected

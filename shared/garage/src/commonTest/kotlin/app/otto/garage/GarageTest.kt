@@ -1,5 +1,9 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
+import app.otto.model.Fuel
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +26,28 @@ class GarageTest {
         val renamed = twoCars.rename(civic, "Work car")
         assertEquals(listOf("Work car", "Mum's Corolla"), renamed.cars.map { it.name })
         assertEquals(civicVin, renamed.car(civic)?.vin)
+    }
+
+    @Test
+    fun whatTheUserTellsIsAddedToWhatTheyToldBefore() {
+        val told = twoCars
+            .tell(corolla, CarDetails("Toyota", null, 2018, null, null))
+            .tell(corolla, CarDetails(null, "Corolla", 2019, null, Fuel.Hybrid))
+        assertEquals(CarDetails("Toyota", "Corolla", 2019, null, Fuel.Hybrid), told.car(corolla)?.told)
+        assertEquals(CarDetails.None, told.car(civic)?.told)
+    }
+
+    @Test
+    fun anOdometerReadingIsSavedOnTheCar() {
+        val reading = OdometerReading(Miles(64_000), at(1_700_000_000))
+        assertEquals(reading, twoCars.readOdometer(corolla, reading).car(corolla)?.odometer)
+    }
+
+    @Test
+    fun detailsForACarThatIsGoneChangeNothing() {
+        val gone = CarId("gone")
+        assertEquals(twoCars, twoCars.tell(gone, CarDetails("Toyota", null, null, null, null)))
+        assertEquals(twoCars, twoCars.readOdometer(gone, OdometerReading(Miles(1), at(1))))
     }
 
     @Test
@@ -58,15 +84,22 @@ class GarageTest {
     }
 
     @Test
-    fun newVinOnACarWithAnotherVinIsAnUnknownCar() {
-        val scan = scan(10, carScan(corollaVin))
-        assertEquals(Received.UnknownCar(scan), twoCars.receive(scan, target = civic))
+    fun newVinOnACarWithAnotherVinIsAnUnknownCarThatCouldBeACarWithoutAVin() {
+        val received = assertIs<Received.UnknownCar>(twoCars.receive(scan(10, carScan(corollaVin)), target = civic))
+        assertEquals(listOf(corolla), received.couldBe.map { it.id })
     }
 
     @Test
-    fun newVinWithNoTargetIsAnUnknownCar() {
-        val scan = scan(10, carScan(corollaVin))
-        assertEquals(Received.UnknownCar(scan), twoCars.receive(scan, target = null))
+    fun newVinWithNoTargetIsAnUnknownCarThatCouldBeACarWithoutAVin() {
+        val received = assertIs<Received.UnknownCar>(twoCars.receive(scan(10, carScan(corollaVin)), target = null))
+        assertEquals(listOf(corolla), received.couldBe.map { it.id })
+    }
+
+    @Test
+    fun newVinWhenEveryCarHasAVinCouldBeNoSavedCar() {
+        val withVins = Garage().add(civic, "Daily driver", civicVin)
+        val received = assertIs<Received.UnknownCar>(withVins.receive(scan(10, carScan(corollaVin)), target = null))
+        assertEquals(emptyList(), received.couldBe)
     }
 
     @Test
@@ -77,9 +110,9 @@ class GarageTest {
     }
 
     @Test
-    fun scanWithoutAVinOrATargetIsAnUnknownCar() {
-        val scan = scan(10)
-        assertEquals(Received.UnknownCar(scan), twoCars.receive(scan, target = null))
+    fun scanWithoutAVinOrATargetIsAnUnknownCarThatCouldBeAnyCar() {
+        val received = assertIs<Received.UnknownCar>(twoCars.receive(scan(10), target = null))
+        assertEquals(listOf(civic, corolla), received.couldBe.map { it.id })
     }
 
     @Test
