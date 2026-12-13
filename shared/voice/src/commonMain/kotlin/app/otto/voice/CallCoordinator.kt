@@ -328,12 +328,6 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun reply(answer: Flow<String>, count: TalkCount) {
-        callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, count::spoken) { callState.value = CallState.Speaking } }
-        callState.value = CallState.Listening
-    }
-
     private suspend fun replyUntilPaused(answer: Flow<String>, count: TalkCount, speaking: (Job) -> Unit) {
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(answerer::interrupted) {
