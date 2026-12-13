@@ -129,13 +129,13 @@ private fun RowScope.Cell(modifier: Modifier = Modifier, content: @Composable ()
 
 private fun modeName(mode: AudioMode): Int = when (mode) {
     AudioMode.Speaker -> R.string.audio_mode_speaker
-    AudioMode.Earpiece -> R.string.audio_mode_earpiece
+    AudioMode.Handset -> R.string.audio_mode_earpiece
     AudioMode.ChatOnly -> R.string.audio_mode_chat_only
 }
 
 @Composable
 private fun modeIcon(mode: AudioMode): ImageVector = when (mode) {
     AudioMode.Speaker -> OttoIcons.Speaker
-    AudioMode.Earpiece -> OttoIcons.Earpiece
+    AudioMode.Handset -> OttoIcons.Earpiece
     AudioMode.ChatOnly -> OttoIcons.Chat
 }

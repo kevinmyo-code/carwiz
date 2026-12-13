@@ -22,20 +22,22 @@ class CallAudioRoutingTest {
 
     private fun device(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
 
-    private fun routing() = callAudioRouting(app, { log += it }) { bluetoothAllowed }
+    private fun route() = callAudioRouting(app, { log += it }) { bluetoothAllowed }
+
+    private fun routing() = route().routing
 
     private val speaker = device(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
     private val earpiece = device(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
     private val carKit = device(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
 
     @Test
-    fun onAndroid12AndLaterSpeakerAndEarpiecePickTheCommunicationDevice() {
+    fun onAndroid12AndLaterSpeakerAndHandsetPickTheCommunicationDevice() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker))
         val routing = routing()
         routing.route(AudioMode.Speaker)
         assertEquals(AudioManager.MODE_IN_COMMUNICATION, audio.mode)
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
-        routing.route(AudioMode.Earpiece)
+        routing.route(AudioMode.Handset)
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, audio.communicationDevice?.type)
         routing.route(AudioMode.ChatOnly)
         assertNull(audio.communicationDevice)
@@ -43,41 +45,41 @@ class CallAudioRoutingTest {
     }
 
     @Test
-    fun aHandsFreeCallGoesToTheCarsBluetoothWhenItIsConnected() {
+    fun theSpeakerOffGoesToTheCarsBluetoothWhenItIsConnected() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
-        assertTrue(routing().route(AudioMode.Speaker))
+        assertTrue(routing().route(AudioMode.Handset))
         assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, audio.communicationDevice?.type)
         assertEquals(AudioManager.MODE_IN_COMMUNICATION, audio.mode)
-        assertTrue("route mode=Speaker device=bluetooth_sco ok=true" in log, "log $log")
+        assertTrue("route mode=Handset device=bluetooth_sco ok=true" in log, "log $log")
     }
 
     @Test
     fun aCarAlreadyHoldingTheCallIsStillLoggedAsTheChosenDevice() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, carKit))
         audio.setCommunicationDevice(carKit)
-        assertTrue(routing().route(AudioMode.Speaker))
-        assertTrue("route mode=Speaker device=bluetooth_sco ok=true" in log, "log $log")
+        assertTrue(routing().route(AudioMode.Handset))
+        assertTrue("route mode=Handset device=bluetooth_sco ok=true" in log, "log $log")
     }
 
     @Test
     fun aBluetoothLeHeadsetCountsAsTheCarsBluetooth() {
-        shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, device(AudioDeviceInfo.TYPE_BLE_HEADSET)))
-        routing().route(AudioMode.Speaker)
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, device(AudioDeviceInfo.TYPE_BLE_HEADSET)))
+        routing().route(AudioMode.Handset)
         assertEquals(AudioDeviceInfo.TYPE_BLE_HEADSET, audio.communicationDevice?.type)
     }
 
     @Test
-    fun theEarpieceStaysTheEarpieceWithBluetoothConnected() {
+    fun theSpeakerStaysTheSpeakerWithBluetoothConnected() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
-        routing().route(AudioMode.Earpiece)
-        assertEquals(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, audio.communicationDevice?.type)
+        routing().route(AudioMode.Speaker)
+        assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
     }
 
     @Test
     fun aCallEndsWithTheRouteClearedAfterBluetooth() {
-        shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, carKit))
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, carKit))
         val routing = routing()
-        routing.route(AudioMode.Speaker)
+        routing.route(AudioMode.Handset)
         routing.release()
         assertNull(audio.communicationDevice)
         assertEquals(AudioManager.MODE_NORMAL, audio.mode)
@@ -85,37 +87,45 @@ class CallAudioRoutingTest {
 
     @Test
     fun aRefusedRouteIsLoggedWithTheMissingBluetoothPermission() {
-        shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker, carKit))
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, carKit))
         bluetoothAllowed = false
         shadowOf(audio).lockCommunicationDevice(true)
         try {
-            assertFalse(routing().route(AudioMode.Speaker))
+            assertFalse(routing().route(AudioMode.Handset))
         } finally {
             shadowOf(audio).lockCommunicationDevice(false)
         }
-        assertTrue("route mode=Speaker device=bluetooth_sco ok=false bluetooth_connect=denied" in log, "log $log")
-        assertTrue("route mode=Speaker device=speaker ok=false bluetooth_connect=denied" in log, "log $log")
+        assertTrue("route mode=Handset device=bluetooth_sco ok=false bluetooth_connect=denied" in log, "log $log")
+        assertTrue("route mode=Handset device=earpiece ok=false bluetooth_connect=denied" in log, "log $log")
     }
 
     @Test
-    fun aCarThatConnectsMidCallTakesTheCallAndOneThatDropsHandsItBackToTheSpeaker() {
+    fun aCarAlreadyConnectedIsSeenBeforeTheCallRoutes() {
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit))
+        assertTrue(route().bluetooth.value)
+    }
+
+    @Test
+    fun theWatchSeesACarConnectAndDropMidCall() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker))
-        val routing = routing()
-        routing.route(AudioMode.Speaker)
+        val route = route()
+        route.routing.route(AudioMode.Speaker)
         shadowOf(audio).addAvailableCommunicationDevice(carKit, true)
-        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, audio.communicationDevice?.type)
-        shadowOf(audio).removeAvailableCommunicationDevice(carKit, true)
+        assertTrue(route.bluetooth.value)
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
-        assertTrue(log.any { it.startsWith("bluetooth removed device=bluetooth_sco") }, "log $log")
+        shadowOf(audio).removeAvailableCommunicationDevice(carKit, true)
+        assertFalse(route.bluetooth.value)
+        assertTrue("bluetooth removed device=bluetooth_sco" in log, "log $log")
     }
 
     @Test
     fun aCarThatConnectsAfterTheCallEndsIsLeftAlone() {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker))
-        val routing = routing()
-        routing.route(AudioMode.Speaker)
-        routing.release()
+        val route = route()
+        route.routing.route(AudioMode.Speaker)
+        route.routing.release()
         shadowOf(audio).addAvailableCommunicationDevice(carKit, true)
+        assertFalse(route.bluetooth.value)
         assertNull(audio.communicationDevice)
     }
 
@@ -124,8 +134,8 @@ class CallAudioRoutingTest {
         shadowOf(audio).setAvailableCommunicationDevices(listOf(speaker))
         val routing = routing()
         assertTrue(routing.route(AudioMode.Speaker))
-        assertFalse(routing.route(AudioMode.Earpiece))
+        assertFalse(routing.route(AudioMode.Handset))
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
-        assertTrue(log.any { "no earpiece" in it }, "log $log")
+        assertTrue(log.any { "no handset" in it }, "log $log")
     }
 }

@@ -29,6 +29,8 @@ class OttoCallTest {
         rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code, "), ModelEvent.Text("P0420."))),
         val routing: FakeAudioRouting = FakeAudioRouting(),
         val holds: MutableStateFlow<CallHold> = MutableStateFlow(CallHold.Released),
+        microphone: Microphone = Microphone { emptyFlow() },
+        val bluetooth: MutableStateFlow<Boolean> = MutableStateFlow(false),
     ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
@@ -37,7 +39,7 @@ class OttoCallTest {
         val log = mutableListOf<String>()
         val call = OttoCall(
             first,
-            CallAudio(Microphone { emptyFlow() }, speaker, routing, holds),
+            CallAudio(microphone, speaker, routing, holds, bluetooth),
             VoiceVendors(
                 speechToText = FakeSpeechToText(clock),
                 model = model,
@@ -136,12 +138,12 @@ class OttoCallTest {
         val parts = Parts(this, AudioMode.Speaker)
         val calling = launch { parts.call.run() }
         delay(100)
-        parts.call.switchTo(AudioMode.Earpiece)
+        parts.call.switchTo(AudioMode.Handset)
         delay(100)
         calling.cancel()
         calling.join()
-        assertEquals(listOf(AudioMode.Speaker, AudioMode.Earpiece, null), parts.routing.routed)
-        assertEquals(AudioMode.Earpiece, parts.call.mode.value)
+        assertEquals(listOf(AudioMode.Speaker, AudioMode.Handset, null), parts.routing.routed)
+        assertEquals(AudioMode.Handset, parts.call.mode.value)
         assertEquals(CallState.Ended, parts.call.state.value)
         assertEquals(listOf("ring", "pickup"), parts.speaker.played.map { it.what.substringBefore('_') })
         assertEquals(listOf("pickup after_call_start_ms=0", "greeting_heard after_call_start_ms=800"), parts.log)
@@ -311,5 +313,19 @@ class OttoCallTest {
         assertEquals(listOf(Who.Otto, Who.Otto), parts.call.transcript.value.map { it.who })
         assertEquals("Let's set up your car. What do you drive?", parts.call.transcript.value.last().text)
         assertEquals(emptyList(), parts.textToSpeech.spoken)
+    }
+
+    @Test
+    fun aCarConnectedAtTheStartTakesTheCallAndOneThatDropsHandsItToTheSpeaker() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, bluetooth = MutableStateFlow(true))
+        val calling = launch { parts.call.run() }
+        delay(100)
+        assertEquals(AudioMode.Handset, parts.call.mode.value)
+        parts.bluetooth.value = false
+        delay(1)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf(AudioMode.Handset, AudioMode.Speaker, null), parts.routing.routed)
+        assertEquals(AudioMode.Speaker, parts.call.voiceMode.value)
     }
 }

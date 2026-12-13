@@ -242,10 +242,10 @@ class CallViewModelTest {
         calls.hide()
         current.end()
         runCurrent()
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(CallState.Listening, calls.screen.value?.call)
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
         assertTrue(calls.shown.value)
         calls.hangUp()
     }
@@ -312,10 +312,10 @@ class CallViewModelTest {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.switchTo(AudioMode.Earpiece)
+        calls.switchTo(AudioMode.Handset)
         runCurrent()
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
-        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Earpiece), routing.routed)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
+        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Handset), routing.routed)
         calls.hangUp()
     }
 

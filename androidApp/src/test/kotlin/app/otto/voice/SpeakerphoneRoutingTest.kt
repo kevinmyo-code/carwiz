@@ -26,7 +26,9 @@ class SpeakerphoneRoutingTest {
     private val speaker = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER).build()
     private val carKit = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
 
-    private fun routing() = callAudioRouting(app, { log += it }) { true }
+    private fun route() = callAudioRouting(app, { log += it }) { true }
+
+    private fun routing() = route().routing
 
     private fun sco(state: Int) {
         @Suppress("DEPRECATION")
@@ -47,7 +49,7 @@ class SpeakerphoneRoutingTest {
         assertTrue(routing.route(AudioMode.Speaker))
         assertEquals(AudioManager.MODE_IN_COMMUNICATION, audio.mode)
         assertTrue(audio.isSpeakerphoneOn)
-        routing.route(AudioMode.Earpiece)
+        routing.route(AudioMode.Handset)
         assertFalse(audio.isSpeakerphoneOn)
         routing.route(AudioMode.Speaker)
         routing.release()
@@ -59,65 +61,77 @@ class SpeakerphoneRoutingTest {
     fun aHandsFreeCallGoesToTheCarOnlyOnceScoReportsConnected() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
         val routing = routing()
-        assertTrue(routing.route(AudioMode.Speaker))
+        assertTrue(routing.route(AudioMode.Handset))
         assertFalse(audio.isBluetoothScoOn)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTING)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
         assertTrue(audio.isBluetoothScoOn)
         assertFalse(audio.isSpeakerphoneOn)
-        assertTrue("route mode=Speaker device=bluetooth_sco sco=connected" in log, "log $log")
+        assertTrue("route mode=Handset device=bluetooth_sco sco=connected" in log, "log $log")
         routing.release()
         assertFalse(audio.isBluetoothScoOn)
         assertEquals(AudioManager.MODE_NORMAL, audio.mode)
     }
 
     @Test
-    fun scoThatNeverConnectsFallsBackToTheSpeakerAfterTheWait() {
+    fun theSpeakerStaysOnThePhoneWithTheCarConnected() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Speaker)
-        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
+        val routing = routing()
+        routing.route(AudioMode.Handset)
+        sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
+        assertTrue(routing.route(AudioMode.Speaker))
         assertTrue(audio.isSpeakerphoneOn)
         assertFalse(audio.isBluetoothScoOn)
-        assertTrue(log.any { it.startsWith("route mode=Speaker device=speaker sco=no_connect_after_ms=") }, "log $log")
+        assertTrue("route mode=Speaker device=speaker" in log, "log $log")
     }
 
     @Test
-    fun scoThatDropsWhileConnectingFallsBackToTheSpeaker() {
+    fun scoThatNeverConnectsFallsBackToTheEarpieceAfterTheWait() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Speaker)
+        routing().route(AudioMode.Handset)
+        shadowOf(Looper.getMainLooper()).idleFor(scoConnectWait.toJavaDuration())
+        assertFalse(audio.isSpeakerphoneOn)
+        assertFalse(audio.isBluetoothScoOn)
+        assertTrue(log.any { it.startsWith("route mode=Handset device=earpiece sco=no_connect_after_ms=") }, "log $log")
+    }
+
+    @Test
+    fun scoThatDropsWhileConnectingFallsBackToTheEarpiece() {
+        shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
+        routing().route(AudioMode.Handset)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTING)
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
-        assertTrue(audio.isSpeakerphoneOn)
-        assertTrue("route mode=Speaker device=speaker sco=disconnected" in log, "log $log")
+        assertFalse(audio.isSpeakerphoneOn)
+        assertTrue("route mode=Handset device=earpiece sco=disconnected" in log, "log $log")
     }
 
     @Test
     fun aDisconnectLeftOverFromBeforeTheCallIsNotAFailure() {
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Speaker)
+        routing().route(AudioMode.Handset)
         shadowOf(Looper.getMainLooper()).idle()
-        assertFalse(audio.isSpeakerphoneOn)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
         assertTrue(audio.isBluetoothScoOn)
     }
 
     @Test
-    fun aCarThatConnectsAndDropsMidCallMovesTheCallThereAndBack() {
+    fun theWatchSeesACarConnectAndDropMidCall() {
         shadowOf(audio).setOutputDevices(listOf(speaker))
-        routing().route(AudioMode.Speaker)
+        val route = route()
+        route.routing.route(AudioMode.Speaker)
+        assertFalse(route.bluetooth.value)
         shadowOf(audio).addOutputDevice(carKit, true)
-        sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
-        assertTrue(audio.isBluetoothScoOn)
+        assertTrue(route.bluetooth.value)
         shadowOf(audio).removeOutputDevice(carKit, true)
-        assertFalse(audio.isBluetoothScoOn)
-        assertTrue(audio.isSpeakerphoneOn)
+        assertFalse(route.bluetooth.value)
+        assertTrue(log.any { it == "bluetooth removed device=bluetooth_sco" }, "log $log")
     }
 
     @Test
     fun aPhoneCallReleasesScoWithoutTurningTheSpeakerOnAndItsEndStartsScoAgain() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
-        routing().route(AudioMode.Speaker)
+        routing().route(AudioMode.Handset)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
         focusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)

@@ -3,16 +3,22 @@ package app.otto.voice
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-class BluetoothRerouting(
+class BluetoothWatch(
     private val inner: AudioRouting,
     private val audio: AudioManager,
     private val log: VoiceLog,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) : AudioRouting {
-    private var spokenMode: AudioMode? = null
+    private val listed = MutableStateFlow(bluetoothListed())
+    val connected: StateFlow<Boolean> = listed.asStateFlow()
+    private var watching = false
 
     private val watch = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = changed("added", added)
@@ -22,9 +28,8 @@ class BluetoothRerouting(
 
     @Synchronized
     override fun route(mode: AudioMode): Boolean {
-        val routed = inner.route(mode)
-        if (!mode.spoken) stopWatching() else if (routed) startWatching(mode)
-        return routed
+        startWatching()
+        return inner.route(mode)
     }
 
     @Synchronized
@@ -33,24 +38,30 @@ class BluetoothRerouting(
         inner.release()
     }
 
-    private fun startWatching(mode: AudioMode) {
-        val watching = spokenMode != null
-        spokenMode = mode
-        if (!watching) audio.registerAudioDeviceCallback(watch, handler)
+    private fun startWatching() {
+        if (watching) return
+        watching = true
+        listed.value = bluetoothListed()
+        audio.registerAudioDeviceCallback(watch, handler)
     }
 
     private fun stopWatching() {
-        if (spokenMode == null) return
-        spokenMode = null
+        if (!watching) return
+        watching = false
         audio.unregisterAudioDeviceCallback(watch)
     }
 
     @Synchronized
     private fun changed(what: String, devices: Array<out AudioDeviceInfo>) {
-        val mode = spokenMode ?: return
+        if (!watching) return
         val bluetooth = devices.filter { it.type in bluetoothCallDevices }
         if (bluetooth.isEmpty()) return
-        log.write("bluetooth $what device=${bluetooth.joinToString(",") { deviceName(it.type) }}, rerouting mode=${mode.name}")
-        inner.route(mode)
+        log.write("bluetooth $what device=${bluetooth.joinToString(",") { deviceName(it.type) }}")
+        listed.value = bluetoothListed()
     }
+
+    private fun bluetoothListed(): Boolean = callDevices().any { it.type in bluetoothCallDevices }
+
+    private fun callDevices(): List<AudioDeviceInfo> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.availableCommunicationDevices else audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
 }

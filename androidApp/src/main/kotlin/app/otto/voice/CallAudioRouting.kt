@@ -3,9 +3,13 @@ package app.otto.voice
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
+import kotlinx.coroutines.flow.StateFlow
 
-fun callAudioRouting(context: Context, log: VoiceLog, bluetoothAllowed: () -> Boolean): AudioFocusRouting {
+class CallAudioRoute(val routing: AudioFocusRouting, val bluetooth: StateFlow<Boolean>)
+
+fun callAudioRouting(context: Context, log: VoiceLog, bluetoothAllowed: () -> Boolean): CallAudioRoute {
     val audio = context.getSystemService(AudioManager::class.java)
     val platform = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CommunicationDeviceRouting(audio, log, bluetoothAllowed) else SpeakerphoneRouting(context, audio, log)
-    return AudioFocusRouting(BluetoothRerouting(platform, audio, log), audio, log)
+    val watch = BluetoothWatch(platform, audio, log)
+    return CallAudioRoute(AudioFocusRouting(watch, audio, log), watch.connected)
 }

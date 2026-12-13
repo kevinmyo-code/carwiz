@@ -107,7 +107,7 @@ class CallScreenTest {
         compose.onNodeWithText("Speaker").assertIsSelected()
         compose.onNodeWithText("Earpiece").performClick()
         compose.onNodeWithText("Chat only").performClick()
-        assertEquals(listOf(AudioMode.Earpiece, AudioMode.ChatOnly), switched)
+        assertEquals(listOf(AudioMode.Handset, AudioMode.ChatOnly), switched)
     }
 
     @Test

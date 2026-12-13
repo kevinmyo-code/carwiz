@@ -18,12 +18,17 @@ class AudioModeSwitch(
     private val voice: TextToSpeech,
     private val out: Speaker,
     private val log: VoiceLog,
+    bluetoothAtStart: Boolean = false,
 ) {
     private val current = MutableStateFlow(first)
     val mode: StateFlow<AudioMode> = current.asStateFlow()
     private val held = MutableStateFlow<HoldCause?>(null)
     val onHold: StateFlow<HoldCause?> = held.asStateFlow()
+    private var bluetoothSeen = bluetoothAtStart
+    private val voiceWay = MutableStateFlow(AudioMode.Speaker.afterBluetooth(bluetoothSeen))
+    val voiceMode: StateFlow<AudioMode> = voiceWay.asStateFlow()
     private val spoken: Boolean get() = current.value.spoken && held.value == null
+    private var rerouteOnResume = false
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,6 +59,7 @@ class AudioModeSwitch(
     }
 
     fun begin() {
+        if (bluetoothSeen) current.value = current.value.afterBluetooth(connected = true)
         if (routing.route(current.value)) return
         routing.route(AudioMode.ChatOnly)
         current.value = AudioMode.ChatOnly
@@ -67,6 +73,17 @@ class AudioModeSwitch(
         }
         current.value = mode
         if (!mode.spoken) out.stop()
+    }
+
+    fun bluetooth(connected: Boolean) {
+        if (ended || connected == bluetoothSeen) return
+        bluetoothSeen = connected
+        voiceWay.value = AudioMode.Speaker.afterBluetooth(connected)
+        val next = current.value.afterBluetooth(connected)
+        if (!next.spoken || next == current.value && next == AudioMode.Speaker) return
+        if (held.value == null) return switchTo(next)
+        current.value = next
+        rerouteOnResume = true
     }
 
     fun hold(cause: HoldCause): Boolean {
@@ -83,6 +100,9 @@ class AudioModeSwitch(
         if (ended || held.value == null) return
         held.value = null
         log.write("hold_end reason=gain")
+        if (!rerouteOnResume) return
+        rerouteOnResume = false
+        routing.route(current.value)
     }
 
     fun end() {
