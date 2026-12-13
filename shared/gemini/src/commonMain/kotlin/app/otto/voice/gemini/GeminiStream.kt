@@ -8,5 +8,7 @@ interface GeminiStream {
 
     fun startTurn(turn: String)
 
+    suspend fun countTurn()
+
     fun events(model: String, body: JsonObject): Flow<JsonObject>
 }

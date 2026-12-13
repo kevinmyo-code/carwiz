@@ -230,7 +230,7 @@ class GeminiLanguageModelTest {
         )
         val nextQuestion = toolRound + listOf(ModelMessage.OttoSaid("It runs at 92 C."), ModelMessage.UserSaid("Is that hot?"))
         listOf(asked.conversation, toolRound, nextQuestion).forEach { model.stream(asked.copy(conversation = it)).toList() }
-        val (first, round, next) = stream.turns
+        val (first, round, next) = stream.turns.drop(1)
         assertEquals(first, round)
         assertNotEquals(first, next)
         assertEquals(first.substringBeforeLast('-'), next.substringBeforeLast('-'))
@@ -244,7 +244,7 @@ class GeminiLanguageModelTest {
         val retried = asked.conversation + ModelMessage.UserSaid("Is that hot?")
         val again = retried + ModelMessage.UserSaid("Is that hot?")
         listOf(retried, again).forEach { model.stream(asked.copy(conversation = it)).toList() }
-        assertNotEquals(stream.turns[0], stream.turns[1])
+        assertNotEquals(stream.turns[1], stream.turns[2])
     }
 
     @Test
@@ -257,9 +257,19 @@ class GeminiLanguageModelTest {
         val heard = answered + ModelMessage.UserSaid("Is it safe to drive?")
         val next = heard + listOf(ModelMessage.OttoSaid("Yes."), ModelMessage.UserSaid("Thanks."))
         listOf(guessed, heard, next).forEach { model.stream(asked.copy(conversation = it)).toList() }
-        val (guess, final, after) = stream.turns
+        val (guess, final, after) = stream.turns.drop(1)
         assertEquals(guess, final)
         assertNotEquals(final, after)
+    }
+
+    @Test
+    fun speechBeforeTheFirstQuestionRidesOnThatQuestionsTurnSoTheDailyLimitCountsThemOnce() = runTest {
+        val stream = FakeGeminiStream("text/reply.sse")
+        val model = GeminiLanguageModel(stream, Units.UsCustomary)
+        val opening = stream.turns.single()
+        model.warmUp(recall)
+        model.stream(asked.copy(conversation = listOf(ModelMessage.OttoSaid("What do you drive?")) + asked.conversation)).toList()
+        assertEquals(listOf(opening, opening), stream.turns)
     }
 
     @Test
@@ -267,7 +277,7 @@ class GeminiLanguageModelTest {
         val turns = List(2) {
             val stream = FakeGeminiStream("text/reply.sse")
             GeminiLanguageModel(stream, Units.UsCustomary).apply { warmUp(recall) }.stream(asked).toList()
-            stream.turns.single()
+            stream.turns.last()
         }
         assertNotEquals(turns[0], turns[1])
     }

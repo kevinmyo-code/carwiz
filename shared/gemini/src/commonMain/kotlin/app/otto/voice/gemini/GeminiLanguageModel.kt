@@ -18,6 +18,10 @@ import kotlinx.coroutines.flow.flow
 class GeminiLanguageModel(private val gemini: GeminiStream, private val units: Units) : LanguageModel {
     private val call = Uuid.random().toString()
 
+    init {
+        gemini.startTurn(turn(questions = 1))
+    }
+
     @Volatile
     private var recall: Recall? = null
     private val lock = SynchronizedObject()
@@ -48,5 +52,7 @@ class GeminiLanguageModel(private val gemini: GeminiStream, private val units: U
         }
     }
 
-    private fun turnOf(conversation: List<ModelMessage>): String = "$call-${conversation.count { it is ModelMessage.FromUser }}"
+    private fun turnOf(conversation: List<ModelMessage>): String = turn(conversation.count { it is ModelMessage.FromUser })
+
+    private fun turn(questions: Int): String = "$call-$questions"
 }

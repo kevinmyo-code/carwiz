@@ -34,6 +34,14 @@ class GeminiTextToSpeechTest {
     }
 
     @Test
+    fun speechHasItsTurnCountedBeforeItAsksForAudio() = runTest {
+        val stream = FakeGeminiStream("tts/speech.sse")
+        stream.startTurn("call-1")
+        GeminiTextToSpeech(stream).speak("Otto here.").toList()
+        assertEquals(listOf("count call-1", "events ${GeminiSpeechWire.MODEL}"), stream.calls)
+    }
+
+    @Test
     fun theRequestAsksFlashTtsForAudioOfTheSentenceInOttosVoice() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse")
         GeminiTextToSpeech(stream).speak("One code.").toList()

@@ -20,8 +20,22 @@ internal class FoundationGeminiStream(
     @Volatile
     private var turn: String? = null
 
+    @Volatile
+    private var counted: String? = null
+
     override fun startTurn(turn: String) {
         this.turn = turn
+    }
+
+    override suspend fun countTurn() {
+        val url = route.turnCountUrl ?: return
+        val asked = checkNotNull(turn) { "a turn was counted before one started" }
+        if (asked == counted) return
+        val answer = http.send(HttpRequest(url, "POST", headers(null) + (CONTENT_TYPE to JSON), GeminiRoute.turnCountBody(asked)))
+        log.write("turn_count status=${answer.status}")
+        if (answer.status == UNAUTHORIZED) install.forget()
+        if (answer.status !in OK) throw GeminiFailed("turn count refused: ${GeminiFailed.category(answer.status.toString())}")
+        counted = asked
     }
 
     override suspend fun warmUp() {
@@ -30,10 +44,14 @@ internal class FoundationGeminiStream(
 
     override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
         val sent = TimeSource.Monotonic.markNow()
-        val request = HttpRequest(route.streamUrl(model), "POST", headers(turn) + (CONTENT_TYPE to JSON), body.toString())
+        val asked = turn
+        val request = HttpRequest(route.streamUrl(model), "POST", headers(asked) + (CONTENT_TYPE to JSON), body.toString())
         var status = "ok"
         try {
-            http.lines(request).collect { line -> SseEvents.event(line)?.let { emit(it) } }
+            http.lines(request).collect { line ->
+                counted = asked
+                SseEvents.event(line)?.let { emit(it) }
+            }
         } catch (refused: HttpRefused) {
             status = refused.status.toString()
             if (refused.status == UNAUTHORIZED) install.forget()
@@ -50,5 +68,6 @@ internal class FoundationGeminiStream(
         const val CONTENT_TYPE = "Content-Type"
         const val JSON = "application/json"
         const val UNAUTHORIZED = 401
+        val OK = 200..299
     }
 }

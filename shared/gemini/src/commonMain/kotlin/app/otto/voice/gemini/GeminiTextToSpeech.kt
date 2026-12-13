@@ -10,6 +10,7 @@ class GeminiTextToSpeech(private val gemini: GeminiStream) : TextToSpeech {
 
     override fun speak(sentence: String): Flow<ReplyAudio> = flow {
         val samples = SampleJoiner()
+        gemini.countTurn()
         gemini.events(GeminiSpeechWire.MODEL, GeminiSpeechWire.body(sentence)).collect { event ->
             for (audio in GeminiSpeechWire.audioOf(event)) {
                 if (audio.rateHz != ReplyAudio.SAMPLE_RATE_HZ) {

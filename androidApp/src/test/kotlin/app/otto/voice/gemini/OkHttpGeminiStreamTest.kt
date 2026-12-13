@@ -93,6 +93,49 @@ class OkHttpGeminiStreamTest {
         assertEquals("HEAD", received().method)
     }
 
+    @Test
+    fun viaTheBackendSpeechOnATurnNotYetCountedCountsItFirst() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-1")
+        relayed.countTurn()
+        relayed.events(GeminiSpeechWire.MODEL, body).toList()
+        val count = received()
+        assertEquals("POST", count.method)
+        assertEquals("/usage/turns", count.path)
+        assertEquals("{\"turn_id\":\"call-1\"}", count.body.readUtf8())
+        assertEquals("call-1", received().getHeader(GeminiRoute.TURN_HEADER))
+    }
+
+    @Test
+    fun viaTheBackendATurnThatAModelRequestCountedIsNotCountedAgain() = runBlocking {
+        repeat(2) { server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n")) }
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-1")
+        relayed.events(GeminiTextRequest.MODEL, body).toList()
+        relayed.countTurn()
+        relayed.events(GeminiSpeechWire.MODEL, body).toList()
+        assertEquals(2, server.requestCount)
+        assertTrue(List(2) { received().path.orEmpty() }.none { it.startsWith("/usage") })
+    }
+
+    @Test
+    fun aRefusedTurnCountFailsLoudly() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
+        val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
+        relayed.startTurn("call-1")
+        val failed = assertFailsWith<GeminiFailed> { relayed.countTurn() }
+        assertEquals("turn count refused: server_error_quota", failed.message)
+    }
+
+    @Test
+    fun aDirectCallNeverCountsATurn() = runBlocking {
+        stream.startTurn("call-1")
+        stream.countTurn()
+        assertEquals(0, server.requestCount)
+    }
+
     private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }
 
     private companion object {
