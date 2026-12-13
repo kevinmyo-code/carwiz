@@ -129,6 +129,7 @@
     <string name="garage_problem_title">Otto could not read all of your saved garage</string>
     <string name="garage_problem_unreadable">The garage file on this phone could not be read, so Otto started an empty garage. Otto kept a copy of the old file.</string>
     <string name="garage_problem_vin_not_read">The VIN saved for %1$s, %2$s, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.</string>
+    <string name="garage_problem_details_not_read">Otto could not read the details saved for %1$s, so it left them out: %2$s. Otto kept a copy of the old file.</string>
 
     <string name="share_debug_log">Share debug log</string>
     <string name="debug_log_subject">Otto debug log</string>
@@ -136,6 +137,10 @@
     <string name="new_car_title">New car found</string>
     <string name="new_car_body">VIN %1$s is not in your garage. Name it to add it with this scan.</string>
     <string name="new_car_body_no_vin">The car did not give its VIN. Name it to add it with this scan.</string>
+    <string name="new_car_pick">VIN %1$s is new to your garage. If it is a car you already have, pick it to give it this VIN and scan.</string>
+    <string name="new_car_pick_no_vin">The car did not give its VIN. If it is a car you already have, pick it to give it this scan.</string>
+    <string name="new_car_is_mine">This is my %1$s</string>
+    <string name="new_car_add_new">Add a new car</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
@@ -191,6 +196,7 @@
     <string name="details_bad_answer">The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens.</string>
     <string name="details_unknown_vin">The VIN lookup has no record of this VIN.</string>
     <string name="details_check_digit">This VIN fails its check digit, so these details may belong to another car. Check the VIN.</string>
+    <string name="details_model_year">The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.</string>
     <string name="detail_make">Make</string>
     <string name="detail_model">Model</string>
     <string name="detail_year">Year</string>
@@ -234,6 +240,13 @@
     <string name="appearance_light_about">A printed gauge face, for daylight</string>
     <string name="home_tagline">Your mechanic</string>
     <string name="home_return">Return to call</string>
+    <string name="first_run_label">Otto · your mechanic</string>
+    <string name="first_run_title">Set up your first car</string>
+    <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
+    <string name="first_run_with_otto">Do it with Otto</string>
+    <string name="first_run_chat">Chat with Otto</string>
+    <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
+    <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
     <string name="health_word_clear">All clear</string>

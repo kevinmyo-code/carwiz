@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -27,17 +28,17 @@ class GarageCarToolsTest {
 
     private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
 
-    private fun tools(live: CallLive, car: MutableStateFlow<CarSnapshot> = MutableStateFlow(CarSnapshot.NoCar), units: Units = Units.UsCustomary) =
-        GarageCarTools(car, MutableStateFlow(live), units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter })
+    private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
+        GarageCarTools(car, MutableStateFlow(live), NoDetailsBook, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST })
 
     private fun second(s: Int) = callStart + s.seconds
 
     @Test
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {
-        val garageCar = MutableStateFlow<CarSnapshot>(CarSnapshot.NoCar)
-        val tools = tools(CallLive.Off, garageCar)
-        garageCar.value = CarSnapshot.NotScanned("GTI")
-        assertEquals(CarSnapshot.NotScanned("GTI"), tools.car.value)
+        var garageCar: CarSnapshot = CarSnapshot.NoCar
+        val tools = tools(CallLive.Off, { garageCar })
+        garageCar = CarSnapshot.NotScanned("GTI", nothingMissing)
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing), tools.car())
     }
 
     @Test

@@ -31,7 +31,7 @@ class OttoCallTest {
                 turnEndModel = FakeTurnEndModel(),
             ),
             clips,
-            FakeCarTools(car = gtiWithACatalystCode),
+            FakeCarTools(snapshot = gtiWithACatalystCode),
             FakeMemory(),
             VoiceLog { log += it },
             scope.testScheduler.timeSource,

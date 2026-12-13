@@ -24,7 +24,8 @@ class DemoLanguageModel : LanguageModel {
         if (request.conversation.lastOrNull() is ModelMessage.UserShowed) PHOTO_LINE else answerFor(request.car)
 
     private fun answerFor(car: CarSnapshot): String = when (car) {
-        CarSnapshot.NoCar -> "Pick a car in your garage first, then call me about it."
+        CarSnapshot.NoCar ->
+            "Let's set up your first car. The demo voice cannot save what you tell it, so open the garage and add the car there, then call me about it."
         is CarSnapshot.NotScanned -> "I have not seen a scan of the ${car.car} yet. Plug in the adapter and scan it, then ask me again."
         is CarSnapshot.Scanned -> scanned(car)
     }

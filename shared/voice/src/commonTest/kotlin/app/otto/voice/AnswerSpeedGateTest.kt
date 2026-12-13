@@ -48,7 +48,7 @@ class AnswerSpeedGateTest {
             warmUpMs = 900,
             firstTokenMs = vendors.firstTokenMs,
         )
-        val tools = FakeCarTools(car = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = vendors.firstAudioMs)
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(

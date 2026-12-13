@@ -40,4 +40,12 @@ class GarageProblemsTest {
             "The VIN saved for Mum's car, NOT-A-VIN, is not a valid VIN, so Otto left it out. Otto kept a copy of the old file.",
         ).assertExists()
     }
+
+    @Test
+    fun detailsThatCouldNotBeReadNameTheCarAndTheText() {
+        show(listOf(GarageProblem.DetailsNotRead("Mum's car", "\"lots\"")))
+        compose.onNodeWithText(
+            "Otto could not read the details saved for Mum's car, so it left them out: \"lots\". Otto kept a copy of the old file.",
+        ).assertExists()
+    }
 }

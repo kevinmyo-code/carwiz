@@ -29,7 +29,7 @@ class OttoCall(
         timer,
     )
 
-    val car: String? = car.car.value.name
+    val car: String? = car.car().name
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode

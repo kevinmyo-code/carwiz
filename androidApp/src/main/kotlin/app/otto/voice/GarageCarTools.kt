@@ -10,18 +10,23 @@ import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
 
 class GarageCarTools(
-    override val car: StateFlow<CarSnapshot>,
+    private val snapshot: () -> CarSnapshot,
     private val live: StateFlow<CallLive>,
+    private val book: CarDetailsBook,
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
     private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
+    private val now: () -> Instant,
 ) : CarTools, CarReadings {
-    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this)
+    override fun car(): CarSnapshot = snapshot()
+
+    override suspend fun run(call: ModelEvent.ToolCall): String = OttoTool.answer(call, this, book, units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

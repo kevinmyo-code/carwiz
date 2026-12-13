@@ -63,7 +63,7 @@ class CarDashboardTest {
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
-        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), checkDigitWrong = false),
+        decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
         odometer = OdometerReading(Miles(64_000), Clock.System.now() - 2.days),
     )
 

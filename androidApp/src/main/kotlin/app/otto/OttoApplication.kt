@@ -9,6 +9,7 @@ import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.car.GarageDetailsBook
 import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
@@ -28,7 +29,6 @@ import app.otto.storage.FileText
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
@@ -44,10 +44,8 @@ import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -94,17 +92,13 @@ class OttoApplication : Application(), BackgroundHost {
         )
     }
 
-    private val car: StateFlow<CarSnapshot> by lazy {
-        garage.garage.map(::carSnapshot).stateIn(scope, SharingStarted.Eagerly, CarSnapshot.NoCar)
-    }
-
     val callHistory: CallHistory by lazy {
         val folder = PastCallsFolder(filesDir)
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
     private val carTools: CarTools by lazy {
-        GarageCarTools(car, carWatch.live, units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests)
+        GarageCarTools({ carSnapshot(garage.garage.value, Clock.System.now()) }, carWatch.live, GarageDetailsBook(garage, Clock.System::now, ::newCarId), units, TimeSource.Monotonic, carWatch.reads::freezeFrame, carWatch.reads::monitorTests, Clock.System::now)
     }
 
     val currentCall: CurrentCall by lazy {
