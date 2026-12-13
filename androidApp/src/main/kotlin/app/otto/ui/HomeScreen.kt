@@ -79,7 +79,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth().padding(top = OttoSpace.section, start = OttoSpace.gutter, end = OttoSpace.gutter),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(stringResource(R.string.call_title).uppercase(), style = OttoTheme.type.display, color = OttoTheme.colors.ink)
+            Wordmark(Modifier.padding(bottom = OttoSpace.near))
             Text(stringResource(R.string.home_tagline).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             linkLine(link)?.let { LinkLine(it, Modifier.padding(top = OttoSpace.row)) }
             Spacer(Modifier.height(OttoSpace.homeKey))
@@ -112,7 +112,7 @@ private fun HomeCallKey(callLive: Boolean, onCall: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
     ) {
-        KeyDisc(OttoIcons.Phone, KeyLook.Call, OttoSize.homeKey, OttoSize.homeKeyIcon)
+        KeyDisc(OttoIcons.Dial, KeyLook.Call, OttoSize.homeKey, OttoSize.homeKeyIcon)
         Text(
             stringResource(if (callLive) R.string.home_return else R.string.call_otto),
             style = OttoTheme.type.heading,

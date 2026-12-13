@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="226.5dp"
+    android:height="64dp"
+    android:viewportWidth="226.5"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#FF101214"
+        android:fillType="evenOdd"
+        android:pathData="M0 32A33 33 0 1 0 66 32A33 33 0 1 0 0 32ZM10.5 32A22.5 22.5 0 1 0 55.5 32A22.5 22.5 0 1 0 10.5 32ZM73 0L153.5 0L153.5 10L135.5 10L135.5 64L125 64L125 10L101.5 10L101.5 64L91 64L91 10L73 10ZM160.5 32A33 33 0 1 0 226.5 32A33 33 0 1 0 160.5 32ZM171 32A22.5 22.5 0 1 0 216 32A22.5 22.5 0 1 0 171 32Z" />
+</vector>
