@@ -25,6 +25,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import app.otto.voice.HoldCause
+import app.otto.voice.CallHold
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,6 +52,7 @@ class CallViewModelTest {
     private val main = StandardTestDispatcher()
     private val speaker = RecordingSpeaker()
     private val routing = RecordingRouting()
+    private val holds = MutableStateFlow<CallHold>(CallHold.Released)
     private val log = mutableListOf<String>()
     private val gti = CarSnapshot.Scanned(
         "GTI",
@@ -80,7 +84,7 @@ class CallViewModelTest {
         newCall = { mode ->
             OttoCall(
                 mode,
-                CallAudio(Microphone { microphone }, speaker, routing),
+                CallAudio(Microphone { microphone }, speaker, routing, holds),
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
@@ -286,6 +290,20 @@ class CallViewModelTest {
         calls.photoChosen { aPhoto }
         runCurrent()
         assertEquals(null, calls.screen.value?.photoTrouble)
+        calls.hangUp()
+    }
+
+    @Test
+    fun theScreenShowsWhyTheCallIsHeldUntilItIsReleased() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        holds.value = CallHold.Held(HoldCause.Loss)
+        runCurrent()
+        assertEquals(HoldCause.Loss, calls.screen.value?.hold)
+        holds.value = CallHold.Released
+        runCurrent()
+        assertNull(calls.screen.value?.hold)
         calls.hangUp()
     }
 

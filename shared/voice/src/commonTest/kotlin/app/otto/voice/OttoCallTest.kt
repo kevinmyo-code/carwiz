@@ -195,6 +195,66 @@ class OttoCallTest {
     }
 
     @Test
+    fun aPhotoSentWhileHeldGetsATextAnswerAndNothingIsSpoken() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        val spokenBefore = parts.textToSpeech.spoken.toList()
+        parts.call.show(aCoolantLeak)
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(spokenBefore, parts.textToSpeech.spoken)
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 100 })
+    }
+
+    @Test
+    fun aLastingLossAfterATransientOneNeverCutsAnAnswerGivenDuringTheHold() = runTest {
+        val parts = Parts(this, AudioMode.Speaker)
+        val calling = launch { parts.call.run() }
+        delay(100)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(100)
+        parts.call.type("Any codes?")
+        delay(1)
+        parts.holds.value = CallHold.Held(HoldCause.Loss)
+        delay(5_000)
+        calling.cancel()
+        calling.join()
+        assertEquals("You have one code, P0420.", parts.call.transcript.value.last().text)
+        assertEquals(HoldCause.Loss, parts.call.onHold.value)
+    }
+
+    @Test
+    fun aCallStartedHeldNeverRingsAndSaysNothingUntilReleased() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, holds = MutableStateFlow(CallHold.Held(HoldCause.Refused)))
+        val calling = launch { parts.call.run() }
+        delay(2_000)
+        assertEquals(emptyList(), parts.speaker.played)
+        assertEquals(emptyList(), parts.textToSpeech.spoken)
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf("hold_start reason=refused", "hold_end reason=call_end"), parts.log.filter { it.startsWith("hold_") })
+    }
+
+    @Test
+    fun aHoldDuringTheGreetingStopsItAndOttoStaysQuiet() = runTest {
+        val parts = Parts(this, AudioMode.Speaker, ClipPicker(FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup), Random(1)))
+        val calling = launch { parts.call.run() }
+        delay(260)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(3_000)
+        calling.cancel()
+        calling.join()
+        assertEquals(emptyList(), parts.speaker.played.filter { it.atMs >= 260 })
+        assertEquals(CallState.Ended, parts.call.state.value)
+        assertTrue(parts.call.transcript.value.size <= 1, "transcript ${parts.call.transcript.value}")
+    }
+
+    @Test
     fun theCallLengthCountsFromTheStartAndStopsWhenTheCallEnds() = runTest {
         val parts = Parts(this, AudioMode.ChatOnly)
         val calling = launch { parts.call.run() }

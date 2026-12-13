@@ -4,6 +4,7 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
@@ -47,7 +48,7 @@ class OttoCall(
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
             modes.begin()
-            CoroutineScope(currentCoroutineContext() + looking).launch { audio.holds.collect(::follow) }
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()
@@ -58,12 +59,11 @@ class OttoCall(
         }
     }
 
-    private fun follow(hold: CallHold) = when (hold) {
-        is CallHold.Held -> {
-            modes.hold(hold.cause)
-            coordinator.hold()
+    private fun follow(hold: CallHold) {
+        when (hold) {
+            is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
+            CallHold.Released -> modes.resume()
         }
-        CallHold.Released -> modes.resume()
     }
 
     fun length(): Duration = lasted ?: started.elapsedNow()

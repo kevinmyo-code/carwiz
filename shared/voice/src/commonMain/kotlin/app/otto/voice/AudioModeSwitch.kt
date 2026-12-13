@@ -69,13 +69,14 @@ class AudioModeSwitch(
         if (!mode.spoken) out.stop()
     }
 
-    fun hold(cause: HoldCause) {
-        if (ended) return
+    fun hold(cause: HoldCause): Boolean {
+        if (ended) return false
         val holding = held.value != null
         held.value = cause
-        if (holding) return
+        if (holding) return false
         out.stop()
         log.write("hold_start reason=${cause.wire}")
+        return true
     }
 
     fun resume() {
