@@ -68,6 +68,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
+    fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))
+
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
 
     fun answerAudioHanded() {

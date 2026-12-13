@@ -63,10 +63,13 @@ class ModelAndTools(
         var firstToken = true
         val said = StringBuilder()
         val calls = mutableListOf<ModelEvent.ToolCall>()
+        var finish = ModelFinish.Unstated
         val request = ModelRequest(tools.car(), tools.adapter(), conversation.toList(), toolsAllowed)
         (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
-            if (firstToken) timer.firstToken(round, sent)
-            firstToken = false
+            if (firstToken && event !is ModelEvent.Finished) {
+                timer.firstToken(round, sent)
+                firstToken = false
+            }
             when (event) {
                 is ModelEvent.Text -> {
                     ottoSpokeThisTurn = true
@@ -74,9 +77,10 @@ class ModelAndTools(
                     emit(event.delta)
                 }
                 is ModelEvent.ToolCall -> calls += event
-                is ModelEvent.Finished -> Unit
+                is ModelEvent.Finished -> finish = event.reason
             }
         }
+        if (said.isBlank() && calls.isEmpty()) throw emptyRound(round, finish)
         ottoSpokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty()) conversation += ModelMessage.OttoSaid(said.toString())
         if (said.isNotEmpty() && calls.isNotEmpty()) emit(LINE_BREAK)
@@ -170,6 +174,13 @@ class ModelAndTools(
     private class RunningConsult {
         var finished = false
     }
+
+    private fun emptyRound(round: Int, finish: ModelFinish): VendorFailure {
+        timer.modelRoundEmpty(round, finish)
+        return VendorFailure(VendorWait.ModelFirstToken, EmptyRound(round, finish))
+    }
+
+    private class EmptyRound(round: Int, finish: ModelFinish) : Exception("model round $round had no words and no tool calls, finish_reason=${finish.wire}")
 
     private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =
         if (allowed) this else onEach { if (it is ModelEvent.ToolCall) throw ToolCallNotAllowed(it.name) }
