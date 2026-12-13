@@ -209,6 +209,20 @@ class MonitorTestsReadTest {
     }
 
     @Test
+    fun aSegmentedCanReplyIsJoinedBeforeItsRecordsAreSplit() = runTest {
+        val segmented = car + ("06A4" to "013\r0:46A40B24000500\r1:000000A40C2400\r2:0E00000000AAAA")
+        assertEquals(CylinderMisfires(3, thisDrive = 14, lastTenAverage = 5), results(segmented).misfires.single { it.cylinder == 3 })
+    }
+
+    @Test
+    fun unitOBIsVoltsInThousandths() = runTest {
+        val volts = results(car + ("0621" to "4621910B0E1000000FA0")).testsOf(0x21).single()
+        assertEquals(TestScale.Known(0x0B, TestUnit.Fixed("V")), volts.scale)
+        assertEquals(3.6, volts.value, 1e-9)
+        assertEquals(4.0, volts.highest!!, 1e-9)
+    }
+
+    @Test
     fun aRecordCutShortIsGarbled() = runTest {
         assertEquals(Reading.NotRead.Garbled, results(car + ("0621" to "46219120004000")).results[MonitorId(0x21)])
     }
