@@ -5,6 +5,8 @@ import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.Units
+import app.otto.voice.AdapterSeen
+import app.otto.voice.AdapterSetup
 import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
@@ -13,17 +15,24 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelEvent
 import app.otto.voice.OttoTool
+import app.otto.voice.PortLocation
+import app.otto.voice.PortLocations
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupStop
 import app.otto.voice.StoredFrame
 import app.otto.voice.TestResults
+import app.otto.voice.ToolPorts
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
 internal class NoAdapterCarTools(private val units: Units) : CarTools {
     override fun car(): CarSnapshot = CarSnapshot.NoCar
 
+    override fun adapter(): AdapterSeen = AdapterSeen.Unknown
+
     override suspend fun run(call: ModelEvent.ToolCall): String =
         if (call.name == OttoTool.SaveCarDetails.toolName) NOT_SAVED
-        else OttoTool.answer(call, NoAdapterReadings, NoGarage, units, Clock.System.now())
+        else OttoTool.answer(call, PORTS, units, Clock.System.now())
 
     private object NoAdapterReadings : CarReadings {
         override fun live(): LiveWindow = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
@@ -40,7 +49,17 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
             error(NOT_SAVED)
     }
 
+    private object NoAdapterSetup : AdapterSetup {
+        override suspend fun connect(): SetupResult = SetupResult.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
+    }
+
+    private object NoPortTable : PortLocations {
+        override fun find(make: String, model: String, year: Int): PortLocation = PortLocation.NotInTable
+    }
+
     private companion object {
+        val PORTS = ToolPorts(NoAdapterReadings, NoGarage, NoAdapterSetup, NoPortTable) { CarSnapshot.NoCar }
+
         const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
         const val NOT_SAVED = "Not saved: this iPhone build cannot store car details yet."
     }

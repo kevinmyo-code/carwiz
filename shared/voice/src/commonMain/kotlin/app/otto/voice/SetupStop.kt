@@ -1,6 +1,7 @@
 package app.otto.voice
 
 enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false) {
+    NoAdapterLinkOnThisPhone("This build of the app cannot connect to an adapter on this phone yet. Say so plainly, and do not offer to try again."),
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
         "The app does not have the permission Android needs to find Bluetooth devices: Nearby devices on Android 12 and " +
