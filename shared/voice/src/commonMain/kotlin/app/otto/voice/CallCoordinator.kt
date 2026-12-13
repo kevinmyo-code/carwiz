@@ -1,10 +1,13 @@
 package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +30,12 @@ class CallCoordinator(
     val state: StateFlow<CallState> = callState.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val question = SpokenQuestion(lines)
+    private val question = SpokenQuestion(lines, timer)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+    private var reply: OttoTalk? = null
+    private var held: CutReason? = null
+    private var settling: Job? = null
 
     suspend fun call() {
         var end = CallState.Ended
@@ -57,11 +63,13 @@ class CallCoordinator(
 
     private suspend fun route() = coroutineScope {
         timer.callStarted()
-        var reply: Job? = launch { open() }
+        val opening = TalkCount()
+        reply = OttoTalk(launch { open(opening) }, opening, trimOnCut(timer::greetingCut))
         recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
-        val saying = launch { speechToText.heardSoFar.collect(question::saying) }
+        val saying = launch { speechToText.heardSoFar.collect(::heardSoFar) }
+        var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             when (event) {
                 TurnEvent.BargeIn -> {
@@ -69,21 +77,21 @@ class CallCoordinator(
                     speechOut.stop()
                 }
                 TurnEvent.UserStarted -> {
-                    cutOff(reply)
-                    question.resumed(stillUnasked = reply?.isActive == true)
-                    reply?.cancel()
+                    timer.turnStarted(callState.value)
+                    userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
                     feed.userStarted()
-                    callState.value = CallState.Listening
                 }
                 is TurnEvent.UserFinished -> {
                     feed.userFinished()
                     val guess = question.guess()
                     question.paused(this, feed::finalText)
-                    reply = answer(question::whole, question::asked, guess)
+                    if (held == null) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
                 }
                 is TurnEvent.Sent -> {
-                    cutOff(reply)
-                    reply?.cancel()
+                    settling?.cancel()
+                    held = null
+                    cutOff()
+                    reply?.cancel(CutReason.Typed)
                     question.forget()
                     speechOut.stop()
                     timer.typedTurnStarted()
@@ -91,12 +99,61 @@ class CallCoordinator(
                     reply = answer({ event.turn })
                 }
             }
+            last = event
         }
         saying.cancel()
     }
 
-    private fun cutOff(reply: Job?) {
-        if (reply?.isActive == true || speechOut.playing) answerer.interrupted()
+    private fun userStarted(reason: CutReason) {
+        val answering = reply?.active == true
+        when {
+            held != null -> settling?.cancel()
+            answering && question.unasked -> cut(reason)
+            answering || speechOut.playing -> held = reason
+            else -> cut(reason)
+        }
+        question.resumed(stillUnasked = held != null || answering)
+    }
+
+    private fun heardSoFar(text: String) {
+        if (text.isNotBlank()) held?.let(::cutHeld)
+        question.saying(text)
+    }
+
+    private fun settle(scope: CoroutineScope): Job = scope.launch {
+        val missing = question.missingWords()
+        val reason = held
+        if (reason != null && missing != null) {
+            held = null
+            timer.turnLetGo(missing)
+            question.forget()
+        } else {
+            reason?.let(::cutHeld)
+            reply = scope.answer(question::whole, question::asked)
+        }
+    }
+
+    private fun cutHeld(reason: CutReason) {
+        held = null
+        cut(reason)
+    }
+
+    private fun cut(reason: CutReason) {
+        cutOff()
+        reply?.cancel(reason)
+        callState.value = CallState.Listening
+    }
+
+    private fun cutOff() {
+        if (reply?.active == true || speechOut.playing) answerer.interrupted()
+    }
+
+    private fun trimOnCut(mark: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit): (CutReason, Int, Int) -> Unit {
+        val firstLine = lines.nextLine
+        return { reason, shownChars, spokenChars ->
+            mark(reason, shownChars, spokenChars)
+            lines.ottoCut(firstLine, spokenChars)
+        }
     }
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
@@ -109,35 +166,56 @@ class CallCoordinator(
         turn: suspend () -> ModelMessage.FromUser,
         asking: () -> Unit = {},
         guess: ModelMessage.UserSaid? = null,
-    ): Job {
+    ): OttoTalk {
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         val answering = recovery.answerOnceWarm(this, turn) { asked ->
             asking()
             answerer.answer(asked, early)
         }
-        val replying = launch { reply(lines.ottoSaying(answering)) }
+        val count = TalkCount()
+        val onCut = trimOnCut(timer::replyCut)
+        val replying = launch { reply(lines.ottoSaying(answering).onEach(count::shown), count) }
         if (early != null) replying.invokeOnCompletion { early.drop() }
-        return replying
+        return OttoTalk(replying, count, onCut)
     }
 
-    private suspend fun open() {
+    private suspend fun open(count: TalkCount) {
         speechOut.ring()
         recovery.skipOpeningWhenVendorFails {
             val opening = answerer.opening()
             val greeting = speechOut.greeting(opening)
-            speechOut.say(greeting) { heardIn ->
-                lines.ottoSaid(greeting.words)
+            lateinit var pickupHeard: TimeMark
+            speechOut.say(greeting.pickup, count::spoken) { heardIn ->
+                pickupHeard = timer.stopwatch() + heardIn
+                lines.ottoSaid(greeting.pickup.words)
+                count.shown(greeting.pickup.words)
                 timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
-            if (opening is Opening.OttoAsks) {
-                speechOut.say(OttoLine.Spoken(opening.question)) {
-                    lines.ottoSaid(opening.question)
-                    answerer.asked(opening.question)
-                }
-            }
+            greeting.followUp?.let { sayFollowUp(it, pickupHeard + FOLLOW_UP_WINDOW, count) }
         }
         callState.value = CallState.Listening
+    }
+
+    private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
+        var ready = false
+        val saying = launch {
+            speechOut.say(line, count::spoken) {
+                ready = true
+                lines.ottoSaid(line.words)
+                count.shown(line.words)
+                answerer.asked(line.words)
+            }
+        }
+        val window = launch {
+            delay(-readyBy.elapsedNow())
+            if (!ready) {
+                saying.cancel()
+                timer.followUpMissed(FOLLOW_UP_WINDOW)
+            }
+        }
+        saying.join()
+        window.cancel()
     }
 
     private suspend fun sayLimitReached() {
@@ -145,6 +223,7 @@ class CallCoordinator(
         lines.ottoSaid(line.words)
         callState.value = CallState.Speaking
         speechOut.say(line) {}
+        timer.apologyPlayed(ApologyReason.DailyLimit)
         speechOut.finishPlaying()
     }
 
@@ -156,9 +235,13 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun reply(answer: Flow<String>) {
+    private suspend fun reply(answer: Flow<String>, count: TalkCount) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer) { callState.value = CallState.Speaking } }
+        recovery.apologiseWhenVendorFails(answerer::interrupted) { speechOut.speak(answer, count::spoken) { callState.value = CallState.Speaking } }
         callState.value = CallState.Listening
+    }
+
+    companion object {
+        val FOLLOW_UP_WINDOW = 2_500.milliseconds
     }
 }

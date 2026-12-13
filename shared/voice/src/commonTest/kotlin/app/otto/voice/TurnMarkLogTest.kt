@@ -61,4 +61,67 @@ class TurnMarkLogTest {
             lines,
         )
     }
+
+    @Test
+    fun eachTurnStartCutFillerAndApologyIsOneLogLineWithNoWords() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        listOf(
+            TurnMark.TurnStart(CallState.PickingUp),
+            TurnMark.TurnStart(CallState.Listening),
+            TurnMark.TurnStart(CallState.Thinking),
+            TurnMark.TurnStart(CallState.Speaking),
+            TurnMark.ReplyCut(CutReason.TurnStart, shownChars = 42, spokenChars = 0),
+            TurnMark.ReplyCut(CutReason.BargeIn, shownChars = 30, spokenChars = 18),
+            TurnMark.ReplyCut(CutReason.Typed, shownChars = 12, spokenChars = 12),
+            TurnMark.GreetingCut(CutReason.TurnStart, shownChars = 0, spokenChars = 0),
+            TurnMark.FillerPlayed(1_500.milliseconds),
+            TurnMark.ApologyPlayed(ApologyReason.Vendor(VendorWait.TextToSpeechFirstAudio)),
+            TurnMark.ApologyPlayed(ApologyReason.DailyLimit),
+        ).forEach(log::mark)
+        assertEquals(
+            listOf(
+                "turn_start state=opening",
+                "turn_start state=listening",
+                "turn_start state=thinking",
+                "turn_start state=speaking",
+                "reply_cut reason=turn_start shown_chars=42 spoken_chars=0",
+                "reply_cut reason=barge_in shown_chars=30 spoken_chars=18",
+                "reply_cut reason=typed shown_chars=12 spoken_chars=12",
+                "greeting_cut reason=turn_start shown_chars=0 spoken_chars=0",
+                "filler_played after_turn_end_ms=1500",
+                "apology_played reason=tts_first_audio",
+                "apology_played reason=daily_limit",
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun anEmptyModelRoundIsLoggedWithWhyItFinishedAndWhichRound() {
+        val lines = mutableListOf<String>()
+        TurnMarkLog { lines += it }.mark(TurnMark.ModelRoundEmpty(2, ModelFinish.MaxTokens))
+        assertEquals(listOf("model_round_empty finish_reason=max_tokens round=2"), lines)
+    }
+
+    @Test
+    fun aLetGoTurnAndAFinalTakenFromAnInterimSayWhyTheWordsWereMissing() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        listOf(
+            TurnMark.TurnLetGo(WordsMissing.NoWords),
+            TurnMark.TurnLetGo(WordsMissing.TimedOut),
+            TurnMark.TurnLetGo(WordsMissing.Failed),
+            TurnMark.FinalFromInterim(chars = 9, WordsMissing.TimedOut),
+        ).forEach(log::mark)
+        assertEquals(
+            listOf(
+                "turn_let_go why=no_words",
+                "turn_let_go why=timed_out",
+                "turn_let_go why=failed",
+                "stt_final_from_interim chars=9 why=timed_out",
+            ),
+            lines,
+        )
+    }
 }

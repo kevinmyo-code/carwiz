@@ -15,14 +15,26 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
             is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
+            is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"
+            is TurnMark.TurnStart -> "turn_start state=${mark.state.wire}"
+            is TurnMark.TurnLetGo -> "turn_let_go why=${mark.why.wire}"
+            is TurnMark.FinalFromInterim -> "stt_final_from_interim chars=${mark.chars} why=${mark.why.wire}"
+            is TurnMark.ReplyCut -> "reply_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
+            is TurnMark.FollowUpMissed -> "follow_up_missed window_ms=${mark.window.inWholeMilliseconds}"
+            is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
+            is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"
+            is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
         },
     )
+
+    private fun cut(reason: CutReason, shownChars: Int, spokenChars: Int) =
+        "reason=${reason.wire} shown_chars=$shownChars spoken_chars=$spokenChars"
 
     private fun tail(step: SpeechToTextStep, ms: Long) = when (step) {
         SpeechToTextStep.EndSent -> "stt_activity_end sent ms=$ms"

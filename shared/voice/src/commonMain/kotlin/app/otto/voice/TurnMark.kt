@@ -9,6 +9,8 @@ sealed interface TurnMark {
 
     data class OpeningSkipped(val wait: VendorWait) : TurnMark
 
+    data class FollowUpMissed(val window: Duration) : TurnMark
+
     data class TurnEndCheckFailed(val cause: String) : TurnMark
 
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
@@ -27,6 +29,8 @@ sealed interface TurnMark {
 
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
+    data class ModelRoundEmpty(val round: Int, val finish: ModelFinish) : TurnMark
+
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
 
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
@@ -38,4 +42,18 @@ sealed interface TurnMark {
     data class VendorFailed(val wait: VendorWait, val after: Duration, val cause: String) : TurnMark
 
     data class HeardNoWords(val after: Duration) : TurnMark
+
+    data class TurnStart(val state: CallState) : TurnMark
+
+    data class TurnLetGo(val why: WordsMissing) : TurnMark
+
+    data class FinalFromInterim(val chars: Int, val why: WordsMissing) : TurnMark
+
+    data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark
+
+    data class ApologyPlayed(val reason: ApologyReason) : TurnMark
 }
