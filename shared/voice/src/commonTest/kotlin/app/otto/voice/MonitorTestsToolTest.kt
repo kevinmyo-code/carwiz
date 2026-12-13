@@ -79,7 +79,7 @@ class MonitorTestsToolTest {
     @Test
     fun theAnswerNamesWhatWasNotReadAndHedges() = runTest {
         val answer = answer(reported(tests = listOf(catalyst), notRead = listOf("misfire monitor cylinder 4 (no data)")))
-        assertTrue(answer.startsWith("Monitor test results, read just now:"), answer)
+        assertTrue(answer.startsWith("Monitor test results, read when the call started:"), answer)
         assertTrue("Not read: misfire monitor cylinder 4 (no data)." in answer, answer)
         assertTrue(answer.endsWith("A test near or past its limit shows where to look. It does not prove that a part has failed."), answer)
     }

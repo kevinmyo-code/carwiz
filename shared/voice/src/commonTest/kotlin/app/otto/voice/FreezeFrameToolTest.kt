@@ -29,7 +29,7 @@ class FreezeFrameToolTest {
             - coolant temperature: 181 °F
             - vehicle speed: not read (no data)
             Not in this freeze frame: fuel level, mass air flow.
-            These values are a snapshot from the moment the code set, not live values.
+            These values are a snapshot from the moment the code set, read when the call started, not live values.
             """.trimIndent(),
             answer(frame),
         )
@@ -45,7 +45,7 @@ class FreezeFrameToolTest {
     @Test
     fun noFrameStoredIsSaidPlainlyAndIsNotAnEmptyFrame() = runTest {
         assertEquals(
-            "The car has no freeze frame stored. A car saves one only when a trouble code sets, and clearing the codes erases it.",
+            "When the call started, the car had no freeze frame stored. A car saves one only when a trouble code sets, and clearing the codes erases it.",
             answer(StoredFrame.NoneStored),
         )
     }

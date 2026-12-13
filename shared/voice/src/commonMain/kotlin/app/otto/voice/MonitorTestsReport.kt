@@ -13,7 +13,7 @@ internal object MonitorTestsReport {
     }
 
     private fun reported(results: TestResults.Reported): String = buildList {
-        add("Monitor test results, read just now:")
+        add("Monitor test results, read when the call started:")
         misfireLine("Misfire count this drive cycle", results.misfires.counted { it.thisDrive })?.let(::add)
         misfireLine("Average misfire count over the last ten drive cycles", results.misfires.counted { it.lastTenAverage })?.let(::add)
         results.misfireTotal?.let(::totalLine)?.let(::add)
