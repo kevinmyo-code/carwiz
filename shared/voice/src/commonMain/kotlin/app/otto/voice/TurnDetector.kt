@@ -51,7 +51,7 @@ class TurnDetector(
             val prob = voiceActivity.speechProbability(window)
             followPlayback(playing)
             remember(window)
-            if (gate.onWindow(prob, peakLevel(window), playing) is BargeInGate.Event.Fire) bargeIn()
+            if (gate.firesOn(prob, peakLevel(window), playing)) bargeIn()
             if (!playing || policy.inActivity) handle(policy.onWindow(prob))
         }
 
