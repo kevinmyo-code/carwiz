@@ -3,8 +3,8 @@ package app.otto.voice
 import app.otto.voice.EndOfTurnPolicy.Action
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
-import kotlin.time.TimeMark
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
@@ -32,10 +32,10 @@ class TurnDetector(
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
         val inputs = Channel<Input>(Channel.UNLIMITED)
         launch {
-            var last: TimeMark? = null
+            var last: ComparableTimeMark? = null
             windows.collect {
-                val afterMicGap = last?.let { heard -> heard.elapsedNow() > MIC_GAP } ?: false
-                last = timer.stopwatch()
+                val afterMicGap = last?.let { previous -> it.capturedAt - previous > MIC_GAP } ?: false
+                last = it.capturedAt
                 inputs.send(Input.Window(it, afterMicGap))
             }
             inputs.close()
@@ -60,7 +60,7 @@ class TurnDetector(
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
         private var heardReply = false
-        private var lastPlayed: TimeMark? = null
+        private var lastPlayed: ComparableTimeMark? = null
         private var quiet: Duration? = null
         private var echoTailSpeech = 0
         private var echoTailPeak = 0
@@ -69,8 +69,8 @@ class TurnDetector(
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
-            if (playing) lastPlayed = timer.stopwatch()
-            val sincePlayed = if (playing) Duration.ZERO else lastPlayed?.elapsedNow()
+            if (playing) lastPlayed = window.capturedAt
+            val sincePlayed = lastPlayed?.let { window.capturedAt - it }
             quiet = sincePlayed
             val prob = voiceActivity.speechProbability(window)
             val level = peakLevel(window)
