@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -100,8 +101,14 @@ class ModelAndTools(
 
     override fun interrupted() = consult.interrupted()
 
-    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean = coroutineScope {
-        sayOutcomes(calls, calls.map { call -> answering(call) })
+    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
+        val answers = mutableListOf<Answering>()
+        try {
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }) }
+        } catch (cutOff: CancellationException) {
+            answers.filter { it.consulting && it.outcome.isCancelled }.forEach { consult.cancelled() }
+            throw cutOff
+        }
     }
 
     private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>): Boolean {

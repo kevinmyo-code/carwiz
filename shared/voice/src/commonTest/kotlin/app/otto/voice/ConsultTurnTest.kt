@@ -77,6 +77,24 @@ class ConsultTurnTest {
     }
 
     @Test
+    fun aConsultTheUserCutsOffGivesTheCallsSlotBack() = runTest {
+        val consultant = FakeConsultant(takesMs = 10_600)
+        val done = listOf(ModelEvent.Text("I think it is the injector."))
+        val model = model(listOf(consult), listOf(consult), listOf(consult), listOf(consult), done, listOf(consult), listOf(consult), done)
+        val answerer = answerer(model, consultant)
+        answerer.offered()
+        val cutOff = launch { answerer.answer(yes).toList() }
+        delay(2_000)
+        cutOff.cancelAndJoin()
+        repeat(2) {
+            answerer.offered()
+            answerer.answer(yes).toList()
+        }
+        assertEquals(3, consultant.asked.size)
+        assertEquals(1, consultant.cancelled)
+    }
+
+    @Test
     fun theModelSpeakingBeforeItConsultsGetsNoOffer() = runTest {
         val consultant = FakeConsultant()
         val model = model(listOf(ModelEvent.Text("Has it been idling rough? "), consult), listOf(ModelEvent.Text("Tell me more.")))
