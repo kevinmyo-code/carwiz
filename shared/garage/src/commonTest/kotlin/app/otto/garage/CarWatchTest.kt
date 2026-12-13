@@ -2,11 +2,13 @@ package app.otto.garage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -24,14 +26,18 @@ class CarWatchTest {
     private val holdFile = MemoryFile()
     private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch(hold: TextFile = holdFile) =
-        CarWatch(backgroundScope, radio, saved, SavedHold(hold), foreground, callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved) =
+        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {
             delay(1.seconds)
             return file.read()
         }
+    }
+
+    private class StuckWrites(private val file: TextFile) : TextFile by file {
+        override suspend fun write(text: String): Unit = awaitCancellation()
     }
 
     private class RecordingFile(private val file: TextFile) : TextFile by file {
@@ -77,6 +83,19 @@ class CarWatchTest {
         runCurrent()
         assertEquals(null, SavedHold(holdFile).read())
         assertEquals(radio.links, radio.closed)
+    }
+
+    @Test
+    fun lettingGoFailsLoudlyAfterTenSecondsWhenAScanNeverEnds() = runTest {
+        val watch = watch(garage = SavedGarage(GarageStore(StuckWrites(MemoryFile()), KeptCopies())))
+        backgroundScope.launch { watch.scanning.read(obdLink, target = null) }
+        runCurrent()
+        val started = testScheduler.currentTime
+        val failure = assertFailsWith<IllegalStateException> { watch.letGo() }
+        assertEquals("the adapter link and the scans did not stop within 10s", failure.message)
+        assertEquals(10_000, testScheduler.currentTime - started)
+        assertEquals(LinkState.Idle, watch.state.value)
+        assertIs<ScanState.ReadingCar>(watch.scanning.state.value)
     }
 
     @Test
