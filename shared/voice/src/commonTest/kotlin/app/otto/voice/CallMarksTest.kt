@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 
 internal class CallMarksTest : CoordinatedCallTest() {
     private class SpokenCall(
-        scope: TestScope,
+        private val scope: TestScope,
         turns: TurnDetection,
         clips: ClipLibrary = FakeClipLibrary(),
         firstAudioMs: List<Long> = listOf(250),
@@ -19,16 +19,22 @@ internal class CallMarksTest : CoordinatedCallTest() {
     ) {
         val marks = RecordedMarks()
         private val clock = TestClock(scope.testScheduler.timeSource)
+        val speechToText = FakeSpeechToText(clock)
         private val timer = TurnTimer(scope.testScheduler.timeSource, marks)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(5_000)),
             turns,
-            FakeSpeechToText(clock),
+            speechToText,
             FakeAnswerer(clock, listOf("You have ", "one code."), perPieceMs = perPieceMs),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = firstAudioMs), FakeSpeaker(clock), ClipPicker(clips, Random(1)), timer),
             FakeMemory(),
             timer,
         )
+
+        fun wordsAt(atMs: Long) = scope.launch {
+            delay(atMs - clock.nowMs)
+            speechToText.heardSoFar.emit("Wait")
+        }
     }
 
     @Test
@@ -39,6 +45,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
             2_600L to TurnEvent.UserStarted,
         )
         val call = SpokenCall(this, turns)
+        call.wordsAt(2_650)
         call.coordinator.call()
         assertEquals(listOf(TurnMark.TurnStart(CallState.Listening), TurnMark.TurnStart(CallState.Thinking)), call.marks.all<TurnMark.TurnStart>())
         assertEquals(listOf(TurnMark.ReplyCut(CutReason.TurnStart, shownChars = "You have ".length, spokenChars = 0)), call.marks.all<TurnMark.ReplyCut>())
@@ -48,6 +55,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
     fun aTurnThatStartsWhileTheGreetingIsFetchedLogsTheGreetingCut() = runTest {
         val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
         val call = SpokenCall(this, ScriptedTurns(400L to TurnEvent.UserStarted), unrecorded, firstAudioMs = listOf(1_200))
+        call.wordsAt(450)
         call.coordinator.call()
         assertEquals(listOf(TurnMark.TurnStart(CallState.PickingUp)), call.marks.all<TurnMark.TurnStart>())
         assertEquals(listOf(TurnMark.GreetingCut(CutReason.TurnStart, shownChars = 0, spokenChars = 0)), call.marks.all<TurnMark.GreetingCut>())
@@ -80,6 +88,10 @@ internal class CallMarksTest : CoordinatedCallTest() {
             2_600L to TurnEvent.UserStarted,
         )
         val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
+        launch {
+            delay(2_650)
+            call.speechToText.heardSoFar.emit("Wait")
+        }
         call.coordinator.call()
         assertEquals(TurnMark.TurnStart(CallState.Speaking), call.marks.all<TurnMark.TurnStart>().last())
         assertEquals(listOf(TurnMark.ReplyCut(CutReason.BargeIn, shownChars = 4, spokenChars = 4)), call.marks.all<TurnMark.ReplyCut>())
