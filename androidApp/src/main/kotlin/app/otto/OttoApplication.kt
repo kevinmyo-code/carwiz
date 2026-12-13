@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
-class OttoApplication : Application(), BackgroundHost {
+open class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
     val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
@@ -69,7 +69,9 @@ class OttoApplication : Application(), BackgroundHost {
 
     val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
 
-    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels({ path, threads -> onnxSession(assets.open(path).use { it.readBytes() }, threads) }, scope) }
+    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
+
+    protected open fun openTurnModel(path: String, threads: Int): OrtSession = onnxSession(assets.open(path).use { it.readBytes() }, threads)
 
     val garage: SavedGarage by lazy {
         SavedGarage(
