@@ -57,7 +57,7 @@ class CurrentCallTest {
         assertEquals(today, call.started)
         assertEquals("GTI", call.car)
         assertEquals(30.seconds, call.length)
-        assertEquals(listOf(Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
         assertEquals("Any codes?", call.gist)
     }
 

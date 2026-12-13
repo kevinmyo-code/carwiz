@@ -85,6 +85,10 @@ class PausedQuestionTest {
             3_500L to TurnEvent.UserFinished(TurnEndReason.Early),
         )
         val call = Call(this, turns)
+        launch {
+            delay(2_850)
+            call.speechToText.heardSoFar.emit("on my")
+        }
         call.coordinator.call()
         assertEquals(listOf("Any codes", "on my car?"), call.answerer.asked)
         assertEquals(

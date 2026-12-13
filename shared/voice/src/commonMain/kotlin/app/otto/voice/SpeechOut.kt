@@ -8,7 +8,7 @@ interface SpeechOut {
 
     fun ring()
 
-    fun greeting(opening: Opening): OttoLine
+    fun greeting(opening: Opening): Greeting
 
     suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit = {}, onStart: (heardIn: Duration) -> Unit)
 

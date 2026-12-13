@@ -16,7 +16,7 @@ class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
 
     override fun ring() = Unit
 
-    override fun greeting(opening: Opening): OttoLine = OttoLine.Recorded(pickup)
+    override fun greeting(opening: Opening): Greeting = Greeting(OttoLine.Recorded(pickup), followUp = null)
 
     override suspend fun say(line: OttoLine, onSpoken: (chars: Int) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
