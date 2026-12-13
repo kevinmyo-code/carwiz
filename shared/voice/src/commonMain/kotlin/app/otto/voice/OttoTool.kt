@@ -87,7 +87,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                         ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
-                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
+                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().details, units, now)
                 LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
                 ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
                 ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
