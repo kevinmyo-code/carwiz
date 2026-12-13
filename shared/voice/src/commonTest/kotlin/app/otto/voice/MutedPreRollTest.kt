@@ -2,13 +2,14 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 
 class MutedPreRollTest {
-    private val beforeMute = List(20) { AudioWindow(shortArrayOf(1)) }
-    private val afterUnmute = List(20) { AudioWindow(shortArrayOf(2)) }
+    private val beforeMute = List(20) { AudioWindow(shortArrayOf(1), TimeSource.Monotonic.markNow()) }
+    private val afterUnmute = List(20) { AudioWindow(shortArrayOf(2), TimeSource.Monotonic.markNow()) }
 
     private val mutedMidCall = Microphone {
         flow {

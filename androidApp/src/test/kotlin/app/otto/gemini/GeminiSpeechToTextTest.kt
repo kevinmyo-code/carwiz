@@ -9,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -226,7 +227,7 @@ class GeminiSpeechToTextTest {
         socket().hear("setup-complete")
     }
 
-    private fun window(sample: Short) = AudioWindow(ShortArray(AudioWindow.SAMPLES) { sample })
+    private fun window(sample: Short) = AudioWindow(ShortArray(AudioWindow.SAMPLES) { sample }, TimeSource.Monotonic.markNow())
 
     private fun kind(message: JsonObject): String {
         val realtime = message["realtimeInput"]?.jsonObject ?: return message.keys.single()
