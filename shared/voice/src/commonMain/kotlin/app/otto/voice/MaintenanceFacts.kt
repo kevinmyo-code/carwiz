@@ -21,7 +21,9 @@ internal object MaintenanceFacts {
             "called about a problem that could make the car unsafe, help with that first. Offer it in a few words, such as \"I can " +
             "start your maintenance log with a few quick questions. It takes a minute. Want to?\" If the user agrees, ask about one " +
             "item at a time, such as \"When was your last oil change?\", and save each answer that way. If the user does not know " +
-            "an item, wants to skip it, or turns the check down, save each item left as not known and move on."
+            "an item or wants to skip it, save only the item you asked about as not known, then ask the next. Never save an item you " +
+            "have not asked about as not known, unless the user turns the check down before you ask the first item: then save each " +
+            "item as not known. If the user stops partway, stop asking and save nothing more."
 
     fun guide(detailsMissing: Boolean): String =
         listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
