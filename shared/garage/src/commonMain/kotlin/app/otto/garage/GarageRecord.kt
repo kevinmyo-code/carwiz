@@ -96,6 +96,7 @@ internal data class CarRecord(
     val odometer: JsonElement? = null,
     val told: JsonElement? = null,
     val notKnown: JsonElement? = null,
+    val maintenance: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -106,9 +107,10 @@ internal data class CarRecord(
         odometer.readOrNull(OdometerRecord.serializer())?.reading(),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
+        maintenance() ?: MaintenanceLog(),
     )
 
-    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead())
+    fun problems(): List<GarageProblem> = listOfNotNull(vinNotRead(), odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead())
 
     fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of $name", it.toString()) }
 
@@ -127,6 +129,11 @@ internal data class CarRecord(
     private fun notKnownNotRead(): GarageProblem.DetailsNotRead? =
         notKnown?.takeIf { notKnown() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
+    private fun maintenance(): MaintenanceLog? = maintenance.readOrNull(MaintenanceRecord.serializer())?.log()
+
+    private fun maintenanceNotRead(): GarageProblem.DetailsNotRead? =
+        maintenance?.takeIf { maintenance() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
     private fun odometerNotRead(): GarageProblem.DetailsNotRead? =
         odometer?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
@@ -140,6 +147,7 @@ internal data class CarRecord(
             car.odometer?.let { recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(it)) },
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
             car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
+            car.maintenance.takeIf { it != MaintenanceLog() }?.let { recordJson.encodeToJsonElement(MaintenanceRecord.serializer(), MaintenanceRecord.of(it)) },
         )
     }
 }
