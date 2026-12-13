@@ -58,10 +58,10 @@ class AudioTrackSpeaker(
     override fun play(audio: ReplyAudio) = queue(audio.pcm)
 
     override fun stop() {
-        generation.incrementAndGet()
+        val stoppedAt = generation.incrementAndGet()
         queuedFrames = 0
         playingUntilMs = now()
-        writer.execute { guarded(::close) }
+        writer.execute { guarded { closeBefore(stoppedAt) } }
     }
 
     private fun queue(pcm: ShortArray) {
@@ -106,7 +106,10 @@ class AudioTrackSpeaker(
 
     private fun write(pcm: ShortArray, queuedIn: Int) {
         if (queuedIn != generation.get()) return
-        val out = track?.track ?: open(queuedIn)
+        val out = track?.takeIf { it.generation == queuedIn }?.track ?: run {
+            closeBefore(queuedIn)
+            open(queuedIn)
+        }
         var at = 0
         while (at < pcm.size && queuedIn == generation.get()) {
             val wrote = out.write(pcm, at, minOf(CHUNK_SAMPLES, pcm.size - at))
@@ -121,8 +124,8 @@ class AudioTrackSpeaker(
         log.write("speaker on rate=${ReplyAudio.SAMPLE_RATE_HZ}")
     }
 
-    private fun close() {
-        val out = synchronized(trackLock) { track.also { track = null } }?.track ?: return
+    private fun closeBefore(stoppedAt: Int) {
+        val out = synchronized(trackLock) { track?.takeIf { it.generation < stoppedAt }?.also { track = null } }?.track ?: return
         out.pause()
         out.flush()
         out.release()
