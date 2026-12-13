@@ -203,7 +203,7 @@ class ModelAndTools(
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
-        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+        if (call.name != OttoTool.Consult.toolName) return Answering(async { ToolOutcome.Told(answerOf(call, VendorWait.Tool) { tools.run(call, issues).told }) })
         return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)
             is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))

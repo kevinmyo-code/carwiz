@@ -20,7 +20,7 @@ class KnownIssuesWarmUpTest {
     }
 
     private suspend fun answer(issues: KnownIssues, car: CarSnapshot = m3Car): String =
-        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST).told
 
     @Test
     fun aCarIsLookedUpOnceHoweverOftenItIsWantedOrAskedAbout() = runTest {

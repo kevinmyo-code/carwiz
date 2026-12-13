@@ -12,6 +12,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.NoKnowledge
 import app.otto.voice.Recall
+import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,7 @@ class GeminiToolRoundTest {
         override fun car() = CarSnapshot.NoCar
         override fun adapter() = AdapterSeen.Never
         override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
-        override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String = readings.removeFirst()
+        override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer = ToolAnswer.Told(readings.removeFirst())
     }
 
     @Test

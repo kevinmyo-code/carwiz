@@ -14,7 +14,7 @@ internal object ConsultFacts {
     )
 
     suspend fun of(car: CarSnapshot, adapter: AdapterSeen, tools: CarTools, issues: KnownIssues): String = coroutineScope {
-        val readings = reads.map { async { tools.run(it, issues) } }
+        val readings = reads.map { async { tools.run(it, issues).told } }
         (carLines(car) + adapterLine(adapter) + readings.awaitAll()).joinToString("\n")
     }
 

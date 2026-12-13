@@ -70,7 +70,7 @@ class FirstPersonTest {
         val books = listOf(RecordingBook(last = lastWeek) to RecordingMaintenance(), RecordingBook() to RecordingMaintenance(Logged.NoCar))
         return books.flatMap { (details, maintenance) ->
             logServiceCalls.map { arguments ->
-                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now)
+                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now).told
             }
         }
     }

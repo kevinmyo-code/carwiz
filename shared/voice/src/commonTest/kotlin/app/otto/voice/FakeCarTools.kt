@@ -21,12 +21,12 @@ class FakeCarTools(
 
     override fun live() = window
 
-    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String {
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
         ran += call
         delay(takesMsFor[call.name] ?: takesMs)
         carAfter[call.name]?.let { snapshot = it }
         adapterAfter[call.name]?.let { adapter = it }
         windowAfter[call.name]?.let { window = it }
-        return results.getValue(call.name)
+        return ToolAnswer.Told(results.getValue(call.name))
     }
 }
