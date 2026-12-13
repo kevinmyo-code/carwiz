@@ -19,6 +19,7 @@ class BluetoothWatch(
     private val listed = MutableStateFlow(bluetoothListed())
     val connected: StateFlow<Boolean> = listed.asStateFlow()
     private var watching = false
+    private var spokenMode: AudioMode? = null
 
     private val watch = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = changed("added", added)
@@ -29,6 +30,7 @@ class BluetoothWatch(
     @Synchronized
     override fun route(mode: AudioMode): Boolean {
         startWatching()
+        spokenMode = mode.takeIf { it.spoken }
         return inner.route(mode)
     }
 
@@ -51,6 +53,7 @@ class BluetoothWatch(
     }
 
     private fun stopWatching() {
+        spokenMode = null
         if (!watching) return
         watching = false
         audio.unregisterAudioDeviceCallback(watch)
@@ -62,7 +65,9 @@ class BluetoothWatch(
         val bluetooth = devices.filter { it.type in bluetoothCallDevices }
         if (bluetooth.isEmpty()) return
         log.write("bluetooth $what device=${bluetooth.joinToString(",") { deviceName(it.type) }}")
-        listed.value = bluetoothListed()
+        val stillListed = bluetoothListed()
+        if (stillListed && listed.value && spokenMode == AudioMode.Handset) inner.route(AudioMode.Handset)
+        listed.value = stillListed
     }
 
     private fun bluetoothListed(): Boolean = callDevices().any { it.type in bluetoothCallDevices }

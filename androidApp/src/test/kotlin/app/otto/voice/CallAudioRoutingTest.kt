@@ -141,4 +141,16 @@ class CallAudioRoutingTest {
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
         assertTrue(log.any { "no handset" in it }, "log $log")
     }
+
+    @Test
+    fun droppingTheBluetoothDeviceInUseMovesTheCallToTheOtherOne() {
+        val headset = device(AudioDeviceInfo.TYPE_BLE_HEADSET)
+        shadowOf(audio).setAvailableCommunicationDevices(listOf(earpiece, speaker, carKit, headset))
+        val route = route()
+        route.routing.route(AudioMode.Handset)
+        assertEquals(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, audio.communicationDevice?.type)
+        shadowOf(audio).removeAvailableCommunicationDevice(carKit, true)
+        assertTrue(route.bluetooth.value)
+        assertEquals(AudioDeviceInfo.TYPE_BLE_HEADSET, audio.communicationDevice?.type)
+    }
 }
