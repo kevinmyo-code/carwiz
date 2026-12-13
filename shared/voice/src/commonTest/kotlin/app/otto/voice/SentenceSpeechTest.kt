@@ -8,6 +8,8 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -156,5 +158,51 @@ class SentenceSpeechTest {
         parts.speech.stop()
         assertFalse(parts.speech.playing)
         assertEquals(listOf<TurnMark>(TurnMark.BargeInStop(0.milliseconds)), marks.marks)
+    }
+
+    @Test
+    fun eachSentenceCountsAsSpokenOnceAllItsAudioReachesTheSpeaker() = runTest {
+        val parts = parts()
+        val spoken = mutableListOf<Pair<Long, Int>>()
+        parts.speech.speak(flowOf("One. Tw", "o."), onSpoken = { spoken += parts.speaker.played.size.toLong() to it }) {}
+        assertEquals(listOf(1L to "One.".length, 2L to "Two.".length), spoken)
+    }
+
+    @Test
+    fun aSentenceTheVoiceGivesNoAudioForDoesNotCountAsSpoken() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val silent = object : TextToSpeech {
+            override suspend fun warmUp() = Unit
+
+            override fun speak(sentence: String): Flow<ReplyAudio> = emptyFlow()
+        }
+        val speech = SentenceSpeech(silent, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val spoken = mutableListOf<Int>()
+        speech.speak(flowOf("One. Two."), onSpoken = { spoken += it }) {}
+        assertEquals(emptyList(), spoken)
+    }
+
+    @Test
+    fun aRecordedLineCountsAsSpokenWhenItIsPlayed() = runTest {
+        val parts = parts()
+        val line = OttoLine.Recorded(clip("pickup_1"))
+        var spoken = 0
+        parts.speech.say(line, onSpoken = { spoken += it }) {}
+        assertEquals(line.words.length, spoken)
+    }
+
+    @Test
+    fun aLateAnswersFillerIsMarkedFromWhenTheReplyStarted() = runTest {
+        val parts = parts()
+        parts.speech.speak(flow { delay(2_000); emit("One.") }) {}
+        assertEquals(listOf(TurnMark.FillerPlayed(SentenceSpeech.FILLER_AFTER_TURN_END_MS.milliseconds)), marks.all<TurnMark.FillerPlayed>())
+    }
+
+    @Test
+    fun anAnswerInTimeMarksNoFiller() = runTest {
+        val parts = parts()
+        parts.speech.speak(flowOf("One.")) {}
+        delay(10_000)
+        assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
     }
 }

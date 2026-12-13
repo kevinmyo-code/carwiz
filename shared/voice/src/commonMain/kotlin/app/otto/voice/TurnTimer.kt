@@ -84,6 +84,16 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun heardNoWords(since: TimeMark) = marks.mark(TurnMark.HeardNoWords(since.elapsedNow()))
 
+    fun turnStarted(state: CallState) = marks.mark(TurnMark.TurnStart(state))
+
+    fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))
+
+    fun greetingCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.GreetingCut(reason, shownChars, spokenChars))
+
+    fun fillerPlayed(since: TimeMark) = marks.mark(TurnMark.FillerPlayed(since.elapsedNow()))
+
+    fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
+
     fun bargeInHeard() {
         bargeIn = clock.markNow()
     }
