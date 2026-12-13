@@ -7,6 +7,7 @@ enum class LiveUnit(private val scale: (Units) -> ShownUnit) {
     Temperature({ ShownUnit(it.temperature.symbol, 0, it.temperature::fromCelsius) }),
     Rpm(same("rpm", 0)),
     Speed({ ShownUnit(it.speed.symbol, 0, it.speed::fromKilometresPerHour) }),
+    Distance({ ShownUnit(it.distance.symbol, 0, it.distance::fromKilometres) }),
     DegreesBeforeTopDeadCentre(same("° before top dead centre", 1)),
     GramsPerSecond(same("g/s", 1)),
     Volts(same("V", 2)),

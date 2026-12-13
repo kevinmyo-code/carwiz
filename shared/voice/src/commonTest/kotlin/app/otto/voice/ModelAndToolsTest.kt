@@ -3,7 +3,9 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -51,6 +53,29 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun aToolStillRunningAfterAMomentGetsAShortCheckingLineSoTheTurnIsNotSilent() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done, the light is off.")))
+        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done, the light is off."), said)
+        assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(OttoBrief.CHECKING_THE_CAR) })
+    }
+
+    @Test
+    fun aToolThatAnswersAtOnceGetsNoCheckingLine() = runTest {
+        val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
+        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 50)).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Done."), said)
+    }
+
+    @Test
+    fun ottoWhoAlreadySaidSomethingThisRoundGetsNoCheckingLine() = runTest {
+        val model = model(listOf(ModelEvent.Text("Let me look."), clearCodes), listOf(ModelEvent.Text("Done.")))
+        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf("Let me look.", "\n", "Done."), said)
+    }
+
+    @Test
     fun aRoundWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
@@ -68,10 +93,31 @@ class ModelAndToolsTest {
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun twoToolCallsInOneRoundWaitSideBySideAndAnswerInTheirOrder() = runTest {
+        val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 4_000L, "clear_codes" to 3_000L))
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertTrue(testScheduler.currentTime < 6_000, "the turn took ${testScheduler.currentTime} ms")
+        assertEquals(
+            listOf(ModelMessage.ToolAnswered("read_codes", "P0420"), ModelMessage.ToolAnswered("clear_codes", "cleared")),
+            model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>(),
+        )
+    }
+
+    @Test
+    fun theCheckingLineIsSaidOnceATurnEvenWhenASecondRoundWaitsToo() = runTest {
+        val model = model(listOf(clearCodes), listOf(readCodes), listOf(ModelEvent.Text("Done.")))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 3_000)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done."), said)
+    }
+
     @Test
     fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 5_000)
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
         val answerer = answerer(model, tools)
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
         delay(7_000)

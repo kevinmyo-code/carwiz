@@ -33,10 +33,7 @@ enum class LivePid(
 
     fun labelIn(oxygenSensors: OxygenSensorLayout): String = naming.labelIn(oxygenSensors)
 
-    internal fun valueIn(message: List<Int>): Double? {
-        val data = message.drop(2)
-        return if (data.size < dataBytes) null else formula(data)
-    }
+    internal fun valueIn(data: List<Int>): Double? = if (data.size < dataBytes) null else formula(data)
 }
 
 internal sealed interface LiveNaming {
