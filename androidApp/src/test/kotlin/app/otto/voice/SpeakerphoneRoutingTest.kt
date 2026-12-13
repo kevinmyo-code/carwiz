@@ -34,12 +34,11 @@ class SpeakerphoneRoutingTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    private fun regainFocus() {
-        val listener = ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(
+    private fun focusChange(change: Int) {
+        ReflectionHelpers.callInstanceMethod<AudioManager.OnAudioFocusChangeListener>(
             shadowOf(audio).lastAudioFocusRequest.audioFocusRequest,
             "getOnAudioFocusChangeListener",
-        )
-        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)
+        ).onAudioFocusChange(change)
     }
 
     @Test
@@ -116,13 +115,16 @@ class SpeakerphoneRoutingTest {
     }
 
     @Test
-    fun regainingFocusAfterAPhoneCallStartsScoAgain() {
+    fun aPhoneCallReleasesScoWithoutTurningTheSpeakerOnAndItsEndStartsScoAgain() {
         shadowOf(audio).setOutputDevices(listOf(speaker, carKit))
         routing().route(AudioMode.Speaker)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
+        focusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         sco(AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
-        assertTrue(audio.isSpeakerphoneOn)
-        regainFocus()
+        assertFalse(audio.isSpeakerphoneOn)
+        assertFalse(audio.isBluetoothScoOn)
+        assertEquals(AudioManager.MODE_NORMAL, audio.mode)
+        focusChange(AudioManager.AUDIOFOCUS_GAIN)
         sco(AudioManager.SCO_AUDIO_STATE_CONNECTED)
         assertTrue(audio.isBluetoothScoOn)
         assertFalse(audio.isSpeakerphoneOn)

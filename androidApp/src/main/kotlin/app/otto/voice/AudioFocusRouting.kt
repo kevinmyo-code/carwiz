@@ -23,7 +23,10 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
             return inner.route(mode).also { giveBack() }
         }
         val held = requested
-        take()
+        if (!take()) {
+            spokenMode = mode
+            return true
+        }
         val routed = inner.route(mode)
         if (routed) spokenMode = mode else if (!held) giveBack()
         return routed
@@ -48,6 +51,7 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
             cause != null -> {
                 log.write("focus changed to ${focusChangeName(change)}, holding the call")
                 holding.value = CallHold.Held(cause)
+                inner.release()
             }
             change == AudioManager.AUDIOFOCUS_GAIN -> {
                 log.write("focus changed to gain, rerouting mode=${mode.name}")
@@ -58,12 +62,14 @@ class AudioFocusRouting(private val inner: AudioRouting, private val audio: Audi
         }
     }
 
-    private fun take() {
-        if (requested && holding.value == CallHold.Released) return
+    private fun take(): Boolean {
+        if (requested && holding.value == CallHold.Released) return true
         requested = true
         val result = audio.requestAudioFocus(request)
         log.write("focus gain=transient result=${focusResultName(result)}")
-        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) holding.value = CallHold.Released
+        val granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        holding.value = if (granted) CallHold.Released else CallHold.Held(HoldCause.Refused)
+        return granted
     }
 
     private fun giveBack() {
@@ -82,7 +88,7 @@ private val holdCauses = mapOf(
 private fun focusResultName(result: Int): String = when (result) {
     AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> "granted"
     AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> "delayed"
-    AudioManager.AUDIOFOCUS_REQUEST_FAILED -> "FAILED, other audio may keep playing"
+    AudioManager.AUDIOFOCUS_REQUEST_FAILED -> "FAILED, holding the call"
     else -> "unknown_$result"
 }
 

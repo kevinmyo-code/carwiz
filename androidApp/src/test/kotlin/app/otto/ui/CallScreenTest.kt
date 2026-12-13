@@ -166,6 +166,12 @@ class CallScreenTest {
     }
 
     @Test
+    fun aCallHeldBecauseFocusWasRefusedTellsTheUserHowToResume() {
+        show(pickedUp.copy(hold = HoldCause.Refused))
+        compose.onNodeWithText("Tap Speaker to resume").assertIsDisplayed()
+    }
+
+    @Test
     fun aHeldCallInChatOnlyStillSaysWhatOttoIsDoing() {
         show(pickedUp.copy(hold = HoldCause.Loss, mode = AudioMode.ChatOnly))
         compose.onNodeWithText("LISTENING").assertExists()

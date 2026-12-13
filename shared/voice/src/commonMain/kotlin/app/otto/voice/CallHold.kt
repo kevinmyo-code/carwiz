@@ -9,4 +9,5 @@ sealed interface CallHold {
 enum class HoldCause(val wire: String) {
     Loss("loss"),
     LossTransient("loss_transient"),
+    Refused("refused"),
 }

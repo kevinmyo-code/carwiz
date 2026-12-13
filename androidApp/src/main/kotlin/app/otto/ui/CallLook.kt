@@ -15,7 +15,7 @@ fun callLook(screen: CallScreenState): CallLook =
 
 @StringRes
 fun holdHint(screen: CallScreenState): Int? = when (screen.heldCause) {
-    HoldCause.Loss -> R.string.call_hold_tap_speaker
+    HoldCause.Loss, HoldCause.Refused -> R.string.call_hold_tap_speaker
     HoldCause.LossTransient, null -> null
 }
 

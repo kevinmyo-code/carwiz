@@ -100,12 +100,15 @@ class AudioFocusRoutingTest {
     }
 
     @Test
-    fun aRefusedFocusIsLoggedLoudlyAndTheCallStillRoutes() {
+    fun aCallStartedWhileFocusIsRefusedStartsHeldAndRoutesNothing() {
         phoneWithSpeaker()
         shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
         val routing = callAudioRouting(app, { log += it }) { true }
         assertTrue(routing.route(AudioMode.Speaker))
         assertTrue(log.any { "result=FAILED" in it }, "log $log")
+        assertEquals(CallHold.Held(HoldCause.Refused), routing.holds.value)
+        assertNull(audio.communicationDevice)
+        assertEquals(AudioManager.MODE_NORMAL, audio.mode)
     }
 
     private fun focusChange(change: Int) {
@@ -133,7 +136,8 @@ class AudioFocusRoutingTest {
         routing.route(AudioMode.Speaker)
         focusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         assertEquals(CallHold.Held(HoldCause.LossTransient), routing.holds.value)
-        audio.clearCommunicationDevice()
+        assertNull(audio.communicationDevice)
+        assertEquals(AudioManager.MODE_NORMAL, audio.mode)
         focusChange(AudioManager.AUDIOFOCUS_GAIN)
         assertEquals(CallHold.Released, routing.holds.value)
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
@@ -166,11 +170,27 @@ class AudioFocusRoutingTest {
         routing.route(AudioMode.Speaker)
         focusChange(AudioManager.AUDIOFOCUS_LOSS)
         shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
-        routing.route(AudioMode.Speaker)
-        assertEquals(CallHold.Held(HoldCause.Loss), routing.holds.value)
+        assertTrue(routing.route(AudioMode.Speaker))
+        assertEquals(CallHold.Held(HoldCause.Refused), routing.holds.value)
+        assertNull(audio.communicationDevice)
         shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
         routing.route(AudioMode.Speaker)
         assertEquals(CallHold.Released, routing.holds.value)
+        assertEquals(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, audio.communicationDevice?.type)
         assertNull(shadowOf(audio).lastAbandonedAudioFocusRequest)
+    }
+
+    @Test
+    fun aSpeakerTapAfterChatOnlyWhileThePhoneCallLastsStaysHeldAndRoutesNothing() {
+        phoneWithSpeaker()
+        val routing = callAudioRouting(app, { log += it }) { true }
+        routing.route(AudioMode.Speaker)
+        focusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        routing.route(AudioMode.ChatOnly)
+        shadowOf(audio).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        assertTrue(routing.route(AudioMode.Speaker))
+        assertEquals(CallHold.Held(HoldCause.Refused), routing.holds.value)
+        assertNull(audio.communicationDevice)
+        assertEquals(AudioManager.MODE_NORMAL, audio.mode)
     }
 }
