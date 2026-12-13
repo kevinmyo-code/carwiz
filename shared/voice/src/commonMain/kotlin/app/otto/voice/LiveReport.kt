@@ -71,15 +71,15 @@ internal object LiveReport {
             "newest ${amount(newest.value)} ${ago(newest.at, now)}, ${values.size} readings$failures"
     }
 
-    private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals)} $unit"
+    private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
 
     private fun ago(at: ComparableTimeMark, now: ComparableTimeMark): String = "${(now - at).inWholeSeconds} s ago"
 }
 
-internal fun Double.rounded(decimals: Int): String {
+internal fun Double.rounded(decimals: Int, signed: Boolean = false): String {
     val scaled = (this * 10.0.pow(decimals)).roundToLong()
-    if (decimals == 0) return scaled.toString()
+    val sign = if (scaled < 0) "-" else if (signed && scaled > 0) "+" else ""
     val digits = abs(scaled).toString().padStart(decimals + 1, '0')
-    val sign = if (scaled < 0) "-" else ""
+    if (decimals == 0) return "$sign$digits"
     return "$sign${digits.dropLast(decimals)}.${digits.takeLast(decimals)}"
 }

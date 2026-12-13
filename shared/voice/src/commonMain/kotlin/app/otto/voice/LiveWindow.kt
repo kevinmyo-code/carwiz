@@ -10,7 +10,7 @@ sealed interface LivePoint {
     data class Failed(override val at: ComparableTimeMark, val reason: String) : LivePoint
 }
 
-data class LiveSeries(val name: String, val unit: String, val decimals: Int, val points: List<LivePoint>)
+data class LiveSeries(val name: String, val unit: String, val decimals: Int, val points: List<LivePoint>, val signed: Boolean = false)
 
 sealed interface LiveState {
     data object Starting : LiveState

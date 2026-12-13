@@ -23,7 +23,7 @@ private fun frame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
     meaning = (SaeCodeMeanings.of(frame.code) as? CodeMeaning.Known)?.text,
     values = frame.values.entries.sortedBy { it.key.ordinal }.map { (pid, reading) ->
         val shown = pid.unit.shownIn(units)
-        FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of))
+        FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of), shown.signed)
     },
     notInFrame = LivePid.entries.filter { it !in frame.values }.map { it.labelIn(frame.oxygenSensors) },
 )

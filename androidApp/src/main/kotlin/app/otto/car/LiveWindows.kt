@@ -19,7 +19,7 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
     state = state(live.status, live.oxygenSensors),
     series = live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
         val shown = pid.unit.shownIn(units)
-        LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) })
+        LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) }, shown.signed)
     },
 )
 

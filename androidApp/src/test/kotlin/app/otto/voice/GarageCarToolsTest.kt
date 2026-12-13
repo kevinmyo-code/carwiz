@@ -115,4 +115,19 @@ class GarageCarToolsTest {
         assertTrue("- vehicle speed: lowest 25 mph 3 s ago, highest 31 mph 1 s ago" in us, us)
         assertTrue("- vehicle speed: lowest 40 km/h 3 s ago, highest 50 km/h 1 s ago" in metric, metric)
     }
+
+    @Test
+    fun fuelTrimsReachOttoWithTheirSignSoALeanTrimCannotBeMisreadAsSmall() = runTest {
+        val live = CallLive(
+            LiveStatus.Sampling(setOf(LivePid.LongTermFuelTrimBank1, LivePid.ShortTermFuelTrimBank1)),
+            mapOf(
+                LivePid.ShortTermFuelTrimBank1 to listOf(LiveSample(second(9), Reading.Read(-3.125))),
+                LivePid.LongTermFuelTrimBank1 to listOf(LiveSample(second(9), Reading.Read(10.15625))),
+            ),
+        )
+        val lines = LiveBlock.of(tools(live).live()).text.lines()
+        assertEquals("- short term fuel trim bank 1: -3.1 %, 1 s ago", lines[2])
+        assertEquals("- long term fuel trim bank 1: +10.2 %, 1 s ago", lines[3])
+    }
 }
+
