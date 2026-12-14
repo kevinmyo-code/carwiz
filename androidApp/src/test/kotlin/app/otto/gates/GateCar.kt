@@ -8,6 +8,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ScanHistory
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
@@ -30,7 +31,7 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
             is CarSnapshot.Scanned -> snapshot.setup
             CarSnapshot.NoCar -> error("the preset $key has no car to scan")
         }
-        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup)
+        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
     }
 
     companion object {
@@ -57,11 +58,14 @@ private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapsho
     ),
 )
 
+private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
+
 private fun scanned(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
     car.car,
     SCANNED_ON,
     CALL_ON,
-    listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1")),
+    catalystCode,
     notRead = emptyList(),
     car.setup,
+    ScanHistory.ofOneScan(SCANNED_ON, catalystCode),
 )

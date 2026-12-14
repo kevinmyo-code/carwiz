@@ -171,6 +171,7 @@ internal data class ScanRecord(
     val permanent: ReadRecord<List<String>>,
     val readiness: ReadRecord<ReadinessRecord>,
     val odometer: ReadRecord<CarOdometerRecord>? = null,
+    val freezeFrame: ReadRecord<FreezeFrameRecord>? = null,
 ) {
     fun scan() = Scan(
         Instant.fromEpochMilliseconds(at),
@@ -181,6 +182,7 @@ internal data class ScanRecord(
             permanent = permanent.reading(::parseCodes),
             readiness = readiness.reading(ReadinessRecord::readiness),
             odometer = odometer?.reading(CarOdometerRecord::odometer),
+            freezeFrame = freezeFrame?.reading(FreezeFrameRecord::frame),
         ),
     )
 
@@ -194,6 +196,7 @@ internal data class ScanRecord(
                 permanent = ReadRecord.of(permanent, ::codeTexts),
                 readiness = ReadRecord.of(readiness, ReadinessRecord::of),
                 odometer = odometer?.let { ReadRecord.of(it, CarOdometerRecord::of) },
+                freezeFrame = freezeFrame?.let { ReadRecord.of(it, FreezeFrameRecord::of) },
             )
         }
     }
@@ -240,6 +243,7 @@ internal data class ReadRecord<T>(val value: T? = null, val failure: String? = n
             "Rejected" -> Reading.NotRead.Rejected
             "TimedOut" -> Reading.NotRead.TimedOut
             "ProtocolUnknown" -> Reading.NotRead.ProtocolUnknown
+            "NotAsked" -> Reading.NotRead.NotAsked
             "AdapterError" -> Reading.NotRead.AdapterError(message.orEmpty())
             else -> Reading.NotRead.Garbled
         }
@@ -253,6 +257,7 @@ internal data class ReadRecord<T>(val value: T? = null, val failure: String? = n
             Reading.NotRead.TimedOut -> ReadRecord(failure = "TimedOut")
             Reading.NotRead.Garbled -> ReadRecord(failure = "Garbled")
             Reading.NotRead.ProtocolUnknown -> ReadRecord(failure = "ProtocolUnknown")
+            Reading.NotRead.NotAsked -> ReadRecord(failure = "NotAsked")
             is Reading.NotRead.AdapterError -> ReadRecord(failure = "AdapterError", message = reading.message)
         }
     }

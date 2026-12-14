@@ -6,6 +6,7 @@ import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
 import app.otto.garage.decodePending
 import app.otto.garage.notKnownDetails
+import app.otto.garage.scanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -31,7 +32,8 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         quickCheckOfferDue = car.maintenance.offerDue(now),
         vinDecodePending = car.decodePending,
     )
-    val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
+    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup)
+    val latest = car.scans.last()
     return CarSnapshot.Scanned(
         car = car.name,
         at = latest.at,
@@ -39,6 +41,7 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         codes = latest.reads.activeCodes().map { carCode(it.code) },
         notRead = latest.reads.notRead(),
         setup = setup,
+        history = history.withCodes(::carCode),
     )
 }
 

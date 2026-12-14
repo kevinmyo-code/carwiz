@@ -9,6 +9,7 @@ sealed interface Reading<out T> {
         data object TimedOut : NotRead
         data object Garbled : NotRead
         data object ProtocolUnknown : NotRead
+        data object NotAsked : NotRead
         data class AdapterError(val message: String) : NotRead
     }
 }

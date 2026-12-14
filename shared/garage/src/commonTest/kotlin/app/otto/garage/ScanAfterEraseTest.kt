@@ -26,8 +26,8 @@ class ScanAfterEraseTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { _, _ -> reply.await() },
-        readOpenLink = { reply.await() },
+        read = { _, _, _ -> reply.await() },
+        readOpenLink = { _, _ -> reply.await() },
         decodeVin = { VinDecode.Failed(LookupProblem.Unreachable) },
     )
 

@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterStart
 import app.otto.obd.DebugLog
+import app.otto.obd.FrameWanted
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanOutcome
@@ -90,24 +91,24 @@ class AdapterLink(
         replace(null)
     }
 
-    suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?): Connection<ScanOutcome> {
-        val reply = CompletableDeferred<Connection<ScanOutcome>>()
-        if (askHeld(adapter, reply)) wake() else replace(Hold(adapter, known, restored = false).also { it.ask(reply) })
-        return reply.await()
+    suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?, frameWanted: FrameWanted = FrameWanted.Always): Connection<ScanOutcome> {
+        val asked = ScanAsk(frameWanted)
+        if (askHeld(adapter, asked)) wake() else replace(Hold(adapter, known, restored = false).also { it.ask(asked) })
+        return asked.reply.await()
     }
 
-    suspend fun scanOpenLink(adapter: NearbyAdapter): Connection<ScanOutcome> {
-        val reply = CompletableDeferred<Connection<ScanOutcome>>()
+    suspend fun scanOpenLink(adapter: NearbyAdapter, frameWanted: FrameWanted = FrameWanted.Always): Connection<ScanOutcome> {
+        val scan = ScanAsk(frameWanted)
         val asked = linkChange.withLock {
             val open = (current.value as? LinkState.Connected)?.adapter?.address == adapter.address
-            open && askHeld(adapter, reply)
+            open && askHeld(adapter, scan)
         }
-        return if (asked) reply.await() else Connection.Failed(ScanProblem.LinkLost)
+        return if (asked) scan.reply.await() else Connection.Failed(ScanProblem.LinkLost)
     }
 
-    private fun askHeld(adapter: NearbyAdapter, reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
+    private fun askHeld(adapter: NearbyAdapter, asked: ScanAsk): Boolean {
         val held = wanted.value ?: return false
-        return held.adapter.address == adapter.address && held.ask(reply)
+        return held.adapter.address == adapter.address && held.ask(asked)
     }
 
     private fun replace(next: Hold?) {
@@ -195,9 +196,13 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
+    private class ScanAsk(val frameWanted: FrameWanted) {
+        val reply = CompletableDeferred<Connection<ScanOutcome>>()
+    }
+
     private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, restored: Boolean) {
-        private val requests = Channel<CompletableDeferred<Connection<ScanOutcome>>>(Channel.UNLIMITED) {
-            it.complete(Connection.Failed(ScanProblem.LinkLost))
+        private val requests = Channel<ScanAsk>(Channel.UNLIMITED) {
+            it.reply.complete(Connection.Failed(ScanProblem.LinkLost))
         }
         private val scanAsked = Channel<Unit>(Channel.CONFLATED)
 
@@ -209,20 +214,20 @@ class AdapterLink(
 
         @Volatile var pausing = false
 
-        fun ask(reply: CompletableDeferred<Connection<ScanOutcome>>): Boolean {
-            val taken = requests.trySend(reply).isSuccess
+        fun ask(asked: ScanAsk): Boolean {
+            val taken = requests.trySend(asked).isSuccess
             if (taken) scanAsked.trySend(Unit)
             return taken
         }
 
         suspend fun serve(ready: ReadyAdapter) = coroutineScope {
             val answering = launch {
-                for (reply in requests) {
+                for (asked in requests) {
                     scanAsked.tryReceive()
                     try {
-                        reply.complete(Connection.Open(ready.scan()))
+                        asked.reply.complete(Connection.Open(ready.scan(asked.frameWanted)))
                     } finally {
-                        reply.complete(if (pausing) Connection.Failed(ScanProblem.Paused) else Connection.Open(ScanOutcome.LinkLost))
+                        asked.reply.complete(if (pausing) Connection.Failed(ScanProblem.Paused) else Connection.Open(ScanOutcome.LinkLost))
                     }
                 }
             }
@@ -235,7 +240,7 @@ class AdapterLink(
         }
 
         fun failWaiting(problem: ScanProblem) {
-            while (true) requests.tryReceive().getOrNull()?.complete(Connection.Failed(problem)) ?: break
+            while (true) requests.tryReceive().getOrNull()?.reply?.complete(Connection.Failed(problem)) ?: break
             scanAsked.tryReceive()
         }
 

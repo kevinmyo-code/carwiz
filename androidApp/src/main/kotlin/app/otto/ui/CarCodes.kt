@@ -16,7 +16,7 @@ import app.otto.R
 import app.otto.garage.ActiveCode
 import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
-import app.otto.garage.codeHistory
+import app.otto.garage.scanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
@@ -73,7 +73,7 @@ private fun tagTone(kind: CodeKind): TagTone = when (kind) {
 
 @Composable
 fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
-    val history = car.codeHistory()
+    val history = car.scanHistory()?.codes.orEmpty()
     if (history.isEmpty()) return
     Section(modifier) {
         SectionTitle(stringResource(R.string.history))
