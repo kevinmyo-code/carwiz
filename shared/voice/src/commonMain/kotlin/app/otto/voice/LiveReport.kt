@@ -12,7 +12,7 @@ internal object LiveReport {
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
 
     fun block(live: LiveWindow): LiveBlock {
-        val newest = live.series.mapNotNull { series -> series.points.lastOrNull()?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
+        val newest = live.series.mapNotNull { series -> series.shown(live.state)?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
         val text = buildList {
             add(BLOCK_HEADING)
             add(stateLine(live.state, hasValues = newest.isNotEmpty()))
@@ -22,6 +22,9 @@ internal object LiveReport {
         }.joinToString("\n")
         return LiveBlock(text, newestValueAge(live), live.state)
     }
+
+    private fun LiveSeries.shown(state: LiveState): LivePoint? =
+        if (state is LiveState.Sampling) points.lastOrNull() else points.lastOrNull { it is LivePoint.Value }
 
     private fun newestValueAge(live: LiveWindow): Duration? =
         live.series.mapNotNull { series -> series.points.lastOrNull { it is LivePoint.Value } }.minOfOrNull { live.at - it.at }
