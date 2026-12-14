@@ -45,7 +45,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         notRead = latest.reads.notRead(),
         setup = setup,
         history = history.withCodes(::carCode),
-        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt) },
+        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
     )
 }
 
@@ -55,6 +55,8 @@ private fun meaning(meaning: CodeMeaning): String = when (meaning) {
     is CodeMeaning.Known -> meaning.text
     CodeMeaning.Unknown -> "Meaning not known"
 }
+
+private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 
 private fun CarScan.notRead(): List<String> = listOf(
     "VIN" to vin,

@@ -75,4 +75,11 @@ class SavedFrameFactsTest {
         assertTrue("sensor 3 downstream" !in line, line)
         assertTrue(line.endsWith("doing this now."), line)
     }
+
+    @Test
+    fun aFrameWhoseCodeIsGoneSaysSo() {
+        val line = checkNotNull(frameLine(frame(whatTheEngineWasDoing).copy(codeGone = true)))
+        assertTrue(line.startsWith("- Saved freeze frame for P0420 (P0420 is no longer stored), read in the scan on 2026-12-08"), line)
+        assertTrue(line.endsWith("doing this now."), line)
+    }
 }

@@ -184,9 +184,13 @@ class CarSnapshotsTest {
         OxygenSensorLayout.Unknown,
     )
 
-    private fun savedFrame(units: Units, frame: Reading<FreezeFrame>? = Reading.Read(catalystFrame)): SavedFrame? {
+    private fun savedFrame(
+        units: Units,
+        frame: Reading<FreezeFrame>? = Reading.Read(catalystFrame),
+        latestStored: Reading<List<DtcCode>> = codes("P0420"),
+    ): SavedFrame? {
         val read = Scan(at - 2.days, reads(stored = codes("P0420")).copy(freezeFrame = frame))
-        val gti = car("GTI").copy(scans = listOf(read, Scan(at, reads(stored = codes("P0420")))))
+        val gti = car("GTI").copy(scans = listOf(read, Scan(at, reads(stored = latestStored))))
         return (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, units) as CarSnapshot.Scanned).savedFrame
     }
 
@@ -222,5 +226,17 @@ class CarSnapshotsTest {
     fun aCarWithNoSavedFrameGivesOttoNone() {
         assertNull(savedFrame(Units.UsCustomary, frame = null))
         assertNull(savedFrame(Units.UsCustomary, frame = Reading.NotRead.TimedOut))
+    }
+
+    @Test
+    fun aFrameWhoseCodeTheLatestScanNoLongerHasIsMarkedGone() {
+        assertEquals(false, assertNotNull(savedFrame(Units.UsCustomary)).codeGone)
+        assertEquals(true, assertNotNull(savedFrame(Units.UsCustomary, latestStored = codes())).codeGone)
+        assertEquals(true, assertNotNull(savedFrame(Units.UsCustomary, latestStored = codes("P0171"))).codeGone)
+    }
+
+    @Test
+    fun aFrameIsNotMarkedGoneWhenTheLatestScanCouldNotReadTheStoredCodes() {
+        assertEquals(false, assertNotNull(savedFrame(Units.UsCustomary, latestStored = Reading.NotRead.TimedOut)).codeGone)
     }
 }

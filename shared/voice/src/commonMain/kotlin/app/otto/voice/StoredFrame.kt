@@ -20,4 +20,4 @@ sealed interface StoredFrame {
     data class Frame(val code: String, val meaning: String?, val values: List<FrameValue>, val notInFrame: List<String>) : StoredFrame
 }
 
-data class SavedFrame(val frame: StoredFrame.Frame, val readAt: Instant)
+data class SavedFrame(val frame: StoredFrame.Frame, val readAt: Instant, val codeGone: Boolean = false)
