@@ -15,6 +15,7 @@ import kotlin.time.Instant
 val gtiWithACatalystCode = CarSnapshot.Scanned(
     car = "GTI",
     at = Instant.parse("2026-12-11T08:00:00Z"),
+    asOf = Instant.parse("2026-12-11T09:30:00Z"),
     codes = listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
     notRead = emptyList(),
     setup = CarSetup(
@@ -33,7 +34,7 @@ val gtiNotSetUp = CarSnapshot.NotScanned(
     CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }),
 )
 
-val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), codes = emptyList())
+val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), asOf = Instant.parse("2026-12-11T18:00:00Z"), codes = emptyList())
 
 val civicWithTwoCodes = gtiWithACatalystCode.copy(
     car = "Civic",

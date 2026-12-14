@@ -100,7 +100,7 @@ class CarSnapshotsTest {
         val gti = car("GTI").copy(scans = listOf(latest))
         val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
-            CarSnapshot.Scanned(car = "GTI", at = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
+            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
         )
     }

@@ -355,8 +355,9 @@ Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with n
 Otto's car facts and tool replies give dates on the phone's calendar, not in UTC. A reading at 9 pm in California on 2026-12-10 is 2026-12-10, though UTC is already on 2026-12-11.
 
 - `CalendarDay` in `shared/voice` is the one place that turns an `Instant` into a date. It uses `kotlinx-datetime`.
-- `CalendarDay.onPhone` dates a moment in the phone's zone: an odometer reading, when the NHTSA records were read, and when the user told a service in months. `CalendarDay.daysBetween` counts the odometer's "today" and "yesterday" on the same calendar. The model year limit and the past-date check in `log_service` use the phone's day too.
+- `CalendarDay.onPhone` dates a moment in the phone's zone: an odometer reading, the last scan, when the NHTSA records were read, and when the user told a service in months. `CalendarDay.daysBetween` counts the days since an odometer reading or the last scan on the same calendar, and `DayAge` words them as "today", "yesterday" or "N days ago". `CarSnapshot.Scanned.asOf` is the moment the app built the snapshot, as `OdometerFacts.asOf` is for the odometer. The model year limit and the past-date check in `log_service` use the phone's day too.
 - `CalendarDay.given` reads a day the user or NHTSA gave. These are stored as midnight UTC, so they read back in UTC and stay the same day in every zone.
+- The maintenance list in the Android app follows the same two rules: a day the user gave reads in UTC, and a month told on a call reads in the phone's zone.
 - The zone reaches the facts the way the units do. `OttoCall` takes it and passes it to the brief, through `ModelRequest`, and to the consult. Each `CarTools` passes its own zone to `OttoTool.answer`, as it passes its own clock. The Android app and the iPhone app pass `TimeZone.currentSystemDefault()`. Tests pass a fixed zone.
 
 ## Calls and the link in the background

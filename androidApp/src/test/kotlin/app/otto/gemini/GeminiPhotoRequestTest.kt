@@ -33,7 +33,7 @@ import okhttp3.mockwebserver.MockWebServer
 class GeminiPhotoRequestTest {
     private val server = MockWebServer().apply { start() }
     private val model = GeminiLanguageModel(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.Direct("fake-key", server.url("/").toString()), VoiceLog {}), Units.UsCustomary)
-    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")))
+    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")))
     private val recall = Recall(emptyList(), emptyList())
     private val tinyJpeg = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 

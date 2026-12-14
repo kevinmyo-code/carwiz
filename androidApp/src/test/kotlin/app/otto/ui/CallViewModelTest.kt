@@ -55,7 +55,7 @@ class CallViewModelTest {
     private val holds = MutableStateFlow<CallHold>(CallHold.Released)
     private val bluetooth = MutableStateFlow(false)
     private val log = mutableListOf<String>()
-    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
+    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
 
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 

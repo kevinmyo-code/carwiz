@@ -179,7 +179,7 @@ object OttoBrief {
     private fun scannedLines(car: CarSnapshot.Scanned, units: Units, zone: TimeZone): List<String> = buildList {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
-        add("- Last scan: ${car.at}.")
+        add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")
         if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")

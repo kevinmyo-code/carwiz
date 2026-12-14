@@ -47,6 +47,7 @@ class DemoLanguageModelTest {
         val scanned = scannedWithNothingMissing(
             "GTI",
             at,
+            at,
             listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"), CarCode("P0171", "System too lean, bank 1")),
         )
         assertEquals(
@@ -57,10 +58,10 @@ class DemoLanguageModelTest {
 
     @Test
     fun aClearScanThatMissedSomethingSaysWhatItMissed() = runTest {
-        assertEquals("The GTI showed no codes at its last scan.", answer(scannedWithNothingMissing("GTI", at, emptyList())))
+        assertEquals("The GTI showed no codes at its last scan.", answer(scannedWithNothingMissing("GTI", at, at, emptyList())))
         assertEquals(
             "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
-            answer(scannedWithNothingMissing("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"))),
+            answer(scannedWithNothingMissing("GTI", at, at, emptyList(), listOf("pending codes", "readiness monitors"))),
         )
     }
 
