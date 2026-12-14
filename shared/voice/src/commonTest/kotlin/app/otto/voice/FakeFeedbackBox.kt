@@ -14,4 +14,4 @@ class FakeFeedbackBox(private val answer: suspend () -> FeedbackSent = { Feedbac
 
 val unusedFeedbackBox = FeedbackBox { error("this test sends no feedback") }
 
-val unusedFeedback = FeedbackTool(unusedFeedbackBox, RecentTurnMarks()) {}
+val unusedFeedback: FeedbackTool get() = FeedbackTool(unusedFeedbackBox, RecentTurnMarks()) {}

@@ -5,10 +5,37 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withTimeoutOrNull
 
 class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMarks, private val log: VoiceLog) {
-    suspend fun send(call: ModelEvent.ToolCall, turn: FeedbackTurn): ToolOutcome {
+    private var askedOnTurn: Int? = null
+    private var waiting: ReadBack? = null
+
+    fun admit(call: ModelEvent.ToolCall, turn: Int, userSaid: String?): ToolOutcome {
+        if (askedOnTurn == turn) return refused(FeedbackRefusal.TurnCapReached)
         val asked = FeedbackAsked.of(call.arguments) ?: return refused(FeedbackRefusal.NotValid)
-        FeedbackRefusal.of(turn)?.let { return refused(it) }
-        val feedback = asked.feedback(turn.userWords, marks.lastTurns())
+        val said = userSaid?.trim()?.takeIf { it.isNotEmpty() } ?: return refused(FeedbackRefusal.NoWords)
+        askedOnTurn = turn
+        return ToolOutcome.ReadBack(asked.feedback(said.take(USER_SAID_CHARS), marks.lastTurns()))
+    }
+
+    fun readBack(turn: Int, feedback: Feedback) {
+        waiting = ReadBack(turn, feedback)
+        log.write("feedback read_back type=${feedback.type.wire}")
+    }
+
+    fun interrupted() {
+        if (waiting == null) return
+        waiting = null
+        log.write("feedback voided")
+    }
+
+    fun answered(turn: Int, userSaid: String?): Feedback? {
+        val readBack = waiting ?: return null
+        waiting = null
+        if (readBack.turn == turn - 1 && FeedbackYes.sendsIt(userSaid)) return readBack.feedback
+        log.write("feedback dropped")
+        return null
+    }
+
+    suspend fun send(feedback: Feedback): String {
         val sent = sending(feedback)
         log.write(
             when (sent) {
@@ -16,7 +43,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
                 is FeedbackSent.Failed -> "feedback not_sent type=${feedback.type.wire} cause=${sent.cause}"
             },
         )
-        return FeedbackOutcome.of(sent)
+        return FeedbackOutcome.line(sent)
     }
 
     private fun refused(refusal: FeedbackRefusal): ToolOutcome {
@@ -32,8 +59,11 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         FeedbackSent.Failed(failed::class.simpleName ?: "Exception")
     }
 
-    private companion object {
-        val SEND_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
-        const val TIMED_OUT = "timed_out"
+    private data class ReadBack(val turn: Int, val feedback: Feedback)
+
+    companion object {
+        const val USER_SAID_CHARS = 2_000
+        private val SEND_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
+        private const val TIMED_OUT = "timed_out"
     }
 }

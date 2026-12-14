@@ -23,7 +23,7 @@ import okhttp3.mockwebserver.SocketPolicy
 class BackendFeedbackBoxTest {
     private val server = MockWebServer().apply { start() }
     private val box = BackendFeedbackBox(OkHttpClient(), server.url("/").toString(), appVersion = "0.4.1")
-    private val words = listOf("I have a suggestion: the app should show my fuel economy.", "Yes, send it.")
+    private val said = "I have a suggestion: the app should show my fuel economy."
 
     @AfterTest
     fun stop() = server.shutdown()
@@ -37,13 +37,13 @@ class BackendFeedbackBoxTest {
     @Test
     fun aSuggestionPostsItsSummaryWordsVersionAndPlatformAndNoTurnMarks() = runTest {
         answer(201)
-        assertEquals(FeedbackSent.Sent, box.send(Feedback.Suggestion("Show fuel economy in the app.", words)))
+        assertEquals(FeedbackSent.Sent, box.send(Feedback.Suggestion("Show fuel economy in the app.", said)))
         val sent = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         assertEquals("POST /feedback", "${sent.method} ${sent.path}")
         val expected = buildJsonObject {
             put("type", "suggestion")
             put("summary", "Show fuel economy in the app.")
-            put("user_words", strings(words))
+            put("user_said", said)
             put("app_version", "0.4.1")
             put("platform", "android")
         }
@@ -54,7 +54,7 @@ class BackendFeedbackBoxTest {
     fun aProblemPostsTheTurnMarks() = runTest {
         answer(201)
         val marks = listOf(listOf("turn_start state=listening via=vad", "stt_final ms=180 chars=40"), listOf("typed_turn"))
-        box.send(Feedback.Problem("The app keeps disconnecting.", words, marks))
+        box.send(Feedback.Problem("The app keeps disconnecting.", said, marks))
         val body = sentBody()
         assertEquals(JsonPrimitive("problem"), body["type"])
         assertEquals(JsonArray(marks.map(::strings)), body["turn_marks"])
@@ -63,7 +63,7 @@ class BackendFeedbackBoxTest {
     @Test
     fun aSuggestionSendsNoTurnMarksField() = runTest {
         answer(201)
-        box.send(Feedback.Suggestion("Show fuel economy.", words))
+        box.send(Feedback.Suggestion("Show fuel economy.", said))
         assertFalse("turn_marks" in sentBody())
     }
 
@@ -71,14 +71,14 @@ class BackendFeedbackBoxTest {
     fun anyAnswerButCreatedIsAFailureNamingTheStatus() = runTest {
         listOf(400, 401, 413, 500, 200).forEach { code ->
             answer(code)
-            assertEquals(FeedbackSent.Failed("the backend answered $code"), box.send(Feedback.Suggestion("Show fuel economy.", words)))
+            assertEquals(FeedbackSent.Failed("the backend answered $code"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
         }
     }
 
     @Test
     fun aDroppedConnectionIsAFailureNotAnException() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
-        val sent = box.send(Feedback.Suggestion("Show fuel economy.", words))
+        val sent = box.send(Feedback.Suggestion("Show fuel economy.", said))
         assertEquals(true, sent is FeedbackSent.Failed)
     }
 }

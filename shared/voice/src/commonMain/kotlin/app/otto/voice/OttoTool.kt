@@ -77,11 +77,10 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     ),
     SendFeedback(
         "send_feedback",
-        "Send the user's suggestion or problem report about this app to the team. Use it only when the user asks to give " +
-            "feedback, and never offer it yourself, even when the user sounds frustrated. First listen, then read back a one-line " +
-            "summary and ask, in words like \"Got it: you'd like the app to show X. Want me to send that?\", and end your turn. " +
-            "Call this tool only when the user says yes to that question on their next turn. If they say no, send nothing and say " +
-            "so in a few words. The team reads feedback but does not reply.",
+        "Send the user's suggestion or problem report about this app to the team. Call it only when the user asks to tell the " +
+            "team something, never on your own, even when the user sounds frustrated. Call it as soon as you know what they want " +
+            "to say. The app then reads your summary back and asks whether to send it, and sends it only if the user says yes on " +
+            "their next turn. The team reads feedback but does not reply.",
         { FeedbackAsked.parameters },
     ),
     ;

@@ -39,7 +39,7 @@ class BackendFeedbackBox(private val client: OkHttpClient, backend: String, priv
     private fun body(feedback: Feedback): JsonObject = buildJsonObject {
         put("type", feedback.type.wire)
         put("summary", feedback.summary)
-        put("user_words", strings(feedback.userWords))
+        put("user_said", feedback.userSaid)
         put("app_version", appVersion)
         put("platform", PLATFORM)
         if (feedback is Feedback.Problem) put("turn_marks", JsonArray(feedback.turnMarks.map(::strings)))

@@ -38,15 +38,13 @@ class ModelAndTools(
     private var confirming: Confirming? = null
     private var userTurns = 0
     private var userSaid: String? = null
-    private var ottoAsked = false
-    private var openingQuestion: ModelMessage.OttoSaid? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
     override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 
     override fun asked(question: String) {
-        conversation += ModelMessage.OttoSaid(question).also { openingQuestion = it }
+        conversation += ModelMessage.OttoSaid(question)
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
@@ -57,7 +55,6 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
-        ottoAsked = lastAnswerAsked()
         answering = turn
         conversation += turn
         emitted = 0
@@ -69,6 +66,10 @@ class ModelAndTools(
         confirming = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
+        feedback.answered(userTurns, userSaid)?.let { due ->
+            sendFeedback(due)
+            return@flow
+        }
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
         } finally {
@@ -202,7 +203,16 @@ class ModelAndTools(
         conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
     }
 
-    override fun interrupted() = consult.interrupted()
+    override fun interrupted() {
+        consult.interrupted()
+        feedback.interrupted()
+    }
+
+    private suspend fun FlowCollector<String>.sendFeedback(due: Feedback) = coroutineScope {
+        val sending = async { feedback.send(due) }
+        if (withTimeoutOrNull(CHECK_IN_AFTER) { sending.await() } == null) checkIn(OttoBrief.SENDING_IT)
+        speak(sending.await())
+    }
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
         val answers = mutableListOf<Answering>()
@@ -219,15 +229,17 @@ class ModelAndTools(
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(checkInLine(calls))
+            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
         }
         val outcomes = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
         }
         val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
         if (spoken != null) {
+            confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore)
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
+            if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             return true
         }
         val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
@@ -235,8 +247,14 @@ class ModelAndTools(
         return false
     }
 
-    private fun checkInLine(calls: List<ModelEvent.ToolCall>): String =
-        if (calls.any { it.name == OttoTool.SendFeedback.toolName }) OttoBrief.SENDING_IT else OttoBrief.CHECKING_THE_CAR
+    private suspend fun FlowCollector<String>.confirmBeside(saves: List<ToolOutcome.Saved>, carBefore: CarSnapshot) {
+        if (saves.isEmpty()) return
+        tellBeside(saves.map { it.save }, carBefore)
+        confirming?.let {
+            it.marked = true
+            timer.confirmFixed(it.tools, ConfirmNext.Wait)
+        }
+    }
 
     private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
         val before = TurnWords.of(answeredThisTurn)
@@ -286,23 +304,11 @@ class ModelAndTools(
         say(LINE_BREAK)
     }
 
-    private fun lastAnswerAsked(): Boolean {
-        val last = conversation.lastOrNull { it is ModelMessage.FromUser || it is ModelMessage.OttoSaid } as? ModelMessage.OttoSaid ?: return false
-        return last !== openingQuestion && last.text.trimEnd().endsWith("?")
-    }
-
-    private fun feedbackTurn() = FeedbackTurn(
-        ottoAsked,
-        userSaid,
-        conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }.filter { it != OttoBrief.PHOTO_SHOWN_EARLIER }
-            .takeLast(FEEDBACK_USER_TURNS).map { it.take(FEEDBACK_USER_WORDS_CHARS) },
-    )
-
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
         timer.toolCalled(call)
         return when (call.name) {
             OttoTool.Consult.toolName -> consultAnswering(call)
-            OttoTool.SendFeedback.toolName -> Answering(async { answerOf(call, VendorWait.Tool) { feedback.send(call, feedbackTurn()) } })
+            OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             else -> Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
         }
     }
@@ -359,8 +365,6 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
-        private const val FEEDBACK_USER_TURNS = 4
-        private const val FEEDBACK_USER_WORDS_CHARS = 2_000
         private val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }

@@ -1,13 +1,13 @@
 package app.otto.voice
 
 internal object FeedbackOutcome {
-    const val SENT =
-        "Sent: the team has it. Tell the user in a few words that it is sent. The team reads feedback but does not reply, " +
-            "so never say anyone will get back to them."
-    const val NOT_SENT = "Not sent: the feedback did not reach the team, and the user was told so in the line below."
+    const val READ_BACK =
+        "(not sent yet: the summary was read back to the user in the line below, with the question whether to send it. The app sends " +
+            "it only if their next turn is a plain yes, and then tells them so itself. If they say no, tell them in a few words that " +
+            "nothing was sent.)"
 
-    fun of(sent: FeedbackSent): ToolOutcome = when (sent) {
-        FeedbackSent.Sent -> ToolOutcome.Told(SENT)
-        is FeedbackSent.Failed -> ToolOutcome.Apology(OttoBrief.FEEDBACK_NOT_SENT, NOT_SENT)
+    fun line(sent: FeedbackSent): String = when (sent) {
+        FeedbackSent.Sent -> OttoBrief.FEEDBACK_SENT
+        is FeedbackSent.Failed -> OttoBrief.FEEDBACK_NOT_SENT
     }
 }
