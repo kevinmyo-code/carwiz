@@ -151,6 +151,18 @@ class GuestAdapterReadTest {
     }
 
     @Test
+    fun aGuestReadStoppedForThePermissionAsksOttoToReadAgainOnceAllowed() = runTest {
+        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInSettings).forEach { stop ->
+            reads.next = GuestRead.Stopped(stop)
+            val tools = tools()
+            tools.run(friendsCar, issues)
+            val told = tools.run(connect, issues).told
+            assertTrue("reconnects by itself" !in told, told)
+            assertTrue("once the user says it is allowed, call connect_adapter again" in told, told)
+        }
+    }
+
+    @Test
     fun aReadThatStopsSaysWhyAndWhatToDo() = runTest {
         reads.next = GuestRead.Stopped(SetupStop.CarSilent)
         val tools = tools()

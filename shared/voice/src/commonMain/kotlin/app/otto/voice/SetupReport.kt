@@ -8,6 +8,8 @@ internal object SetupReport {
         is SetupResult.Stopped -> "${stopWords(result.reason)} ${result.reason.nextStep}"
     }
 
+    fun guestStopped(stop: SetupStop): String = "${stopWords(stop)} ${stop.guestNextStep}"
+
     private fun connected(result: SetupResult.Connected): String =
         "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. ${codeWords(result.codes)}"
 

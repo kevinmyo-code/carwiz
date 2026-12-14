@@ -102,7 +102,7 @@ class CallCarTools(
             "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
                 "saved on the ${read.car} as usual. ${SetupReport.codeWords(read.codes)}"
         is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
-        is GuestRead.Stopped -> SetupReport.of(SetupResult.Stopped(read.reason))
+        is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
     }
 
     companion object {
