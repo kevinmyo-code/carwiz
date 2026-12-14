@@ -1,12 +1,15 @@
 package app.otto.voice
 
 import kotlin.time.Duration
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
 class FakeSpeechOut(
     private val clock: TestClock,
     private val sentenceAudio: Duration = Duration.ZERO,
     private val pickupStartsIn: Duration = Duration.ZERO,
+    private val replyAudioPlays: Boolean = false,
+    private val playingAfterFinishMs: Long = 0,
 ) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
@@ -16,8 +19,12 @@ class FakeSpeechOut(
     val apologisedAtMs = mutableListOf<Long>()
     var stops = 0
         private set
+    val stoppedAtMs = mutableListOf<Long>()
+    private var replyPlaysUntilMs = 0L
 
-    override val playing: Boolean get() = pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false
+    private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
+
+    override val playing: Boolean get() = clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
 
     override fun ring() = Unit
 
@@ -37,6 +44,7 @@ class FakeSpeechOut(
             spoken += it.words
             tones += it.tone
             onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.words.length, now, now + sentenceAudio) })
+            if (replyAudioPlays) replyPlaysUntilMs = maxOf(replyPlaysUntilMs, clock.nowMs) + sentenceAudio.inWholeMilliseconds
             onAudio()
         }
     }
@@ -47,10 +55,12 @@ class FakeSpeechOut(
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
 
-    override suspend fun finishPlaying() = Unit
+    override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
     override fun stop() {
         stops++
+        stoppedAtMs += clock.nowMs
+        replyPlaysUntilMs = 0L
     }
 
     companion object {

@@ -20,9 +20,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
-fun fakeVendors() = VoiceVendors(
+fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
     speechToText = HeardNothing(),
-    model = ReadsTheCodes(),
+    model = model,
     textToSpeech = SilentVoice(),
     voiceActivity = { 0f },
     turnEndModel = { 0f },

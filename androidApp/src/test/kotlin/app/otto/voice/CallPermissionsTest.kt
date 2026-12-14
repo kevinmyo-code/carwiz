@@ -7,9 +7,14 @@ import kotlin.test.assertEquals
 
 class CallPermissionsTest {
     @Test
-    fun android12AndLaterAskForTheCarsBluetoothAtCallStart() {
+    fun android12AndLaterAskForAllOfNearbyDevicesAtCallStartSoTheAdapterSearchNeedsNoSecondPrompt() {
         assertEquals(
-            listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS),
+            listOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ),
             callPermissions(Build.VERSION_CODES.TIRAMISU),
         )
     }

@@ -86,6 +86,8 @@ object GeminiTextRequest {
                 put("data", Base64.encode(message.photo.bytes))
             }
         }
+        is ModelMessage.AppNoticed -> USER to text(message.text)
+        is ModelMessage.AppRan -> USER to text(message.text)
         is ModelMessage.OttoSaid -> OTTO to text(message.text)
         is ModelMessage.ToolCalled -> OTTO to buildJsonObject {
             putJsonObject("functionCall") {

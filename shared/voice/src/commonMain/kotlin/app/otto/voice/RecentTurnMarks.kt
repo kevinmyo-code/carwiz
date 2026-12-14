@@ -7,7 +7,7 @@ class RecentTurnMarks : TurnMarks {
     private val lines = TurnMarkLog(::keep)
 
     override fun mark(mark: TurnMark) {
-        if (mark is TurnMark.TurnStart || mark == TurnMark.TypedTurn) turns = (turns + listOf(emptyList<String>())).takeLast(TURNS)
+        if (mark is TurnMark.TurnStart || mark == TurnMark.TypedTurn || mark == TurnMark.AppTurn) turns = (turns + listOf(emptyList<String>())).takeLast(TURNS)
         lines.mark(withoutDetail(mark))
     }
 

@@ -43,6 +43,8 @@ class CallCoordinator(
     private var onHold = false
     private var greeting: OttoTalk? = null
     private var openingOwed = false
+    private var userTalking = false
+    private val notices = AppNotices(answerer, speechOut) { holds.trySend(it) }
 
     suspend fun call() {
         var end = CallState.Ended
@@ -66,6 +68,10 @@ class CallCoordinator(
 
     fun show(photo: Photo) {
         sent.trySend(ModelMessage.UserShowed(photo))
+    }
+
+    fun notice(turn: ModelMessage.AppNoticed) {
+        holds.trySend(TurnEvent.Noticed(turn))
     }
 
     fun hold() {
@@ -92,10 +98,12 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserStarted -> {
                     timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
+                    userTalking = true
                     userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
                     feed.userStarted(event.preRollWindows)
                 }
                 is TurnEvent.UserFinished -> {
+                    userTalking = false
                     feed.userFinished()
                     val guess = question.guess()
                     val overOtto = held != null
@@ -105,6 +113,7 @@ class CallCoordinator(
                 TurnEvent.MicCut -> feed.micCut()
                 TurnEvent.Held -> {
                     onHold = true
+                    userTalking = false
                     settling?.cancel()
                     held = null
                     question.forget()
@@ -116,9 +125,11 @@ class CallCoordinator(
                     onHold = false
                     if (openingOwed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resay(it) }
                     openingOwed = false
+                    notices.quiet()
                 }
                 is TurnEvent.Sent -> {
                     openingOwed = false
+                    userTalking = false
                     settling?.cancel()
                     held = null
                     cutOff()
@@ -129,10 +140,18 @@ class CallCoordinator(
                     lines.userSent(event.turn)
                     reply = answer({ event.turn })
                 }
+                is TurnEvent.Noticed -> noticed(event)
             }
             last = event
         }
         saying.cancel()
+    }
+
+    private suspend fun CoroutineScope.noticed(event: TurnEvent.Noticed) {
+        val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
+        if (!notices.due(this, event, userBusy, reply)) return
+        timer.appTurnStarted()
+        reply = answer({ event.turn })
     }
 
     private fun userStarted(reason: CutReason) {
@@ -207,7 +226,7 @@ class CallCoordinator(
             reason?.let(::cutHeld)
             reply = scope.answer(question::whole, question::asked)
         }
-    }
+    }.also { it.invokeOnCompletion { notices.quiet() } }
 
     private fun cutHeld(reason: CutReason) {
         held = null
@@ -267,6 +286,7 @@ class CallCoordinator(
             if (count.isFrozen) tellHeard(count.spokenChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
+        replying.invokeOnCompletion { notices.quiet() }
         return OttoTalk(replying, count, onCut, canResume = !onHold, silence = { speaking?.cancel() }, tellHeard = tellHeard)
     }
 
