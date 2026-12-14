@@ -42,12 +42,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
-object VendorWiring {
-    private const val CONNECT_TIMEOUT_S = 10L
-    private const val READ_TIMEOUT_S = 30L
-    private const val INSTALL_PREFS = "install"
-    private const val DEMO_VOICE = "demo_voice"
-    private val route = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+class VendorWiring(private val route: GeminiRoute?) {
+    private companion object {
+        const val CONNECT_TIMEOUT_S = 10L
+        const val READ_TIMEOUT_S = 30L
+        const val INSTALL_PREFS = "install"
+        const val DEMO_VOICE = "demo_voice"
+    }
 
     val demoVoice: Boolean = route == null
 
@@ -61,16 +62,16 @@ object VendorWiring {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
-            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL) else Registration { throw noBackend() },
+            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, route.backend) else Registration { throw noBackend() },
         ).also { install = it }
     }
 
     fun installRemoval(): InstallRemoval =
-        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, BuildConfig.OTTO_BACKEND_URL) else InstallRemoval { throw noBackend() }
+        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, route.backend) else InstallRemoval { throw noBackend() }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (route is GeminiRoute.ViaBackend) {
-            BackendVehicleKnowledge(backendClient(context), BuildConfig.OTTO_BACKEND_URL)
+            BackendVehicleKnowledge(backendClient(context), route.backend)
         } else {
             VehicleKnowledge { KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls") }
         }
@@ -100,7 +101,7 @@ object VendorWiring {
                 http
             }
             is GeminiRoute.ViaBackend -> {
-                log.write("voice route=backend url=${BuildConfig.OTTO_BACKEND_URL}")
+                log.write("voice route=backend url=${route.backend}")
                 backendClient(context)
             }
         }
@@ -109,8 +110,8 @@ object VendorWiring {
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
         val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
-        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
-        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, BuildConfig.OTTO_BACKEND_URL, BuildConfig.VERSION_NAME) else NoFeedbackBox
+        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), route.backend) else NoConsultant
+        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, route.backend, BuildConfig.VERSION_NAME) else NoFeedbackBox
         return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 

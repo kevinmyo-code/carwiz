@@ -34,10 +34,8 @@ internal object ConsultFacts {
         setup.odometer?.readings?.current?.let { "- Odometer: ${spokenReading(it, Units.UsCustomary, zone)}." },
     )
 
-    private fun codesLine(car: CarSnapshot.Scanned, zone: TimeZone): String {
-        val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
-        return "Trouble codes from the scan on ${DayAge.dated(car.at, car.asOf, zone)}: $codes."
-    }
+    private fun codesLine(car: CarSnapshot.Scanned, zone: TimeZone): String =
+        "Trouble codes from the scan on ${DayAge.dated(car.at, car.asOf, zone)}: ${car.codesSaid}."
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
         is AdapterSeen.ConnectedNow -> "OBD adapter: connected now, so the readings below are from this call."

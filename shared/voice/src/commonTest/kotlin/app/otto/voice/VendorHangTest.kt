@@ -42,7 +42,7 @@ class VendorHangTest {
                 {},
                 SaveConfirmations(Random(1)),
                 unusedFeedback,
-                TimeZone.UTC,
+                { TimeZone.UTC },
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),

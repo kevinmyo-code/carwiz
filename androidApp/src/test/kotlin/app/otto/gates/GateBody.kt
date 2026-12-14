@@ -26,7 +26,6 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -39,7 +38,7 @@ object GateBody {
     fun of(case: GateCase): JsonObject = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedGeminiStream(rounds.map(::reply))
-        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().map { it.response })
+        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
         val answerer = ModelAndTools(
@@ -51,7 +50,7 @@ object GateBody {
             {},
             SaveConfirmations(Random(1)),
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
-            GateCar.zone,
+            { GateCar.zone },
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
         case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
@@ -68,39 +67,47 @@ object GateBody {
             addJsonObject {
                 putJsonObject("content") {
                     put("role", "model")
-                    putJsonArray("parts") { addJsonObject { part(round) } }
+                    putJsonArray("parts") { parts(round).forEach { add(it) } }
                 }
                 put("finishReason", "STOP")
             }
         }
     }
 
-    private fun JsonObjectBuilder.part(round: GateRound) {
-        when (round) {
-            is GateRound.Said -> put("text", round.text)
-            is GateRound.Called -> putJsonObject("functionCall") {
-                put("name", round.tool)
-                put("args", round.args)
+    private fun parts(round: GateRound): List<JsonObject> = when (round) {
+        is GateRound.Said -> listOf(buildJsonObject { put("text", round.text) })
+        is GateRound.Called -> round.calls.map { call ->
+            buildJsonObject {
+                putJsonObject("functionCall") {
+                    put("name", call.tool)
+                    put("args", call.args)
+                }
             }
         }
     }
 
-    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<String>, private val retry: SetupRetry?) : CarTools {
+    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<GateCall>, private val retry: SetupRetry?) : CarTools {
         private var connected: SetupResult.Connected? = null
 
         override fun car(): CarSnapshot = connected?.let { car.scannedOnTheCall(it.codes) } ?: car.snapshot
 
         override fun adapter(): AdapterSeen = connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: car.adapter
 
-        override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), if (connected == null) LiveState.NoAdapter else LiveState.Starting, emptyList())
+        override fun live(): LiveWindow {
+            val now = TimeSource.Monotonic.markNow()
+            return if (connected == null) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
+        }
 
         override fun setupDue(trigger: SetupTrigger): Boolean = retry?.due(trigger) == true
 
         override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? =
             retry?.owed(trigger)?.also { result -> (result as? SetupResult.Connected)?.let { connected = it } }
 
-        override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-            ToolAnswer.Told(checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" })
+        override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
+            val scripted = checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" }
+            check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
+            return ToolAnswer.Told(scripted.response)
+        }
 
         override suspend fun quickCheckOffered() = Unit
     }

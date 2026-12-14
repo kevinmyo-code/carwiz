@@ -34,13 +34,19 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
         when (val found = carForAScan()) {
             is CarForAScan.NoCar -> ScanOutcome.NoCar(profile)
             is CarForAScan.NewStandard -> ScanOutcome.NewStandard(profile)
-            is CarForAScan.Found -> ScanOutcome.Scanned(profile, found.car.scan(frameWanted))
+            is CarForAScan.Found -> scanned(found.car.scan(frameWanted))
         }
     } catch (_: LinkClosedException) {
         elm.log("link closed")
         ScanOutcome.LinkLost
     } finally {
         scansRunning.update { it - 1 }
+    }
+
+    private fun scanned(scan: CarScan): ScanOutcome {
+        if (!scan.carAnsweredNothing) return ScanOutcome.Scanned(profile, scan)
+        elm.log("the car answered no read in the scan")
+        return ScanOutcome.NoCar(profile)
     }
 
     suspend fun supportedLive(): Reading<LiveSupport> = withCar { it.supportedLive() }

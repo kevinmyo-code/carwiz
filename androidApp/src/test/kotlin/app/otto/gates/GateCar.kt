@@ -1,29 +1,74 @@
 package app.otto.gates
 
+import app.otto.car.liveWindow
+import app.otto.garage.CallLive
+import app.otto.garage.LiveSample
+import app.otto.garage.LiveStatus
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
+import app.otto.model.Units
+import app.otto.obd.LivePid
+import app.otto.obd.Reading
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.FrameValue
+import app.otto.voice.LiveWindow
+import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
+import app.otto.voice.SavedFrame
+import app.otto.voice.StoredFrame
 import app.otto.voice.name
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
-enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: AdapterSeen) {
+enum class GateCar(
+    val key: String,
+    val snapshot: CarSnapshot,
+    val adapter: AdapterSeen,
+    private val callLive: (ComparableTimeMark) -> CallLive = { CallLive(LiveStatus.NoAdapter, emptyMap()) },
+) {
     AccordSetUp("accord_2016_setup", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Before),
     AccordNoEngine("accord_2016_no_engine", accord(engine = null, notKnown = listOf(CriticalDetail.Engine)), AdapterSeen.Before),
     AccordNeverAdapter("accord_2016_never_adapter", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Never),
     AccordScannedP0420("accord_2016_scanned_p0420", scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())), AdapterSeen.Before),
+    AccordScannedP0420WithFrame(
+        "accord_2016_scanned_p0420_frame",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())).copy(savedFrame = catalystFrame),
+        AdapterSeen.Before,
+    ),
+    AccordP0420ClearedWithFrame(
+        "accord_2016_p0420_cleared_frame",
+        cleared(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
+        AdapterSeen.Before,
+    ),
+    AccordCarSilent(
+        "accord_2016_car_silent",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        ::carSilent,
+    ),
+    AccordLeanTrim(
+        "accord_2016_lean_trim",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        ::leanTrim,
+    ),
     ;
+
+    fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary)
 
     fun scannedOnTheCall(codes: List<CarCode>): CarSnapshot {
         val setup = when (snapshot) {
@@ -45,7 +90,8 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
 
 private val TOLD_ON = Instant.parse("2026-12-10T12:00:00Z")
 private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
-private val SCANNED_ON = Instant.parse("2026-12-11T17:30:00Z")
+private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
+private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
 private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapshot.NotScanned(
     "2016 Honda Accord",
@@ -60,12 +106,69 @@ private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapsho
 
 private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
 
-private fun scanned(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
+private val catalystFrame = SavedFrame(
+    StoredFrame.Frame(
+        "P0420",
+        "Catalyst System Efficiency Below Threshold Bank 1",
+        listOf(
+            FrameValue("engine speed", "rpm", 0, Measured.Value(2150.0)),
+            FrameValue("vehicle speed", "mph", 0, Measured.Value(44.0)),
+            FrameValue("engine load", "%", 1, Measured.Value(38.0)),
+            FrameValue("coolant temperature", "°F", 0, Measured.Value(194.0)),
+            FrameValue("short term fuel trim bank 1", "%", 1, Measured.Value(2.3), signed = true),
+            FrameValue("long term fuel trim bank 1", "%", 1, Measured.Value(-1.6), signed = true),
+            FrameValue("throttle position", "%", 1, Measured.Failed("not asked")),
+        ),
+        notInFrame = listOf("timing advance", "mass air flow"),
+    ),
+    SCANNED_ON,
+)
+
+private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalystCode) = CarSnapshot.Scanned(
     car.car,
     SCANNED_ON,
     CALL_ON,
-    catalystCode,
+    codes,
     notRead = emptyList(),
     car.setup,
-    ScanHistory.ofOneScan(SCANNED_ON, catalystCode),
+    ScanHistory.ofOneScan(SCANNED_ON, codes),
+)
+
+private const val GATE_ADAPTER = "OBDLink CX"
+
+private val silentPids = listOf(LivePid.EngineSpeed, LivePid.CoolantTemperature, LivePid.VehicleSpeed, LivePid.LongTermFuelTrimBank1)
+
+private fun carSilent(at: ComparableTimeMark) = CallLive(
+    LiveStatus.CarSilent(Reading.NotRead.NoData),
+    silentPids.associateWith { listOf(LiveSample(at - 1.seconds, Reading.NotRead.NoData)) },
+)
+
+private val leanTrimValues = mapOf(
+    LivePid.CoolantTemperature to 90.0,
+    LivePid.ShortTermFuelTrimBank1 to 2.34375,
+    LivePid.LongTermFuelTrimBank1 to 10.15625,
+    LivePid.EngineSpeed to 760.0,
+    LivePid.VehicleSpeed to 0.0,
+)
+
+private fun leanTrim(at: ComparableTimeMark) = CallLive(
+    LiveStatus.Sampling(leanTrimValues.keys),
+    leanTrimValues.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) },
+)
+
+private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
+    car.car,
+    CLEARED_ON,
+    CALL_ON,
+    emptyList(),
+    notRead = emptyList(),
+    car.setup,
+    ScanHistory(
+        2,
+        SCANNED_ON,
+        CLEARED_ON,
+        catalystCode.map { CodeHistory(it, SCANNED_ON, SCANNED_ON, cameBack = null, InLatestScan.NotPresent(CLEARED_ON, monitorsReset = false)) },
+        odometer = null,
+    ),
+    savedFrame = catalystFrame.copy(codeGone = true),
 )

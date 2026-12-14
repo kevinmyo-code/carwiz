@@ -51,7 +51,7 @@ class GarageDetailsBookTest {
     }
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
     private val tools = GarageCarTools(
-        { carSnapshot(garage.garage.value, now) },
+        { carSnapshot(garage.garage.value, now, Units.UsCustomary) },
         { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         GarageDetailsBook(garage, now = { now }, newCarId = { first }),

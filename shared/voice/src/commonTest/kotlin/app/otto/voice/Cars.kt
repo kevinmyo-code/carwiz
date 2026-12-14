@@ -41,6 +41,6 @@ val civicWithTwoCodes = gtiWithACatalystCode.copy(
     codes = listOf(CarCode("P0301", "Cylinder 1 misfire detected"), CarCode("P0171", "System too lean, bank 1")),
 )
 
-val gtiWithTheSameCodeTwice = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes + gtiWithACatalystCode.codes)
+val gtiWithTheSameCodeTwice = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes.orEmpty() + gtiWithACatalystCode.codes.orEmpty())
 
 val obdLinkConnected = AdapterSeen.ConnectedNow("OBDLink CX")

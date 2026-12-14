@@ -22,7 +22,7 @@ sealed interface GeminiRoute {
         override fun headers(turn: String?): Map<String, String> = mapOf("x-goog-api-key" to key)
     }
 
-    class ViaBackend(backend: String) : GeminiRoute {
+    class ViaBackend(val backend: String) : GeminiRoute {
         private val root = "${backend.trimEnd('/')}/gemini/"
         override val warmUpUrl = root
         override val liveUrl = "${root.replaceFirst("http", "ws")}${LiveTranscribeWire.PATH}"

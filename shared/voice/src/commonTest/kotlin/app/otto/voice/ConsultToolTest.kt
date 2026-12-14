@@ -22,7 +22,7 @@ class ConsultToolTest {
     private val call = ModelEvent.ToolCall("consult", mapOf("question" to " Why does it shake at idle? "))
 
     private fun tool(consultant: Consultant, car: CarSnapshot = civicWithTwoCodes, adapter: AdapterSeen = obdLinkConnected) =
-        ConsultTool(consultant, FakeCarTools(readings, snapshot = car, adapter = adapter), KnownIssues(FakeVehicleKnowledge()), log::add, TimeZone.UTC)
+        ConsultTool(consultant, FakeCarTools(readings, snapshot = car, adapter = adapter), KnownIssues(FakeVehicleKnowledge()), log::add, { TimeZone.UTC })
 
     @Test
     fun theModelCanSendOnlyTheQuestionSoNoArgumentCarriesADecision() {

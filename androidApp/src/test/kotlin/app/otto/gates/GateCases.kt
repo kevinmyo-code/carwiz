@@ -18,6 +18,8 @@ object GateCases {
 
     private val callKeys = setOf("tool", "args", "response")
 
+    private const val PARALLEL = "parallel"
+
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
     fun all(): List<GateCase> {
@@ -68,8 +70,8 @@ object GateCases {
                     user = step.text("user")
                 }
                 "otto" in step -> rounds += GateRound.Said(step.text("otto"))
-                "tool" in step -> rounds += call(step)
-                else -> throw IllegalArgumentException("a history step needs user, otto or tool: $step")
+                "tool" in step || PARALLEL in step -> rounds += called(step)
+                else -> throw IllegalArgumentException("a history step needs user, otto, tool or $PARALLEL: $step")
             }
         }
         if (user != null) close()
@@ -84,16 +86,24 @@ object GateCases {
         require(steps.size <= most) { "\"turn\" has ${steps.size} tool steps, but Otto must speak by round ${ModelAndTools.MAX_ROUNDS}, so it has at most $most" }
         return steps.map { step ->
             require("otto" !in step) { "\"turn\" stops where Otto must speak, so it holds tool steps only, not $step" }
-            call(step)
+            called(step)
         }
     }
 
-    private fun call(step: JsonObject): GateRound.Called {
+    private fun called(step: JsonObject): GateRound.Called {
+        val parallel = step[PARALLEL] ?: return GateRound.Called(listOf(call(step)))
+        require(step.keys == setOf(PARALLEL)) { "a $PARALLEL step holds only $PARALLEL, the calls of one model step: $step" }
+        val calls = requireNotNull(parallel as? JsonArray) { "\"$PARALLEL\" must be a list of tool steps: $step" }.map { it.jsonObject }
+        require(calls.size >= 2) { "\"$PARALLEL\" holds ${calls.size} call; write one call as a tool step" }
+        return GateRound.Called(calls.map(::call))
+    }
+
+    private fun call(step: JsonObject): GateCall {
         val unknown = step.keys - callKeys
         require(unknown.isEmpty()) { "a tool step holds only ${callKeys.joinToString()}, not ${unknown.sorted().joinToString()}: $step" }
         val tool = step.text("tool")
         require(tool in replayable) { "the dumper cannot replay a call to $tool; it replays ${replayable.sorted().joinToString()}" }
-        return GateRound.Called(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))
+        return GateCall(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))
     }
 
     private fun JsonObject.text(field: String): String =

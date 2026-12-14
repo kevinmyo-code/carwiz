@@ -22,12 +22,16 @@ sealed interface CarSnapshot {
         val car: String,
         val at: Instant,
         val asOf: Instant,
-        val codes: List<CarCode>,
+        val codes: List<CarCode>?,
         val notRead: List<String>,
         val setup: CarSetup,
         val history: ScanHistory<CarCode>,
+        val savedFrame: SavedFrame? = null,
     ) : CarSnapshot
 }
+
+internal val CarSnapshot.Scanned.codesSaid: String
+    get() = codes?.joinToString("; ") { "${it.code} (${it.meaning})" }?.ifEmpty { "none" } ?: "not read in that scan"
 
 data class CarSetup(
     val details: CarDetails,
