@@ -14,7 +14,7 @@ internal object LogServiceTool {
     private val SURE_SPAN = (SURE_YEARS * 365.25).days
 
     suspend fun log(arguments: Map<String, String>, book: MaintenanceBook, details: CarDetailsBook, units: Units, now: Instant, zone: TimeZone): ToolAnswer =
-        when (val heard = ServiceArguments.heard(arguments, units, now)) {
+        when (val heard = ServiceArguments.heard(arguments, units, now, zone)) {
             is HeardService.NotUnderstood -> ToolAnswer.Told(heard.parts.joinToString("; ", "Nothing was saved. Not understood: ", "."))
             HeardService.NoTime -> ToolAnswer.Told(
                 with(ServiceArguments) { "Nothing was saved. Send $DONE_ON or $MONTHS_AGO, or $NOT_KNOWN true if the user does not know." },
