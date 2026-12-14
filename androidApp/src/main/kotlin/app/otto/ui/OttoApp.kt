@@ -215,7 +215,7 @@ fun OttoApp(
             offer.couldBe,
             onClaim = viewModel::claimScannedCar,
             onAdd = viewModel::addScannedCar,
-            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units)) } },
+            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units)) } }.takeUnless { callLive },
             onDismiss = viewModel::dismissScan,
         )
     }

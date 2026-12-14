@@ -35,8 +35,15 @@ class NewCarSheetTest {
     private val added = mutableListOf<String>()
     private var justChecked = 0
 
-    private fun show(couldBe: List<SavedCar>) = compose.setContent {
-        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = { justChecked++ }, onDismiss = {}) }
+    private fun show(couldBe: List<SavedCar>, justCheck: (() -> Unit)? = { justChecked++ }) = compose.setContent {
+        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = justCheck, onDismiss = {}) }
+    }
+
+    @Test
+    fun whileACallIsLiveNotMineIsNotOffered() {
+        show(couldBe = listOf(car("Toyota Corolla")), justCheck = null)
+        compose.onNodeWithText("Not mine, just check it").assertDoesNotExist()
+        compose.onNodeWithText("This is my Toyota Corolla").assertExists()
     }
 
     @Test
