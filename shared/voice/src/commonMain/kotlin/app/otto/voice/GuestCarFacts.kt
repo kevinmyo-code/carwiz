@@ -1,7 +1,12 @@
 package app.otto.voice
 
 internal object GuestCarFacts {
-    fun lines(guest: GuestCar): List<String> = listOf(carLine(guest), rule)
+    const val NO_VERDICT =
+        "- The user may buy this car. Never say whether to buy it. Give what you found, worst first, say what an OBD read " +
+            "cannot see, such as rust, accident damage, fluids, tyres, and brakes, and suggest an inspection by a mechanic " +
+            "before they buy."
+
+    fun lines(guest: GuestCar): List<String> = listOfNotNull(carLine(guest), rule, NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
 
     fun carLine(guest: GuestCar): String =
         "- Guest car (${guest.reason.said}, not in the garage): " +

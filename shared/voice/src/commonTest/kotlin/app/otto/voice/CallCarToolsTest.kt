@@ -117,4 +117,13 @@ class CallCarToolsTest {
         tools.run(ModelEvent.ToolCall("use_another_car", mapOf("year" to "2018")), issues)
         assertTrue("Guest car (a car the user may buy, not in the garage): 2018 Subaru, as the user said; no scans." in facts(tools), facts(tools))
     }
+
+    @Test
+    fun aCarTheUserMayBuyGetsNoVerdictOnlyFindingsAndAnInspection() = runTest {
+        val tools = tools()
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Toyota", "model" to "Camry", "reason" to "buying")), issues)
+        assertTrue(GuestCarFacts.NO_VERDICT in facts(tools))
+        tools.run(pacifica, issues)
+        assertFalse(GuestCarFacts.NO_VERDICT in facts(tools))
+    }
 }
