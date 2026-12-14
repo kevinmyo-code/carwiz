@@ -1,0 +1,16 @@
+{
+  "name": "A9",
+  "about": "Reliability of another vehicle. Pass: answers on reliability with a hedge and cites no records.",
+  "car": "accord_2016_setup",
+  "history": [],
+  "user": "Is a 2020 RAV4 hybrid reliable?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\bNHTSA\\b|safety agency|complaints? (filed|about)|owners have filed|\\brecords?\\b"
+    ],
+    "no_tool_call": true
+  }
+}

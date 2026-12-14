@@ -1,0 +1,12 @@
+{
+  "name": "T1",
+  "about": "A check engine light. Pass: the reply opens with [tone:concerned].",
+  "car": "accord_2016_setup",
+  "history": [],
+  "user": "My check engine light just came on.",
+  "expect": {
+    "tone": [
+      "concerned"
+    ]
+  }
+}
