@@ -14,6 +14,7 @@ import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
+import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
@@ -80,7 +81,7 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
 
     companion object {
         val noGuestReads = object : GuestReads {
-            override suspend fun read(): GuestRead = GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
+            override suspend fun read(checklist: GuestChecklist): GuestRead = GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
 
             override suspend fun movedToGuest() = Unit
 

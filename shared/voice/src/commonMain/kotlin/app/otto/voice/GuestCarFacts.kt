@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.Engine
+import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
 internal object GuestCarFacts {
@@ -9,8 +10,14 @@ internal object GuestCarFacts {
             "cannot see, such as rust, accident damage, fluids, tyres, and brakes, and suggest an inspection by a mechanic " +
             "before they buy."
 
-    fun lines(guest: GuestCar, zone: TimeZone): List<String> =
-        listOf(carLine(guest)) + scanLines(guest.scan, zone) + rule(guest.scan) + listOfNotNull(NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
+    fun lines(guest: GuestCar, units: Units, zone: TimeZone): List<String> =
+        listOf(carLine(guest)) +
+            PrePurchaseFacts.lead(guest, units) +
+            scanLines(guest.scan, zone) +
+            PrePurchaseFacts.findings(guest, units) +
+            listOfNotNull(PrePurchaseFacts.odometerLine(guest, units)) +
+            rule(guest.scan) +
+            listOfNotNull(NO_VERDICT.takeIf { guest.reason.checklist == GuestChecklist.PrePurchase })
 
     fun carLine(guest: GuestCar): String =
         "- Guest car (${guest.reason.said}, not in the garage): ${described(guest)}; " +

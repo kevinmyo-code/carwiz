@@ -45,4 +45,5 @@ private val pacificaScan: GuestScan
             ),
             notInFrame = listOf("timing advance"),
         ),
+        odometerKilometres = Measured.Failed("the car does not report its odometer"),
     )

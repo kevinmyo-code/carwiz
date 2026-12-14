@@ -72,6 +72,7 @@ class GuestReadTest {
     fun aPrePurchaseGuestReadAsksTheScanForTheReadsSinceTheCodesWereCleared() = runTest {
         scanning().read(obdLink, ScanUse.Guest(SinceClearedAsk.Read))
         assertEquals(listOf(SinceClearedAsk.Read), asked.map { it.sinceCleared })
+        assertEquals(emptyList(), lines.filter { corollaVin.value in it })
     }
 
     @Test

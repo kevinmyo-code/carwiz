@@ -89,7 +89,7 @@ class CallCarTools(
         OttoTool.Consult, OttoTool.SendFeedback, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
     }
 
-    private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read()) {
+    private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
             guestReads.movedToGuest()
