@@ -1,7 +1,8 @@
 package app.otto.voice
 
 class ToneGuard {
-    private var dropped = false
+    var dropped = false
+        private set
 
     fun toneOf(sentence: String, tone: Tone): Tone {
         if (tone != Tone.Relaxed) return tone

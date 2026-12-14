@@ -11,7 +11,8 @@ class SentenceSpeechToneTest {
     private class Parts(scope: TestScope) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val tts = FakeTextToSpeech(clock)
-        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(scope.testScheduler.timeSource, RecordedMarks()))
+        val marks = RecordedMarks()
+        val speech = SentenceSpeech(tts, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(scope.testScheduler.timeSource, marks))
     }
 
     @Test
@@ -34,6 +35,14 @@ class SentenceSpeechToneTest {
         val parts = Parts(this)
         parts.speech.speak(replyOf("Pull over when it's sa", "fe. Then we can chat.", tone = Tone.Relaxed)) {}
         assertEquals(listOf("Pull over when it's safe." to Tone.Advisor, "Then we can chat." to Tone.Advisor), parts.tts.said)
+        assertEquals(listOf(TurnMark.ToneGuarded(Tone.Relaxed, Tone.Advisor)), parts.marks.all<TurnMark.ToneGuarded>())
+    }
+
+    @Test
+    fun aRelaxedReplyWithNoSafetyWordsMarksNoDrop() = runTest {
+        val parts = Parts(this)
+        parts.speech.speak(replyOf("Glad it runs well. Have fun.", tone = Tone.Relaxed)) {}
+        assertEquals(emptyList(), parts.marks.all<TurnMark.ToneGuarded>())
     }
 
     @Test
