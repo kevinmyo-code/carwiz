@@ -14,6 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class ScanHistoryFactsTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
@@ -26,11 +27,11 @@ class ScanHistoryFactsTest {
     private fun history(codes: List<CodeHistory<CarCode>>, odometer: OdometerSpan? = null, scans: Int = 4) =
         ScanHistory(scans, first, last, codes, odometer)
 
-    private fun factLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary): List<String> =
-        OttoBrief.facts(gtiWithACatalystCode.copy(history = history), obdLinkConnected, issuesNotLookedUp, nothingRemembered, units).lines()
+    private fun factLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary, zone: TimeZone = TimeZone.UTC): List<String> =
+        OttoBrief.facts(gtiWithACatalystCode.copy(history = history), obdLinkConnected, issuesNotLookedUp, nothingRemembered, units, zone).lines()
 
-    private fun historyLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary): List<String> =
-        factLines(history, units).dropWhile { !it.startsWith("- Scan history:") }.takeWhile { !it.startsWith("- OBD adapter:") }
+    private fun historyLines(history: ScanHistory<CarCode>, units: Units = Units.UsCustomary, zone: TimeZone = TimeZone.UTC): List<String> =
+        factLines(history, units, zone).dropWhile { !it.startsWith("- Scan history:") }.takeWhile { !it.startsWith("- OBD adapter:") }
 
     private fun reading(miles: Int, at: Instant) = OdometerReading(Miles(miles), at, OdometerSource.Car)
 
@@ -141,6 +142,23 @@ class ScanHistoryFactsTest {
         val down = OdometerSpan(reading(41_200, first), reading(40_000, last))
         assertTrue(historyLines(history(emptyList(), sameDay)).last().endsWith("2026-12-11."))
         assertTrue(historyLines(history(emptyList(), down)).last().endsWith("2026-12-11."))
+    }
+
+    @Test
+    fun everyDayIsTheDayOnThePhoneNotInUtc() {
+        val afterUtcMidnight = Instant.parse("2026-11-01T03:00:00Z")
+        val gone = InLatestScan.NotPresent(since = afterUtcMidnight, monitorsReset = false)
+        val code = CodeHistory(evap, afterUtcMidnight, afterUtcMidnight, cameBack = afterUtcMidnight, gone)
+        val span = OdometerSpan(reading(40_000, afterUtcMidnight), reading(40_030, afterUtcMidnight))
+        val lines = historyLines(ScanHistory(2, afterUtcMidnight, afterUtcMidnight, listOf(code), span), zone = TimeZone.of("America/Los_Angeles"))
+        assertEquals(
+            listOf(
+                "- Scan history: 2 scans, 2026-10-31 to 2026-10-31. A code that went away can come back, so never call one fixed.",
+                "- P0442 (${evap.meaning}): first seen 2026-10-31, came back 2026-10-31, not present since 2026-10-31.",
+                "- Odometer across scans: 40000 miles on 2026-10-31 to 40030 miles on 2026-10-31.",
+            ),
+            lines,
+        )
     }
 
     @Test
