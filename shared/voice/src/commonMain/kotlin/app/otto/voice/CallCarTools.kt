@@ -61,9 +61,13 @@ class CallCarTools(
                 lastGuest = heard.guest
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
                     (if (heard.guest.scan == null) "It is not in the garage, it has no scans, and nothing about it is saved." else "It is not in the garage, and nothing about it is saved.") +
-                    heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty()
+                    heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty() +
+                    firstWords(heard.guest)
             }
         }
+
+    private fun firstWords(guest: GuestCar): String =
+        if (guest.scan == null && guest.reason.checklist == GuestChecklist.PrePurchase) " $CHECK_IT_OVER" else ""
 
     private suspend fun switchToGarage(): String {
         if (chosen != CallCar.Garage) adapterAfterGuest = guestReads.movedToOwnCar()
@@ -107,6 +111,10 @@ class CallCarTools(
 
     companion object {
         private val READ_FROM_THE_ADAPTER = setOf(OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests)
+
+        val CHECK_IT_OVER =
+            "If the adapter is plugged into this car with the ignition on, say something like \"Let's check it over. I'll read the codes, " +
+                "whether they were cleared recently, and the mileage. Give me a moment.\" and call ${OttoTool.ConnectAdapter.toolName}."
 
         private const val STILL_IN_GUEST_CAR =
             "The adapter is still plugged into the guest car, so it does not read this car. Say so, and ask the user to plug it into their own car before you read anything from it."

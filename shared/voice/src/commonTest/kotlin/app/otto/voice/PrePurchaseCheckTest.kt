@@ -56,6 +56,15 @@ class PrePurchaseCheckTest {
     }
 
     @Test
+    fun switchingToACarToBuyGivesOttoTheFirstWordsBeforeTheRead() = runTest {
+        val buying = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC }).run(anotherCar("buying"), issues).told
+        val friend = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC }).run(anotherCar("friend"), issues).told
+        assertTrue(buying.endsWith(CallCarTools.CHECK_IT_OVER), buying)
+        assertTrue("\"Let's check it over. I'll read the codes, whether they were cleared recently, and the mileage. Give me a moment.\"" in buying, buying)
+        assertFalse("check it over" in friend, friend)
+    }
+
+    @Test
     fun aBuyingReadWithARecentClearLeadsWithIt() = runTest {
         val lines = factsAfterARead("buying").first.lines()
         val guestCar = lines.indexOfFirst { it.startsWith("- Guest car (a car the user may buy") }
