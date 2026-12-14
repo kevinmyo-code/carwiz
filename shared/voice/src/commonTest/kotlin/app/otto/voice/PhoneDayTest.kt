@@ -131,4 +131,18 @@ class PhoneDayTest {
         val report = knownIssues(m3Pack, california)
         assertTrue("reported 2020-01-15" in report && "newest filed 2023-09-05" in report, report)
     }
+
+    @Test
+    fun theNewestModelYearFollowsThePhonesYear() = runTest {
+        val newYearsEveInCalifornia = Instant.parse("2027-01-01T04:00:00Z")
+        suspend fun save(zone: TimeZone) = OttoTool.answer(
+            ModelEvent.ToolCall("save_car_details", mapOf("year" to "2028")),
+            toolPorts(book = RecordingBook()),
+            Units.UsCustomary,
+            newYearsEveInCalifornia,
+            zone,
+        ).told
+        assertEquals("Nothing was saved. Not understood, so not saved: year \"2028\" (send a model year from 1981 to 2027).", save(california))
+        assertEquals("Saved year 2028.", save(TimeZone.UTC))
+    }
 }
