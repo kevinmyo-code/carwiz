@@ -48,6 +48,23 @@ class AudioTrackSpeakerEndTest {
     }
 
     @Test
+    fun everyTrackPlaysAt1_15xWithItsPitchKept() {
+        speaker.play(ReplyAudio(halfASecond))
+        assertEquals(1.15f, tracks.single().playbackParams.speed)
+        assertEquals(1f, tracks.single().playbackParams.pitch)
+    }
+
+    @Test
+    fun theTrackCountsPresentedFramesOfTheAudioNotOfTheSpedUpPlayback() {
+        speaker.play(ReplyAudio(halfASecond))
+        nowMs = 434
+        tracks.single().presented = (frames / Playback.SPEED).toLong()
+        assertTrue(speaker.playing)
+        tracks.single().presented = frames
+        assertFalse(speaker.playing)
+    }
+
+    @Test
     fun withNoTimestampThePlaybackHeadTellsWhenOttoStops() {
         speaker.play(ReplyAudio(halfASecond))
         nowMs = 700
@@ -62,9 +79,9 @@ class AudioTrackSpeakerEndTest {
     fun beforeTheTrackOpensTheEstimateTellsWhenOttoStops() {
         val waiting = AudioTrackSpeaker({ halfASecond }, { log += it }, now = { nowMs }, writer = Executor {}, openTrack = { PresentingTrack() })
         waiting.play(ReplyAudio(halfASecond))
-        nowMs = 499
+        nowMs = 433
         assertTrue(waiting.playing)
-        nowMs = 500
+        nowMs = 434
         assertFalse(waiting.playing)
         assertEquals(listOf("playback_end source=estimate"), ends)
     }
@@ -73,9 +90,9 @@ class AudioTrackSpeakerEndTest {
     fun aTrackThatNeverReportsHisLastFrameStopsCountingAsPlayingASecondAfterTheEstimate() {
         speaker.play(ReplyAudio(halfASecond))
         tracks.single().presented = frames - 1
-        nowMs = 1_499
+        nowMs = 1_433
         assertTrue(speaker.playing)
-        nowMs = 1_500
+        nowMs = 1_434
         assertFalse(speaker.playing)
         assertEquals(listOf("playback_end source=late_limit"), ends)
     }
@@ -113,10 +130,10 @@ class AudioTrackSpeakerEndTest {
     @Test
     fun aTrackThatPresentedEverythingEarlyStillPlaysUntilTheEstimate() {
         speaker.play(ReplyAudio(halfASecond))
-        nowMs = 300
+        nowMs = 433
         tracks.single().presented = frames
         assertTrue(speaker.playing)
-        nowMs = 500
+        nowMs = 434
         assertFalse(speaker.playing)
         assertEquals(listOf("playback_end source=timestamp"), ends)
     }

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.PlaybackParams
 import android.os.SystemClock
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
@@ -67,7 +68,7 @@ class AudioTrackSpeaker(
     private fun queue(pcm: ShortArray) {
         throwIfFailed()
         val from = maxOf(now(), playingUntilMs)
-        playingUntilMs = from + pcm.size * MS_PER_SECOND / ReplyAudio.SAMPLE_RATE_HZ
+        playingUntilMs = from + Playback.lasts(pcm.size).inWholeMilliseconds
         queuedFrames += pcm.size
         queues.incrementAndGet()
         val queuedIn = generation.get()
@@ -119,9 +120,10 @@ class AudioTrackSpeaker(
     }
 
     private fun open(queuedIn: Int): AudioTrack = openTrack().also {
+        it.playbackParams = PlaybackParams().setSpeed(Playback.SPEED).setPitch(KEPT_PITCH)
         synchronized(trackLock) { track = OpenTrack(it, queuedIn) }
         it.play()
-        log.write("speaker on rate=${ReplyAudio.SAMPLE_RATE_HZ}")
+        log.write("speaker on rate=${ReplyAudio.SAMPLE_RATE_HZ} speed=${Playback.SPEED}")
     }
 
     private fun closeBefore(stoppedAt: Int) {
@@ -134,7 +136,7 @@ class AudioTrackSpeaker(
 }
 
 private const val CHUNK_SAMPLES = ReplyAudio.SAMPLE_RATE_HZ / 50
-private const val MS_PER_SECOND = 1_000L
+private const val KEPT_PITCH = 1f
 private const val LATE_LIMIT_MS = 1_000L
 private const val BYTES_PER_SAMPLE = 2
 private const val IDLE_SECONDS = 5L
