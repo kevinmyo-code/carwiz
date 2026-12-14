@@ -61,7 +61,7 @@ A change to `expect` or `min_passes` needs no new dump. A change to anything els
 
 ### Refresh a tool answer
 
-A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. The text was copied from the `feat/ask-nearby-devices` branch. When it changes, join the entry's strings into the case's `response`, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
+A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. `GateBodyTest` fails when either `response` differs from that text. When it changes, join the entry's strings into the case's `response`, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
 
 ## Test
 

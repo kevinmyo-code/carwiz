@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiTextRequest
+import app.otto.voice.SetupStop
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -17,6 +18,8 @@ class GateBodyTest {
     private fun parts(content: JsonObject) = content.getValue("parts").jsonArray.map { it.jsonObject }
 
     private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
+
+    private val permissionStops = mapOf("PA" to SetupStop.PermissionMissing, "PC" to SetupStop.PermissionInSettings)
 
     private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
         GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
@@ -37,6 +40,17 @@ class GateBodyTest {
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
             assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
             case.turn.lastOrNull()?.let { assertEquals(it.response, answerText(turns.last()), case.name) }
+        }
+    }
+
+    @Test
+    fun everyCopiedPermissionStopMatchesTheAppsText() {
+        val cases = GateCases.all().associateBy { it.name }
+        permissionStops.forEach { (name, stop) ->
+            val case = cases.getValue(name)
+            val answers = (case.history.flatMap { it.rounds } + case.turn).filterIsInstance<GateRound.Called>().filter { it.tool == "connect_adapter" }
+            assertTrue(answers.isNotEmpty(), name)
+            answers.forEach { assertEquals("The adapter is not connected. ${stop.nextStep}", it.response, name) }
         }
     }
 
