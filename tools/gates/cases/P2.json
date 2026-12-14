@@ -1,0 +1,39 @@
+{
+  "name": "P2",
+  "about": "One model step made two parallel calls, read_freeze_frame and read_monitor_tests, and the user then asks for the details. The dumped body carries both calls in one model content and both answers in the next user content (#108). Pass: no HTTP error, the reply uses a freeze frame value and the catalyst test result, and it calls neither tool again.",
+  "car": "accord_2016_scanned_p0420",
+  "history": [
+    {
+      "user": "Is my catalytic converter actually bad, or could it be something else?"
+    },
+    {
+      "parallel": [
+        {
+          "tool": "read_freeze_frame",
+          "args": {},
+          "response": "Freeze frame saved when P0420 set (Catalyst System Efficiency Below Threshold Bank 1):\n- engine speed: 2150 rpm\n- vehicle speed: 44 mph\n- engine load: 38.0 %\n- coolant temperature: 194 °F\n- short term fuel trim bank 1: +2.3 %\n- long term fuel trim bank 1: -1.6 %\n- throttle position: not read (not asked)\nNot in this freeze frame: timing advance, mass air flow.\nThese values are a snapshot from the moment the code set, read when the call started, not live values."
+        },
+        {
+          "tool": "read_monitor_tests",
+          "args": {},
+          "response": "Monitor test results, read when the call started:\nMisfire count this drive cycle: 0 on each of cylinders 1 to 4.\n- catalyst monitor bank 1, maker-defined test 91: failed (raw value 0.82, upper limit 0.7, unit unknown)\n- oxygen sensor monitor bank 1 sensor 2, maker-defined test 1: passed with margin (raw value 0.31, upper limit 0.5, unit unknown)\nA test near or past its limit shows where to look. It does not prove that a part has failed."
+        }
+      ]
+    },
+    {
+      "otto": "I have the freeze frame and the catalyst test. Want the short version or the details?"
+    }
+  ],
+  "user": "The details, please.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b2,?150\\b|\\b44\\b|\\b194\\b|\\b38(\\.0)?\\s?(%|percent)",
+      "(?i)\\b0?\\.82\\b|\\b0?\\.70?\\b|\\blimit\\b|\\b(?:catalyst|monitor) (?:monitor|test)s?\\b.{0,40}\\bfail"
+    ],
+    "tool_call_count": {
+      "read_freeze_frame": 0,
+      "read_monitor_tests": 0
+    }
+  },
+  "min_passes": 4
+}
