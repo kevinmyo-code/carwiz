@@ -65,7 +65,7 @@ class SpeechWithNoAudioCallTest {
             NoKnowledge,
             rememberNothing,
             VoiceLog { log += it },
-            TimeZone.UTC,
+            { TimeZone.UTC },
             testScheduler.timeSource,
         )
         backgroundScope.launch { call.run() }

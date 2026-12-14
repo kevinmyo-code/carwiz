@@ -20,7 +20,7 @@ class SetupCarryOnTest {
 
     private fun TestScope.answerer(model: FakeLanguageModel, retry: SetupRetry) = ModelAndTools(
         model, OwingCarTools(retry), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()),
-        unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC,
+        unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
     )
 
     private suspend fun stoppedOnPermission(vararg then: SetupResult): Pair<SetupRetry, FakeAdapterSetup> {
@@ -111,7 +111,7 @@ class SetupCarryOnTest {
         val model = model(listOf(ModelEvent.Text("Sure.")))
         val otto = ModelAndTools(
             model, taken, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()),
-            unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC,
+            unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
         )
         assertEquals(emptyList(), otto.answer(allowed).words())
         otto.answer(ModelMessage.UserSaid("Hello?")).words()

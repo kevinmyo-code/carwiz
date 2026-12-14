@@ -61,7 +61,7 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
 
 private val TOLD_ON = Instant.parse("2026-12-10T12:00:00Z")
 private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
-private val SCANNED_ON = Instant.parse("2026-12-11T17:30:00Z")
+private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
 private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
 private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapshot.NotScanned(

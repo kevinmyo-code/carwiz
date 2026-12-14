@@ -39,7 +39,7 @@ class SaveBesideRoundTwoTest {
         {},
         SaveConfirmations(Random(1)),
         unusedFeedback,
-        TimeZone.UTC,
+        { TimeZone.UTC },
     )
 
     @Test
