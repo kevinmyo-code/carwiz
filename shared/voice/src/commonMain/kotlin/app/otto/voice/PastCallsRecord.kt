@@ -15,12 +15,25 @@ internal data class PastCallsRecord(val calls: List<PastCallRecord>) {
 }
 
 @Serializable
-internal data class PastCallRecord(val startedMs: Long, val car: String? = null, val lengthMs: Long, val lines: List<PastLineRecord>) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line))
+internal data class PastCallRecord(
+    val startedMs: Long,
+    val car: String? = null,
+    val lengthMs: Long,
+    val lines: List<PastLineRecord>,
+    val tools: List<String> = emptyList(),
+    val training: TrainingCopy = TrainingCopy.Withheld,
+) {
+    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training)
 
     companion object {
-        fun of(call: PastCall) =
-            PastCallRecord(call.started.toEpochMilliseconds(), call.car, call.length.inWholeMilliseconds, call.lines.map(PastLineRecord::of))
+        fun of(call: PastCall) = PastCallRecord(
+            call.started.toEpochMilliseconds(),
+            call.car,
+            call.length.inWholeMilliseconds,
+            call.lines.map(PastLineRecord::of),
+            call.tools,
+            call.training,
+        )
     }
 }
 

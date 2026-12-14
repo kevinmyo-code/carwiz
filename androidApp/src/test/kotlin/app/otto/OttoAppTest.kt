@@ -3,6 +3,8 @@ package app.otto
 import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.graphics.Insets
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import app.otto.background.BackgroundWork
+import app.otto.ble.bluetoothPermissions
+import app.otto.garage.ScanState
 import app.otto.model.CarId
 import app.otto.settings.Appearance
 import app.otto.storage.PastCallsFolder
@@ -192,6 +196,17 @@ class OttoAppTest {
     }
 
     @Test
+    fun scanningAsksForNearbyDevicesBeforeItSearches() {
+        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        val activity = launch()
+        compose.onNodeWithContentDescription("Open GTI").performClick()
+        compose.onNode(hasText(SCAN) and hasClickAction()).performScrollTo().performClick()
+        val asked = shadowOf(activity.get()).lastRequestedPermission?.requestedPermissions?.toList().orEmpty()
+        assertTrue(asked.containsAll(bluetoothPermissions()), "asked for $asked")
+        assertEquals(ScanState.Idle, app.carWatch.scanning.state.value)
+    }
+
+    @Test
     fun hangingUpSaysTheCallWasSaved() {
         aCarSoHomeShowsPastCalls()
         val calls = launch().calls()
@@ -286,6 +301,7 @@ class OttoAppTest {
         const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
+        const val SCAN = "Scan"
         const val HOME = "YOUR MECHANIC"
         const val FIRST_RUN = "Set up your first car"
         const val SETTINGS = "Settings"

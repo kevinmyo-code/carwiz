@@ -1,0 +1,36 @@
+module DailyExpiry
+  EVERY = 1.day
+
+  EXPIRING = {
+    "feedback_expiry" => -> { Feedback.expired },
+    "transcript_expiry" => -> { CallTranscript.expired }
+  }.freeze
+
+  module_function
+
+  def start(every: EVERY)
+    Thread.new do
+      loop do
+        Rails.application.executor.wrap { run_once }
+        sleep every
+      end
+    end
+  end
+
+  def run_once
+    EXPIRING.each_key { run(it) }
+  end
+
+  def run(name)
+    delete_expired(name)
+  rescue SignalException, SystemExit
+    raise
+  rescue Exception => error
+    Rails.logger.error("#{name} failed error=#{error.class}")
+  end
+
+  def delete_expired(name)
+    deleted = EXPIRING.fetch(name).call.delete_all
+    Rails.logger.info("#{name} deleted=#{deleted}")
+  end
+end

@@ -8,11 +8,13 @@ import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
+import app.otto.backend.NoTranscriptServer
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
 import app.otto.gemini.GeminiLanguageModel
@@ -52,6 +54,8 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     val demoVoice: Boolean = route == null
 
+    val uploadsTranscripts: Boolean = route is GeminiRoute.ViaBackend
+
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
     }
@@ -68,6 +72,13 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     fun installRemoval(): InstallRemoval =
         if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, route.backend) else InstallRemoval { throw noBackend() }
+
+    fun transcriptUploads(context: Context): TranscriptUploads =
+        if (route is GeminiRoute.ViaBackend) {
+            BackendTranscriptUploads(backendClient(context), http, installToken(context), route.backend, BuildConfig.VERSION_NAME)
+        } else {
+            NoTranscriptServer
+        }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (route is GeminiRoute.ViaBackend) {
