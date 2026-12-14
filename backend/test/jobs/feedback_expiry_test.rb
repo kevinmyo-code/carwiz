@@ -6,7 +6,7 @@ class FeedbackExpiryTest < ActiveSupport::TestCase
   setup { @install = Install.register.first }
 
   def feedback_from(age)
-    @install.feedbacks.create!(kind: "suggestion", summary: "Show fuel economy.", user_words: [ "Show fuel economy." ],
+    @install.feedbacks.create!(kind: "suggestion", summary: "Show fuel economy.", user_said: "Show fuel economy.",
       app_version: "0.4.1", platform: "android", created_at: age.ago)
   end
 

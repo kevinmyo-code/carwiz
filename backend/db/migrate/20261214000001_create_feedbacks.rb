@@ -4,7 +4,7 @@ class CreateFeedbacks < ActiveRecord::Migration[8.1]
       t.references :install, type: :uuid, null: false, foreign_key: true
       t.string :kind, null: false, limit: 20
       t.text :summary, null: false
-      t.jsonb :user_words, null: false
+      t.text :user_said, null: false
       t.jsonb :turn_marks
       t.string :app_version, null: false, limit: 40
       t.string :platform, null: false, limit: 20

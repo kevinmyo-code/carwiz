@@ -31,7 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
     t.uuid "install_id", null: false
     t.string "kind", limit: 20, null: false
     t.text "summary", null: false
-    t.jsonb "user_words", null: false
+    t.text "user_said", null: false
     t.jsonb "turn_marks"
     t.string "app_version", limit: 40, null: false
     t.string "platform", limit: 20, null: false

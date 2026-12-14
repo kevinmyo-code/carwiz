@@ -15,7 +15,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     {
       type: "suggestion",
       summary: "Show fuel economy in the app.",
-      user_words: [ "I have a suggestion: the app should show my fuel economy.", "Yes, send it." ],
+      user_said: "I have a suggestion: the app should show my fuel economy.",
       app_version: "0.4.1",
       platform: "android"
     }.merge(fields)
@@ -29,13 +29,13 @@ class FeedbackTest < ActionDispatch::IntegrationTest
 
   def stored = Feedback.where(install_id: @install.id)
 
-  test "a suggestion is stored with its summary, words, version, and platform, and no turn marks" do
+  test "a suggestion is stored with its summary, the user's turn, version, and platform, and no turn marks" do
     send_feedback(suggestion)
 
     assert_response :created
     row = stored.sole
-    assert_equal [ "suggestion", "Show fuel economy in the app.", suggestion[:user_words], "0.4.1", "android", nil ],
-      [ row.kind, row.summary, row.user_words, row.app_version, row.platform, row.turn_marks ]
+    assert_equal [ "suggestion", "Show fuel economy in the app.", suggestion[:user_said], "0.4.1", "android", nil ],
+      [ row.kind, row.summary, row.user_said, row.app_version, row.platform, row.turn_marks ]
   end
 
   test "a problem is stored with the turn marks it carries" do
@@ -68,10 +68,11 @@ class FeedbackTest < ActionDispatch::IntegrationTest
       "an unknown type" => suggestion(type: "praise"),
       "an empty summary" => suggestion(summary: " "),
       "a summary over 1,000 characters" => suggestion(summary: "a" * 1_001),
-      "no user words" => suggestion(user_words: []),
-      "more than 4 user turns" => suggestion(user_words: %w[a b c d e]),
-      "user words over 2,000 characters in one turn" => suggestion(user_words: [ "a" * 2_001 ]),
-      "user words that are not text" => suggestion(user_words: [ 42 ]),
+      "no user turn" => suggestion.except(:user_said),
+      "a user turn over 2,000 characters" => suggestion(user_said: "a" * 2_001),
+      "a user turn that is not text" => suggestion(user_said: [ "a" ]),
+      "a VIN in the summary" => suggestion(summary: "My VIN is 1HGCM82633A004352."),
+      "a VIN in the user's turn" => suggestion(user_said: "The VIN is 1hgcm82633a004352, send that."),
       "a null byte" => suggestion(summary: "fuel\0economy"),
       "an unknown platform" => suggestion(platform: "windows"),
       "an empty app version" => suggestion(app_version: ""),
@@ -95,7 +96,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     log = capture_log { send_feedback(problem) }
 
     assert_match(/feedback sent type=problem/, log)
-    [ "fuel economy", "disconnecting", "Yes, send it", "turn_start" ].each { assert_not_includes log, it }
+    [ "fuel economy", "disconnecting", "turn_start" ].each { assert_not_includes log, it }
   end
 
   test "delete my data deletes the install's feedback and leaves another install's" do
@@ -116,4 +117,5 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
     assert_equal 0, Feedback.count
   end
+
 end

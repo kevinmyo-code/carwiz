@@ -1,7 +1,6 @@
 module FeedbackForm
   SUMMARY_CHARS = 1_000
-  USER_TURNS = 4
-  USER_WORDS_CHARS = 2_000
+  USER_SAID_CHARS = 2_000
   APP_VERSION_CHARS = 40
   PLATFORMS = %w[android ios].freeze
   MARKED_TURNS = 5
@@ -12,7 +11,7 @@ module FeedbackForm
 
   RULES = {
     "summary" => :summary?,
-    "user_words" => :user_words?,
+    "user_said" => :user_said?,
     "app_version" => :app_version?,
     "platform" => :platform?
   }.freeze
@@ -29,6 +28,7 @@ module FeedbackForm
     raise Invalid, "a #{kind} has unknown fields: #{unknown.join(", ")}" if unknown.any?
     RULES.each { |field, rule| raise Invalid, "#{field} is missing or not valid" unless send(rule, body[field]) }
     raise Invalid, "turn_marks is missing or not valid" if MARKS.fetch(kind) && !turn_marks?(body["turn_marks"])
+    raise Invalid, "the feedback holds a VIN" if body.values_at("summary", "user_said").any? { VinHash.in_text?(it) }
     { "kind" => kind, "turn_marks" => body["turn_marks"], **RULES.keys.to_h { [ it, body[it] ] } }
   end
 
@@ -36,7 +36,7 @@ module FeedbackForm
 
   def summary?(value) = text?(value, SUMMARY_CHARS) && value.strip.present?
 
-  def user_words?(value) = value.is_a?(Array) && value.size.between?(1, USER_TURNS) && value.all? { text?(it, USER_WORDS_CHARS) }
+  def user_said?(value) = text?(value, USER_SAID_CHARS)
 
   def app_version?(value) = text?(value, APP_VERSION_CHARS) && !value.empty?
 
