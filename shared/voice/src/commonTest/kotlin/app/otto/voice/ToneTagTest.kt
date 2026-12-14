@@ -107,6 +107,21 @@ class ToneTagTest {
     }
 
     @Test
+    fun eachTagWordNamesItsTone() {
+        val words = mapOf(
+            "advisor" to Tone.Advisor,
+            "concerned" to Tone.Concerned,
+            "steady" to Tone.Steady,
+            "relaxed" to Tone.Relaxed,
+            "sorry" to Tone.Sorry,
+            "slower" to Tone.Slower,
+        )
+        assertEquals(Tone.entries.toSet(), words.values.toSet())
+        words.forEach { (word, tone) -> assertEquals(tone, Tone.of(word), word) }
+        words.forEach { (word, tone) -> assertEquals(ToneRead(tone, ToneSource.Model), ToneTag().apply { feed("[tone:$word] Hi.") }.head, word) }
+    }
+
+    @Test
     fun anUnknownWordIsTheDefaultTone() {
         assertEquals(Tone.Advisor, Tone.of("gleeful"))
         assertEquals(Tone.Concerned, Tone.of(" Concerned "))
