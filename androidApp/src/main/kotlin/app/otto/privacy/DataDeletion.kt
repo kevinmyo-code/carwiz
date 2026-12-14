@@ -16,6 +16,8 @@ class DataDeletion(
     private val callRunning: () -> Boolean,
     private val log: DebugLog,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val uploadsHeld: suspend (suspend () -> DeletionEnd) -> DeletionEnd = { it() },
+    private val withholdUnsent: suspend () -> Boolean = { true },
 ) {
     private sealed interface Stored {
         data class Token(val value: String) : Stored
@@ -25,7 +27,9 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    suspend fun delete(): DeletionEnd {
+    suspend fun delete(): DeletionEnd = uploadsHeld { deleteNow() }
+
+    private suspend fun deleteNow(): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
         val read = attempt("install token not read") { token.stored()?.let(Stored::Token) ?: Stored.None } ?: Stored.Unreadable
         val stored = when (read) {
@@ -34,7 +38,10 @@ class DataDeletion(
             Stored.Unreadable -> return DeletionEnd.NotDone.TokenUnreadable
         }
         val server = removedFromServer(stored) ?: return DeletionEnd.NotDone.ServerNotReached
-        if (!phone.delete()) return DeletionEnd.NotDone.PhoneNotCleared(server)
+        if (!phone.delete()) {
+            withholdUnsent()
+            return DeletionEnd.NotDone.PhoneNotCleared(server)
+        }
         val forgotten = attempt("old install token not cleared") { token.forget() } != null
         if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
         return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted)

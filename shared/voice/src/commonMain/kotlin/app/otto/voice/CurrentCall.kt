@@ -24,6 +24,7 @@ class CurrentCall(
     private val forgetLeftoverShot: () -> Unit,
     private val keep: suspend (PastCall) -> Unit,
     private val now: () -> Instant,
+    private val training: () -> Boolean = { false },
 ) {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
@@ -40,6 +41,7 @@ class CurrentCall(
         forgetLeftoverShot()
         val call = newCall(mode)
         val started = now()
+        val trainingAtStart = training()
         live.value = call
         log.write("call started in $mode")
         running = scope.launch {
@@ -50,7 +52,8 @@ class CurrentCall(
             } catch (e: Exception) {
                 log.write("call dropped: $e")
             } finally {
-                withContext(NonCancellable) { keep(PastCall.of(call, started)) }
+                val copy = if (trainingAtStart && training()) TrainingCopy.Due else TrainingCopy.Withheld
+                withContext(NonCancellable) { keep(PastCall.of(call, started, copy)) }
             }
         }
     }
