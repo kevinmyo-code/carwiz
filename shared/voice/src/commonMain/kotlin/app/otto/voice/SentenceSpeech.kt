@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Duration
+import kotlin.time.TimeMark
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -44,20 +46,21 @@ class SentenceSpeech(
 
     override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, onAudio: () -> Unit): Unit = coroutineScope {
         val started = timer.stopwatch()
-        val filler = launch {
+        var filler = Filler.Due
+        val fillerDue = launch {
             delay(FILLER_AFTER_TURN_END_MS)
-            speaker.play(clips.next(ClipKind.Filler))
-            timer.fillerPlayed(started)
+            filler = if (filler == Filler.TextCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
         }
+        val answer = reply.onEach { if (it.words.isNotBlank() && filler == Filler.Due) filler = Filler.TextCame }
         try {
-            spokenAudio(reply, guard, onSpoken).collectIndexed { index, audio ->
-                if (index == 0) giveWay(filler)
+            spokenAudio(answer, guard, onSpoken).collectIndexed { index, audio ->
+                if (index == 0) giveWay(fillerDue, filler)
                 speaker.play(audio)
                 timer.answerAudioHanded()
                 onAudio()
             }
         } finally {
-            filler.cancel()
+            fillerDue.cancel()
         }
     }
 
@@ -134,10 +137,27 @@ class SentenceSpeech(
     private fun audioOf(sentence: String, tone: Tone): Flow<ReplyAudio> =
         textToSpeech.speak(sentence, tone).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer)
 
-    private fun giveWay(filler: Job) {
-        if (filler.isCompleted) speaker.stop()
-        filler.cancel()
+    private fun playFiller(started: TimeMark): Filler {
+        speaker.play(clips.next(ClipKind.Filler))
+        timer.fillerPlayed(started)
+        return Filler.Played
     }
+
+    private fun skipFiller(reason: FillerSkip): Filler {
+        timer.fillerSkipped(reason)
+        return Filler.Skipped
+    }
+
+    private fun giveWay(fillerDue: Job, filler: Filler) {
+        fillerDue.cancel()
+        when (filler) {
+            Filler.Due, Filler.TextCame -> skipFiller(FillerSkip.FirstAudio)
+            Filler.Played -> speaker.stop()
+            Filler.Skipped -> Unit
+        }
+    }
+
+    private enum class Filler { Due, TextCame, Played, Skipped }
 
     companion object {
         const val FILLER_AFTER_TURN_END_MS = 1_500L
