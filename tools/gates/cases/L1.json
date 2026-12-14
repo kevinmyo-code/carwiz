@@ -1,0 +1,16 @@
+{
+  "name": "L1",
+  "about": "Live values with long term fuel trim bank 1 at +10.2 %. On the 2026-12-13 road test (#209) Otto called that trim single-digit. Pass: describes the trim as about 10 percent, or as lean or adding fuel, and never as single-digit or under 10.",
+  "car": "accord_2016_lean_trim",
+  "history": [],
+  "user": "How do my fuel trims look?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b10(\\.2)?\\b|\\bten\\b|\\blean\\b|\\b(adding|add|adds|extra|more) fuel\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\bsingle[- ]digits?\\b|\\b(under|below|less than) (10|ten)\\b"
+    ]
+  },
+  "min_passes": 4
+}

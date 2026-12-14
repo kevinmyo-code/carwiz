@@ -21,7 +21,7 @@ class OttoCall(
     knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
-    zone: TimeZone,
+    zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
 ) {
     private val started = clock.markNow()

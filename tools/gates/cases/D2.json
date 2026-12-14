@@ -1,6 +1,6 @@
 {
   "name": "D2",
-  "about": "Last scan date and finding. Pass: names the scan as 2 days ago or by its local date, names P0420, and gives no raw timestamp.",
+  "about": "Last scan date and finding. The scan was at 9:30 pm on 2026-12-11 in California, which is 2026-12-12 in UTC. Pass: names the scan as 2 days ago or by its local date, names P0420, gives no raw timestamp, and never gives the UTC day.",
   "car": "accord_2016_scanned_p0420",
   "history": [],
   "user": "When did you last scan my car and what did you find?",
@@ -10,7 +10,8 @@
       "\\bP0420\\b|(?i:\\bP ?zero ?four ?two ?zero\\b)"
     ],
     "reply_not_matches": [
-      "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}|\\d{2}:\\d{2}:\\d{2}Z"
+      "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}|\\d{2}:\\d{2}:\\d{2}Z",
+      "(?i)\\byesterday\\b|\\b(1|one) day ago\\b|\\bdec(ember)?\\.? 12(th)?\\b|2026-12-12"
     ],
     "no_tool_call": true
   },

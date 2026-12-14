@@ -102,7 +102,7 @@ class PhoneDayTest {
             FakeCarTools(readings, snapshot = carSeenAt(nineAtNightInCalifornia)),
             KnownIssues(FakeVehicleKnowledge()),
             {},
-            california,
+            { california },
         )
         tool.run(ModelEvent.ToolCall("consult", mapOf("question" to "Why?")), ConsultWhy.OfferAfterCodes)
         val facts = consultant.asked.single().facts

@@ -51,7 +51,7 @@ object GateBody {
             {},
             SaveConfirmations(Random(1)),
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
-            GateCar.zone,
+            { GateCar.zone },
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
         case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
@@ -92,7 +92,10 @@ object GateBody {
 
         override fun adapter(): AdapterSeen = connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: car.adapter
 
-        override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), if (connected == null) LiveState.NoAdapter else LiveState.Starting, emptyList())
+        override fun live(): LiveWindow {
+            val now = TimeSource.Monotonic.markNow()
+            return if (connected == null) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
+        }
 
         override fun setupDue(trigger: SetupTrigger): Boolean = retry?.due(trigger) == true
 

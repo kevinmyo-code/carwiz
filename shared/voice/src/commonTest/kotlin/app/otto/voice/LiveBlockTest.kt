@@ -77,4 +77,28 @@ class LiveBlockTest {
             block(LiveWindow(secondsIn(0), LiveState.CarSilent("no data"), emptyList())),
         )
     }
+
+    @Test
+    fun aSilentCarGivesTheLastValueEachReadNotTheReadsItAnsweredWithNoData() {
+        val failed = { second: Int -> LivePoint.Failed(secondsIn(second), "the car's computer did not answer that request; it may not support it") }
+        val speed = LiveSeries("engine speed", "rpm", 0, listOf(LivePoint.Value(secondsIn(1), 790.0), failed(5), failed(9)))
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(failed(5), failed(9)))
+        val silent = LiveState.CarSilent("the adapter answered, but the car's computer did not")
+        assertEquals(
+            listOf(
+                heading,
+                "The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off. These are the last values read.",
+                "- engine speed: 790 rpm, 9 s ago",
+                "Values are read one at a time, about a second apart, so they are not simultaneous.",
+            ),
+            block(LiveWindow(secondsIn(10), silent, listOf(speed, coolant))).lines(),
+        )
+    }
+
+    @Test
+    fun aSilentCarThatNeverAnsweredListsNoValue() {
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Failed(secondsIn(9), "the car's computer did not answer that request; it may not support it")))
+        val text = block(LiveWindow(secondsIn(10), LiveState.CarSilent("the adapter answered, but the car's computer did not"), listOf(coolant)))
+        assertEquals("$heading\nThe car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off.", text)
+    }
 }

@@ -22,7 +22,7 @@ class ScanDayTest {
 
     private suspend fun consultCodes(car: CarSnapshot, zone: TimeZone): String {
         val consultant = FakeConsultant()
-        val tool = ConsultTool(consultant, FakeCarTools(readings, snapshot = car), KnownIssues(FakeVehicleKnowledge()), {}, zone)
+        val tool = ConsultTool(consultant, FakeCarTools(readings, snapshot = car), KnownIssues(FakeVehicleKnowledge()), {}, { zone })
         tool.run(ModelEvent.ToolCall("consult", mapOf("question" to "Why?")), ConsultWhy.OfferAfterCodes)
         return consultant.asked.single().facts.lines().single { it.startsWith("Trouble codes") }
     }

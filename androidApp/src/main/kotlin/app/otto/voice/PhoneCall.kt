@@ -15,5 +15,5 @@ fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, sounds: Clip
     val route = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
     val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(sounds, voice), route.routing, route.routing.holds, route.bluetooth, route.refusals)
     val vendors = VendorWiring.vendors(context, voice, turnModels, units)
-    return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice, TimeZone.currentSystemDefault())
+    return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice, TimeZone::currentSystemDefault)
 }

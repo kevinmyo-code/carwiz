@@ -44,7 +44,7 @@ class ResayToneTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog { log += it },
-            TimeZone.UTC,
+            { TimeZone.UTC },
             testScheduler.timeSource,
         )
         val calling = launch { call.run() }

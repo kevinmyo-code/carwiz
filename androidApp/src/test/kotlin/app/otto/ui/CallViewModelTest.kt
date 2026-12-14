@@ -98,7 +98,7 @@ class CallViewModelTest {
                 NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },
-                TimeZone.UTC,
+                { TimeZone.UTC },
                 testScheduler.timeSource,
             )
         },

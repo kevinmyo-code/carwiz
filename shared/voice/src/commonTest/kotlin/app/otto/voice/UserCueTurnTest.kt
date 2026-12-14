@@ -17,7 +17,7 @@ class UserCueTurnTest {
     private val oilAnswer = "Every 5,000 to 7,500 miles, or once a year."
 
     private fun TestScope.answerer(model: FakeLanguageModel) =
-        ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
+        ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
