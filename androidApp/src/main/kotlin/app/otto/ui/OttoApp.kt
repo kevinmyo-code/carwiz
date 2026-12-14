@@ -49,6 +49,7 @@ fun OttoApp(
     calls: CallViewModel,
     history: PastCallsViewModel,
     deleteData: DeleteDataViewModel,
+    deleteUploads: DeleteUploadsViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
@@ -70,6 +71,7 @@ fun OttoApp(
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
+    val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
@@ -128,6 +130,8 @@ fun OttoApp(
                         onHelpImprove,
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
+                        deleteUploadsState,
+                        remember(deleteUploads) { DeleteDataActions(deleteUploads::ask, deleteUploads::delete, deleteUploads::close) },
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )

@@ -1,8 +1,13 @@
 package app.otto.ui
 
 import app.otto.voice.CallHistory
+import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsFile
+import app.otto.voice.ServerAnswer
+import app.otto.voice.TrainingCopy
+import app.otto.voice.TranscriptUploader
+import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCallsCopy
 import app.otto.voice.VoiceLog
 import kotlin.test.AfterTest
@@ -15,6 +20,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -47,6 +53,16 @@ class PastCallsViewModelTest {
     private val now = Instant.parse("2026-12-12T09:00:00Z")
     private val history = CallHistory(disk, disk, { now }, VoiceLog {})
     private val call = pastCall(started = now - 1.hours)
+    private var serverAnswer: ServerAnswer = ServerAnswer.Done
+    private val serverDeletes = mutableListOf<Instant?>()
+    private val server = object : TranscriptUploads {
+        override suspend fun upload(call: PastCall) = ServerAnswer.Done
+
+        override suspend fun delete(started: Instant) = serverAnswer.also { serverDeletes += started }
+
+        override suspend fun deleteAll() = serverAnswer.also { serverDeletes += null }
+    }
+    private val uploader = TranscriptUploader(history, server, MutableStateFlow(false), VoiceLog {})
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -54,10 +70,10 @@ class PastCallsViewModelTest {
     @AfterTest
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private suspend fun TestScope.viewModelWithOneCall(): PastCallsViewModel {
-        val viewModel = PastCallsViewModel(history)
+    private suspend fun TestScope.viewModelWithOneCall(kept: PastCall = call): PastCallsViewModel {
+        val viewModel = PastCallsViewModel(history, uploader)
         runCurrent()
-        history.keep(call)
+        history.keep(kept)
         runCurrent()
         viewModel.toastGone(checkNotNull(viewModel.toast.value))
         return viewModel
@@ -65,7 +81,7 @@ class PastCallsViewModelTest {
 
     @Test
     fun aSavedCallIsAToast() = runTest(main) {
-        val viewModel = PastCallsViewModel(history)
+        val viewModel = PastCallsViewModel(history, uploader)
         runCurrent()
         history.keep(call)
         runCurrent()
@@ -74,7 +90,7 @@ class PastCallsViewModelTest {
 
     @Test
     fun aCallThatCannotBeSavedIsAToast() = runTest(main) {
-        val viewModel = PastCallsViewModel(history)
+        val viewModel = PastCallsViewModel(history, uploader)
         runCurrent()
         disk.full = true
         history.keep(call)
@@ -135,5 +151,29 @@ class PastCallsViewModelTest {
         runCurrent()
         viewModel.toastGone(older)
         assertEquals(PastCallsNotice.CallsNotDeleted, viewModel.toast.value?.notice)
+    }
+
+    @Test
+    fun deletingAnUploadedCallDeletesTheServerCopyAndKeepsTheCallWhenTheServerIsNotReached() = runTest(main) {
+        val sent = call.copy(training = TrainingCopy.Sent)
+        val viewModel = viewModelWithOneCall(sent)
+        serverAnswer = ServerAnswer.Failed("network")
+        viewModel.delete(sent)
+        runCurrent()
+        assertEquals(PastCallsNotice.CallNotDeleted, viewModel.toast.value?.notice)
+        assertEquals(PastCalls.Kept(listOf(sent)), viewModel.calls.value)
+        serverAnswer = ServerAnswer.Done
+        viewModel.deleteAll()
+        runCurrent()
+        assertEquals(listOf(sent.started, null), serverDeletes)
+        assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
+    }
+
+    @Test
+    fun deletingACallThatWasNeverUploadedLeavesTheServerAlone() = runTest(main) {
+        val viewModel = viewModelWithOneCall()
+        viewModel.delete(call)
+        runCurrent()
+        assertEquals(emptyList(), serverDeletes)
     }
 }

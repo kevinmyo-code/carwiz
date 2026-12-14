@@ -259,4 +259,44 @@ class CallHistoryTest {
     fun aCallWithNoWordsHasNoGist() {
         assertNull(aCall(today).copy(lines = listOf(PastLine.PhotoSent(1.seconds))).gist)
     }
+
+    @Test
+    fun aCallKeepsItsToolsAndTrainingCopyAfterTheAppStartsAgain() = runTest {
+        val call = aCall(today - 1.hours).copy(tools = listOf("read_codes"), training = TrainingCopy.Due)
+        val history = history()
+        history.keep(call)
+        assertTrue(history.mark(call.started, TrainingCopy.Sent))
+        val restarted = history()
+        restarted.load()
+        assertEquals(PastCalls.Kept(listOf(call.copy(training = TrainingCopy.Sent))), restarted.calls.value)
+    }
+
+    @Test
+    fun aCallSavedBeforeUploadsExistedIsWithheldFromTraining() = runTest {
+        file.text = """{"calls":[{"startedMs":${(today - 1.hours).toEpochMilliseconds()},"lengthMs":1000,"lines":[]}]}"""
+        val history = history()
+        history.load()
+        assertEquals(TrainingCopy.Withheld, (history.calls.value as PastCalls.Kept).calls.single().training)
+    }
+
+    @Test
+    fun withholdingAllCallsLeavesNoCallDueOrSent() = runTest {
+        val history = history()
+        history.keep(aCall(today - 1.hours).copy(training = TrainingCopy.Due))
+        history.keep(aCall(today - 2.hours).copy(training = TrainingCopy.Sent))
+        history.keep(aCall(today - 3.hours).copy(training = TrainingCopy.Refused))
+        assertTrue(history.withholdAll())
+        val kept = (history.calls.value as PastCalls.Kept).calls.map { it.training }
+        assertEquals(listOf(TrainingCopy.Withheld, TrainingCopy.Withheld, TrainingCopy.Refused), kept)
+    }
+
+    @Test
+    fun withholdingDueCallsLeavesSentCallsSent() = runTest {
+        val history = history()
+        history.keep(aCall(today - 1.hours).copy(training = TrainingCopy.Due))
+        history.keep(aCall(today - 2.hours).copy(training = TrainingCopy.Sent))
+        assertTrue(history.withholdDue())
+        val kept = (history.calls.value as PastCalls.Kept).calls.map { it.training }
+        assertEquals(listOf(TrainingCopy.Withheld, TrainingCopy.Sent), kept)
+    }
 }

@@ -6,12 +6,13 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CallSave
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
+import app.otto.voice.TranscriptUploader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class PastCallsViewModel(private val history: CallHistory) : ViewModel() {
+class PastCallsViewModel(private val history: CallHistory, private val uploader: TranscriptUploader) : ViewModel() {
     private val shown = MutableStateFlow<PastCallsToast?>(null)
     private var toastsShown = 0L
 
@@ -24,11 +25,11 @@ class PastCallsViewModel(private val history: CallHistory) : ViewModel() {
     }
 
     fun delete(call: PastCall) {
-        viewModelScope.launch { if (!history.delete(call.started)) show(PastCallsNotice.CallNotDeleted) }
+        viewModelScope.launch { if (!uploader.deleteCall(call.started)) show(PastCallsNotice.CallNotDeleted) }
     }
 
     fun deleteAll() {
-        viewModelScope.launch { if (!history.deleteAll()) show(PastCallsNotice.CallsNotDeleted) }
+        viewModelScope.launch { if (!uploader.deleteAllCalls()) show(PastCallsNotice.CallsNotDeleted) }
     }
 
     fun toastGone(toast: PastCallsToast) {
