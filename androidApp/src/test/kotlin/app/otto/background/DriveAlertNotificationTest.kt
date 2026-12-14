@@ -6,7 +6,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import app.otto.garage.DriveAlert
-import app.otto.garage.LiveLimit
+import app.otto.garage.FuelBank
 import app.otto.garage.NewCode
 import app.otto.model.Units
 import app.otto.obd.CodeKind
@@ -29,7 +29,7 @@ class DriveAlertNotificationTest {
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
     private val manager = app.getSystemService(NotificationManager::class.java)
     private val notifications = shadowOf(manager)
-    private val overheating = DriveAlert.TooHigh(LiveLimit.CoolantTemperature, 116.0)
+    private val overheating = DriveAlert.Overheating(116.0)
 
     private fun allow() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
@@ -78,17 +78,57 @@ class DriveAlertNotificationTest {
     }
 
     @Test
-    fun anAlertAndALaterOneOfTheOtherKindBothStay() {
-        allow()
-        app.postDriveAlert(overheating, Units.Metric, log)
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), Units.Metric, log)
-        assertEquals(2, posted().size)
-    }
-
-    @Test
     fun withNotificationsDeniedNothingIsPostedAndTheLogSaysSo() {
         app.postDriveAlert(overheating, Units.Metric, log)
         assertEquals(emptyList(), posted())
         assertTrue(lines.any { it.startsWith("Otto/Live alert not shown: notifications are not allowed") }, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aLongTermTrimMovePostsTheBankAndBothValues() {
+        allow()
+        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 2.3, to = 14.1), Units.Metric, log)
+        val alert = posted().single()
+        assertEquals("Fuel trim moved", alert.title())
+        assertEquals("Bank 1 long-term fuel trim went from +2 % to +14 % on this drive.", alert.text())
+    }
+
+    @Test
+    fun aLeanTotalTrimSaysTheComputerIsAddingFuel() {
+        allow()
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.Two, total = 27.4), Units.Metric, log)
+        val alert = posted().single()
+        assertEquals("Fuel trim at +27 %", alert.title())
+        assertEquals("Bank 2 is running lean, so the engine computer is adding fuel.", alert.text())
+    }
+
+    @Test
+    fun aRichTotalTrimSaysTheComputerIsCuttingFuel() {
+        allow()
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = -26.0), Units.Metric, log)
+        val alert = posted().single()
+        assertEquals("Fuel trim at -26 %", alert.title())
+        assertEquals("Bank 1 is running rich, so the engine computer is cutting fuel.", alert.text())
+    }
+
+    @Test
+    fun aSilentCarPostsTheAdapterCheckWithoutNamingTheAdapter() {
+        allow()
+        app.postDriveAlert(DriveAlert.CarWentSilent, Units.Metric, log)
+        val alert = posted().single()
+        assertEquals("Car stopped answering", alert.title())
+        assertEquals("Otto lost the car's data while you were driving. When it is safe, check that the adapter sits firmly in its port.", alert.text())
+    }
+
+    @Test
+    fun eachKindOfAlertKeepsItsOwnNotification() {
+        allow()
+        app.postDriveAlert(overheating, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 0.0, to = 12.0), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = 26.0), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.CarWentSilent, Units.Metric, log)
+        assertEquals(setOf("Engine running hot", "New code P0301", "Fuel trim at +26 %", "Car stopped answering"), posted().map { it.title() }.toSet())
+        assertEquals(4, posted().size)
     }
 }

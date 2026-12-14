@@ -10,7 +10,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.otto.R
 import app.otto.garage.DriveAlert
-import app.otto.garage.LiveLimit
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
@@ -21,6 +20,9 @@ import kotlin.math.roundToInt
 
 private const val CHANNEL_ID = "otto_car_alerts"
 private const val CODES_NOTIFICATION_ID = 5300
+private const val HOT_NOTIFICATION_ID = 5301
+private const val TRIM_NOTIFICATION_ID = 5302
+private const val SILENT_NOTIFICATION_ID = 5303
 
 fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
     val manager = NotificationManagerCompat.from(this)
@@ -52,14 +54,20 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
 
 private fun notificationId(alert: DriveAlert): Int = when (alert) {
     is DriveAlert.NewCodes -> CODES_NOTIFICATION_ID
-    is DriveAlert.TooHigh -> CODES_NOTIFICATION_ID + 1 + alert.limit.ordinal
+    is DriveAlert.Overheating -> HOT_NOTIFICATION_ID
+    is DriveAlert.LongTrimMoved, is DriveAlert.TrimTotalBeyond -> TRIM_NOTIFICATION_ID
+    DriveAlert.CarWentSilent -> SILENT_NOTIFICATION_ID
 }
 
 private fun Context.wordsFor(alert: DriveAlert, units: Units): Pair<String, String> = when (alert) {
     is DriveAlert.NewCodes -> codeWords(alert)
-    is DriveAlert.TooHigh -> when (alert.limit) {
-        LiveLimit.CoolantTemperature -> getString(R.string.drive_alert_hot) to getString(R.string.drive_alert_hot_text, temperature(alert.value, units))
-    }
+    is DriveAlert.Overheating -> getString(R.string.drive_alert_hot) to getString(R.string.drive_alert_hot_text, temperature(alert.celsius, units))
+    is DriveAlert.LongTrimMoved ->
+        getString(R.string.drive_alert_trim_moved) to getString(R.string.drive_alert_trim_moved_text, alert.bank.number, trim(alert.from), trim(alert.to))
+    is DriveAlert.TrimTotalBeyond ->
+        getString(R.string.drive_alert_trim_total, trim(alert.total)) to
+            getString(if (alert.total > 0) R.string.drive_alert_trim_lean_text else R.string.drive_alert_trim_rich_text, alert.bank.number)
+    DriveAlert.CarWentSilent -> getString(R.string.drive_alert_silent) to getString(R.string.drive_alert_silent_text)
 }
 
 private fun Context.codeWords(alert: DriveAlert.NewCodes): Pair<String, String> {
@@ -70,6 +78,11 @@ private fun Context.codeWords(alert: DriveAlert.NewCodes): Pair<String, String> 
         CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
     }
     return title to meaning
+}
+
+private fun trim(percent: Double): String {
+    val whole = percent.roundToInt()
+    return "${if (whole > 0) "+" else ""}$whole %"
 }
 
 private fun temperature(celsius: Double, units: Units): String =
