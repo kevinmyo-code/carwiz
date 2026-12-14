@@ -17,7 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GeminiToneStyleTest {
-    private val advisor = "pleasant, calm and clear, like a helpful service advisor"
+    private val base = "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs"
 
     private fun styleOf(body: JsonObject): String? {
         val part = body.getValue("contents").jsonArray.single().jsonObject.getValue("parts").jsonArray.single().jsonObject
@@ -43,12 +43,12 @@ class GeminiToneStyleTest {
     @Test
     fun eachToneHasItsStyleOnTheSameBase() {
         val styles = mapOf(
-            Tone.Advisor to advisor,
-            Tone.Concerned to "$advisor, with gentle concern",
-            Tone.Steady to "$advisor, firm, unhurried and very clear",
-            Tone.Relaxed to "$advisor, relaxed and easygoing",
-            Tone.Sorry to "$advisor, sincere and apologetic",
-            Tone.Slower to "$advisor, speaking slowly and simply",
+            Tone.Advisor to base,
+            Tone.Concerned to "$base, with gentle concern",
+            Tone.Steady to "$base, firm, unhurried and very clear",
+            Tone.Relaxed to "$base, relaxed and easygoing",
+            Tone.Sorry to "$base, sincere and apologetic",
+            Tone.Slower to "$base, speaking slowly and simply",
         )
         assertEquals(Tone.entries.toSet(), styles.keys)
         styles.forEach { (tone, style) -> assertEquals(style, GeminiToneStyle.of(tone), tone.name) }
@@ -56,7 +56,7 @@ class GeminiToneStyleTest {
 
     @Test
     fun theStyleRidesOnTheTextPartAndNoStyleLeavesTheBodyAsBefore() {
-        assertEquals("$advisor, with gentle concern", styleOf(GeminiSpeechWire.body("Hi.", GeminiToneStyle.of(Tone.Concerned))))
+        assertEquals("$base, with gentle concern", styleOf(GeminiSpeechWire.body("Hi.", GeminiToneStyle.of(Tone.Concerned))))
         assertNull(styleOf(GeminiSpeechWire.body("Hi.", style = null)))
     }
 
@@ -66,7 +66,7 @@ class GeminiToneStyleTest {
         val speech = GeminiTextToSpeech(stream, backgroundScope) {}
         speech.speak("Your light is on.", Tone.Concerned).toList()
         speech.speak("Sure.", Tone.Advisor).toList()
-        assertEquals(listOf("$advisor, with gentle concern", advisor), stream.asked.map { styleOf(it.second) })
+        assertEquals(listOf("$base, with gentle concern", base), stream.asked.map { styleOf(it.second) })
     }
 
     @Test
@@ -77,7 +77,7 @@ class GeminiToneStyleTest {
         val audio = speech.speak("Your light is on.", Tone.Concerned).toList()
         speech.speak("Let's take a look.", Tone.Concerned).toList()
         assertTrue(audio.isNotEmpty())
-        assertEquals(listOf("$advisor, with gentle concern", null, null), stream.asked.map(::styleOf))
+        assertEquals(listOf("$base, with gentle concern", null, null), stream.asked.map(::styleOf))
         assertEquals(listOf("tts_style_refused tone=concerned"), log)
     }
 
@@ -87,7 +87,7 @@ class GeminiToneStyleTest {
         val log = mutableListOf<String>()
         val speech = GeminiTextToSpeech(stream, backgroundScope, VoiceLog { log += it })
         repeat(2) { assertFailsWith<GeminiFailed> { speech.speak("Hi.", Tone.Concerned).toList() } }
-        assertEquals(listOf("$advisor, with gentle concern", null, "$advisor, with gentle concern", null), stream.asked.map(::styleOf))
+        assertEquals(listOf("$base, with gentle concern", null, "$base, with gentle concern", null), stream.asked.map(::styleOf))
         assertEquals(emptyList(), log)
     }
 
