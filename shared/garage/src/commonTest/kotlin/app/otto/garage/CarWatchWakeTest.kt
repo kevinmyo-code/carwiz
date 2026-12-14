@@ -30,6 +30,7 @@ class CarWatchWakeTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
         backgroundScope.launch { watch.state.collect { foreground.value = it.activeAdapter != null } }
         return watch

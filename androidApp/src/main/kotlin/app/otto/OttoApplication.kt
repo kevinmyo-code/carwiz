@@ -91,6 +91,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
+
     val carWatch: CarWatch by lazy {
         CarWatch(
             scope,
@@ -103,6 +105,7 @@ open class OttoApplication : Application(), BackgroundHost {
             Clock.System::now,
             TimeSource.Monotonic,
             ::newCarId,
+            vinDecoder,
             debugLog,
         )
     }
@@ -167,7 +170,6 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
-        val vinDecoder = VpicVinDecoder(OkHttpClient())
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

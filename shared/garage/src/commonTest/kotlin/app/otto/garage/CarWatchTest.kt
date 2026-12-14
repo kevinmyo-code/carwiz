@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -26,8 +27,8 @@ class CarWatchTest {
     private val holdFile = MemoryFile()
     private val foreground = MutableStateFlow(true)
 
-    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved) =
-        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+    private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved, callUp: Flow<Boolean> = flowOf(false)) =
+        CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = callUp, now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes)
 
     private class SlowFile(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {
@@ -304,5 +305,25 @@ class CarWatchTest {
         testScheduler.advanceTimeBy(11.minutes)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(1 + 1 + 2, codeReads())
+    }
+
+    @Test
+    fun aLiveCallKeepsTheLinkOpenWhileTheAppIsOffScreen() = runTest {
+        foreground.value = false
+        val watch = watch(callUp = flowOf(true))
+        assertIs<ReadEnd.Unfiled>(watch.scanning.read(obdLink, target = null))
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+    }
+
+    @Test
+    fun hangingUpWhileTheAppIsOffScreenPausesTheLink() = runTest {
+        foreground.value = false
+        val callUp = MutableStateFlow(true)
+        val watch = watch(callUp = callUp)
+        watch.scanning.read(obdLink, target = null)
+        callUp.value = false
+        runCurrent()
+        assertEquals(LinkState.Paused(obdLink), watch.state.value)
     }
 }

@@ -3,12 +3,14 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 class MicWindowsTest {
     private fun windowsFrom(rateHz: Int, seconds: Int, level: Float = 0.5f): List<AudioWindow> {
         val mic = MicWindows(rateHz)
         val oneTenth = FloatArray(rateHz / 10) { level }
-        return (1..seconds * 10).flatMap { mic.feed(oneTenth) }
+        return (1..seconds * 10).flatMap { mic.feed(oneTenth, TimeSource.Monotonic.markNow()) }
     }
 
     @Test
@@ -29,6 +31,13 @@ class MicWindowsTest {
     fun aLevelPastFullScaleIsClipped() {
         val pcm = windowsFrom(16_000, seconds = 1, level = 3f).flatMap { it.pcm.asList() }
         assertEquals(setOf(Short.MAX_VALUE), pcm.toSet())
+    }
+
+    @Test
+    fun eachWindowFromOneBatchIsStampedWithWhenItsLastSampleWasHeard() {
+        val heardAt = TimeSource.Monotonic.markNow()
+        val windows = MicWindows(AudioWindow.SAMPLE_RATE_HZ).feed(FloatArray(4 * AudioWindow.SAMPLES), heardAt)
+        assertEquals(listOf(96, 64, 32, 0).map { it.milliseconds }, windows.map { heardAt - it.capturedAt })
     }
 
     private companion object {

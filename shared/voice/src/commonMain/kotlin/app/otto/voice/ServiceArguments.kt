@@ -1,13 +1,12 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
-import app.otto.model.Miles
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Instant
 
 internal sealed interface HeardService {
-    data class Done(val item: ServiceItem, val done: DoneWhen, val mileage: Miles?, val saidMileage: String?, val confirmed: Boolean) : HeardService
+    data class Done(val item: ServiceItem, val done: DoneWhen, val mileage: SaidDistance?, val confirmed: Boolean) : HeardService
 
     data class NotKnown(val item: ServiceItem) : HeardService
 
@@ -24,6 +23,11 @@ internal object ServiceArguments {
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private val MONTHS = 0..240
+    val logged: Map<String, (String) -> String?> = mapOf(
+        ITEM to { value -> value.takeIf { it in ServiceWords.arguments } },
+        NOT_KNOWN to ::yesNoLogged,
+        CONFIRMED to ::yesNoLogged,
+    )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     private fun mileage(units: Units) = MILEAGE_PREFIX + units.distance.spoken
@@ -53,8 +57,7 @@ internal object ServiceArguments {
         if (notUnderstood.isNotEmpty() || item == null) return HeardService.NotUnderstood(notUnderstood)
         if (notKnown) return HeardService.NotKnown(item)
         val done = day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) } ?: return HeardService.NoTime
-        val saidMileage = said?.let { "$it ${units.distance.spoken}" }
-        return HeardService.Done(item, done, said?.let(units.distance::toMiles), saidMileage, confirmed)
+        return HeardService.Done(item, done, said?.let { SaidDistance(it, units.distance) }, confirmed)
     }
 
     private fun dayOf(text: String): Instant? =

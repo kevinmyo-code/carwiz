@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.toList
@@ -55,9 +56,10 @@ class KnownIssuesGlanceTest {
     }
 
     @Test
-    fun recordsThatCouldNotLoadSaySo() = runTest {
+    fun recordsThatCouldNotLoadSaySoAndSendOttoToTryAgain() = runTest {
         assertEquals(
-            "- Recalls and owner reports for the 2011 BMW M3: could not be loaded in this call. Do not say the car has no recalls.",
+            "- Recalls and owner reports for the 2011 BMW M3: could not be loaded yet. Call look_up_known_issues to try again. " +
+                "Do not say the car has no recalls.",
             lookedUp(KnowledgeLookup.Unavailable("the backend could not be reached")).glance(m3Car),
         )
     }
@@ -82,7 +84,7 @@ class KnownIssuesGlanceTest {
     fun eachModelRoundCarriesTheGlanceInItsCarFacts() = runTest {
         val issues = lookedUp(KnowledgeLookup.Found(m3Pack))
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("One recall."))))
-        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {})
+        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)))
             .answer(ModelMessage.UserSaid("Any recalls?")).toList()
         assertEquals(issues.glance(m3Car), model.asked.single().knownIssues)
     }

@@ -74,6 +74,12 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
 
+    fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)
+
+    fun quickCheckOfferNotSaved(failed: Exception) = marks.mark(TurnMark.QuickCheckOfferNotSaved(failed::class.simpleName ?: "Exception"))
+
+    fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, ToolArguments.logged(call.name, call.arguments)))
+
     fun answerAudioHanded() {
         val word = lastWord ?: return
         lastWord = null
@@ -110,6 +116,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun fillerPlayed(since: TimeMark) = marks.mark(TurnMark.FillerPlayed(since.elapsedNow()))
 
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
+
+    fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))
 
     fun bargeInHeard() {
         bargeIn = clock.markNow()

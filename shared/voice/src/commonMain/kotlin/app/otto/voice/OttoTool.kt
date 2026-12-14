@@ -19,7 +19,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         "Summarize the car's live values over the last few seconds of this call: the lowest, the highest, and " +
             "the newest value of each, with when each happened. Use it after a road test or when the user " +
             "describes something the car just did.",
-        { listOf(ToolParameter("seconds", ParameterType.Integer, "How many seconds back to look, from 10 to 300.")) },
+        { listOf(ToolParameter(SECONDS_ARGUMENT, ParameterType.Integer, "How many seconds back to look, from 10 to 300.")) },
     ),
     SaveCarDetails(
         "save_car_details",
@@ -79,19 +79,22 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
 
     companion object {
         private val SECONDS = 10..300
+        const val SECONDS_ARGUMENT = "seconds"
 
-        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): ToolAnswer = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
-                SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
-                    ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
-                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
+                SummarizeLiveData -> ToolAnswer.Told(
+                    call.arguments[SECONDS_ARGUMENT]?.toDoubleOrNull()?.toInt()
+                        ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
+                        ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
+                )
+                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now)
                 LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
-                ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
-                ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
-                ConnectAdapter -> SetupReport.of(setup.connect())
-                FindObdPort -> PortReport.of(car(), locations)
-                LookUpKnownIssues -> issues.report(car())
+                ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
+                ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
+                ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
+                FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
+                LookUpKnownIssues -> ToolAnswer.Told(issues.report(car()))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
             }
         }

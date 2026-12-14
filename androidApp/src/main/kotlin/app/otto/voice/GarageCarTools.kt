@@ -32,10 +32,14 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
-    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
+
+    override suspend fun quickCheckOffered() {
+        maintenance.quickCheckOffered()
+    }
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 

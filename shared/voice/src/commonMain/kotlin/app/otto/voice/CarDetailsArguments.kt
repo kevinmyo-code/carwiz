@@ -4,12 +4,11 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
-import app.otto.model.Miles
 import app.otto.model.Units
 import app.otto.model.known
 import kotlin.time.Instant
 
-internal data class HeardOdometer(val said: Int, val miles: Miles, val confirmed: Boolean)
+internal data class HeardOdometer(val said: SaidDistance, val confirmed: Boolean)
 
 internal data class HeardDetails(
     val details: CarDetails,
@@ -36,6 +35,12 @@ internal object CarDetailsArguments {
         CriticalDetail.Engine to "engine",
         CriticalDetail.Fuel to "fuel",
         CriticalDetail.Odometer to "odometer",
+    )
+    val logged: Map<String, (String) -> String?> = mapOf(
+        NOT_KNOWN to { value -> namesIn(value).joinToString("+") { detailNamed(it)?.let(detailNames::getValue) ?: OTHER_VALUE } },
+        ODOMETER_CONFIRMED to ::yesNoLogged,
+        ELECTRIC to ::yesNoLogged,
+        FUEL to { value -> fuelNamed(value)?.name },
     )
     private const val FIRST_VIN_YEAR = 1981
     private val LITERS_RANGE = 0.5..10.0
@@ -92,13 +97,13 @@ internal object CarDetailsArguments {
             model = given[MODEL]?.let(::cleanName),
             year = year,
             engine = engine,
-            fuel = read(FUEL) { name -> Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } },
+            fuel = read(FUEL, parse = ::fuelNamed),
         )
         val confirmed = read(ODOMETER_CONFIRMED) { it.toBooleanStrictOrNull() } ?: false
         val odometer = read(odometer(units)) { text ->
-            wholeNumber(text)?.takeIf { it >= 0 }?.let { HeardOdometer(it, units.distance.toMiles(it), confirmed) }
+            wholeNumber(text)?.takeIf { it >= 0 }?.let { HeardOdometer(SaidDistance(it, units.distance), confirmed) }
         }
-        val notKnown = given[NOT_KNOWN]?.split(",").orEmpty().map(String::trim).filter(String::isNotEmpty).mapNotNull { name ->
+        val notKnown = given[NOT_KNOWN]?.let(::namesIn).orEmpty().mapNotNull { name ->
             detailNamed(name).also { if (it == null) notUnderstood += "$NOT_KNOWN \"$name\"" }
         }
         val toldNow = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { odometer != null })
@@ -109,6 +114,10 @@ internal object CarDetailsArguments {
 
     private fun cleanName(text: String): String? =
         text.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.trim().take(LONGEST_NAME).trimEnd().ifEmpty { null }
+
+    private fun namesIn(list: String): List<String> = list.split(",").map(String::trim).filter(String::isNotEmpty)
+
+    private fun fuelNamed(name: String): Fuel? = Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
 
     private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key
 

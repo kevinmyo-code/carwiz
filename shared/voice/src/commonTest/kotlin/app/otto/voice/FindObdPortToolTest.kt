@@ -12,7 +12,7 @@ class FindObdPortToolTest {
     private val findPort = ModelEvent.ToolCall("find_obd_port", emptyMap())
 
     private suspend fun answer(locations: PortLocations, car: CarSnapshot) =
-        OttoTool.answer(findPort, toolPorts(locations = locations, car = car), Units.UsCustomary, Instant.DISTANT_PAST)
+        OttoTool.answer(findPort, toolPorts(locations = locations, car = car), Units.UsCustomary, Instant.DISTANT_PAST).told
 
     @Test
     fun aCheckedLocationIsGivenForTheCarsMakeModelAndYear() = runTest {

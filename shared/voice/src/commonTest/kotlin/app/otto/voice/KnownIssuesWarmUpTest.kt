@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.Units
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,16 +21,37 @@ class KnownIssuesWarmUpTest {
     }
 
     private suspend fun answer(issues: KnownIssues, car: CarSnapshot = m3Car): String =
-        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST).told
 
     @Test
     fun aCarIsLookedUpOnceHoweverOftenItIsWantedOrAskedAbout() = runTest {
-        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("the backend could not be reached"))
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack))
         val issues = looking(knowledge)
         repeat(3) { issues.want(m3Car) }
         runCurrent()
         repeat(2) { answer(issues) }
         assertEquals(listOf(m3), knowledge.asked)
+    }
+
+    @Test
+    fun wantingACarAgainDoesNotRetryALookupThatCouldNotLoad() = runTest {
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"))
+        val issues = looking(knowledge)
+        repeat(3) {
+            issues.want(m3Car)
+            runCurrent()
+        }
+        assertEquals(listOf(m3), knowledge.asked)
+    }
+
+    @Test
+    fun aLookupThatCouldNotLoadIsTriedAgainWhenOttoAsks() = runTest {
+        val knowledge = FakeVehicleKnowledge(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"), askedAgain = KnowledgeLookup.Found(m3Pack))
+        val issues = looking(knowledge)
+        issues.want(m3Car)
+        runCurrent()
+        assertTrue(answer(issues).startsWith("Records for the 2011 BMW M3"))
+        assertEquals(listOf(m3, m3), knowledge.asked)
     }
 
     @Test
@@ -58,7 +80,7 @@ class KnownIssuesWarmUpTest {
         issues.want(gtiNotSetUp)
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(saveM3), listOf(saveM3), listOf(ModelEvent.Text("Saved."))))
         val tools = FakeCarTools(mapOf("save_car_details" to "Saved make BMW, model M3, year 2011."), snapshot = gtiNotSetUp, carAfter = mapOf("save_car_details" to m3Car))
-        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).toList()
+        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1))).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).toList()
         runCurrent()
         assertEquals(listOf(m3), knowledge.asked)
     }

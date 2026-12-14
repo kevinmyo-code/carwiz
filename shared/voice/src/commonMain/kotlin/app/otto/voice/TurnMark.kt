@@ -35,6 +35,12 @@ sealed interface TurnMark {
 
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
 
+    data class ToolArgs(val tool: String, val arguments: String) : TurnMark
+
+    data object QuickCheckOffered : TurnMark
+
+    data class QuickCheckOfferNotSaved(val cause: String) : TurnMark
+
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
@@ -71,4 +77,6 @@ sealed interface TurnMark {
     data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark
 
     data class ApologyPlayed(val reason: ApologyReason) : TurnMark
+
+    data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 }

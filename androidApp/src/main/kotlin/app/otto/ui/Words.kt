@@ -49,6 +49,7 @@ fun problemText(problem: ScanProblem): ProblemText = when (problem) {
     ScanProblem.NoCar -> ProblemText(R.string.problem_no_car, R.string.problem_no_car_tip)
     ScanProblem.NewStandard -> ProblemText(R.string.problem_new_standard, R.string.problem_new_standard_tip)
     ScanProblem.LinkLost -> ProblemText(R.string.problem_link_lost, R.string.problem_link_lost_tip)
+    ScanProblem.Paused -> ProblemText(R.string.problem_link_paused, R.string.problem_link_paused_tip)
 }
 
 @StringRes

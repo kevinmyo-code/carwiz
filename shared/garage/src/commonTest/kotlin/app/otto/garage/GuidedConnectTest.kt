@@ -41,6 +41,7 @@ class GuidedConnectTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
     }
 

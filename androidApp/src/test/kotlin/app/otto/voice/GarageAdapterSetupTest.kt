@@ -65,6 +65,7 @@ class GarageAdapterSetupTest {
             ScanProblem.NoCar to SetupStop.CarSilent,
             ScanProblem.NewStandard to SetupStop.NewStandard,
             ScanProblem.LinkLost to SetupStop.LinkLost,
+            ScanProblem.Paused to SetupStop.Paused,
         )
         assertEquals(ScanProblem.entries.toSet(), stops.keys)
         stops.forEach { (problem, stop) -> assertEquals(SetupResult.Stopped(stop), result(GuidedStep.Stopped(problem)), "$problem") }
@@ -87,5 +88,12 @@ class GarageAdapterSetupTest {
     fun theSetupWaitsLessThanTheToolTimeoutSoOttoHearsWhereItIs() = runTest {
         result(GuidedStep.StillTrying(GuidedStage.Searching))
         assertTrue(asked.single() < TOOL_TIMEOUT_MS.milliseconds, "$asked")
+    }
+
+    @Test
+    fun aReadCutByAPauseIsNotReportedAsADroppedConnection() = runTest {
+        val stop = (result(GuidedStep.Stopped(ScanProblem.Paused)) as SetupResult.Stopped).reason
+        assertEquals(SetupStop.Paused, stop)
+        assertTrue("dropped" !in stop.nextStep)
     }
 }

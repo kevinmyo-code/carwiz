@@ -8,34 +8,34 @@ import app.otto.model.checkOdometer
 import kotlin.time.Instant
 
 internal object CarDetailsTool {
-    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, units: Units, now: Instant): String {
-        val heard = CarDetailsArguments.heard(arguments, units, now)
-        val check = heard.odometer?.takeUnless { it.confirmed }?.let { checkOdometer(it.miles, book.lastOdometer(), now) } ?: OdometerCheck.Plausible
+    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, alreadyKnown: Set<CriticalDetail>, units: Units, now: Instant): ToolAnswer {
+        val heard = CarDetailsArguments.heard(arguments, units, now).let { it.copy(notKnown = it.notKnown - alreadyKnown) }
+        val check = heard.odometer?.takeUnless { it.confirmed }?.let { checkOdometer(it.said.miles, book.lastOdometer(), now) } ?: OdometerCheck.Plausible
         val kept = if (check == OdometerCheck.Plausible) heard else heard.copy(odometer = null)
-        return listOfNotNull(
-            saved(kept, book, units),
+        val forTheUser = listOfNotNull(
             heard.odometer?.let { held(check, it, units) },
             heard.notUnderstood.takeIf { it.isNotEmpty() }?.joinToString(", ", "Not understood, so not saved: ", "."),
-        ).joinToString(" ")
+        )
+        val saved = savedWords(kept)
+        if (saved.isEmpty() && kept.notKnown.isEmpty()) return ToolAnswer.Told((listOf("Nothing was saved.") + forTheUser).joinToString(" "))
+        val newCar = book.save(kept.details, kept.odometer?.said?.miles, kept.notKnown) == SavedOn.NewCar
+        val told = (listOf(savedLine(kept, saved, newCar)) + forTheUser).joinToString(" ")
+        if (forTheUser.isNotEmpty()) return ToolAnswer.Told(told)
+        return ToolAnswer.Saved(told, CleanSave.Details(newCar, kept.details, kept.odometer?.said, kept.notKnown))
     }
 
-    private suspend fun saved(heard: HeardDetails, book: CarDetailsBook, units: Units): String {
-        val saved = savedWords(heard, units)
-        if (saved.isEmpty() && heard.notKnown.isEmpty()) return "Nothing was saved."
-        val added = book.save(heard.details, heard.odometer?.miles, heard.notKnown) == SavedOn.NewCar
-        return listOfNotNull(
-            "Added the user's first car to the garage.".takeIf { added },
-            saved.takeIf { it.isNotEmpty() }?.joinToString(", ", "Saved ", "."),
-            heard.notKnown.takeIf { it.isNotEmpty() }?.let(::notKnownWords),
-        ).joinToString(" ")
-    }
+    private fun savedLine(heard: HeardDetails, saved: List<String>, newCar: Boolean): String = listOfNotNull(
+        "Added the user's first car to the garage.".takeIf { newCar },
+        saved.takeIf { it.isNotEmpty() }?.joinToString(", ", "Saved ", "."),
+        heard.notKnown.takeIf { it.isNotEmpty() }?.let(::notKnownWords),
+    ).joinToString(" ")
 
     private fun notKnownWords(details: Set<CriticalDetail>): String =
         details.sorted().joinToString(", ", "Noted that the user does not know the ", ".") { CarDetailsArguments.detailNames.getValue(it) } +
             " Do not ask for it again, and say so when it limits your answer."
 
     private fun held(check: OdometerCheck, odometer: HeardOdometer, units: Units): String? {
-        val said = "${odometer.said} ${units.distance.spoken}"
+        val said = odometer.said.told
         val why = when (check) {
             OdometerCheck.Plausible -> return null
             OdometerCheck.FirstReadingTooHigh -> "is more than a car's odometer is likely to show"
@@ -46,14 +46,14 @@ internal object CarDetailsTool {
             "send it again with ${CarDetailsArguments.ODOMETER_CONFIRMED} true."
     }
 
-    private fun savedWords(heard: HeardDetails, units: Units): List<String> = with(heard.details) {
+    private fun savedWords(heard: HeardDetails): List<String> = with(heard.details) {
         listOfNotNull(
             make?.let { "make $it" },
             model?.let { "model $it" },
             year?.let { "year $it" },
             engine?.let(::engineWords),
             fuel?.let { "fuel ${it.name}" },
-            heard.odometer?.let { "odometer ${it.said} ${units.distance.spoken}" },
+            heard.odometer?.let { "odometer ${it.said.told}" },
         )
     }
 
