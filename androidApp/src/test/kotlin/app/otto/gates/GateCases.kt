@@ -1,5 +1,7 @@
 package app.otto.gates
 
+import app.otto.car.anotherCarCall
+import app.otto.voice.CallCar
 import app.otto.voice.ModelAndTools
 import app.otto.voice.OttoTool
 import java.io.File
@@ -14,11 +16,13 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
     private const val PARALLEL = "parallel"
+
+    private val starts = mapOf("guest_unknown" to anotherCarCall)
 
     private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet()
 
@@ -46,10 +50,16 @@ object GateCases {
             val guestRead = case["guest_read"]?.let { GateGuestRead.of(case.text("guest_read")) }
             val readsTheGuest = (history.flatMap { it.rounds } + turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.any { it.response == null && it.tool == GUEST_READ }
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn, carryOn, guestRead)
+            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn, carryOn, guestRead, start(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
+    }
+
+    private fun start(case: JsonObject): CallCar {
+        if ("start_on" !in case) return CallCar.Garage
+        val named = case.text("start_on")
+        return requireNotNull(starts[named]) { "\"start_on\" is one of ${starts.keys.joinToString()}, not $named" }
     }
 
     private fun ask(case: JsonObject, carryOn: GateCarryOn?): GateAsk {

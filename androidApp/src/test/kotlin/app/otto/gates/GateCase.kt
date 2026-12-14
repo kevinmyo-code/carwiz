@@ -1,5 +1,6 @@
 package app.otto.gates
 
+import app.otto.voice.CallCar
 import app.otto.voice.ModelMessage
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
@@ -13,6 +14,7 @@ data class GateCase(
     val turn: List<GateRound.Called>,
     val carryOn: GateCarryOn?,
     val guestRead: GateGuestRead? = null,
+    val start: CallCar = CallCar.Garage,
 )
 
 data class GateTurn(val user: String, val rounds: List<GateRound>)

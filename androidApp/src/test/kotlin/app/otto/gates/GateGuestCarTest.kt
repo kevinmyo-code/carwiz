@@ -31,6 +31,21 @@ class GateGuestCarTest {
     }
 
     @Test
+    fun aCallStartedOnAnUnknownGuestCarPutsItInTheFactsWithNoSwitchInTheHistory() {
+        val texts = texts(GateBody.of(case(""""start_on": "guest_unknown"""")))
+        val facts = texts.first()
+        assertTrue("Guest car (another car, not in the garage)" in facts, facts)
+        assertFalse("Accord" in facts, facts)
+        assertFalse(texts.any { it.startsWith("This call is now about the guest car") }, texts.toString())
+    }
+
+    @Test
+    fun anUnknownStartIsRefused() {
+        val refused = assertFailsWith<IllegalArgumentException> { case(""""start_on": "guest_friend"""") }
+        assertTrue("start_on" in refused.message.orEmpty(), refused.message)
+    }
+
+    @Test
     fun aSwitchStepThatScriptsItsOwnAnswerIsRefused() {
         val scripted = """{"tool": "use_garage_car", "args": {}, "response": "Back."}"""
         val refused = assertFailsWith<IllegalArgumentException> { case(""""history": [{"user": "Back to mine."}, $scripted, {"otto": "OK."}]""") }
