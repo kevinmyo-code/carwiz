@@ -1,9 +1,11 @@
 package app.otto.gates
 
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -32,6 +34,11 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
         scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())).copy(savedFrame = catalystFrame),
         AdapterSeen.Before,
     ),
+    AccordP0420ClearedWithFrame(
+        "accord_2016_p0420_cleared_frame",
+        cleared(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
+        AdapterSeen.Before,
+    ),
     ;
 
     fun scannedOnTheCall(codes: List<CarCode>): CarSnapshot {
@@ -55,6 +62,7 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
 private val TOLD_ON = Instant.parse("2026-12-10T12:00:00Z")
 private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
 private val SCANNED_ON = Instant.parse("2026-12-11T17:30:00Z")
+private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
 private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapshot.NotScanned(
     "2016 Honda Accord",
@@ -95,4 +103,21 @@ private fun scanned(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
     notRead = emptyList(),
     car.setup,
     ScanHistory.ofOneScan(SCANNED_ON, catalystCode),
+)
+
+private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
+    car.car,
+    CLEARED_ON,
+    CALL_ON,
+    emptyList(),
+    notRead = emptyList(),
+    car.setup,
+    ScanHistory(
+        2,
+        SCANNED_ON,
+        CLEARED_ON,
+        catalystCode.map { CodeHistory(it, SCANNED_ON, SCANNED_ON, cameBack = null, InLatestScan.NotPresent(CLEARED_ON, monitorsReset = false)) },
+        odometer = null,
+    ),
+    savedFrame = catalystFrame.copy(codeGone = true),
 )
