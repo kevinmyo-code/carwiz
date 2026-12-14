@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.Units
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -21,10 +22,15 @@ internal object GuestCarArguments {
         val said = arguments[REASON]
         val reason = said?.let(GuestReason::named) ?: return HeardGuest.NoReason(said)
         val heard = CarDetailsArguments.vehicle(arguments, now, zone)
-        val details = before?.let { heard.details.orElse(it.details) } ?: heard.details
+        val details = before?.details?.takeIf { heard.details.sameCarAs(it) }?.let(heard.details::orElse) ?: heard.details
         return HeardGuest.Car(GuestCar(details, reason), heard.notUnderstood)
     }
 
     fun noReason(said: String?): String =
         "Not switched: send $REASON as ${reasons.joinToString(" or ")}" + said?.let { ", not \"$it\"" }.orEmpty() + "."
+
+    private fun CarDetails.sameCarAs(before: CarDetails): Boolean =
+        make.sameOrUnsaid(before.make) && model.sameOrUnsaid(before.model)
+
+    private fun String?.sameOrUnsaid(before: String?): Boolean = this == null || equals(before, ignoreCase = true)
 }

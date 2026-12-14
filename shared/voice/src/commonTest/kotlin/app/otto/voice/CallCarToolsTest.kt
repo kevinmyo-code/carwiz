@@ -99,4 +99,12 @@ class CallCarToolsTest {
         assertEquals(Opening.UserLeads(car = null), opening)
         assertEquals(emptyList(), SpokenGreetings.followUps(opening))
     }
+
+    @Test
+    fun aDifferentGuestCarReplacesTheFirstRatherThanKeepingItsYear() = runTest {
+        val tools = tools()
+        tools.run(pacifica, issues)
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Toyota", "model" to "Camry", "reason" to "friend")), issues)
+        assertEquals(CarDetails("Toyota", "Camry", null, null, null), tools.car().details)
+    }
 }
