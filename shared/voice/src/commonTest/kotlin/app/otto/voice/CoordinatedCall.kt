@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import kotlin.time.Duration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -13,12 +14,19 @@ internal class CoordinatedCall(
     modelRefusal: Exception? = null,
     speechToTextRefusal: Exception? = null,
     val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
+    sentenceAudio: Duration = Duration.ZERO,
+    pickupStartsIn: Duration = Duration.ZERO,
+    heard: List<String> = listOf("Any codes on my car?"),
+    replyAudioPlays: Boolean = false,
+    playingAfterFinishMs: Long = 0,
+    failingSpeaks: Set<Int> = emptySet(),
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
-    val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
-    val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal)
-    val speechOut = FakeSpeechOut(clock)
+    val timer = TurnTimer(scope.testScheduler.timeSource, marks)
+    val speechToText = FakeSpeechToText(clock, heard = heard, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
+    val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal, requested = timer::modelRequested)
+    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn, replyAudioPlays, playingAfterFinishMs, failingSpeaks)
     val coordinator = CallCoordinator(
         voice,
         turns,
@@ -26,17 +34,17 @@ internal class CoordinatedCall(
         answerer,
         speechOut,
         FakeMemory(),
-        TurnTimer(scope.testScheduler.timeSource, marks),
+        timer,
     )
 }
 
 internal abstract class CoordinatedCallTest {
-    protected val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+    protected val aTurn = ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early))
 
     protected val twoTurns = ScriptedTurns(
-        1_000L to TurnEvent.UserStarted,
+        1_000L to TurnEvent.UserStarted(),
         2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
-        12_000L to TurnEvent.UserStarted,
+        12_000L to TurnEvent.UserStarted(),
         13_000L to TurnEvent.UserFinished(TurnEndReason.Early),
     )
 

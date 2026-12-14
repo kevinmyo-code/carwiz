@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class GarageEraseTest {
     private val saved = SavedGarage(GarageStore(writes, KeptCopies()), DebugLog { _, message -> lines += message })
 
     private fun TestScope.watch() =
-        CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") })
+        CarWatch(backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes)
 
     private class SlowReads(private val file: TextFile) : TextFile by file {
         override suspend fun read(): String? {

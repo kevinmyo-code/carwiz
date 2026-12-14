@@ -18,14 +18,16 @@ class NeonConsult
 
   def answer(prompt)
     stream = @upstream.stream(PATH, body(prompt).to_json, RelayTiming.new(:consult))
-    reply = +""
+    reply = nil
     begin
-      stream.each { reply << it }
+      raw = +""
+      stream.each { raw << it }
+      raise NoAnswer, "gemini answered #{stream.status}" unless stream.status == 200
+      reply = JSON.parse(raw)
     ensure
-      stream.close
+      stream.close(**GeminiUsage.fields(reply))
     end
-    raise NoAnswer, "gemini answered #{stream.status}" unless stream.status == 200
-    text_of(JSON.parse(reply))
+    text_of(reply)
   rescue JSON::ParserError
     raise NoAnswer, "gemini answered with unreadable JSON"
   end

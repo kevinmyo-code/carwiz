@@ -8,15 +8,15 @@ interface SpeechOut {
 
     fun ring()
 
-    fun greeting(opening: Opening): OttoLine
+    fun greeting(opening: Opening): Greeting
 
-    suspend fun say(line: OttoLine, onStart: (heardIn: Duration) -> Unit)
+    suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit = {}, onStart: (heardIn: Duration) -> Unit)
 
     suspend fun warmUp()
 
-    suspend fun speak(reply: Flow<String>, onAudio: () -> Unit)
+    suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit = {}, guard: ToneGuard = ToneGuard(), onAudio: () -> Unit)
 
-    fun apologise()
+    fun apologise(asker: TurnAsker)
 
     fun limitReached(): OttoLine
 

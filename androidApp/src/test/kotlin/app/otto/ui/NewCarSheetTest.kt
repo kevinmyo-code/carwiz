@@ -10,9 +10,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import app.otto.garage.CarId
 import app.otto.garage.SavedCar
+import app.otto.model.CarId
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -32,9 +33,17 @@ class NewCarSheetTest {
 
     private val claimed = mutableListOf<CarId>()
     private val added = mutableListOf<String>()
+    private var justChecked = 0
 
-    private fun show(couldBe: List<SavedCar>) = compose.setContent {
-        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onDismiss = {}) }
+    private fun show(couldBe: List<SavedCar>, justCheck: (() -> Unit)? = { justChecked++ }) = compose.setContent {
+        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = justCheck, onDismiss = {}) }
+    }
+
+    @Test
+    fun whileACallIsLiveNotMineIsNotOffered() {
+        show(couldBe = listOf(car("Toyota Corolla")), justCheck = null)
+        compose.onNodeWithText("Not mine, just check it").assertDoesNotExist()
+        compose.onNodeWithText("This is my Toyota Corolla").assertExists()
     }
 
     @Test
@@ -65,6 +74,15 @@ class NewCarSheetTest {
         assertTrue(other.top() < compose.onNodeWithText("Add a new car").top())
         other.performClick()
         assertEquals(listOf(CarId("New car")), claimed)
+    }
+
+    @Test
+    fun notMineJustChecksTheCarAndNeitherAddsNorClaimsIt() {
+        show(couldBe = listOf(car("Toyota Corolla")))
+        compose.onNodeWithText("Not mine, just check it").performScrollTo().performClick()
+        assertEquals(1, justChecked)
+        assertEquals(emptyList(), added)
+        assertEquals(emptyList(), claimed)
     }
 
     private val ink = OttoColors.Light.ink.toArgb()

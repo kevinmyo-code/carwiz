@@ -1,0 +1,318 @@
+package app.otto.gates
+
+import app.otto.gemini.GeminiRoute
+import app.otto.gemini.GeminiTextRequest
+import app.otto.voice.ModelMessage
+import app.otto.voice.SetupStop
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class GateBodyTest {
+    private fun contents(body: JsonObject) = body.getValue("contents").jsonArray.map { it.jsonObject }
+
+    private fun parts(content: JsonObject) = content.getValue("parts").jsonArray.map { it.jsonObject }
+
+    private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
+
+    private val permissionStops = mapOf(
+        "PA" to SetupStop.PermissionMissing,
+        "PC" to SetupStop.PermissionInSettings,
+        "PB2" to SetupStop.PermissionMissing,
+        "PC2" to SetupStop.PermissionInSettings,
+        "PD" to SetupStop.PermissionMissing,
+    )
+
+    private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
+        GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
+
+    private val permissionMissing = "The adapter is not connected. ${SetupStop.PermissionMissing.nextStep}"
+
+    private val askedToAllow = """[
+        {"user": "OK, it's plugged in and the ignition's on."},
+        {"tool": "connect_adapter", "args": {}, "response": ${JsonPrimitive(permissionMissing)}},
+        {"otto": "Tap Allow on your screen."}
+    ]"""
+
+    private fun carried(carryOn: String, ask: String = "\"user\": \"Nothing popped up.\"") =
+        GateCases.parse("X2", """{"name": "X2", "car": "accord_2016_never_adapter", "history": $askedToAllow, $ask, "carry_on": $carryOn}""")
+
+    private val connectedNoCodes = """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX", "codes": []}}"""
+
+    private fun calledName(content: JsonObject) = parts(content).single().getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content
+
+    private fun answered(content: JsonObject) = parts(content).single().getValue("functionResponse").jsonObject
+
+    private fun answerText(content: JsonObject) = answered(content).getValue("response").jsonObject.getValue("result").jsonPrimitive.content
+
+    private fun calledNames(content: JsonObject) = parts(content).map { it.getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content }
+
+    private fun answerTexts(content: JsonObject) = parts(content).map { it.getValue("functionResponse").jsonObject.getValue("response").jsonObject.getValue("result").jsonPrimitive.content }
+
+    @Test
+    fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
+        val cases = GateCases.all()
+        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC", "PB2", "PC2", "PD")), cases.map { it.name }.toString())
+        cases.forEach { case ->
+            val turns = contents(GateBody.of(case))
+            val userAt = turns.indexOfLast { case.ask.text in texts(it) }
+            assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
+            assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
+            case.turn.lastOrNull()?.let { round ->
+                assertEquals(round.calls.map { it.response }, answerTexts(turns.last()).zip(round.calls) { told, call -> told.takeIf { call.response != null } }, case.name)
+            }
+        }
+    }
+
+    @Test
+    fun everyCopiedPermissionStopMatchesTheAppsText() {
+        val cases = GateCases.all().associateBy { it.name }
+        permissionStops.forEach { (name, stop) ->
+            val case = cases.getValue(name)
+            val answers = (case.history.flatMap { it.rounds } + case.turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.tool == "connect_adapter" }
+            assertTrue(answers.isNotEmpty(), name)
+            answers.forEach { assertEquals("The adapter is not connected. ${stop.nextStep}", it.response, name) }
+        }
+    }
+
+    @Test
+    fun theSetUpAccordIsToldItsEngineOdometerAndAdapter() {
+        val facts = texts(contents(GateBody.of(case("[]"))).first()).first()
+        assertTrue("- Details: 2016 HONDA Accord, 2.4 L engine with 4 cylinders, gasoline." in facts, facts)
+        assertTrue("- Odometer: 88400 miles told by the user on 2026-12-10, 3 days ago." in facts, facts)
+        assertTrue("- OBD adapter: one has connected before, but none is connected now." in facts, facts)
+        assertTrue("quick check" !in facts, facts)
+    }
+
+    @Test
+    fun theAccordWithNoEngineSaysTheUserDidNotKnowIt() {
+        val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_no_engine"))).first()).first()
+        assertTrue("- Details: 2016 HONDA Accord, gasoline." in facts, facts)
+        assertTrue("- Details the user did not know, so do not ask for them yet: engine." in facts, facts)
+    }
+
+    @Test
+    fun theAccordWithNoAdapterSaysNoneHasEverConnected() {
+        val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_never_adapter"))).first()).first()
+        assertTrue("- OBD adapter: none has ever connected to this phone." in facts, facts)
+    }
+
+    @Test
+    fun theScannedAccordDatesItsLastScanOnThePhonesDay() {
+        val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_scanned_p0420"))).first()).first()
+        assertTrue("- Last scan: 2026-12-11, 2 days ago." in facts, facts)
+        assertTrue("- Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in facts, facts)
+    }
+
+    @Test
+    fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
+        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
+        assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
+        assertTrue("not read" !in asked, asked)
+    }
+
+    @Test
+    fun theLeanTrimCarSendsItsLongTermTrimWithItsSign() {
+        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_lean_trim"))).last()).joinToString("\n")
+        assertTrue("- long term fuel trim bank 1: +10.2 %, 1 s ago" in asked, asked)
+        assertTrue("- short term fuel trim bank 1: +2.3 %, 1 s ago" in asked, asked)
+    }
+
+    @Test
+    fun aToolCallInTheHistoryIsReplayedWithItsAnswerAndNoSignature() {
+        val history = """[
+            {"user": "Is my engine OK?"},
+            {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
+            {"otto": "Nothing is stored, so it looks fine."}
+        ]"""
+        val turns = contents(GateBody.of(case(history))).drop(1)
+        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        val call = parts(turns[0]).single()
+        assertEquals("read_freeze_frame", call.getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content)
+        assertTrue("thoughtSignature" !in call, call.toString())
+        val answer = parts(turns[1]).single().getValue("functionResponse").jsonObject.getValue("response").jsonObject
+        assertEquals("No freeze frame is stored.", answer.getValue("result").jsonPrimitive.content)
+        assertEquals(listOf("Nothing is stored, so it looks fine."), texts(turns[2]))
+        assertEquals("What does P0420 mean?", texts(turns[3]).first())
+    }
+
+    @Test
+    fun aParallelStepIsReplayedAsOneModelContentOfCallsThenOneUserContentOfAnswersInCallOrder() {
+        val history = """[
+            {"user": "Is my catalytic converter bad?"},
+            {"parallel": [
+                {"tool": "read_freeze_frame", "args": {}, "response": "The frame."},
+                {"tool": "read_monitor_tests", "args": {}, "response": "The tests."}
+            ]},
+            {"otto": "The catalyst test failed."}
+        ]"""
+        val turns = contents(GateBody.of(case(history))).drop(1)
+        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertEquals(listOf("read_freeze_frame", "read_monitor_tests"), calledNames(turns[0]))
+        assertEquals(listOf("The frame.", "The tests."), answerTexts(turns[1]))
+    }
+
+    @Test
+    fun aParallelStepOfOneCallIsRefused() {
+        val history = """[
+            {"user": "Is my engine OK?"},
+            {"parallel": [{"tool": "read_freeze_frame", "args": {}, "response": "None."}]},
+            {"otto": "None."}
+        ]"""
+        assertFailsWith<IllegalArgumentException> { case(history) }
+    }
+
+    @Test
+    fun aHistoryTurnThatEndsOnAToolCallIsRefused() {
+        val history = """[{"user": "Is my engine OK?"}, {"tool": "read_freeze_frame", "args": {}, "response": "None."}]"""
+        assertFailsWith<IllegalArgumentException> { case(history) }
+    }
+
+    @Test
+    fun aToolTheDumperCannotReplayIsRefused() {
+        val history = """[{"user": "Look deeper."}, {"tool": "consult", "args": {}, "response": "Done."}, {"otto": "Done."}]"""
+        assertFailsWith<IllegalArgumentException> { case(history) }
+    }
+
+    @Test
+    fun aTurnDumpsTheRequestAfterItsLastToolAnswer() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}]"""
+        val turns = contents(GateBody.of(case("[]", turn = turn)))
+        assertEquals(listOf("user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertTrue("What does P0420 mean?" in texts(turns[0]), texts(turns[0]).toString())
+        assertEquals("connect_adapter", calledName(turns[1]))
+        assertEquals("connect_adapter", answered(turns[2]).getValue("name").jsonPrimitive.content)
+        assertEquals("The adapter is not connected.", answerText(turns[2]))
+    }
+
+    @Test
+    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswer() {
+        val turn = """[
+            {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
+            {"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}
+        ]"""
+        val turns = contents(GateBody.of(case("[]", turn = turn)))
+        assertEquals(listOf("read_freeze_frame", "connect_adapter"), listOf(calledName(turns[1]), calledName(turns[3])))
+        assertEquals("The adapter is not connected.", answerText(turns.last()))
+    }
+
+    @Test
+    fun aTurnThatEndsOnOttosWordsIsRefused() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "Not connected."}, {"otto": "Tap Allow."}]"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = turn) }
+    }
+
+    @Test
+    fun anEmptyTurnIsRefused() {
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = "[]") }
+    }
+
+    @Test
+    fun aTurnStepWithAnUnknownKeyIsRefused() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "Not connected.", "said": "Tap Allow."}]"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = turn) }
+    }
+
+    @Test
+    fun aTurnWithNoRoundLeftForWordsIsRefused() {
+        val call = """{"tool": "connect_adapter", "args": {}, "response": "Not connected."}"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = "[$call, $call, $call]") }
+    }
+
+    @Test
+    fun aCarryOnRunsTheOwedConnectAndAddsWhatItAnsweredAfterTheUsersWords() {
+        val last = texts(contents(GateBody.of(carried(connectedNoCodes))).last())
+        assertEquals("Nothing popped up.", last.first())
+        assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
+        assertTrue("Connected to OBDLink CX, and the first read worked. No trouble codes are stored." in last.last(), last.last())
+    }
+
+    @Test
+    fun aCarryOnThatConnectsWithCodesReportsThem() {
+        val carryOn = """{"stopped_on": "PermissionInSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
+        val ran = texts(contents(GateBody.of(carried(carryOn))).last()).last()
+        assertTrue("Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in ran, ran)
+    }
+
+    @Test
+    fun aCarryOnThatStopsAgainReportsTheStop() {
+        val ran = texts(contents(GateBody.of(carried("""{"stopped_on": "PermissionMissing", "then": "NoAdapterFound"}"""))).last()).last()
+        assertTrue(ran.startsWith("The app ran connect_adapter by itself"), ran)
+        assertTrue(SetupStop.NoAdapterFound.nextStep in ran, ran)
+    }
+
+    @Test
+    fun aCarryOnThatConnectsTellsTheModelTheAdapterIsConnectedAndTheCarScanned() {
+        val turns = contents(GateBody.of(carried(connectedNoCodes)))
+        val facts = texts(turns.first()).first()
+        assertTrue("- OBD adapter: OBDLink CX is connected now." in facts, facts)
+        assertTrue("not been scanned" !in facts, facts)
+        assertTrue(texts(turns.last()).none { "not connected" in it }, texts(turns.last()).toString())
+    }
+
+    @Test
+    fun aCarryOnTheDumperCannotScriptIsRefused() {
+        listOf(
+            """{"stopped_on": "PermissionLost", "then": "NoAdapterFound"}""",
+            """{"stopped_on": "BluetoothOff", "then": "NoAdapterFound"}""",
+            """{"stopped_on": "PermissionMissing"}""",
+            """{"stopped_on": "PermissionMissing", "then": "Unplugged"}""",
+            """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX"}}""",
+            """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420"}]}}""",
+            """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX", "codes": [], "after": 2}}""",
+            """{"stopped_on": "PermissionMissing", "then": "NoAdapterFound", "again": true}""",
+            "\"PermissionMissing\"",
+        ).forEach { carryOn ->
+            val refused = assertFailsWith<IllegalArgumentException>(carryOn) { carried(carryOn) }
+            assertTrue("carry_on" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    @Test
+    fun anAllowedCaseEndsOnWhatTheAppNoticedAndRanNotOnUserWords() {
+        val last = texts(contents(GateBody.of(carried(connectedNoCodes, ask = "\"allowed\": true"))).last())
+        assertEquals(ModelMessage.AppNoticed.bluetoothAllowed.text, last.first())
+        assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
+        assertTrue(last.none { "plugged in" in it || "Nothing popped up" in it }, last.toString())
+    }
+
+    @Test
+    fun anAllowedCaseTheDumperCannotBuildIsRefused() {
+        val withCarryOn = """"carry_on": $connectedNoCodes"""
+        listOf(
+            """"allowed": true""",
+            """"allowed": true, "user": "Done.", $withCarryOn""",
+            """"allowed": false, $withCarryOn""",
+            """"allowed": "yes", $withCarryOn""",
+            withCarryOn,
+        ).forEach { fields ->
+            val text = """{"name": "X3", "car": "accord_2016_never_adapter", "history": $askedToAllow, $fields}"""
+            val refused = assertFailsWith<IllegalArgumentException>(fields) { GateCases.parse("X3", text) }
+            assertTrue("allowed" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    @Test
+    fun aCaseFieldTheDumperDoesNotKnowIsRefused() {
+        val refused = assertFailsWith<IllegalArgumentException> { GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "user": "Hi.", "carryon": {}}""") }
+        assertTrue("carryon" in refused.message.orEmpty(), refused.message)
+    }
+
+    @Test
+    fun anUnknownCarIsRefused() {
+        assertFailsWith<IllegalArgumentException> { case("[]", car = "delorean") }
+    }
+
+    @Test
+    fun theDumpCarriesTheAppsStreamUrl() {
+        val file = GateFile.of(case("[]"))
+        assertEquals(GeminiRoute.Direct(key = "").streamUrl(GeminiTextRequest.MODEL), file.getValue("url").jsonPrimitive.content)
+        assertEquals("X1", file.getValue("case").jsonPrimitive.content)
+    }
+}

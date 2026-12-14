@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.runtime.saveable.Saver
-import app.otto.garage.CarId
+import app.otto.model.CarId
 import kotlin.time.Instant
 
 sealed interface Route {

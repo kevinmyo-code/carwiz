@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -212,7 +213,7 @@ class WarmLiveSocketTest {
         words.await()
     }
 
-    private fun window() = AudioWindow(ShortArray(AudioWindow.SAMPLES) { 3 })
+    private fun window() = AudioWindow(ShortArray(AudioWindow.SAMPLES) { 3 }, TimeSource.Monotonic.markNow())
 
     private fun kind(message: JsonObject): String {
         val realtime = message["realtimeInput"]?.jsonObject ?: return message.keys.single()

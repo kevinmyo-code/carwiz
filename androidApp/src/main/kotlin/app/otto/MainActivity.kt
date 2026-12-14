@@ -18,6 +18,7 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
+import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -37,20 +38,29 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                CallViewModel(app.currentCall, voiceLog(app.debugLog))
+                CallViewModel(app.currentCall, app.bluetoothRequest, app.setupRetry, voiceLog(app.debugLog))
             }
         }
     }
 
     private val history: PastCallsViewModel by viewModels {
         viewModelFactory {
-            initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
+            initializer {
+                val app = application as OttoApplication
+                PastCallsViewModel(app.callHistory, app.transcriptUploader)
+            }
         }
     }
 
     private val deleteData: DeleteDataViewModel by viewModels {
         viewModelFactory {
             initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
+        }
+    }
+
+    private val deleteUploads: DeleteUploadsViewModel by viewModels {
+        viewModelFactory {
+            initializer { DeleteUploadsViewModel((application as OttoApplication).transcriptUploader::deleteUploaded) }
         }
     }
 
@@ -87,6 +97,7 @@ class MainActivity : ComponentActivity() {
                     calls,
                     history,
                     deleteData,
+                    deleteUploads,
                     app.units,
                     app.background.refusal.raised,
                     appearance = appearance,

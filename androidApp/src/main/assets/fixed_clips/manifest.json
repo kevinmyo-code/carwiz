@@ -1,0 +1,137 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "rate": 24000,
+  "clips": [
+    {
+      "id": "pickup_hi_this_is_otto_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_hi_this_is_otto_0.wav",
+      "ms": 767,
+      "sha256": "1f6309e34235e025f7199081b60c2f95db4e8d86352b694a3dc5e942d91c53b8"
+    },
+    {
+      "id": "pickup_otto_here_0",
+      "kind": "Pickup",
+      "words": "Otto here.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_otto_here_0.wav",
+      "ms": 530,
+      "sha256": "9b811b08310b7b4c113e045c3b3bc99931813b4c07bf587743edf6d12e1242a8"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_hi_otto_speaking_0.wav",
+      "ms": 956,
+      "sha256": "05e8dd70078d6c85ff00c3c6937bbb4d720f21f410f463322cbd0ceaf1066964"
+    },
+    {
+      "id": "pickup_hi_this_is_otto_how_can_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto. How can I help?",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_hi_this_is_otto_how_can_0.wav",
+      "ms": 1336,
+      "sha256": "36fd17aeb4aa9a4b44fc3f551e8eb2b9958d7bc02b0ad8ed23b0bdfc6fa03b03"
+    },
+    {
+      "id": "pickup_otto_here_what_can_i_do_0",
+      "kind": "Pickup",
+      "words": "Otto here. What can I do for you?",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_otto_here_what_can_i_do_0.wav",
+      "ms": 1176,
+      "sha256": "75dbadc45a824836d0736cc962101b0d5cb39c0a339783f8eaa62bf395696078"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_what_s_going_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking. What's going on with the car?",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "pickup_hi_otto_speaking_what_s_going_0.wav",
+      "ms": 1960,
+      "sha256": "33148eb5fca36781bb98ba47eac6c1ae6cbd987bce973ad1553e0b09957a2f1d"
+    },
+    {
+      "id": "filler_one_sec_0",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "filler_one_sec_0.wav",
+      "ms": 413,
+      "sha256": "7ec8ecad7836d37616e64eb4bad05c98c00cd857e02444b51d62d272deb466c5"
+    },
+    {
+      "id": "filler_one_sec_1",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 1,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "filler_one_sec_1.wav",
+      "ms": 510,
+      "sha256": "ff20f23aa55ec9bbf3d41be1c9ac28572a5f9c9cc1efacca578e3cb46cf5b606"
+    },
+    {
+      "id": "filler_mm_0",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "filler_mm_0.wav",
+      "ms": 299,
+      "sha256": "657b8af0d9499ad3dfed02d3247a21f9c7dbf67d12b9de409dfe066314a4764f"
+    },
+    {
+      "id": "filler_mm_1",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 1,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "filler_mm_1.wav",
+      "ms": 410,
+      "sha256": "a3c6a042c7042fad0599ca07df55a7215a69aaba5f5a6c81c16baeb064f0905f"
+    },
+    {
+      "id": "apology_sorry_i_lost_you_there_say_0",
+      "kind": "Apology",
+      "words": "Sorry, I lost you there. Say that again?",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "apology_sorry_i_lost_you_there_say_0.wav",
+      "ms": 1479,
+      "sha256": "b7e6d3011c2ce66c80c2071b096815b601ca0e86386f7a2ef3379f5bf0f5fffe"
+    },
+    {
+      "id": "app_turn_apology_sorry_i_couldn_t_check_the_0",
+      "kind": "AppTurnApology",
+      "words": "Sorry, I couldn't check the car just then.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "app_turn_apology_sorry_i_couldn_t_check_the_0.wav",
+      "ms": 1553,
+      "sha256": "b2bd523b9c9e1fce1ba5a5d5a38cb52b34f74409f607c62a65767559217876a4"
+    },
+    {
+      "id": "limit_reached_sorry_you_ve_reached_today_s_0",
+      "kind": "LimitReached",
+      "words": "Sorry, you've reached today's limit. I can help again tomorrow.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "limit_reached_sorry_you_ve_reached_today_s_0.wav",
+      "ms": 2620,
+      "sha256": "c2a0271bcef478816fb25a18713db413b3653c56dc8a7c5c2648a1377000bb01"
+    }
+  ]
+}

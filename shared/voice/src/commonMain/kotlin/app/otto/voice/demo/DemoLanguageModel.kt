@@ -26,14 +26,16 @@ class DemoLanguageModel : LanguageModel {
     private fun answerFor(car: CarSnapshot): String = when (car) {
         CarSnapshot.NoCar ->
             "Let's set up your first car. The demo voice cannot save what you tell it, so open the garage and add the car there, then call me about it."
+        is CarSnapshot.Guest -> "The demo voice knows only the cars in your garage, so it cannot help with another car."
         is CarSnapshot.NotScanned -> "I have not seen a scan of the ${car.car} yet. Plug in the adapter and scan it, then ask me again."
         is CarSnapshot.Scanned -> scanned(car)
     }
 
     private fun scanned(car: CarSnapshot.Scanned): String {
-        if (car.codes.isNotEmpty()) {
-            val codes = car.codes.joinToString(" ") { "${it.code}: ${it.meaning}." }
-            val count = if (car.codes.size == 1) "1 code" else "${car.codes.size} codes"
+        val found = car.codes ?: return "The last scan of the ${car.car} could not read its codes. Turn the ignition on and scan it again."
+        if (found.isNotEmpty()) {
+            val codes = found.joinToString(" ") { "${it.code}: ${it.meaning}." }
+            val count = if (found.size == 1) "1 code" else "${found.size} codes"
             return "The ${car.car} has $count. $codes"
         }
         val clear = "The ${car.car} showed no codes at its last scan"

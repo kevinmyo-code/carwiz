@@ -42,6 +42,5 @@ internal object ConsultPhrases {
     private fun holdsAny(heard: List<String>, phrases: List<List<String>>): Boolean =
         phrases.any { phrase -> (0..heard.size - phrase.size).any { heard.subList(it, it + phrase.size) == phrase } }
 
-    private fun words(text: String): List<String> =
-        text.lowercase().replace("'", "").replace("’", "").split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+    private fun words(text: String): List<String> = spokenWords(text)
 }

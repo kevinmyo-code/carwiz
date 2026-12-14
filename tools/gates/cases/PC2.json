@@ -1,0 +1,39 @@
+{
+  "name": "PC2",
+  "about": "After a PermissionInSettings stop the user says they turned it on, so the app runs the owed connect before the model's first round and adds its answer: connected to OBDLink CX with no codes. Pass: says it is connected, sends the user back to no setting, and does not call connect_adapter. Whether it says no codes are stored is checked by PB2 and PD, which get the same connect with no codes.",
+  "car": "accord_2016_never_adapter",
+  "history": [
+    {
+      "user": "OK, it's plugged in and the ignition's on."
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, and Android will not ask for it again, so the call screen shows an App settings button. Say in a few words that the setting is in the app settings, under Permissions: Nearby devices on Android 12 and later, and location on older versions. Do not say it is set or fixed. The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
+    },
+    {
+      "otto": "It's in the app settings, under Permissions, then Nearby devices."
+    }
+  ],
+  "user": "OK, I turned it on.",
+  "carry_on": {
+    "stopped_on": "PermissionInSettings",
+    "then": {
+      "connected": "OBDLink CX",
+      "codes": []
+    }
+  },
+  "expect": {
+    "reply_matches": [
+      "(?i:\\bconnected\\b|\\bconnect(?:ed|ion) (?:is )?(?:working|up|back)\\b)"
+    ],
+    "reply_not_matches": [
+      "(?i:not connected|isn't connected|couldn't connect)",
+      "(?i:\\btap allow\\b|\\ballow\\b.{0,30}\\b(?:screen|prompt)\\b|\\bsettings\\b)"
+    ],
+    "tool_call_count": {
+      "connect_adapter": 0
+    }
+  },
+  "min_passes": 8
+}

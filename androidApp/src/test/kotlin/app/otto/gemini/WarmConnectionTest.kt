@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.VoiceLog
 import java.net.InetAddress
 import java.net.UnknownHostException
@@ -10,6 +11,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -62,6 +66,33 @@ class WarmConnectionTest {
         assertTrue(connectMs >= SLOW_DNS_MS, "connect_ms=$connectMs")
     }
 
+    @Test
+    fun aHomeWarmUpTheServerRefusesWithUnauthorizedLogsTheStatusNotDone() {
+        assertEquals("speech_warm failed reason=http_401", homeWarmUpLineFor(UNAUTHORIZED))
+    }
+
+    @Test
+    fun aHomeWarmUpTheServerRefusesAsUnavailableLogsTheStatusNotDone() {
+        assertEquals("speech_warm failed reason=http_503", homeWarmUpLineFor(UNAVAILABLE))
+    }
+
+    @Test
+    fun aCallStartWarmUpTheServerRefusesThrowsNothingAndTheCallStillConnects() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(UNAVAILABLE))
+        server.enqueue(MockResponse().setBody(EVENT))
+        val stream = streamOver(base)
+        GeminiTextToSpeech(stream, this) {}.warmUp()
+        connectMsOf(stream)
+        assertEquals(listOf("HEAD", "POST"), List(2) { received().method })
+    }
+
+    private fun homeWarmUpLineFor(status: Int): String {
+        server.enqueue(MockResponse().setResponseCode(status))
+        val preconnect = GeminiPreconnect(streamOver(base)) { true }
+        HomeWarmUp(preconnect, CoroutineScope(Dispatchers.Unconfined), TimeSource.Monotonic, VoiceLog(log::put)).homeShown()
+        return checkNotNull(log.poll(WAIT_S, TimeUnit.SECONDS)) { "the warm-up logged nothing" }
+    }
+
     private fun streamOver(client: OkHttpClient) = OkHttpGeminiStream(client, route, VoiceLog(log::put))
 
     private suspend fun connectMsOf(stream: OkHttpGeminiStream): Long {
@@ -91,6 +122,8 @@ class WarmConnectionTest {
         const val HOST = "otto.test"
         const val SLOW_DNS_MS = 300L
         const val NO_CONTENT = 204
+        const val UNAUTHORIZED = 401
+        const val UNAVAILABLE = 503
         const val WAIT_S = 5L
         const val EVENT = "data: {\"n\": 1}\n\n"
         val CONNECT_MS = Regex("connect_ms=(\\d+)")

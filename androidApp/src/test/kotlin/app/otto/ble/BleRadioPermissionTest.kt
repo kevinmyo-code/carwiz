@@ -4,6 +4,7 @@ import android.Manifest
 import android.bluetooth.BluetoothManager
 import app.otto.garage.Connection
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.RadioReadiness
 import app.otto.garage.ScanProblem
 import app.otto.obd.DebugLog
 import kotlin.test.Test
@@ -36,6 +37,15 @@ class BleRadioPermissionTest {
         var used = false
         assertEquals(Connection.Failed(ScanProblem.NotAllowed), radio.connect(adapter) { used = true })
         assertTrue(!used)
+    }
+
+    @Test
+    fun aPermissionAllowedAfterARefusalIsSeenByTheNextSearch() {
+        shadowOf(bluetooth).setEnabled(true)
+        shadowOf(app).denyPermissions(*bluetoothPermissions().toTypedArray())
+        assertEquals(RadioReadiness.NotAllowed, radio.readiness())
+        shadowOf(app).grantPermissions(*bluetoothPermissions().toTypedArray())
+        assertEquals(RadioReadiness.Ready, radio.readiness())
     }
 
     @Test

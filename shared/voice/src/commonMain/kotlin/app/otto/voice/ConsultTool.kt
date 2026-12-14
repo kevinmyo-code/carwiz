@@ -1,6 +1,14 @@
 package app.otto.voice
 
-class ConsultTool(private val consultant: Consultant, private val tools: CarTools, private val issues: KnownIssues, private val log: VoiceLog) {
+import kotlinx.datetime.TimeZone
+
+class ConsultTool(
+    private val consultant: Consultant,
+    private val tools: CarTools,
+    private val issues: KnownIssues,
+    private val log: VoiceLog,
+    private val zone: () -> TimeZone,
+) {
     private var consultsThisCall = 0
     private var consultedOnTurn: Int? = null
     private var offer: Offer? = null
@@ -39,7 +47,7 @@ class ConsultTool(private val consultant: Consultant, private val tools: CarTool
     suspend fun run(call: ModelEvent.ToolCall, why: ConsultWhy): ToolOutcome {
         val car = tools.car()
         val name = checkNotNull(car.name) { "the car left the app between the consult gate and the consult" }
-        val facts = ConsultFacts.of(car, tools.adapter(), tools, issues)
+        val facts = ConsultFacts.of(car, tools.adapter(), tools, issues, zone())
         val reply = consultant.consult(ConsultRequest(why, ConsultAsked.of(call.arguments).question, name, ConsultFacts.codes(car), facts))
         log.write("consult ran why=${why.wire} outcome=${ConsultReport.outcome(reply)}")
         if (reply == ConsultReply.StillRunning) consultsThisCall--

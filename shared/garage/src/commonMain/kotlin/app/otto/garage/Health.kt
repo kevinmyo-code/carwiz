@@ -17,8 +17,6 @@ sealed interface Health {
 
 data class ActiveCode(val code: DtcCode, val kinds: Set<CodeKind>)
 
-data class CodeSighting(val code: DtcCode, val firstSeen: Instant, val lastSeen: Instant)
-
 data class MonitorCount(val complete: Int, val supported: Int)
 
 fun SavedCar.health(): Health {
@@ -42,19 +40,8 @@ fun CarScan.activeCodes(): List<ActiveCode> {
     return kinds.map { (code, seenAs) -> ActiveCode(code, seenAs) }
 }
 
-fun SavedCar.codeHistory(): List<CodeSighting> {
-    val sightings = linkedMapOf<DtcCode, CodeSighting>()
-    for (scan in scans) {
-        for (active in scan.reads.activeCodes()) {
-            val earlier = sightings[active.code]
-            sightings[active.code] = CodeSighting(active.code, earlier?.firstSeen ?: scan.at, scan.at)
-        }
-    }
-    return sightings.values.sortedByDescending { it.lastSeen }
-}
-
 fun Readiness.monitorCount(): MonitorCount =
     MonitorCount(complete = monitors.values.count { it == MonitorState.Complete }, supported = monitors.size)
 
-private fun CarScan.codeReads(): List<Pair<CodeKind, Reading<List<DtcCode>>>> =
+internal fun CarScan.codeReads(): List<Pair<CodeKind, Reading<List<DtcCode>>>> =
     listOf(CodeKind.Stored to stored, CodeKind.Pending to pending, CodeKind.Permanent to permanent)

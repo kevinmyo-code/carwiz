@@ -10,22 +10,30 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class MaintenanceFactsTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
-    private val instructions = OttoBrief.instructions(Units.UsCustomary)
+    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
     private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
     private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
 
     private val everyItem = ServiceItem.entries
 
     private fun facts(setup: CarSetup, units: Units = Units.UsCustomary, adapter: AdapterSeen = AdapterSeen.Before) =
-        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, nothingRemembered, units)
+        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, issuesNotLookedUp, nothingRemembered, units, TimeZone.UTC)
 
     @Test
-    fun theItemsStillToAskAreListedAsTheQuickCheck() {
-        val facts = facts(gtiNotSetUp.setup.copy(quickCheck = listOf(ServiceItem.TireRotation, ServiceItem.BrakePads)))
-        assertTrue("- Maintenance quick check still to ask: tire rotation, brake pad replacement." in facts, facts)
+    fun aCarWithNoItemAnsweredListsEveryItemAsTheQuickCheck() {
+        val facts = facts(gtiNotSetUp.setup.copy(quickCheck = everyItem))
+        assertTrue("- Maintenance quick check still to ask: oil change, tire rotation, brake pad replacement." in facts, facts)
+    }
+
+    @Test
+    fun aQuickCheckLeftPartwayIsNeverOfferedAgain() {
+        val facts = facts(gtiWithACatalystCode.setup.copy(log = listOf(oil), quickCheck = listOf(ServiceItem.TireRotation)))
+        assertFalse("offer it in this call" in facts, facts)
+        assertTrue("Do not bring the quick check up unless the user asks to finish it." in facts, facts)
     }
 
     @Test
@@ -47,8 +55,16 @@ class MaintenanceFactsTest {
         assertTrue("When the car facts list a maintenance quick check" in instructions)
         assertTrue("It takes a minute. Want to?" in instructions)
         assertTrue("ask about one item at a time" in instructions)
-        assertTrue("save each item left as not known" in instructions)
         assertTrue("save each answer that way" in instructions)
+    }
+
+    @Test
+    fun theInstructionsSaveANotKnownOnlyForTheItemOttoAsked() {
+        assertFalse("save each item left as not known" in instructions, instructions)
+        assertTrue("save only the item you asked about as not known, then ask the next" in instructions, instructions)
+        assertTrue("Never save an item you have not asked about as not known" in instructions, instructions)
+        assertTrue("If the user stops partway, stop asking and save nothing more." in instructions, instructions)
+        assertFalse("turns the check down" in instructions, instructions)
     }
 
     @Test

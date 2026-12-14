@@ -3,40 +3,54 @@ package app.otto.voice
 import app.otto.voice.EndOfTurnPolicy.Action
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 class TurnDetector(
     private val voiceActivity: VoiceActivity,
     private val turnEndModel: TurnEndModel,
     private val timer: TurnTimer,
+    private val micCuts: Flow<Unit> = emptyFlow(),
 ) : TurnDetection {
     private sealed interface Input {
-        class Window(val window: AudioWindow) : Input
+        class Window(val window: AudioWindow, val afterMicGap: Boolean) : Input
 
         class Checked(val checkId: Int, val score: Float) : Input
 
         class CheckFailed(val checkId: Int, val cause: String) : Input
+
+        data object MicCut : Input
     }
 
     override fun events(windows: Flow<AudioWindow>, playing: () -> Boolean): Flow<TurnEvent> = channelFlow {
         val inputs = Channel<Input>(Channel.UNLIMITED)
         launch {
-            windows.collect { inputs.send(Input.Window(it)) }
+            var last: ComparableTimeMark? = null
+            windows.collect {
+                val afterMicGap = last?.let { previous -> it.capturedAt - previous > MIC_GAP } ?: false
+                last = it.capturedAt
+                inputs.send(Input.Window(it, afterMicGap))
+            }
             inputs.close()
         }
+        val cuts = launch { micCuts.collect { inputs.trySend(Input.MicCut) } }
         val turn = Turn(this, inputs)
         for (input in inputs) {
             when (input) {
-                is Input.Window -> turn.hear(input.window, playing())
+                is Input.Window -> turn.hear(input.window, playing(), input.afterMicGap)
                 is Input.Checked -> turn.checked(input.checkId, input.score)
                 is Input.CheckFailed -> turn.checkFailed(input.checkId, input.cause)
+                Input.MicCut -> turn.micCut()
             }
         }
+        cuts.cancel()
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
@@ -46,13 +60,38 @@ class TurnDetector(
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
         private var heardReply = false
+        private var lastPlayed: ComparableTimeMark? = null
+        private var quiet: Duration? = null
+        private var echoTailSpeech = 0
+        private var echoTailPeak = 0
+        private var echoTailAt = Duration.ZERO
+        private var carried: EchoTailStart? = null
 
-        suspend fun hear(window: AudioWindow, playing: Boolean) {
+        suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
+            if (afterMicGap) forgetEchoTail()
+            if (playing) lastPlayed = window.capturedAt
+            val sincePlayed = lastPlayed?.let { window.capturedAt - it }
+            quiet = sincePlayed
             val prob = voiceActivity.speechProbability(window)
-            followPlayback(playing)
+            val level = peakLevel(window)
+            val audible = sincePlayed != null && sincePlayed <= ECHO_TAIL
+            followPlayback(audible)
             remember(window)
-            if (gate.firesOn(prob, peakLevel(window), playing)) bargeIn()
-            if (!playing || policy.inActivity) handle(policy.onWindow(prob))
+            followEchoTailSpeech(prob, level, playing, audible)
+            if (gate.firesOn(prob, level, playing, inEchoTail = audible && !playing)) {
+                if (playing) bargeIn()
+                forceStart()
+            }
+            if (!audible || policy.inActivity) handle(policy.onWindow(prob))
+            if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
+        }
+
+        suspend fun micCut() {
+            forgetEchoTail()
+            handle(policy.micCut())
+            audio.clear()
+            recent.clear()
+            out.send(TurnEvent.MicCut)
         }
 
         suspend fun checked(checkId: Int, score: Float) = handle(policy.onCheckResult(checkId, score))
@@ -65,7 +104,7 @@ class TurnDetector(
         private suspend fun handle(actions: List<Action>) {
             for (action in actions) {
                 when (action) {
-                    is Action.StartActivity -> start(action.onsetWindows)
+                    is Action.StartActivity -> start(action.onsetWindows, TurnStartVia.Vad)
                     is Action.RequestCheck -> check(action.checkId)
                     is Action.EndActivity -> finish(action)
                 }
@@ -84,19 +123,64 @@ class TurnDetector(
         private fun remember(window: AudioWindow) {
             if (policy.inActivity) audio += window
             recent.addLast(window)
-            if (recent.size > BargeInGate.PRE_ROLL_WINDOWS) recent.removeFirst()
+            if (recent.size > MAX_PRE_ROLL_WINDOWS) recent.removeFirst()
+        }
+
+        private fun followEchoTailSpeech(prob: Float, level: Int, playing: Boolean, audible: Boolean) {
+            val inTail = audible && !playing
+            when {
+                policy.inActivity -> echoTailSpeech = 0
+                echoTailSpeech > 0 && !playing && prob >= EndOfTurnPolicy.END_PROB -> if (inTail) growEchoTailSpeech(level) else carryOrEndEchoTailSpeech()
+                echoTailSpeech == 0 && inTail && prob >= EndOfTurnPolicy.START_PROB -> growEchoTailSpeech(level)
+                else -> endEchoTailSpeech()
+            }
+        }
+
+        private fun forgetEchoTail() {
+            lastPlayed = null
+            quiet = null
+            echoTailSpeech = 0
+            echoTailPeak = 0
+            carried = null
+        }
+
+        private fun growEchoTailSpeech(level: Int) {
+            if (echoTailSpeech == 0) {
+                echoTailPeak = level
+                echoTailAt = (checkNotNull(quiet) - AudioWindow.MS.milliseconds).coerceAtLeast(Duration.ZERO)
+            }
+            echoTailPeak = maxOf(echoTailPeak, level)
+            echoTailSpeech++
+        }
+
+        private fun endEchoTailSpeech() {
+            if (echoTailSpeech > 0) timer.echoTailSpeech(windowsMs(echoTailSpeech), echoTailAt, echoTailPeak, gate.echoFloor())
+            echoTailSpeech = 0
+        }
+
+        private fun carryOrEndEchoTailSpeech() {
+            if (echoTailPeak < gate.echoFloor()) return endEchoTailSpeech()
+            carried = EchoTailStart(echoTailAt, echoTailPeak, gate.echoFloor())
+            policy.carrySpeech(echoTailSpeech)
+            echoTailSpeech = 0
         }
 
         private suspend fun bargeIn() {
             timer.bargeInHeard()
             out.send(TurnEvent.BargeIn)
-            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS) }
         }
 
-        private suspend fun start(onsetWindows: Int) {
+        private suspend fun forceStart() {
+            policy.forceStart()?.let { start(BargeInGate.PRE_ROLL_WINDOWS, TurnStartVia.Gate, preRollWindows = maxOf(BargeInGate.PRE_ROLL_WINDOWS, echoTailSpeech + LEAD_IN_WINDOWS)) }
+        }
+
+        private suspend fun start(onsetWindows: Int, via: TurnStartVia, preRollWindows: Int = maxOf(BargeInGate.PRE_ROLL_WINDOWS, onsetWindows + LEAD_IN_WINDOWS)) {
+            val fromEchoTail = carried.takeIf { via == TurnStartVia.Vad }
+            echoTailSpeech = 0
+            carried = null
             audio.clear()
             audio += recent.takeLast(onsetWindows + TURN_END_PRE_ROLL_WINDOWS)
-            out.send(TurnEvent.UserStarted)
+            out.send(TurnEvent.UserStarted(preRollWindows, via, quiet, fromEchoTail))
         }
 
         private fun check(checkId: Int) {
@@ -119,11 +203,19 @@ class TurnDetector(
             out.send(TurnEvent.UserFinished(end.reason))
         }
 
+        private fun windowsMs(windows: Int): Duration = (windows * AudioWindow.MS).milliseconds
+
         private fun peakLevel(window: AudioWindow): Int = window.pcm.maxOfOrNull { abs(it.toInt()) } ?: 0
     }
 
-    private companion object {
-        const val TURN_END_PRE_ROLL_MS = 200
-        const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
+    companion object {
+        const val ECHO_TAIL_MS = 640
+        const val LEAD_IN_WINDOWS = 3
+        private val MIC_GAP = 500.milliseconds
+        private val ECHO_TAIL = ECHO_TAIL_MS.milliseconds
+        private const val ECHO_TAIL_WINDOWS = ECHO_TAIL_MS / AudioWindow.MS
+        internal const val MAX_PRE_ROLL_WINDOWS = BargeInGate.PRE_ROLL_WINDOWS + ECHO_TAIL_WINDOWS
+        private const val TURN_END_PRE_ROLL_MS = 200
+        private const val TURN_END_PRE_ROLL_WINDOWS = (TURN_END_PRE_ROLL_MS + AudioWindow.MS - 1) / AudioWindow.MS
     }
 }

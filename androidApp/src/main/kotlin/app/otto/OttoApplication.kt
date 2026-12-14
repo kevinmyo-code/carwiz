@@ -11,6 +11,7 @@ import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.ble.BluetoothRequest
 import app.otto.car.GarageDetailsBook
 import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
@@ -23,6 +24,7 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
+import app.otto.gemini.GeminiRoute
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
@@ -40,8 +42,12 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
+import app.otto.voice.SetupRetry
+import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
@@ -54,6 +60,7 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -62,6 +69,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import okhttp3.OkHttpClient
 
 open class OttoApplication : Application(), BackgroundHost {
@@ -75,7 +83,13 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
-    val clips: ClipPicker by lazy { ClipPicker(VendorWiring.clips, Random.Default) }
+    protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+
+    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
+
+    private val fixedClips: FixedClips by lazy { vendorWiring.fixedClips(this, voiceLog(debugLog)) }
+
+    val clips: ClipPicker by lazy { ClipPicker(fixedClips, Random.Default) }
 
     private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
 
@@ -89,6 +103,16 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    val bluetoothRequest = BluetoothRequest()
+
+    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect) }
+
+    val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
+
+    private val guestReads: GarageGuestReads by lazy { GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar) }
+
+    private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
+
     val carWatch: CarWatch by lazy {
         CarWatch(
             scope,
@@ -101,55 +125,69 @@ open class OttoApplication : Application(), BackgroundHost {
             Clock.System::now,
             TimeSource.Monotonic,
             ::newCarId,
+            vinDecoder,
             debugLog,
         )
     }
 
+    protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
+
     val callHistory: CallHistory by lazy {
-        val folder = PastCallsFolder(filesDir)
+        val folder = PastCallsFolder(filesDir, pastCallsWork)
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
+    }
+
+    val transcriptUploader: TranscriptUploader by lazy {
+        TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
     }
 
     private val carTools: CarTools by lazy {
         GarageCarTools(
-            { carSnapshot(garage.garage.value, Clock.System.now()) },
+            { carSnapshot(garage.garage.value, Clock.System.now(), units) },
             { adapterSeen(garage.garage.value, carWatch.state.value) },
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
             GarageMaintenanceBook(garage, Clock.System::now),
-            GarageAdapterSetup(carWatch.guided::connect),
+            setupRetry,
             GaragePortLocations(checkedPorts),
             units,
             TimeSource.Monotonic,
             carWatch.reads::freezeFrame,
             carWatch.reads::monitorTests,
             Clock.System::now,
+            TimeZone::currentSystemDefault,
         )
     }
 
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode -> phoneCall(this, carTools, clips, turnModels, units, debugLog, mode) },
+            { mode, car ->
+                setupRetry.newCall()
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car)
+            },
             voiceLog(debugLog),
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
+            training = { savedHelpImprove.on.value },
         )
     }
 
     val homeWarmUp: HomeWarmUp by lazy {
         val log = voiceLog(debugLog)
-        HomeWarmUp(VendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
+        HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
     }
 
     val dataDeletion: DataDeletion by lazy {
         DataDeletion(
-            VendorWiring.installToken(this),
-            VendorWiring.installRemoval(),
+            vendorWiring.installToken(this),
+            vendorWiring.installRemoval(),
             SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
+            uploadsHeld = transcriptUploader::held,
+            withholdUnsent = callHistory::withholdDue,
         )
     }
 
@@ -165,9 +203,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
-        val vinDecoder = VpicVinDecoder(OkHttpClient())
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
         scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog) } }
+        if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

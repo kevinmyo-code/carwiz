@@ -4,7 +4,11 @@ import app.otto.garage.Garage
 import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
+import app.otto.garage.decodePending
+import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
+import app.otto.garage.scanHistory
+import app.otto.model.Units
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -14,9 +18,10 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.OdometerFacts
+import app.otto.voice.SavedFrame
 import kotlin.time.Instant
 
-fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
+fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
     val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
     val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
     val setup = CarSetup(
@@ -27,14 +32,20 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         car.maintenance.newestFirst(),
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
+        quickCheckOfferDue = car.maintenance.offerDue(now),
+        vinDecodePending = car.decodePending,
     )
-    val latest = car.scans.lastOrNull() ?: return CarSnapshot.NotScanned(car.name, setup)
+    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup)
+    val latest = car.scans.last()
     return CarSnapshot.Scanned(
         car = car.name,
         at = latest.at,
-        codes = latest.reads.activeCodes().map { carCode(it.code) },
+        asOf = now,
+        codes = latest.reads.codesForOtto(),
         notRead = latest.reads.notRead(),
         setup = setup,
+        history = history.withCodes(::carCode),
+        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
     )
 }
 
@@ -45,10 +56,17 @@ private fun meaning(meaning: CodeMeaning): String = when (meaning) {
     CodeMeaning.Unknown -> "Meaning not known"
 }
 
-private fun CarScan.notRead(): List<String> = listOf(
+internal fun CarScan.codesForOtto(): List<CarCode>? =
+    activeCodes().map { carCode(it.code) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
+
+private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
+
+internal fun CarScan.notRead(): List<String> = listOf(
     "VIN" to vin,
     "stored codes" to stored,
     "pending codes" to pending,
     "permanent codes" to permanent,
     "readiness monitors" to readiness,
-).filter { (_, reading) -> reading is Reading.NotRead }.map { (name, _) -> name }
+).mapNotNull { (name, reading) -> (reading as? Reading.NotRead)?.let { name to reason(it) } }
+    .groupBy({ (_, why) -> why }, { (name, _) -> name })
+    .map { (why, names) -> "${names.joinToString()} ($why)" }

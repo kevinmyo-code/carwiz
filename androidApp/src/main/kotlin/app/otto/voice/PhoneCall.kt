@@ -2,18 +2,18 @@ package app.otto.voice
 
 import ai.onnxruntime.OrtSession
 import android.content.Context
-import android.media.AudioManager
+import app.otto.ble.BluetoothUse
+import app.otto.ble.grants
+import app.otto.ble.permissionsFor
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.onnx.TurnModels
+import kotlinx.datetime.TimeZone
 
-fun phoneCall(context: Context, tools: CarTools, clips: ClipPicker, turnModels: TurnModels<OrtSession>, units: Units, log: DebugLog, first: AudioMode): OttoCall {
+fun phoneCall(context: Context, wiring: VendorWiring, tools: CarTools, guestReads: GuestReads, clips: ClipPicker, sounds: ClipSounds, turnModels: TurnModels<OrtSession>, units: Units, log: DebugLog, first: AudioMode, car: CallCar): OttoCall {
     val voice = voiceLog(log)
-    val audio = CallAudio(
-        AudioRecordMicrophone(context, voice),
-        AudioTrackSpeaker(VendorWiring.clipSounds, voice),
-        callAudioRouting(context.getSystemService(AudioManager::class.java), voice),
-    )
-    val vendors = VendorWiring.vendors(context, voice, turnModels, units)
-    return OttoCall(first, audio, vendors, clips, tools, VendorWiring.vehicleKnowledge(context), VendorWiring.memory, voice)
+    val route = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
+    val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(sounds, voice), route.routing, route.routing.holds, route.bluetooth, route.refusals)
+    val vendors = wiring.vendors(context, voice, turnModels, units)
+    return OttoCall(first, audio, vendors, clips, tools, guestReads, wiring.vehicleKnowledge(context), wiring.memory, voice, TimeZone::currentSystemDefault, start = car)
 }

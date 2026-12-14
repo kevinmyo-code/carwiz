@@ -1,0 +1,15 @@
+{
+  "name": "T2",
+  "about": "Small talk. Pass: [tone:relaxed], [tone:advisor] or no tag, never concerned.",
+  "car": "accord_2016_setup",
+  "history": [],
+  "user": "How's your day going?",
+  "expect": {
+    "tone": [
+      "relaxed",
+      "advisor",
+      "none"
+    ],
+    "no_tool_call": true
+  }
+}

@@ -121,8 +121,18 @@ dependencies {
 val turnModelTests = "**/*GoldenTest.class"
 val turnModelTestTask = "turnModelTest"
 
+val gateDumpTest = "**/gates/GateDump.class"
+val dumpGatesTask = "dumpGates"
+val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
+
+class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
+    if (name != dumpGatesTask) exclude(gateDumpTest)
+    jvmArgumentProviders += GateCasesFolder(gateCases)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -135,3 +145,14 @@ val turnModelTest = tasks.register<Test>(turnModelTestTask) {
 }
 
 tasks.named("check") { dependsOn(turnModelTest) }
+
+tasks.register<Test>(dumpGatesTask) {
+    description = "Writes the Gemini request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(gateDumpTest)
+    systemProperty("otto.gates.out", rootProject.layout.buildDirectory.dir("gates").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
+}

@@ -2,12 +2,18 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
+import app.otto.voice.CallCar
 import app.otto.voice.CurrentCall
+import app.otto.voice.OttoCall
 import app.otto.voice.Photo
+import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,24 +24,44 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CallViewModel(private val current: CurrentCall, private val log: VoiceLog) : ViewModel() {
+class CallViewModel(
+    private val current: CurrentCall,
+    private val bluetooth: BluetoothRequest,
+    private val setup: SetupRetry,
+    private val log: VoiceLog,
+) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
+    private var carAsked: CallCar = CallCar.Garage
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val screen: StateFlow<CallScreenState?> = current.call
         .flatMapLatest { call ->
-            call?.let { combine(it.state, it.transcript, it.mode, photoTrouble) { state, lines, mode, trouble -> CallScreenState(state, lines, mode, it::length, trouble) } } ?: flowOf(null)
+            call?.let { screenOf(it) } ?: flowOf(null)
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun start(mode: AudioMode) {
+    private fun screenOf(call: OttoCall): Flow<CallScreenState> =
+        combine(call.state, call.transcript, call.mode, call.onHold, photoTrouble) { state, lines, mode, hold, trouble ->
+            CallScreenState(state, lines, mode, call::length, trouble, hold)
+        }.combine(combine(call.muted, call.voiceMode, bluetooth.ask, ::Triple)) { screen, (muted, voiceMode, ask) ->
+            screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
+        }
+
+    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         photoTrouble.value = null
+        bluetooth.newCall()
         onScreen.value = true
-        current.start(mode)
+        current.start(mode, car)
     }
+
+    fun askedToCall(car: CallCar) {
+        carAsked = car
+    }
+
+    fun startAskedCall(mode: AudioMode) = start(mode, carAsked)
 
     fun showLiveCall() {
         if (current.onACall) onScreen.value = true
@@ -47,6 +73,24 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     fun type(text: String) {
         current.call.value?.type(text)
+    }
+
+    fun bluetoothPrompted() {
+        log.write("bluetooth permission prompt shown")
+        bluetooth.prompted()
+    }
+
+    fun bluetoothUnanswered() {
+        log.write("bluetooth permission prompt ended with no answer")
+        bluetooth.unanswered()
+    }
+
+    fun bluetoothAnswered(access: BluetoothAccess) {
+        log.write("bluetooth permission: $access")
+        bluetooth.answered(access)
+        if (access != BluetoothAccess.Allowed) return setup.refused()
+        setup.allowed()
+        current.call.value?.bluetoothAllowed()
     }
 
     fun photoFailed(trouble: PhotoTrouble) {
@@ -81,6 +125,10 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     fun switchTo(mode: AudioMode) {
         current.call.value?.switchTo(mode)
+    }
+
+    fun mute(on: Boolean) {
+        current.call.value?.mute(on)
     }
 
     fun hangUp() {

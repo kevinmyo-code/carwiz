@@ -31,8 +31,14 @@ class SettingsScreenTest {
 
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
+    private var uploadAsks = 0
 
-    private fun show(appearance: Appearance, dark: Boolean = false, helpImprove: Boolean = true) = compose.setContent {
+    private fun show(
+        appearance: Appearance,
+        dark: Boolean = false,
+        helpImprove: Boolean = true,
+        deleteUploads: DeleteUploads = DeleteUploads.Closed,
+    ) = compose.setContent {
         OttoTheme(dark) {
             SettingsScreen(
                 appearance = appearance,
@@ -41,6 +47,8 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+                deleteUploads = deleteUploads,
+                deleteUploadsActions = DeleteDataActions(onAsk = { uploadAsks++ }, onDelete = {}, onClose = {}),
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
             )
@@ -116,5 +124,28 @@ class SettingsScreenTest {
     fun theLightThemeDrawsTheGreyWhitePage() {
         show(Appearance.Light, dark = false)
         compose.activity.screen("settings-light").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    fun deleteMyUploadedTranscriptsSitsBesideDeleteMyDataAndAsksFirst() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Delete my data").performScrollTo().assertExists()
+        compose.onNodeWithText("Delete my uploaded transcripts").performScrollTo().performClick()
+        assertEquals(1, uploadAsks)
+    }
+
+    @Test
+    fun theDeleteUploadsSheetSaysWhatItDeletesAndWhenItFailed() {
+        show(Appearance.FollowSystem, deleteUploads = DeleteUploads.Asking(failed = true))
+        compose.onNodeWithText("Delete uploaded transcripts?").assertExists()
+        compose.onNodeWithText("Nothing was deleted. Otto could not save your request on this phone. Try again.").assertExists()
+        compose.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun theDeleteUploadsSheetSaysTheServerCopiesGoWhenThePhoneIsBackOnline() {
+        show(Appearance.FollowSystem, deleteUploads = DeleteUploads.DeletedWhenOnline)
+        compose.onNodeWithText("Your uploaded transcripts will be deleted").assertExists()
+        compose.onNodeWithText("Done").assertExists()
     }
 }

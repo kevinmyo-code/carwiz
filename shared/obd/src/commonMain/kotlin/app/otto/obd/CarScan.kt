@@ -9,7 +9,14 @@ data class CarScan(
     val permanent: Reading<List<DtcCode>>,
     val readiness: Reading<Readiness>,
     val odometer: Reading<CarOdometer>?,
-)
+    val freezeFrame: Reading<FreezeFrame>? = null,
+) {
+    internal val carAnsweredNothing: Boolean
+        get() = listOfNotNull(vin, stored, pending, permanent, readiness, odometer).all { it.isSilence() }
+}
+
+private fun Reading<*>.isSilence(): Boolean =
+    this == Reading.NotRead.NoData || this == Reading.NotRead.TimedOut || this is Reading.NotRead.AdapterError
 
 sealed interface ScanOutcome {
     data class Scanned(val profile: AdapterProfile, val scan: CarScan) : ScanOutcome

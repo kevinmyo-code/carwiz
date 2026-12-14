@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.ble.BluetoothAsk
+import app.otto.ble.BluetoothRequest
 import app.otto.car.carCode
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
@@ -7,8 +9,13 @@ import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
 import kotlin.time.Duration
 
-class GarageAdapterSetup(private val guided: suspend (within: Duration) -> GuidedStep) : AdapterSetup {
-    override suspend fun connect(): SetupResult = when (val step = guided(READ_WITHIN)) {
+class GarageAdapterSetup(
+    private val bluetooth: BluetoothRequest,
+    private val guided: suspend (within: Duration) -> GuidedStep,
+) : AdapterSetup {
+    override suspend fun connect(): SetupResult = resultOf(guided(READ_WITHIN))
+
+    fun resultOf(step: GuidedStep): SetupResult = when (step) {
         is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
         is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
@@ -16,10 +23,11 @@ class GarageAdapterSetup(private val guided: suspend (within: Duration) -> Guide
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
         is GuidedStep.CutShort -> SetupResult.Stopped(stopFor(step.by))
         is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
+        is GuidedStep.OwnCar, is GuidedStep.Looked -> error("connect reads the user's own car, never a guest car")
     }
 
     private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {
-        ScanProblem.NotAllowed -> SetupStop.PermissionMissing
+        ScanProblem.NotAllowed -> permissionStop()
         ScanProblem.BluetoothOff -> SetupStop.BluetoothOff
         ScanProblem.LocationOff -> SetupStop.LocationOff
         ScanProblem.NoAdapterFound -> SetupStop.NoAdapterFound
@@ -29,6 +37,12 @@ class GarageAdapterSetup(private val guided: suspend (within: Duration) -> Guide
         ScanProblem.NoCar -> SetupStop.CarSilent
         ScanProblem.NewStandard -> SetupStop.NewStandard
         ScanProblem.LinkLost -> SetupStop.LinkLost
+        ScanProblem.Paused -> SetupStop.Paused
+    }
+
+    private fun permissionStop(): SetupStop = when (bluetooth.missing()) {
+        BluetoothAsk.InSettings -> SetupStop.PermissionInSettings
+        BluetoothAsk.Prompt, BluetoothAsk.Showing, BluetoothAsk.Nothing -> SetupStop.PermissionMissing
     }
 
     private fun stopFor(cut: SearchCut): SetupStop = when (cut) {

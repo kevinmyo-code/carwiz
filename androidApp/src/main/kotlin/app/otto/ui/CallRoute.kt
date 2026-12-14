@@ -12,9 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.otto.OttoApplication
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
-import app.otto.voice.VendorWiring
 import app.otto.voice.micAccess
 import app.otto.voice.micAllowed
 
@@ -35,6 +35,12 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
     val leave = { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
     BackHandler(onBack = leave)
     KeepScreenOn()
+    BluetoothPrompt(
+        state.bluetooth.takeUnless { state.call.over },
+        viewModel::bluetoothPrompted,
+        viewModel::bluetoothAnswered,
+        viewModel::bluetoothUnanswered,
+    )
     CallScreen(
         state = state,
         onType = viewModel::type,
@@ -48,13 +54,14 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         },
         onHangUp = viewModel::hangUp,
         modifier = modifier,
+        onMute = viewModel::mute,
         onLeave = leave,
         carName = carName,
         callTime = rememberCallTime(state.length),
         mic = mic,
         notificationsOff = rememberNotificationsOff(),
         onOpenAppSettings = activity::openAppSettings,
-        demoVoice = VendorWiring.demoVoice,
+        demoVoice = (activity.application as OttoApplication).vendorWiring.demoVoice,
         photoButton = { CallPhotoButton(viewModel::photoChosen, viewModel::photoFailed) },
     )
 }

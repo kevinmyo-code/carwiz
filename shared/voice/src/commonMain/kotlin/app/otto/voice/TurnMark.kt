@@ -9,6 +9,8 @@ sealed interface TurnMark {
 
     data class OpeningSkipped(val wait: VendorWait) : TurnMark
 
+    data class FollowUpMissed(val window: Duration) : TurnMark
+
     data class TurnEndCheckFailed(val cause: String) : TurnMark
 
     data class EndOfTurn(val reason: TurnEndReason, val afterLastWord: Duration) : TurnMark
@@ -25,9 +27,23 @@ sealed interface TurnMark {
 
     data class SpeculationDiscarded(val loss: SpeculationLoss) : TurnMark
 
+    data class LiveInTurn(val chars: Int, val newestAge: Duration?, val state: LiveState) : TurnMark
+
     data class ModelFirstToken(val round: Int, val afterRequest: Duration) : TurnMark
 
+    data class ModelRoundEmpty(val round: Int, val finish: ModelFinish) : TurnMark
+
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
+
+    data class ToolArgs(val tool: String, val arguments: String) : TurnMark
+
+    data object QuickCheckOffered : TurnMark
+
+    data object TypedTurn : TurnMark
+
+    data object AppTurn : TurnMark
+
+    data class QuickCheckOfferNotSaved(val cause: String) : TurnMark
 
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
@@ -38,4 +54,41 @@ sealed interface TurnMark {
     data class VendorFailed(val wait: VendorWait, val after: Duration, val cause: String) : TurnMark
 
     data class HeardNoWords(val after: Duration) : TurnMark
+
+    data class TurnStart(
+        val state: CallState,
+        val via: TurnStartVia = TurnStartVia.Vad,
+        val quiet: Duration? = null,
+        val fromEchoTail: EchoTailStart? = null,
+    ) : TurnMark
+
+    data class EchoTailSpeech(val spoke: Duration, val at: Duration, val peak: Int, val floor: Int) : TurnMark
+
+    data class TurnLetGo(val why: WordsMissing) : TurnMark
+
+    data class TurnDropped(val wait: VendorWait, val missing: WordsMissing) : TurnMark
+
+    data class FinalFromInterim(val chars: Int, val why: WordsMissing) : TurnMark
+
+    data class ReplyCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class ResumeResay(val chars: Int) : TurnMark
+
+    data class ResayDropped(val heldFor: Duration) : TurnMark
+
+    data class GreetingCut(val reason: CutReason, val shownChars: Int, val spokenChars: Int) : TurnMark
+
+    data class FillerPlayed(val afterTurnEnd: Duration) : TurnMark
+
+    data class FillerSkipped(val reason: FillerSkip) : TurnMark
+
+    data class ApologyPlayed(val reason: ApologyReason) : TurnMark
+
+    data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
+
+    data class ToneSet(val tone: Tone, val source: ToneSource) : TurnMark
+
+    data class ToneGuarded(val from: Tone, val to: Tone) : TurnMark
+
+    data class UserCueRead(val cue: UserCue, val source: CueSource) : TurnMark
 }

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class LiveCarTools(private val readings: CarReadings, private val car: CarSnapshot = CarSnapshot.NoCar) : CarTools {
     constructor(live: LiveWindow, car: CarSnapshot = CarSnapshot.NoCar) : this(FakeCarReadings(live), car)
@@ -10,6 +11,10 @@ class LiveCarTools(private val readings: CarReadings, private val car: CarSnapsh
 
     override fun adapter() = AdapterSeen.ConnectedNow("OBDLink CX")
 
-    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
-        OttoTool.answer(call, toolPorts(readings, car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+    override fun live() = readings.live()
+
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
+        OttoTool.answer(call, toolPorts(readings, car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC)
+
+    override suspend fun quickCheckOffered() = error("this test makes no quick check offer")
 }

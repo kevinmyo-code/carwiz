@@ -7,5 +7,5 @@ sealed interface OttoLine {
         override val words: String get() = clip.words
     }
 
-    data class Spoken(override val words: String) : OttoLine
+    data class Spoken(override val words: String, val tone: Tone) : OttoLine
 }

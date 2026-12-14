@@ -1,0 +1,98 @@
+package app.otto.voice
+
+import app.otto.voice.demo.PlaceholderClips
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class FixedClipsTest {
+    private val lines = """
+        {"takes": {"Filler": 2, "Apology": 1}, "gates_ms": {"Filler": [120, 1300], "Apology": [800, 4500]}, "tones": {"Filler": "Advisor", "Apology": "Sorry"},
+         "lines": [{"kind": "Filler", "words": "One sec."}, {"kind": "Apology", "words": "Sorry, say that again?"}]}
+    """.trimIndent()
+
+    private val fillers = """
+        {"id": "filler_one_sec_0", "kind": "Filler", "words": "One sec.", "take": 0, "file": "filler_one_sec_0.wav", "ms": 0, "sha256": ""},
+        {"id": "filler_one_sec_1", "kind": "Filler", "words": "One sec.", "take": 1, "file": "filler_one_sec_1.wav", "ms": 0, "sha256": ""}
+    """.trimIndent()
+
+    private fun manifest(clips: String, rate: Int = ReplyAudio.SAMPLE_RATE_HZ) = """{"model": "m", "voice": "v", "rate": $rate, "clips": [$clips]}"""
+
+    private fun files(manifest: String, wavs: Map<String, ByteArray> = emptyMap()) = ClipFiles { name ->
+        when (name) {
+            FixedClips.LINES -> lines.encodeToByteArray()
+            FixedClips.MANIFEST -> manifest.encodeToByteArray()
+            else -> wavs[name] ?: throw NoSuchElementException("no file $name")
+        }
+    }
+
+    private val first = shortArrayOf(1, -2, 300)
+    private val second = shortArrayOf(-4, 5)
+    private val bothFillers = mapOf("filler_one_sec_0.wav" to wav(first), "filler_one_sec_1.wav" to wav(second))
+
+    @Test
+    fun aRenderedClipPlaysItsOwnSamplesUnderItsWords() {
+        val clips = FixedClips.load(files(manifest(fillers), bothFillers)) {}
+        val variants = clips.variants(ClipKind.Filler)
+        assertEquals(listOf(Clip("filler_one_sec_0", "One sec."), Clip("filler_one_sec_1", "One sec.")), variants)
+        assertContentEquals(first, clips.pcm(variants[0]))
+        assertContentEquals(second, clips.pcm(variants[1]))
+    }
+
+    @Test
+    fun aKindWithNoRenderedClipPlaysThePlaceholderAndTheLogSaysSo() {
+        val log = mutableListOf<String>()
+        val clips = FixedClips.load(files(manifest(fillers), bothFillers), log::add)
+        assertEquals(PlaceholderClips.variants(ClipKind.Apology), clips.variants(ClipKind.Apology))
+        assertContentEquals(PlaceholderClips.pcm(PlaceholderClips.variants(ClipKind.Apology).single()), clips.pcm(clips.variants(ClipKind.Apology).single()))
+        val line = log.single()
+        assertTrue(line.startsWith("FIXED CLIPS MISSING: 1 of 3 clips"), line)
+        assertTrue("Apology \"Sorry, say that again?\" take 0" in line, line)
+    }
+
+    @Test
+    fun withNothingRenderedThePickupHasNoClipSoOttoSpeaksHisGreeting() {
+        val log = mutableListOf<String>()
+        val clips = FixedClips.load(files(manifest("")), log::add)
+        assertEquals(emptyList(), clips.variants(ClipKind.Pickup))
+        assertEquals(PlaceholderClips.variants(ClipKind.Filler), clips.variants(ClipKind.Filler))
+        assertTrue(log.single().startsWith("FIXED CLIPS MISSING: 3 of 3 clips"), log.single())
+    }
+
+    @Test
+    fun everyLineRenderedLogsNothing() {
+        val apology = """{"id": "apology_0", "kind": "Apology", "words": "Sorry, say that again?", "take": 0, "file": "apology_0.wav", "ms": 0, "sha256": ""}"""
+        val log = mutableListOf<String>()
+        FixedClips.load(files(manifest("$fillers, $apology"), bothFillers + ("apology_0.wav" to wav(first))), log::add)
+        assertEquals(emptyList(), log)
+    }
+
+    @Test
+    fun aClipRenderedInAStyleLoadsAndEachKindHasItsTone() {
+        val styled = fillers.replace("\"sha256\": \"\"", "\"sha256\": \"\", \"style\": \"calm\"")
+        val clips = FixedClips.load(files(manifest(styled), bothFillers)) {}
+        assertEquals(listOf("filler_one_sec_0", "filler_one_sec_1"), clips.variants(ClipKind.Filler).map { it.id })
+        assertEquals(mapOf(ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry), FixedClips.lines(files(manifest(""))).tones)
+    }
+
+    @Test
+    fun aClipTheManifestNamesButTheAppLacksFailsTheLoad() {
+        assertFailsWith<NoSuchElementException> { FixedClips.load(files(manifest(fillers), mapOf("filler_one_sec_0.wav" to wav(first)))) {} }
+    }
+
+    @Test
+    fun aManifestAtAnotherRateThanTheSpeakerFailsTheLoad() {
+        assertFailsWith<IllegalStateException> { FixedClips.load(files(manifest("", rate = 16_000))) {} }
+    }
+
+    @Test
+    fun aClipInAnotherFormatThanTheSpeakerFailsTheLoad() {
+        val stereo = mapOf("filler_one_sec_0.wav" to wav(first, channels = 2), "filler_one_sec_1.wav" to wav(second))
+        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), stereo)) {} }
+        val slow = mapOf("filler_one_sec_0.wav" to wav(first, rate = 16_000), "filler_one_sec_1.wav" to wav(second))
+        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), slow)) {} }
+        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), bothFillers + ("filler_one_sec_0.wav" to byteArrayOf(1, 2)))) {} }
+    }
+}

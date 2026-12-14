@@ -1,0 +1,138 @@
+package app.otto.gates
+
+import app.otto.gemini.GeminiLanguageModel
+import app.otto.model.Units
+import app.otto.voice.AdapterAfterGuest
+import app.otto.voice.AdapterSeen
+import app.otto.voice.CallCarTools
+import app.otto.voice.CarSnapshot
+import app.otto.voice.CarTools
+import app.otto.voice.FeedbackTool
+import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
+import app.otto.voice.KnownIssues
+import app.otto.voice.LiveState
+import app.otto.voice.LiveWindow
+import app.otto.voice.ModelAndTools
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.NoKnowledge
+import app.otto.voice.Recall
+import app.otto.voice.RecentTurnMarks
+import app.otto.voice.SaveConfirmations
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupRetry
+import app.otto.voice.SetupTrigger
+import app.otto.voice.ToolAnswer
+import app.otto.voice.TurnTimer
+import kotlin.random.Random
+import kotlin.time.TimeSource
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+object GateBody {
+    private const val CLOSING_WORDS = "The gate case ends here."
+
+    fun of(case: GateCase): JsonObject = runBlocking {
+        val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
+        val stream = ScriptedGeminiStream(rounds.map(::reply))
+        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
+        val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
+        val retry = setup?.let(::SetupRetry)
+        val car = ReplayedCar(case.car, answers, retry, case.guestRead)
+        val answerer = ModelAndTools(
+            GeminiLanguageModel(stream, Units.UsCustomary),
+            CallCarTools(car, car, { GateCar.zone }, start = case.start),
+            KnownIssues(NoKnowledge),
+            TurnTimer(TimeSource.Monotonic) {},
+            { error("the dumper replays no consult") },
+            {},
+            SaveConfirmations(Random(1)),
+            FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
+            { GateCar.zone },
+        )
+        answerer.warmUp(Recall(emptyList(), emptyList()))
+        case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
+        retry?.connect()
+        if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
+        answerer.answer(case.ask.message).toList()
+        check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
+        check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
+        stream.asked.last()
+    }
+
+    private fun reply(round: GateRound): JsonObject = buildJsonObject {
+        putJsonArray("candidates") {
+            addJsonObject {
+                putJsonObject("content") {
+                    put("role", "model")
+                    putJsonArray("parts") { parts(round).forEach { add(it) } }
+                }
+                put("finishReason", "STOP")
+            }
+        }
+    }
+
+    private fun parts(round: GateRound): List<JsonObject> = when (round) {
+        is GateRound.Said -> listOf(buildJsonObject { put("text", round.text) })
+        is GateRound.Called -> round.calls.map { call ->
+            buildJsonObject {
+                putJsonObject("functionCall") {
+                    put("name", call.tool)
+                    put("args", call.args)
+                }
+            }
+        }
+    }
+
+    private class ReplayedCar(
+        private val car: GateCar,
+        private val answers: ArrayDeque<GateCall>,
+        private val retry: SetupRetry?,
+        private val guestRead: GateGuestRead?,
+    ) : CarTools, GuestReads {
+        private var connected: SetupResult.Connected? = null
+        private var guestLinked = false
+
+        override fun car(): CarSnapshot = connected?.let { car.scannedOnTheCall(it.codes) } ?: car.snapshot
+
+        override fun adapter(): AdapterSeen =
+            connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: AdapterSeen.ConnectedNow(GateGuestRead.ADAPTER).takeIf { guestLinked } ?: car.adapter
+
+        override fun live(): LiveWindow {
+            val now = TimeSource.Monotonic.markNow()
+            return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
+        }
+
+        override suspend fun read(): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
+            when (read) {
+                is GuestRead.Read -> guestLinked = true
+                is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())
+                is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
+            }
+        }
+
+        override fun setupDue(trigger: SetupTrigger): Boolean = retry?.due(trigger) == true
+
+        override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? =
+            retry?.owed(trigger)?.also { result -> (result as? SetupResult.Connected)?.let { connected = it } }
+
+        override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
+            val scripted = checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" }
+            check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
+            return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
+        }
+
+        override suspend fun quickCheckOffered() = Unit
+
+        override suspend fun movedToGuest() = Unit
+
+        override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+    }
+}

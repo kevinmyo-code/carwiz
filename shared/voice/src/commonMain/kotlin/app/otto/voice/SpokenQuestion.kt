@@ -5,7 +5,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 
-class SpokenQuestion(private val lines: Transcript) {
+class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer) {
     private val shown = mutableListOf<String>()
     private val finals = mutableListOf<Deferred<Result<String>>>()
 
@@ -14,16 +14,18 @@ class SpokenQuestion(private val lines: Transcript) {
         lines.userSaying(joined(shown))
     }
 
+    val unasked: Boolean get() = finals.isNotEmpty()
+
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
-    fun paused(scope: CoroutineScope, finalText: suspend () -> String) {
+    fun paused(scope: CoroutineScope, finalText: suspend (interimSeen: () -> Boolean) -> String) {
         if (shown.isEmpty()) shown += ""
         val part = shown.lastIndex
         finals += scope.async {
             val heard = try {
-                Result.success(finalText())
+                Result.success(finalText { shown[part].isNotBlank() })
             } catch (trouble: VendorTrouble) {
-                Result.failure(trouble)
+                lastInterim(part, trouble)
             }
             shown[part] = heard.getOrDefault("")
             lines.userSaying(joined(shown))
@@ -42,7 +44,14 @@ class SpokenQuestion(private val lines: Transcript) {
         if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words))
         lines.userNotHeard()
         forget()
-        throw checkNotNull(heard.lastOrNull()?.exceptionOrNull()) { "a question was asked before the user paused" }
+        val troubles = heard.mapNotNull { it.exceptionOrNull() }
+        throw troubles.lastOrNull { it !is NothingHeard } ?: checkNotNull(troubles.lastOrNull()) { "a question was asked before the user paused" }
+    }
+
+    suspend fun missingWords(): WordsMissing? {
+        val heard = finals.toList().awaitAll()
+        if (heard.any { it.isSuccess }) return null
+        return heard.mapNotNull { it.exceptionOrNull() as? VendorTrouble }.lastOrNull()?.let(WordsMissing::of)
     }
 
     fun asked() = clear()
@@ -56,6 +65,13 @@ class SpokenQuestion(private val lines: Transcript) {
         lines.userDone()
         shown.clear()
         finals.clear()
+    }
+
+    private fun lastInterim(part: Int, trouble: VendorTrouble): Result<String> {
+        val interim = shown[part]
+        if (interim.isBlank()) return Result.failure(trouble)
+        timer.finalFromInterim(interim.length, WordsMissing.of(trouble))
+        return Result.success(interim)
     }
 
     private fun joined(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(" ")

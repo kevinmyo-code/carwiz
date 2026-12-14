@@ -4,80 +4,22 @@ import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class OttoToolTest {
-    private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
-
     private fun summarize(seconds: String) = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to seconds))
 
-    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
-    fun readingNowGivesTheNewestValueOfEachWithItsAgeAndWhatTheCarDoesNotReport() = runTest {
-        val live = LiveWindow(
-            at = secondsIn(10),
-            state = notOnThisCar,
-            series = listOf(engineSpeed(8 to 790.0, 9 to 2150.25), coolant(7 to 91.6)),
-        )
-        assertEquals(
-            """
-            Live values now, newest reading of each:
-            - engine speed: 2150 rpm, 1 s ago
-            - coolant temperature: 92 °C, 3 s ago
-            Not supported by this car: fuel level, mass air flow.
-            Values are read one at a time, about a second apart, so they are not simultaneous.
-            """.trimIndent(),
-            answer(readNow, live),
-        )
-    }
-
-    @Test
-    fun aNewestReadThatFailedSaysWhyInsteadOfANumber() = runTest {
-        val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
-        val answer = answer(readNow, LiveWindow(secondsIn(2), LiveState.Sampling(emptyList()), listOf(speed)))
-        assertTrue("- vehicle speed: not read (no data), 0 s ago" in answer)
-        assertTrue("40" !in answer)
-    }
-
-    @Test
-    fun withNoAdapterOttoHearsThatLiveDataIsNotAvailable() = runTest {
-        assertEquals(
-            "Live data is not available: the adapter is not connected.",
-            answer(readNow, LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())),
-        )
-    }
-
-    @Test
-    fun valuesFromBeforeALinkDropAreGivenAsTheLastValuesRead() = runTest {
-        val answer = answer(readNow, LiveWindow(secondsIn(30), LiveState.NoAdapter, listOf(engineSpeed(5 to 800.0))))
-        assertTrue(answer.startsWith("Live data is not available: the adapter is not connected. These are the last values read."))
-        assertTrue("- engine speed: 800 rpm, 25 s ago" in answer)
-    }
-
-    @Test
-    fun liveDataThatIsStillStartingTellsOttoToAnswerNowInsteadOfReadingAgain() = runTest {
-        assertEquals(
-            "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.",
-            answer(readNow, LiveWindow(secondsIn(0), LiveState.Starting, emptyList())),
-        )
-    }
-
-    @Test
-    fun aCarThatSupportsNoLiveValueSaysSoPlainly() = runTest {
+    fun aSummaryForACarThatSupportsNoLiveValueSaysSoPlainly() = runTest {
         val live = LiveWindow(secondsIn(0), LiveState.NothingSupported, emptyList())
         val plainly = "This car reports none of the live values the app can read, so live data is not available for it."
-        assertEquals(plainly, answer(readNow, live))
         assertEquals("No live values were recorded in the last 60 s.\n$plainly", answer(summarize("60"), live))
-    }
-
-    @Test
-    fun aSilentCarSaysWhyAndThatTheEngineMayBeOff() = runTest {
-        val answer = answer(readNow, LiveWindow(secondsIn(0), LiveState.CarSilent("no data"), emptyList()))
-        assertEquals("The car is not answering live data requests (no data). The engine may be off.", answer)
     }
 
     @Test
@@ -109,6 +51,33 @@ class OttoToolTest {
     }
 
     @Test
+    fun aSilentCarsSummaryGivesOnlyTheValuesItReadNotItsNoDataReads() = runTest {
+        val noData = "the car's computer did not answer that request; it may not support it"
+        val speed = LiveSeries("engine speed", "rpm", 0, listOf(LivePoint.Value(secondsIn(40), 780.0), LivePoint.Failed(secondsIn(55), noData)))
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Failed(secondsIn(55), noData), LivePoint.Failed(secondsIn(58), noData)))
+        val silent = LiveState.CarSilent("the adapter answered, but the car's computer did not")
+        assertEquals(
+            """
+            Live values over the last 30 s:
+            - engine speed: lowest 780 rpm 20 s ago, highest 780 rpm 20 s ago, newest 780 rpm 20 s ago, 1 readings
+            The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off.
+            Values are read one at a time, about a second apart, so they are not simultaneous.
+            """.trimIndent(),
+            answer(summarize("30"), LiveWindow(secondsIn(60), silent, listOf(speed, coolant))),
+        )
+    }
+
+    @Test
+    fun aSilentCarThatReadNothingInTheWindowSaysOnlyThatItIsNotAnswering() = runTest {
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Failed(secondsIn(58), "the car's computer did not answer that request; it may not support it")))
+        val answer = answer(summarize("30"), LiveWindow(secondsIn(60), LiveState.CarSilent("the adapter answered, but the car's computer did not"), listOf(coolant)))
+        assertEquals(
+            "No live values were recorded in the last 30 s.\nThe car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off.",
+            answer,
+        )
+    }
+
+    @Test
     fun aSummaryWithNothingRecordedSaysSoAndWhy() = runTest {
         val answer = answer(summarize("60"), LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList()))
         assertEquals("No live values were recorded in the last 60 s.\nLive data is not available: the adapter is not connected.", answer)
@@ -135,14 +104,9 @@ class OttoToolTest {
     }
 
     @Test
-    fun ottoGetsTheLiveValuesInTheRoundAfterHeAsksForThem() = runTest {
-        val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(readNow), listOf(ModelEvent.Text("Idling at 790."))))
-        val live = LiveWindow(secondsIn(9), LiveState.Sampling(emptyList()), listOf(engineSpeed(8 to 790.0)))
-        val answerer = ModelAndTools(model, LiveCarTools(live), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {})
-        assertEquals(listOf("Idling at 790."), answerer.answer(ModelMessage.UserSaid("What's the idle?")).toList())
-        val answered = model.asked.last().conversation.last() as ModelMessage.ToolAnswered
-        assertEquals("read_live_data", answered.tool)
-        assertTrue("- engine speed: 790 rpm, 1 s ago" in answered.result)
+    fun ottoHasNoToolToReadLiveValuesBecauseEachTurnCarriesThem() {
+        assertTrue(OttoTool.entries.none { it.toolName == "read_live_data" })
+        Units.entries.forEach { assertFalse("read_live_data" in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
     }
 
     @Test

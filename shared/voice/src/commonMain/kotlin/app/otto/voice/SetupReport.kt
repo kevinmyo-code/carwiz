@@ -8,6 +8,8 @@ internal object SetupReport {
         is SetupResult.Stopped -> "${stopWords(result.reason)} ${result.reason.nextStep}"
     }
 
+    fun guestStopped(stop: SetupStop): String = "${stopWords(stop)} ${stop.guestNextStep}"
+
     private fun connected(result: SetupResult.Connected): String =
         "Connected to ${result.adapter ?: "the adapter"}, and the first read worked. ${codeWords(result.codes)}"
 
@@ -17,8 +19,11 @@ internal object SetupReport {
         else -> "The first read worked, through ${result.adapter ?: "the adapter"}. ${codeWords(codes)} $NOT_SAVED."
     }
 
-    private fun codeWords(codes: List<CarCode>): String =
-        codes.takeIf { it.isNotEmpty() }?.joinToString("; ", "Trouble codes: ", ".") { "${it.code} (${it.meaning})" } ?: "No trouble codes are stored."
+    fun codeWords(codes: List<CarCode>?): String = when {
+        codes == null -> "Its trouble codes could not be read in this scan."
+        codes.isEmpty() -> "No trouble codes are stored."
+        else -> codes.joinToString("; ", "Trouble codes: ", ".") { "${it.code} (${it.meaning})" }
+    }
 
     private fun stopWords(stop: SetupStop): String =
         if (stop.adapterAnswered) "The adapter is connected, but the first read did not work." else "The adapter is not connected."
@@ -27,6 +32,11 @@ internal object SetupReport {
         SetupStage.Searching -> "Still looking for the adapter."
         SetupStage.Reading -> "Found the adapter and reading the car now."
     }
+
+    fun ranByApp(result: SetupResult): String =
+        "The app ran ${OttoTool.ConnectAdapter.toolName} by itself, because the Bluetooth permission was missing. The user did not say this. Its answer: ${of(result)}"
+
+    const val PERMISSION_ALLOWED = "The user just allowed the Bluetooth permission on the screen. They did not say anything. Report the result in one or two sentences; do not introduce yourself."
 
     private const val NOT_SAVED = "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked"
 }

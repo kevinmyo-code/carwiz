@@ -1,6 +1,5 @@
 package app.otto.privacy
 
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
@@ -10,6 +9,7 @@ import app.otto.garage.TextFile
 import app.otto.garage.logService
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
+import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
@@ -33,6 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -53,7 +54,7 @@ class SavedPhoneDataTest {
     private val garage = SavedGarage(GarageStore(garageFile, garageCopies))
     private val holdFile = File(folder, "held-adapter.json")
     private val hold = SavedHold(FileText(holdFile))
-    private val pastCalls = PastCallsFolder(folder)
+    private val pastCalls = PastCallsFolder(folder, Dispatchers.IO)
     private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })

@@ -7,17 +7,33 @@ import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
 import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.known
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
     data object NoCar : CarSnapshot
 
+    data class Guest(val guest: GuestCar) : CarSnapshot
+
     data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
-    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
+    data class Scanned(
+        val car: String,
+        val at: Instant,
+        val asOf: Instant,
+        val codes: List<CarCode>?,
+        val notRead: List<String>,
+        val setup: CarSetup,
+        val history: ScanHistory<CarCode>,
+        val savedFrame: SavedFrame? = null,
+    ) : CarSnapshot
 }
+
+internal val CarSnapshot.Scanned.codesSaid: String
+    get() = ScanFacts.codesSaid(codes)
 
 data class CarSetup(
     val details: CarDetails,
@@ -28,6 +44,9 @@ data class CarSetup(
     val quickCheck: List<ServiceItem> = emptyList(),
     val candidates: List<Candidate> = emptyList(),
     val decodeWarnings: Set<DecodeWarning> = emptySet(),
+    val quickCheckOfferDue: Boolean = true,
+    val quickCheckAnsweredThisCall: Boolean = false,
+    val vinDecodePending: Boolean = false,
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }
@@ -37,6 +56,7 @@ data class OdometerFacts(val readings: OdometerReadings, val asOf: Instant)
 val CarSnapshot.name: String?
     get() = when (this) {
         CarSnapshot.NoCar -> null
+        is CarSnapshot.Guest -> guest.spoken ?: guest.reason.said
         is CarSnapshot.NotScanned -> car
         is CarSnapshot.Scanned -> car
     }
@@ -44,6 +64,20 @@ val CarSnapshot.name: String?
 internal val CarSnapshot.details: CarDetails
     get() = when (this) {
         CarSnapshot.NoCar -> CarDetails.None
+        is CarSnapshot.Guest -> guest.details
         is CarSnapshot.NotScanned -> setup.details
         is CarSnapshot.Scanned -> setup.details
     }
+
+internal val CarSnapshot.knownDetails: Set<CriticalDetail>
+    get() = when (this) {
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> emptySet()
+        is CarSnapshot.NotScanned -> setup.knownDetails
+        is CarSnapshot.Scanned -> setup.knownDetails
+    }
+
+private val CarSetup.knownDetails: Set<CriticalDetail>
+    get() = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { freshOdometer })
+
+private val CarSetup.freshOdometer: Boolean
+    get() = odometer?.readings?.current != null && gaps.none { it.detail == CriticalDetail.Odometer }

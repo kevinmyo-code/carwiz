@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 sealed interface ParameterType {
     data object Integer : ParameterType
@@ -14,18 +15,12 @@ sealed interface ParameterType {
 data class ToolParameter(val name: String, val type: ParameterType, val description: String, val required: Boolean = true)
 
 enum class OttoTool(val toolName: String, val description: String, val parameters: (Units) -> List<ToolParameter>) {
-    ReadLiveData(
-        "read_live_data",
-        "Read the newest live value of everything the car reports during this call, such as engine speed, " +
-            "vehicle speed, coolant temperature, load, fuel trims, and oxygen sensors, each with its age.",
-        { emptyList() },
-    ),
     SummarizeLiveData(
         "summarize_live_data",
         "Summarize the car's live values over the last few seconds of this call: the lowest, the highest, and " +
             "the newest value of each, with when each happened. Use it after a road test or when the user " +
             "describes something the car just did.",
-        { listOf(ToolParameter("seconds", ParameterType.Integer, "How many seconds back to look, from 10 to 300.")) },
+        { listOf(ToolParameter(SECONDS_ARGUMENT, ParameterType.Integer, "How many seconds back to look, from 10 to 300.")) },
     ),
     SaveCarDetails(
         "save_car_details",
@@ -81,26 +76,53 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "offer with a plain yes on their next turn.",
         { ConsultAsked.parameters },
     ),
+    SendFeedback(
+        "send_feedback",
+        "Send the user's suggestion or problem report about this app to the team. Call it only when the user asks to tell the " +
+            "team something, never on your own, even when the user sounds frustrated. Call it as soon as you know what they want " +
+            "to say. The app then reads your summary back and asks whether to send it, and sends it only if the user says yes on " +
+            "their next turn. Never say feedback is sent or being sent unless a result of this tool on this turn says Sent. " +
+            "The team reads feedback but does not reply.",
+        { FeedbackAsked.parameters },
+    ),
+    UseAnotherCar(
+        "use_another_car",
+        "Switch this call to a car that is not the user's own.",
+        GuestCarArguments::parameters,
+    ),
+    UseGarageCar(
+        "use_garage_car",
+        "Switch this call back to the user's own car when they want to talk about it again, such as \"back to my Accord\". " +
+            "It says which car the call is about now.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
+        const val SECONDS_ARGUMENT = "seconds"
+        val carSwitches = setOf(UseAnotherCar, UseGarageCar)
 
-        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): String = with(ports) {
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant, zone: TimeZone): ToolAnswer = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
-                ReadLiveData -> LiveReport.now(readings.live())
-                SummarizeLiveData -> call.arguments["seconds"]?.toDoubleOrNull()?.toInt()
-                    ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
-                    ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}."
-                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, units, now)
-                LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
-                ReadFreezeFrame -> FreezeFrameReport.of(readings.freezeFrame())
-                ReadMonitorTests -> MonitorTestsReport.of(readings.monitorTests())
-                ConnectAdapter -> SetupReport.of(setup.connect())
-                FindObdPort -> PortReport.of(car(), locations)
-                LookUpKnownIssues -> issues.report(car())
+                SummarizeLiveData -> ToolAnswer.Told(
+                    call.arguments[SECONDS_ARGUMENT]?.toDoubleOrNull()?.toInt()
+                        ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
+                        ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
+                )
+                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
+                LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
+                ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
+                ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
+                ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
+                FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
+                LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
+                SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
+                UseAnotherCar, UseGarageCar -> error("${call.name} runs through CallCarTools, which holds the call's car, never through CarTools")
             }
         }
     }
 }
+
+val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.carSwitches.any { it.toolName == name }

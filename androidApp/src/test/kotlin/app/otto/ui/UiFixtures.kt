@@ -1,8 +1,8 @@
 package app.otto.ui
 
-import app.otto.garage.CarId
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan

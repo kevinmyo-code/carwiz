@@ -6,11 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class MonitorTestsToolTest {
     private val readTests = ModelEvent.ToolCall("read_monitor_tests", emptyMap())
 
-    private suspend fun answer(results: TestResults) = OttoTool.answer(readTests, toolPorts(FakeCarReadings(tests = results)), Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(results: TestResults) = OttoTool.answer(readTests, toolPorts(FakeCarReadings(tests = results)), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     private fun reported(
         misfires: List<CylinderCount> = emptyList(),

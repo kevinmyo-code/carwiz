@@ -1,12 +1,15 @@
 package app.otto.voice
 
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothAsk
+import app.otto.ble.BluetoothRequest
 import app.otto.garage.ActiveCode
-import app.otto.garage.CarId
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
+import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
@@ -19,8 +22,9 @@ import kotlinx.coroutines.test.runTest
 class GarageAdapterSetupTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val asked = mutableListOf<Duration>()
+    private val bluetooth = BluetoothRequest()
 
-    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup { within -> step.also { asked += within } }.connect()
+    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth) { within -> step.also { asked += within } }.connect()
 
     @Test
     fun aFirstReadGivesTheAdapterNameAndEachCodeWithItsMeaning() = runTest {
@@ -65,9 +69,32 @@ class GarageAdapterSetupTest {
             ScanProblem.NoCar to SetupStop.CarSilent,
             ScanProblem.NewStandard to SetupStop.NewStandard,
             ScanProblem.LinkLost to SetupStop.LinkLost,
+            ScanProblem.Paused to SetupStop.Paused,
         )
         assertEquals(ScanProblem.entries.toSet(), stops.keys)
         stops.forEach { (problem, stop) -> assertEquals(SetupResult.Stopped(stop), result(GuidedStep.Stopped(problem)), "$problem") }
+    }
+
+    @Test
+    fun aMissingPermissionAsksTheCallScreenToShowAndroidsPrompt() = runTest {
+        assertEquals(BluetoothAsk.Nothing, bluetooth.ask.value)
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionMissing), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.Prompt, bluetooth.ask.value)
+    }
+
+    @Test
+    fun aSecondMissingPermissionWhileThePromptIsUpStillSendsTheUserToThePrompt() = runTest {
+        result(GuidedStep.Stopped(ScanProblem.NotAllowed))
+        bluetooth.prompted()
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionMissing), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.Showing, bluetooth.ask.value)
+    }
+
+    @Test
+    fun aPermissionTurnedDownForGoodSendsOttoToTheAppSettingsInsteadOfThePrompt() = runTest {
+        bluetooth.answered(BluetoothAccess.InSettings)
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionInSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.InSettings, bluetooth.ask.value)
     }
 
     @Test
@@ -87,5 +114,12 @@ class GarageAdapterSetupTest {
     fun theSetupWaitsLessThanTheToolTimeoutSoOttoHearsWhereItIs() = runTest {
         result(GuidedStep.StillTrying(GuidedStage.Searching))
         assertTrue(asked.single() < TOOL_TIMEOUT_MS.milliseconds, "$asked")
+    }
+
+    @Test
+    fun aReadCutByAPauseIsNotReportedAsADroppedConnection() = runTest {
+        val stop = (result(GuidedStep.Stopped(ScanProblem.Paused)) as SetupResult.Stopped).reason
+        assertEquals(SetupStop.Paused, stop)
+        assertTrue("dropped" !in stop.nextStep)
     }
 }

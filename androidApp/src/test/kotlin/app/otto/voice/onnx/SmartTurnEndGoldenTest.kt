@@ -3,6 +3,7 @@ package app.otto.voice.onnx
 import app.otto.voice.AudioWindow
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.AfterClass
@@ -10,7 +11,7 @@ import org.junit.AfterClass
 class SmartTurnEndGoldenTest {
     private val model = SmartTurnEnd(CompletableDeferred(session))
 
-    private val firstCheckPause = List(6) { AudioWindow(ShortArray(AudioWindow.SAMPLES)) }
+    private val firstCheckPause = List(6) { AudioWindow(ShortArray(AudioWindow.SAMPLES), TimeSource.Monotonic.markNow()) }
 
     @Test
     fun aFallingPhraseThatTrailsIntoRoomToneScoresFinished() = runTest {

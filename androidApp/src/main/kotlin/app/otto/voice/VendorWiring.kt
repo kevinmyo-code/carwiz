@@ -4,14 +4,17 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.BackendConsultant
+import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
+import app.otto.backend.NoTranscriptServer
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
 import app.otto.gemini.GeminiLanguageModel
@@ -28,8 +31,8 @@ import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
+import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.NothingRemembered
-import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
@@ -41,14 +44,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 
-object VendorWiring {
-    private const val CONNECT_TIMEOUT_S = 10L
-    private const val READ_TIMEOUT_S = 30L
-    private const val INSTALL_PREFS = "install"
-    private const val DEMO_VOICE = "demo_voice"
-    private val route = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+class VendorWiring(private val route: GeminiRoute?) {
+    private companion object {
+        const val CONNECT_TIMEOUT_S = 10L
+        const val READ_TIMEOUT_S = 30L
+        const val INSTALL_PREFS = "install"
+        const val DEMO_VOICE = "demo_voice"
+    }
 
     val demoVoice: Boolean = route == null
+
+    val uploadsTranscripts: Boolean = route is GeminiRoute.ViaBackend
 
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
@@ -60,16 +66,23 @@ object VendorWiring {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
-            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, BuildConfig.OTTO_BACKEND_URL) else Registration { throw noBackend() },
+            if (route is GeminiRoute.ViaBackend) BackendRegistration(http, route.backend) else Registration { throw noBackend() },
         ).also { install = it }
     }
 
     fun installRemoval(): InstallRemoval =
-        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, BuildConfig.OTTO_BACKEND_URL) else InstallRemoval { throw noBackend() }
+        if (route is GeminiRoute.ViaBackend) BackendInstallRemoval(http, route.backend) else InstallRemoval { throw noBackend() }
+
+    fun transcriptUploads(context: Context): TranscriptUploads =
+        if (route is GeminiRoute.ViaBackend) {
+            BackendTranscriptUploads(backendClient(context), http, installToken(context), route.backend, BuildConfig.VERSION_NAME)
+        } else {
+            NoTranscriptServer
+        }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (route is GeminiRoute.ViaBackend) {
-            BackendVehicleKnowledge(backendClient(context), BuildConfig.OTTO_BACKEND_URL)
+            BackendVehicleKnowledge(backendClient(context), route.backend)
         } else {
             VehicleKnowledge { KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls") }
         }
@@ -92,14 +105,14 @@ object VendorWiring {
         val gemini = when (route) {
             null -> {
                 log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL and no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
-                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, turnModels)
+                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, NoFeedbackBox, turnModels)
             }
             is GeminiRoute.Direct -> {
                 log.write("DIRECT GEMINI KEY: this debug build has no OTTO_BACKEND_URL, so it calls Gemini with the key built into the APK")
                 http
             }
             is GeminiRoute.ViaBackend -> {
-                log.write("voice route=backend url=${BuildConfig.OTTO_BACKEND_URL}")
+                log.write("voice route=backend url=${route.backend}")
                 backendClient(context)
             }
         }
@@ -108,22 +121,30 @@ object VendorWiring {
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
         val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
-        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background), consultant, turnModels)
+        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), route.backend) else NoConsultant
+        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, route.backend, BuildConfig.VERSION_NAME) else NoFeedbackBox
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 
-    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, consultant: Consultant, turnModels: TurnModels<OrtSession>) = VoiceVendors(
+    private fun voices(
+        speechToText: SpeechToText,
+        model: LanguageModel,
+        textToSpeech: TextToSpeech,
+        consultant: Consultant,
+        feedback: FeedbackBox,
+        turnModels: TurnModels<OrtSession>,
+    ) = VoiceVendors(
         speechToText = speechToText,
         model = model,
         textToSpeech = textToSpeech,
         voiceActivity = SileroVoiceActivity(turnModels.silero),
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
         consultant = consultant,
+        feedback = feedback,
     )
 
-    val clips: ClipLibrary = PlaceholderClips
-
-    val clipSounds: ClipSounds = PlaceholderClips
+    fun fixedClips(context: Context, log: VoiceLog): FixedClips =
+        FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
 
     val memory: Memory = NothingRemembered
 }

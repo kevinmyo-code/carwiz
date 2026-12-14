@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Vin

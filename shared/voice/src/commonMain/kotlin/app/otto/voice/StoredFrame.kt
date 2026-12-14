@@ -1,12 +1,16 @@
 package app.otto.voice
 
+import kotlin.time.Instant
+
 sealed interface Measured {
     data class Value(val value: Double) : Measured
 
     data class Failed(val reason: String) : Measured
 }
 
-data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured)
+data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured, val signed: Boolean = false)
+
+internal fun FrameValue.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
 
 sealed interface StoredFrame {
     data class Unavailable(val reason: String) : StoredFrame
@@ -15,3 +19,5 @@ sealed interface StoredFrame {
 
     data class Frame(val code: String, val meaning: String?, val values: List<FrameValue>, val notInFrame: List<String>) : StoredFrame
 }
+
+data class SavedFrame(val frame: StoredFrame.Frame, val readAt: Instant, val codeGone: Boolean = false)

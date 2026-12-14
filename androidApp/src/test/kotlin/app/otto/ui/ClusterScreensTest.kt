@@ -9,11 +9,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -53,6 +53,7 @@ class ClusterScreensTest {
         onGarage = {},
         onSettings = {},
         onOpenCar = {},
+        onAnotherCar = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
         onShown = {},

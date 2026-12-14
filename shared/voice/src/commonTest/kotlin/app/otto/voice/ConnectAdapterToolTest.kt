@@ -6,11 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ConnectAdapterToolTest {
     private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
 
-    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST)
+    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
     fun aFirstReadNamesTheAdapterAndEachCodeItFound() = runTest {
@@ -95,9 +96,23 @@ class ConnectAdapterToolTest {
     }
 
     @Test
-    fun theMissingPermissionIsNamedForEachAndroidVersion() {
+    fun aMissingPermissionHasOttoSayOnlyTapAllowAndLeaveTheRetryToTheApp() {
         val step = SetupStop.PermissionMissing.nextStep
+        assertTrue("\"Tap Allow on your screen.\"" in step, step)
+        assertTrue("reconnects by itself" in step, step)
+        assertTrue("${OttoTool.ConnectAdapter.toolName} again" !in step, step)
+        assertTrue("app settings" !in step, step)
+    }
+
+    @Test
+    fun aPermissionTurnedDownForGoodIsNamedInTheAppSettingsWithoutCallingItFixed() {
+        val step = SetupStop.PermissionInSettings.nextStep
+        assertTrue("app settings" in step, step)
         assertTrue("Nearby devices on Android 12 and later, and location on older versions" in step, step)
+        assertTrue("Do not say it is set or fixed." in step, step)
+        assertTrue("reconnects by itself" in step, step)
+        assertTrue("${OttoTool.ConnectAdapter.toolName} again" !in step, step)
+        assertTrue("Tap Allow on your screen" !in step, step)
     }
 
     @Test

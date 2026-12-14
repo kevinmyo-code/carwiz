@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -25,13 +26,14 @@ class CarWatch(
     now: () -> Instant,
     time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
+    decoder: VinDecoder,
     log: DebugLog = DebugLog.Off,
 ) {
-    private val link = AdapterLink(radio, time, log, foreground, inUse(scope, appShown, callUp))
+    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
     private val drive = DriveWatch(log)
 
-    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
+    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 
@@ -55,11 +57,29 @@ class CarWatch(
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
+        scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
         hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
         link.held.collect(hold::write)
+    }
+
+    suspend fun callOnGuest() {
+        scanning.callOnGuest()
+        guided.forgetOwnRead()
+        forgetCallReads()
+    }
+
+    suspend fun callOnOwnCar(): AdapterPlace {
+        forgetCallReads()
+        val guestLink = scanning.callOnOwnCar() == LinkedCar.Guest && link.state.value.heldAdapter != null
+        return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
+    }
+
+    fun forgetCallReads() {
+        reads.forget()
+        recorder.forget()
     }
 
     fun disconnect() = link.release()

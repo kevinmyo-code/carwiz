@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -29,6 +30,7 @@ class CarWatchWakeTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
         backgroundScope.launch { watch.state.collect { foreground.value = it.activeAdapter != null } }
         return watch

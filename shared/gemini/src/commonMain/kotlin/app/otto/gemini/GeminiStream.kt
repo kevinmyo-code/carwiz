@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
 
 interface GeminiStream {
-    suspend fun warmUp()
+    suspend fun warmUp(): Int
 
     fun startTurn(turn: String)
 

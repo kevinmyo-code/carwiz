@@ -15,7 +15,7 @@ internal object FreezeFrameReport {
     }.joinToString("\n")
 
     private fun FrameValue.said(): String = when (measured) {
-        is Measured.Value -> "${measured.value.rounded(decimals)} $unit"
+        is Measured.Value -> amount(measured.value)
         is Measured.Failed -> "not read (${measured.reason})"
     }
 }

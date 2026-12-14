@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
@@ -40,6 +41,7 @@ class GuidedConnectTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
     }
 
@@ -122,6 +124,19 @@ class GuidedConnectTest {
         testScheduler.advanceTimeBy(2.minutes)
         radio.sightings = seen(1L to obdLink)
         assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
+    }
+
+    @Test
+    fun aReadOfTheUsersCarStillRunningWhenTheCallMovesToAGuestCarFilesNothingAndIsNotGivenLater() = runTest {
+        radio.sightings = seen(20L to obdLink)
+        radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
+        val watch = watch()
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), watch.guided.connect(within = 8.seconds))
+        watch.callOnGuest()
+        testScheduler.advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(emptyList(), saved.load().car(gti)!!.scans)
+        assertTrue(watch.guided.connect(within = 8.seconds) !is GuidedStep.Looked)
     }
 
     private fun everySecond(adapter: NearbyAdapter) = flow {

@@ -19,11 +19,12 @@ import kotlinx.coroutines.withContext
 
 class CurrentCall(
     private val scope: CoroutineScope,
-    private val newCall: (AudioMode) -> OttoCall,
+    private val newCall: (AudioMode, CallCar) -> OttoCall,
     private val log: VoiceLog,
     private val forgetLeftoverShot: () -> Unit,
     private val keep: suspend (PastCall) -> Unit,
     private val now: () -> Instant,
+    private val training: () -> Boolean = { false },
 ) {
     private val live = MutableStateFlow<OttoCall?>(null)
     private var running: Job? = null
@@ -35,11 +36,12 @@ class CurrentCall(
     @OptIn(ExperimentalCoroutinesApi::class)
     val calling: Flow<Boolean> = live.flatMapLatest { call -> call?.state?.map { !it.over } ?: flowOf(false) }.distinctUntilChanged()
 
-    fun start(mode: AudioMode) {
+    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         if (onACall) return
         forgetLeftoverShot()
-        val call = newCall(mode)
+        val call = newCall(mode, car)
         val started = now()
+        val trainingAtStart = training()
         live.value = call
         log.write("call started in $mode")
         running = scope.launch {
@@ -50,7 +52,8 @@ class CurrentCall(
             } catch (e: Exception) {
                 log.write("call dropped: $e")
             } finally {
-                withContext(NonCancellable) { keep(PastCall.of(call, started)) }
+                val copy = if (trainingAtStart && training()) TrainingCopy.Due else TrainingCopy.Withheld
+                withContext(NonCancellable) { keep(PastCall.of(call, started, copy)) }
             }
         }
     }

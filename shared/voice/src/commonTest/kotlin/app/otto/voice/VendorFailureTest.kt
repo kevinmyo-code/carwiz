@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class VendorFailureTest {
     private class Refused : Exception("server_error_unavailable")
@@ -24,7 +25,9 @@ class VendorFailureTest {
         val speaker: Boolean = false,
         val firstWarmUp: Boolean = false,
         val retryLosesTheWords: Boolean = false,
+        val interimBeforeFailure: Boolean = false,
         val heardText: String? = null,
+        val modelRounds: List<List<ModelEvent>>? = null,
     )
 
     private class BrokenCall(scope: TestScope, breaks: Breaks) {
@@ -35,18 +38,18 @@ class VendorFailureTest {
         val heard = FakeSpeechToText(clock, heard = listOf(breaks.heardText ?: "Any codes on my car?"))
         var turnsEnded = 0
         private var warmUps = 0
-        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("Your car looks fine."))))
-        private val readNow = ModelEvent.ToolCall("read_live_data", emptyMap())
-        private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readNow)))
+        val model = FakeLanguageModel(clock, breaks.modelRounds ?: listOf(listOf(ModelEvent.Text("Your car looks fine."))))
+        private val toolCaller = FakeLanguageModel(clock, listOf(listOf(readFrame)))
         private val voice = FakeTextToSpeech(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
-            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(4_000L to TurnEvent.UserStarted(), 5_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             object : SpeechToText by heard {
                 override suspend fun warmUp() = if (breaks.warmUp || (breaks.firstWarmUp && warmUps++ == 0)) throw Refused() else heard.warmUp()
 
                 override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
                     turnsEnded++
+                    if (breaks.interimBeforeFailure) steps(SpeechToTextStep.Interim(1))
                     if (breaks.speechToText) throw Refused()
                     val words = heard.finishTurn(steps)
                     return if (breaks.retryLosesTheWords && warmUps > 1) "" else words
@@ -60,15 +63,18 @@ class VendorFailureTest {
                         else -> model.stream(request)
                     }
                 },
-                FakeCarTools(mapOf(readNow.name to "engine speed 790 rpm")),
+                FakeCarTools(mapOf(readFrame.name to "no frame stored")),
                 KnownIssues(FakeVehicleKnowledge()),
                 timer,
                 unusedConsultant,
                 {},
+                SaveConfirmations(Random(1)),
+                unusedFeedback,
+                { TimeZone.UTC },
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {
-                    override fun speak(sentence: String): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence)
+                    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence, tone)
                 },
                 object : Speaker by speaker {
                     override fun play(audio: ReplyAudio) = if (breaks.speaker) throw IllegalStateException("the speaker failed") else speaker.play(audio)
@@ -112,8 +118,8 @@ class VendorFailureTest {
     }
 
     @Test
-    fun speechToTextThatFailsGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Breaks(speechToText = true), VendorWait.SpeechToTextFinal)
+    fun speechToTextThatFailsAfterItHeardWordsGetsAnApology() = runTest {
+        assertApologisesAndKeepsListening(Breaks(speechToText = true, interimBeforeFailure = true), VendorWait.SpeechToTextFinal)
     }
 
     @Test
@@ -132,22 +138,35 @@ class VendorFailureTest {
     }
 
     @Test
-    fun theWordsShownWhileTheUserTalkedGoAwayWhenSpeechToTextFails() = runTest {
+    fun theWordsShownWhileTheUserTalkedAreAnsweredWhenSpeechToTextFails() = runTest {
         val call = BrokenCall(this, Breaks(speechToText = true))
         launch {
-            delay(1_200)
+            delay(4_200)
             call.heard.heardSoFar.emit("Any codes")
         }
         call.coordinator.call()
+        assertEquals(listOf("Any codes"), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User }.map { it.text })
+        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid("Any codes")), call.model.asked.single().conversation.filterIsInstance<ModelMessage.UserSaid>())
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.FinalFromInterim("Any codes".length, WordsMissing.Failed)), call.marks.all<TurnMark.FinalFromInterim>())
+    }
+
+    @Test
+    fun aTurnWithNoInterimWordsWhoseSpeechToTextFailsEndsQuietly() = runTest {
+        val call = BrokenCall(this, Breaks(speechToText = true))
+        call.coordinator.call()
+        assertEquals(emptyList(), call.model.asked)
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.TurnDropped(VendorWait.SpeechToTextFinal, WordsMissing.Failed)), call.marks.all<TurnMark.TurnDropped>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
     }
 
     @Test
-    fun aTurnWhoseWordsAWarmUpRetryLostGetsAnApologyAndNoModelCall() = runTest {
+    fun aTurnWhoseWordsAWarmUpRetryLostGetsOnlyTheWarmUpApologyAndNoModelCall() = runTest {
         val call = BrokenCall(this, Breaks(firstWarmUp = true, retryLosesTheWords = true))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
-        assertEquals(2, call.apologies())
+        assertEquals(1, call.apologies())
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
@@ -164,7 +183,7 @@ class VendorFailureTest {
         val call = BrokenCall(this, Breaks(heardText = " "))
         call.coordinator.call()
         assertEquals(emptyList(), call.model.asked)
-        assertEquals(1, call.apologies())
+        assertEquals(0, call.apologies())
         assertEquals(listOf(TurnMark.HeardNoWords(200.milliseconds)), call.marks.all<TurnMark.HeardNoWords>())
         assertEquals(emptyList(), call.marks.all<TurnMark.VendorFailed>())
         assertEquals(emptyList(), call.coordinator.transcript.value.filter { it.who == TranscriptLine.Who.User })
@@ -184,7 +203,61 @@ class VendorFailureTest {
         assertEquals(CallState.Dropped, call.coordinator.state.value)
     }
 
+    private fun TestScope.emptyRounds(vararg rounds: List<ModelEvent>): BrokenCall = BrokenCall(this, Breaks(modelRounds = rounds.toList()))
+
+    @Test
+    fun anEmptyFirstRoundGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(emptyList())
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun aRoundOfOnlySpacesGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("  "), ModelEvent.Text("\n"), ModelEvent.Finished(ModelFinish.Stop)))
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.Stop)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun anEmptyRoundAfterAToolCallGetsAnApologyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(readFrame), emptyList())
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+    }
+
+    @Test
+    fun anEmptyRoundAfterOttoAnsweredEndsTheTurnQuietlyAndIsLogged() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), readFrame), emptyList())
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(2, ModelFinish.Unstated)), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals("Your car looks fine.", call.coordinator.transcript.value.last { it.who == TranscriptLine.Who.Otto }.text.trim())
+    }
+
+    @Test
+    fun aRoundCutOffByTheTokenLimitLogsThatReason() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Finished(ModelFinish.MaxTokens)))
+        call.coordinator.call()
+        assertEquals(1, call.apologies())
+        assertEquals(listOf(TurnMark.ModelRoundEmpty(1, ModelFinish.MaxTokens)), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ModelFirstToken>())
+    }
+
+    @Test
+    fun aRoundWithWordsIsSpokenWithNoApology() = runTest {
+        val call = emptyRounds(listOf(ModelEvent.Text("Your car looks fine."), ModelEvent.Finished(ModelFinish.Stop)))
+        call.coordinator.call()
+        assertEquals(0, call.apologies())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ModelRoundEmpty>())
+        assertEquals(TranscriptLine(TranscriptLine.Who.Otto, "Your car looks fine."), call.coordinator.transcript.value.untimed().last())
+    }
+
     private companion object {
         const val AFTER_THE_TURN_MS = 20_000L
+        val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
     }
 }

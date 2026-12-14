@@ -1,15 +1,16 @@
 package app.otto.background
 
 import android.content.pm.ServiceInfo
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
+import app.otto.model.CarId
 import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
 import app.otto.ui.carTools
 import app.otto.ui.fakeVendors
+import app.otto.ui.noGuestReads
 import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import app.otto.voice.AudioMode
@@ -32,6 +33,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundWorkTest {
@@ -39,7 +41,7 @@ class BackgroundWorkTest {
     private val link = MutableStateFlow<LinkState>(LinkState.Idle)
     private val garage = MutableStateFlow<Garage?>(Garage().add(CarId("gti"), "GTI"))
 
-    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+    private fun TestScope.calls() = CurrentCall(backgroundScope, { mode, _ -> call(mode) }, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
 
     private fun call(mode: AudioMode) = OttoCall(
         mode,
@@ -47,9 +49,11 @@ class BackgroundWorkTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        noGuestReads,
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
+        { TimeZone.UTC },
     )
 
     private fun TestScope.work(calls: CurrentCall) =
@@ -78,7 +82,7 @@ class BackgroundWorkTest {
         val calls = calls()
         val work = work(calls)
         link.value = LinkState.Connected(obdLink)
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,

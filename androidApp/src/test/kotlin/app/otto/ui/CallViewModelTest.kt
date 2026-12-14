@@ -4,22 +4,36 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothRequest
+import app.otto.model.CarDetails
+import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
+import app.otto.voice.CallCar
+import app.otto.voice.CallHold
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
+import app.otto.voice.GuestCar
+import app.otto.voice.GuestReason
+import app.otto.voice.HoldCause
 import app.otto.voice.Microphone
+import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupRetry
+import app.otto.voice.SetupStop
+import app.otto.voice.SetupTrigger
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
-import app.otto.voice.nothingMissing
+import app.otto.voice.scannedWithNothingMissing
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -33,6 +47,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,25 +57,22 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallViewModelTest {
     private val main = StandardTestDispatcher()
     private val speaker = RecordingSpeaker()
     private val routing = RecordingRouting()
+    private val holds = MutableStateFlow<CallHold>(CallHold.Released)
+    private val bluetooth = MutableStateFlow(false)
     private val log = mutableListOf<String>()
-    private val gti = CarSnapshot.Scanned(
-        "GTI",
-        Instant.parse("2026-12-11T08:00:00Z"),
-        listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
-        emptyList(),
-        nothingMissing,
-    )
+    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
 
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 
     private var leftoverShotsForgotten = 0
+    private val startedOn = mutableListOf<CallCar>()
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -70,23 +82,30 @@ class CallViewModelTest {
 
     private lateinit var current: CurrentCall
 
-    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker): CallViewModel {
+    private fun TestScope.viewModel(
+        microphone: Flow<AudioWindow> = emptyFlow(),
+        speaker: Speaker = this@CallViewModelTest.speaker,
+        setup: SetupRetry = SetupRetry(NoAdapterSetup),
+    ): CallViewModel {
         if (!::current.isInitialized) current = currentCall(microphone, speaker)
-        return CallViewModel(current, VoiceLog { log += it })
+        return CallViewModel(current, BluetoothRequest(), setup, VoiceLog { log += it })
     }
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode ->
+        newCall = { mode, car ->
+            startedOn += car
             OttoCall(
                 mode,
-                CallAudio(Microphone { microphone }, speaker, routing),
+                CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
+                noGuestReads,
                 NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },
+                { TimeZone.UTC },
                 testScheduler.timeSource,
             )
         },
@@ -97,6 +116,30 @@ class CallViewModelTest {
     )
 
     @Test
+    fun allowingThePermissionOwesTheNextTurnAConnectEvenWhenTheStopDidNot() = runTest(main) {
+        val stillMissing = object : AdapterSetup {
+            override suspend fun connect(): SetupResult = SetupResult.Stopped(SetupStop.PermissionMissing)
+        }
+        val setup = SetupRetry(stillMissing)
+        setup.connect()
+        setup.owed(SetupTrigger.UserTurn)
+        assertFalse(setup.due(SetupTrigger.UserTurn))
+        viewModel(setup = setup).bluetoothAnswered(BluetoothAccess.Allowed)
+        assertTrue(setup.due(SetupTrigger.UserTurn))
+    }
+
+    @Test
+    fun theCarAskedForBeforeThePermissionPromptIsTheCarTheCallStartsOnAfterIt() = runTest(main) {
+        val guest = CallCar.Guest(GuestCar(CarDetails.None, GuestReason.Friend))
+        val calls = viewModel()
+        calls.askedToCall(guest)
+        calls.startAskedCall(AudioMode.ChatOnly)
+        runCurrent()
+        assertEquals(listOf<CallCar>(guest), startedOn)
+        calls.hangUp()
+    }
+
+    @Test
     fun startingACallShowsOttoPickingUpOnTheSpeaker() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
@@ -105,7 +148,8 @@ class CallViewModelTest {
         assertEquals(CallState.Listening, screen.call)
         assertEquals(AudioMode.Speaker, screen.mode)
         assertEquals(listOf("ring_1", "pickup_1"), speaker.clips.map { it.id })
-        assertEquals(listOf(TranscriptLine(Who.Otto, speaker.clips.last().words)), screen.transcript)
+        assertEquals(TranscriptLine(Who.Otto, speaker.clips.last().words), screen.transcript.first())
+        assertEquals(listOf(Who.Otto to true), screen.transcript.drop(1).map { it.who to ("GTI" in it.text) })
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
     }
@@ -121,7 +165,7 @@ class CallViewModelTest {
         assertEquals(Who.Otto, screen.transcript.first().who)
         assertEquals(
             listOf(Who.User to "Any codes?", Who.Otto to "The GTI has P0420."),
-            screen.transcript.drop(1).map { it.who to it.text },
+            screen.transcript.drop(2).map { it.who to it.text },
         )
         assertEquals(CallState.Listening, screen.call)
         assertEquals(emptyList(), speaker.clips)
@@ -136,8 +180,8 @@ class CallViewModelTest {
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
         val screen = checkNotNull(calls.screen.value)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[1])
-        assertEquals("The GTI has P0420.", screen.transcript[2].text)
+        assertEquals(TranscriptLine(Who.User, "", aPhoto), screen.transcript[2])
+        assertEquals("The GTI has P0420.", screen.transcript[3].text)
         assertTrue("photo sent: image/jpeg photo of 4 bytes" in log, "log $log")
         calls.hangUp()
     }
@@ -165,7 +209,7 @@ class CallViewModelTest {
         val back = viewModel()
         runCurrent()
         assertEquals(CallState.Listening, back.screen.value?.call)
-        assertEquals(listOf(Who.Otto), back.screen.value?.transcript?.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), back.screen.value?.transcript?.map { it.who })
         back.hangUp()
     }
 
@@ -188,7 +232,7 @@ class CallViewModelTest {
         advanceTimeBy(10.minutes)
         calls.photoChosen { aPhoto }
         advanceTimeBy(5_000)
-        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(1))
+        assertEquals(TranscriptLine(Who.User, "", aPhoto, at = 10.minutes), calls.screen.value?.transcript?.get(2))
         assertEquals(AudioMode.Speaker, calls.screen.value?.mode)
         assertEquals(listOf<AudioMode?>(AudioMode.Speaker), routing.routed)
         calls.hangUp()
@@ -237,10 +281,10 @@ class CallViewModelTest {
         calls.hide()
         current.end()
         runCurrent()
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(CallState.Listening, calls.screen.value?.call)
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
         assertTrue(calls.shown.value)
         calls.hangUp()
     }
@@ -256,7 +300,7 @@ class CallViewModelTest {
         runCurrent()
         val screen = checkNotNull(calls.screen.value)
         assertEquals(PhotoTrouble.CallOver, screen.photoTrouble)
-        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), screen.transcript.map { it.who })
         assertTrue("photo not sent: the call is over" in log, "log $log")
         assertTrue(log.none { it.startsWith("photo sent") }, "log $log")
     }
@@ -289,14 +333,28 @@ class CallViewModelTest {
     }
 
     @Test
+    fun theScreenShowsWhyTheCallIsHeldUntilItIsReleased() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        holds.value = CallHold.Held(HoldCause.Loss)
+        runCurrent()
+        assertEquals(HoldCause.Loss, calls.screen.value?.hold)
+        holds.value = CallHold.Released
+        runCurrent()
+        assertNull(calls.screen.value?.hold)
+        calls.hangUp()
+    }
+
+    @Test
     fun switchingTheAudioModeShowsAndRoutesIt() = runTest(main) {
         val calls = viewModel()
         calls.start(AudioMode.Speaker)
         runCurrent()
-        calls.switchTo(AudioMode.Earpiece)
+        calls.switchTo(AudioMode.Handset)
         runCurrent()
-        assertEquals(AudioMode.Earpiece, calls.screen.value?.mode)
-        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Earpiece), routing.routed)
+        assertEquals(AudioMode.Handset, calls.screen.value?.mode)
+        assertEquals(listOf<AudioMode?>(AudioMode.Speaker, AudioMode.Handset), routing.routed)
         calls.hangUp()
     }
 
@@ -320,7 +378,7 @@ class CallViewModelTest {
         runCurrent()
         val screen = checkNotNull(calls.screen.value)
         assertEquals(CallState.Ended, screen.call)
-        assertEquals(listOf(Who.Otto), screen.transcript.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto), screen.transcript.map { it.who })
         assertEquals(null, routing.routed.last())
     }
 
@@ -345,5 +403,33 @@ class CallViewModelTest {
         assertEquals(CallState.Dropped, calls.screen.value?.call)
         assertTrue(log.any { "call dropped" in it && "the speaker failed" in it }, "log $log")
         assertEquals(null, routing.routed.last())
+    }
+
+    @Test
+    fun mutingShowsOnTheScreenAndIsLogged() = runTest(main) {
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        calls.mute(true)
+        runCurrent()
+        assertTrue(checkNotNull(calls.screen.value).muted)
+        calls.mute(false)
+        runCurrent()
+        assertFalse(checkNotNull(calls.screen.value).muted)
+        assertEquals(listOf("mute_on", "mute_off"), log.filter { it.startsWith("mute_") })
+        calls.hangUp()
+    }
+
+    @Test
+    fun aCallStartedInTheCarGoesToTheCarAndChatOnlyKnowsTheWayBack() = runTest(main) {
+        bluetooth.value = true
+        val calls = viewModel()
+        calls.start(AudioMode.Speaker)
+        runCurrent()
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(AudioMode.Handset, screen.mode)
+        assertEquals(AudioMode.Handset, screen.voiceMode)
+        assertEquals(listOf<AudioMode?>(AudioMode.Handset), routing.routed)
+        calls.hangUp()
     }
 }

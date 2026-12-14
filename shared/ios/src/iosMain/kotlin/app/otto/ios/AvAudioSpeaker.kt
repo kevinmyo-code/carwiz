@@ -2,10 +2,10 @@ package app.otto.ios
 
 import app.otto.voice.Clip
 import app.otto.voice.ClipSounds
+import app.otto.voice.Playback
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -34,14 +34,10 @@ internal class AvAudioSpeaker(private val graph: CallAudioGraph, private val sou
         graph.start()
         graph.player.scheduleBuffer(graph.replyBuffer(pcm), completionHandler = null)
         if (!graph.player.playing) graph.player.play()
-        val lasts = (pcm.size * MS_PER_SECOND / ReplyAudio.SAMPLE_RATE_HZ).milliseconds
+        val lasts = Playback.lasts(pcm.size)
         synchronized(lock) {
             val from = until?.takeIf { it.hasNotPassedNow() } ?: TimeSource.Monotonic.markNow()
             until = from + lasts
         }
-    }
-
-    private companion object {
-        const val MS_PER_SECOND = 1_000L
     }
 }

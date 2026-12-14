@@ -140,6 +140,8 @@
     <string name="problem_new_standard_tip">This scan says nothing about the car\'s health.</string>
     <string name="problem_link_lost">The connection dropped during the scan.</string>
     <string name="problem_link_lost_tip">Keep the phone near the car and try again.</string>
+    <string name="problem_link_paused">The scan paused when the app left the screen.</string>
+    <string name="problem_link_paused_tip">Keep the app open and try again.</string>
 
     <string name="garage_problem_title">Otto could not read all of your saved garage</string>
     <string name="garage_problem_unreadable">The garage file on this phone could not be read, so Otto started an empty garage. Otto kept a copy of the old file.</string>
@@ -156,6 +158,7 @@
     <string name="new_car_pick_no_vin">The car did not give its VIN. If it is a car you already have, pick it to give it this scan.</string>
     <string name="new_car_is_mine">This is my %1$s</string>
     <string name="new_car_add_new">Add a new car</string>
+    <string name="new_car_just_check">Not mine, just check it</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
@@ -165,20 +168,24 @@
     <string name="call_listening">Listening</string>
     <string name="call_thinking">Thinking</string>
     <string name="call_talking">Talking</string>
+    <string name="call_on_hold">On hold</string>
+    <string name="call_hold_tap_speaker">Tap Speaker to resume</string>
+    <string name="call_muted">Muted</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_resume">Resume</string>
     <string name="call_you">You</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
     <string name="audio_mode_speaker">Speaker</string>
-    <string name="audio_mode_earpiece">Earpiece</string>
     <string name="audio_mode_chat_only">Chat only</string>
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>
     <string name="call_bar">On a call with Otto. Tap to return</string>
-    <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker and Earpiece need the microphone.</string>
-    <string name="call_mic_ask_again">Tap Speaker or Earpiece to allow it.</string>
+    <string name="call_mic_off">Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone.</string>
+    <string name="call_mic_ask_again">Tap Speaker to allow it.</string>
     <string name="call_photo">Photo</string>
     <string name="call_photo_camera">Take a photo</string>
     <string name="call_photo_gallery">Choose a photo</string>
@@ -186,7 +193,8 @@
     <string name="call_photo_unreadable">Otto could not open that photo. Try another one.</string>
     <string name="call_photo_call_over">The call ended before the photo reached Otto. Call him again to send it.</string>
     <string name="call_photo_no_app">No app on this phone can do that. Try the other photo option.</string>
-    <string name="call_mic_in_settings">Tap Speaker or Earpiece to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again.</string>
+    <string name="call_bluetooth_in_settings">Allow it in the app settings, under Permissions.</string>
+    <string name="call_mic_in_settings">Tap Speaker to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again.</string>
 
     <string name="monitor_misfire">Misfire</string>
     <string name="monitor_fuel_system">Fuel system</string>
@@ -249,8 +257,17 @@
     <string name="delete_my_data">Delete my data</string>
     <string name="delete_my_data_about">Deletes your cars, scans and past calls from this phone, and what Otto\'s server keeps about this phone.</string>
     <string name="delete_my_data_title">Delete my data?</string>
-    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls and debug log from this phone. It also deletes this phone\'s install and voice turn records from Otto\'s server. Your appearance and Help improve Otto settings stay.</string>
+    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls and debug log from this phone. It also deletes this phone\'s install, voice turn records and uploaded call transcripts from Otto\'s server. Your appearance and Help improve Otto settings stay.</string>
     <string name="deleting_my_data">Deleting</string>
+    <string name="delete_uploads">Delete my uploaded transcripts</string>
+    <string name="delete_uploads_about">Deletes the call transcripts this phone sent to Otto\'s server to help improve Otto. Past calls on this phone stay.</string>
+    <string name="delete_uploads_title">Delete uploaded transcripts?</string>
+    <string name="delete_uploads_body">Otto deletes every call transcript this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays.</string>
+    <string name="uploads_deleted_title">Your uploaded transcripts are deleted</string>
+    <string name="uploads_deleted_body">Otto deleted the call transcripts this phone sent to its server.</string>
+    <string name="uploads_deleted_later_title">Your uploaded transcripts will be deleted</string>
+    <string name="uploads_deleted_later_body">Otto could not reach its server just now. It deletes the call transcripts this phone sent the next time this phone is online. Calls already on this phone will not be sent.</string>
+    <string name="uploads_not_deleted">Nothing was deleted. Otto could not save your request on this phone. Try again.</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
     <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>
@@ -279,6 +296,7 @@
     <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
     <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
+    <string name="another_car">Another car</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>
@@ -297,10 +315,10 @@
     <string name="calls_not_deleted">Otto could not delete your calls</string>
     <string name="delete_call">Delete this call</string>
     <string name="delete_call_title">Delete this call?</string>
-    <string name="delete_call_body">Otto deletes its transcript from this phone.</string>
+    <string name="delete_call_body">Otto deletes its transcript from this phone and any copy sent to Otto\'s server.</string>
     <string name="delete_all_calls">Delete all calls</string>
     <string name="delete_all_calls_title">Delete all calls?</string>
-    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone.</string>
+    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone and any copy sent to Otto\'s server.</string>
     <string name="transcript_title">Call about %1$s</string>
     <string name="transcript_title_no_car">Call with Otto</string>
     <string name="open_past_call">Open the call of %1$s</string>
