@@ -124,6 +124,16 @@ internal class TurnStartOverOttoTest {
     }
 
     @Test
+    fun afterASplitTurnTheAnswerWhoseTextCameBeforeTheFillerIsDuePlaysNoFiller() = runTest {
+        val call = Call(this, turns(1_000L to 2_000L, 2_600L to 3_500L), heard = listOf(QUESTION, FOLLOW_UP), perPieceMs = 900, firstAudioMs = listOf(700))
+        call.wordsAt(2_650, "Is it")
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.ReplyCut(CutReason.TurnStart, shownChars = 0, spokenChars = 0)), call.marks.all<TurnMark.ReplyCut>())
+        val fillers = FakeClipLibrary.recorded.getValue(ClipKind.Filler).map { it.id }
+        assertEquals(emptyList(), call.speaker.played.filter { it.what in fillers })
+    }
+
+    @Test
     fun aBlipWithNoInterimWordsWhoseFinalTextTimesOutWhileOttoThinksLeavesTheReplyWhole() = runTest {
         val call = Call(this, turns(1_000L to 2_000L, 2_600L to 3_000L), heard = listOf(QUESTION, ""), perPieceMs = 2_000, finalTextMs = listOf(200, FINAL_NEVER_COMES_MS))
         call.coordinator.call()

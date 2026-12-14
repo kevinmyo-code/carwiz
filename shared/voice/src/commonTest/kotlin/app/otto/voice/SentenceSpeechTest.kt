@@ -23,9 +23,9 @@ class SentenceSpeechTest {
         val speech = SentenceSpeech(tts, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer)
     }
 
-    private fun TestScope.parts(): Parts {
+    private fun TestScope.parts(firstAudioMs: Long = 250): Parts {
         val clock = TestClock(testScheduler.timeSource)
-        return Parts(TurnTimer(testScheduler.timeSource, marks), FakeTextToSpeech(clock), FakeSpeaker(clock))
+        return Parts(TurnTimer(testScheduler.timeSource, marks), FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), FakeSpeaker(clock))
     }
 
     @Test
@@ -115,6 +115,14 @@ class SentenceSpeechTest {
         val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 1
         parts.speech.speak(flow { delay(audioAtMs - 250); emit(ReplyText("One.", Tone.Advisor)) }) {}
         assertEquals(listOf(FakeSpeaker.Played(audioAtMs, "audio", audioAtMs)), parts.speaker.played)
+    }
+
+    @Test
+    fun answerTextThatCameBeforeTheFillerIsDueSkipsTheFillerThoughItsAudioComesAfter() = runTest {
+        val parts = parts(firstAudioMs = 700)
+        val textAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 300
+        parts.speech.speak(flow { delay(textAtMs); emit(ReplyText("One.", Tone.Advisor)) }) {}
+        assertEquals(listOf(FakeSpeaker.Played(textAtMs + 700, "audio", textAtMs + 700)), parts.speaker.played)
     }
 
     @Test
