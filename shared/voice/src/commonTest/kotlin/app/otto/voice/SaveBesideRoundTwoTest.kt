@@ -9,7 +9,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -46,7 +45,7 @@ class SaveBesideRoundTwoTest {
         val model = GatedLanguageModel(listOf(saveOdometer, advice))
         val otto = otto(model)
         val said = mutableListOf<String>()
-        val answering = launch { otto.answer(flashing).collect { said += it } }
+        val answering = launch { otto.answer(flashing).collect { said += it.words } }
         runCurrent()
         assertEquals(2, model.asked.size)
         assertTrue(said.joinToString("").contains("48,000 miles"), "$said")
@@ -62,7 +61,7 @@ class SaveBesideRoundTwoTest {
         val model = GatedLanguageModel(listOf(saveOdometer, advice, listOf(ModelEvent.Text("Sure."))), gatedFrom = 1)
         val otto = otto(model)
         val said = mutableListOf<String>()
-        val answering = launch { otto.answer(flashing).collect { said += it } }
+        val answering = launch { otto.answer(flashing).collect { said += it.words } }
         runCurrent()
         answering.cancel()
         answering.join()
@@ -72,7 +71,7 @@ class SaveBesideRoundTwoTest {
         otto.heard(flashing, heard.length)
         model.gate.complete(Unit)
         val next = ModelMessage.UserSaid("Wait, what?")
-        otto.answer(next).toList()
+        otto.answer(next).words()
         val history = model.asked.last().conversation
         val told = history.filterIsInstance<ModelMessage.ToolAnswered>().single()
         assertEquals(heard, told.told)

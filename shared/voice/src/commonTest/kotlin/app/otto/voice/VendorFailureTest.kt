@@ -72,7 +72,7 @@ class VendorFailureTest {
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {
-                    override fun speak(sentence: String): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence)
+                    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence, tone)
                 },
                 object : Speaker by speaker {
                     override fun play(audio: ReplyAudio) = if (breaks.speaker) throw IllegalStateException("the speaker failed") else speaker.play(audio)

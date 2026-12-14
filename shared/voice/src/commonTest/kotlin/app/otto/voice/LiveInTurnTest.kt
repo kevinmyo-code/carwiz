@@ -27,7 +27,7 @@ class LiveInTurnTest {
     fun everyRoundOfATurnSendsTheSnapshotTakenWhenTheTurnStarted() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle, windowAfter = mapOf("clear_codes" to revving))
-        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(LiveBlock.of(idle), LiveBlock.of(idle)), model.asked.map { it.live })
     }
 
@@ -36,9 +36,9 @@ class LiveInTurnTest {
         val model = model(listOf(ModelEvent.Text("Idling.")))
         val tools = FakeCarTools(window = idle)
         val answerer = answerer(model, tools)
-        answerer.answer(ModelMessage.UserSaid("What's the idle?")).toList()
+        answerer.answer(ModelMessage.UserSaid("What's the idle?")).words()
         tools.window = revving
-        answerer.answer(ModelMessage.UserSaid("And now?")).toList()
+        answerer.answer(ModelMessage.UserSaid("And now?")).words()
         assertEquals(listOf(LiveBlock.of(idle), LiveBlock.of(revving)), model.asked.map { it.live })
     }
 
@@ -50,7 +50,7 @@ class LiveInTurnTest {
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(200)
         tools.window = revving
-        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
         assertEquals(emptyList(), marks.all<TurnMark.SpeculationDiscarded>())
         assertEquals(listOf(LiveBlock.of(idle), LiveBlock.of(idle)), model.asked.map { it.live })
@@ -60,7 +60,7 @@ class LiveInTurnTest {
     fun eachTurnLogsTheBlockSizeAndTheNewestValuesAgeOnceWithNoValues() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle)
-        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         val logged = lines.filter { it.startsWith("live_in_turn") }
         assertEquals(listOf("live_in_turn chars=${LiveBlock.of(idle).text.length} newest_age_ms=1000 state=sampling"), logged)
         assertFalse("790" in logged.single())
@@ -69,7 +69,7 @@ class LiveInTurnTest {
     @Test
     fun aTurnWithNoAdapterLogsNoAgeAndTellsOttoThereIsNoLiveData() = runTest {
         val model = model(listOf(ModelEvent.Text("I can't see live data.")))
-        answerer(model, FakeCarTools(window = noAdapter)).answer(ModelMessage.UserSaid("What's the coolant temperature?")).toList()
+        answerer(model, FakeCarTools(window = noAdapter)).answer(ModelMessage.UserSaid("What's the coolant temperature?")).words()
         val block = model.asked.single().live
         assertEquals(listOf("live_in_turn chars=${block.text.length} newest_age_ms=none state=no_adapter"), lines.filter { it.startsWith("live_in_turn") })
         assertEquals(

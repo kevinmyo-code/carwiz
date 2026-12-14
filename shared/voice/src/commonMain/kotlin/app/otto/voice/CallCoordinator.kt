@@ -12,9 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -169,16 +169,16 @@ class CallCoordinator(
         val from = talk.count.heardChars
         val floor = talk.spokenChars
         val again = TalkCount()
-        again.shown(talk.count.text)
+        talk.count.shownFrom(0).forEach(again::shown)
         timer.stopwatch().let { now -> again.spoken(SpokenSentence(from, now, now)) }
         var speaking: Job? = null
         val saying = launch {
             talk.join()
-            again.shown(talk.count.text.drop(again.shownChars))
-            val rest = again.text.drop(from)
-            if (rest.isNotBlank() && !again.isFrozen) {
-                timer.resumeResay(rest.length)
-                replyUntilPaused(flowOf(rest), again) { voice ->
+            talk.count.shownFrom(again.shownChars).forEach(again::shown)
+            val rest = again.shownFrom(from)
+            if (rest.any { it.words.isNotBlank() } && !again.isFrozen) {
+                timer.resumeResay(rest.sumOf { it.words.length })
+                replyUntilPaused(rest.asFlow(), again) { voice ->
                     speaking = voice
                     if (again.isFrozen) voice.cancel()
                 }
@@ -279,7 +279,7 @@ class CallCoordinator(
             speechOut.say(greeting.pickup, count::spoken) { heardIn ->
                 pickupHeard = timer.stopwatch() + heardIn
                 lines.ottoSaid(greeting.pickup.words)
-                count.shown(greeting.pickup.words)
+                count.shown(ReplyText(greeting.pickup.words, Tone.Advisor))
                 timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
@@ -299,7 +299,7 @@ class CallCoordinator(
             speechOut.say(line, { sentence -> count.spoken(sentence).also { ask() } }) {
                 ready = true
                 lines.ottoSaid(line.words)
-                count.shown(line.words)
+                count.shown(ReplyText(line.words, line.tone))
                 if (textOnly()) ask()
             }
         }
@@ -331,11 +331,11 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun replyUntilPaused(answer: Flow<String>, count: TalkCount, speaking: (Job) -> Unit) {
+    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, speaking: (Job) -> Unit) {
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(answerer::interrupted) {
             coroutineScope {
-                val words = Channel<String>(Channel.UNLIMITED)
+                val words = Channel<ReplyText>(Channel.UNLIMITED)
                 speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken) { callState.value = CallState.Speaking } })
                 try {
                     answer.collect { words.send(it) }

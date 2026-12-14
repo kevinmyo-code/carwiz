@@ -2,6 +2,7 @@ package app.otto.gemini
 
 import app.otto.voice.ReplyAudio
 import app.otto.voice.TextToSpeech
+import app.otto.voice.Tone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -16,7 +17,7 @@ class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting:
         gemini.warmUp()
     }
 
-    override fun speak(sentence: String): Flow<ReplyAudio> = flow {
+    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
         val count = counting.async(start = CoroutineStart.UNDISPATCHED) { runCatching { gemini.countTurn() } }
         coroutineScope {
             val refusal = launch(start = CoroutineStart.UNDISPATCHED) { count.await().getOrThrow() }
