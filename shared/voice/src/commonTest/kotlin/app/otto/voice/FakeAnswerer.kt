@@ -13,6 +13,7 @@ class FakeAnswerer(
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
     private val refusal: Exception? = null,
+    private val requested: () -> Unit = {},
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
     val turnsAtMs = mutableListOf<Long>()
@@ -48,6 +49,7 @@ class FakeAnswerer(
         turns += turn
         turnsAtMs += clock.nowMs
         owesAppTurn = false
+        requested()
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
         if (timeouts > 0) {

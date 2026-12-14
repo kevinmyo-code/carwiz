@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,14 @@ internal class AppNoticedTurnTest : CoordinatedCallTest() {
     private val aTurnThenQuiet = ScriptedTurns(
         1_000L to TurnEvent.UserStarted(),
         2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        30_000L to TurnEvent.MicCut,
+    )
+
+    private val noiseTurn = ScriptedTurns(
+        1_000L to TurnEvent.UserStarted(),
+        2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        5_000L to TurnEvent.UserStarted(),
+        6_000L to TurnEvent.UserFinished(TurnEndReason.Early),
         30_000L to TurnEvent.MicCut,
     )
 
@@ -38,6 +47,19 @@ internal class AppNoticedTurnTest : CoordinatedCallTest() {
         call.coordinator.call()
         assertEquals(1, call.marks.all<TurnMark.AppTurn>().size)
         assertTrue(call.marks.all<TurnMark.TypedTurn>().isEmpty())
+    }
+
+    @Test
+    fun anAppTurnAfterADroppedUserTurnTimesNothingFromThatTurn() = runTest {
+        val call = CoordinatedCall(this, noiseTurn, heard = listOf("Any codes on my car?", ""))
+        launch {
+            delay(6_000)
+            call.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        }
+        call.allowAt(8_000)
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertEquals(emptyList(), call.marks.all<TurnMark.ModelRequest>())
     }
 
     @Test
