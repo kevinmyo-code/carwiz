@@ -68,6 +68,10 @@ class CallCoordinator(
         sent.trySend(ModelMessage.UserShowed(photo))
     }
 
+    fun notice(turn: ModelMessage.AppNoticed) {
+        sent.trySend(turn)
+    }
+
     fun hold() {
         holds.trySend(TurnEvent.Held)
     }
@@ -125,7 +129,7 @@ class CallCoordinator(
                     reply?.cancel(CutReason.Typed)
                     question.forget()
                     speechOut.stop()
-                    timer.typedTurnStarted()
+                    if (event.turn !is ModelMessage.AppNoticed) timer.typedTurnStarted()
                     lines.userSent(event.turn)
                     reply = answer({ event.turn })
                 }

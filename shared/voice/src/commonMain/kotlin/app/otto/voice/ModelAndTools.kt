@@ -58,16 +58,19 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
-        answering = turn
-        conversation += turn
         emitted = 0
-        userTurns++
-        userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
         answeredThisTurn = false
         confirming = null
         replyTone = null
+        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        if (carried == null && turn is ModelMessage.AppNoticed) return@flow
+        answering = turn
+        conversation += turn
+        carried?.let { conversation += it }
+        userTurns++
+        userSaid = (turn as? ModelMessage.UserSaid)?.text
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
         feedback.answered(userTurns, userSaid)?.let { due ->
@@ -392,7 +395,7 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
-        private val CHECK_IN_AFTER = 300.milliseconds
+        internal val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }
 }

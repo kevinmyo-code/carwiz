@@ -2,6 +2,10 @@ package app.otto.voice
 
 interface AdapterSetup {
     suspend fun connect(): SetupResult
+
+    fun due(trigger: SetupTrigger): Boolean = false
+
+    suspend fun owed(trigger: SetupTrigger): SetupResult? = null
 }
 
 sealed interface SetupResult {
