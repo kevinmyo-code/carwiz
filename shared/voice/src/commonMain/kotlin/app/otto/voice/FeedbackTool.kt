@@ -35,7 +35,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         return null
     }
 
-    suspend fun send(feedback: Feedback): String {
+    suspend fun send(feedback: Feedback): FeedbackSent {
         val sent = sending(feedback)
         log.write(
             when (sent) {
@@ -43,7 +43,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
                 is FeedbackSent.Failed -> "feedback not_sent type=${feedback.type.wire} cause=${sent.cause}"
             },
         )
-        return FeedbackOutcome.line(sent)
+        return sent
     }
 
     private fun refused(refusal: FeedbackRefusal): ToolOutcome {

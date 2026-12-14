@@ -70,6 +70,7 @@ class ModelAndTools(
             sendFeedback(due)
             return@flow
         }
+        settleReadBacks(FeedbackOutcome.NOT_SENT)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
         } finally {
@@ -211,7 +212,15 @@ class ModelAndTools(
     private suspend fun FlowCollector<String>.sendFeedback(due: Feedback) = coroutineScope {
         val sending = async { feedback.send(due) }
         if (withTimeoutOrNull(CHECK_IN_AFTER) { sending.await() } == null) checkIn(OttoBrief.SENDING_IT)
-        speak(sending.await())
+        val sent = sending.await()
+        settleReadBacks(FeedbackOutcome.result(sent))
+        speak(FeedbackOutcome.line(sent))
+    }
+
+    private fun settleReadBacks(result: String) {
+        conversation.indices.filter { (conversation[it] as? ModelMessage.ToolAnswered)?.result == FeedbackOutcome.READ_BACK }.forEach {
+            conversation[it] = (conversation[it] as ModelMessage.ToolAnswered).copy(result = result)
+        }
     }
 
     private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {

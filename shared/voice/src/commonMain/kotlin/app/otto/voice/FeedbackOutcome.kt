@@ -2,9 +2,18 @@ package app.otto.voice
 
 internal object FeedbackOutcome {
     const val READ_BACK =
-        "(not sent yet: the summary was read back to the user in the line below, with the question whether to send it. The app sends " +
-            "it only if their next turn is a plain yes, and then tells them so itself. If they say no, tell them in a few words that " +
-            "nothing was sent.)"
+        "(not sent yet: the summary was read back to the user in the line below, with the question whether to send it. " +
+            "The user's answer decides it.)"
+
+    const val SENT = "Sent: the user said yes, and the team has it. The team reads feedback but does not reply."
+    val NOT_SENT = "Not sent. If the user still wants it sent, call ${OttoTool.SendFeedback.toolName} again."
+    val FAILED =
+        "Not sent: it did not reach the team, and the user was told so. If they still want it sent, call ${OttoTool.SendFeedback.toolName} again."
+
+    fun result(sent: FeedbackSent): String = when (sent) {
+        FeedbackSent.Sent -> SENT
+        is FeedbackSent.Failed -> FAILED
+    }
 
     fun line(sent: FeedbackSent): String = when (sent) {
         FeedbackSent.Sent -> OttoBrief.FEEDBACK_SENT

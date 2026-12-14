@@ -44,7 +44,7 @@ class FeedbackReadBackTest {
         assertEquals(1, model.asked.size)
         assertEquals(emptyList(), box.sent)
         answerer.answer(ModelMessage.UserSaid("What's my oil life?")).toList()
-        assertEquals(listOf(FeedbackOutcome.READ_BACK), model.toolResults())
+        assertEquals(listOf(FeedbackOutcome.NOT_SENT), model.toolResults())
     }
 
     @Test
@@ -123,7 +123,7 @@ class FeedbackReadBackTest {
         val answerer = answerer(model, FakeFeedbackBox())
         answerer.answer(suggested).toList()
         answerer.answer(ModelMessage.UserSaid("Hmm.")).toList()
-        assertEquals(listOf(FeedbackOutcome.READ_BACK, FeedbackRefusal.TurnCapReached.told), model.toolResults())
+        assertEquals(listOf(FeedbackOutcome.NOT_SENT, FeedbackRefusal.TurnCapReached.told), model.toolResults())
     }
 
     @Test
@@ -200,5 +200,51 @@ class FeedbackReadBackTest {
         val reply = answerer(model, FakeFeedbackBox(), tools = tools).answer(ModelMessage.UserSaid("It's at 48,000 miles, and the app should show my fuel economy.")).toList().joinToString("")
         assertTrue("48,000 miles" in reply, reply)
         assertTrue(reply.endsWith(suggestionReadBack), reply)
+    }
+
+    private fun FakeLanguageModel.feedbackResults() =
+        asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().filter { it.tool == OttoTool.SendFeedback.toolName }.map { it.result }
+
+    @Test
+    fun anAnswerThatIsNotAPlainYesLeavesTheModelToldItWasNotSent() = runTest {
+        listOf("Okay.", "Ok", "Yes, send that.", "Send that.", "Yeah, go ahead.", "Yup.", "Sounds good.").forEach { said ->
+            val box = FakeFeedbackBox()
+            val model = model(listOf(send("suggestion")), okay)
+            val answerer = answerer(model, box)
+            answerer.answer(suggested).toList()
+            answerer.answer(ModelMessage.UserSaid(said)).toList()
+            assertEquals(emptyList(), box.sent, said)
+            assertEquals(listOf(FeedbackOutcome.NOT_SENT), model.feedbackResults(), said)
+        }
+    }
+
+    @Test
+    fun aVoidedReadBackLeavesTheModelToldItWasNotSent() = runTest {
+        val model = model(listOf(send("suggestion")), okay)
+        val answerer = answerer(model, FakeFeedbackBox())
+        answerer.answer(suggested).toList()
+        answerer.interrupted()
+        answerer.answer(yes).toList()
+        assertEquals(listOf(FeedbackOutcome.NOT_SENT), model.feedbackResults())
+    }
+
+    @Test
+    fun aSentReadBackLeavesTheModelToldItWasSent() = runTest {
+        val model = model(listOf(send("suggestion")), okay)
+        val answerer = answerer(model, FakeFeedbackBox())
+        answerer.answer(suggested).toList()
+        answerer.answer(yes).toList()
+        answerer.answer(ModelMessage.UserSaid("Thanks.")).toList()
+        assertEquals(listOf(FeedbackOutcome.SENT), model.feedbackResults())
+    }
+
+    @Test
+    fun aFailedSendLeavesTheModelToldItWasNotSent() = runTest {
+        val model = model(listOf(send("suggestion")), okay)
+        val answerer = answerer(model, FakeFeedbackBox({ FeedbackSent.Failed("http_503") }))
+        answerer.answer(suggested).toList()
+        answerer.answer(yes).toList()
+        answerer.answer(ModelMessage.UserSaid("Okay.")).toList()
+        assertEquals(listOf(FeedbackOutcome.FAILED), model.feedbackResults())
     }
 }
