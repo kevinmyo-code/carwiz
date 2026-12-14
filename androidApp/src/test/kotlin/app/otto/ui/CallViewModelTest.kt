@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.otto.ble.BluetoothAccess
 import app.otto.ble.BluetoothRequest
+import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
@@ -20,7 +22,10 @@ import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.SetupResult
 import app.otto.voice.SetupRetry
+import app.otto.voice.SetupStop
+import app.otto.voice.SetupTrigger
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -80,9 +85,13 @@ class CallViewModelTest {
 
     private lateinit var current: CurrentCall
 
-    private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker): CallViewModel {
+    private fun TestScope.viewModel(
+        microphone: Flow<AudioWindow> = emptyFlow(),
+        speaker: Speaker = this@CallViewModelTest.speaker,
+        setup: SetupRetry = SetupRetry(NoAdapterSetup),
+    ): CallViewModel {
         if (!::current.isInitialized) current = currentCall(microphone, speaker)
-        return CallViewModel(current, BluetoothRequest(), SetupRetry(NoAdapterSetup), VoiceLog { log += it })
+        return CallViewModel(current, BluetoothRequest(), setup, VoiceLog { log += it })
     }
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
@@ -106,6 +115,19 @@ class CallViewModelTest {
         keep = {},
         now = { Instant.DISTANT_PAST },
     )
+
+    @Test
+    fun allowingThePermissionOwesTheNextTurnAConnectEvenWhenTheStopDidNot() = runTest(main) {
+        val stillMissing = object : AdapterSetup {
+            override suspend fun connect(): SetupResult = SetupResult.Stopped(SetupStop.PermissionMissing)
+        }
+        val setup = SetupRetry(stillMissing)
+        setup.connect()
+        setup.owed(SetupTrigger.UserTurn)
+        assertFalse(setup.due(SetupTrigger.UserTurn))
+        viewModel(setup = setup).bluetoothAnswered(BluetoothAccess.Allowed)
+        assertTrue(setup.due(SetupTrigger.UserTurn))
+    }
 
     @Test
     fun startingACallShowsOttoPickingUpOnTheSpeaker() = runTest(main) {
