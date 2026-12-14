@@ -96,9 +96,20 @@ class ConnectAdapterToolTest {
     }
 
     @Test
-    fun theMissingPermissionIsNamedForEachAndroidVersion() {
+    fun aMissingPermissionHasOttoSendTheUserToThePromptOnTheScreenThenTryAgain() {
         val step = SetupStop.PermissionMissing.nextStep
+        assertTrue("\"Tap Allow on your screen\"" in step, step)
+        assertTrue("call ${OttoTool.ConnectAdapter.toolName} again" in step, step)
+        assertTrue("app settings" !in step, step)
+    }
+
+    @Test
+    fun aPermissionTurnedDownForGoodIsNamedInTheAppSettingsForEachAndroidVersion() {
+        val step = SetupStop.PermissionInSettings.nextStep
+        assertTrue("app settings" in step, step)
         assertTrue("Nearby devices on Android 12 and later, and location on older versions" in step, step)
+        assertTrue("call ${OttoTool.ConnectAdapter.toolName} again" in step, step)
+        assertTrue("Tap Allow on your screen" !in step, step)
     }
 
     @Test
