@@ -62,6 +62,17 @@ class FreezeFrameStoreTest {
     }
 
     @Test
+    fun aSavedFrameThisVersionCannotReadLoadsAsGarbledNotAsNoFrame() = runTest {
+        file.text = """{"cars":[{"id":"civic","name":"Civic","scans":[{"at":1700000000000,"vin":{"failure":"NoData"},""" +
+            """"stored":{"value":["P0420"]},"pending":{"value":[]},"permanent":{"value":[]},""" +
+            """"readiness":{"value":{"checkEngineLightOn":true,"storedCodeCount":1,"monitors":{}}},""" +
+            """"freezeFrame":{"value":{"type":"stored","code":"P0420","values":{"BoostPressure":{"value":1.2}},"oxygenSensors":"Unknown"}}}]}]}"""
+        val loaded = store.load()
+        assertEquals(emptyList(), loaded.problems)
+        assertEquals(Reading.NotRead.Garbled, loaded.garage.car(civic)!!.scans.single().reads.freezeFrame)
+    }
+
+    @Test
     fun aDeletedCarTakesItsSavedFramesWithIt() = runTest {
         val garage = Garage().add(civic, "Civic", scans = listOf(scanWith(1_000, Reading.Read(storedFrame)))).add(CarId("golf"), "Golf")
         store.save(garage)
