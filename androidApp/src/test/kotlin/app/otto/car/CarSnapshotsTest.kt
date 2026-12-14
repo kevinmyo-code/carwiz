@@ -24,7 +24,12 @@ import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.obd.DtcCode
+import app.otto.obd.FreezeFrame
+import app.otto.obd.LivePid
+import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -32,7 +37,9 @@ import app.otto.ui.reads
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,7 +67,7 @@ class CarSnapshotsTest {
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
                 quickCheck = ServiceItem.entries,
             ),
-            (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup,
+            (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup,
         )
     }
 
@@ -68,7 +75,7 @@ class CarSnapshotsTest {
     fun aDecodeWithAWrongCheckDigitReachesOttoAsADoubtfulEngine() {
         val prius = CarDetails("TOYOTA", "Prius", 2010, Engine.Combustion(1.8, 4, code = "2ZR-FXE"), Fuel.Hybrid)
         val car = car("Prius").copy(decode = VinDecode.Decoded(prius, warnings = setOf(DecodeWarning.CheckDigitWrong)))
-        val setup = (carSnapshot(Garage(cars = listOf(car), selected = car.id), at) as CarSnapshot.NotScanned).setup
+        val setup = (carSnapshot(Garage(cars = listOf(car), selected = car.id), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup
         assertEquals(setOf(DecodeWarning.CheckDigitWrong), setup.decodeWarnings)
         assertEquals(ExactCar.Doubtful, setup.exact)
     }
@@ -78,20 +85,20 @@ class CarSnapshotsTest {
         val told = OdometerReading(Miles(64_000), at - 90.days, OdometerSource.Told)
         val fromCar = OdometerReading(Miles(70_000), at - 1.days, OdometerSource.Car)
         val corolla = car("Corolla").copy(odometers = OdometerReadings.of(told, fromCar))
-        val setup = (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at) as CarSnapshot.NotScanned).setup
+        val setup = (carSnapshot(Garage(cars = listOf(corolla), selected = corolla.id), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup
         assertEquals(OdometerFacts(OdometerReadings.of(told, fromCar), asOf = at), setup.odometer)
         assertTrue(setup.gaps.none { it.detail == CriticalDetail.Odometer }, "${setup.gaps}")
     }
 
     @Test
     fun noGarageOrNoSelectedCarIsNoCar() {
-        assertEquals(CarSnapshot.NoCar, carSnapshot(null, at))
-        assertEquals(CarSnapshot.NoCar, carSnapshot(Garage(cars = listOf(car("GTI"))), at))
+        assertEquals(CarSnapshot.NoCar, carSnapshot(null, at, Units.UsCustomary))
+        assertEquals(CarSnapshot.NoCar, carSnapshot(Garage(cars = listOf(car("GTI"))), at, Units.UsCustomary))
     }
 
     @Test
     fun aSelectedCarWithNoScanIsNotScanned() {
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI")), at))
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI")), at, Units.UsCustomary))
     }
 
     @Test
@@ -101,7 +108,7 @@ class CarSnapshotsTest {
         val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
             CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
-            carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
+            carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary),
         )
     }
 
@@ -110,7 +117,7 @@ class CarSnapshotsTest {
         val older = Scan(at - 2.days, reads(stored = codes("P0171")))
         val latest = Scan(at, reads(stored = codes("P0420")))
         val gti = car("GTI").copy(scans = listOf(older, latest))
-        val history = (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned).history
+        val history = (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned).history
         assertEquals(
             ScanHistory(
                 scans = 2,
@@ -127,11 +134,37 @@ class CarSnapshotsTest {
     }
 
     @Test
+    fun eachCodeInTheHistoryCarriesTheVitalsTheCarSavedWhenItSetInTheUsersUnits() {
+        val frame = FreezeFrame.Stored(
+            DtcCode.parse("P0420")!!,
+            mapOf(
+                LivePid.EngineLoad to Reading.Read(40.0),
+                LivePid.CoolantTemperature to Reading.Read(88.0),
+                LivePid.EngineSpeed to Reading.Read(2_100.0),
+                LivePid.VehicleSpeed to Reading.Read(72.0),
+            ),
+            OxygenSensorLayout.TwoBanksOfFour,
+        )
+        val older = Scan(at - 2.days, reads(stored = codes("P0420")).copy(freezeFrame = Reading.Read(frame)))
+        val latest = Scan(at, reads(stored = codes("P0420", "P0171")).copy(freezeFrame = Reading.NotRead.TimedOut))
+        val gti = car("GTI").copy(scans = listOf(older, latest))
+        val setAt = { units: Units ->
+            val history = (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, units) as CarSnapshot.Scanned).history
+            history.codes.associate { code -> code.code.code to code.code.setAt.map { "${it.name} ${(it.measured as Measured.Value).value.roundToInt()} ${it.unit}" } }
+        }
+        assertEquals(
+            mapOf("P0420" to listOf("engine speed 2100 rpm", "vehicle speed 45 mph", "coolant temperature 190 °F"), "P0171" to emptyList()),
+            setAt(Units.UsCustomary),
+        )
+        assertEquals(listOf("engine speed 2100 rpm", "vehicle speed 72 km/h", "coolant temperature 88 °C"), setAt(Units.Metric)["P0420"])
+    }
+
+    @Test
     fun everyReadingThatFailedIsNamedWithWhyItFailed() {
         val nothing = reads(stored = Reading.NotRead.TimedOut, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.TimedOut)
             .copy(vin = Reading.NotRead.NoData, readiness = Reading.NotRead.Garbled)
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
-        val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
+        val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned
         assertEquals(
             listOf(
                 "VIN (the car's computer did not answer that request; it may not support it)",
@@ -148,7 +181,7 @@ class CarSnapshotsTest {
         val garage = Garage(cars = listOf(car("GTI")), selected = CarId("GTI"))
             .logService(CarId("GTI"), oil)
             .serviceNotKnown(CarId("GTI"), ServiceItem.BrakePads, at - 2.days)
-        val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
+        val setup = (carSnapshot(garage, at, Units.UsCustomary) as CarSnapshot.NotScanned).setup
         assertEquals(listOf(oil), setup.log)
         assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
     }
@@ -157,8 +190,8 @@ class CarSnapshotsTest {
     fun ottoKnowsWhenTheCarsVinIsWaitingForItsDecode() {
         val vin = Vin.parse("19XFC2F59GE000002")!!
         val waiting = Garage(cars = listOf(car("GTI").copy(vin = vin)), selected = CarId("GTI"))
-        assertEquals(true, (carSnapshot(waiting, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
+        assertEquals(true, (carSnapshot(waiting, at, Units.UsCustomary) as CarSnapshot.NotScanned).setup.vinDecodePending)
         val decoded = waiting.copy(cars = waiting.cars.map { it.copy(decode = VinDecode.UnknownVin) })
-        assertEquals(false, (carSnapshot(decoded, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
+        assertEquals(false, (carSnapshot(decoded, at, Units.UsCustomary) as CarSnapshot.NotScanned).setup.vinDecodePending)
     }
 }
