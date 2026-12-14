@@ -23,7 +23,13 @@ class MemoryGateTest {
 
     @Test
     fun anIdThatWasNotSentIsRefused() {
-        assertEquals(emptyList(), kept(MemoryChange.Replace(MemoryId("other-car"), "Anything"), MemoryChange.Resolve(MemoryId("nope"))))
+        assertEquals(emptyList(), kept(MemoryChange.Replace(MemoryId("other-car"), "Anything"), MemoryChange.Mentioned(MemoryId("gone")), MemoryChange.Resolve(MemoryId("nope"))))
+    }
+
+    @Test
+    fun aKnownMemoryCanBeMentionedOnceWithItsTextUnchanged() {
+        val mentioned = MemoryChange.Mentioned(MemoryId("i1"))
+        assertEquals(listOf<MemoryChange>(mentioned), kept(mentioned, MemoryChange.Replace(MemoryId("i1"), "Squeal from the front brakes")))
     }
 
     @Test

@@ -5,15 +5,32 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class MemoryBookTest {
     private val file = FakeMemoryFile()
     private val log = mutableListOf<String>()
-    private val call = aCall(today).copy(carId = gtiId, lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes above 60", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 9.seconds)))
 
-    private fun book() = MemoryBook(file, { today }, VoiceLog { log += it })
+    private var now = today
+
+    private fun book() = MemoryBook(file, { now }, VoiceLog { log += it })
+
+    private fun said(started: Instant, words: String) = aCall(started).copy(
+        carId = gtiId,
+        lines = listOf(PastLine.Said(TranscriptLine.Who.User, words, 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 9.seconds)),
+    )
+
+    private val call = said(today, "My car shakes above 60")
+
+    private suspend fun MemoryBook.heard(call: PastCall, vararg changes: MemoryChange) {
+        now = call.started + 1.hours
+        track(call)
+        distilled(call, Distilled.Changes("Talked about the shake", changes.toList()))
+    }
 
     @Test
     fun aPhoneWithNoMemoryFileRemembersNothingYet() = runTest {
@@ -33,6 +50,16 @@ class MemoryBookTest {
         assertEquals(listOf("Shakes above 60 mph"), gti.issues.map { it.text })
         assertEquals(listOf("Asked about a shake"), gti.lastCalls.map { it.text })
         assertEquals(emptyList(), recall.unread)
+    }
+
+    @Test
+    fun anIssueMentionedAgainOnDayEightyIsStillOpenOnDayOneHundred() = runTest {
+        val book = book().apply { load() }
+        book.heard(said(today, "My car shakes above 60"), MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))
+        val issue = book.kept()!!.memories.single()
+        book.heard(said(today + 80.days, "It still shakes above 60"), MemoryChange.Mentioned(issue.id))
+        now = today + 100.days
+        assertEquals(listOf("Shakes above 60 mph"), (book.recall() as Recall.Known).cars.getValue(gtiId).issues.map { it.text })
     }
 
     @Test

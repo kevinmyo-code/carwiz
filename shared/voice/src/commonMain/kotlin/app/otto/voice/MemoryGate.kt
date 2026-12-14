@@ -41,6 +41,7 @@ object MemoryGate {
         return when (change) {
             is MemoryChange.Learn -> "a car memory from a call with no car".takeIf { change.kind != MemoryKind.AboutUser && car == null }
             is MemoryChange.Replace -> idRefusal(change.id, byId, touched)
+            is MemoryChange.Mentioned -> idRefusal(change.id, byId, touched)
             is MemoryChange.Resolve -> idRefusal(change.id, byId, touched)
                 ?: "a resolve of something that is not an open issue".takeIf { (byId[change.id] as? Remembered.OpenIssue)?.state != IssueState.Open }
         }
@@ -64,12 +65,14 @@ object MemoryGate {
     private fun textOf(change: MemoryChange): String? = when (change) {
         is MemoryChange.Learn -> change.text
         is MemoryChange.Replace -> change.text
+        is MemoryChange.Mentioned -> null
         is MemoryChange.Resolve -> null
     }
 
     private fun idOf(change: MemoryChange): MemoryId? = when (change) {
         is MemoryChange.Learn -> null
         is MemoryChange.Replace -> change.id
+        is MemoryChange.Mentioned -> change.id
         is MemoryChange.Resolve -> change.id
     }
 

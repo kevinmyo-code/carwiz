@@ -17,5 +17,7 @@ sealed interface MemoryChange {
 
     data class Replace(val id: MemoryId, val text: String) : MemoryChange
 
+    data class Mentioned(val id: MemoryId) : MemoryChange
+
     data class Resolve(val id: MemoryId) : MemoryChange
 }

@@ -35,6 +35,7 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         return when (change) {
             is MemoryChange.Learn -> this + learned(change, MemoryId("${at.toEpochMilliseconds()}-$index"), at, call.carId)
             is MemoryChange.Replace -> map { if (it.id == change.id) it.replaced(change.text, at) else it }
+            is MemoryChange.Mentioned -> map { if (it.id == change.id) it.replaced(it.text, at) else it }
             is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) it.copy(state = IssueState.Resolved(at), sources = it.sources + at) else it }
         }
     }
