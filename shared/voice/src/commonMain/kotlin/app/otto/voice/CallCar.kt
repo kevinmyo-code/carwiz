@@ -12,15 +12,13 @@ data class GuestCar(val details: CarDetails, val reason: GuestReason) {
     val spoken: String? get() = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 }
 
-enum class GuestReason(val wire: String?, val said: String) {
+enum class GuestReason(val wire: String, val said: String) {
     Friend("friend", "a friend's car"),
     Buying("buying", "a car the user may buy"),
-    Unsaid(null, "another car"),
+    Other("other", "another car"),
     ;
 
     companion object {
-        val toldByUser: List<GuestReason> = entries.filter { it.wire != null }
-
-        fun named(wire: String): GuestReason? = toldByUser.firstOrNull { it.wire == wire.trim().lowercase() }
+        fun named(wire: String): GuestReason? = entries.firstOrNull { it.wire == wire.trim().lowercase() }
     }
 }

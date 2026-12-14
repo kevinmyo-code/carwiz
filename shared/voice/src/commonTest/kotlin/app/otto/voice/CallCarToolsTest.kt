@@ -40,10 +40,10 @@ class CallCarToolsTest {
     }
 
     @Test
-    fun aSwitchWithNoReasonSaysSoAndKeepsTheUsersCar() = runTest {
+    fun aSwitchWithAnUnknownReasonSaysSoAndKeepsTheUsersCar() = runTest {
         val tools = tools()
         val told = tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Chrysler", "reason" to "lent")), issues).told
-        assertEquals("Not switched: send reason as friend or buying, not \"lent\".", told)
+        assertEquals("Not switched: send reason as friend, buying, or other, not \"lent\".", told)
         assertEquals(gtiWithACatalystCode, tools.car())
     }
 
@@ -106,5 +106,15 @@ class CallCarToolsTest {
         tools.run(pacifica, issues)
         tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Toyota", "model" to "Camry", "reason" to "friend")), issues)
         assertEquals(CarDetails("Toyota", "Camry", null, null, null), tools.car().details)
+    }
+
+    @Test
+    fun aSwitchWithNoReasonIsAnotherCarAndALaterOneKeepsTheReasonGiven() = runTest {
+        val tools = tools()
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Subaru")), issues)
+        assertTrue("Guest car (another car, not in the garage): Subaru, as the user said; no scans." in facts(tools), facts(tools))
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Subaru", "reason" to "buying")), issues)
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("year" to "2018")), issues)
+        assertTrue("Guest car (a car the user may buy, not in the garage): 2018 Subaru, as the user said; no scans." in facts(tools), facts(tools))
     }
 }

@@ -40,7 +40,7 @@ class CallCarTools(
 
     private fun switchToGuest(arguments: Map<String, String>, before: GuestCar?): String =
         when (val heard = GuestCarArguments.heard(arguments, before, now(), zone())) {
-            is HeardGuest.NoReason -> GuestCarArguments.noReason(heard.said)
+            is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 chosen = CallCar.Guest(heard.guest)
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +

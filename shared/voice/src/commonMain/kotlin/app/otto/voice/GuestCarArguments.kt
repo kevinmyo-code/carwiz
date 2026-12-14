@@ -8,26 +8,31 @@ import kotlinx.datetime.TimeZone
 internal sealed interface HeardGuest {
     data class Car(val guest: GuestCar, val notUnderstood: List<String>) : HeardGuest
 
-    data class NoReason(val said: String?) : HeardGuest
+    data class UnknownReason(val said: String) : HeardGuest
 }
 
 internal object GuestCarArguments {
     private const val REASON = "reason"
-    private val reasons = GuestReason.toldByUser.mapNotNull { it.wire }
+    private val reasons = GuestReason.entries.map { it.wire }
 
     fun parameters(units: Units): List<ToolParameter> = CarDetailsArguments.vehicleParameters(units) +
-        ToolParameter(REASON, ParameterType.OneOf(reasons), "Why: " + GuestReason.toldByUser.joinToString { "${it.wire} for ${it.said}" } + ".")
+        ToolParameter(
+            REASON,
+            ParameterType.OneOf(reasons),
+            "Why: " + GuestReason.entries.joinToString { "${it.wire} for ${it.said}" } + ". Leave it out to keep the reason already given.",
+            required = false,
+        )
 
     fun heard(arguments: Map<String, String>, before: GuestCar?, now: Instant, zone: TimeZone): HeardGuest {
         val said = arguments[REASON]
-        val reason = said?.let(GuestReason::named) ?: return HeardGuest.NoReason(said)
+        val reason = if (said == null) before?.reason ?: GuestReason.Other else GuestReason.named(said) ?: return HeardGuest.UnknownReason(said)
         val heard = CarDetailsArguments.vehicle(arguments, now, zone)
         val details = before?.details?.takeIf { heard.details.sameCarAs(it) }?.let(heard.details::orElse) ?: heard.details
         return HeardGuest.Car(GuestCar(details, reason), heard.notUnderstood)
     }
 
-    fun noReason(said: String?): String =
-        "Not switched: send $REASON as ${reasons.joinToString(" or ")}" + said?.let { ", not \"$it\"" }.orEmpty() + "."
+    fun unknownReason(said: String): String =
+        "Not switched: send $REASON as ${reasons.dropLast(1).joinToString()}, or ${reasons.last()}, not \"$said\"."
 
     private fun CarDetails.sameCarAs(before: CarDetails): Boolean =
         make.sameOrUnsaid(before.make) && model.sameOrUnsaid(before.model)
