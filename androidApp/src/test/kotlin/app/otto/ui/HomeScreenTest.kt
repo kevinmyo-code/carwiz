@@ -36,7 +36,6 @@ class HomeScreenTest {
                 onGarage = { taps += "garage" },
                 onSettings = { taps += "settings" },
                 onOpenCar = { taps += "car ${it.value}" },
-                onAnotherCar = { taps += "another car" },
                 pastCalls = pastCalls,
                 onPastCalls = { taps += "past calls" },
                 onShown = {},
@@ -49,13 +48,6 @@ class HomeScreenTest {
         show(car("Daily driver", reads()))
         compose.onNodeWithText("Call Otto").performClick()
         assertEquals(listOf("call"), taps)
-    }
-
-    @Test
-    fun anotherCarAsksForACallAboutACarOutsideTheGarage() {
-        show(car("Daily driver", reads()))
-        compose.onNodeWithText("Another car").performScrollTo().performClick()
-        assertEquals(listOf("another car"), taps)
     }
 
     @Test

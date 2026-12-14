@@ -10,7 +10,6 @@ import app.otto.voice.CallAudio
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.LoudnessVoiceActivity
-import app.otto.voice.CallCar
 import app.otto.voice.OttoCall
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -89,10 +88,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         }
     }
 
-    private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
+    private fun newCall(mode: AudioMode): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log, TimeZone::currentSystemDefault, start = car)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log, TimeZone::currentSystemDefault)
     }
 
     private fun vendors(): VoiceVendors {

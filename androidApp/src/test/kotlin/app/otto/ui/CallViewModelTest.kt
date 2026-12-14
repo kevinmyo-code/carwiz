@@ -10,12 +10,10 @@ import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
-import app.otto.voice.CallCar
 import app.otto.voice.CallHold
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
 import app.otto.voice.CurrentCall
-import app.otto.voice.GuestCar
 import app.otto.voice.HoldCause
 import app.otto.voice.Microphone
 import app.otto.voice.NoAdapterSetup
@@ -90,7 +88,7 @@ class CallViewModelTest {
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode, car ->
+        newCall = { mode ->
             OttoCall(
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),
@@ -102,7 +100,6 @@ class CallViewModelTest {
                 VoiceLog { log += it },
                 { TimeZone.UTC },
                 testScheduler.timeSource,
-                car,
             )
         },
         log = VoiceLog { log += it },
@@ -122,28 +119,6 @@ class CallViewModelTest {
         assertFalse(setup.due(SetupTrigger.UserTurn))
         viewModel(setup = setup).bluetoothAnswered(BluetoothAccess.Allowed)
         assertTrue(setup.due(SetupTrigger.UserTurn))
-    }
-
-    @Test
-    fun aCallStartedOnAnotherCarNeverNamesTheGarageCar() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker, CallCar.Guest(GuestCar.Unknown))
-        runCurrent()
-        val screen = checkNotNull(calls.screen.value)
-        assertEquals(CallCar.Guest(GuestCar.Unknown), screen.car)
-        assertEquals(emptyList(), screen.transcript.filter { "GTI" in it.text })
-        calls.hangUp()
-    }
-
-    @Test
-    fun anotherCarSwitchesTheLiveCallOffTheGarageCar() = runTest(main) {
-        val calls = viewModel()
-        calls.start(AudioMode.Speaker)
-        runCurrent()
-        calls.useAnotherCar()
-        runCurrent()
-        assertEquals(CallCar.Guest(GuestCar.Unknown), checkNotNull(calls.screen.value).car)
-        calls.hangUp()
     }
 
     @Test

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.otto.ble.BluetoothAccess
 import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
-import app.otto.voice.CallCar
 import app.otto.voice.CurrentCall
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
@@ -47,17 +46,13 @@ class CallViewModel(
             CallScreenState(state, lines, mode, call::length, trouble, hold)
         }.combine(combine(call.muted, call.voiceMode, bluetooth.ask, ::Triple)) { screen, (muted, voiceMode, ask) ->
             screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
-        }.combine(call.callCar) { screen, car -> screen.copy(car = car) }
+        }
 
-    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
+    fun start(mode: AudioMode) {
         photoTrouble.value = null
         bluetooth.newCall()
         onScreen.value = true
-        current.start(mode, car)
-    }
-
-    fun useAnotherCar() {
-        current.call.value?.useAnotherCar()
+        current.start(mode)
     }
 
     fun showLiveCall() {

@@ -27,14 +27,12 @@ abstract class CallScreenRig {
     protected val mutes = mutableListOf<Boolean>()
     protected var hungUp = 0
     protected var openedSettings = 0
-    protected var anotherCar = 0
 
     protected fun show(
         state: CallScreenState,
         mic: MicAccess = MicAccess.Allowed,
         demoVoice: Boolean = false,
         notificationsOff: Boolean = false,
-        carName: String? = null,
     ) = compose.setContent {
         OttoTheme {
             CallScreen(
@@ -47,8 +45,6 @@ abstract class CallScreenRig {
                 mic = mic,
                 notificationsOff = notificationsOff,
                 onOpenAppSettings = { openedSettings++ },
-                carName = carName,
-                onAnotherCar = { anotherCar++ },
                 photoButton = { Text("Photo slot") },
             )
         }

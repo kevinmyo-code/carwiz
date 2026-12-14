@@ -22,7 +22,6 @@ import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
-import app.otto.voice.CallCar
 import app.otto.voice.CallState
 import app.otto.voice.MicAccess
 import app.otto.voice.TranscriptLine
@@ -39,7 +38,6 @@ fun CallScreen(
     onMute: (Boolean) -> Unit = {},
     onLeave: () -> Unit = {},
     carName: String? = null,
-    onAnotherCar: () -> Unit = {},
     callTime: () -> String? = { null },
     mic: MicAccess = MicAccess.Allowed,
     notificationsOff: Boolean = false,
@@ -53,11 +51,8 @@ fun CallScreen(
         TopBar(onLeave) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                (if (state.car is CallCar.Guest) stringResource(R.string.another_car) else carName)?.let {
-                    Text(it.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
-                }
+                carName?.let { Text(it.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
             }
-            if (state.car == CallCar.Garage && !state.call.over) QuietButton(stringResource(R.string.another_car), onAnotherCar)
             CallTimeText(callTime)
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))

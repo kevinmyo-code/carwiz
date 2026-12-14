@@ -76,7 +76,6 @@ class HomeShownTest {
         onGarage = {},
         onSettings = {},
         onOpenCar = {},
-        onAnotherCar = {},
         pastCalls = PastCalls.Kept(emptyList()),
         onPastCalls = {},
         onShown = onShown,
