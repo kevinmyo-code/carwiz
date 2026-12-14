@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.voice.Playback
 import app.otto.voice.ReplyAudio
 import app.otto.voice.VoiceLog
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -11,12 +12,17 @@ import platform.AVFAudio.AVAudioEngine
 import platform.AVFAudio.AVAudioFormat
 import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPlayerNode
+import platform.AVFAudio.AVAudioUnitTimePitch
 
 @OptIn(ExperimentalForeignApi::class)
 internal class CallAudioGraph(private val log: VoiceLog) {
     private val lock = SynchronizedObject()
     val engine = AVAudioEngine()
     val player = AVAudioPlayerNode()
+    private val pace = AVAudioUnitTimePitch().apply {
+        rate = Playback.SPEED
+        pitch = KEPT_PITCH_CENTS
+    }
     private val replyFormat = AVAudioFormat(standardFormatWithSampleRate = ReplyAudio.SAMPLE_RATE_HZ.toDouble(), channels = 1u)
 
     init {
@@ -26,7 +32,9 @@ internal class CallAudioGraph(private val log: VoiceLog) {
             log.write("echo cancellation off: ${e.message}")
         }
         engine.attachNode(player)
-        engine.connect(player, to = engine.mainMixerNode, format = replyFormat)
+        engine.attachNode(pace)
+        engine.connect(player, to = pace, format = replyFormat)
+        engine.connect(pace, to = engine.mainMixerNode, format = replyFormat)
     }
 
     fun start() = synchronized(lock) {
@@ -53,5 +61,6 @@ internal class CallAudioGraph(private val log: VoiceLog) {
 
     private companion object {
         const val FULL_SCALE = 32_768f
+        const val KEPT_PITCH_CENTS = 0f
     }
 }

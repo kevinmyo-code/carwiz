@@ -95,9 +95,15 @@ The guide's REST examples use the Interactions API. The API reference gives the 
 
 Each style is the base string plus one short phrase, so every line shares the same voice. The exact words are a starting point. Kevin tunes them by ear in pull request 2.
 
+Kevin replaced the voice and the base style on [#197](https://github.com/kevinmyo-code/carwiz/issues/197), after he heard laptop samples of the same line.
+
+> Ruling, 2026-12-14 (Kevin): Otto's voice becomes the Gemini voice Charon, with a deeper mechanic style, talking faster. Played back at 1.15x with pitch kept.
+
+The voice is `GeminiSpeechWire.VOICE`, and the base style is the base in `GeminiToneStyle`. Each tone keeps its phrase on top of the new base. `Playback.SPEED` in `shared/voice` holds the 1.15x. The Android speaker sets it on its track through `PlaybackParams`, and the iOS speaker sets it on an `AVAudioUnitTimePitch`. The fixed clips are stored at 1.0x and sped up when they play, like the live lines.
+
 | Tone | When Otto uses it | Gemini `style` (proposed) |
 | --- | --- | --- |
-| `Advisor` | The default. Plain answers, setup questions, app-written lines, greetings, and fillers. | "pleasant, calm and clear, like a helpful service advisor" |
+| `Advisor` | The default. Plain answers, setup questions, app-written lines, greetings, and fillers. | "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs" |
 | `Concerned` | A warning light, a trouble code, or a fault. | base + ", with gentle concern" |
 | `Steady` | Safety advice, such as "pull over when it is safe". | base + ", firm, unhurried and very clear" |
 | `Relaxed` | Small talk, or good news with nothing wrong. | base + ", relaxed and easygoing" |
