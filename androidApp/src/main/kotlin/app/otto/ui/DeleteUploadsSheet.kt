@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,15 +15,21 @@ import app.otto.theme.OttoTheme
 fun DeleteUploadsSheet(state: DeleteUploads, actions: DeleteDataActions) {
     when (state) {
         DeleteUploads.Closed -> Unit
-        DeleteUploads.Deleted -> Sheet(
-            title = stringResource(R.string.uploads_deleted_title),
-            onDismiss = actions.onClose,
-            buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
-        ) {
-            Text(stringResource(R.string.uploads_deleted_body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
-        }
+        DeleteUploads.Deleted -> EndSheet(R.string.uploads_deleted_title, R.string.uploads_deleted_body, actions)
+        DeleteUploads.DeletedWhenOnline -> EndSheet(R.string.uploads_deleted_later_title, R.string.uploads_deleted_later_body, actions)
         is DeleteUploads.Asking -> AskSheet(state.failed, deleting = false, actions)
         DeleteUploads.Deleting -> AskSheet(failed = false, deleting = true, actions)
+    }
+}
+
+@Composable
+private fun EndSheet(@StringRes title: Int, @StringRes body: Int, actions: DeleteDataActions) {
+    Sheet(
+        title = stringResource(title),
+        onDismiss = actions.onClose,
+        buttons = { MainButton(stringResource(R.string.done), actions.onClose, Modifier.weight(1f)) },
+    ) {
+        Text(stringResource(body), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
     }
 }
 

@@ -131,8 +131,8 @@ When the switch is on, Otto sends the text of each call to our server after the 
 - Otto sends in the background while it is running. If the phone is offline or our server fails, Otto logs the failure and tries again, waiting longer each time, up to 30 minutes. A call still waiting when Otto closes is sent the next time Otto runs.
 - Our server keeps each transcript for 1 year from when it was sent or from when the call started, whichever is earlier. A daily job deletes older ones.
 - Our team reads the transcripts on our server, through a private route that only an admin key opens. [KEVIN: say who holds the key.]
-- **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays.
-- Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If Otto cannot reach the server, the call stays on the phone and Otto says it could not delete it.
+- **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays. If the phone is offline, Otto tells you so and deletes the transcripts on our server the next time the phone is online and Otto is running, before it sends any new call.
+- Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If the phone is offline or Otto cannot reach the server, Otto deletes the call on the phone at once and deletes the copy on our server the next time the phone is online and Otto is running. Otto sends that delete before it sends any new call.
 - **Delete my data** deletes them with your install.
 
 Feedback you ask Otto to send is separate from this switch. See [feedback you ask Otto to send](#feedback-you-ask-otto-to-send-to-our-server).

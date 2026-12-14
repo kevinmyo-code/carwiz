@@ -154,19 +154,15 @@ class PastCallsViewModelTest {
     }
 
     @Test
-    fun deletingAnUploadedCallDeletesTheServerCopyAndKeepsTheCallWhenTheServerIsNotReached() = runTest(main) {
+    fun deletingAnUploadedCallWhileOfflineDeletesItOnThePhoneWithNoToast() = runTest(main) {
         val sent = call.copy(training = TrainingCopy.Sent)
         val viewModel = viewModelWithOneCall(sent)
         serverAnswer = ServerAnswer.Failed("network")
         viewModel.delete(sent)
         runCurrent()
-        assertEquals(PastCallsNotice.CallNotDeleted, viewModel.toast.value?.notice)
-        assertEquals(PastCalls.Kept(listOf(sent)), viewModel.calls.value)
-        serverAnswer = ServerAnswer.Done
-        viewModel.deleteAll()
-        runCurrent()
-        assertEquals(listOf(sent.started, null), serverDeletes)
-        assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
+        assertNull(viewModel.toast.value)
+        assertEquals(emptyList(), (viewModel.calls.value as PastCalls.Kept).calls)
+        assertEquals(listOf<Instant?>(sent.started), serverDeletes)
     }
 
     @Test
