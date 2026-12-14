@@ -35,8 +35,15 @@ class FixedLinesTest {
         assertEquals(kinds.toSet(), lines.lines.map { it.kind }.toSet())
         assertEquals(kinds.toSet(), lines.takes.keys)
         assertEquals(kinds.toSet(), lines.gatesMs.keys)
+        assertEquals(kinds.toSet(), lines.tones.keys)
         for ((kind, gate) in lines.gatesMs) assertTrue(gate.size == 2 && gate[0] in 1..<gate[1], "$kind gate $gate")
         assertEquals(lines.lines.size, lines.lines.toSet().size, "a line listed twice")
+    }
+
+    @Test
+    fun pickupsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
+        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+        assertEquals(tones, lines.tones)
     }
 
     @Test
