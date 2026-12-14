@@ -44,6 +44,7 @@ import app.otto.voice.CurrentCall
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
+import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
@@ -135,6 +136,10 @@ open class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
+    val transcriptUploader: TranscriptUploader by lazy {
+        TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
+    }
+
     private val carTools: CarTools by lazy {
         GarageCarTools(
             { carSnapshot(garage.garage.value, Clock.System.now(), units) },
@@ -164,6 +169,7 @@ open class OttoApplication : Application(), BackgroundHost {
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
+            training = { savedHelpImprove.on.value },
         )
     }
 
@@ -179,6 +185,8 @@ open class OttoApplication : Application(), BackgroundHost {
             SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
+            uploadsHeld = transcriptUploader::held,
+            withholdUnsent = callHistory::withholdDue,
         )
     }
 
@@ -195,6 +203,7 @@ open class OttoApplication : Application(), BackgroundHost {
     override fun onCreate() {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
+        if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

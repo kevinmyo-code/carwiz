@@ -14,23 +14,26 @@ import kotlinx.datetime.TimeZone
 class CurrentCallTest {
     private val kept = mutableListOf<PastCall>()
 
-    private fun TestScope.calls(car: CarSnapshot = gtiWithACatalystCode) = CurrentCall(
+    private var helpImprove = false
+
+    private fun TestScope.calls(car: CarSnapshot = gtiWithACatalystCode, replies: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code.")))) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode, _ -> chatCall(mode, car) },
+        newCall = { mode, _ -> chatCall(mode, car, replies) },
         log = VoiceLog {},
         forgetLeftoverShot = {},
         keep = { kept += it },
         now = { today },
+        training = { helpImprove },
     )
 
-    private fun TestScope.chatCall(mode: AudioMode, car: CarSnapshot): OttoCall {
+    private fun TestScope.chatCall(mode: AudioMode, car: CarSnapshot, replies: List<List<ModelEvent>>): OttoCall {
         val clock = TestClock(testScheduler.timeSource)
         return OttoCall(
             mode,
             CallAudio(Microphone { emptyFlow() }, FakeSpeaker(clock), FakeAudioRouting()),
             VoiceVendors(
                 speechToText = FakeSpeechToText(clock),
-                model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("You have one code.")))),
+                model = FakeLanguageModel(clock, replies),
                 textToSpeech = FakeTextToSpeech(clock),
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
@@ -63,6 +66,44 @@ class CurrentCallTest {
         assertEquals(30.seconds, call.length)
         assertEquals(listOf(Who.Otto, Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
         assertEquals("Any codes?", call.gist)
+    }
+
+    @Test
+    fun aCallMadeWithHelpImproveOnIsDueForTrainingAndOneMadeWithItOffIsWithheld() = runTest {
+        listOf(true, false).forEach { on ->
+            helpImprove = on
+            val calls = calls()
+            calls.start(AudioMode.ChatOnly)
+            delay(1_000)
+            calls.end()
+            delay(1)
+        }
+        assertEquals(listOf(TrainingCopy.Due, TrainingCopy.Withheld), kept.map { it.training })
+    }
+
+    @Test
+    fun aCallIsWithheldWhenHelpImproveIsTurnedOffDuringIt() = runTest {
+        helpImprove = true
+        val calls = calls()
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        helpImprove = false
+        calls.end()
+        delay(1)
+        assertEquals(TrainingCopy.Withheld, kept.single().training)
+    }
+
+    @Test
+    fun aKeptCallNamesEachToolThatRanOnce() = runTest {
+        val lookUp = listOf(ModelEvent.ToolCall("look_up_known_issues", emptyMap()))
+        val calls = calls(replies = listOf(lookUp, lookUp, listOf(ModelEvent.Text("Nothing known."))))
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.call.value?.type("Anything known about my car?")
+        delay(29_000)
+        calls.end()
+        delay(1)
+        assertEquals(listOf("look_up_known_issues"), kept.single().tools)
     }
 
     @Test

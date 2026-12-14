@@ -8,7 +8,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -31,9 +33,11 @@ class OttoCall(
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
     private val markLog = TurnMarkLog(log)
+    private val tools = MutableStateFlow<Set<String>>(emptySet())
     private val timer = TurnTimer(clock) { mark ->
         markLog.mark(mark)
         recentMarks.mark(mark)
+        if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
@@ -85,6 +89,8 @@ class OttoCall(
     }
 
     fun length(): Duration = lasted ?: started.elapsedNow()
+
+    fun toolsRan(): List<String> = tools.value.toList()
 
     fun type(text: String) = coordinator.type(text)
 
