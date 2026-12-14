@@ -46,6 +46,7 @@ object GateBody {
             {},
             SaveConfirmations(Random(1)),
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
+            GateCar.zone,
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
         (case.history.map { it.user } + case.user).forEach { said -> answerer.answer(ModelMessage.UserSaid(said)).toList() }
