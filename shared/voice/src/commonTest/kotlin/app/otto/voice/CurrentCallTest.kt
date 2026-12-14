@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class CurrentCallTest {
     private val kept = mutableListOf<PastCall>()
@@ -41,6 +42,7 @@ class CurrentCallTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog {},
+            TimeZone.UTC,
             testScheduler.timeSource,
         )
     }

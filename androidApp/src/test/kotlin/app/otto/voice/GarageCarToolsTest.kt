@@ -17,6 +17,7 @@ import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class GarageCarToolsTest {
     private val time = TestTimeSource()
@@ -27,7 +28,7 @@ class GarageCarToolsTest {
     }
 
     private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
-        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST })
+        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC })
 
     private fun second(s: Int) = callStart + s.seconds
 

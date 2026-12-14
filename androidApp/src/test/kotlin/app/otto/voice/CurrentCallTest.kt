@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class CurrentCallTest {
     private fun call(mode: AudioMode) = OttoCall(
@@ -25,6 +26,7 @@ class CurrentCallTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
+        TimeZone.UTC,
     )
 
     @Test

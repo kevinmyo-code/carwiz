@@ -15,6 +15,7 @@ import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
 
 class ExactCarFactsTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
@@ -26,7 +27,7 @@ class ExactCarFactsTest {
             "If you mention a weak point, say you are not sure it applies to this car's engine."
 
     private fun facts(setup: CarSetup): String =
-        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
+        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
 
     private fun lines(setup: CarSetup): List<String> = facts(setup).lines()
 
