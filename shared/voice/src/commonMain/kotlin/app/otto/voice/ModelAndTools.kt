@@ -113,7 +113,6 @@ class ModelAndTools(
                 }
                 when (event) {
                     is ModelEvent.Text -> {
-                        ottoSpokeThisTurn = true
                         modelSpoke = true
                         sayModelWords(tag.feed(event.delta), tag, said)
                     }
@@ -141,6 +140,7 @@ class ModelAndTools(
             timer.toneSet(head)
         }
         if (words.isEmpty()) return
+        ottoSpokeThisTurn = true
         said.append(words)
         say(words, tone)
     }

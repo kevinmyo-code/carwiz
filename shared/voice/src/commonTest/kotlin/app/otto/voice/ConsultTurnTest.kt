@@ -59,6 +59,14 @@ class ConsultTurnTest {
     }
 
     @Test
+    fun aToneTagWithNoWordsBeforeAConsultStillGetsTheSpokenOffer() = runTest {
+        val consultant = FakeConsultant()
+        val model = model(listOf(ModelEvent.Text("[tone:concerned]"), consult))
+        assertEquals(offer, answerer(model, consultant).answer(whatIsWrong).words())
+        assertEquals(emptyList(), consultant.asked)
+    }
+
+    @Test
     fun anAskBeyondTheCallCapIsToldToTheModelAndRunsNoConsult() = runTest {
         val consultant = FakeConsultant()
         val done = listOf(ModelEvent.Text("I think it is the injector."))
