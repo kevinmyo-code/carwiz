@@ -45,6 +45,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"
             is TurnMark.ToneGuarded -> "tone_guard from=${mark.from.word} to=${mark.to.word}"
+            is TurnMark.UserCueRead -> "user_cue cue=${mark.cue.wire} source=${mark.source.wire}"
         },
     )
 
