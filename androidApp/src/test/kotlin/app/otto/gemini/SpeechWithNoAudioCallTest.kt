@@ -58,7 +58,7 @@ class SpeechWithNoAudioCallTest {
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, RecordingRouting()),
-            VoiceVendors(fakes.speechToText, AnswersInOneSentence, voice, fakes.voiceActivity, fakes.turnEndModel, fakes.consultant),
+            VoiceVendors(fakes.speechToText, AnswersInOneSentence, voice, fakes.voiceActivity, fakes.turnEndModel, fakes.consultant, fakes.feedback),
             spokenGreetingClips,
             carTools(),
             NoKnowledge,

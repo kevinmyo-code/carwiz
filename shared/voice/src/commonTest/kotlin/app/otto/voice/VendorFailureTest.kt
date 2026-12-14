@@ -68,6 +68,7 @@ class VendorFailureTest {
                 unusedConsultant,
                 {},
                 SaveConfirmations(Random(1)),
+                unusedFeedback,
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {

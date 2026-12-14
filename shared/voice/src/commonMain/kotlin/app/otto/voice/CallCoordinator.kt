@@ -162,6 +162,7 @@ class CallCoordinator(
     private fun CoroutineScope.resay(talk: OttoTalk): OttoTalk? {
         if (talk.pausedFor > RESAY_WITHIN) {
             timer.resayDropped(talk.pausedFor)
+            answerer.interrupted()
             talk.cancel(CutReason.Hold)
             return null
         }
