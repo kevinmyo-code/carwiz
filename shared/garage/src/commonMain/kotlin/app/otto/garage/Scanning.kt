@@ -158,6 +158,10 @@ class Scanning(
         log("the call moved to a guest car, so the link reads a guest car")
     }
 
+    internal suspend fun callOnOwnCar(): LinkedCar = turn.withLock {
+        linked.also { if (it == LinkedCar.Guest) linked = LinkedCar.Unknown }
+    }
+
     private suspend fun filesOnOwnCar(use: ScanUse, since: CallCarMark): Boolean {
         if (use == ScanUse.Guest) return false
         val stillOwn = callCarMark() == since

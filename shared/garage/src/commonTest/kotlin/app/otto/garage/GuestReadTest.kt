@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -197,14 +198,41 @@ class GuestReadTest {
         assertEquals(1, saved.load().car(civic)!!.scans.size)
     }
 
-    private fun TestScope.guidedWatch(radio: FakeRadio) = CarWatch(
+    @Test
+    fun theUsersFirstScanFilesAgainOnceTheCallIsBackOnTheUsersCar() = runTest {
+        saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
+        val scanning = scanning()
+        scanning.callOnGuest()
+        scanning.callOnOwnCar()
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(CarId("told"))!!.scans.size)
+    }
+
+    @Test
+    fun switchingBackSaysWhenTheAdapterStillSitsInTheGuestCarAndTheCallEndClearsTheGuestLink() = runTest {
+        val radio = FakeRadio()
+        radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
+        val callUp = MutableStateFlow(true)
+        val watch = guidedWatch(radio, callUp)
+        civicInTheGarage()
+        watch.scanning.read(obdLink, ScanUse.Guest)
+        runCurrent()
+        assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        watch.callOnGuest()
+        callUp.value = false
+        runCurrent()
+        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+    }
+
+    private fun TestScope.guidedWatch(radio: FakeRadio, callUp: Flow<Boolean> = flowOf(true)) = CarWatch(
         backgroundScope,
         radio,
         saved,
         SavedHold(MemoryFile()),
         MutableStateFlow(true),
         appShown = flowOf(false),
-        callUp = flowOf(true),
+        callUp = callUp,
         now = { at(1_000) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
