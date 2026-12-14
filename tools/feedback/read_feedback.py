@@ -1,0 +1,89 @@
+"""Print the feedback that users asked Otto to send, from the backend's admin read route.
+
+    python tools/feedback/read_feedback.py              # the last 30 days
+    python tools/feedback/read_feedback.py --days 7
+    python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
+
+It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the repository root,
+and never prints the key.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+PROPERTIES = Path(__file__).resolve().parents[2] / "local.properties"
+HEADER = "X-Otto-Admin-Key"
+TIMEOUT_S = 30
+
+
+def properties(path: Path) -> dict[str, str]:
+    found = {}
+    for line in path.read_text().splitlines() if path.exists() else []:
+        name, sep, value = line.partition("=")
+        if sep and not name.lstrip().startswith("#"):
+            found[name.strip()] = value.strip()
+    return found
+
+
+def since_of(args) -> str:
+    if args.since:
+        return args.since
+    start = datetime.now(timezone.utc) - timedelta(days=args.days)
+    return start.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def fetch(backend: str, key: str, since: str) -> list[dict]:
+    url = f"{backend.rstrip('/')}/feedback?{urllib.parse.urlencode({'since': since})}"
+    request = urllib.request.Request(url, headers={HEADER: key, "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
+        return json.load(answer)["feedback"]
+
+
+def show(row: dict) -> str:
+    lines = [
+        f"{row['created_at']}  {row['kind']}  {row['platform']} {row['app_version']}  install {row['install_id']}",
+        f"  summary: {row['summary']}",
+        f"  user said: {row['user_said']}",
+    ]
+    for number, turn in enumerate(row.get("turn_marks") or [], start=1):
+        lines.append(f"  turn {number}:")
+        lines.extend(f"    {mark}" for mark in turn)
+    return "\n".join(lines)
+
+
+def main(argv: list[str], path: Path = PROPERTIES) -> int:
+    parser = argparse.ArgumentParser(description="Print the feedback users asked Otto to send.")
+    parser.add_argument("--since", help="an ISO 8601 time, such as 2026-12-01T00:00:00Z")
+    parser.add_argument("--days", type=int, default=30, help="how many days back to read, when --since is not given")
+    args = parser.parse_args(argv)
+    settings = properties(path)
+    missing = [name for name in ("OTTO_BACKEND_URL", "FEEDBACK_READ_KEY") if not settings.get(name)]
+    if missing:
+        print(f"Set {' and '.join(missing)} in {path}.", file=sys.stderr)
+        return 2
+    try:
+        rows = fetch(settings["OTTO_BACKEND_URL"], settings["FEEDBACK_READ_KEY"], since_of(args))
+    except urllib.error.HTTPError as refused:
+        why = "the key is wrong, or FEEDBACK_READ_KEY is not set on the server" if refused.code == 404 else "see the backend log"
+        print(f"The backend answered {refused.code}: {why}.", file=sys.stderr)
+        return 1
+    except urllib.error.URLError as unreachable:
+        print(f"Could not reach the backend: {unreachable.reason}.", file=sys.stderr)
+        return 1
+    print(f"{len(rows)} feedback since {since_of(args)}")
+    for row in rows:
+        print()
+        print(show(row))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
