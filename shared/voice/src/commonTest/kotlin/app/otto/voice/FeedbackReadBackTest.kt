@@ -22,6 +22,7 @@ class FeedbackReadBackTest {
     private val no = ModelMessage.UserSaid("No, never mind.")
     private val suggestionReadBack = "Got it: the app should show my fuel economy. Want me to send that to the team?"
     private val okay = listOf(ModelEvent.Text("Okay."))
+    private val connected = SetupResult.Connected("OBDLink CX", emptyList())
 
     private fun send(type: String, summary: String = "the app should show my fuel economy.") =
         ModelEvent.ToolCall(OttoTool.SendFeedback.toolName, mapOf("type" to type, "summary" to summary))
@@ -96,6 +97,31 @@ class FeedbackReadBackTest {
         answerer.answer(ModelMessage.UserSaid("What's my oil life?")).words()
         assertEquals(listOf("Okay."), answerer.answer(yes).words())
         assertEquals(emptyList(), box.sent)
+    }
+
+    @Test
+    fun anAllowBetweenTheReadBackAndTheYesIsNotATurnSoTheYesStillSends() = runTest {
+        val box = FakeFeedbackBox()
+        val retry = SetupRetry(FakeAdapterSetup(SetupResult.Stopped(SetupStop.PermissionMissing), connected))
+        val answerer = answerer(model(listOf(send("suggestion")), listOf(ModelEvent.Text("You're connected."))), box, tools = OwingCarTools(retry))
+        answerer.answer(suggested).words()
+        retry.connect()
+        retry.allowed()
+        answerer.answer(ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED)).words()
+        assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(yes).words())
+        assertEquals(1, box.sent.size)
+    }
+
+    @Test
+    fun aYesWithAConnectOwedSpeaksTheFeedbackLineAndLeavesTheConnectForLater() = runTest {
+        val box = FakeFeedbackBox()
+        val retry = SetupRetry(FakeAdapterSetup(SetupResult.Stopped(SetupStop.PermissionMissing), connected))
+        val answerer = answerer(model(listOf(send("suggestion"))), box, tools = OwingCarTools(retry))
+        answerer.answer(suggested).words()
+        retry.connect()
+        assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(yes).words())
+        assertEquals(1, box.sent.size)
+        assertTrue(retry.due(SetupTrigger.UserTurn))
     }
 
     @Test

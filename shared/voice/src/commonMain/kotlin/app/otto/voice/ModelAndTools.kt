@@ -66,20 +66,22 @@ class ModelAndTools(
         confirming = null
         replyTone = null
         wordlessTag = null
-        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
-        if (carried == null && turn is ModelMessage.AppNoticed) return@flow
+        val fromUser = turn !is ModelMessage.AppNoticed
+        if (!fromUser && !answers(turn)) return@flow
         answering = turn
         conversation += turn
-        carried?.let { conversation += it }
-        userTurns++
+        if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
+        if (fromUser) {
+            feedback.answered(userTurns, userSaid)?.let { due ->
+                sendFeedback(due)
+                return@flow
+            }
+            settleReadBacks(FeedbackOutcome.NOT_SENT)
+        }
+        SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }?.let { conversation += it }
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
-        feedback.answered(userTurns, userSaid)?.let { due ->
-            sendFeedback(due)
-            return@flow
-        }
-        settleReadBacks(FeedbackOutcome.NOT_SENT)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
         } finally {
