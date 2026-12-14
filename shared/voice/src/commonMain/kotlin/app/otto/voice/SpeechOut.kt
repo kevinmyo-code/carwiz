@@ -16,7 +16,7 @@ interface SpeechOut {
 
     suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit = {}, guard: ToneGuard = ToneGuard(), onAudio: () -> Unit)
 
-    fun apologise()
+    fun apologise(asker: TurnAsker)
 
     fun limitReached(): OttoLine
 

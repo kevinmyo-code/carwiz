@@ -142,13 +142,23 @@ class SentenceSpeechTest {
     fun anApologyIsARecordedVariantAndNeverTheAnswersFirstWord() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        parts.speech.apologise()
-        parts.speech.apologise()
+        parts.speech.apologise(TurnAsker.User)
+        parts.speech.apologise(TurnAsker.User)
         val (first, second) = parts.speaker.played.map { it.what }
         assertNotEquals(first, second)
         val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology)
         assertTrue(clip(first) in apologies && clip(second) in apologies, "played $first, $second")
         assertEquals(emptyList(), marks.all<TurnMark.FirstAudio>())
+    }
+
+    @Test
+    fun anAppTurnsApologyIsTheAppTurnLineAndAUserTurnsIsTheApology() = runTest {
+        val parts = parts()
+        parts.speech.apologise(TurnAsker.App)
+        parts.speech.apologise(TurnAsker.User)
+        val (app, user) = parts.speaker.played.map { clip(it.what) }
+        assertTrue(app in FakeClipLibrary.recorded.getValue(ClipKind.AppTurnApology), "played $app")
+        assertTrue(user in FakeClipLibrary.recorded.getValue(ClipKind.Apology), "played $user")
     }
 
     @Test
