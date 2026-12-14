@@ -28,7 +28,7 @@ data class SavedCar(
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
 
-    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan).readFromCar(scan)
+    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan)
 
     internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
 
@@ -99,12 +99,12 @@ data class Garage(
         val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved
             ?: firstScan(scan, firstScanDecode)
             ?: return this
-        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
+        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
 
-    private fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
+    internal fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
         vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
         val car = target?.car?.let(::car)?.takeIf { it.couldTake(vin) } ?: return null
         return when (target) {
@@ -127,8 +127,6 @@ data class Garage(
         val saved = receive(scan, FilingTarget.FirstScan(car.id)) as? Received.Saved ?: return null
         return Received.Saved(saved.garage.decoded(car.id, vin, decoded), car.id)
     }
-
-    private fun CarScan.findings(): CarScan = copy(odometer = null)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
