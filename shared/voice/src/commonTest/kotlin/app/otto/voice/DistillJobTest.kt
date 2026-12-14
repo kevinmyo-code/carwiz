@@ -5,15 +5,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 
 class DistillJobTest {
     private val log = mutableListOf<String>()
-    private val book = MemoryBook(FakeMemoryFile(), { today }, VoiceLog { log += it })
+    private val memoryFile = FakeMemoryFile()
+    private val pastCalls = FakePastCallsFile()
+    private val book = MemoryBook(memoryFile, { today }, VoiceLog { log += it })
     private val shake = talk(today - 2.hours, "My car shakes above 60 on the highway")
     private val brakes = talk(today - 1.hours, "My brakes squeal in the morning")
-    private val calls = MutableStateFlow<PastCalls>(PastCalls.Kept(listOf(brakes, shake)))
     private var onACall = false
 
     private fun talk(started: kotlin.time.Instant, said: String) = aCall(started).copy(
@@ -21,11 +21,14 @@ class DistillJobTest {
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),
     )
 
-    private suspend fun job(distiller: CallDistiller): DistillJob {
+    private fun history() = CallHistory(pastCalls, FakeUnreadableCallsCopy(), { today }, VoiceLog { log += it })
+
+    private suspend fun job(distiller: CallDistiller, onPhone: List<PastCall> = listOf(shake, brakes)): DistillJob {
+        history().apply { onPhone.forEach { keep(it) } }
         book.load()
         book.track(shake)
         book.track(brakes)
-        return DistillJob(book, calls, distiller, { onACall }, VoiceLog { log += it })
+        return DistillJob(book, history(), distiller, { onACall }, VoiceLog { log += it })
     }
 
     private suspend fun ledger() = book.kept()!!.ledger
@@ -78,15 +81,14 @@ class DistillJobTest {
 
     @Test
     fun aDistillerThatThrowsCountsAsAFailure() = runTest {
-        job { _, _ -> error("boom") }.run()
+        job(distiller = { _, _ -> error("boom") }).run()
         assertEquals(DistillState.Pending(1), ledger()[shake.started])
     }
 
     @Test
     fun aDeletedCallIsSkippedAndNeverSent() = runTest {
-        calls.value = PastCalls.Kept(listOf(brakes))
         val distiller = FakeCallDistiller(Distilled.Changes("Note", emptyList()))
-        job(distiller).run()
+        job(distiller, onPhone = listOf(brakes)).run()
         assertEquals(listOf(brakes), distiller.asked.map { it.first })
         assertEquals(DistillState.Skipped("the call was deleted"), ledger()[shake.started])
     }
@@ -101,9 +103,18 @@ class DistillJobTest {
 
     @Test
     fun unreadablePastCallsWaitWithoutSpendingAnAttempt() = runTest {
-        calls.value = PastCalls.Unreadable
         val distiller = FakeCallDistiller()
-        job(distiller).run()
+        val job = job(distiller)
+        pastCalls.readFails = true
+        job.run()
         assertEquals(DistillState.Pending(0), ledger()[shake.started])
+    }
+
+    @Test
+    fun aJobStartedBeforeTheAppLoadedItsFilesLoadsThemItself() = runTest {
+        job(FakeCallDistiller())
+        val distiller = FakeCallDistiller(Distilled.Changes("Asked about a shake", emptyList()), Distilled.Changes("Asked about brakes", emptyList()))
+        DistillJob(MemoryBook(memoryFile, { today }, VoiceLog { log += it }), history(), distiller, { onACall }, VoiceLog { log += it }).run()
+        assertEquals(listOf(shake, brakes), distiller.asked.map { it.first })
     }
 }

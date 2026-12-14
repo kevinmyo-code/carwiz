@@ -2,14 +2,12 @@ package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class DistillJob(
     private val book: MemoryBook,
-    private val calls: StateFlow<PastCalls>,
+    private val history: CallHistory,
     private val distiller: CallDistiller,
     private val onACall: () -> Boolean,
     private val log: VoiceLog,
@@ -18,6 +16,7 @@ class DistillJob(
 
     suspend fun run() {
         lock.withLock {
+            if (history.calls.value == PastCalls.Loading) history.load()
             val pending = book.kept()?.pending ?: return@withLock log.write("distil waits: the memory file is unreadable")
             for (call in pending) {
                 if (onACall() || !distil(call)) return@withLock
@@ -26,8 +25,8 @@ class DistillJob(
     }
 
     private suspend fun distil(started: Instant): Boolean {
-        val kept = when (val history = calls.first { it != PastCalls.Loading }) {
-            is PastCalls.Kept -> history.calls
+        val kept = when (val calls = history.calls.value) {
+            is PastCalls.Kept -> calls.calls
             PastCalls.Unreadable, PastCalls.Loading -> return false.also { log.write("distil waits: past calls are unreadable") }
         }
         val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, "the call was deleted")

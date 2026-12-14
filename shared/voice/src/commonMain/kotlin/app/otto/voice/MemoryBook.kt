@@ -31,7 +31,7 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
         Shelf.Unreadable, Shelf.Loading -> Recall.Unreadable
     }
 
-    suspend fun kept(): MemoryStore? = (shelf.first { it != Shelf.Loading } as? Shelf.Kept)?.store
+    suspend fun kept(): MemoryStore? = lock.withLock { (loaded() as? Shelf.Kept)?.store }
 
     suspend fun track(call: PastCall): Boolean = change("call not tracked") { it.tracked(call) }
 
@@ -50,8 +50,7 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
     }
 
     private suspend fun change(failure: String, edit: (MemoryStore) -> MemoryStore): Boolean = lock.withLock {
-        if (shelf.value == Shelf.Loading) shelf.value = read()
-        val kept = shelf.value as? Shelf.Kept ?: run {
+        val kept = loaded() as? Shelf.Kept ?: run {
             log.write("$failure: the memory file is unreadable")
             return@withLock false
         }
@@ -66,6 +65,11 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
             log.write("$failure: $e")
             false
         }
+    }
+
+    private suspend fun loaded(): Shelf {
+        if (shelf.value == Shelf.Loading) shelf.value = read()
+        return shelf.value
     }
 
     private suspend fun read(): Shelf {
