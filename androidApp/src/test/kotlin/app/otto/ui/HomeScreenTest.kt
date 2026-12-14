@@ -36,6 +36,7 @@ class HomeScreenTest {
                 onGarage = { taps += "garage" },
                 onSettings = { taps += "settings" },
                 onOpenCar = { taps += "car ${it.value}" },
+                onAnotherCar = { taps += "another car" },
                 pastCalls = pastCalls,
                 onPastCalls = { taps += "past calls" },
                 onShown = {},
@@ -55,6 +56,12 @@ class HomeScreenTest {
         show(car("Daily driver", reads()), callLive = true)
         compose.onNodeWithText("Return to call").performClick()
         assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun duringACallThereIsNoAnotherCarButton() {
+        show(car("Daily driver", reads()), callLive = true)
+        compose.onNodeWithText("Another car").assertDoesNotExist()
     }
 
     @Test

@@ -56,12 +56,12 @@ private fun meaning(meaning: CodeMeaning): String = when (meaning) {
     CodeMeaning.Unknown -> "Meaning not known"
 }
 
-private fun CarScan.codesForOtto(): List<CarCode>? =
+internal fun CarScan.codesForOtto(): List<CarCode>? =
     activeCodes().map { carCode(it.code) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
 
 private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 
-private fun CarScan.notRead(): List<String> = listOf(
+internal fun CarScan.notRead(): List<String> = listOf(
     "VIN" to vin,
     "stored codes" to stored,
     "pending codes" to pending,

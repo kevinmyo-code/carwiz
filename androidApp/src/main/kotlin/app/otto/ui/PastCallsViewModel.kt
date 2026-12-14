@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.voice.CallHistory
 import app.otto.voice.CallSave
+import app.otto.voice.DeleteOutcome
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.TranscriptUploader
@@ -25,11 +26,11 @@ class PastCallsViewModel(private val history: CallHistory, private val uploader:
     }
 
     fun delete(call: PastCall) {
-        viewModelScope.launch { if (!uploader.deleteCall(call.started)) show(PastCallsNotice.CallNotDeleted) }
+        viewModelScope.launch { if (uploader.deleteCall(call.started) == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallNotDeleted) }
     }
 
     fun deleteAll() {
-        viewModelScope.launch { if (!uploader.deleteAllCalls()) show(PastCallsNotice.CallsNotDeleted) }
+        viewModelScope.launch { if (uploader.deleteAllCalls() == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallsNotDeleted) }
     }
 
     fun toastGone(toast: PastCallsToast) {

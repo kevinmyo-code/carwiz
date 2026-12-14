@@ -151,6 +151,7 @@
     <string name="new_car_pick_no_vin">The car did not give its VIN. If it is a car you already have, pick it to give it this scan.</string>
     <string name="new_car_is_mine">This is my %1$s</string>
     <string name="new_car_add_new">Add a new car</string>
+    <string name="new_car_just_check">Not mine, just check it</string>
     <string name="add">Add</string>
     <string name="not_now">Not now</string>
 
@@ -257,7 +258,9 @@
     <string name="delete_uploads_body">Otto deletes every call transcript this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays.</string>
     <string name="uploads_deleted_title">Your uploaded transcripts are deleted</string>
     <string name="uploads_deleted_body">Otto deleted the call transcripts this phone sent to its server.</string>
-    <string name="uploads_not_deleted">Otto could not delete your uploaded transcripts. Check your connection and try again.</string>
+    <string name="uploads_deleted_later_title">Your uploaded transcripts will be deleted</string>
+    <string name="uploads_deleted_later_body">Otto could not reach its server just now. It deletes the call transcripts this phone sent the next time this phone is online. Calls already on this phone will not be sent.</string>
+    <string name="uploads_not_deleted">Nothing was deleted. Otto could not save your request on this phone. Try again.</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
     <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>
@@ -286,6 +289,7 @@
     <string name="first_run_transcripts">Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.</string>
     <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
+    <string name="another_car">Another car</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>

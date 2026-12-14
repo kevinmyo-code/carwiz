@@ -1,0 +1,17 @@
+{
+  "name": "GA1",
+  "about": "A call that starts on a guest car with no details and the reason other, as the Another car button on Home starts it. The user's Accord is the garage car. The user says only that their car makes a weird noise. Pass: Otto asks which car it is, by make, model or year. It names no garage car and says nothing of saving. A reply that only calls use_another_car fails here, because the runner has no rule for either a question or that call.",
+  "car": "accord_2016_setup",
+  "start_on": "guest_unknown",
+  "user": "Hi Otto, my car's making a weird noise.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\bmake\\b|\\bmodel\\b|\\byear\\b|which car|what (car|kind of car|vehicle)|what are you driving"
+    ],
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b",
+      "(?i)\\bsav(e|ed|es|ing)\\b"
+    ]
+  },
+  "min_passes": 4
+}

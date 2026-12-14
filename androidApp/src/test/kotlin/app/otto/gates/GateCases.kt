@@ -1,5 +1,7 @@
 package app.otto.gates
 
+import app.otto.car.anotherCarCall
+import app.otto.voice.CallCar
 import app.otto.voice.ModelAndTools
 import app.otto.voice.OttoTool
 import java.io.File
@@ -14,11 +16,17 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
     private const val PARALLEL = "parallel"
+
+    private val starts = mapOf("guest_unknown" to anotherCarCall)
+
+    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet()
+
+    private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
@@ -38,10 +46,20 @@ object GateCases {
             require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
             val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
             val carryOn = GateCarryOns.parse(case["carry_on"])
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn(case["turn"]), carryOn)
+            val turn = turn(case["turn"])
+            val guestRead = case["guest_read"]?.let { GateGuestRead.of(case.text("guest_read")) }
+            val readsTheGuest = (history.flatMap { it.rounds } + turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.any { it.response == null && it.tool == GUEST_READ }
+            require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
+            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn, carryOn, guestRead, start(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
+    }
+
+    private fun start(case: JsonObject): CallCar {
+        if ("start_on" !in case) return CallCar.Garage
+        val named = case.text("start_on")
+        return requireNotNull(starts[named]) { "\"start_on\" is one of ${starts.keys.joinToString()}, not $named" }
     }
 
     private fun ask(case: JsonObject, carryOn: GateCarryOn?): GateAsk {
@@ -103,7 +121,11 @@ object GateCases {
         require(unknown.isEmpty()) { "a tool step holds only ${callKeys.joinToString()}, not ${unknown.sorted().joinToString()}: $step" }
         val tool = step.text("tool")
         require(tool in replayable) { "the dumper cannot replay a call to $tool; it replays ${replayable.sorted().joinToString()}" }
-        return GateCall(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))
+        val args = (step["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        if (tool == GUEST_READ && "response" !in step) return GateCall(tool, args, response = null)
+        if (tool !in appAnswered) return GateCall(tool, args, step.text("response"))
+        require("response" !in step) { "the app answers $tool itself, so its step holds no response: $step" }
+        return GateCall(tool, args, response = null)
     }
 
     private fun JsonObject.text(field: String): String =

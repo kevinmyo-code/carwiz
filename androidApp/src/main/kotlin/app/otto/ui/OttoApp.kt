@@ -29,6 +29,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
+import app.otto.car.anotherCarCall
+import app.otto.car.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.model.CarId
@@ -36,6 +38,7 @@ import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.CallCar
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.callPermissions
@@ -75,7 +78,8 @@ fun OttoApp(
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
-    val startCall = rememberCallStart(calls)
+    val startCallOn = rememberCallStart(calls)
+    val startCall = { startCallOn(CallCar.Garage) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
 
@@ -195,6 +199,7 @@ fun OttoApp(
                         onGarage = { route = Route.Garage },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },
+                        onAnotherCar = { startCallOn(anotherCarCall) },
                         pastCalls = pastCalls,
                         onPastCalls = { route = Route.PastCalls },
                         onShown = onHomeShown,
@@ -207,20 +212,28 @@ fun OttoApp(
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
-        NewCarSheet(offer.vin, offer.couldBe, onClaim = viewModel::claimScannedCar, onAdd = viewModel::addScannedCar, onDismiss = viewModel::dismissScan)
+        NewCarSheet(
+            offer.vin,
+            offer.couldBe,
+            onClaim = viewModel::claimScannedCar,
+            onAdd = viewModel::addScannedCar,
+            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units)) } }.takeUnless { callLive },
+            onDismiss = viewModel::dismissScan,
+        )
     }
 }
 
 @Composable
-private fun rememberCallStart(calls: CallViewModel): () -> Unit {
+private fun rememberCallStart(calls: CallViewModel): (CallCar) -> Unit {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        calls.start(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
+        calls.startAskedCall(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
     }
     return remember(calls, ask) {
-        {
+        { car ->
             val missing = context.missing(callPermissions())
-            if (missing.isEmpty()) calls.start(AudioMode.Speaker) else ask.launch(missing.toTypedArray())
+            calls.askedToCall(car)
+            if (missing.isEmpty()) calls.start(AudioMode.Speaker, car) else ask.launch(missing.toTypedArray())
         }
     }
 }

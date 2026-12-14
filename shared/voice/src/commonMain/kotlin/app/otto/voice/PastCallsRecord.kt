@@ -6,11 +6,22 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class PastCallsRecord(val calls: List<PastCallRecord>) {
-    fun calls(): List<PastCall> = calls.map(PastCallRecord::call)
+internal data class PastCallsRecord(
+    val calls: List<PastCallRecord>,
+    val serverDeletes: List<Long> = emptyList(),
+    val serverDeletesEvery: Boolean = false,
+) {
+    fun kept(): PastCalls.Kept = PastCalls.Kept(calls.map(PastCallRecord::call), deletes())
+
+    private fun deletes(): List<ServerDelete> =
+        if (serverDeletesEvery) listOf(ServerDelete.EveryCall) else serverDeletes.map { ServerDelete.OneCall(Instant.fromEpochMilliseconds(it)) }
 
     companion object {
-        fun of(calls: List<PastCall>) = PastCallsRecord(calls.map(PastCallRecord::of))
+        fun of(kept: PastCalls.Kept) = PastCallsRecord(
+            kept.calls.map(PastCallRecord::of),
+            kept.serverDeletes.filterIsInstance<ServerDelete.OneCall>().map { it.started.toEpochMilliseconds() },
+            ServerDelete.EveryCall in kept.serverDeletes,
+        )
     }
 }
 

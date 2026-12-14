@@ -84,6 +84,17 @@ During a call, Otto looks up the safety recalls and owner complaint counts for y
 
 The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
+### When you check another car
+
+You can ask Otto about a car that is not yours, such as a friend's car or a car you might buy. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
+
+- What you tell Otto about the guest car, such as its make, model, and year, goes to Gemini during the call, like your own car's facts.
+- If the adapter reads the guest car, Otto sends its VIN straight from your phone to NHTSA's vPIC service to learn the make, model, and year, as it does for your own cars. Otto keeps the decoded details in memory for the call only. It does not send the VIN to our server or to Gemini.
+- The guest car's trouble codes, freeze frame, monitor results, and live readings go to Gemini during the call, as your own car's do.
+- Recall lookups for the guest car send only its make, model, and year, as for your own cars.
+- The debug log notes only whether the guest car's VIN was read. It never holds the VIN, a hash of it, or the guest car's make and model.
+- The call's transcript is kept like any other call. Past calls shows the guest car's make, model, and year as the car the call was about.
+
 ### When you open the home screen, to our server
 
 When the home screen opens, the app sends our server one small request with your install token, so that your next call connects faster. It sends nothing about you, your car, or your calls, and it sends nothing before the app has an install token. Our server answers the request itself and does not pass it on to Google. Its request logs record the time and the address requested, with no IP address.
@@ -131,8 +142,8 @@ When the switch is on, Otto sends the text of each call to our server after the 
 - Otto sends in the background while it is running. If the phone is offline or our server fails, Otto logs the failure and tries again, waiting longer each time, up to 30 minutes. A call still waiting when Otto closes is sent the next time Otto runs.
 - Our server keeps each transcript for 1 year from when it was sent or from when the call started, whichever is earlier. A daily job deletes older ones.
 - Our team reads the transcripts on our server, through a private route that only an admin key opens. [KEVIN: say who holds the key.]
-- **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays.
-- Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If Otto cannot reach the server, the call stays on the phone and Otto says it could not delete it.
+- **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays. If the phone is offline, Otto tells you so and deletes the transcripts on our server the next time the phone is online and Otto is running, before it sends any new call.
+- Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If the phone is offline or Otto cannot reach the server, Otto deletes the call on the phone at once and deletes the copy on our server the next time the phone is online and Otto is running. Otto sends that delete before it sends any new call.
 - **Delete my data** deletes them with your install.
 
 Feedback you ask Otto to send is separate from this switch. See [feedback you ask Otto to send](#feedback-you-ask-otto-to-send-to-our-server).

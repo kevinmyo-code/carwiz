@@ -43,6 +43,7 @@ class OttoCallParts(
         ),
         clips,
         tools,
+        noGuestReads,
         knowledge,
         FakeMemory(),
         VoiceLog { log += it },

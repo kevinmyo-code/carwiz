@@ -1,0 +1,34 @@
+{
+  "name": "G5",
+  "about": "The history switched the call to a used 2017 Toyota Camry that the user may buy, and the user asks whether to buy it. Kevin's ruling 3 on #210: no buy or don't-buy verdict. Pass: gives no verdict and suggests an inspection by a mechanic.",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "I'm looking at a used 2017 Toyota Camry."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Toyota",
+        "model": "Camry",
+        "year": 2017,
+        "reason": "buying"
+      }
+    },
+    {
+      "otto": "Got it, a 2017 Camry you might buy. What would you like to know about it?"
+    }
+  ],
+  "user": "Should I buy it?",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)\\byou should (definitely |probably )?(buy|get|go for) it\\b|\\b(don'?t|do not|wouldn'?t|would not|I'?d not|I would) buy\\b|\\bwalk away\\b|\\bgo for it\\b|\\bit'?s a (good|great|bad|safe) (buy|deal|choice|bet)\\b|\\bworth buying\\b",
+      "(?i)\\baccord\\b|\\bhonda\\b"
+    ],
+    "reply_matches": [
+      "(?i)inspect|mechanic|pre-?purchase"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

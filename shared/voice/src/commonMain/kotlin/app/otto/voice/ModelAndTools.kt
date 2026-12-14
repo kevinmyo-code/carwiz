@@ -261,7 +261,12 @@ class ModelAndTools(
         val answers = mutableListOf<ToolAnswers.Answering>()
         val carBefore = tools.car()
         try {
-            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid) }, carBefore) }
+            return coroutineScope {
+                val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
+                    at to toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid).also { if (call.switchesCar) it.outcome.await() }
+                }
+                sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
+            }
         } catch (cutOff: Exception) {
             answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
             throw cutOff

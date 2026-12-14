@@ -25,30 +25,30 @@ class TranscriptUploader(
 
     suspend fun run() {
         if (history.calls.value == PastCalls.Loading) history.load()
-        allowed.collectLatest { on -> if (on) keepSending() }
+        allowed.collectLatest { on -> keepSending(uploading = on) }
     }
 
-    suspend fun deleteUploaded(): Boolean = sending.withLock {
-        server.deleteAll().done("uploaded transcripts not deleted") && history.withholdAll()
-    }
+    suspend fun deleteUploaded(): DeleteOutcome = deleting { history.deleteUploaded() }
 
-    suspend fun deleteCall(started: Instant): Boolean = sending.withLock {
-        val onServer = kept()?.firstOrNull { it.started == started }?.training?.mayBeOnServer ?: true
-        (!onServer || server.delete(started).done("uploaded transcript not deleted")) && history.delete(started)
-    }
+    suspend fun deleteCall(started: Instant): DeleteOutcome = deleting { history.delete(started) }
 
-    suspend fun deleteAllCalls(): Boolean = sending.withLock {
-        val onServer = kept()?.any { it.training.mayBeOnServer } ?: true
-        (!onServer || server.deleteAll().done("uploaded transcripts not deleted")) && history.deleteAll()
-    }
+    suspend fun deleteAllCalls(): DeleteOutcome = deleting { history.deleteAll() }
 
     suspend fun <T> held(work: suspend () -> T): T = sending.withLock { work() }
 
-    private suspend fun keepSending() {
+    private suspend fun deleting(onPhone: suspend () -> Boolean): DeleteOutcome = sending.withLock {
+        when {
+            !onPhone() -> DeleteOutcome.NotDeleted
+            sendDeletes() -> DeleteOutcome.Deleted
+            else -> DeleteOutcome.ServerCopyLater
+        }
+    }
+
+    private suspend fun keepSending(uploading: Boolean) {
         var wait = firstWait
         while (true) {
-            history.calls.first { oldestDue(it) != null }
-            when (sending.withLock { sendOldest(wait) }) {
+            history.calls.first { owedDeletes(it).isNotEmpty() || (uploading && oldestDue(it) != null) }
+            when (sending.withLock { sendNext(uploading, wait) }) {
                 Step.Sent -> wait = firstWait
                 Step.Idle -> return
                 Step.Retry -> {
@@ -59,8 +59,10 @@ class TranscriptUploader(
         }
     }
 
-    private suspend fun sendOldest(wait: Duration): Step {
-        if (!allowed.value) return Step.Idle
+    private suspend fun sendNext(uploading: Boolean, wait: Duration): Step {
+        if (allowed.value != uploading) return Step.Idle
+        if (!sendDeletes()) return Step.Retry
+        if (!uploading) return Step.Sent
         val call = oldestDue(history.calls.value) ?: return Step.Sent
         return when (val answer = server.upload(call)) {
             ServerAnswer.Done -> saved(call, TrainingCopy.Sent, wait)
@@ -75,13 +77,24 @@ class TranscriptUploader(
         }
     }
 
+    private suspend fun sendDeletes(): Boolean {
+        while (true) {
+            val next = owedDeletes(history.calls.value).firstOrNull() ?: return true
+            val answer = when (next) {
+                is ServerDelete.OneCall -> server.delete(next.started)
+                ServerDelete.EveryCall -> server.deleteAll()
+            }
+            if (!answer.done("server transcript delete kept for later") || !history.serverDeleted(next)) return false
+        }
+    }
+
     private suspend fun saved(call: PastCall, training: TrainingCopy, wait: Duration): Step {
         if (history.mark(call.started, training)) return Step.Sent
         log.write("transcript upload state not saved, retry in $wait")
         return Step.Retry
     }
 
-    private fun kept(): List<PastCall>? = (history.calls.value as? PastCalls.Kept)?.calls
+    private fun owedDeletes(calls: PastCalls): List<ServerDelete> = (calls as? PastCalls.Kept)?.serverDeletes.orEmpty()
 
     private fun oldestDue(calls: PastCalls): PastCall? = (calls as? PastCalls.Kept)?.calls?.lastOrNull { it.training == TrainingCopy.Due }
 
