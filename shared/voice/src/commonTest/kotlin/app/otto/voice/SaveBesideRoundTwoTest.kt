@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SaveBesideRoundTwoTest {
@@ -38,6 +39,7 @@ class SaveBesideRoundTwoTest {
         {},
         SaveConfirmations(Random(1)),
         unusedFeedback,
+        TimeZone.UTC,
     )
 
     @Test

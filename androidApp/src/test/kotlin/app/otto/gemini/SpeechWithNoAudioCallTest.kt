@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class SpeechWithNoAudioCallTest {
     private val log = mutableListOf<String>()
@@ -64,6 +65,7 @@ class SpeechWithNoAudioCallTest {
             NoKnowledge,
             rememberNothing,
             VoiceLog { log += it },
+            TimeZone.UTC,
             testScheduler.timeSource,
         )
         backgroundScope.launch { call.run() }

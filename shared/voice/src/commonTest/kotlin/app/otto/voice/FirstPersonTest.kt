@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class FirstPersonTest {
     private val nameAlone = Regex("\\bOtto\\b")
@@ -31,7 +32,7 @@ class FirstPersonTest {
     private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
-        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, issuesNotLookedUp, nothingRemembered, units) } }
+        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, issuesNotLookedUp, nothingRemembered, units, TimeZone.UTC) } }
     }
 
     private val spokenLines: List<String> =
@@ -71,7 +72,7 @@ class FirstPersonTest {
         val books = listOf(RecordingBook(last = lastWeek) to RecordingMaintenance(), RecordingBook() to RecordingMaintenance(Logged.NoCar))
         return books.flatMap { (details, maintenance) ->
             logServiceCalls.map { arguments ->
-                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now).told
+                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now, TimeZone.UTC).told
             }
         }
     }

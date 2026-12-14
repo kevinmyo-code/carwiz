@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal object KnownIssuesReport {
     const val MOST_RECALLS = 10
@@ -9,8 +10,8 @@ internal object KnownIssuesReport {
     private const val SOURCE = "NHTSA, the US safety agency"
     private const val NOT_NONE = "This does not mean the car has no recalls."
 
-    fun of(vehicle: VehicleKey, lookup: KnowledgeLookup): String = when (lookup) {
-        is KnowledgeLookup.Found -> found(vehicle, lookup.pack)
+    fun of(vehicle: VehicleKey, lookup: KnowledgeLookup, zone: TimeZone): String = when (lookup) {
+        is KnowledgeLookup.Found -> found(vehicle, lookup.pack, zone)
         KnowledgeLookup.NotMatched ->
             "No match: $SOURCE, lists no ${vehicle.spoken}, so there are no records to check. $NOT_NONE NHTSA may name the " +
                 "model differently, or the car may not be sold in the US. Check the make, model, and year with the user, and " +
@@ -29,7 +30,7 @@ internal object KnownIssuesReport {
         "Still loading: the records for the ${vehicle.spoken} are not here yet. $NOT_NONE Say you are checking, and call " +
             "this again in a moment."
 
-    private fun found(vehicle: VehicleKey, pack: KnowledgePack): String = listOfNotNull(
+    private fun found(vehicle: VehicleKey, pack: KnowledgePack, zone: TimeZone): String = listOfNotNull(
         "Records for the ${vehicle.spoken} from $SOURCE, read on ${day(pack.readAt)}.",
         matchNote(pack),
         "These records are out of date: NHTSA did not answer the last refresh, so a newer recall may be missing. Say when they were read.".takeIf { pack.stale },

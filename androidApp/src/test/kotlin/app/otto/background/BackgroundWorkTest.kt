@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundWorkTest {
@@ -50,6 +51,7 @@ class BackgroundWorkTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
+        TimeZone.UTC,
     )
 
     private fun TestScope.work(calls: CurrentCall) =

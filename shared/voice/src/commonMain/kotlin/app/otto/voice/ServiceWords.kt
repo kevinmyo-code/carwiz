@@ -5,6 +5,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal object ServiceWords {
     private class Names(val argument: String, val spoken: String)
@@ -23,7 +24,7 @@ internal object ServiceWords {
 
     fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(item, toldNow(done), mileage)
 
-    fun logged(entry: ServiceEntry, units: Units): String =
+    fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
         words(entry.item, logged(entry.done), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
 
     private fun words(item: ServiceItem, done: String, mileage: String?): String =

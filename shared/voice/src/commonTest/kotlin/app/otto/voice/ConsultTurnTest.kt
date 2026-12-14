@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ConsultTurnTest {
     private val log = mutableListOf<String>()
@@ -25,7 +26,7 @@ class ConsultTurnTest {
     private val offer = listOf(OttoBrief.DEEPER_LOOK_OFFER)
 
     private fun TestScope.answerer(model: FakeLanguageModel, consultant: Consultant) =
-        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
+        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -123,7 +124,7 @@ class ConsultTurnTest {
         val done = listOf(ModelEvent.Text("I think it is the injector."))
         val model = model(listOf(consult), listOf(consult, findPort), listOf(consult), listOf(consult), done, listOf(consult), listOf(consult), done)
         val tools = FakeCarTools(readings + ("find_obd_port" to "under the dash"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected, takesMsFor = mapOf("find_obd_port" to 120_000))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         answerer.offered()
         assertFailsWith<VendorTimeout> { answerer.answer(yes).words() }
         repeat(2) {
@@ -182,7 +183,7 @@ class ConsultTurnTest {
         val consultant = FakeConsultant(takesMs = 10_600)
         val model = model(listOf(consult), listOf(consult), listOf(ModelEvent.Text("I think it is the injector.")))
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
-        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         answerer.offered()
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(

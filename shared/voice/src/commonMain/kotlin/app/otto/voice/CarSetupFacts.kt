@@ -9,6 +9,7 @@ import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal object CarSetupFacts {
     val fuelWords = mapOf(
@@ -23,18 +24,18 @@ internal object CarSetupFacts {
         Fuel.Hydrogen to "hydrogen",
     )
 
-    fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
+    fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
         detailsLine(setup.details),
         ENGINE_NOT_KNOWN.takeIf { setup.details.engine == null && name(setup.details) != null },
         ExactCarFacts.buildLine(setup.details.build),
         ExactCarFacts.decodeLine(setup.decodeWarnings),
         ExactCarFacts.exactLine(setup.exact, setup.details),
-        setup.odometer?.let { odometerLine(it, units) },
-        setup.odometer?.readings?.conflict?.let { conflictLine(it, units) },
-        gapsLine(setup.gaps, units),
+        setup.odometer?.let { odometerLine(it, units, zone) },
+        setup.odometer?.readings?.conflict?.let { conflictLine(it, units, zone) },
+        gapsLine(setup.gaps, units, zone),
         setup.notKnown.takeIf { it.isNotEmpty() }
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
-    ) + MaintenanceFacts.lines(setup, units)
+    ) + MaintenanceFacts.lines(setup, units, zone)
 
     private const val ENGINE_NOT_KNOWN = "- Engine: not known."
 
@@ -46,18 +47,18 @@ internal object CarSetupFacts {
     private fun name(details: CarDetails): String? =
         listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
-    private fun odometerLine(odometer: OdometerFacts, units: Units): String? =
-        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units)}, ${age(it.at, odometer.asOf)}." }
+    private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? =
+        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${age(it.at, odometer.asOf)}." }
 
-    private fun conflictLine(conflict: OdometerConflict, units: Units): String =
-        if (conflict.confirmed) confirmedLine(conflict, units) else disagreeLine(conflict, units)
+    private fun conflictLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
+        if (conflict.confirmed) confirmedLine(conflict, units, zone) else disagreeLine(conflict, units, zone)
 
-    private fun confirmedLine(conflict: OdometerConflict, units: Units): String =
-        "- The user confirmed ${spokenReading(conflict.told, units)}, though the car reports ${spokenReading(conflict.car, units)}. " +
+    private fun confirmedLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
+        "- The user confirmed ${spokenReading(conflict.told, units, zone)}, though the car reports ${spokenReading(conflict.car, units, zone)}. " +
             "Do not raise it again."
 
-    private fun disagreeLine(conflict: OdometerConflict, units: Units): String =
-        "- The odometer readings disagree: ${spokenReading(conflict.car, units)}, and ${spokenReading(conflict.told, units)}. " +
+    private fun disagreeLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
+        "- The odometer readings disagree: ${spokenReading(conflict.car, units, zone)}, and ${spokenReading(conflict.told, units, zone)}. " +
             "Go by the car's reading. Mention this once and ask the user which is right: the instrument cluster may have " +
             "been replaced, or miles and kilometres may have been mixed up."
 
@@ -67,12 +68,12 @@ internal object CarSetupFacts {
         else -> "$days days ago"
     }
 
-    private fun gapsLine(gaps: List<CriticalGap>, units: Units): String? =
-        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need, after any safety problem: ", ".") { gap(it, units) }
+    private fun gapsLine(gaps: List<CriticalGap>, units: Units, zone: TimeZone): String? =
+        gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need, after any safety problem: ", ".") { gap(it, units, zone) }
 
-    private fun gap(gap: CriticalGap, units: Units): String = when (gap) {
+    private fun gap(gap: CriticalGap, units: Units, zone: TimeZone): String = when (gap) {
         is CriticalGap.Missing -> CarDetailsArguments.detailNames.getValue(gap.detail)
-        is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${spokenReading(gap.last, units)}, is out of date)"
+        is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${spokenReading(gap.last, units, zone)}, is out of date)"
     }
 }
 
@@ -81,6 +82,6 @@ private val odometerSources = mapOf(
     OdometerSource.Told to "told by the user",
 )
 
-internal fun spokenReading(reading: OdometerReading, units: Units): String =
+internal fun spokenReading(reading: OdometerReading, units: Units, zone: TimeZone): String =
     "${units.distance.fromMiles(reading.miles)} ${units.distance.spoken} ${odometerSources.getValue(reading.source)} " +
         "on ${reading.at.toString().substringBefore('T')}"

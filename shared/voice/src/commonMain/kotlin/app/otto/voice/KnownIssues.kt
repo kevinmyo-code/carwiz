@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
 
 class KnownIssues(private val knowledge: VehicleKnowledge) {
     private val wanted = MutableStateFlow<VehicleKey?>(null)
@@ -23,13 +24,13 @@ class KnownIssues(private val knowledge: VehicleKnowledge) {
         }
     }
 
-    internal suspend fun report(car: CarSnapshot): String {
+    internal suspend fun report(car: CarSnapshot, zone: TimeZone): String {
         val vehicle = VehicleKey.of(car.details) ?: return KnownIssuesReport.notLookedUp(car.details)
         want(car)
         val lookup = withTimeoutOrNull(WAIT_FOR_LOOKUP) {
             if (looked.value[vehicle] is KnowledgeLookup.Unavailable) lookUp(vehicle) else looked.map { it[vehicle] }.filterNotNull().first()
         }
-        return lookup?.let { KnownIssuesReport.of(vehicle, it) } ?: KnownIssuesReport.stillLooking(vehicle)
+        return lookup?.let { KnownIssuesReport.of(vehicle, it, zone) } ?: KnownIssuesReport.stillLooking(vehicle)
     }
 
     private suspend fun lookUp(vehicle: VehicleKey): KnowledgeLookup =

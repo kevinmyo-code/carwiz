@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import okhttp3.OkHttpClient
 
 open class OttoApplication : Application(), BackgroundHost {
@@ -129,6 +130,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.reads::freezeFrame,
             carWatch.reads::monitorTests,
             Clock.System::now,
+            TimeZone::currentSystemDefault,
         )
     }
 

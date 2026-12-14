@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class KnownIssuesToolTest {
     private val lookUp = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
@@ -16,7 +17,7 @@ class KnownIssuesToolTest {
     private suspend fun TestScope.answer(lookup: KnowledgeLookup, car: CarSnapshot = m3Car, knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(lookup)): String {
         val issues = KnownIssues(knowledge)
         backgroundScope.launch { issues.keepLooking() }
-        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST).told
+        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
     }
 
     @Test
