@@ -31,7 +31,7 @@ internal object SetupReport {
     fun ranByApp(result: SetupResult): String =
         "The app ran ${OttoTool.ConnectAdapter.toolName} by itself, because the Bluetooth permission was missing. The user did not say this. Its answer: ${of(result)}"
 
-    const val PERMISSION_ALLOWED = "The user just allowed the Bluetooth permission on the screen. They did not say anything."
+    const val PERMISSION_ALLOWED = "The user just allowed the Bluetooth permission on the screen. They did not say anything. Report the result in one or two sentences; do not introduce yourself."
 
     private const val NOT_SAVED = "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked"
 }
