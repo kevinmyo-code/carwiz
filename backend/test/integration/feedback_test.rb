@@ -118,4 +118,29 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_equal 0, Feedback.count
   end
 
+  test "an install may send 10 feedbacks a day, and the 11th is refused until the next UTC day" do
+    travel_to Time.utc(2026, 12, 14, 9) do
+      10.times { send_feedback(suggestion) }
+      assert_response :created
+
+      send_feedback(suggestion)
+
+      assert_response :too_many_requests
+      assert_equal({ "feedback_today" => 10, "daily_feedback_limit" => 10 }, response.parsed_body)
+      assert_equal 10, stored.count
+    end
+    travel_to Time.utc(2026, 12, 15, 0, 1) do
+      send_feedback(suggestion)
+
+      assert_response :created
+    end
+  end
+
+  test "one install's daily cap leaves another install free" do
+    10.times { send_feedback(suggestion) }
+
+    send_feedback(suggestion, token: register)
+
+    assert_response :created
+  end
 end

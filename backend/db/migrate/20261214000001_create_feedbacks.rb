@@ -1,7 +1,7 @@
 class CreateFeedbacks < ActiveRecord::Migration[8.1]
   def change
     create_table :feedbacks do |t|
-      t.references :install, type: :uuid, null: false, foreign_key: true
+      t.references :install, type: :uuid, null: false, foreign_key: true, index: false
       t.string :kind, null: false, limit: 20
       t.text :summary, null: false
       t.text :user_said, null: false
@@ -13,5 +13,6 @@ class CreateFeedbacks < ActiveRecord::Migration[8.1]
       t.check_constraint "(kind = 'problem') = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
     end
     add_index :feedbacks, :created_at
+    add_index :feedbacks, [ :install_id, :created_at ]
   end
 end

@@ -7,7 +7,8 @@ class FeedbacksController < ApplicationController
 
   def create
     fields = FeedbackForm.parse(request.request_parameters)
-    install.keep_feedback(fields)
+    count = install.keep_feedback(fields, day: Date.current)
+    return render json: { feedback_today: count.used, daily_feedback_limit: count.limit }, status: :too_many_requests unless count.kept
     Rails.logger.info("feedback sent type=#{fields["kind"]}")
     head :created
   end
