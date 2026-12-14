@@ -75,6 +75,26 @@ class DataDeletionTest {
     }
 
     @Test
+    fun aPhoneThatCouldNotClearWithholdsCallsNotSentYetBeforeUploadsResume() = runTest {
+        val steps = mutableListOf<String>()
+        val held = DataDeletion(
+            token,
+            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            phone = { false.also { steps += "phone" } },
+            callRunning = { false },
+            log = DebugLog.Off,
+            uploadsHeld = { work ->
+                steps += "held"
+                work().also { steps += "released" }
+            },
+            withholdUnsent = { true.also { steps += "withheld" } },
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), held.delete())
+        assertEquals(listOf("held", "phone", "withheld", "released"), steps)
+    }
+
+    @Test
     fun anInstallTheServerNoLongerKnowsCountsAsDeleted() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())

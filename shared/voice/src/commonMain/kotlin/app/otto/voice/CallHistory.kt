@@ -67,9 +67,13 @@ class CallHistory(
         attempt("call training copy not saved") { change { calls -> calls.map { if (it.started == started) it.copy(training = training) else it } } }
     }
 
-    suspend fun withholdAll(): Boolean = lock.withLock {
+    suspend fun withholdAll(): Boolean = withhold { it.mayBeOnServer }
+
+    suspend fun withholdDue(): Boolean = withhold { it == TrainingCopy.Due }
+
+    private suspend fun withhold(which: (TrainingCopy) -> Boolean): Boolean = lock.withLock {
         attempt("calls not withheld from training") {
-            change { calls -> calls.map { if (it.training.mayBeOnServer) it.copy(training = TrainingCopy.Withheld) else it } }
+            change { calls -> calls.map { if (which(it.training)) it.copy(training = TrainingCopy.Withheld) else it } }
         }
     }
 

@@ -289,4 +289,14 @@ class CallHistoryTest {
         val kept = (history.calls.value as PastCalls.Kept).calls.map { it.training }
         assertEquals(listOf(TrainingCopy.Withheld, TrainingCopy.Withheld, TrainingCopy.Refused), kept)
     }
+
+    @Test
+    fun withholdingDueCallsLeavesSentCallsSent() = runTest {
+        val history = history()
+        history.keep(aCall(today - 1.hours).copy(training = TrainingCopy.Due))
+        history.keep(aCall(today - 2.hours).copy(training = TrainingCopy.Sent))
+        assertTrue(history.withholdDue())
+        val kept = (history.calls.value as PastCalls.Kept).calls.map { it.training }
+        assertEquals(listOf(TrainingCopy.Withheld, TrainingCopy.Sent), kept)
+    }
 }

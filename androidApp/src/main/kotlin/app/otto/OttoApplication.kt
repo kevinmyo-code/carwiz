@@ -181,6 +181,7 @@ open class OttoApplication : Application(), BackgroundHost {
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
             uploadsHeld = transcriptUploader::held,
+            withholdUnsent = callHistory::withholdDue,
         )
     }
 
