@@ -155,6 +155,19 @@ class TranscriptUploaderTest {
     }
 
     @Test
+    fun aSentCallStillReachesTheServerWhenDeletingUploadedTranscriptsFailed() = runTest {
+        keep(older)
+        running()
+        runCurrent()
+        server.deletes = ServerAnswer.Failed("network")
+        assertFalse(uploader.deleteUploaded())
+        assertEquals(TrainingCopy.Sent, training(older.started))
+        server.deletes = ServerAnswer.Done
+        assertTrue(uploader.deleteCall(older.started))
+        assertTrue(server.stored.isEmpty())
+    }
+
+    @Test
     fun deletingASentCallDeletesTheServerCopyFirstAndKeepsTheCallWhenThatFails() = runTest {
         keep(older)
         running()

@@ -29,7 +29,7 @@ class TranscriptUploader(
     }
 
     suspend fun deleteUploaded(): Boolean = sending.withLock {
-        history.withholdAll() && server.deleteAll().done("uploaded transcripts not deleted")
+        server.deleteAll().done("uploaded transcripts not deleted") && history.withholdAll()
     }
 
     suspend fun deleteCall(started: Instant): Boolean = sending.withLock {
