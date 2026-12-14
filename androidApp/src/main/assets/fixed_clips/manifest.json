@@ -114,6 +114,16 @@
       "sha256": "cbf637e5249565126734bd30cb7fea4af979248c3ee69d0473fc177a5a96d7da"
     },
     {
+      "id": "app_turn_apology_sorry_i_couldn_t_check_the_0",
+      "kind": "AppTurnApology",
+      "words": "Sorry, I couldn't check the car just then.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor, sincere and apologetic",
+      "file": "app_turn_apology_sorry_i_couldn_t_check_the_0.wav",
+      "ms": 2370,
+      "sha256": "d55f0acfab6aa6227c015d4f497e486c3f4b13fb9aa3e3878dca8f7071ad4de7"
+    },
+    {
       "id": "limit_reached_sorry_you_ve_reached_today_s_0",
       "kind": "LimitReached",
       "words": "Sorry, you've reached today's limit. I can help again tomorrow.",
