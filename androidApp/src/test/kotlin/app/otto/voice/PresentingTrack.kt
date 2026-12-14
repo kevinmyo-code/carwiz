@@ -4,6 +4,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTimestamp
 import android.media.AudioTrack
+import android.media.PlaybackParams
 
 class PresentingTrack : AudioTrack(
     callAudioAttributes,
@@ -18,6 +19,7 @@ class PresentingTrack : AudioTrack(
 ) {
     var presented: Long? = null
     var head = 0
+    private var params = PlaybackParams()
 
     override fun write(audioData: ShortArray, offsetInShorts: Int, sizeInShorts: Int): Int = sizeInShorts
 
@@ -27,6 +29,12 @@ class PresentingTrack : AudioTrack(
     }
 
     override fun getPlaybackHeadPosition(): Int = head
+
+    override fun setPlaybackParams(params: PlaybackParams) {
+        this.params = params
+    }
+
+    override fun getPlaybackParams(): PlaybackParams = params
 
     private companion object {
         const val BUFFER_BYTES = 4_096
