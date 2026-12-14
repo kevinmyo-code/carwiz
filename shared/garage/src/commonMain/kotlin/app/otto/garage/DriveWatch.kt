@@ -4,39 +4,47 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LinkClosedException
+import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
 import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-class DriveWatch(private val log: DebugLog = DebugLog.Off) {
+class DriveWatch(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
     private val raised = Channel<DriveAlert>(Channel.UNLIMITED)
+    private val hearing = Mutex()
 
     val alerts: Flow<DriveAlert> = raised.receiveAsFlow()
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
         link.map { it.activeAdapter }.distinctUntilChanged().collectLatest { held ->
             if (held == null) return@collectLatest
-            val codes = CodeAlerts()
-            val limits = LimitAlerts()
-            adapter.collectLatest { ready -> if (ready != null) watch(ready, codes, limits) }
+            val rules = DriveRules()
+            coroutineScope {
+                launch { link.filterIsInstance<LinkState.Reconnecting>().collect { hear(rules, DriveReading.NoAnswer) } }
+                adapter.collectLatest { ready -> if (ready != null) watch(ready, rules) }
+            }
         }
     }
 
-    private suspend fun watch(ready: ReadyAdapter, codes: CodeAlerts, limits: LimitAlerts) {
+    private suspend fun watch(ready: ReadyAdapter, rules: DriveRules) {
         try {
             coroutineScope {
-                launch { repeatAfter { readCodes(ready, codes) } }
-                launch { repeatAfter { readLimits(ready, limits) } }
+                launch { repeatAfter { readCodes(ready, rules) } }
+                launch { readLive(ready, rules) }
             }
         } catch (_: LinkClosedException) {
             log("link closed while watching the drive")
@@ -47,33 +55,53 @@ class DriveWatch(private val log: DebugLog = DebugLog.Off) {
         while (true) delay(read())
     }
 
-    private suspend fun readCodes(ready: ReadyAdapter, codes: CodeAlerts): Duration {
-        val read = mutableMapOf<CodeKind, List<DtcCode>>()
-        for (kind in CodeAlerts.WATCHED) {
+    private suspend fun readCodes(ready: ReadyAdapter, rules: DriveRules): Duration {
+        val found = mutableMapOf<CodeKind, List<DtcCode>>()
+        for (kind in CodeRule.KINDS) {
             when (val reading = ready.codes(kind)) {
-                is Reading.Read -> read[kind] = reading.value
+                is Reading.Read -> found[kind] = reading.value
                 is Reading.NotRead -> {
                     log("$kind codes not read for the drive: $reading")
                     return WatchIntervals.SILENT_CAR_EVERY
                 }
             }
         }
-        codes.hear(read)?.let(::raise)
+        hear(rules, DriveReading.Codes(found))
         return WatchIntervals.CODES_EVERY
     }
 
-    private suspend fun readLimits(ready: ReadyAdapter, limits: LimitAlerts): Duration {
-        var silent = false
-        for (limit in LiveLimit.entries) {
-            when (val reading = ready.live(limit.pid)) {
-                is Reading.Read -> limits.hear(limit, reading.value)?.let(::raise)
+    private suspend fun readLive(ready: ReadyAdapter, rules: DriveRules) {
+        val pids = watchedBy(ready, rules)
+        if (pids.isEmpty()) return log("the car supports none of the values the drive watches")
+        repeatAfter { sweep(ready, rules, pids) }
+    }
+
+    private suspend fun watchedBy(ready: ReadyAdapter, rules: DriveRules): Set<LivePid> {
+        while (true) {
+            when (val found = ready.supportedLive()) {
+                is Reading.Read -> return DriveRules.WATCHED intersect found.value.pids
                 is Reading.NotRead -> {
-                    log("$limit not read for the drive: $reading")
-                    silent = true
+                    log("car did not say which values it supports for the drive: $found")
+                    hear(rules, DriveReading.NoAnswer)
+                    delay(WatchIntervals.SILENT_CAR_EVERY)
                 }
             }
         }
-        return if (silent) WatchIntervals.SILENT_CAR_EVERY else WatchIntervals.LIMITS_EVERY
+    }
+
+    private suspend fun sweep(ready: ReadyAdapter, rules: DriveRules, pids: Set<LivePid>): Duration {
+        val values = pids.mapNotNull { pid -> (ready.live(pid) as? Reading.Read<Double>)?.let { pid to it.value } }.toMap()
+        if (values.isEmpty()) {
+            log("the car answered none of ${pids.size} values for the drive")
+            hear(rules, DriveReading.NoAnswer)
+            return WatchIntervals.SILENT_CAR_EVERY
+        }
+        hear(rules, DriveReading.Live(values))
+        return WatchIntervals.LIVE_EVERY
+    }
+
+    private suspend fun hear(rules: DriveRules, reading: DriveReading) {
+        hearing.withLock { rules.hear(reading, time.markNow()) }.forEach(::raise)
     }
 
     private fun raise(alert: DriveAlert) {

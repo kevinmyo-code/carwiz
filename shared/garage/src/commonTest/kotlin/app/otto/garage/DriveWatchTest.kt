@@ -21,6 +21,9 @@ class DriveWatchTest {
     private val coolantAt116 = "0105" to "41059C"
     private val coolantAt103 = "0105" to "41058F"
     private val misfireStored = "03" to "43010301"
+    private val movingAt60 = "010D" to "410D3C"
+    private val parked = "010D" to "410D00"
+    private val carOff = arrayOf("0105" to "NO DATA", "010D" to "NO DATA")
     private val radio = FakeRadio().apply { replies = healthyCar + coolantAt95 }
     private val foreground = MutableStateFlow(true)
     private val alerts = mutableListOf<DriveAlert>()
@@ -37,6 +40,7 @@ class DriveWatchTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
         backgroundScope.launch { watch.alerts.collect { alerts += it } }
         return watch
@@ -59,7 +63,7 @@ class DriveWatchTest {
 
     private fun storedCode(text: String) = DriveAlert.NewCodes(listOf(NewCode(DtcCode.parse(text)!!, CodeKind.Stored)))
 
-    private val overheating = DriveAlert.TooHigh(LiveLimit.CoolantTemperature, 116.0)
+    private val overheating = DriveAlert.Overheating(116.0)
 
     @Test
     fun aCodeTheCarAlreadyHadRaisesNothing() = runTest {
@@ -149,5 +153,48 @@ class DriveWatchTest {
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertTrue(radio.links.last().sent.count { it == "03" } > 1)
         assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aCarThatStopsAnsweringWhileMovingRaisesOneAlert() = runTest {
+        carSays(movingAt60)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carOff)
+        testScheduler.advanceTimeBy(15.seconds)
+        assertEquals<List<DriveAlert>>(listOf(DriveAlert.CarWentSilent), alerts)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals<List<DriveAlert>>(listOf(DriveAlert.CarWentSilent), alerts)
+    }
+
+    @Test
+    fun aCarSwitchedOffWhileParkedRaisesNothing() = runTest {
+        carSays(parked)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carOff)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aLinkThatDropsWhileMovingRaisesOneAlert() = runTest {
+        carSays(movingAt60)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        radio.refuse = ScanProblem.CouldNotConnect
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(15.minutes)
+        assertEquals<List<DriveAlert>>(listOf(DriveAlert.CarWentSilent), alerts)
+    }
+
+    @Test
+    fun aLongTermFuelTrimThatMovesWhileDrivingRaisesAnAlert() = runTest {
+        carSays("0107" to "410780")
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays("0107" to "41079A")
+        testScheduler.advanceTimeBy(15.seconds)
+        assertEquals<List<DriveAlert>>(listOf(DriveAlert.LongTrimMoved(FuelBank.One, from = 0.0, to = 20.3125)), alerts)
     }
 }

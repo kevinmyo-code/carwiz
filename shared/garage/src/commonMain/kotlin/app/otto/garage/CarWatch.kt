@@ -31,7 +31,7 @@ class CarWatch(
 ) {
     private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
-    private val drive = DriveWatch(log)
+    private val drive = DriveWatch(time, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
 
