@@ -6,13 +6,14 @@ import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
 import app.otto.model.Units
+import app.otto.obd.SinceClearedAsk
 import kotlin.time.Duration
 
 class GarageGuestReads(
     private val setup: GarageAdapterSetup,
     private val garage: () -> Garage?,
     private val units: Units,
-    private val readGuest: suspend (within: Duration) -> GuidedStep,
+    private val readGuest: suspend (within: Duration, sinceCleared: SinceClearedAsk) -> GuidedStep,
     private val onGuest: suspend () -> Unit,
     private val onOwnCar: suspend () -> AdapterPlace,
 ) : GuestReads {
@@ -23,7 +24,7 @@ class GarageGuestReads(
         AdapterPlace.InTheGuestCar -> AdapterAfterGuest.InTheGuestCar
     }
 
-    override suspend fun read(): GuestRead = when (val step = readGuest(READ_WITHIN)) {
+    override suspend fun read(): GuestRead = when (val step = readGuest(READ_WITHIN, SinceClearedAsk.Skip)) {
         is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units))
         is GuidedStep.OwnCar -> GuestRead.OwnCar(ownCarName(step), step.codes?.map { carCode(it.code) })
         else -> when (val result = setup.resultOf(step)) {

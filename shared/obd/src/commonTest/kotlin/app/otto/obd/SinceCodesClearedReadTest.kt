@@ -2,6 +2,8 @@ package app.otto.obd
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -71,5 +73,20 @@ class SinceCodesClearedReadTest {
             SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData),
             sinceCleared(car + ("0120" to "NO DATA")).first,
         )
+    }
+
+    @Test
+    fun aScanAskedForThemCarriesThemWithTheOtherReads() = runTest {
+        val adapter = FakeAdapter(backgroundScope, car)
+        val scanned = adapter.openAdapter { start -> (start as AdapterStart.Open).adapter.scan(ScanAsks(sinceCleared = SinceClearedAsk.Read)) }
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.Read(12)), assertIs<ScanOutcome.Scanned>(scanned).scan.sinceCleared)
+    }
+
+    @Test
+    fun aUsualScanNeverAsksForThem() = runTest {
+        val adapter = FakeAdapter(backgroundScope, car)
+        val scanned = assertIs<ScanOutcome.Scanned>(adapter.oneScan())
+        assertNull(scanned.scan.sinceCleared)
+        assertTrue("0130" !in adapter.sent && "0131" !in adapter.sent, adapter.sent.toString())
     }
 }

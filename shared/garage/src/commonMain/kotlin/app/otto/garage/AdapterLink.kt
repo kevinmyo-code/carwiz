@@ -6,6 +6,7 @@ import app.otto.obd.DebugLog
 import app.otto.obd.FrameWanted
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
+import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
 import app.otto.obd.openAdapter
 import kotlin.concurrent.Volatile
@@ -91,14 +92,14 @@ class AdapterLink(
         replace(null)
     }
 
-    suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?, frameWanted: FrameWanted = FrameWanted.Always): Connection<ScanOutcome> {
-        val asked = ScanAsk(frameWanted)
+    suspend fun scan(adapter: NearbyAdapter, known: AdapterProfile?, asks: ScanAsks = ScanAsks()): Connection<ScanOutcome> {
+        val asked = ScanAsk(asks)
         if (askHeld(adapter, asked)) wake() else replace(Hold(adapter, known, restored = false).also { it.ask(asked) })
         return asked.reply.await()
     }
 
     suspend fun scanOpenLink(adapter: NearbyAdapter, frameWanted: FrameWanted = FrameWanted.Always): Connection<ScanOutcome> {
-        val scan = ScanAsk(frameWanted)
+        val scan = ScanAsk(ScanAsks(frameWanted))
         val asked = linkChange.withLock {
             val open = (current.value as? LinkState.Connected)?.adapter?.address == adapter.address
             open && askHeld(adapter, scan)
@@ -196,7 +197,7 @@ class AdapterLink(
 
     private fun log(adapter: NearbyAdapter, message: String) = log.write(LogTopic.Ble, "link ${adapter.address} $message")
 
-    private class ScanAsk(val frameWanted: FrameWanted) {
+    private class ScanAsk(val asks: ScanAsks) {
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
     }
 
@@ -225,7 +226,7 @@ class AdapterLink(
                 for (asked in requests) {
                     scanAsked.tryReceive()
                     try {
-                        asked.reply.complete(Connection.Open(ready.scan(asked.frameWanted)))
+                        asked.reply.complete(Connection.Open(ready.scan(asked.asks)))
                     } finally {
                         asked.reply.complete(if (pausing) Connection.Failed(ScanProblem.Paused) else Connection.Open(ScanOutcome.LinkLost))
                     }

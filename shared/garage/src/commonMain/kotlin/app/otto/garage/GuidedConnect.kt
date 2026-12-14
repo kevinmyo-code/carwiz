@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.obd.Reading
+import app.otto.obd.SinceClearedAsk
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ComparableTimeMark
@@ -28,7 +29,7 @@ class GuidedConnect(
 
     suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(garage.load().selected))
 
-    suspend fun readGuest(within: Duration): GuidedStep = connect(within, ScanUse.Guest)
+    suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
 
     suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
 
@@ -66,7 +67,7 @@ class GuidedConnect(
             is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
         }
         return when (val end = scanning.read(adapter, use, since)) {
-            is ReadEnd.Filed -> if (use == ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
+            is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)
