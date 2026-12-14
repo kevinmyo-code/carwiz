@@ -122,11 +122,16 @@ suspend fun <T> ByteLink.openAdapter(
     use(start)
 }
 
-private suspend fun Car.scan() = CarScan(
-    vin = vin(),
-    stored = codes(CodeKind.Stored),
-    pending = codes(CodeKind.Pending),
-    permanent = codes(CodeKind.Permanent),
-    readiness = readiness(),
-    odometer = odometer(),
-)
+private suspend fun Car.scan(): CarScan {
+    val vin = vin()
+    val stored = codes(CodeKind.Stored)
+    return CarScan(
+        vin = vin,
+        stored = stored,
+        freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty()) freezeFrame() else null,
+        pending = codes(CodeKind.Pending),
+        permanent = codes(CodeKind.Permanent),
+        readiness = readiness(),
+        odometer = odometer(),
+    )
+}
