@@ -151,7 +151,7 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 Not done yet:
 
 - The port table has no entries. `[KEVIN: the list of test cars for the curated table.]` Add each entry with the place it was checked.
-- A user who has never allowed the Bluetooth permission (Nearby devices on Android 12 and later, location before) gets the stop `PermissionMissing`. The tool cannot show the Android permission prompt, so Otto asks the user to allow it from the app's scan once the car is parked.
+- The Bluetooth permission prompt that `connect_adapter` raises on the call screen was tested only in Robolectric, not on a phone. A first prompt that the user closes without choosing may look like a refusal that Android will not ask about again, because `shouldShowRequestPermissionRationale` stays false. The call screen may then offer the app settings when Android would still ask. This is inferred from the Android docs, not seen.
 - A first read from a car the garage does not know waits on the app's new car sheet. Otto says the read is not saved yet and asks the user to answer the sheet once parked. If that scan could not read the codes, Otto says so and calls `connect_adapter` again after the car is named. It never says the first read failed while the sheet is open.
 - Nothing here was tried on a phone in a car.
 
@@ -186,12 +186,13 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says, in the first person, that it does not work with him yet. While the classic fallback is unbuilt, this applies on Android too.
 2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
 3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
-4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). `connect_adapter` cannot show the prompt. Without the permission it stops with `PermissionMissing`, and Otto asks the user to allow it from a scan in the app once the car is parked.
+4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). Without the permission, `connect_adapter` stops with `PermissionMissing` and the call screen shows Android's prompt. Otto says "Tap Allow on your screen" and calls `connect_adapter` again once the user says they did. If the user refused before and Android will not ask again, the call screen shows an App settings button instead, the stop is `PermissionInSettings`, and Otto says the setting is in the app settings.
 5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or each code. If the search or the read is still running after 8 s, the tool says so, and Otto tells the user and calls it again.
 6. On a `SetupStop`, Otto gives the next step that `SetupStop.kt` holds for it. For example:
 	- `NoAdapterFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
 	- `CarSilent`: turn the ignition on.
-	- `BluetoothOff`, `PermissionMissing`, or `LocationOff`: fix the phone setting.
+	- `BluetoothOff` or `LocationOff`: fix the phone setting.
+	- `PermissionMissing`: tap Allow on the call screen. `PermissionInSettings`: allow it in the app settings.
 	- `CouldNotConnect`: replug the adapter, then try within a few minutes, and tap **Pair** if the phone asks.
 
 Without an adapter, Otto still diagnoses from what the user describes, and says what it cannot see (#137).
