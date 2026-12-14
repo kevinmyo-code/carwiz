@@ -70,7 +70,6 @@ class ModelAndTools(
         replyTone = null
         wordlessTag = null
         val fromUser = turn !is ModelMessage.AppNoticed
-        if (!fromUser && !answers(turn)) return@flow
         answering = turn
         val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
         cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive) }
@@ -86,6 +85,10 @@ class ModelAndTools(
         }
         cue?.let(timer::userCue)
         val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        if (carried == null && !fromUser) {
+            conversation.removeAt(conversation.lastIndexOf(turn))
+            return@flow
+        }
         carried?.let { conversation += it }
         val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
         timer.liveInTurn(live)

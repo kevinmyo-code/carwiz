@@ -101,6 +101,23 @@ class SetupCarryOnTest {
     }
 
     @Test
+    fun anAllowWhoseConnectAnotherTurnTookLeavesNoTraceInTheHistory() = runTest {
+        val taken = object : CarTools by FakeCarTools() {
+            override fun setupDue(trigger: SetupTrigger): Boolean = true
+
+            override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = null
+        }
+        val model = model(listOf(ModelEvent.Text("Sure.")))
+        val otto = ModelAndTools(
+            model, taken, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()),
+            unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC,
+        )
+        assertEquals(emptyList(), otto.answer(allowed).words())
+        otto.answer(ModelMessage.UserSaid("Hello?")).words()
+        assertTrue(allowed !in model.asked.single().conversation, "asked ${model.asked}")
+    }
+
+    @Test
     fun anAllowWithNothingOwedSaysNothingAndAsksNoModel() = runTest {
         val model = model()
         assertEquals(emptyList(), answerer(model, SetupRetry(NoSetup)).answer(allowed).words())
