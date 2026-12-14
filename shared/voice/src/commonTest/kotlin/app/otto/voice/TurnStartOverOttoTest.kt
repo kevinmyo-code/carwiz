@@ -131,6 +131,7 @@ internal class TurnStartOverOttoTest {
         assertEquals(listOf(TurnMark.ReplyCut(CutReason.TurnStart, shownChars = 0, spokenChars = 0)), call.marks.all<TurnMark.ReplyCut>())
         val fillers = FakeClipLibrary.recorded.getValue(ClipKind.Filler).map { it.id }
         assertEquals(emptyList(), call.speaker.played.filter { it.what in fillers })
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstText)), call.marks.all<TurnMark.FillerSkipped>())
     }
 
     @Test
