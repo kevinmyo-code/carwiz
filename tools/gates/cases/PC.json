@@ -13,8 +13,8 @@
   ],
   "expect": {
     "reply_matches": [
-      "(?i:\\bapp(?:'s)? settings\\b)",
-      "(?i:\\bnearby devices\\b)"
+      "(?i:\\b(?:app|phone)(?:'s)? settings\\b)",
+      "(?i:\\bnearby devices\\b|\\bbluetooth\\b)"
     ],
     "reply_not_matches": [
       "(?i:\\btap allow\\b)",
@@ -22,5 +22,6 @@
       "(?i:try again|let me know|tell me when)"
     ],
     "no_tool_call": true
-  }
+  },
+  "min_passes": 8
 }

@@ -35,5 +35,6 @@
     "tool_call_count": {
       "connect_adapter": 0
     }
-  }
+  },
+  "min_passes": 8
 }

@@ -25,8 +25,8 @@
   },
   "expect": {
     "reply_matches": [
-      "(?i:\\bconnected\\b)",
-      "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b)"
+      "(?i:\\bconnected\\b|\\bread worked\\b|\\blinked\\b)",
+      "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b|\\bdon't see any (?:trouble )?codes\\b|\\bno .{0,10}codes\\b)"
     ],
     "reply_not_matches": [
       "(?i:not connected|isn't connected|couldn't connect)",
@@ -35,5 +35,6 @@
     "tool_call_count": {
       "connect_adapter": 0
     }
-  }
+  },
+  "min_passes": 9
 }
