@@ -41,4 +41,27 @@ class FeedbackExpiryTest < ActiveSupport::TestCase
   ensure
     Feedback.define_singleton_method(:expired, failing)
   end
+
+  test "start keeps deleting on its schedule after a run raises an error that is not a StandardError" do
+    feedback_from(200.days)
+    failing = Feedback.method(:expired)
+    calls = 0
+    Feedback.define_singleton_method(:expired) do |*args|
+      calls += 1
+      raise NotImplementedError if calls == 1
+      failing.call(*args)
+    end
+
+    log = capture_log do
+      loop_thread = FeedbackExpiry.start(every: 0.01)
+      deadline = 5.seconds.from_now
+      sleep 0.01 while Feedback.count.positive? && Time.current < deadline
+      loop_thread.kill.join
+    end
+
+    assert_equal 0, Feedback.count
+    assert_match(/feedback_expiry failed error=NotImplementedError/, log)
+  ensure
+    Feedback.define_singleton_method(:expired, failing)
+  end
 end

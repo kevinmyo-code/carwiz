@@ -3,18 +3,20 @@ module FeedbackExpiry
 
   module_function
 
-  def start
+  def start(every: EVERY)
     Thread.new do
       loop do
         Rails.application.executor.wrap { run_once }
-        sleep EVERY
+        sleep every
       end
     end
   end
 
   def run_once
     delete_expired
-  rescue StandardError => error
+  rescue SignalException, SystemExit
+    raise
+  rescue Exception => error
     Rails.logger.error("feedback_expiry failed error=#{error.class}")
   end
 
