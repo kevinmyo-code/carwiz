@@ -291,8 +291,8 @@ class OttoBriefTest {
     @Test
     fun ottoCitesRecordsOnlyForTheUsersCar() {
         assertTrue(
-            "The recalls and owner reports in the car facts are for the user's car only. For any other vehicle, answer from " +
-                "general knowledge and never cite records or agency data." in instructions,
+            "The recalls and owner reports in the car facts are for the user's car only. When the user asks about any other " +
+                "vehicle, answer from general knowledge as you would any car question: cite no records or agency data" in instructions,
             instructions,
         )
     }

@@ -10,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -61,7 +60,7 @@ class QuickCheckOfferTest {
 
     private fun facts(request: ModelRequest) = OttoBrief.facts(request.car, request.adapter, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)
 
-    private suspend fun ModelAndTools.say(words: String) = answer(ModelMessage.UserSaid(words)).toList()
+    private suspend fun ModelAndTools.say(words: String) = answer(ModelMessage.UserSaid(words)).words()
 
     @Test
     fun theFirstCallOffersTheCheckAndSavesThatItWasOffered() = runTest {

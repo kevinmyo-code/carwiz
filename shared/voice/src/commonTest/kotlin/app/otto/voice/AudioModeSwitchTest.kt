@@ -55,7 +55,7 @@ class AudioModeSwitchTest {
     @Test
     fun inChatOnlyOttoAnswersWithNoTextToSpeechAndPlaysNothing() = runTest {
         val parts = Parts(this, first = AudioMode.ChatOnly)
-        val audio = parts.switch.textToSpeech.speak("You have one code.").toList()
+        val audio = parts.switch.textToSpeech.speak("You have one code.", Tone.Advisor).toList()
         parts.switch.speaker.play(clip("pickup_1"))
         assertEquals(emptyList(), audio)
         assertEquals(emptyList(), parts.textToSpeech.spoken)
@@ -66,7 +66,7 @@ class AudioModeSwitchTest {
     @Test
     fun inAVoiceModeOttoSpeaksThroughTheVendorAndTheSpeaker() = runTest {
         val parts = Parts(this)
-        val audio = parts.switch.textToSpeech.speak("You have one code.").toList()
+        val audio = parts.switch.textToSpeech.speak("You have one code.", Tone.Advisor).toList()
         parts.switch.speaker.play(audio.single())
         assertEquals(listOf("You have one code."), parts.textToSpeech.spoken)
         assertTrue(parts.switch.speaker.playing)
@@ -148,7 +148,7 @@ class AudioModeSwitchTest {
         assertEquals(0, parts.listening)
         assertFalse(parts.speaker.playing)
         assertEquals(HoldCause.LossTransient, parts.switch.onHold.value)
-        assertEquals(emptyList(), parts.switch.textToSpeech.speak("You have one code.").toList())
+        assertEquals(emptyList(), parts.switch.textToSpeech.speak("You have one code.", Tone.Advisor).toList())
         parts.switch.speaker.play(clip("pickup_2"))
         assertEquals(listOf("pickup_1"), parts.speaker.played.map { it.what })
         delay(400)
@@ -193,7 +193,7 @@ class AudioModeSwitchTest {
         delay(1)
         assertEquals(0, parts.listening)
         assertTrue(parts.switch.muted.value)
-        val audio = parts.switch.textToSpeech.speak("You have one code.").toList()
+        val audio = parts.switch.textToSpeech.speak("You have one code.", Tone.Advisor).toList()
         parts.switch.speaker.play(audio.single())
         assertTrue(parts.switch.speaker.playing)
         delay(400)

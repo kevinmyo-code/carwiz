@@ -54,7 +54,7 @@ class SpeechWithNoAudioCallTest {
 
     private fun TestScope.startCall(): OttoCall {
         val fakes = fakeVendors()
-        val voice = GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope)
+        val voice = GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope) {}
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, RecordingRouting()),

@@ -45,7 +45,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model(listOf(ModelEvent.Text("You have one code."))), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes on my car"))
         delay(500)
-        answerer.answer(final, speculation).toList()
+        answerer.answer(final, speculation).words()
         assertEquals(listOf(TurnMark.SpeculationKept(350.milliseconds)), marks.all<TurnMark.SpeculationKept>())
     }
 
@@ -55,7 +55,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
-        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(1, marks.all<TurnMark.SpeculationStart>().size)
         assertEquals(emptyList(), marks.all<TurnMark.ModelRequest>())
     }
@@ -65,7 +65,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
         delay(200)
-        answerer.answer(final, speculation).toList()
+        answerer.answer(final, speculation).words()
         assertEquals(listOf(TurnMark.ModelRequest(200.milliseconds)), marks.all<TurnMark.ModelRequest>())
     }
 
@@ -73,8 +73,8 @@ class SpeculationTest {
     fun aKeptGuessPutsTheFinalWordsInTheConversation() = runTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")), listOf(ModelEvent.Text("It is the catalyst.")))
         val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
-        answerer.answer(final, answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))).toList()
-        answerer.answer(ModelMessage.UserSaid("What is it?")).toList()
+        answerer.answer(final, answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))).words()
+        answerer.answer(ModelMessage.UserSaid("What is it?")).words()
         assertEquals(listOf(final, ModelMessage.OttoSaid("You have one code."), ModelMessage.UserSaid("What is it?")), model.asked.last().conversation)
     }
 
@@ -84,7 +84,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
         delay(200)
-        val said = answerer.answer(final, speculation).toList()
+        val said = answerer.answer(final, speculation).words()
         assertEquals(listOf("You asked: Any codes on my car?"), said)
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
         assertEquals(emptyList(), marks.all<TurnMark.SpeculationKept>())
@@ -107,7 +107,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of 5 percent bad"))
         delay(100)
-        val said = answerer.answer(ModelMessage.UserSaid("Is a trim of -5 percent bad?"), speculation).toList()
+        val said = answerer.answer(ModelMessage.UserSaid("Is a trim of -5 percent bad?"), speculation).words()
         assertEquals(listOf("You asked: Is a trim of -5 percent bad?"), said)
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
     }
@@ -117,7 +117,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a short-term trim of -5 bad"))
         delay(100)
-        answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).words()
         assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
     }
 
@@ -126,7 +126,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of \u22125 bad"))
         delay(100)
-        answerer.answer(ModelMessage.UserSaid("Is a trim of -5 bad?"), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Is a trim of -5 bad?"), speculation).words()
         assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
     }
 
@@ -137,7 +137,7 @@ class SpeculationTest {
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
         tools.snapshot = gtiWithACatalystCode
         delay(100)
-        answerer.answer(final, speculation).toList()
+        answerer.answer(final, speculation).words()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
@@ -148,7 +148,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Clear my"))
         delay(400)
-        val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(listOf("Done."), said)
         assertEquals(listOf(clearCodes), tools.ran)
     }
@@ -160,7 +160,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
-        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(listOf(clearCodes), tools.ran)
         assertEquals(2, model.asked.size)
     }
@@ -173,7 +173,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
-        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(listOf(readCodes, clearCodes), tools.ran)
         assertEquals(
             listOf(
@@ -194,12 +194,12 @@ class SpeculationTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
-        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).toList() }
+        val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         delay(7_000)
         answering.cancel()
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("hello"))
         delay(400)
-        assertEquals(listOf("Hi."), answerer.answer(ModelMessage.UserSaid("Hello"), speculation).toList())
+        assertEquals(listOf("Hi."), answerer.answer(ModelMessage.UserSaid("Hello"), speculation).words())
         assertEquals(emptyList(), marks.all<TurnMark.SpeculationDiscarded>())
         assertEquals(
             listOf(
@@ -221,7 +221,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
-        val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).toList()
+        val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
         assertEquals(listOf("Both cleared."), said)
         assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
         assertEquals(listOf(true, true, false), model.asked.map { it.toolsAllowed })
@@ -233,7 +233,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
         delay(400)
-        assertEquals(listOf("You asked: Any codes on my car?"), answerer.answer(final, speculation).toList())
+        assertEquals(listOf("You asked: Any codes on my car?"), answerer.answer(final, speculation).words())
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Failed)), marks.all<TurnMark.SpeculationDiscarded>())
         assertEquals(emptyList(), marks.all<TurnMark.VendorFailed>())
     }

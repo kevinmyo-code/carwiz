@@ -1,12 +1,13 @@
 package app.otto.gemini
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import app.otto.voice.Tone
 import app.otto.voice.TurnMark
 import app.otto.voice.TurnTimer
 import app.otto.voice.VendorWait
 import app.otto.voice.eachWithin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -22,30 +23,30 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeminiTextToSpeechTest {
     @Test
     fun audioStreamsAsWholeLittleEndianSamplesWithASplitSampleJoined() = runTest {
-        val audio = GeminiTextToSpeech(FakeGeminiStream("tts/speech.sse"), backgroundScope).speak("One code.").toList()
+        val audio = GeminiTextToSpeech(FakeGeminiStream("tts/speech.sse"), backgroundScope) {}.speak("One code.", Tone.Advisor).toList()
         assertEquals(listOf(listOf<Short>(1), listOf<Short>(2, Short.MAX_VALUE, Short.MIN_VALUE)), audio.map { it.pcm.toList() })
     }
 
     @Test
     fun audioAtAnotherRateFailsLoudlyInsteadOfPlayingAtTheWrongPitch() = runTest {
-        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/wrong-rate.sse"), backgroundScope).speak("Hi.").toList() }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/wrong-rate.sse"), backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
         assertEquals("text to speech sent 16000 Hz audio, the speaker plays 24000 Hz", failed.message)
     }
 
     @Test
     fun audioThatEndsMidSampleFailsLoudly() = runTest {
-        assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/cut-mid-sample.sse"), backgroundScope).speak("Hi.").toList() }
+        assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/cut-mid-sample.sse"), backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
     }
 
     @Test
     fun aSentenceThatEndsWithNoAudioFailsLoudlyWithItsFinishReason() = runTest {
-        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope).speak("Hi.").toList() }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
         assertEquals("text to speech sent no audio, finish reason OTHER", failed.message)
     }
 
     @Test
     fun anErrorEventFailsLoudly() = runTest {
-        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("text/error.sse"), backgroundScope).speak("Hi.").toList() }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(FakeGeminiStream("text/error.sse"), backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
         assertEquals("text to speech refused: server_error_unavailable", failed.message)
     }
 
@@ -54,7 +55,7 @@ class GeminiTextToSpeechTest {
         val stream = FakeGeminiStream("tts/speech.sse").apply { countMs = 2_000 }
         stream.startTurn("call-1")
         var firstAudioAtMs: Long? = null
-        GeminiTextToSpeech(stream, backgroundScope).speak("Hi, this is Otto.").collect { if (firstAudioAtMs == null) firstAudioAtMs = currentTime }
+        GeminiTextToSpeech(stream, backgroundScope) {}.speak("Hi, this is Otto.", Tone.Advisor).collect { if (firstAudioAtMs == null) firstAudioAtMs = currentTime }
         assertEquals(0L, firstAudioAtMs)
         delay(2_000)
         assertEquals(listOf("events ${GeminiSpeechWire.MODEL}", "count call-1"), stream.calls)
@@ -64,11 +65,11 @@ class GeminiTextToSpeechTest {
     fun aSlowTurnCountNeitherHoldsBackTheNextSentenceNorTripsTheNextAudioWait() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse").apply { countMs = 5_000 }
         stream.startTurn("call-1")
-        val speech = GeminiTextToSpeech(stream, backgroundScope)
+        val speech = GeminiTextToSpeech(stream, backgroundScope) {}
         val marks = mutableListOf<TurnMark>()
         val timer = TurnTimer(testScheduler.timeSource) { marks += it }
         val doneAtMs = listOf("Hi, this is Otto.", "Let's set up your car.").map { sentence ->
-            speech.speak(sentence).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).toList()
+            speech.speak(sentence, Tone.Advisor).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer).toList()
             currentTime
         }
         assertEquals(listOf(0L, 0L), doneAtMs)
@@ -89,7 +90,7 @@ class GeminiTextToSpeechTest {
                 emitAll(fixture.events(model, body))
             }
         }
-        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream, backgroundScope).speak("Hi.").toList() }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream, backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
         assertEquals("turn count refused: server_error_quota", failed.message)
     }
 
@@ -98,14 +99,14 @@ class GeminiTextToSpeechTest {
         val stream = object : GeminiStream by FakeGeminiStream("tts/speech.sse") {
             override suspend fun countTurn() = throw GeminiFailed("turn count refused: server_error_quota")
         }
-        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream, backgroundScope).speak("Hi.").toList() }
+        val failed = assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream, backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
         assertEquals("turn count refused: server_error_quota", failed.message)
     }
 
     @Test
     fun theRequestAsksFlashTtsForAudioOfTheSentenceInOttosVoice() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse")
-        GeminiTextToSpeech(stream, backgroundScope).speak("One code.").toList()
+        GeminiTextToSpeech(stream, backgroundScope) {}.speak("One code.", Tone.Advisor).toList()
         val (model, body) = stream.asked.single()
         assertEquals("gemini-3.8-flash-tts", model)
         val part = body.getValue("contents").jsonArray.single().jsonObject.getValue("parts").jsonArray.single().jsonObject
@@ -119,7 +120,7 @@ class GeminiTextToSpeechTest {
     @Test
     fun warmingUpOpensTheConnection() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse")
-        GeminiTextToSpeech(stream, backgroundScope).warmUp()
+        GeminiTextToSpeech(stream, backgroundScope) {}.warmUp()
         assertEquals(1, stream.warmUps)
     }
 }

@@ -76,7 +76,7 @@ class ClipPickerTest {
     @Test
     fun theSetupQuestionIsTheFollowUpOfTheSetupOpening() {
         val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
-        assertEquals(OttoLine.Spoken(setup.question), ClipPicker(FakeClipLibrary(), Random(1)).greeting(setup).followUp)
+        assertEquals(OttoLine.Spoken(setup.question, Tone.Advisor), ClipPicker(FakeClipLibrary(), Random(1)).greeting(setup).followUp)
     }
 
     @Test

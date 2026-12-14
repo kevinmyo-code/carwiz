@@ -42,6 +42,6 @@ class FixedLinesTest {
         assertEquals(GeminiSpeechWire.MODEL, speechRequest.getValue("model").jsonPrimitive.content)
         assertEquals(ReplyAudio.SAMPLE_RATE_HZ, speechRequest.getValue("rate").jsonPrimitive.int)
         val sentence = speechRequest.getValue("sentence").jsonPrimitive.content
-        assertEquals(GeminiSpeechWire.body(sentence), speechRequest.getValue("body"))
+        assertEquals(GeminiSpeechWire.body(sentence, style = null), speechRequest.getValue("body"))
     }
 }

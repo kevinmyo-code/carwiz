@@ -12,7 +12,8 @@ class FakeTextToSpeech(
     private val refusal: Exception? = null,
     private val silent: Set<String> = emptySet(),
 ) : TextToSpeech {
-    val spoken = mutableListOf<String>()
+    val said = mutableListOf<Pair<String, Tone>>()
+    val spoken: List<String> get() = said.map { it.first }
     val warmUpsAtMs = mutableListOf<Long>()
     var readyAtMs: Long? = null
         private set
@@ -23,9 +24,9 @@ class FakeTextToSpeech(
         readyAtMs = clock.nowMs
     }
 
-    override fun speak(sentence: String): Flow<ReplyAudio> = flow {
+    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
         val waitMs = firstAudioMs[spoken.size % firstAudioMs.size]
-        spoken += sentence
+        said += sentence to tone
         delay(waitMs)
         refusal?.let { throw it }
         if (sentence in silent) return@flow

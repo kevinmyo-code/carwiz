@@ -2,6 +2,7 @@ package app.otto.voice
 
 class TalkCount {
     private val shown = StringBuilder()
+    private val pieces = mutableListOf<ReplyText>()
     val shownChars: Int get() = shown.length
     val text: String get() = shown.toString()
     private val sentences = mutableListOf<SpokenSentence>()
@@ -11,8 +12,18 @@ class TalkCount {
     val handedChars: Int get() = sentences.sumOf { it.chars }
     val heardChars: Int get() = frozen?.heard ?: sentences.takeWhile { it.heard }.sumOf { it.chars }
 
-    fun shown(text: String) {
-        shown.append(text)
+    fun shown(reply: ReplyText) {
+        shown.append(reply.words)
+        pieces += reply
+    }
+
+    fun shownFrom(chars: Int): List<ReplyText> {
+        var start = 0
+        return pieces.mapNotNull { piece ->
+            val skip = (chars - start).coerceIn(0, piece.words.length)
+            start += piece.words.length
+            piece.copy(words = piece.words.drop(skip)).takeIf { it.words.isNotEmpty() }
+        }
     }
 
     fun spoken(sentence: SpokenSentence) {
