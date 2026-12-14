@@ -27,5 +27,6 @@ module Backend
     config.x.speech_socket_ping_s = 5
     config.x.speech_socket_silent_s = 15
     config.x.nhtsa_fetch_threads = 2
+    config.x.feedback_read_key = ENV["FEEDBACK_READ_KEY"].presence
   end
 end
