@@ -1,14 +1,15 @@
 package app.otto.voice
 
-enum class FeedbackType(val wire: String, val readBack: (String) -> String) {
-    Suggestion("suggestion", { summary -> "Got it: $summary. Want me to send that to the team?" }),
-    Problem("problem", { problem -> "Got it: $problem. Want me to send that to the team?" }),
+enum class FeedbackType(val wire: String) {
+    Suggestion("suggestion"),
+    Problem("problem"),
 }
 
 sealed interface Feedback {
     val type: FeedbackType
     val summary: String
     val userSaid: String
+    val readBack: String get() = "Got it: $summary. Want me to send that to the team?"
 
     data class Suggestion(override val summary: String, override val userSaid: String) : Feedback {
         override val type: FeedbackType get() = FeedbackType.Suggestion

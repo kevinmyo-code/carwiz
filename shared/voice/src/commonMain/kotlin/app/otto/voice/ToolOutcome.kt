@@ -23,7 +23,7 @@ sealed interface ToolOutcome {
     }
 
     data class ReadBack(val feedback: Feedback) : Spoken {
-        override val line: String get() = feedback.type.readBack(feedback.summary)
+        override val line: String get() = feedback.readBack
         override val result: String get() = FeedbackOutcome.READ_BACK
     }
 }
