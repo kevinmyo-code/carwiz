@@ -10,6 +10,8 @@ sealed interface Measured {
 
 data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured, val signed: Boolean = false)
 
+internal fun FrameValue.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
+
 sealed interface StoredFrame {
     data class Unavailable(val reason: String) : StoredFrame
 

@@ -186,6 +186,7 @@ object OttoBrief {
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")
+        SavedFrameFacts.line(car.savedFrame, car.asOf, zone)?.let(::add)
         if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
