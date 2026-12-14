@@ -10,7 +10,7 @@ internal object GuestCarFacts {
             "before they buy."
 
     fun lines(guest: GuestCar, zone: TimeZone): List<String> =
-        listOf(carLine(guest)) + scanLines(guest.scan, zone) + listOfNotNull(rule(guest.scan), NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
+        listOf(carLine(guest)) + scanLines(guest.scan, zone) + rule(guest.scan) + listOfNotNull(NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
 
     fun carLine(guest: GuestCar): String =
         "- Guest car (${guest.reason.said}, not in the garage): ${described(guest)}; " +
