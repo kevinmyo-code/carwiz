@@ -7,4 +7,5 @@ data class ModelRequest(
     val conversation: List<ModelMessage>,
     val live: LiveBlock,
     val toolsAllowed: Boolean = true,
+    val cue: UserCue? = null,
 )

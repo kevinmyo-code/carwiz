@@ -124,6 +124,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toneGuarded(from: Tone, to: Tone) = marks.mark(TurnMark.ToneGuarded(from, to))
 
+    fun userCue(read: CueRead) = marks.mark(TurnMark.UserCueRead(read.cue, read.source))
+
     fun bargeInHeard() {
         bargeIn = clock.markNow()
     }
