@@ -7,7 +7,11 @@ sealed interface ModelMessage {
 
     data class UserShowed(val photo: Photo) : FromUser
 
-    data class AppNoticed(val text: String) : FromUser
+    data class AppNoticed(val text: String) : FromUser {
+        companion object {
+            val bluetoothAllowed = AppNoticed(SetupReport.PERMISSION_ALLOWED)
+        }
+    }
 
     data class AppRan(val text: String) : ModelMessage
 
