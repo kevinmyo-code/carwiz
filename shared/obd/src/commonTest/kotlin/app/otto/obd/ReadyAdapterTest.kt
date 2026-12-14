@@ -120,6 +120,25 @@ class ReadyAdapterTest {
     }
 
     @Test
+    fun aFoundCarThatAnswersNoReadIsNoCarNotACleanScan() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar)
+        val outcomes = adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            val first = ready.scan()
+            adapter.replies = obdLinkCx + adapter.sent.filterNot { it.startsWith("AT") || it.startsWith("ST") }.associateWith { "NO DATA" }
+            listOf(first, ready.scan())
+        }
+        assertIs<ScanOutcome.Scanned>(outcomes[0])
+        assertIs<ScanOutcome.NoCar>(outcomes[1])
+    }
+
+    @Test
+    fun aCarThatAnswersOnlySomeReadsIsStillScanned() = runTest {
+        val replies = obdLinkCx + mapOf("0902" to "NO DATA", "03" to "4300", "07" to "NO DATA", "0A" to "NO DATA", "0101" to "NO DATA")
+        assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, replies).oneScan())
+    }
+
+    @Test
     fun theReadyAdapterNoticesWhenTheLinkClosesWhileIdle() = runTest {
         val adapter = FakeAdapter(backgroundScope, fullCar)
         adapter.openAdapter { start ->
