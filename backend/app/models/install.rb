@@ -6,6 +6,7 @@ class Install < ApplicationRecord
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
   has_many :feedbacks, dependent: :delete_all
+  has_many :call_transcripts, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -69,6 +70,15 @@ class Install < ApplicationRecord
     end
   rescue ActiveRecord::InvalidForeignKey
     raise Gone
+  end
+
+  def keep_transcript(fields, day:)
+    held do
+      used = call_transcripts.uploaded_on(day).count
+      outcome = TranscriptCount.decide(repeated: call_transcripts.exists?(call_id: fields["call_id"]), used:, limit: CallTranscript::DAILY_LIMIT)
+      call_transcripts.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
+      TranscriptCount.new(outcome:, used: call_transcripts.uploaded_on(day).count, limit: CallTranscript::DAILY_LIMIT)
+    end
   end
 
   def keep_feedback(fields, day:)

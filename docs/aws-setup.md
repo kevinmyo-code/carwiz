@@ -421,7 +421,7 @@ openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo 
 
 `gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE` and `VIN_HASH_KEY` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these nine names. On 2026-12-12 the first eight were set. Run a line again only to change its value.
 
-`FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
+`FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
 At Checkpoint 3, set the S3 values the same way:
 
