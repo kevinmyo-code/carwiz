@@ -10,6 +10,7 @@ class FakeSpeechOut(
     private val pickupStartsIn: Duration = Duration.ZERO,
     private val replyAudioPlays: Boolean = false,
     private val playingAfterFinishMs: Long = 0,
+    private val failingSpeaks: Set<Int> = emptySet(),
 ) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
@@ -41,6 +42,7 @@ class FakeSpeechOut(
 
     override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
+        if (speakStartedAtMs.lastIndex in failingSpeaks) throw VendorTimeout(VendorWait.TextToSpeechFirstAudio)
         reply.collect {
             spoken += it.words
             tones += it.tone

@@ -167,7 +167,7 @@ class CallCoordinator(
 
     private fun CoroutineScope.opening(): OttoTalk {
         val count = TalkCount()
-        return OttoTalk(launch { open(count) }, count, trimOnCut(timer::greetingCut)).also { greeting = it }
+        return OttoTalk(launch { open(count) }, count, TurnAsker.User, trimOnCut(timer::greetingCut)).also { greeting = it }
     }
 
     private fun pauseOrCut() {
@@ -197,7 +197,7 @@ class CallCoordinator(
             val rest = again.shownFrom(from)
             if (rest.any { it.words.isNotBlank() } && !again.isFrozen) {
                 timer.resumeResay(rest.sumOf { it.words.length })
-                replyUntilPaused(rest.asFlow(), again, TurnAsker.User) { voice ->
+                replyUntilPaused(rest.asFlow(), again, talk.asker) { voice ->
                     speaking = voice
                     if (again.isFrozen) voice.cancel()
                 }
@@ -207,7 +207,7 @@ class CallCoordinator(
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()
-        return OttoTalk(saying, again, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
+        return OttoTalk(saying, again, talk.asker, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
     }
 
     private fun heardSoFar(text: String) {
@@ -288,7 +288,7 @@ class CallCoordinator(
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         replying.invokeOnCompletion { notices.quiet() }
-        return OttoTalk(replying, count, onCut, canResume = !onHold, silence = { speaking?.cancel() }, tellHeard = tellHeard)
+        return OttoTalk(replying, count, asker, onCut, canResume = !onHold, silence = { speaking?.cancel() }, tellHeard = tellHeard)
     }
 
     private suspend fun open(count: TalkCount) {
