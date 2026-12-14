@@ -1,6 +1,8 @@
 require "test_helper"
 
 class CallTranscriptsTest < ActionDispatch::IntegrationTest
+  include DeletionRace
+
   RAW_VIN = "1HGCM82633A004352"
 
   setup do
@@ -150,6 +152,31 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal Time.utc(2026, 12, 14, 12), CallTranscript.find_by!(call_id: "7").started_at
   end
 
+  test "an install may upload 50 transcripts a day, the 51st is refused until the next UTC day, and a repeat still answers ok" do
+    50.times { upload(transcript("call-#{it}")) }
+    assert_response :created
+
+    upload(transcript("call-50"))
+
+    assert_response :too_many_requests
+    assert_equal({ "transcripts_today" => 50, "daily_transcript_limit" => 50 }, response.parsed_body)
+    assert_equal 50, CallTranscript.count
+    upload(transcript("call-0"))
+    assert_response :ok
+
+    travel_to Time.utc(2026, 12, 15, 0, 1)
+    upload(transcript("call-50"))
+    assert_response :created
+  end
+
+  test "one install's daily transcript cap leaves another install free" do
+    50.times { upload(transcript("call-#{it}")) }
+
+    upload(token: register)
+
+    assert_response :created
+  end
+
   test "deleting every transcript removes only this install's and answers no content each time" do
     upload
     upload(transcript("1765700000001"))
@@ -202,10 +229,9 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "an upload whose install is deleted before it writes gets unauthorized and leaves no row" do
-    install = Install.authenticate(@token)
-    install.forget!
+    deleted_after_authentication { upload }
 
-    assert_raises(Install::Gone) { install.keep_transcript(CallTranscriptForm.parse(transcript.deep_stringify_keys)) }
+    assert_response :unauthorized
     assert_equal 0, CallTranscript.count
   end
 
