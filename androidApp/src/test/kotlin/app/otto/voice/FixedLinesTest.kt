@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.gemini.GeminiSpeechWire
+import app.otto.gemini.GeminiToneStyle
 import app.otto.voice.demo.PlaceholderClips
 import java.io.File
 import kotlin.test.Test
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class FixedLinesTest {
     private val lines = FixedClips.lines { File("src/main/assets/${FixedClips.FOLDER}/$it").readBytes() }
     private val speechRequest = Json.parseToJsonElement(File("../shared/gemini/speech-request.json").readText()).jsonObject
+    private val toneStyles = Json.parseToJsonElement(File("../shared/gemini/tone-styles.json").readText()).jsonObject
 
     @Test
     fun theSpokenGreetingsAreThePickupLinesInTheirOrder() {
@@ -35,6 +37,11 @@ class FixedLinesTest {
         assertEquals(kinds.toSet(), lines.gatesMs.keys)
         for ((kind, gate) in lines.gatesMs) assertTrue(gate.size == 2 && gate[0] in 1..<gate[1], "$kind gate $gate")
         assertEquals(lines.lines.size, lines.lines.toSet().size, "a line listed twice")
+    }
+
+    @Test
+    fun theToneStylesFileIsThePhonesStyleForEveryTone() {
+        assertEquals(Tone.entries.associate { it.name to GeminiToneStyle.of(it) }, toneStyles.mapValues { it.value.jsonPrimitive.content })
     }
 
     @Test
