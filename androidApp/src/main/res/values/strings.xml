@@ -257,7 +257,9 @@
     <string name="delete_uploads_body">Otto deletes every call transcript this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays.</string>
     <string name="uploads_deleted_title">Your uploaded transcripts are deleted</string>
     <string name="uploads_deleted_body">Otto deleted the call transcripts this phone sent to its server.</string>
-    <string name="uploads_not_deleted">Otto could not delete your uploaded transcripts. Check your connection and try again.</string>
+    <string name="uploads_deleted_later_title">Your uploaded transcripts will be deleted</string>
+    <string name="uploads_deleted_later_body">Otto could not reach its server just now. It deletes the call transcripts this phone sent the next time this phone is online. Calls already on this phone will not be sent.</string>
+    <string name="uploads_not_deleted">Nothing was deleted. Otto could not save your request on this phone. Try again.</string>
     <string name="my_data_deleted_title">Your data is deleted</string>
     <string name="my_data_deleted_body">Otto deleted your data from its server and from this phone.</string>
     <string name="my_data_deleted_on_phone_body">Otto deleted your data from this phone.</string>

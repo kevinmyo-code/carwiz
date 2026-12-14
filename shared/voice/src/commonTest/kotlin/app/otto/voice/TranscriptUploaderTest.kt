@@ -2,7 +2,6 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -138,7 +137,7 @@ class TranscriptUploaderTest {
         runCurrent()
         allowed.value = false
         keep(newer)
-        assertTrue(uploader.deleteUploaded())
+        assertEquals(DeleteOutcome.Deleted, uploader.deleteUploaded())
         allowed.value = true
         runCurrent()
         assertTrue(server.stored.isEmpty())
@@ -147,47 +146,12 @@ class TranscriptUploaderTest {
     }
 
     @Test
-    fun deletingUploadedTranscriptsFailsLoudlyWhenTheServerIsNotReached() = runTest {
-        server.deletes = ServerAnswer.Failed("network")
-        keep(older)
-        assertFalse(uploader.deleteUploaded())
-        assertTrue("uploaded transcripts not deleted: network" in log)
-    }
-
-    @Test
-    fun aSentCallStillReachesTheServerWhenDeletingUploadedTranscriptsFailed() = runTest {
-        keep(older)
-        running()
-        runCurrent()
-        server.deletes = ServerAnswer.Failed("network")
-        assertFalse(uploader.deleteUploaded())
-        assertEquals(TrainingCopy.Sent, training(older.started))
-        server.deletes = ServerAnswer.Done
-        assertTrue(uploader.deleteCall(older.started))
-        assertTrue(server.stored.isEmpty())
-    }
-
-    @Test
-    fun deletingASentCallDeletesTheServerCopyFirstAndKeepsTheCallWhenThatFails() = runTest {
-        keep(older)
-        running()
-        runCurrent()
-        server.deletes = ServerAnswer.Failed("network")
-        assertFalse(uploader.deleteCall(older.started))
-        assertEquals(TrainingCopy.Sent, training(older.started))
-        server.deletes = ServerAnswer.Done
-        assertTrue(uploader.deleteCall(older.started))
-        assertTrue(server.stored.isEmpty())
-        assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
-    }
-
-    @Test
     fun deletingCallsThatWereNeverUploadedDoesNotNeedTheServer() = runTest {
         server.deletes = ServerAnswer.Failed("network")
         val withheld = aCall(today - 1.hours)
         keep(withheld, aCall(today - 2.hours))
-        assertTrue(uploader.deleteCall(withheld.started))
-        assertTrue(uploader.deleteAllCalls())
+        assertEquals(DeleteOutcome.Deleted, uploader.deleteCall(withheld.started))
+        assertEquals(DeleteOutcome.Deleted, uploader.deleteAllCalls())
         assertEquals(0, server.deleteCalls)
         assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
     }
@@ -197,7 +161,7 @@ class TranscriptUploaderTest {
         keep(older, newer)
         running()
         runCurrent()
-        assertTrue(uploader.deleteAllCalls())
+        assertEquals(DeleteOutcome.Deleted, uploader.deleteAllCalls())
         assertTrue(server.stored.isEmpty())
         assertEquals(PastCalls.Kept(emptyList()), history.calls.value)
     }

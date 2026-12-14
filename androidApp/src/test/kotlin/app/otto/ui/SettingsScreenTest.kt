@@ -138,7 +138,14 @@ class SettingsScreenTest {
     fun theDeleteUploadsSheetSaysWhatItDeletesAndWhenItFailed() {
         show(Appearance.FollowSystem, deleteUploads = DeleteUploads.Asking(failed = true))
         compose.onNodeWithText("Delete uploaded transcripts?").assertExists()
-        compose.onNodeWithText("Otto could not delete your uploaded transcripts. Check your connection and try again.").assertExists()
+        compose.onNodeWithText("Nothing was deleted. Otto could not save your request on this phone. Try again.").assertExists()
         compose.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun theDeleteUploadsSheetSaysTheServerCopiesGoWhenThePhoneIsBackOnline() {
+        show(Appearance.FollowSystem, deleteUploads = DeleteUploads.DeletedWhenOnline)
+        compose.onNodeWithText("Your uploaded transcripts will be deleted").assertExists()
+        compose.onNodeWithText("Done").assertExists()
     }
 }
