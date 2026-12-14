@@ -28,7 +28,10 @@ class ToneTagTest {
         Case("[tone:${"a".repeat(17)}] Hi.", "Hi.", unknown),
         Case("[tone:${"a".repeat(18)}] Hi.", "[tone:${"a".repeat(18)}] Hi.", byDefault),
         Case("[tone:concerned]", "", model(Tone.Concerned)),
-        Case(" [tone:concerned] Hi.", " Hi.", byDefault),
+        Case(" [tone:concerned] Hi.", "Hi.", model(Tone.Concerned)),
+        Case("\n [tone:sorry] Hi.", "Hi.", model(Tone.Sorry)),
+        Case(" Hi.", "Hi.", byDefault),
+        Case(" \n", "", byDefault),
         Case("[tone:concernéd] Hi.", "[tone:concernéd] Hi.", byDefault),
         Case("[[tone:concerned] Hi.", "[ Hi.", byDefault),
         Case("[", "[", byDefault),
@@ -38,7 +41,7 @@ class ToneTagTest {
 
     private fun stripped(reply: String): String {
         val out = StringBuilder()
-        var at = 0
+        var at = reply.indexOfFirst { !it.isWhitespace() }.takeIf { it >= 0 } ?: reply.length
         while (true) {
             val tag = closedTag.find(reply, at) ?: break
             out.append(reply, at, tag.range.first)
@@ -73,7 +76,7 @@ class ToneTagTest {
     }
 
     @Test
-    fun noClosedTagSurvivesAndOnlyTheSpaceAfterAStrippedTagIsDropped() {
+    fun noClosedTagSurvivesAndOnlyLeadingSpaceAndTheSpaceAfterAStrippedTagAreDropped() {
         for (case in cases) {
             for (at in 0..case.reply.length) {
                 val (spoken) = scan(listOf(case.reply.take(at), case.reply.drop(at)))
