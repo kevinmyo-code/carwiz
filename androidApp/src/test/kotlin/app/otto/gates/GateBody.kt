@@ -56,7 +56,8 @@ object GateBody {
         answerer.warmUp(Recall(emptyList(), emptyList()))
         case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
         retry?.connect()
-        answerer.answer(ModelMessage.UserSaid(case.user)).toList()
+        if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
+        answerer.answer(case.ask.message).toList()
         check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
         check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
         stream.asked.last()

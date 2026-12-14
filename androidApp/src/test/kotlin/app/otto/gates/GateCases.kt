@@ -7,13 +7,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "turn", "carry_on", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -34,10 +35,19 @@ object GateCases {
             val unknown = case.keys - caseKeys
             require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
             val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
-            GateCase(name, GateCar.of(case.text("car")), history, case.text("user"), turn(case["turn"]), GateCarryOns.parse(case["carry_on"]))
+            val carryOn = GateCarryOns.parse(case["carry_on"])
+            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn(case["turn"]), carryOn)
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
+    }
+
+    private fun ask(case: JsonObject, carryOn: GateCarryOn?): GateAsk {
+        val allowed = case["allowed"] ?: return GateAsk.Said(requireNotNull(case["user"]?.let { case.text("user") }) { "a case needs \"user\", or \"allowed\": true for a turn where the user tapped Allow" })
+        require(allowed == JsonPrimitive(true)) { "\"allowed\" must be true; leave it out for a final turn of user words" }
+        require("user" !in case) { "\"allowed\" replaces \"user\": the user tapped Allow and said nothing, so keep one of them" }
+        requireNotNull(carryOn) { "\"allowed\" needs \"carry_on\": the app answers a tap on Allow only when it owes a connect" }
+        return GateAsk.Allowed
     }
 
     private fun turns(steps: List<JsonObject>): List<GateTurn> {

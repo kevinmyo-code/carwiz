@@ -1,5 +1,6 @@
 package app.otto.gates
 
+import app.otto.voice.ModelMessage
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
 import kotlinx.serialization.json.JsonObject
@@ -8,7 +9,7 @@ data class GateCase(
     val name: String,
     val car: GateCar,
     val history: List<GateTurn>,
-    val user: String,
+    val ask: GateAsk,
     val turn: List<GateRound.Called>,
     val carryOn: GateCarryOn?,
 )
@@ -22,3 +23,19 @@ sealed interface GateRound {
 }
 
 data class GateCarryOn(val stoppedOn: SetupStop, val then: SetupResult)
+
+sealed interface GateAsk {
+    val message: ModelMessage.FromUser
+
+    val text: String
+
+    data class Said(override val text: String) : GateAsk {
+        override val message get() = ModelMessage.UserSaid(text)
+    }
+
+    data object Allowed : GateAsk {
+        override val message get() = ModelMessage.AppNoticed.bluetoothAllowed
+
+        override val text get() = message.text
+    }
+}

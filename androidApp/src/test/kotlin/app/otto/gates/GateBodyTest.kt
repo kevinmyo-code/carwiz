@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiTextRequest
+import app.otto.voice.ModelMessage
 import app.otto.voice.SetupStop
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,7 +51,7 @@ class GateBodyTest {
         assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC")), cases.map { it.name }.toString())
         cases.forEach { case ->
             val turns = contents(GateBody.of(case))
-            val userAt = turns.indexOfLast { case.user in texts(it) }
+            val userAt = turns.indexOfLast { case.ask.text in texts(it) }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
             assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
             case.turn.lastOrNull()?.let { assertEquals(it.response, answerText(turns.last()), case.name) }
@@ -218,6 +219,30 @@ class GateBodyTest {
         ).forEach { carryOn ->
             val refused = assertFailsWith<IllegalArgumentException>(carryOn) { carried(carryOn) }
             assertTrue("carry_on" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    @Test
+    fun anAllowedCaseEndsOnWhatTheAppNoticedAndRanNotOnUserWords() {
+        val last = texts(contents(GateBody.of(carried(connectedNoCodes, ask = "\"allowed\": true"))).last())
+        assertEquals(ModelMessage.AppNoticed.bluetoothAllowed.text, last.first())
+        assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
+        assertTrue(last.none { "plugged in" in it || "Nothing popped up" in it }, last.toString())
+    }
+
+    @Test
+    fun anAllowedCaseTheDumperCannotBuildIsRefused() {
+        val withCarryOn = """"carry_on": $connectedNoCodes"""
+        listOf(
+            """"allowed": true""",
+            """"allowed": true, "user": "Done.", $withCarryOn""",
+            """"allowed": false, $withCarryOn""",
+            """"allowed": "yes", $withCarryOn""",
+            withCarryOn,
+        ).forEach { fields ->
+            val text = """{"name": "X3", "car": "accord_2016_never_adapter", "history": $askedToAllow, $fields}"""
+            val refused = assertFailsWith<IllegalArgumentException>(fields) { GateCases.parse("X3", text) }
+            assertTrue("allowed" in refused.message.orEmpty(), refused.message)
         }
     }
 
