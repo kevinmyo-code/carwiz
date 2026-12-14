@@ -12,7 +12,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.onEach
@@ -45,6 +44,7 @@ class CallCoordinator(
     private var openingOwed = false
     private var userTalking = false
     private val notices = AppNotices(answerer, speechOut) { holds.trySend(it) }
+    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
 
     suspend fun call() {
         var end = CallState.Ended
@@ -123,7 +123,7 @@ class CallCoordinator(
                 }
                 TurnEvent.Resumed -> {
                     onHold = false
-                    if (openingOwed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resay(it) }
+                    if (openingOwed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resays.start(this, it) }
                     openingOwed = false
                     notices.quiet()
                 }
@@ -176,38 +176,6 @@ class CallCoordinator(
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
         if (!talk.active) talk.tellHeard(talk.spokenChars)
-    }
-
-    private fun CoroutineScope.resay(talk: OttoTalk): OttoTalk? {
-        if (talk.pausedFor > RESAY_WITHIN) {
-            timer.resayDropped(talk.pausedFor)
-            answerer.interrupted()
-            talk.cancel(CutReason.Hold)
-            return null
-        }
-        val from = talk.count.heardChars
-        val floor = talk.spokenChars
-        val again = TalkCount(talk.count.guard)
-        talk.count.shownFrom(0).forEach(again::shown)
-        timer.stopwatch().let { now -> again.spoken(SpokenSentence(from, now, now)) }
-        var speaking: Job? = null
-        val saying = launch {
-            talk.join()
-            talk.count.shownFrom(again.shownChars).forEach(again::shown)
-            val rest = again.shownFrom(from)
-            if (rest.any { it.words.isNotBlank() } && !again.isFrozen) {
-                timer.resumeResay(rest.sumOf { it.words.length })
-                replyUntilPaused(rest.asFlow(), again, talk.asker) { voice ->
-                    speaking = voice
-                    if (again.isFrozen) voice.cancel()
-                }
-            }
-            val saidItAll = !again.isFrozen && again.handedChars >= again.text.trimEnd().length
-            talk.tellHeard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
-        }
-        saying.invokeOnCompletion { if (it != null) talk.stop() }
-        talk.handOver()
-        return OttoTalk(saying, again, talk.asker, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
     }
 
     private fun heardSoFar(text: String) {
