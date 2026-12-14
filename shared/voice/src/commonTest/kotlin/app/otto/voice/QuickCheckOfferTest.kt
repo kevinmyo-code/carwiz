@@ -56,7 +56,7 @@ class QuickCheckOfferTest {
     ): Pair<ModelAndTools, FakeLanguageModel> {
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds, failingRounds = failingRounds)
         (tools as? LogTools)?.model = model
-        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1))) to model
+        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback) to model
     }
 
     private fun facts(request: ModelRequest) = OttoBrief.facts(request.car, request.adapter, issuesNotLookedUp, nothingRemembered, Units.UsCustomary)

@@ -34,6 +34,7 @@ class CurrentCallTest {
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
                 consultant = unusedConsultant,
+                feedback = unusedFeedbackBox,
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = car),

@@ -39,6 +39,8 @@ sealed interface TurnMark {
 
     data object QuickCheckOffered : TurnMark
 
+    data object TypedTurn : TurnMark
+
     data class QuickCheckOfferNotSaved(val cause: String) : TurnMark
 
     data class FirstAudio(val afterLastWord: Duration) : TurnMark

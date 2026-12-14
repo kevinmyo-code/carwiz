@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,6 +25,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000004) do
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
     t.check_constraint "findings_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
+  end
+
+  create_table "feedbacks", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.text "summary", null: false
+    t.text "user_said", null: false
+    t.jsonb "turn_marks"
+    t.string "app_version", limit: 40, null: false
+    t.string "platform", limit: 20, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_feedbacks_on_created_at"
+    t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
+    t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
+    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying, 'problem'::character varying]::text[])", name: "kind_is_known"
   end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -118,6 +134,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_000004) do
   end
 
   add_foreign_key "consults", "installs"
+  add_foreign_key "feedbacks", "installs"
   add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade

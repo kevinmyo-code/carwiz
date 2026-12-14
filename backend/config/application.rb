@@ -1,5 +1,6 @@
 require_relative "boot"
 require_relative "../lib/daily_turn_limit"
+require_relative "../lib/feedback_read_key"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
 require_relative "../lib/vin_hash"
@@ -27,5 +28,6 @@ module Backend
     config.x.speech_socket_ping_s = 5
     config.x.speech_socket_silent_s = 15
     config.x.nhtsa_fetch_threads = 2
+    config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
   end
 end
