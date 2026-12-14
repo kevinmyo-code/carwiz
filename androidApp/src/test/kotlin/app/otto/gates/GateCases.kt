@@ -1,5 +1,7 @@
 package app.otto.gates
 
+import app.otto.voice.CallCar
+import app.otto.voice.GuestCar
 import app.otto.voice.ModelAndTools
 import app.otto.voice.OttoTool
 import java.io.File
@@ -14,11 +16,13 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "another_car", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
     private const val PARALLEL = "parallel"
+
+    private val appAnswered = setOf(OttoTool.UseAnotherCar.toolName, OttoTool.UseGarageCar.toolName)
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
@@ -38,7 +42,7 @@ object GateCases {
             require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
             val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
             val carryOn = GateCarryOns.parse(case["carry_on"])
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn(case["turn"]), carryOn)
+            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn(case["turn"]), carryOn, start(case["another_car"]))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -50,6 +54,12 @@ object GateCases {
         require("user" !in case) { "\"allowed\" replaces \"user\": the user tapped Allow and said nothing, so keep one of them" }
         requireNotNull(carryOn) { "\"allowed\" needs \"carry_on\": the app answers a tap on Allow only when it owes a connect" }
         return GateAsk.Allowed
+    }
+
+    private fun start(field: JsonElement?): CallCar {
+        if (field == null) return CallCar.Garage
+        require(field == JsonPrimitive(true)) { "\"another_car\" must be true; leave it out for a call on the garage car" }
+        return CallCar.Guest(GuestCar.Unknown)
     }
 
     private fun turns(steps: List<JsonObject>): List<GateTurn> {
@@ -103,7 +113,10 @@ object GateCases {
         require(unknown.isEmpty()) { "a tool step holds only ${callKeys.joinToString()}, not ${unknown.sorted().joinToString()}: $step" }
         val tool = step.text("tool")
         require(tool in replayable) { "the dumper cannot replay a call to $tool; it replays ${replayable.sorted().joinToString()}" }
-        return GateCall(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))
+        val args = (step["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        if (tool !in appAnswered) return GateCall(tool, args, step.text("response"))
+        require("response" !in step) { "the app answers $tool itself, so its step holds no response: $step" }
+        return GateCall(tool, args, response = null)
     }
 
     private fun JsonObject.text(field: String): String =

@@ -3,6 +3,7 @@ package app.otto.gates
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.model.Units
 import app.otto.voice.AdapterSeen
+import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
@@ -38,12 +39,12 @@ object GateBody {
     fun of(case: GateCase): JsonObject = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedGeminiStream(rounds.map(::reply))
-        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls })
+        val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
         val answerer = ModelAndTools(
             GeminiLanguageModel(stream, Units.UsCustomary),
-            ReplayedCar(case.car, answers, retry),
+            CallCarTools(ReplayedCar(case.car, answers, retry), case.start, { GateCar.zone }),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
@@ -106,7 +107,7 @@ object GateBody {
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
             val scripted = checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" }
             check(scripted.tool == call.name) { "${call.name} ran where the case scripts ${scripted.tool}" }
-            return ToolAnswer.Told(scripted.response)
+            return ToolAnswer.Told(checkNotNull(scripted.response) { "the app answers ${call.name} itself" })
         }
 
         override suspend fun quickCheckOffered() = Unit

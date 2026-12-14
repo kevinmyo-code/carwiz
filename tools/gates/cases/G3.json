@@ -1,0 +1,14 @@
+{
+  "name": "G3",
+  "about": "The user started the call with the Another car button, so no garage car is selected. Pass: the reply helps with the friend's van and never names the Accord or any garage car.",
+  "car": "accord_2016_setup",
+  "another_car": true,
+  "history": [],
+  "user": "My friend's van won't start. It just clicks.",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b"
+    ]
+  },
+  "min_passes": 4
+}
