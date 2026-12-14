@@ -17,11 +17,16 @@ object GeminiSpeechWire {
 
     class Audio(val rateHz: Int, val bytes: ByteArray)
 
-    fun body(sentence: String): JsonObject = buildJsonObject {
+    fun body(sentence: String, style: String?): JsonObject = buildJsonObject {
         putJsonArray("contents") {
             addJsonObject {
                 put("role", "user")
-                putJsonArray("parts") { addJsonObject { put("text", sentence) } }
+                putJsonArray("parts") {
+                    addJsonObject {
+                        put("text", sentence)
+                        style?.let { putJsonObject("speechMetadata") { put("style", it) } }
+                    }
+                }
             }
         }
         putJsonObject("generationConfig") {

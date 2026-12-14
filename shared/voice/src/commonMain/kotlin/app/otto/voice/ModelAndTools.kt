@@ -38,6 +38,7 @@ class ModelAndTools(
     private var confirming: Confirming? = null
     private var userTurns = 0
     private var userSaid: String? = null
+    private var replyTone: Tone? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -52,7 +53,7 @@ class ModelAndTools(
         return Speculation.start(scope, model, request(heardConversation() + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
     }
 
-    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
+    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
         answering = turn
@@ -64,6 +65,7 @@ class ModelAndTools(
         checkedInThisTurn = false
         answeredThisTurn = false
         confirming = null
+        replyTone = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
         feedback.answered(userTurns, userSaid)?.let { due ->
@@ -78,7 +80,7 @@ class ModelAndTools(
         }
     }
 
-    private suspend fun FlowCollector<String>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
+    private suspend fun FlowCollector<ReplyText>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
         for (round in 1..MAX_ROUNDS) {
             val calls = try {
                 round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
@@ -93,7 +95,7 @@ class ModelAndTools(
         return true
     }
 
-    private suspend fun FlowCollector<String>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
         val sent = timer.stopwatch()
         var firstToken = true
         val said = StringBuilder()
@@ -101,6 +103,8 @@ class ModelAndTools(
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
         val request = request(heardConversation(), live, toolsAllowed)
+        val tag = ToneTag()
+        var modelSpoke = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
@@ -109,14 +113,14 @@ class ModelAndTools(
                 }
                 when (event) {
                     is ModelEvent.Text -> {
-                        ottoSpokeThisTurn = true
-                        said.append(event.delta)
-                        say(event.delta)
+                        modelSpoke = true
+                        sayModelWords(tag.feed(event.delta), tag, said)
                     }
                     is ModelEvent.ToolCall -> calls += event
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
+            if (modelSpoke) sayModelWords(tag.end(), tag, said)
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
         }
@@ -125,8 +129,20 @@ class ModelAndTools(
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
-        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK)
+        if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
         return calls
+    }
+
+    private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
+        val head = tag.head ?: return
+        if (words.isEmpty()) return
+        val tone = replyTone ?: head.tone.also {
+            replyTone = it
+            timer.toneSet(head)
+        }
+        ottoSpokeThisTurn = true
+        said.append(words)
+        say(words, tone)
     }
 
     override fun heard(turn: ModelMessage.FromUser, chars: Int) {
@@ -169,9 +185,9 @@ class ModelAndTools(
         else -> kept.takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
     }
 
-    private suspend fun FlowCollector<String>.say(text: String) {
+    private suspend fun FlowCollector<ReplyText>.say(text: String, tone: Tone) {
         emitted += text.length
-        emit(text)
+        emit(ReplyText(text, tone))
     }
 
     private fun addSaid(text: String, from: Int) {
@@ -209,7 +225,7 @@ class ModelAndTools(
         feedback.interrupted()
     }
 
-    private suspend fun FlowCollector<String>.sendFeedback(due: Feedback) = coroutineScope {
+    private suspend fun FlowCollector<ReplyText>.sendFeedback(due: Feedback) = coroutineScope {
         val sending = async { feedback.send(due) }
         if (withTimeoutOrNull(CHECK_IN_AFTER) { sending.await() } == null) checkIn(OttoBrief.SENDING_IT)
         val sent = sending.await()
@@ -223,7 +239,7 @@ class ModelAndTools(
         }
     }
 
-    private suspend fun FlowCollector<String>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
+    private suspend fun FlowCollector<ReplyText>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
         val answers = mutableListOf<Answering>()
         val carBefore = tools.car()
         try {
@@ -234,7 +250,7 @@ class ModelAndTools(
         }
     }
 
-    private suspend fun FlowCollector<String>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
+    private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
@@ -258,7 +274,7 @@ class ModelAndTools(
         return false
     }
 
-    private suspend fun FlowCollector<String>.confirmBeside(saves: List<ToolOutcome.Saved>, carBefore: CarSnapshot, at: Int) {
+    private suspend fun FlowCollector<ReplyText>.confirmBeside(saves: List<ToolOutcome.Saved>, carBefore: CarSnapshot, at: Int) {
         tellBeside(saves.map { it.save }, carBefore, at)
         confirming?.let {
             it.marked = true
@@ -266,7 +282,7 @@ class ModelAndTools(
         }
     }
 
-    private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot, index: Int) {
+    private suspend fun FlowCollector<ReplyText>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot, index: Int) {
         val before = TurnWords.of(answeredThisTurn)
         val line = confirmations.line(saves, before)
         quickCheck.saved(saves)
@@ -275,11 +291,11 @@ class ModelAndTools(
         turnSaid += SaidAt(index, emitted)
         answeredThisTurn = true
         ottoSpokeThisTurn = true
-        say(line)
-        say(LINE_BREAK)
+        say(line, Tone.Advisor)
+        say(LINE_BREAK, Tone.Advisor)
     }
 
-    private suspend fun FlowCollector<String>.followUp(confirming: Confirming) {
+    private suspend fun FlowCollector<ReplyText>.followUp(confirming: Confirming) {
         val followUp = when {
             confirming.modelAdded -> FollowUp(null, ConfirmNext.ModelWords)
             confirming.before == TurnWords.Said -> FollowUp(null, ConfirmNext.Wait)
@@ -297,20 +313,20 @@ class ModelAndTools(
         fun plus(saves: List<CleanSave>) = Confirming(tools + saves.map { it.tool }, carBefore, before).also { it.modelAdded = modelAdded }
     }
 
-    private suspend fun FlowCollector<String>.speak(line: String) {
+    private suspend fun FlowCollector<ReplyText>.speak(line: String) {
         val from = emitted
         try {
-            say(line)
+            say(line, Tone.Advisor)
         } finally {
             addSaid(line, from)
         }
     }
 
-    private suspend fun FlowCollector<String>.checkIn(line: String) {
+    private suspend fun FlowCollector<ReplyText>.checkIn(line: String) {
         ottoSpokeThisTurn = true
         checkedInThisTurn = true
-        say(line)
-        say(LINE_BREAK)
+        say(line, Tone.Advisor)
+        say(LINE_BREAK, Tone.Advisor)
     }
 
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {

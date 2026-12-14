@@ -37,12 +37,12 @@ class SentenceSpeech(
             if (endsIn > heardIn) onSpoken(queued(SpokenSentence(line.words.length, timer.stopwatch() + heardIn, timer.stopwatch() + endsIn)))
             onStart(heardIn)
         }
-        is OttoLine.Spoken -> say(line.words, onSpoken, onStart)
+        is OttoLine.Spoken -> say(ReplyText(line.words, line.tone), onSpoken, onStart)
     }
 
     override suspend fun warmUp() = textToSpeech.warmUp()
 
-    override suspend fun speak(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit, onAudio: () -> Unit): Unit = coroutineScope {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, onAudio: () -> Unit): Unit = coroutineScope {
         val started = timer.stopwatch()
         val filler = launch {
             delay(FILLER_AFTER_TURN_END_MS)
@@ -74,7 +74,7 @@ class SentenceSpeech(
         timer.speechStopped()
     }
 
-    private suspend fun say(words: String, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
+    private suspend fun say(words: ReplyText, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         var started = false
         spokenAudio(flowOf(words), onSpoken).collect { audio ->
             val heardIn = speaker.untilQuiet
@@ -85,26 +85,30 @@ class SentenceSpeech(
         if (!started) onStart(Duration.ZERO)
     }
 
-    private fun spokenAudio(reply: Flow<String>, onSpoken: (SpokenSentence) -> Unit): Flow<ReplyAudio> = flow {
+    private fun spokenAudio(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit): Flow<ReplyAudio> = flow {
         val splitter = SentenceSplitter()
         val text = StringBuilder()
+        val toneFrom = mutableListOf<Pair<Int, Tone>>()
         var splitTo = 0
         var countedTo = 0
         suspend fun speakAndCount(sentence: String) {
-            val end = text.indexOf(sentence, splitTo) + sentence.length
-            if (speakSentence(sentence, end - countedTo, onSpoken)) countedTo = end
+            val start = text.indexOf(sentence, splitTo)
+            val end = start + sentence.length
+            val tone = toneFrom.last { it.first <= start }.second
+            if (speakSentence(sentence, tone, end - countedTo, onSpoken)) countedTo = end
             splitTo = end
         }
         reply.buffer(Channel.UNLIMITED).collect { delta ->
-            text.append(delta)
-            splitter.feed(delta).forEach { speakAndCount(it) }
+            if (delta.words.isNotEmpty()) toneFrom += text.length to delta.tone
+            text.append(delta.words)
+            splitter.feed(delta.words).forEach { speakAndCount(it) }
         }
         splitter.flush()?.let { speakAndCount(it) }
     }
 
-    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String, chars: Int, onSpoken: (SpokenSentence) -> Unit): Boolean {
+    private suspend fun FlowCollector<ReplyAudio>.speakSentence(sentence: String, tone: Tone, chars: Int, onSpoken: (SpokenSentence) -> Unit): Boolean {
         var spoken: SpokenSentence? = null
-        audioOf(sentence).collect { audio ->
+        audioOf(sentence, tone).collect { audio ->
             val startsAt = timer.stopwatch() + speaker.untilQuiet
             emit(audio)
             val endsAt = timer.stopwatch() + speaker.untilQuiet
@@ -122,8 +126,8 @@ class SentenceSpeech(
         return sentence
     }
 
-    private fun audioOf(sentence: String): Flow<ReplyAudio> =
-        textToSpeech.speak(sentence).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer)
+    private fun audioOf(sentence: String, tone: Tone): Flow<ReplyAudio> =
+        textToSpeech.speak(sentence, tone).eachWithin(VendorWait.TextToSpeechFirstAudio, VendorWait.TextToSpeechNextAudio, timer)
 
     private fun giveWay(filler: Job) {
         if (filler.isCompleted) speaker.stop()

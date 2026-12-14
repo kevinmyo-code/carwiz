@@ -13,6 +13,7 @@ import app.otto.voice.ReplyAudio
 import app.otto.voice.SpeechToText
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.TextToSpeech
+import app.otto.voice.Tone
 import app.otto.voice.VoiceVendors
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
@@ -59,5 +60,5 @@ private class ReadsTheCodes : LanguageModel {
 private class SilentVoice : TextToSpeech {
     override suspend fun warmUp() = Unit
 
-    override fun speak(sentence: String): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
 }

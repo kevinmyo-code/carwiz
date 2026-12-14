@@ -4,8 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -22,13 +20,13 @@ class TimeoutRecoveryTest {
         }
     }
 
-    private val answer = flowOf("You have ", "one code.")
+    private val answer = replyOf("You have ", "one code.")
 
     @Test
     fun aTurnWaitsForTheWarmUpThenGetsItsAnswer() = runTest {
         val parts = Parts(this, marks, warmUpMs = listOf(900))
         parts.recovery.warmUp(this)
-        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
+        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
         assertEquals(listOf("You have ", "one code."), said)
         assertEquals(900L, parts.clock.nowMs)
         assertEquals(listOf(0L), parts.warmUpsStartedAtMs)
@@ -38,7 +36,7 @@ class TimeoutRecoveryTest {
     fun aWarmUpThatTimesOutApologisesOnceMarksItAndLeavesTheTurnUnanswered() = runTest {
         val parts = Parts(this, marks, warmUpMs = listOf(60_000))
         parts.recovery.warmUp(this)
-        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
+        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
         assertEquals(emptyList(), said)
         assertEquals(listOf(WARM_UP_TIMEOUT_MS), parts.speechOut.apologisedAtMs)
         assertEquals(listOf(VendorWait.WarmUp), marks.all<TurnMark.TimedOut>().map { it.wait })
@@ -48,8 +46,8 @@ class TimeoutRecoveryTest {
     fun theTurnAfterAWarmUpTimeoutWarmsUpAgainAndIsAnswered() = runTest {
         val parts = Parts(this, marks, warmUpMs = listOf(60_000, 500))
         parts.recovery.warmUp(this)
-        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
-        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
+        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
+        val said = parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
         assertEquals(listOf("You have ", "one code."), said)
         assertEquals(listOf(0L, WARM_UP_TIMEOUT_MS), parts.warmUpsStartedAtMs)
     }
@@ -59,8 +57,8 @@ class TimeoutRecoveryTest {
         val parts = Parts(this, marks, warmUpMs = listOf(900))
         parts.recovery.warmUp(this)
         delay(400)
-        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
-        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.toList()
+        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
+        parts.recovery.answerOnceWarm(this, { "Any codes?" }) { answer }.words()
         assertEquals(listOf(0L), parts.warmUpsStartedAtMs)
     }
 

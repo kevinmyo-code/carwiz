@@ -40,11 +40,11 @@ class Transcript(private val callTime: () -> Duration) {
         }
     }
 
-    fun ottoSaying(reply: Flow<String>): Flow<String> = flow {
+    fun ottoSaying(reply: Flow<ReplyText>): Flow<ReplyText> = flow {
         var index: Int? = null
         reply.collect { delta ->
             val line = index
-            if (line == null) index = add(TranscriptLine(Who.Otto, delta, at = callTime())) else extend(line, delta)
+            if (line == null) index = add(TranscriptLine(Who.Otto, delta.words, at = callTime())) else extend(line, delta.words)
             emit(delta)
         }
     }
