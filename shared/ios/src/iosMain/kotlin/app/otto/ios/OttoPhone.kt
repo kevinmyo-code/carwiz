@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
@@ -90,7 +91,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log, TimeZone.currentSystemDefault())
     }
 
     private fun vendors(): VoiceVendors {
@@ -103,6 +104,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 }

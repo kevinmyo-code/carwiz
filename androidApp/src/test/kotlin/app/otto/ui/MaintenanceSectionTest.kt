@@ -15,6 +15,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
+import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -51,6 +52,16 @@ class MaintenanceSectionTest {
         compose.onNodeWithText(text).assertExists()
     }
 
+    private fun inCalifornia(check: () -> Unit) {
+        val phoneZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
+        try {
+            check()
+        } finally {
+            TimeZone.setDefault(phoneZone)
+        }
+    }
+
     private fun top(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
 
     @Test
@@ -69,6 +80,24 @@ class MaintenanceSectionTest {
         scrollTo("ABOUT OCT 2026")
         scrollTo("Oil change")
         assertTrue(top("Tire rotation") < top("Oil change"))
+    }
+
+    @Test
+    fun thisMonthToldOnTheLastEveningOfAMonthInCaliforniaIsThePhonesMonth() {
+        val lastEveningOfNovemberInCalifornia = Instant.parse("2026-12-01T04:00:00Z")
+        val brakes = ServiceEntry(ServiceItem.BrakePads, DoneWhen.About(0, lastEveningOfNovemberInCalifornia), null, EntrySource.Call)
+        inCalifornia {
+            show(car("GTI").copy(maintenance = MaintenanceLog(listOf(brakes))))
+            scrollTo("ABOUT NOV 2026")
+        }
+    }
+
+    @Test
+    fun aDayTheUserGaveStaysThatDayInCalifornia() {
+        inCalifornia {
+            show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil))))
+            scrollTo("SEP 1, 2026")
+        }
     }
 
     @Test

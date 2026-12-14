@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 internal class TurnStartOverOttoTest {
     private class Call(
@@ -239,7 +240,7 @@ internal class TurnStartOverOttoTest {
             ScriptedVoice(quiet(8_000)),
             turns(1_000L to 2_000L, 2_600L to 3_000L),
             speechToText,
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

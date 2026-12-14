@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class SavingCarTools(
     private var snapshot: CarSnapshot,
@@ -17,7 +18,7 @@ class SavingCarTools(
     override fun live() = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues) =
-        OttoTool.answer(call, toolPorts(book = book, maintenance = maintenance, car = snapshot, issues = issues), Units.UsCustomary, now)
+        OttoTool.answer(call, toolPorts(book = book, maintenance = maintenance, car = snapshot, issues = issues), Units.UsCustomary, now, TimeZone.UTC)
             .also { snapshot = after }
 
     override suspend fun quickCheckOffered() {

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 class FakeAnswerer(
     private val clock: TestClock,
     private val reply: List<String>,
+    private val tone: Tone = Tone.Advisor,
     private val warmUpMs: Long = 900,
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
@@ -39,7 +40,7 @@ class FakeAnswerer(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
-    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
+    override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         turns += turn
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
@@ -50,7 +51,7 @@ class FakeAnswerer(
         }
         for (piece in reply) {
             delay(perPieceMs)
-            emit(piece)
+            emit(ReplyText(piece, tone))
         }
     }
 }

@@ -1,0 +1,62 @@
+package app.otto.voice
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
+
+class ToolAnswers(
+    private val tools: CarTools,
+    private val issues: KnownIssues,
+    private val timer: TurnTimer,
+    private val consult: ConsultTool,
+    private val feedback: FeedbackTool,
+) {
+    class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
+
+    class RunningConsult {
+        var finished = false
+    }
+
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering {
+        timer.toolCalled(call)
+        return when (call.name) {
+            OttoTool.Consult.toolName -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
+            OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
+            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+        }
+    }
+
+    private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering =
+        when (val gate = consult.admit(ottoSpoke, userTurns, userSaid)) {
+            is ConsultGate.Eligible -> consulting(call, gate.why)
+            is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
+            is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
+        }
+
+    private fun outcomeOf(answer: ToolAnswer): ToolOutcome = when (answer) {
+        is ToolAnswer.Told -> ToolOutcome.Told(answer.told)
+        is ToolAnswer.Saved -> ToolOutcome.Saved(answer.told, answer.save)
+    }
+
+    private fun CoroutineScope.consulting(call: ModelEvent.ToolCall, why: ConsultWhy): Answering {
+        val running = RunningConsult()
+        val outcome = async {
+            try {
+                answerOf(call, VendorWait.Consult) { consult.run(call, why) }
+            } finally {
+                running.finished = isActive
+            }
+        }
+        return Answering(outcome, running)
+    }
+
+    private suspend fun <T : Any> answerOf(call: ModelEvent.ToolCall, wait: VendorWait, run: suspend () -> T): T {
+        val started = timer.stopwatch()
+        val result = timer.within(wait) { run() }
+        issues.want(tools.car())
+        timer.toolRan(call.name, started)
+        return result
+    }
+}

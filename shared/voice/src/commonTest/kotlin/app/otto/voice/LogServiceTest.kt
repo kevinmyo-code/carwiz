@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class LogServiceTest {
     private val now = Instant.parse("2026-12-13T09:00:00Z")
@@ -26,7 +27,7 @@ class LogServiceTest {
         into: MaintenanceBook = book,
         details: CarDetailsBook = lastWeek,
         units: Units = Units.UsCustomary,
-    ) = OttoTool.answer(ModelEvent.ToolCall("log_service", mapOf(*arguments)), toolPorts(book = details, maintenance = into), units, now)
+    ) = OttoTool.answer(ModelEvent.ToolCall("log_service", mapOf(*arguments)), toolPorts(book = details, maintenance = into), units, now, TimeZone.UTC)
 
     private suspend fun log(vararg arguments: Pair<String, String>, into: MaintenanceBook = book, details: CarDetailsBook = lastWeek, units: Units = Units.UsCustomary) =
         answer(*arguments, into = into, details = details, units = units).told

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 sealed interface ParameterType {
     data object Integer : ParameterType
@@ -90,20 +91,20 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         private val SECONDS = 10..300
         const val SECONDS_ARGUMENT = "seconds"
 
-        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant): ToolAnswer = with(ports) {
+        suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant, zone: TimeZone): ToolAnswer = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
                 SummarizeLiveData -> ToolAnswer.Told(
                     call.arguments[SECONDS_ARGUMENT]?.toDoubleOrNull()?.toInt()
                         ?.let { LiveReport.summary(readings.live(), it.coerceIn(SECONDS)) }
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
-                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now)
-                LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now)
+                SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
+                LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
                 ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
                 ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
                 ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
-                LookUpKnownIssues -> ToolAnswer.Told(issues.report(car()))
+                LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
                 SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
             }

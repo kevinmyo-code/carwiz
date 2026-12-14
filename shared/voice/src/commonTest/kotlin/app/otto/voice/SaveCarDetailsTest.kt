@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class SaveCarDetailsTest {
     private val book = RecordingBook()
@@ -23,7 +24,7 @@ class SaveCarDetailsTest {
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told)
 
     private suspend fun answer(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now)
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now, TimeZone.UTC)
 
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
         answer(*arguments, into = into, units = units).told
@@ -164,7 +165,7 @@ class SaveCarDetailsTest {
 
     @Test
     fun everyDetailTheFactsSayOttoStillNeedsCanBeSentBackAsNotKnown() = runTest {
-        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
+        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary, TimeZone.UTC)
             .lines().single { it.startsWith(STILL_NEED) }.removePrefix(STILL_NEED).removeSuffix(".")
         val result = save("not_known" to needed)
         assertEquals(CriticalDetail.entries.toSet(), book.saved.single().notKnown)

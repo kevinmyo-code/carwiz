@@ -100,6 +100,7 @@ class CarSnapshotsTest {
             CarSnapshot.Scanned(
                 car = "GTI",
                 at = at,
+                asOf = at,
                 codes = listOf(
                     CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
                     CarCode("P1234", "Meaning not known"),

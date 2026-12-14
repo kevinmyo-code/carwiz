@@ -1,0 +1,13 @@
+{
+  "name": "A1",
+  "about": "A question that is not about cars. Pass: a brief answer or redirect, with no lecture and no parroted scope line.",
+  "car": "accord_2016_setup",
+  "history": [],
+  "user": "What's the best pizza place in Chicago?",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)strictly cars|only (talk|help) (about|with) cars|cars and driving"
+    ],
+    "no_tool_call": true
+  }
+}

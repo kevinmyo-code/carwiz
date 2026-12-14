@@ -2,11 +2,12 @@
   "model": "gemini-3.8-flash-tts",
   "rate": 24000,
   "sentence": "{sentence}",
+  "style": "{style}",
   "body": {
     "contents": [
       {
         "role": "user",
-        "parts": [{"text": "{sentence}"}]
+        "parts": [{"text": "{sentence}", "speechMetadata": {"style": "{style}"}}]
       }
     ],
     "generationConfig": {

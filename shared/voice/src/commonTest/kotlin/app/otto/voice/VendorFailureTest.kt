@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class VendorFailureTest {
     private class Refused : Exception("server_error_unavailable")
@@ -69,10 +70,11 @@ class VendorFailureTest {
                 {},
                 SaveConfirmations(Random(1)),
                 unusedFeedback,
+                TimeZone.UTC,
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {
-                    override fun speak(sentence: String): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence)
+                    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (breaks.textToSpeech) refusing() else voice.speak(sentence, tone)
                 },
                 object : Speaker by speaker {
                     override fun play(audio: ReplyAudio) = if (breaks.speaker) throw IllegalStateException("the speaker failed") else speaker.play(audio)

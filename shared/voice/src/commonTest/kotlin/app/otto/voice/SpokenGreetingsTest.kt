@@ -53,7 +53,7 @@ class SpokenGreetingsTest {
     @Test
     fun beforeOttosOwnQuestionThePickupAsksNothing() {
         assertEquals(hellos, pickups(setup).toSet())
-        assertTrue(greetings(setup).all { it.followUp == OttoLine.Spoken(setup.question) })
+        assertTrue(greetings(setup).all { it.followUp == OttoLine.Spoken(setup.question, Tone.Advisor) })
     }
 
     @Test

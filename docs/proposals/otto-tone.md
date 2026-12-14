@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Nothing here is built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is built, and Kevin listens to it on a call before merge. See [what pull request 3 built](#what-pull-request-3-built). Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -126,12 +126,13 @@ The style strings live in one place, `GeminiToneStyle`. The clip renderer needs 
 
 ## Noticing a repeat or frustration
 
-`UserCues` (new, `shared/voice`) reads the final transcript and the last turns before the model request. It returns `None`, `Repeat`, or `Frustrated`. Each phrase list is a table in that one file.
+`UserCues` (new, `shared/voice`) reads the final transcript and the last turns before the model request. It returns `None`, `Repeat`, `Frustrated`, or `Swearing`. Each phrase list is a table in that one file.
 
 | Cue | From the user's words | From the turn history |
 | --- | --- | --- |
 | `Repeat` | "say that again", "repeat that", "didn't catch", "didn't hear", "come again", "one more time", or a turn that is only "what", "sorry", "pardon", or "huh". | None on its own. |
-| `Frustrated` | "not listening", "already told you", "that's not what I asked", "this isn't working", "forget it", or swearing. | A second `Repeat` in a row, or the user's question asked again within 2 turns after Otto answered it. |
+| `Frustrated` | "not listening", "already told you", "that's not what I asked", "this isn't working", or "forget it". | A second `Repeat` in a row, or the user's question asked again within 2 turns after Otto answered it. |
+| `Swearing` | Swearing with no other cue. It sets no tone and adds no line. | None. |
 
 The rules favour precision. A false "sorry about that" sounds worse than a missed one.
 
@@ -169,7 +170,7 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 | A reply opened with "That's all I need". | `SETUP_GUIDE` says it only in the reply right after the last listed detail is saved, and never to open a reply about something else. If it recurs, the app speaks it as a fixed line, as it does the save confirmations. |
 | "What can you do?" got only the maintenance quick check. | Add: "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, and help set up an adapter." |
 
-Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. carwiz has no such harness yet.
+Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. [#247](https://github.com/kevinmyo-code/carwiz/issues/247) adds it as the model gates in [`tools/gates/`](../../tools/gates/README.md). The road-test questions are not cases yet.
 
 ## Latency plan
 
@@ -219,6 +220,23 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 - [ ] Live: one real request from the renderer with a style returns audio. On a call, "my check engine light is on" logs `tone tone=concerned source=model`, and no tag shows on screen.
 - [ ] Perf: the latency plan, against the dev baseline.
 
+#### What pull request 1 built
+
+Pull request 1 is #244. It also fixes #240, so the records disclaimer covers only the user's own car. It settles these points that the plan left open.
+
+- The tag of the first model round that has words sets the reply's tone. If that round has no tag, the last tag from an earlier round of the same turn with no words, such as a round that only calls a tool, sets it. Otherwise the tone is `Advisor`. The mark says `source=model` only when a tag was seen.
+- `ToneTag` also drops the whitespace right after a removed tag at the start of the reply, and after a tag that follows whitespace, so no leading or double space reaches the screen.
+- A tag word is ASCII letters, spaces, `_`, or `-`. An unknown word gives `Advisor` and logs `source=unknown`. No rule sets a tone yet, so `source=rule` comes in pull request 3.
+- After a 400 on a styled sentence, the style stays off for the rest of the call only if the unstyled retry returns audio.
+- `speech-request.json` keeps no style until pull request 2, so that the renderer never sends an unfilled placeholder.
+
+The orchestrator measured these on the laptop and reported them on #244.
+
+- A live `streamGenerateContent` request with `speechMetadata.style` returned audio. Time to the first event was 650 ms to 790 ms, with and without the style, which is about the same.
+- Gates T1 to T4, 5 runs each, passed 20 of 20. T1, a check engine light, opened with `[tone:concerned]`. T2, small talk, was never concerned. T3 and T4, about other vehicles, gave no records disclaimer and did not name the user's car.
+
+Kevin has not heard it on a call yet, and the latency bench has not run.
+
 ### 2. All tones and the fixed clips
 
 - [ ] Depends on: 1.
@@ -229,6 +247,18 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 - [ ] Live: Kevin hears each tone on the scripted call and tunes the style words.
 - [ ] Perf: the latency plan, against pull request 1.
 
+#### What pull request 2 built
+
+- The brief's tone rule lists all six tones with their uses, in 84 words. `Relaxed` took small talk from `Advisor`'s use.
+- When the first model round with words has no tag, the last tag from an earlier round of the turn with no words sets the tone.
+- `ToneGuard` judges each sentence of a `Relaxed` reply until one names a safety condition, then speaks that sentence and the rest as `Advisor`, and logs `tone_guard from=relaxed to=advisor`. It matches whole-word stems: pull over, stop driving, overheating, running hot, coolant temperature, oil pressure, brakes or braking, smoke, and a flashing or blinking light. A brake light, brake pads, and a flashed tune do not count. One guard serves a reply and its re-say after a hold.
+- `ToneTag` drops whitespace at the head of a round before it looks for a tag.
+- `lines.json` names each kind's tone by its enum name, and `tone-styles.json` keys each style by the tone's name.
+- `speech-request.json` carries a `{style}` placeholder beside `{sentence}`.
+- Each manifest entry records the style its clip was rendered in, and `FixedClipsAssetsTest` pins it to the style of its kind's tone. A style change marks a clip stale.
+- All 12 clips were rendered again in their styles on 2026-12-14, on the laptop, in f6dc5cc. To render stale clips again, run `python tools/fixed_clips/render_fixed_clips.py --dry-run` from the repository root with `GEMINI_API_KEY` in `local.properties`, then the same command without `--dry-run`.
+- On the gates, T7, "Can you say that again?", got `advisor` in 5 of 5 runs and never `slower`, so pull request 3 sets `Slower` in code.
+
 ### 3. Repeat and frustration
 
 - [ ] Depends on: 2.
@@ -238,6 +268,19 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 - [ ] Unit: each phrase in the table, each history rule, and a sentence close to a cue that must not trigger, such as "what does P0420 mean".
 - [ ] Live: on a call, one repeat and one frustrated turn. Each logs its `user_cue` and its tone.
 - [ ] Perf: the latency plan. The cue check runs on text the phone already has, so it should add under 1 ms (inferred).
+
+#### What pull request 3 built
+
+- `UserCues` holds the phrase tables. Each phrase is a whole-word pattern on the lowercased words, with punctuation removed and the three common apostrophes read as one. A repeat phrase must be the whole turn or its end, so "I didn't hear you" and "can you repeat?" are repeats, and "I didn't hear it click this morning" and "repeat that scan for me" are not. "Didn't hear", "didn't catch", "didn't get", and "couldn't hear" need "I" before them. "One more time" counts only after "say that" or a like verb and object, or alone. "What was that?", "what did you say?", "pardon me?", and "excuse me?" count only as the whole turn. "Come again" and "forget it" count only at the start of the turn.
+- Swearing is a small list: fuck and its forms, shit, bullshit, damn it, dammit, goddamn, wtf, and bloody hell. "Damn" alone does not count.
+- Swearing with no other cue is its own cue, `Swearing`, by Kevin's ruling on #246, 2026-12-13: "swearing alone changes nothing; the model picks the tone". It forces no tone and adds no line, so the model's tag stands, and the turn logs `user_cue cue=swearing source=words`. A user who swears at a flashing oil light is alarmed, and needs `Steady` and "pull over" first, not an apology. Swearing beside a frustrated phrase is still `Frustrated`, and beside a repeat phrase is a `Repeat`.
+- A question asked again means the same words, of four or more, as one of the user's last two turns, that Otto answered in words with no tool call. It does not count when Otto's last line ends in a question mark, so the same answer to Otto's next question, such as "I have no idea" in the quick check, is not frustration. It does not count when the turn's request holds live values, so asking for the coolant temperature twice is polling. It does not count after a tool answered, so asking again after "I can't reach the adapter" is a retry. The check reads the live values of the current turn, not of the earlier ask, because the conversation does not record them.
+- A second repeat in a row counts as frustration only when Otto said something after the first. Two repeats with no Otto words between are one `Repeat` if Otto said something earlier, and no cue otherwise.
+- A frustrated phrase wins over a repeat phrase in the same turn. A repeat before Otto has said anything is no cue, so the model answers it as it would any turn.
+- Otto answers a repeat through the model, with `Slower` forced and the repeat line added, as the plan says. The app does not speak the last reply again word for word, because the plan asks for a shorter answer in simpler words, and the last reply may have been cut or may hold a tool's check-in line.
+- `ModelRequest.cue` carries the cue for its turn only. The Gemini adapter adds the cue's line after the live values in the latest user message. The stored history keeps the user's own words. A speculative request reads the cue from its guess, so a kept guess carries the same cue.
+- `ToneGuard` acts only on `Relaxed`, so a forced `Sorry` or `Slower` passes it unchanged. App-written lines stay `Advisor`.
+- The brief did not change.
 
 ## Tests
 

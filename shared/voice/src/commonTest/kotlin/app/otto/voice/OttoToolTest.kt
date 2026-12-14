@@ -8,11 +8,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class OttoToolTest {
     private fun summarize(seconds: String) = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to seconds))
 
-    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST).told
+    private suspend fun answer(call: ModelEvent.ToolCall, live: LiveWindow) = OttoTool.answer(call, toolPorts(FakeCarReadings(live)), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
     fun aSummaryForACarThatSupportsNoLiveValueSaysSoPlainly() = runTest {

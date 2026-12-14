@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class SpeechWithNoAudioCallTest {
     private val log = mutableListOf<String>()
@@ -54,7 +55,7 @@ class SpeechWithNoAudioCallTest {
 
     private fun TestScope.startCall(): OttoCall {
         val fakes = fakeVendors()
-        val voice = GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope)
+        val voice = GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope) {}
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, RecordingRouting()),
@@ -64,6 +65,7 @@ class SpeechWithNoAudioCallTest {
             NoKnowledge,
             rememberNothing,
             VoiceLog { log += it },
+            TimeZone.UTC,
             testScheduler.timeSource,
         )
         backgroundScope.launch { call.run() }

@@ -29,6 +29,7 @@ import app.otto.voice.ToolAnswer
 import app.otto.voice.ToolPorts
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.datetime.TimeZone
 
 internal class NoAdapterCarTools(private val units: Units) : CarTools {
     override fun car(): CarSnapshot = CarSnapshot.NoCar
@@ -39,7 +40,7 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         if (call.name in SAVING_TOOLS) ToolAnswer.Told(NOT_SAVED)
-        else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now())
+        else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now(), TimeZone.currentSystemDefault())
 
     override suspend fun quickCheckOffered() {
         NoGarage.quickCheckOffered()

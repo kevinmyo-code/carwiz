@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 class OttoCall(
     first: AudioMode,
@@ -20,6 +21,7 @@ class OttoCall(
     knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
+    zone: TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
 ) {
     private val started = clock.markNow()
@@ -40,6 +42,7 @@ class OttoCall(
         ModelAndTools(
             vendors.model, car, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
             FeedbackTool(vendors.feedback, recentMarks, log),
+            zone,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
