@@ -16,6 +16,7 @@ class DataDeletion(
     private val callRunning: () -> Boolean,
     private val log: DebugLog,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val uploadsHeld: suspend (suspend () -> DeletionEnd) -> DeletionEnd = { it() },
 ) {
     private sealed interface Stored {
         data class Token(val value: String) : Stored
@@ -25,7 +26,9 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    suspend fun delete(): DeletionEnd {
+    suspend fun delete(): DeletionEnd = uploadsHeld { deleteNow() }
+
+    private suspend fun deleteNow(): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
         val read = attempt("install token not read") { token.stored()?.let(Stored::Token) ?: Stored.None } ?: Stored.Unreadable
         val stored = when (read) {

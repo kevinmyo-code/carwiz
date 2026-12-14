@@ -56,6 +56,25 @@ class DataDeletionTest {
     }
 
     @Test
+    fun theWholeDeletionRunsWhileTranscriptUploadsAreHeld() = runTest {
+        val steps = mutableListOf<String>()
+        val held = DataDeletion(
+            token,
+            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            phone = { true.also { steps += "phone" } },
+            callRunning = { false },
+            log = DebugLog.Off,
+            uploadsHeld = { work ->
+                steps += "held"
+                work().also { steps += "released" }
+            },
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), held.delete())
+        assertEquals(listOf("held", "phone", "released"), steps)
+    }
+
+    @Test
     fun anInstallTheServerNoLongerKnowsCountsAsDeleted() = runTest {
         server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())

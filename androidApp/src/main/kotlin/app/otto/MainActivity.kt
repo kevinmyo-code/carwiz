@@ -44,7 +44,10 @@ class MainActivity : ComponentActivity() {
 
     private val history: PastCallsViewModel by viewModels {
         viewModelFactory {
-            initializer { PastCallsViewModel((application as OttoApplication).callHistory) }
+            initializer {
+                val app = application as OttoApplication
+                PastCallsViewModel(app.callHistory, app.transcriptUploader)
+            }
         }
     }
 

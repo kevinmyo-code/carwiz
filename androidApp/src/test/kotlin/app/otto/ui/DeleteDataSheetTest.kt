@@ -87,7 +87,7 @@ class DeleteDataSheetTest {
         compose.onNodeWithText("Delete my data").performScrollTo().performClick()
         compose.onNodeWithText(
             "Otto deletes your cars, scans, adapters, past calls and debug log from this phone. " +
-                "It also deletes this phone's install and voice turn records from Otto's server. " +
+                "It also deletes this phone's install, voice turn records and uploaded call transcripts from Otto's server. " +
                 "Your appearance and Help improve Otto settings stay.",
         ).assertExists()
         assertEquals(0, phoneDeletions)
