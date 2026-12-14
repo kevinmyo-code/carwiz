@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull requests 2 and 3 are not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built except for the clips. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -245,6 +245,15 @@ Kevin has not heard it on a call yet, and the latency bench has not run.
 - [ ] Unit: `ToneGuard` on safety sentences. The renderer self-test marks a clip stale on a style change. A test pins `tone-styles.json` to `GeminiToneStyle`.
 - [ ] Live: Kevin hears each tone on the scripted call and tunes the style words.
 - [ ] Perf: the latency plan, against pull request 1.
+
+#### What pull request 2 built
+
+- The brief's tone rule lists all six tones with their uses, in 84 words. `Relaxed` took small talk from `Advisor`'s use.
+- `ToneGuard` judges only the first sentence of a `Relaxed` reply. A sentence that names a flashing light must also say "light", so flashing a tune does not count.
+- `lines.json` names each kind's tone by its enum name, and `tone-styles.json` keys each style by the tone's name.
+- `speech-request.json` carries a `{style}` placeholder beside `{sentence}`.
+- Each manifest entry records its style. The clips on disk were rendered with no style, so the stale check marks all 12 of them stale. If only the `Sorry` clips changed style, 2 would be stale.
+- The clips are not rendered yet. From the repository root on a laptop with `GEMINI_API_KEY` in `local.properties`, run `python tools/fixed_clips/render_fixed_clips.py --dry-run`, then the same command without `--dry-run`.
 
 ### 3. Repeat and frustration
 
