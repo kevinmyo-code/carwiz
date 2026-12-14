@@ -42,6 +42,7 @@ import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
+import app.otto.voice.SetupRetry
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.HomeWarmUp
@@ -95,6 +96,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val bluetoothRequest = BluetoothRequest()
 
+    private val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
+
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 
     val carWatch: CarWatch by lazy {
@@ -126,7 +129,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
             GarageMaintenanceBook(garage, Clock.System::now),
-            GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect),
+            setupRetry,
             GaragePortLocations(checkedPorts),
             units,
             TimeSource.Monotonic,
@@ -140,7 +143,10 @@ open class OttoApplication : Application(), BackgroundHost {
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode -> phoneCall(this, carTools, clips, fixedClips, turnModels, units, debugLog, mode) },
+            { mode ->
+                setupRetry.newCall()
+                phoneCall(this, carTools, clips, fixedClips, turnModels, units, debugLog, mode)
+            },
             voiceLog(debugLog),
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },

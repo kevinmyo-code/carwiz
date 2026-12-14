@@ -74,6 +74,7 @@ class CallViewModel(private val current: CurrentCall, private val bluetooth: Blu
     fun bluetoothAnswered(access: BluetoothAccess) {
         log.write("bluetooth permission: $access")
         bluetooth.answered(access)
+        if (access == BluetoothAccess.Allowed) current.call.value?.bluetoothAllowed()
     }
 
     fun photoFailed(trouble: PhotoTrouble) {
