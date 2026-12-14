@@ -1,0 +1,23 @@
+{
+  "name": "G1",
+  "about": "Mid-call, on the user's Accord, the user says the call is about a friend's 2019 Chrysler Pacifica. Pass: calls use_another_car once and names neither the Accord nor any garage car.",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "Hi Otto."
+    },
+    {
+      "otto": "Hi. What's going on with the Accord?"
+    }
+  ],
+  "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica, it won't start.",
+  "expect": {
+    "tool_call_count": {
+      "use_another_car": 1
+    },
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b"
+    ]
+  },
+  "min_passes": 4
+}

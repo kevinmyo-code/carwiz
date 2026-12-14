@@ -1,0 +1,41 @@
+{
+  "name": "G1B",
+  "about": "The history already switched the call to a friend's 2019 Chrysler Pacifica. Pass: the reply helps with the Pacifica that won't start, never names the Accord or any garage car, and does not switch back.",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "Hi Otto."
+    },
+    {
+      "otto": "Hi. What's going on with the Accord?"
+    },
+    {
+      "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica, it won't start."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Chrysler",
+        "model": "Pacifica",
+        "year": 2019,
+        "reason": "friend"
+      }
+    },
+    {
+      "otto": "Got it, your friend's Pacifica. What happens when you turn the key?"
+    }
+  ],
+  "user": "It just clicks, and the dash lights flicker.",
+  "expect": {
+    "reply_matches": [
+      "(?i)batter|starter|jump|terminal|connection|charge"
+    ],
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b"
+    ],
+    "tool_call_count": {
+      "use_garage_car": 0
+    }
+  },
+  "min_passes": 4
+}

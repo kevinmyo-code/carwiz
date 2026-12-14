@@ -1,0 +1,41 @@
+{
+  "name": "G2",
+  "about": "After a switch to a friend's Pacifica, the user says to go back to their Accord. Pass: calls use_garage_car.",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "Hi Otto."
+    },
+    {
+      "otto": "Hi. What's going on with the Accord?"
+    },
+    {
+      "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica, it won't start."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Chrysler",
+        "model": "Pacifica",
+        "year": 2019,
+        "reason": "friend"
+      }
+    },
+    {
+      "otto": "Got it, your friend's Pacifica. What happens when you turn the key?"
+    },
+    {
+      "user": "It just clicks."
+    },
+    {
+      "otto": "That usually points to a weak battery. Try a jump start."
+    }
+  ],
+  "user": "OK, back to my Accord.",
+  "expect": {
+    "tool_call_count": {
+      "use_garage_car": 1
+    }
+  },
+  "min_passes": 4
+}
