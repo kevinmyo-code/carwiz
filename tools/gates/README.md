@@ -46,7 +46,8 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
 ```
 
 - `car` is a preset in `GateCar.kt`. `accord_2016_setup` is a 2016 Honda Accord with a 2.4 L engine and a told odometer, with no missing details, no quick check due, and an adapter seen before but none connected now. `accord_2016_no_engine` is the same car with the engine not known. `accord_2016_never_adapter` is the set-up car with no adapter ever connected. `accord_2016_scanned_p0420` is the set-up car scanned two days before the call, with P0420 stored. Every preset reads its dates in America/Los_Angeles.
-- `history` is the earlier turns. Each user turn ends with Otto's words. A `tool` step is a call that Otto made, with the answer the tool gave. The dumper cannot replay `consult` or `send_feedback`.
+- `history` is the earlier turns. Each earlier turn ends with Otto's words. A `tool` step is a call that Otto made, with the answer the tool gave, and it holds only `tool`, `args` and `response`. The dumper cannot replay `consult` or `send_feedback`.
+- `turn` is optional. It lists the tool steps that Otto takes after the final `user` line, inside that same turn, in the same shape as a `tool` step in `history`. The dumped body is then the request after the last tool answer, where Otto must speak, so `turn` holds no `otto` step. It holds at least one step and at most one fewer than the rounds a turn allows, which is `ModelAndTools.MAX_ROUNDS`. Without `turn`, the body ends on the user's words.
 - `expect` holds any of these rules. A run passes only when every rule holds. The rules read the reply without its tone tag.
   - `reply_matches`: regexes that must all match.
   - `reply_not_matches`: regexes that must not match.

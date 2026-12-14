@@ -5,12 +5,15 @@ import app.otto.voice.OttoTool
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
+
+    private val callKeys = setOf("tool", "args", "response")
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
@@ -26,7 +29,8 @@ object GateCases {
         val name = case.text("name")
         require(name == fileName) { "$fileName.json names its case $name; name the file after the case" }
         return try {
-            GateCase(name, GateCar.of(case.text("car")), turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject }), case.text("user"))
+            val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
+            GateCase(name, GateCar.of(case.text("car")), history, case.text("user"), turn(case["turn"]))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -58,7 +62,21 @@ object GateCases {
         return turns
     }
 
+    private fun turn(field: JsonElement?): List<GateRound.Called> {
+        if (field == null) return emptyList()
+        val steps = requireNotNull(field as? JsonArray) { "\"turn\" must be a list of tool steps" }.map { it.jsonObject }
+        require(steps.isNotEmpty()) { "\"turn\" is empty; leave it out, or list the tool steps that follow the user's words" }
+        val most = ModelAndTools.MAX_ROUNDS - 1
+        require(steps.size <= most) { "\"turn\" has ${steps.size} tool steps, but Otto must speak by round ${ModelAndTools.MAX_ROUNDS}, so it has at most $most" }
+        return steps.map { step ->
+            require("otto" !in step) { "\"turn\" stops where Otto must speak, so it holds tool steps only, not $step" }
+            call(step)
+        }
+    }
+
     private fun call(step: JsonObject): GateRound.Called {
+        val unknown = step.keys - callKeys
+        require(unknown.isEmpty()) { "a tool step holds only ${callKeys.joinToString()}, not ${unknown.sorted().joinToString()}: $step" }
         val tool = step.text("tool")
         require(tool in replayable) { "the dumper cannot replay a call to $tool; it replays ${replayable.sorted().joinToString()}" }
         return GateRound.Called(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))

@@ -2,7 +2,7 @@ package app.otto.gates
 
 import kotlinx.serialization.json.JsonObject
 
-data class GateCase(val name: String, val car: GateCar, val history: List<GateTurn>, val user: String)
+data class GateCase(val name: String, val car: GateCar, val history: List<GateTurn>, val user: String, val turn: List<GateRound.Called>)
 
 data class GateTurn(val user: String, val rounds: List<GateRound>)
 

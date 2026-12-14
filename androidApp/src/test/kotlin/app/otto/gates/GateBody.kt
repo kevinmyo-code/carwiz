@@ -34,7 +34,7 @@ object GateBody {
     private const val CLOSING_WORDS = "The gate case ends here."
 
     fun of(case: GateCase): JsonObject = runBlocking {
-        val rounds = case.history.flatMap { it.rounds } + GateRound.Said(CLOSING_WORDS)
+        val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedGeminiStream(rounds.map(::reply))
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().map { it.response })
         val answerer = ModelAndTools(
@@ -50,7 +50,7 @@ object GateBody {
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
         (case.history.map { it.user } + case.user).forEach { said -> answerer.answer(ModelMessage.UserSaid(said)).toList() }
-        check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than its history scripts" }
+        check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
         stream.asked.last()
     }
 

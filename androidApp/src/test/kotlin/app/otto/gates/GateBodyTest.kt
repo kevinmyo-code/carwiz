@@ -18,17 +18,25 @@ class GateBodyTest {
 
     private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
 
-    private fun case(history: String, car: String = "accord_2016_setup") =
-        GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"}""")
+    private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
+        GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
+
+    private fun calledName(content: JsonObject) = parts(content).single().getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content
+
+    private fun answered(content: JsonObject) = parts(content).single().getValue("functionResponse").jsonObject
+
+    private fun answerText(content: JsonObject) = answered(content).getValue("response").jsonObject.getValue("result").jsonPrimitive.content
 
     @Test
-    fun everySeedCaseBuildsABodyThatEndsOnItsUserTurn() {
+    fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
         val cases = GateCases.all()
         assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1")), cases.map { it.name }.toString())
         cases.forEach { case ->
-            val last = contents(GateBody.of(case)).last()
-            assertEquals("user", last.getValue("role").jsonPrimitive.content, case.name)
-            assertTrue(case.user in texts(last), case.name)
+            val turns = contents(GateBody.of(case))
+            val userAt = turns.indexOfLast { case.user in texts(it) }
+            assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
+            assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
+            case.turn.lastOrNull()?.let { assertEquals(it.response, answerText(turns.last()), case.name) }
         }
     }
 
@@ -89,6 +97,51 @@ class GateBodyTest {
     fun aToolTheDumperCannotReplayIsRefused() {
         val history = """[{"user": "Look deeper."}, {"tool": "consult", "args": {}, "response": "Done."}, {"otto": "Done."}]"""
         assertFailsWith<IllegalArgumentException> { case(history) }
+    }
+
+    @Test
+    fun aTurnDumpsTheRequestAfterItsLastToolAnswer() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}]"""
+        val turns = contents(GateBody.of(case("[]", turn = turn)))
+        assertEquals(listOf("user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertTrue("What does P0420 mean?" in texts(turns[0]), texts(turns[0]).toString())
+        assertEquals("connect_adapter", calledName(turns[1]))
+        assertEquals("connect_adapter", answered(turns[2]).getValue("name").jsonPrimitive.content)
+        assertEquals("The adapter is not connected.", answerText(turns[2]))
+    }
+
+    @Test
+    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswer() {
+        val turn = """[
+            {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
+            {"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}
+        ]"""
+        val turns = contents(GateBody.of(case("[]", turn = turn)))
+        assertEquals(listOf("read_freeze_frame", "connect_adapter"), listOf(calledName(turns[1]), calledName(turns[3])))
+        assertEquals("The adapter is not connected.", answerText(turns.last()))
+    }
+
+    @Test
+    fun aTurnThatEndsOnOttosWordsIsRefused() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "Not connected."}, {"otto": "Tap Allow."}]"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = turn) }
+    }
+
+    @Test
+    fun anEmptyTurnIsRefused() {
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = "[]") }
+    }
+
+    @Test
+    fun aTurnStepWithAnUnknownKeyIsRefused() {
+        val turn = """[{"tool": "connect_adapter", "args": {}, "response": "Not connected.", "said": "Tap Allow."}]"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = turn) }
+    }
+
+    @Test
+    fun aTurnWithNoRoundLeftForWordsIsRefused() {
+        val call = """{"tool": "connect_adapter", "args": {}, "response": "Not connected."}"""
+        assertFailsWith<IllegalArgumentException> { case("[]", turn = "[$call, $call, $call]") }
     }
 
     @Test
