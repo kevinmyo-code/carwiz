@@ -63,6 +63,64 @@ internal class AppNoticedTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun anAllowDuringATurnThatHearsNothingIsAnsweredOnceTheTurnIsDropped() = runTest {
+        val call = CoordinatedCall(this, noiseTurn, heard = listOf("Any codes on my car?", ""))
+        call.allowAt(5_500)
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] in 6_000L..7_000L, "app turn at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun anAllowDuringABlipThatIsLetGoIsAnsweredOnceOttoFinishesPlaying() = runTest {
+        val call = CoordinatedCall(
+            this,
+            ScriptedTurns(
+                1_000L to TurnEvent.UserStarted(),
+                2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                3_000L to TurnEvent.UserStarted(),
+                3_400L to TurnEvent.UserFinished(TurnEndReason.Early),
+                30_000L to TurnEvent.MicCut,
+            ),
+            heard = listOf("Any codes on my car?", ""),
+            sentenceAudio = 2_000.milliseconds,
+            replyAudioPlays = true,
+        )
+        call.allowAt(3_200)
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.TurnLetGo(WordsMissing.NoWords)), call.marks.all<TurnMark.TurnLetGo>())
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 4_800, "app turn at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun anAllowDuringAHoldIsAnsweredWhenTheCallResumes() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet)
+        launch {
+            delay(5_000)
+            call.coordinator.hold()
+            delay(500)
+            call.answerer.owesAppTurn = true
+            call.coordinator.notice(allowed)
+            delay(1_500)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 7_000, "app turn at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun anAllowWhileOttosLastWordsStillPlayWaitsForThemAndStopsNothing() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet, sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.allowAt(3_000)
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 4_800, "app turn at ${call.answerer.turnsAtMs}")
+        assertTrue(call.speechOut.stoppedAtMs.none { it < 4_800 }, "stopped at ${call.speechOut.stoppedAtMs}")
+    }
+
+    @Test
     fun anAllowWithNothingOwedDoesNothing() = runTest {
         val call = CoordinatedCall(this, aTurnThenQuiet)
         launch {
