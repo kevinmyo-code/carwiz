@@ -16,7 +16,7 @@ import app.otto.model.Vin
 import app.otto.theme.OttoTheme
 
 @Composable
-fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, onAdd: (String) -> Unit, onJustCheck: () -> Unit, onDismiss: () -> Unit) {
+fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, onAdd: (String) -> Unit, onJustCheck: (() -> Unit)?, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     val addIsMain = couldBe.isEmpty()
     Sheet(
@@ -39,7 +39,7 @@ fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, on
             if (couldBe.size == 1) MainButton(text, { onClaim(car.id) }, wide) else SecondButton(text, { onClaim(car.id) }, wide)
         }
         Field(name, { name = it }, label = stringResource(R.string.car_name))
-        SecondButton(stringResource(R.string.new_car_just_check), onJustCheck, Modifier.fillMaxWidth())
+        onJustCheck?.let { SecondButton(stringResource(R.string.new_car_just_check), it, Modifier.fillMaxWidth()) }
     }
 }
 

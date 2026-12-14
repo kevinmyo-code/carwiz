@@ -108,7 +108,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
 
-    private val guestReads: GarageGuestReads by lazy { GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::forgetCallReads) }
+    private val guestReads: GarageGuestReads by lazy { GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar) }
 
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 

@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.model.Units
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
@@ -130,6 +131,8 @@ object GateBody {
 
         override suspend fun quickCheckOffered() = Unit
 
-        override fun forgetKeptReads() = Unit
+        override suspend fun movedToGuest() = Unit
+
+        override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
     }
 }

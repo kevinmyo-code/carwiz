@@ -19,6 +19,8 @@ sealed interface LiveState {
 
     data object Guest : LiveState
 
+    data object InAnotherCar : LiveState
+
     data class CarSilent(val reason: String) : LiveState
 
     data object NothingSupported : LiveState

@@ -138,16 +138,28 @@ class GuestAdapterReadTest {
     }
 
     @Test
-    fun everyChangeOfCarForgetsTheReadsKeptFromTheCarBefore() = runTest {
+    fun everyChangeOfCarTellsTheAdapterSideWhichCarTheCallIsOn() = runTest {
         val tools = tools()
         tools.run(friendsCar, issues)
-        assertEquals(1, reads.forgets)
+        assertEquals(listOf("guest"), reads.moves)
         tools.run(connect, issues)
-        assertEquals(2, reads.forgets)
+        assertEquals(listOf("guest", "guest"), reads.moves)
         tools.run(ModelEvent.ToolCall("use_another_car", mapOf("year" to "2019")), issues)
-        assertEquals(2, reads.forgets)
+        assertEquals(listOf("guest", "guest"), reads.moves)
         tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
-        assertEquals(3, reads.forgets)
+        assertEquals(listOf("guest", "guest", "own car"), reads.moves)
+    }
+
+    @Test
+    fun aGuestReadStoppedForThePermissionAsksOttoToReadAgainOnceAllowed() = runTest {
+        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInSettings).forEach { stop ->
+            reads.next = GuestRead.Stopped(stop)
+            val tools = tools()
+            tools.run(friendsCar, issues)
+            val told = tools.run(connect, issues).told
+            assertTrue("reconnects by itself" !in told, told)
+            assertTrue("once the user says it is allowed, call connect_adapter again" in told, told)
+        }
     }
 
     @Test

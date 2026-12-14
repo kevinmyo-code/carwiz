@@ -10,6 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +27,7 @@ class GuestReadTest {
     private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
     private val decoded = mutableListOf<Vin>()
     private var outcome: ScanOutcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
+    private var readGate = CompletableDeferred(Unit)
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -33,7 +37,10 @@ class GuestReadTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { _, _, _ -> Connection.Open(outcome) },
+        read = { _, _, _ ->
+            readGate.await()
+            Connection.Open(outcome)
+        },
         readOpenLink = { _, _ -> Connection.Open(outcome) },
         decodeVin = { vin ->
             decoded += vin
@@ -163,14 +170,69 @@ class GuestReadTest {
         assertEquals(1, saved.load().car(civic)!!.scans.size)
     }
 
-    private fun TestScope.guidedWatch(radio: FakeRadio) = CarWatch(
+    @Test
+    fun aReadForTheUsersCarThatTheCallLeftForAGuestCarFilesNothing() = runTest {
+        saved.update { it.add(CarId("f150"), "F-150") }
+        val before = file.text
+        val scanning = scanning()
+        readGate = CompletableDeferred()
+        val reading = async { scanning.read(obdLink, CarId("f150")) }
+        runCurrent()
+        scanning.callOnGuest()
+        readGate.complete(Unit)
+        assertIs<ReadEnd.Looked>(reading.await())
+        assertEquals(before, file.text)
+    }
+
+    @Test
+    fun aRefreshAfterTheCallMovedToAGuestCarFilesNothingOnTheCarReadBefore() = runTest {
+        civicInTheGarage()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes()))
+        val scanning = scanning()
+        scanning.read(obdLink, civic)
+        scanning.callOnGuest()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        val before = file.text
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+    }
+
+    @Test
+    fun theUsersFirstScanFilesAgainOnceTheCallIsBackOnTheUsersCar() = runTest {
+        saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
+        val scanning = scanning()
+        scanning.callOnGuest()
+        scanning.callOnOwnCar()
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(CarId("told"))!!.scans.size)
+    }
+
+    @Test
+    fun switchingBackSaysWhenTheAdapterStillSitsInTheGuestCarAndTheCallEndClearsTheGuestLink() = runTest {
+        val radio = FakeRadio()
+        radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
+        val callUp = MutableStateFlow(true)
+        val watch = guidedWatch(radio, callUp)
+        civicInTheGarage()
+        watch.scanning.read(obdLink, ScanUse.Guest)
+        runCurrent()
+        assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        watch.callOnGuest()
+        callUp.value = false
+        runCurrent()
+        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+    }
+
+    private fun TestScope.guidedWatch(radio: FakeRadio, callUp: Flow<Boolean> = flowOf(true)) = CarWatch(
         backgroundScope,
         radio,
         saved,
         SavedHold(MemoryFile()),
         MutableStateFlow(true),
         appShown = flowOf(false),
-        callUp = flowOf(true),
+        callUp = callUp,
         now = { at(1_000) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },

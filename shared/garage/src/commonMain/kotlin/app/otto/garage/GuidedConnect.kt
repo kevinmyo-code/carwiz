@@ -30,6 +30,8 @@ class GuidedConnect(
 
     suspend fun readGuest(within: Duration): GuidedStep = connect(within, ScanUse.Guest)
 
+    suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
+
     private suspend fun connect(within: Duration, use: ScanUse): GuidedStep {
         val current = choosing.withLock { attempt?.takeIf { it.use == use && it.unheard() } ?: start(use).also { attempt = it } }
         val result = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
@@ -55,6 +57,7 @@ class GuidedConnect(
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(use: ScanUse): GuidedStep {
+        val since = scanning.callCarMark()
         if (use is ScanUse.Own) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
         val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
             is SearchEnd.Picked -> end.adapter
@@ -62,7 +65,7 @@ class GuidedConnect(
             is SearchEnd.Failed -> return GuidedStep.Stopped(end.problem)
             is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
         }
-        return when (val end = scanning.read(adapter, use)) {
+        return when (val end = scanning.read(adapter, use, since)) {
             is ReadEnd.Filed -> if (use == ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)

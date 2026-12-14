@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
@@ -66,7 +67,9 @@ class BrokenSpeaker : Speaker {
 val noGuestReads = object : GuestReads {
     override suspend fun read(): GuestRead = error("this test reads no guest car")
 
-    override fun forgetKeptReads() = Unit
+    override suspend fun movedToGuest() = Unit
+
+    override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
 }
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(

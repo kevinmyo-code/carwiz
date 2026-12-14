@@ -53,11 +53,24 @@ class CarWatch(
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
+        scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
     }
 
     private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
         hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
         link.held.collect(hold::write)
+    }
+
+    suspend fun callOnGuest() {
+        scanning.callOnGuest()
+        guided.forgetOwnRead()
+        forgetCallReads()
+    }
+
+    suspend fun callOnOwnCar(): AdapterPlace {
+        forgetCallReads()
+        val guestLink = scanning.callOnOwnCar() == LinkedCar.Guest && link.state.value.heldAdapter != null
+        return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
     }
 
     fun forgetCallReads() {

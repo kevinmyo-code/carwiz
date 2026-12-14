@@ -7,6 +7,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.AdapterSetup
 import app.otto.voice.CarDetailsBook
@@ -81,7 +82,9 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         val noGuestReads = object : GuestReads {
             override suspend fun read(): GuestRead = GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
 
-            override fun forgetKeptReads() = Unit
+            override suspend fun movedToGuest() = Unit
+
+            override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
         }
 
         private const val NO_ADAPTER = "this iPhone build has no adapter connection yet"

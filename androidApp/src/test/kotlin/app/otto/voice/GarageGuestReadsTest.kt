@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.ble.BluetoothRequest
 import app.otto.garage.ActiveCode
+import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
@@ -37,7 +38,7 @@ class GarageGuestReadsTest {
     private val garage = Garage().add(CarId("accord"), "Accord")
 
     private suspend fun read(step: GuidedStep): GuestRead =
-        GarageGuestReads(GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") }, { garage }, Units.UsCustomary, { step }, {}).read()
+        GarageGuestReads(GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") }, { garage }, Units.UsCustomary, { step }, {}, { AdapterPlace.NotInAGuestCar }).read()
 
     @Test
     fun aLookedScanBecomesTheGuestScanWithItsDecodedCar() = runTest {
