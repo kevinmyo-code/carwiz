@@ -6,7 +6,7 @@ object UserCues {
         val ottoLines = before.mapNotNull(::ottoWords)
         return when {
             FrustratedWords.namedIn(words) -> CueRead(UserCue.Frustrated, CueSource.Words)
-            asksToRepeat(words) && asksToRepeat(lastUserWords(before)) -> CueRead(UserCue.Frustrated, CueSource.History)
+            asksToRepeat(words) && repeatAnswered(before) -> CueRead(UserCue.Frustrated, CueSource.History)
             askedAgain(words, before, live) -> CueRead(UserCue.Frustrated, CueSource.History)
             asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
             SWEARING.containsMatchIn(words) -> CueRead(UserCue.Swearing, CueSource.Words)
@@ -50,8 +50,8 @@ object UserCues {
     private const val FEWEST_WORDS_ASKED_AGAIN = 4
     private const val ASKED_AGAIN_WITHIN_TURNS = 2
 
-    private fun asksToRepeat(words: String?): Boolean {
-        if (words.isNullOrEmpty()) return false
+    private fun asksToRepeat(words: String): Boolean {
+        if (words.isEmpty()) return false
         return words.split(' ').all { it in ONLY_WORDS } || RepeatWords.entries.any { it.regex.containsMatchIn(words) }
     }
 
@@ -69,8 +69,11 @@ object UserCues {
     private fun answeredInWords(reply: List<ModelMessage>): Boolean =
         reply.none { it is ModelMessage.ToolCalled } && reply.any { ottoWords(it) != null }
 
-    private fun lastUserWords(before: List<ModelMessage>): String? =
-        (before.lastOrNull { it is ModelMessage.FromUser } as? ModelMessage.UserSaid)?.let { wordsOf(it.text) }
+    private fun repeatAnswered(before: List<ModelMessage>): Boolean {
+        val at = before.indexOfLast { it is ModelMessage.FromUser }
+        val asked = before.getOrNull(at) as? ModelMessage.UserSaid ?: return false
+        return asksToRepeat(wordsOf(asked.text)) && before.drop(at + 1).any { ottoWords(it) != null }
+    }
 
     private fun ottoWords(message: ModelMessage): String? = when (message) {
         is ModelMessage.OttoSaid -> message.text

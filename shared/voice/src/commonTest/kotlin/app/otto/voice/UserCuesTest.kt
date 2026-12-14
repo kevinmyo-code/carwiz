@@ -206,4 +206,10 @@ class UserCuesTest {
         )
         assertNull(read("What's my coolant temp now?", asked))
     }
+
+    @Test
+    fun twoRepeatsWithNoOttoWordsBetweenAreOneRepeat() {
+        assertEquals(CueRead(UserCue.Repeat, CueSource.Words), read("What?", oilAnswered + ModelMessage.UserSaid("Say that again?")))
+        assertNull(read("What?", listOf(ModelMessage.UserSaid("Say that again?"))))
+    }
 }
