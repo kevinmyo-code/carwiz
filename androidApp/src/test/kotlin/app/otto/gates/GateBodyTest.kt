@@ -24,7 +24,7 @@ class GateBodyTest {
     @Test
     fun everySeedCaseBuildsABodyThatEndsOnItsUserTurn() {
         val cases = GateCases.all()
-        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2")), cases.map { it.name }.toString())
+        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1")), cases.map { it.name }.toString())
         cases.forEach { case ->
             val last = contents(GateBody.of(case)).last()
             assertEquals("user", last.getValue("role").jsonPrimitive.content, case.name)
@@ -46,6 +46,12 @@ class GateBodyTest {
         val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_no_engine"))).first()).first()
         assertTrue("- Details: 2016 HONDA Accord, gasoline." in facts, facts)
         assertTrue("- Details the user did not know, so do not ask for them yet: engine." in facts, facts)
+    }
+
+    @Test
+    fun theAccordWithNoAdapterSaysNoneHasEverConnected() {
+        val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_never_adapter"))).first()).first()
+        assertTrue("- OBD adapter: none has ever connected to this phone." in facts, facts)
     }
 
     @Test
