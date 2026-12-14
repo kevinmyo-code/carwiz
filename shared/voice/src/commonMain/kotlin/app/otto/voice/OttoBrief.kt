@@ -66,9 +66,8 @@ object OttoBrief {
     private fun detailsMissing(car: CarSnapshot): Boolean = car !is CarSnapshot.Guest && (setupOf(car) ?: firstCar).gaps.isNotEmpty()
 
     private val GUEST_GUIDE =
-        "When the user says this call is about one specific car that is not theirs, such as a friend's car or a car they are " +
-            "checking before they buy it, call ${OttoTool.UseAnotherCar.toolName} with what they said about it before you answer. " +
-            "A general question about a make or model is not about one specific car. When they want their own car again, call " +
+        "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
+            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. When they want their own car again, call " +
             "${OttoTool.UseGarageCar.toolName}. "
 
     private val CONSULT_GUIDE =

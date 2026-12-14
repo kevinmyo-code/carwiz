@@ -87,11 +87,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     ),
     UseAnotherCar(
         "use_another_car",
-        "Switch this call to one specific car that is not the user's own, such as a friend's car or a car the user is " +
-            "checking before they buy it, when the user says this call is about that car. Never call it for a general question " +
-            "about a make or model, such as its reliability, price, or common problems: answer that from general knowledge and " +
-            "say so. Send the make, model, and year the user gave, and why. Call it again when the user adds one of those " +
-            "details. The car is kept for this call only, and nothing about it is saved.",
+        "Switch this call to a car that is not the user's own.",
         GuestCarArguments::parameters,
     ),
     UseGarageCar(
