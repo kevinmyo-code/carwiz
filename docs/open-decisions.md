@@ -58,7 +58,7 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 
 ## Proposed: Otto's memory
 
-These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick. Its slice 0, scan history for Otto and the move of `CarId` to `shared/model`, needs no ruling.
+These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick. Its slice 0, scan history for Otto and the move of `CarId` to `shared/model`, needed no ruling and shipped in #208 and #211.
 
 | Decision | What is known |
 | --- | --- |

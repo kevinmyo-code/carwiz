@@ -1,6 +1,6 @@
 # Proposal: Otto's memory of past calls, telemetry history, and short facts
 
-Status: proposal for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), step 1. Kevin has not approved it. Nothing on this page is built. Each `[KEVIN]` marks a product choice, with the pick this page recommends and its reason.
+Status: proposal for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), step 1. Kevin has not approved it. Slice 0 shipped in #208 and #211. Nothing else on this page is built. Each `[KEVIN]` marks a product choice, with the pick this page recommends and its reason.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -8,7 +8,7 @@ Each claim about LEGION cites a path in the public LEGION repository at commit `
 
 ## Summary
 
-- Slice 0 needs no ruling. Otto reads the scan history that the garage already keeps: when a code first appeared, when it stopped showing, when it came back, and how far the car went between scans.
+- Slice 0 shipped. Otto reads the scan history that the garage already keeps: when a code first appeared, when it stopped showing, when it came back, and how far the car went between scans.
 - After the call, not during it, the phone sends the call's transcript once through the backend to the Gemini text model. The model proposes a few memories from the user's own words, and code checks each one before it is kept.
 - A memory is a fact about the user, a fact about a car, or an open issue on a car. Each call also gets a one-line note. The user sees every memory and deletes any of them.
 - Memories live in one JSON file on the phone, owned by `shared/voice`. Drive history comes later, in a second file owned by `shared/garage`.
@@ -75,22 +75,17 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 
 ## What carwiz already stores
 
-- `SavedCar.scans` keeps every scan of each car: the codes, the readiness monitors, and the odometer the car reported (`shared/garage/.../Garage.kt:18` and `:24`, `CarScan` in `shared/obd`).
-- `SavedCar.codeHistory()` turns the scans into each code's first and last sighting (`Health.kt`). Only the car codes screen reads it (`androidApp/.../ui/CarCodes.kt`).
-- Otto sees only the newest scan. `carSnapshot` reads `car.scans.lastOrNull()` and nothing older (`androidApp/.../car/CarSnapshots.kt:31`).
+- `SavedCar.scans` keeps every scan of each car: the codes, the readiness monitors, the odometer the car reported, and a freeze frame (`shared/garage/.../Garage.kt:17` and `:21`, `CarScan` in `shared/obd`, the frame since #267).
+- `SavedCar.scanHistory()` turns the scans into a `ScanHistory`, a `shared/model` type: each code's first and last sighting, when it came back, and the odometer span (`CarScanHistory.kt`). `carSnapshot` passes it to Otto (`androidApp/.../car/CarSnapshots.kt:35`), and the brief lists at most 3 codes in 700 characters (`OttoBrief.kt:190`, `ScanHistoryFacts.kt:15-16`).
 - `SavedCar.maintenance` is the maintenance log. Otto writes to it during a call with the `log_service` tool.
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.
+- `CarId` is in `shared/model` (#208), but `CarSnapshot` still has no car id, only the name (`CarSnapshot.kt:16`). `Memory.recall()` takes no argument and returns `Recall(facts, openIssues)`, empty from `NothingRemembered`.
+- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213).
 
 ## The data shape
 
 Code sketches name types. They are not final signatures.
-
-### Scan history, in `shared/garage`
-
-- `scanHistory` is a pure function from `SavedCar.scans` to a list of `ScanEvent` values: a code first seen, a code not seen since a date, a code that came back after scans without it, and the distance between the first and last odometer readings from scans.
-- A scan does not record a clear. A code missing from later scans is "not seen since", and Otto never says it was cleared. A drop in complete readiness monitors after a code goes away is the usual sign of a clear or a battery disconnect, so Otto may say "it may have been cleared".
-- `CarSnapshot.Scanned` gains `history`, at most 5 lines, newest event first. No new tool.
 
 ### Memories, in `shared/voice`
 
@@ -103,7 +98,7 @@ sealed interface Remembered {
 	val id: MemoryId
 	val text: String
 	val learned: Instant
-	val fromCall: Instant
+	val sources: Set<Instant>
 
 	data class AboutUser(...) : Remembered
 	data class AboutCar(..., val car: CarId) : Remembered
@@ -119,16 +114,21 @@ data class CallNote(val call: Instant, val car: CarId?, val text: String)
 
 sealed interface Recall {
 	data object Unreadable : Recall
-	data class Known(val user: List<AboutUser>, val car: List<AboutCar>, val issues: List<OpenIssue>, val lastCalls: List<CallNote>) : Recall
+	data class Known(val user: List<AboutUser>, val cars: Map<CarId, CarRecall>, val unread: List<Instant>) : Recall
 }
+
+data class CarRecall(val facts: List<AboutCar>, val issues: List<OpenIssue>, val lastCalls: List<CallNote>)
 ```
 
-- A call is keyed by its `started` time, as `CallHistory.delete` keys it. `fromCall`, `CallNote.call`, and the distil ledger all use it. [#202](https://github.com/kevinmyo-code/carwiz/issues/202) asks for an upload that is idempotent per call id. If #202 adds a call id first, memory keys on that id, and both flows share one key.
+- A call is keyed by its `started` time, as `CallHistory.delete` keys it. `sources`, `CallNote.call`, and the distil ledger all use it. [#202](https://github.com/kevinmyo-code/carwiz/issues/202) asks for an upload that is idempotent per call id. If #202 adds a call id first, memory keys on that id, and both flows share one key.
+- `sources` holds every call that learned or replaced the memory. `Replace` adds its call. A memory is "learned only from" a call when that call is its only source. Deleting a call removes it from each memory's sources, and a memory with none left goes. Expiry follows the newest source, so a memory a later call replaced lives as long as that call.
 - `PastCall` gains `carId: CarId?`. Calls saved before it, and calls with no car, have `null` and give no car memories. `car` stays as the name for the history screen.
-- `CarId` moves from `shared/garage` to `shared/model`, so that `shared/voice` can key a car's memories without importing `shared/garage`. `CarSnapshot` gains the car's id.
+- `CarSnapshot.NotScanned` and `CarSnapshot.Scanned` gain the car's `CarId`, so that `shared/voice` can key a car's memories without importing `shared/garage`.
+- `Memory.recall()` keeps no argument, because a setup call starts as `NoCar` and gains a car during the call. `Known` holds every car's items. `OttoBrief.facts` picks `cars[id]` for `request.car` on each turn, so the car added mid-call gets its memories on the next turn, and other cars' memories are never sent.
 - `Recall` replaces today's `Recall(facts, openIssues)`. A file that cannot be read is `Unreadable`, never an empty list, so Otto can say he cannot see his notes. This is the LEGION failure above.
-- `MemoryBook` holds the memories, the call notes, and a ledger of calls, `Map<Instant, DistillState>`, where the state is `Pending(attempts)`, `Done`, or `Skipped(reason)`. It reads and writes one file through a `MemoryFile` port, the same shape as `PastCallsFile`.
-- `MemoryRecall` implements `Memory` and replaces `NothingRemembered` in `VendorWiring.kt`. The iPhone build keeps `NothingRemembered` in `OttoPhone.kt` until a slice wires it.
+- `MemoryBook` holds the memories, the call notes, and a ledger of calls, `Map<Instant, DistillState>`, where the state is `Pending(attempts)`, `Done`, `Skipped(reason)` for a call too short to read or deleted, or `GaveUp(reason)` after 3 failures. It reads and writes one file through a `MemoryFile` port, the same shape as `PastCallsFile`.
+- `Known.unread` lists the calls that are `Pending` or `GaveUp`. A failed distil must not read as "nothing to remember". The brief then says the last call's notes are not ready, and the screen says Otto couldn't take notes from the call on that date.
+- `MemoryRecall` implements `Memory` and replaces `NothingRemembered` in `VendorWiring.kt:137`. The iPhone build keeps `NothingRemembered` in `OttoPhone.kt` until a slice wires it.
 
 ### The summariser, behind a port
 
@@ -150,7 +150,7 @@ sealed interface MemoryChange {
 }
 ```
 
-- `GeminiCallDistiller` in `shared/gemini` asks for JSON and parses the answer into these types. `Retry` is a request that never reached the model, because the phone was offline or the daily limit was reached. `Failed` is a server error, a 20 s timeout, or an answer that cannot be read. No Gemini type crosses the port.
+- `GeminiCallDistiller` in `shared/gemini` asks for JSON and parses the answer into these types. `Retry` is a request that never reached the model, because the phone was offline or the distil's daily cap was reached. `Failed` is a server error, a 20 s timeout, or an answer that cannot be read. No Gemini type crosses the port.
 - `MemoryGate` in `shared/voice` is a pure function that checks each change. It drops an id that was not sent, text over 140 characters, an exact duplicate, a number that looks like a card, an account, or a phone number, and a change past the 5-item limit.
 
 ### Drive history, in `shared/garage`, for later slices
@@ -181,9 +181,9 @@ Everything stays on the phone until Checkpoint 3.
 
 ## How a call recalls it without slowing the pickup
 
-Today `CallCoordinator.warmUp` calls `memory.recall()` beside the speech warm-ups, and `open()` plays the ring and the greeting without it. The first answer waits for the warm-up.
+Today `CallCoordinator.warmUp` runs `answerer.warmUp(memory.recall())` beside the speech warm-ups (`CallCoordinator.kt:338`), and `open()` plays the ring and the greeting without it. The first answer waits for the warm-up.
 
-- The app starts reading the memory file when it starts, as it loads `CallHistory`. `recall()` awaits that read, bounded by 1 s. It runs beside the speech warm-ups, so it does not touch the pickup.
+- The app starts reading the memory file when it starts, as it loads `CallHistory`. `recall()` awaits that read, bounded by 1 s. The model's warm-up starts only after `recall()` returns, so a slow or broken file delays the first answer by up to 1 s. The ring and the greeting never wait for it.
 - Past the bound, `recall()` returns `Unreadable` and logs a timeout. A local read that slow is a fault, and a "loading" state would hide it.
 - The recall is a snapshot at call start. Nothing written during the call changes it.
 
@@ -195,12 +195,12 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 | Facts about a car | 15 per car [KEVIN] | 5 newest, selected car only |
 | Open issues on a car | 5 per car [KEVIN] | 3 newest, selected car only |
 | Call notes | One per call in call history | The last 2 for the selected car, at most 14 days old |
-| Scan history | All scans, already kept | 5 lines |
+| Scan history | All scans, already kept | At most 3 codes in 700 characters, already sent |
 | Flagged drive trends | All digests | 2 |
 | Other cars' memories, past call text | | Not sent |
 
 - At a cap, the oldest memory of that kind goes. A small store needs no scoring.
-- Each line is at most 140 characters. The table sends at most 25 lines, so the block is at most 3,500 characters. A test fails when the block passes that cap. Slice 1 logs Gemini's prompt token count on each `gemini_call` line, and a phone check compares turns before and after.
+- Each line is at most 140 characters. The table sends at most 25 lines, so the block is at most 3,500 characters. A test fails when the block passes that cap. The memory block is not the whole cost: the facts turn already carries the known issues, the quick check, and the deeper look offer, and the saved freeze frame joins them. Slice 1 measures the whole facts turn, with `prompt_tokens` from `TokenUsage` on the first turn of a call, with an empty store and with a full one.
 - `OttoBrief` gains a short guide. These notes come from earlier calls, in the user's words, and may be out of date. Check an open issue against the fresh scan. Never say you remember something that is not listed.
 - [KEVIN] One open issue per call. Pick: Otto asks about at most one open issue in a call, so a call does not start with a list of old problems.
 - [KEVIN] When Otto follows up on an open issue. Pick: in his first answer, when the user's question does not already cover it, and never in the fixed opening. The opening is a fixed line that costs no model request, and a setup question already takes that place. **This changes [Otto's memory](../architecture.md#ottos-memory)**, which says Otto follows up "at the start of the next call". If Kevin takes the pick, the slice 1 pull request edits that line.
@@ -211,15 +211,15 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 
 1. A call ends, and `CallHistory.keep` returns `Saved`. `MemoryBook` marks the call `Pending`.
 2. When no call runs, the distil job reads the call, the user facts, and that car's facts and issues.
-3. `CallDistiller` sends them through the backend relay to `gemini-3.5-flash-lite`, the model that answers Otto's turns.
+3. `CallDistiller` sends them to `gemini-3.5-flash-lite`, the model that answers Otto's turns, through its own backend leg with its own daily cap, as consult has 3 a day and feedback 10. A distil never counts as a voice turn, because pending distils run at app start and would otherwise spend the user's last turn. `GeminiCallDistiller` gets its own `GeminiStream` instance, because `OkHttpGeminiStream` keeps per-call turn state.
 4. `MemoryGate` checks each change. `MemoryBook` applies them, keeps the note, marks the call `Done`, and writes the file.
 
 Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
 - A call with fewer than 2 lines from the user is `Skipped`.
-- `Retry`, for offline or the daily limit, leaves the call `Pending` and uses no attempt. After the daily limit, the job waits for the next day.
-- `Failed` uses one attempt. After 3, the call is `Skipped` and logged by reason, with no words.
+- `Retry`, for offline or the distil cap, leaves the call `Pending` and uses no attempt. After the cap, the job waits for the next day.
+- `Failed` uses one attempt. After 3, the call is `GaveUp` and logged by reason, with no words. It stays in `Known.unread`, so the user and Otto see the gap.
 - A deleted call whose distil is `Pending` becomes `Skipped`, and the job never sends it.
 - The ledger makes a second run of the same call do nothing. A killed app resumes the job on the next start.
 - [KEVIN] Backfill of calls saved before memory ships. Pick: no. The user never agreed to send those calls a second time, and Otto suddenly knowing old calls would surprise them. Memory starts with the first call after the update.
@@ -228,13 +228,12 @@ The size and cost of one distil:
 
 - The transcript sent is capped at 16,000 characters. Past the cap, Otto's lines go first, then the user's oldest lines.
 - The largest request is about 25,400 characters: about 2,000 for the prompt, about 400 for the car, 7,000 for the known memories (50 at 140 characters), and 16,000 for the transcript. At 4 characters a token, a rule of thumb that was not measured on Gemini's tokenizer, that is about 6,400 input tokens.
-- A 5-minute call with an empty store is a guess of 1,000 words, about 6,000 characters. With the prompt and the car, that is about 8,400 characters, or about 2,100 input tokens.
-- The answer is at most 5 changes and a note, about 1,000 characters of JSON, or about 250 output tokens.
-- Cost per distil is input tokens times the input price plus output tokens times the output price for `gemini-3.5-flash-lite`. This page did not check Google's price list. Slice 1 logs the token counts from Gemini's usage field on each distil, so a measured figure replaces this estimate.
+- A 5-minute call with an empty store is a guess of 1,000 words, about 6,000 characters. With the prompt and the car, that is about 8,400 characters, or about 2,100 input tokens. The answer is at most 5 changes and a note, about 1,000 characters of JSON, or about 250 output tokens.
+- Cost per distil is input tokens times the input price plus output tokens times the output price for `gemini-3.5-flash-lite`. This page did not check Google's price list. The distil logs `TokenUsage` as call turns do (#213), so a measured figure replaces this estimate.
 
 What the summariser may keep:
 
-- Only what the user said. Otto's lines go in as context, marked as Otto's. An eval set of about 20 written transcripts checks this on the real model before each prompt change. It lives in `tools/` and runs by hand, because CI does not call Gemini.
+- Only what the user said. Otto's lines go in as context, marked as Otto's. An eval set of about 20 written transcripts checks this on the real model before each prompt change. It builds on `tools/gates`: a distil case dumps its request body as the turn cases do, and `run_gates.py` runs it by hand, because CI does not call Gemini.
 - [KEVIN] Car topics only. Pick: the user's car habits, the car's quirks, symptoms, and what to watch. Never health, other people, or places, because Otto is a mechanic and the rest is not his to keep.
 - A repair or a service is not a memory. The maintenance log holds it, and Otto writes it during the call with `log_service`. When a call says an issue is fixed, the summariser resolves the issue and adds nothing else. The log wins over any memory.
 - [KEVIN] The three kinds. Pick: all three, because the issue asks for "what to watch", and a car's quirk is neither a user fact nor an open issue.
@@ -245,7 +244,7 @@ Corrections and expiry:
 - [KEVIN] No editing of memories on the screen. Pick: the user corrects a memory by deleting it, or by telling Otto in a call, and the next distil replaces it. Editing adds a text field and a second way to write that bypasses the gate.
 - [KEVIN] When an open issue closes. Pick: when the user says it is fixed or gone. An issue with no mention for 90 days also closes. A closed issue shows as closed for 30 days, then goes.
 - [KEVIN] Whether facts expire with their call. Pick: yes. A memory goes when the call it came from leaves call history at 1 year, unless a later call replaced it. One retention rule covers calls and memory, and a fact nobody mentioned in a year may be stale.
-- Deleting a car deletes its memories, its call notes, and its drive history. A memory for a car that no longer exists is dropped when it is written.
+- Deleting a car deletes its memories, its call notes, and its drive history. `GarageViewModel.delete` (`GarageViewModel.kt:39`) also calls `MemoryBook.forgetCar(id)`. A distil that finishes later asks the `KnownCars` port, which androidApp implements over the garage, whether the car still exists, and drops memories for a car that does not.
 
 ## Telemetry history, for later slices
 
@@ -263,9 +262,9 @@ Today `LiveRecorder` samples only while a call runs and keeps the last 5 minutes
 
 ## Privacy and deletes
 
-[KEVIN] Sending the transcript again after a call. Today the policy lists only what goes to Gemini during a call ([the draft privacy policy](../privacy-policy.md), "During a call, through our server to Google Gemini", about lines 44 to 60). The distil is a new outbound flow: the transcript, the car's name and details, and the known memories go once more through the backend to Gemini after the call. Pick: allow it, and add a subsection after "During a call" that says so and that the server keeps nothing. Distilling inside the call is the other way, and #454 argues against it.
+[KEVIN] Sending the transcript again after a call. Today [the draft privacy policy](../privacy-policy.md) lists three flows that send the user's words off the phone: during a call and in a deeper look, through our server to Gemini, and feedback the user asks Otto to send. The distil is a fourth flow: the transcript, the car's name and details, and the known memories go once more through the backend to Gemini after the call. Pick: allow it, and add a subsection after "During a call" that says so and that the server keeps nothing. Distilling inside the call is the other way, and #454 argues against it.
 
-- [#202](https://github.com/kevinmyo-code/carwiz/issues/202) plans a second outbound flow for transcripts, an upload for training when "Help improve Otto" is on. The policy must list the two flows apart, because they have different purposes and switches.
+- [#202](https://github.com/kevinmyo-code/carwiz/issues/202) plans another outbound flow for transcripts, an upload for training when "Help improve Otto" is on. The policy must list the two flows apart, because they have different purposes and switches.
 - [KEVIN] Memory and "Help improve Otto". Pick: memory works when the switch is off, and Otto adds no memory switch. Memory serves the user's own calls and is not training.
 - [KEVIN] Distils and the daily turn limit. Pick: in slice 1, each distil counts as one voice turn under its own `X-Otto-Turn`, so the backend needs no change. A later slice adds a relay leg that does not count.
 - Drive digests never leave the phone on their own. No location is sampled or stored.
@@ -296,45 +295,47 @@ What each delete removes:
 
 ## Slices
 
-### Slice 0: scan history, no ruling needed
+### Slice 0: scan history, done
 
-1. `CarId` moves to `shared/model`, in its own mechanical pull request with no behaviour change.
-2. `scanHistory` in `shared/garage`, the `history` lines in `CarSnapshot.Scanned`, and tests against fake scans. The privacy policy row for car data gains "when each code was first and last seen, and the distance between scans", in the same pull request.
-
-A phone check proves it. On a car with a code in two scans a week apart, ask "how long has that code been there?" Otto names the first scan's date.
+`CarId` moved to `shared/model` in #208. Otto reads each car's scan history since #211, and the privacy policy lists it among what goes to Gemini during a call.
 
 ### Slice 1: facts, open issues, and call notes, after Kevin rules
 
-Everything in this slice ships in one release, because memory without delete, backup rules, and the policy cannot reach a tester.
+No release build reaches memory until the screen, the deletes, the backup rules, and the policy land. Until then `VendorWiring.kt` wires `MemoryRecall` in debug builds only, and release builds keep `NothingRemembered`.
 
-1. `PastCall` gains `carId`. `Recall` becomes the sealed type above.
+The first pull request:
+
+1. `PastCall` gains `carId`, and `CarSnapshot` gains the car's id. `Recall` becomes the sealed type above.
 2. `MemoryBook`, `MemoryFile`, `MemoryGate`, and `MemoryRecall` in `shared/voice`, with learn, replace, and resolve, and the call notes.
-3. `CallDistiller`, the distil job, and `GeminiCallDistiller`, through the existing relay leg.
-4. `VendorWiring.kt` wires `MemoryRecall`. A demo build keeps the stand-in.
-5. The "What Otto remembers" screen. It needs an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
-6. The deletes, the backup rules in both XML files, and the policy changes.
+3. `CallDistiller`, the distil job, `GeminiCallDistiller`, and the distil's backend leg with its daily cap.
+4. The brief: the memory lines for `request.car`, the guide, and the unread-notes line.
+5. The gates. `GateBody.kt:56` passes an empty `Recall` to every case. Each case gains a `recall`, and new cases check that Otto follows up on one open issue in his first answer only, checks an open issue against a fresh scan with no codes, never claims a memory that is not listed, and says he cannot see his notes on `Unreadable`.
 
-A phone check proves it. Start a call, say "My car shakes above 60 on the highway", and hang up. Within a minute, the screen lists the open issue under that car. In a second call, ask something else, and Otto asks how the shaking is. Delete the issue, and in a third call Otto does not mention it.
+A phone check proves it on a debug build, with turns injected over adb (#273). Say "My car shakes above 60 on the highway" and hang up. Within a minute, the log shows the distil `Done` and the open issue kept. In a second call, ask something else, and Otto asks how the shaking is.
+
+The pull requests that follow, before release builds wire `MemoryRecall`:
+
+1. The "What Otto remembers" screen, with the unread calls. It needs an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
+2. The deletes, the `KnownCars` port, the backup rules in both XML files, and the policy changes.
 
 ### Later slices
 
 1. Call-window digests. Each call's 5 minutes of samples become a digest at hang-up, so Otto can answer "what was the voltage last time we talked?" No background work.
 2. The background sampler, with #53, then drive digests, `driveTrends`, and `read_drive_history`. That is an eleventh tool, so measure prompt tokens.
 3. "Remember that" and "forget that" in a call, read off the user's words in code, as LEGION's `RememberAsk` does.
-4. A relay leg for distils that does not count as a turn.
-5. The iPhone app: wire `MemoryRecall` in `OttoPhone.kt`, with a file port in `shared/ios`.
-6. Checkpoint 3: sync memory and drive history. Deletes need tombstones then, which LEGION's hard delete did not have (ADR 0075, "Consequences").
+4. The iPhone app: wire `MemoryRecall` in `OttoPhone.kt`, with a file port in `shared/ios`.
+5. Checkpoint 3: sync memory and drive history. Deletes need tombstones then, which LEGION's hard delete did not have (ADR 0075, "Consequences").
 
 ## Risks
 
 | Risk | What reduces it |
 | --- | --- |
 | Otto states a wrong memory as fact. | Only the user's words are kept, code gates each change, the user sees every item, and the guide calls the notes possibly out of date. |
-| The facts block slows every turn. | Hard caps, a size test, and a phone check of prompt tokens per turn against the 1,000 ms gate. |
-| A broken memory file reads as "nothing remembered". | `Recall.Unreadable`, a set-aside copy, and an error on the screen. |
+| The facts turn slows every answer. | Hard caps, a size test, and prompt tokens for the whole facts turn against the 1,000 ms gate. |
+| A broken memory file or a failed distil reads as "nothing remembered". | `Recall.Unreadable`, a set-aside copy, `Known.unread`, and an error on the screen. |
 | The distil job writes after a delete. | Delete my data cancels and waits. A deleted call's distil is `Skipped`. Writes drop memories for unknown cars. |
 | Old calls come back after "Forget everything". | The ledger survives it, and there is no backfill. |
-| A distil spends the user's daily turns. | One turn per call at most, no attempt spent on the limit, and a later uncounted leg. |
+| A distil spends the user's daily turns. | The distil's own backend leg and daily cap, and no attempt spent on the cap. |
 | Background sampling drains the battery or stalls the link. | One sweep every 30 s while the engine runs, one sampler shared with #53, and a phone check on a cheap clone. |
 | A trend is a false alarm. | Five baseline drives, all three newest past the margin, warm drives only, and no unprompted mention. |
 | Two people share one phone or car. | "About you" assumes one user per install. The account and vehicle model decision settles it. |
