@@ -123,7 +123,7 @@ data class CarRecall(val facts: List<AboutCar>, val issues: List<OpenIssue>, val
 ```
 
 - A call is keyed by its `started` time, as `CallHistory.delete` keys it. `sources`, `CallNote.call`, and the distil ledger all use it. [#202](https://github.com/kevinmyo-code/carwiz/issues/202) asks for an upload that is idempotent per call id. If #202 adds a call id first, memory keys on that id, and both flows share one key.
-- `sources` holds every call that learned or replaced the memory. `Replace` adds its call. A memory is "learned only from" a call when that call is its only source. Deleting a call removes it from each memory's sources, and a memory with none left goes. Expiry follows the newest source, so a memory a later call replaced lives as long as that call.
+- `sources` holds every call that learned, replaced or mentioned the memory. `Replace` and `Mentioned` add their call. `Mentioned` keeps the text, so an open issue the user brings up again stays open past 90 days. A memory is "learned only from" a call when that call is its only source. Deleting a call removes it from each memory's sources, and a memory with none left goes. Expiry follows the newest source, so a memory a later call replaced lives as long as that call.
 - `PastCall` gains `carId: CarId?`. Calls saved before it, and calls with no car, have `null` and give no car memories. `car` stays as the name for the history screen.
 - `CarSnapshot.NotScanned` and `CarSnapshot.Scanned` gain the car's `CarId`, so that `shared/voice` can key a car's memories without importing `shared/garage`.
 - `Memory.recall()` keeps no argument, because a setup call starts as `NoCar` and gains a car during the call. `Known` holds every car's items. `OttoBrief.facts` picks `cars[id]` for `request.car` on each turn, so the car added mid-call gets its memories on the next turn, and other cars' memories are never sent.
@@ -149,6 +149,7 @@ sealed interface MemoryChange {
 	data class Learn(val kind: Kind, val text: String) : MemoryChange
 	data class Replace(val id: MemoryId, val text: String) : MemoryChange
 	data class Resolve(val id: MemoryId) : MemoryChange
+	data class Mentioned(val id: MemoryId) : MemoryChange
 }
 ```
 
