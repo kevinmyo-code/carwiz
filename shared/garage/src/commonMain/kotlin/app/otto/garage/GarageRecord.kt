@@ -171,6 +171,7 @@ internal data class ScanRecord(
     val permanent: ReadRecord<List<String>>,
     val readiness: ReadRecord<ReadinessRecord>,
     val odometer: ReadRecord<CarOdometerRecord>? = null,
+    val freezeFrame: ReadRecord<FreezeFrameRecord>? = null,
 ) {
     fun scan() = Scan(
         Instant.fromEpochMilliseconds(at),
@@ -181,6 +182,7 @@ internal data class ScanRecord(
             permanent = permanent.reading(::parseCodes),
             readiness = readiness.reading(ReadinessRecord::readiness),
             odometer = odometer?.reading(CarOdometerRecord::odometer),
+            freezeFrame = freezeFrame?.reading(FreezeFrameRecord::frame),
         ),
     )
 
@@ -194,6 +196,7 @@ internal data class ScanRecord(
                 permanent = ReadRecord.of(permanent, ::codeTexts),
                 readiness = ReadRecord.of(readiness, ReadinessRecord::of),
                 odometer = odometer?.let { ReadRecord.of(it, CarOdometerRecord::of) },
+                freezeFrame = freezeFrame?.let { ReadRecord.of(it, FreezeFrameRecord::of) },
             )
         }
     }
