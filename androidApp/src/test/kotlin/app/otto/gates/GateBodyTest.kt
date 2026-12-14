@@ -105,6 +105,20 @@ class GateBodyTest {
     }
 
     @Test
+    fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
+        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
+        assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
+        assertTrue("not read" !in asked, asked)
+    }
+
+    @Test
+    fun theLeanTrimCarSendsItsLongTermTrimWithItsSign() {
+        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_lean_trim"))).last()).joinToString("\n")
+        assertTrue("- long term fuel trim bank 1: +10.2 %, 1 s ago" in asked, asked)
+        assertTrue("- short term fuel trim bank 1: +2.3 %, 1 s ago" in asked, asked)
+    }
+
+    @Test
     fun aToolCallInTheHistoryIsReplayedWithItsAnswerAndNoSignature() {
         val history = """[
             {"user": "Is my engine OK?"},
