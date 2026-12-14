@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
@@ -79,7 +80,7 @@ class CallViewModelTest {
 
     private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker): CallViewModel {
         if (!::current.isInitialized) current = currentCall(microphone, speaker)
-        return CallViewModel(current, VoiceLog { log += it })
+        return CallViewModel(current, BluetoothRequest(), VoiceLog { log += it })
     }
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(

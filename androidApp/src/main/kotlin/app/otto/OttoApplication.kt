@@ -10,6 +10,7 @@ import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.ble.BluetoothRequest
 import app.otto.car.GarageDetailsBook
 import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
@@ -92,6 +93,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    val bluetoothRequest = BluetoothRequest()
+
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 
     val carWatch: CarWatch by lazy {
@@ -123,7 +126,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
             GarageMaintenanceBook(garage, Clock.System::now),
-            GarageAdapterSetup(carWatch.guided::connect),
+            GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect),
             GaragePortLocations(checkedPorts),
             units,
             TimeSource.Monotonic,

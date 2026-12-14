@@ -2,6 +2,8 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
 import app.otto.voice.CurrentCall
 import app.otto.voice.OttoCall
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CallViewModel(private val current: CurrentCall, private val log: VoiceLog) : ViewModel() {
+class CallViewModel(private val current: CurrentCall, private val bluetooth: BluetoothRequest, private val log: VoiceLog) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
 
@@ -36,10 +38,13 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
     private fun screenOf(call: OttoCall): Flow<CallScreenState> =
         combine(call.state, call.transcript, call.mode, call.onHold, photoTrouble) { state, lines, mode, hold, trouble ->
             CallScreenState(state, lines, mode, call::length, trouble, hold)
-        }.combine(combine(call.muted, call.voiceMode, ::Pair)) { screen, (muted, voiceMode) -> screen.copy(muted = muted, voiceMode = voiceMode) }
+        }.combine(combine(call.muted, call.voiceMode, bluetooth.ask, ::Triple)) { screen, (muted, voiceMode, ask) ->
+            screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
+        }
 
     fun start(mode: AudioMode) {
         photoTrouble.value = null
+        bluetooth.dropPrompt()
         onScreen.value = true
         current.start(mode)
     }
@@ -54,6 +59,16 @@ class CallViewModel(private val current: CurrentCall, private val log: VoiceLog)
 
     fun type(text: String) {
         current.call.value?.type(text)
+    }
+
+    fun bluetoothPrompted() {
+        log.write("bluetooth permission prompt shown")
+        bluetooth.dropPrompt()
+    }
+
+    fun bluetoothAnswered(access: BluetoothAccess) {
+        log.write("bluetooth permission: $access")
+        bluetooth.answered(access)
     }
 
     fun photoFailed(trouble: PhotoTrouble) {

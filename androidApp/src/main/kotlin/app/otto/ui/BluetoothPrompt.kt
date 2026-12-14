@@ -1,0 +1,30 @@
+package app.otto.ui
+
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothAsk
+import app.otto.ble.bluetoothAccess
+import app.otto.ble.bluetoothPermissions
+
+@Composable
+fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit) {
+    val activity = checkNotNull(LocalActivity.current) { "the Bluetooth prompt needs an activity" }
+    val prompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        onAnswered(activity.bluetoothAccess())
+    }
+    LaunchedEffect(ask) {
+        if (ask == BluetoothAsk.Prompt) {
+            onPrompted()
+            prompt.launch(bluetoothPermissions().toTypedArray())
+        }
+    }
+    LifecycleResumeEffect(activity, ask) {
+        if (ask == BluetoothAsk.InSettings && activity.bluetoothAccess() == BluetoothAccess.Allowed) onAnswered(BluetoothAccess.Allowed)
+        onPauseOrDispose {}
+    }
+}

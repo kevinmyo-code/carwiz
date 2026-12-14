@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import app.otto.ble.BluetoothAccess
+import app.otto.ble.BluetoothAsk
+import app.otto.ble.BluetoothRequest
 import app.otto.garage.ActiveCode
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
@@ -19,8 +22,9 @@ import kotlinx.coroutines.test.runTest
 class GarageAdapterSetupTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val asked = mutableListOf<Duration>()
+    private val bluetooth = BluetoothRequest()
 
-    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup { within -> step.also { asked += within } }.connect()
+    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth) { within -> step.also { asked += within } }.connect()
 
     @Test
     fun aFirstReadGivesTheAdapterNameAndEachCodeWithItsMeaning() = runTest {
@@ -69,6 +73,20 @@ class GarageAdapterSetupTest {
         )
         assertEquals(ScanProblem.entries.toSet(), stops.keys)
         stops.forEach { (problem, stop) -> assertEquals(SetupResult.Stopped(stop), result(GuidedStep.Stopped(problem)), "$problem") }
+    }
+
+    @Test
+    fun aMissingPermissionAsksTheCallScreenToShowAndroidsPrompt() = runTest {
+        assertEquals(BluetoothAsk.Nothing, bluetooth.ask.value)
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionMissing), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.Prompt, bluetooth.ask.value)
+    }
+
+    @Test
+    fun aPermissionTurnedDownForGoodSendsOttoToTheAppSettingsInsteadOfThePrompt() = runTest {
+        bluetooth.answered(BluetoothAccess.InSettings)
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionInSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.InSettings, bluetooth.ask.value)
     }
 
     @Test
