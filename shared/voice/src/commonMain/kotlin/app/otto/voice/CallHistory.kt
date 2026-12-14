@@ -63,6 +63,16 @@ class CallHistory(
         attempt("call not deleted") { change { calls -> calls.filterNot { it.started == started } } }
     }
 
+    suspend fun mark(started: Instant, training: TrainingCopy): Boolean = lock.withLock {
+        attempt("call training copy not saved") { change { calls -> calls.map { if (it.started == started) it.copy(training = training) else it } } }
+    }
+
+    suspend fun withholdAll(): Boolean = lock.withLock {
+        attempt("calls not withheld from training") {
+            change { calls -> calls.map { if (it.training.mayBeOnServer) it.copy(training = TrainingCopy.Withheld) else it } }
+        }
+    }
+
     suspend fun deleteAll(): Boolean = lock.withLock {
         attempt("calls not deleted") {
             unreadable.drop()
