@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -9,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 
 class ModelAndTools(
@@ -247,7 +245,7 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<ReplyText>.sendFeedback(due: Feedback) = coroutineScope {
         val sending = async { feedback.send(due) }
-        if (withTimeoutOrNull(CHECK_IN_AFTER) { sending.await() } == null) checkIn(OttoBrief.SENDING_IT)
+        checkInIfSlow({ sending.await() }) { checkIn(OttoBrief.SENDING_IT) }
         val sent = sending.await()
         settleReadBacks(FeedbackOutcome.result(sent))
         speak(FeedbackOutcome.line(sent))
@@ -274,7 +272,7 @@ class ModelAndTools(
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
+            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(OttoBrief.CHECKING_THE_CAR) }
         }
         val answered = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) } to conversation.lastIndex
@@ -363,7 +361,6 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
-        internal val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }
 }
