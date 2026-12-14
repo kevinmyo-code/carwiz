@@ -26,7 +26,7 @@ class CurrentCallTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
-        TimeZone.UTC,
+        { TimeZone.UTC },
     )
 
     @Test

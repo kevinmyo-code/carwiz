@@ -30,7 +30,7 @@ object OttoBrief {
             "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
             "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
             "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
-            "barely, or that the code set on a cold engine at idle. Give distances in " +
+            "barely, or that the code set on a cold engine at idle. " + SavedFrameFacts.RULE + " Give distances in " +
             "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
             "If the live values say live data is not available, say so in a few words and work from the codes. The user " +
             "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
@@ -152,6 +152,7 @@ object OttoBrief {
         add("Car facts for this call:")
         addAll(carLines(car, units, zone))
         add(adapterLine(adapter))
+        (car as? CarSnapshot.Scanned)?.let { SavedFrameFacts.line(it.savedFrame, it.asOf, zone) }?.let(::add)
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)

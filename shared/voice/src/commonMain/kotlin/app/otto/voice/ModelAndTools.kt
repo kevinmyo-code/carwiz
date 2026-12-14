@@ -19,7 +19,7 @@ class ModelAndTools(
     log: VoiceLog,
     private val confirmations: SaveConfirmations,
     private val feedback: FeedbackTool,
-    private val zone: TimeZone,
+    private val zone: () -> TimeZone,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
@@ -217,7 +217,7 @@ class ModelAndTools(
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): ModelRequest {
         val car = quickCheck.seen(tools.car())
-        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, zone, toolsAllowed, cue)
+        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, zone(), toolsAllowed, cue)
     }
 
     private fun tidyConversation() {

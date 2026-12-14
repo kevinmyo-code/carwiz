@@ -241,7 +241,7 @@ class CallRouteTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
-        TimeZone.UTC,
+        { TimeZone.UTC },
     )
 
     private companion object {

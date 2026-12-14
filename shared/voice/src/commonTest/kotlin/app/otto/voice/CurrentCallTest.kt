@@ -42,7 +42,7 @@ class CurrentCallTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog {},
-            TimeZone.UTC,
+            { TimeZone.UTC },
             testScheduler.timeSource,
         )
     }
