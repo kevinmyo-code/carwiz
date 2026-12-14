@@ -8,7 +8,10 @@ import app.otto.voice.TranscriptUploads
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -31,11 +34,14 @@ class BackendTranscriptUploads(
     private val token: InstallToken,
     backend: String,
     private val appVersion: String,
+    uploadTimeout: Duration = UPLOAD_TIMEOUT,
 ) : TranscriptUploads {
+    private val uploading = withInstall.newBuilder().callTimeout(uploadTimeout.toJavaDuration()).build()
+
     private val transcripts = "${backend.trimEnd('/')}/call_transcripts"
 
     override suspend fun upload(call: PastCall): ServerAnswer =
-        withInstall.newCall(Request.Builder().url(transcripts).post(body(call).toString().toRequestBody(JSON)).build()).answer { code ->
+        uploading.newCall(Request.Builder().url(transcripts).post(body(call).toString().toRequestBody(JSON)).build()).answer { code ->
             when (code) {
                 in STORED -> ServerAnswer.Done
                 in REFUSED -> ServerAnswer.Refused("http_$code")
@@ -94,6 +100,7 @@ class BackendTranscriptUploads(
         val REFUSED = setOf(400, 413)
         val GONE = setOf(204, 401)
         const val PLATFORM = "android"
+        val UPLOAD_TIMEOUT = 20.seconds
         val JSON = "application/json".toMediaType()
     }
 }

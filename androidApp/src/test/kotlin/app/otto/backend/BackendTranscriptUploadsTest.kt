@@ -11,12 +11,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 
 class BackendTranscriptUploadsTest {
     private val server = MockWebServer().apply { start() }
@@ -78,6 +80,17 @@ class BackendTranscriptUploadsTest {
         server.shutdown()
         val unreachable = uploads.upload(call)
         assertTrue(unreachable is ServerAnswer.Failed && unreachable.why.startsWith("network"), "$unreachable")
+    }
+
+    @Test
+    fun aHungUploadGivesUpAfterTheUploadTimeoutSoADeleteDoesNotWaitBehindIt() = runTest {
+        val noReadLimit = OkHttpClient.Builder().readTimeout(0, TimeUnit.SECONDS).addInterceptor(InstallBearer(token)).build()
+        val bounded = BackendTranscriptUploads(noReadLimit, OkHttpClient(), token, server.url("/").toString(), "0.4.1", uploadTimeout = 1.seconds)
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val clock = TimeSource.Monotonic.markNow()
+        val hung = bounded.upload(call)
+        assertTrue(hung is ServerAnswer.Failed && hung.why.startsWith("network"), "$hung")
+        assertTrue(clock.elapsedNow() < 10.seconds, "${clock.elapsedNow()}")
     }
 
     @Test
