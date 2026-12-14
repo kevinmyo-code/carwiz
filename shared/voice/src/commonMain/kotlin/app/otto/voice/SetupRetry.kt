@@ -25,6 +25,14 @@ class SetupRetry(private val setup: AdapterSetup) : AdapterSetup {
         setup.connect().also { owe(it, nextTurn = false) }
     }
 
+    fun allowed() {
+        owedOnNextTurn = owedOnAllow
+    }
+
+    fun refused() {
+        owedOnNextTurn = false
+    }
+
     fun newCall() {
         owedOnAllow = false
         owedOnNextTurn = false

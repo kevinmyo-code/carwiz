@@ -8,14 +8,19 @@ import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
+import app.otto.voice.CallHold
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
+import app.otto.voice.HoldCause
 import app.otto.voice.Microphone
+import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.SetupRetry
 import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -26,9 +31,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.MutableStateFlow
-import app.otto.voice.HoldCause
-import app.otto.voice.CallHold
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -37,6 +39,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,7 +49,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import app.otto.voice.NoKnowledge
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -80,7 +82,7 @@ class CallViewModelTest {
 
     private fun TestScope.viewModel(microphone: Flow<AudioWindow> = emptyFlow(), speaker: Speaker = this@CallViewModelTest.speaker): CallViewModel {
         if (!::current.isInitialized) current = currentCall(microphone, speaker)
-        return CallViewModel(current, BluetoothRequest(), VoiceLog { log += it })
+        return CallViewModel(current, BluetoothRequest(), SetupRetry(NoAdapterSetup), VoiceLog { log += it })
     }
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(

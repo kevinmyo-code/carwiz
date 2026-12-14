@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,7 +30,9 @@ import app.otto.voice.VoiceLog
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -51,6 +54,7 @@ class CallCarriesOnTest {
     private val retry = SetupRetry(setup)
     private val model = RecordedModel()
     private lateinit var current: CurrentCall
+    private lateinit var calls: CallViewModel
 
     @AfterTest
     fun hangUp() = current.close()
@@ -82,6 +86,29 @@ class CallCarriesOnTest {
         assertEquals(1, carriedTurns())
     }
 
+    @Test
+    fun turningThePromptDownLeavesTheNextTurnWithoutAConnect() {
+        liveCallScreen()
+        runBlocking { retry.connect() }
+        bluetooth.missing()
+        compose.waitForIdle()
+        answer(PackageManager.PERMISSION_DENIED, askAgain = true)
+        calls.type("How is my oil?")
+        untilTheModelHears(ModelMessage.UserSaid("How is my oil?"))
+        compose.waitForIdle()
+        assertEquals(1, setup.asked)
+        assertEquals(0, carriedTurns())
+    }
+
+    private fun untilTheModelHears(turn: ModelMessage.UserSaid) {
+        repeat(100) {
+            if (model.asked.any { turn in it.conversation }) return
+            shadowOf(Looper.getMainLooper()).idleFor(100.milliseconds.toJavaDuration())
+            compose.waitForIdle()
+        }
+        error("the model never heard $turn")
+    }
+
     private fun carriedTurns(): Int = model.asked.count { request -> request.conversation.any { it is ModelMessage.AppRan } && request.conversation.lastOrNull() is ModelMessage.AppRan }
 
     private fun liveCallScreen() {
@@ -89,7 +116,7 @@ class CallCarriesOnTest {
         shadowOf(app).denyPermissions(*bluetoothPermissions().toTypedArray())
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
-        val calls = CallViewModel(current, bluetooth, VoiceLog {})
+        calls = CallViewModel(current, bluetooth, retry, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent {
             val screen by calls.screen.collectAsState()
@@ -103,9 +130,9 @@ class CallCarriesOnTest {
         answer(PackageManager.PERMISSION_GRANTED)
     }
 
-    private fun answer(result: Int) {
+    private fun answer(result: Int, askAgain: Boolean = false) {
         val asked = checkNotNull(shadowOf(compose.activity).lastRequestedPermission)
-        asked.requestedPermissions.forEach { shadowOf(compose.activity.packageManager).setShouldShowRequestPermissionRationale(it, false) }
+        asked.requestedPermissions.forEach { shadowOf(compose.activity.packageManager).setShouldShowRequestPermissionRationale(it, askAgain) }
         compose.runOnUiThread {
             compose.activity.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, IntArray(asked.requestedPermissions.size) { result })
         }

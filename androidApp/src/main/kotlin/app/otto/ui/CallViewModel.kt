@@ -8,6 +8,7 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CurrentCall
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
+import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,7 +23,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CallViewModel(private val current: CurrentCall, private val bluetooth: BluetoothRequest, private val log: VoiceLog) : ViewModel() {
+class CallViewModel(
+    private val current: CurrentCall,
+    private val bluetooth: BluetoothRequest,
+    private val setup: SetupRetry,
+    private val log: VoiceLog,
+) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
 
@@ -74,7 +80,9 @@ class CallViewModel(private val current: CurrentCall, private val bluetooth: Blu
     fun bluetoothAnswered(access: BluetoothAccess) {
         log.write("bluetooth permission: $access")
         bluetooth.answered(access)
-        if (access == BluetoothAccess.Allowed) current.call.value?.bluetoothAllowed()
+        if (access != BluetoothAccess.Allowed) return setup.refused()
+        setup.allowed()
+        current.call.value?.bluetoothAllowed()
     }
 
     fun photoFailed(trouble: PhotoTrouble) {

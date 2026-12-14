@@ -96,7 +96,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val bluetoothRequest = BluetoothRequest()
 
-    private val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
+    val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
 
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 

@@ -45,6 +45,38 @@ class SetupRetryTest {
     }
 
     @Test
+    fun anAllowIsKeptForTheNextTurnWhenNoAppTurnRunsIt() = runTest {
+        val setup = FakeAdapterSetup(missing, missing, connected)
+        val retry = SetupRetry(setup)
+        retry.connect()
+        retry.owed(SetupTrigger.UserTurn)
+        retry.allowed()
+        assertEquals(connected, retry.owed(SetupTrigger.UserTurn))
+        assertNull(retry.owed(SetupTrigger.Allowed))
+        assertEquals(3, setup.asked)
+    }
+
+    @Test
+    fun aRefusalLeavesTheNextTurnAloneAndWaitsForTheAllow() = runTest {
+        val setup = FakeAdapterSetup(missing, connected)
+        val retry = SetupRetry(setup)
+        retry.connect()
+        retry.refused()
+        assertNull(retry.owed(SetupTrigger.UserTurn))
+        assertEquals(connected, retry.owed(SetupTrigger.Allowed))
+        assertEquals(2, setup.asked)
+    }
+
+    @Test
+    fun anAllowWithNoStopOwesNothing() = runTest {
+        val setup = FakeAdapterSetup(connected)
+        val retry = SetupRetry(setup)
+        retry.allowed()
+        assertNull(retry.owed(SetupTrigger.UserTurn))
+        assertEquals(0, setup.asked)
+    }
+
+    @Test
     fun aStopForAnyOtherReasonOwesNoConnect() = runTest {
         val setup = FakeAdapterSetup(SetupResult.Stopped(SetupStop.NoAdapterFound))
         val retry = SetupRetry(setup)
