@@ -2,7 +2,6 @@ package app.otto
 
 import android.Manifest
 import android.content.Intent
-import android.os.Looper
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
@@ -67,9 +66,9 @@ class OttoAppTest {
         compose.waitForIdle()
     }
 
-    private fun waitForPastCalls(count: Int) = compose.waitUntil(5_000) {
-        shadowOf(Looper.getMainLooper()).idle()
-        (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size == count
+    private fun assertPastCalls(count: Int) {
+        compose.waitForIdle()
+        assertEquals(count, (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size)
     }
 
     private fun aCarSoHomeShowsPastCalls() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
@@ -198,7 +197,7 @@ class OttoAppTest {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        waitForPastCalls(1)
+        assertPastCalls(1)
         compose.onNodeWithText(HOME).assertExists()
         compose.onNodeWithText(CALL_SAVED).assertExists()
     }
@@ -209,7 +208,7 @@ class OttoAppTest {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        waitForPastCalls(1)
+        assertPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
@@ -225,12 +224,12 @@ class OttoAppTest {
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        waitForPastCalls(1)
+        assertPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithContentDescription("Delete this call").performClick()
         compose.onNodeWithText("Delete").performClick()
-        waitForPastCalls(0)
+        assertPastCalls(0)
         compose.onNodeWithText("No calls yet.").assertExists()
         assertTrue(File(app.filesDir, PastCallsFolder.NAME).walk().filter(File::isFile).none { OTTO_LINE in it.readText() })
     }
@@ -242,11 +241,11 @@ class OttoAppTest {
         val calls = activity.calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
-        waitForPastCalls(1)
+        assertPastCalls(1)
         compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         runBlocking { app.callHistory.deleteAll() }
-        waitForPastCalls(0)
+        assertPastCalls(0)
         compose.onNodeWithText("No calls yet.").assertExists()
         compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText(HOME).assertExists()
