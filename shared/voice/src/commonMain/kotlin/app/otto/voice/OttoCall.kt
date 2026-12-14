@@ -86,6 +86,8 @@ class OttoCall(
 
     fun type(text: String) = coordinator.type(text)
 
+    fun inject(words: String) = coordinator.inject(words)
+
     fun show(photo: Photo) = coordinator.show(photo)
 
     fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.bluetoothAllowed)

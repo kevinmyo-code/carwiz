@@ -9,4 +9,5 @@ enum class TurnEndReason(val wire: String) {
     Early("early"),
     Short("short"),
     Muted("muted"),
+    Injected("injected"),
 }
