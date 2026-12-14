@@ -80,7 +80,8 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         "Send the user's suggestion or problem report about this app to the team. Call it only when the user asks to tell the " +
             "team something, never on your own, even when the user sounds frustrated. Call it as soon as you know what they want " +
             "to say. The app then reads your summary back and asks whether to send it, and sends it only if the user says yes on " +
-            "their next turn. The team reads feedback but does not reply.",
+            "their next turn. Never say feedback is sent or being sent unless a result of this tool on this turn says Sent. " +
+            "The team reads feedback but does not reply.",
         { FeedbackAsked.parameters },
     ),
     ;
