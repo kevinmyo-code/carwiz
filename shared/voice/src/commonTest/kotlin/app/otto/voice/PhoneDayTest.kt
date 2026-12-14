@@ -11,6 +11,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -144,5 +145,20 @@ class PhoneDayTest {
         ).told
         assertEquals("Nothing was saved. Not understood, so not saved: year \"2028\" (send a model year from 1981 to 2027).", save(california))
         assertEquals("Saved year 2028.", save(TimeZone.UTC))
+    }
+
+    @Test
+    fun aServiceDoneTodayInTokyoIsNotInTheFuture() = runTest {
+        suspend fun log(zone: TimeZone) = OttoTool.answer(
+            ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "done_on" to "2026-12-11")),
+            toolPorts(maintenance = RecordingMaintenance()),
+            Units.UsCustomary,
+            oneInTheMorningInTokyo,
+            zone,
+        )
+        val saved = log(tokyo)
+        assertIs<ToolAnswer.Saved>(saved, saved.told)
+        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-12-11T00:00:00Z")), null), saved.save)
+        assertTrue("send a past date" in log(TimeZone.UTC).told)
     }
 }
