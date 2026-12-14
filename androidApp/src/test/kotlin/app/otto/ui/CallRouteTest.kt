@@ -5,6 +5,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -49,6 +50,7 @@ class CallRouteTest {
     private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly, length = { Duration.ZERO })
     private val bluetooth = BluetoothRequest()
     private lateinit var calls: CallViewModel
+    private val routeShown = mutableStateOf(true)
     private val viewModel = CallViewModel(
         CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
         bluetooth,
@@ -163,6 +165,10 @@ class CallRouteTest {
         bluetooth.missing()
         compose.waitForIdle()
         val first = shadowOf(compose.activity).lastRequestedPermission
+        routeShown.value = false
+        compose.waitForIdle()
+        routeShown.value = true
+        compose.waitForIdle()
         bluetooth.missing()
         compose.waitForIdle()
         assertSame(first, shadowOf(compose.activity).lastRequestedPermission)
@@ -209,7 +215,7 @@ class CallRouteTest {
         calls.start(AudioMode.ChatOnly)
         compose.setContent {
             val screen by calls.screen.collectAsState()
-            OttoTheme { screen?.let { CallRoute(calls, it) } }
+            OttoTheme { screen?.takeIf { routeShown.value }?.let { CallRoute(calls, it) } }
         }
         compose.waitForIdle()
         return current
