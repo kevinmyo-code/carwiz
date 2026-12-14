@@ -70,6 +70,18 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-14. Otto's memory follows [the Otto memory plan](proposals/otto-memory.md). Kevin approved every pick on #199 and added one switch. Step 1 builds memory for debug builds, and step 2 adds the screen, the deletes, the policy, and the switch before release builds get it.
+  - After each call, the transcript goes to Gemini once more to pick out memories. The privacy policy says so.
+  - A "Remember between calls" switch, on by default. Off means no distil and no recall.
+  - Memory stays out of Android backup and device transfer, like transcripts.
+  - Otto asks about at most one open issue per call, in his first answer, never in the fixed opening, and with no spoken follow-up line.
+  - Otto keeps car topics only: habits, quirks, symptoms, and what to watch. Never health, other people, or places.
+  - An open issue closes when the user says it is fixed, or after 90 days with no mention. It shows as closed for 30 days, then goes.
+  - A memory expires with its source call at 1 year. The caps are 30 user facts, and per car 15 facts and 5 open issues.
+  - Deleting a call removes what was learned only from it, and deleting all calls removes all memory. The user cannot edit a memory, and deletes it or tells Otto instead.
+  - No backfill. Memory starts with the first call after the update.
+  - The brief gets the last 2 call notes per car, within 14 days. There is no past-call search tool for now.
+  - Drive history outside calls follows the plan's picks, and is built in its own later slice: a sweep every 30 s in the background while the engine runs, shared with #53, one summary per drive for 1 year, and backup with the garage. Trend margins, and whether Otto mentions a trend unprompted, wait for the safety limits decision.
 - 2026-12-14. A guest car, such as a friend's car or a car the user might buy, is read for the call only. Nothing from it is saved, unless its VIN exactly matches a car in the garage, and then the scan is filed on that car as usual. The phone's debug log notes only whether the VIN was read: no VIN, no hash of it, and no make or model. The VIN goes only to NHTSA's vPIC service, to decode it. See #210 and [the privacy policy draft](privacy-policy.md#when-you-check-another-car).
 - 2026-12-13. When the user asks directly for a deeper look, Otto consults at once, with no offer, because the ask is the consent. A decline is never an ask. A mention or a question about a deeper look, such as "Do I need a second opinion?", gets the spoken offer and consults only on a yes, as do the gate's own grounds, two or more codes or pushback. The caps, the 7-day reuse, and the logged reason are unchanged. Ruled in [#158](https://github.com/kevinmyo-code/carwiz/issues/158). See [a deeper look](architecture.md#a-deeper-look-on-gemini-4-neon).
 - 2026-12-13. The server request logs hold no IP address, and the container logs are kept for 7 days. Ruled in #186. The backend drops the IP from the Rails request line and from Puma's error lines. See [the backend readme](../backend/README.md#request-logs). Lightsail keeps only 3 to 4 days, so a full 7 days stays open as "Container log retention".
