@@ -35,6 +35,7 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
     return CarSnapshot.Scanned(
         car = car.name,
         at = latest.at,
+        asOf = now,
         codes = latest.reads.activeCodes().map { carCode(it.code) },
         notRead = latest.reads.notRead(),
         setup = setup,

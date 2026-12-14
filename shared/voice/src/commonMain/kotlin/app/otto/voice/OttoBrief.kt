@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Units
+import kotlinx.datetime.TimeZone
 
 object OttoBrief {
     fun instructions(units: Units, car: CarSnapshot): String =
@@ -106,10 +107,14 @@ object OttoBrief {
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
             "whether they already have one. Explain in a sentence that an OBD adapter is a small plug that goes into a port " +
             "under the dashboard and lets you read what the car's computer knows. If they need one, name only these: " +
-            "${AdapterPicks.spoken}. Say why you name them, in words like \"these should work with me on Android and iPhone, though not all of them have been tested yet\", and say \"about\" " +
+            "${AdapterPicks.spoken}. Answer where to buy in at most three short sentences, with no technical terms such as BLE, " +
+            "GATT, firmware or bench test, other than an adapter's own name, in words like \"Two that work with me on Android and " +
+            "iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. " +
+            "Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them.\" Say \"about\" " +
             "for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: if the user is outside the US, give no " +
-            "number and say to check the maker's site. Then mention the cheap clones once: " +
-            "${AdapterPicks.CLONES} Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
+            "number and say to check the maker's site. Mention the cheap clones once: ${AdapterPicks.CLONES} Only if the user " +
+            "asks how they differ, say that ${AdapterPicks.differences}. " +
+            "Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
             "never offer a link or a deal. To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
             "not in its table, say you are not sure of the exact spot, then give your best guess for that car with a hedge, " +
             "or the usual spot it describes. Guide the setup in short spoken steps, one step at a time, and wait for the user " +
@@ -143,9 +148,9 @@ object OttoBrief {
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
-    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units): String = buildList {
+    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
         add("Car facts for this call:")
-        addAll(carLines(car, units))
+        addAll(carLines(car, units, zone))
         add(adapterLine(adapter))
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
@@ -156,10 +161,10 @@ object OttoBrief {
         recall.openIssues.forEach { add("- $it") }
     }.joinToString("\n")
 
-    private fun carLines(car: CarSnapshot, units: Units): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
-        is CarSnapshot.Scanned -> scannedLines(car, units)
+    private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
+        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
+        is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
 
     private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
@@ -175,10 +180,10 @@ object OttoBrief {
         is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now."
     }
 
-    private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {
+    private fun scannedLines(car: CarSnapshot.Scanned, units: Units, zone: TimeZone): List<String> = buildList {
         add("- Car: ${car.car}.")
-        addAll(CarSetupFacts.lines(car.setup, units))
-        add("- Last scan: ${car.at}.")
+        addAll(CarSetupFacts.lines(car.setup, units, zone))
+        add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")
         if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")

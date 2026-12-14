@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ModelAndToolsTest {
     private val marks = RecordedMarks()
@@ -20,7 +21,7 @@ class ModelAndToolsTest {
     private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
-        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -154,7 +155,7 @@ class ModelAndToolsTest {
         val model = model(listOf(ModelEvent.Text("Clearing them."), clearCodes), listOf(ModelEvent.Text("Done.")))
         timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
         delay(440)
-        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback).answer(ModelMessage.UserSaid("Clear my codes.")).words()
+        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(TurnMark.ModelRequest(440.milliseconds)), marks.all<TurnMark.ModelRequest>())
     }
 

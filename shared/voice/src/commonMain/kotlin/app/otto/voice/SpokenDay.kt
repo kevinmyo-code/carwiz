@@ -8,8 +8,8 @@ internal object SpokenDay {
         "July", "August", "September", "October", "November", "December",
     )
 
-    fun of(day: Instant): String {
-        val (year, month, date) = day.toString().substringBefore('T').split('-').map(String::toInt)
-        return "${months[month - 1]} $date, $year"
+    fun of(midnightUtc: Instant): String {
+        val date = CalendarDay.given(midnightUtc)
+        return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
     }
 }

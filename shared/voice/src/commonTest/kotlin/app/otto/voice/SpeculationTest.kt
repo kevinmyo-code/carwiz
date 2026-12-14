@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class SpeculationTest {
     private val marks = RecordedMarks()
@@ -28,7 +29,7 @@ class SpeculationTest {
     fun aGuessThatMatchesTheFinalWordsIsKeptAndItsFirstTokenComesWithoutASecondRequest() = runTest {
         val clock = TestClock(testScheduler.timeSource)
         val model = model(listOf(ModelEvent.Text("You have one code.")))
-        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
         delay(200)
         val heardAtMs = answerer.answer(final, speculation).map { clock.nowMs }.toList()
@@ -42,7 +43,7 @@ class SpeculationTest {
 
     @Test
     fun aKeptGuessWhoseFirstTokenCameBeforeTheFinalWordsSavedOnlyTheModelsWait() = runTest {
-        val answerer = ModelAndTools(model(listOf(ModelEvent.Text("You have one code."))), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model(listOf(ModelEvent.Text("You have one code."))), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes on my car"))
         delay(500)
         answerer.answer(final, speculation).words()
@@ -52,7 +53,7 @@ class SpeculationTest {
     @Test
     fun aKeptGuessLogsItsOwnStartAndNoSecondModelRequestInAnyRound() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
-        val answerer = ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
         answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
@@ -62,7 +63,7 @@ class SpeculationTest {
 
     @Test
     fun aDiscardedGuessLogsOneModelRequestForTheFreshRequest() = runTest {
-        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
         delay(200)
         answerer.answer(final, speculation).words()
@@ -72,7 +73,7 @@ class SpeculationTest {
     @Test
     fun aKeptGuessPutsTheFinalWordsInTheConversation() = runTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")), listOf(ModelEvent.Text("It is the catalyst.")))
-        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         answerer.answer(final, answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))).words()
         answerer.answer(ModelMessage.UserSaid("What is it?")).words()
         assertEquals(listOf(final, ModelMessage.OttoSaid("You have one code."), ModelMessage.UserSaid("What is it?")), model.asked.last().conversation)
@@ -81,7 +82,7 @@ class SpeculationTest {
     @Test
     fun aGuessThatDiffersFromTheFinalWordsIsNeverSpokenAndTheFinalWordsAreAskedAfresh() = runTest {
         val model = echo()
-        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Any codes"))
         delay(200)
         val said = answerer.answer(final, speculation).words()
@@ -95,16 +96,16 @@ class SpeculationTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")))
         val idle = LiveBlock.of(LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0))))
         val revving = LiveBlock.of(LiveWindow(secondsIn(11), LiveState.Sampling(emptyList()), listOf(engineSpeed(11 to 3100.0))))
-        val speculation = Speculation.start(this, model, ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, listOf(final), idle), timer())
+        val speculation = Speculation.start(this, model, ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, listOf(final), idle, TimeZone.UTC), timer())
         delay(200)
-        val kept = speculation.take(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, listOf(final), revving))
+        val kept = speculation.take(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, listOf(final), revving, TimeZone.UTC))
         assertEquals(listOf(ModelEvent.Text("You have one code.")), kept?.toList())
         assertEquals(emptyList(), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
     @Test
     fun aGuessThatLostTheFinalWordsMinusSignIsAnsweredAfresh() = runTest {
-        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of 5 percent bad"))
         delay(100)
         val said = answerer.answer(ModelMessage.UserSaid("Is a trim of -5 percent bad?"), speculation).words()
@@ -114,7 +115,7 @@ class SpeculationTest {
 
     @Test
     fun aGuessWithTheSameMinusSignAndADifferentHyphenIsKept() = runTest {
-        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a short-term trim of -5 bad"))
         delay(100)
         answerer.answer(ModelMessage.UserSaid("Is a short term trim of -5 bad?"), speculation).words()
@@ -123,7 +124,7 @@ class SpeculationTest {
 
     @Test
     fun aGuessWithATypographicMinusSignMatchesTheSameNumberWithAHyphenMinus() = runTest {
-        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("is a trim of \u22125 bad"))
         delay(100)
         answerer.answer(ModelMessage.UserSaid("Is a trim of -5 bad?"), speculation).words()
@@ -133,7 +134,7 @@ class SpeculationTest {
     @Test
     fun aScanThatLandsBetweenTheGuessAndTheFinalWordsIsAnsweredAfresh() = runTest {
         val tools = FakeCarTools()
-        val answerer = ModelAndTools(echo(), tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(echo(), tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
         tools.snapshot = gtiWithACatalystCode
         delay(100)
@@ -145,7 +146,7 @@ class SpeculationTest {
     fun aToolCallInAGuessThatLostRunsOnlyOnceFromTheFreshRequest() = runTest {
         val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("Clear my"))
         delay(400)
         val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
@@ -157,7 +158,7 @@ class SpeculationTest {
     fun aToolCallInAKeptGuessRunsOnce() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
         answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
@@ -170,7 +171,7 @@ class SpeculationTest {
         val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
         answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
@@ -193,7 +194,7 @@ class SpeculationTest {
         val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         delay(7_000)
         answering.cancel()
@@ -218,7 +219,7 @@ class SpeculationTest {
     fun aKeptGuessThatKeepsCallingToolsStillGetsItsLastRoundWithoutTools() = runTest {
         val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Both cleared.")))
         val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(400)
         val said = answerer.answer(ModelMessage.UserSaid("Clear my codes."), speculation).words()
@@ -230,7 +231,7 @@ class SpeculationTest {
     @Test
     fun aGuessThatFailedBeforeTheFinalWordsGivesWayToAFreshRequest() = runTest {
         val model = echo(failFirst = true)
-        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
         delay(400)
         assertEquals(listOf("You asked: Any codes on my car?"), answerer.answer(final, speculation).words())
@@ -241,7 +242,7 @@ class SpeculationTest {
     @Test
     fun aGuessDroppedBeforeTheFinalWordsIsMarkedUnused() = runTest {
         val model = model(listOf(ModelEvent.Text("You "), ModelEvent.Text("have one code.")))
-        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback)
+        val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC)
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes"))
         delay(100)
         speculation.drop()
@@ -257,7 +258,7 @@ class SpeculationTest {
             ScriptedVoice(quiet(3_200)),
             ScriptedTurns(1_000L to TurnEvent.UserStarted(), 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, interims = listOf("Any codes")),
-            ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(echo(), FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             speechOut,
             FakeMemory(),
             timer,
@@ -281,7 +282,7 @@ class SpeculationTest {
                 2_000L to TurnEvent.UserStarted(),
             ),
             FakeSpeechToText(clock, interims = listOf("Any codes")),
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

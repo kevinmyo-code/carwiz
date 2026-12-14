@@ -6,11 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ConnectAdapterToolTest {
     private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
 
-    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST).told
+    private suspend fun answer(setup: AdapterSetup) = OttoTool.answer(connect, toolPorts(setup = setup), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
     fun aFirstReadNamesTheAdapterAndEachCodeItFound() = runTest {

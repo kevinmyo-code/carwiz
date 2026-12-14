@@ -20,6 +20,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -95,6 +96,7 @@ class CallRouteTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
+        TimeZone.UTC,
     )
 
     private companion object {

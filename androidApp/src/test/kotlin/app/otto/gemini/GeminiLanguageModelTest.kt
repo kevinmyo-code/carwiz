@@ -26,15 +26,16 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GeminiLanguageModelTest {
-    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
+    private val gti = CarSnapshot.Scanned("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")), emptyList(), nothingMissing)
     private val recall = Recall(listOf("does their own oil changes"), emptyList())
-    private val asked = ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData)
+    private val asked = ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)
 
     @Test
     fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
@@ -73,7 +74,7 @@ class GeminiLanguageModelTest {
         assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary), "Any codes?", noLiveData.text), first.texts)
+        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary, TimeZone.UTC), "Any codes?", noLiveData.text), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
@@ -135,10 +136,10 @@ class GeminiLanguageModelTest {
             ModelMessage.ToolAnswered("read_freeze_frame", "no frame stored"),
         )
         val live = LiveBlock("Live values now: coolant temperature 195 °F, 1 s ago.", 1.seconds, LiveState.Sampling(emptyList()))
-        model.stream(ModelRequest(gti, AdapterSeen.Before, noIssueRecords, conversation, live)).toList()
+        model.stream(ModelRequest(gti, AdapterSeen.Before, noIssueRecords, conversation, live, TimeZone.UTC)).toList()
         val sent = contents(stream.asked.single().second)
         assertEquals(listOf("user", "model", "user", "model", "user"), sent.map { it.role })
-        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary), "Any codes?"), sent[0].texts)
+        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary, TimeZone.UTC), "Any codes?"), sent[0].texts)
         assertEquals(listOf("Is it running hot?", live.text), sent[2].texts)
         assertEquals(1, stream.asked.single().second.toString().split("Live values now").size - 1)
     }

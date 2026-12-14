@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.datetime.TimeZone
 
 class OttoCallParts(
     scope: TestScope,
@@ -45,6 +46,7 @@ class OttoCallParts(
         knowledge,
         FakeMemory(),
         VoiceLog { log += it },
+        TimeZone.UTC,
         scope.testScheduler.timeSource,
     )
 }

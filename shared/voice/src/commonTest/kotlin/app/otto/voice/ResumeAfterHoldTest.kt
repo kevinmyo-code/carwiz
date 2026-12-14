@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ResumeAfterHoldTest {
     private val threeSentences = listOf(ModelEvent.Text("One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
@@ -38,6 +39,7 @@ class ResumeAfterHoldTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog { log += it },
+            TimeZone.UTC,
             scope.testScheduler.timeSource,
         )
         val repliesSpoken get() = textToSpeech.spoken.drop(1)
