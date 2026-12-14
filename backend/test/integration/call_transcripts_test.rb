@@ -3,7 +3,10 @@ require "test_helper"
 class CallTranscriptsTest < ActionDispatch::IntegrationTest
   RAW_VIN = "1HGCM82633A004352"
 
-  setup { @token = register }
+  setup do
+    travel_to Time.utc(2026, 12, 14, 12)
+    @token = register
+  end
 
   def transcript(call_id = "1765700000000", **fields)
     {
@@ -126,6 +129,25 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
       assert_response :bad_request, bad.inspect.first(200)
     end
     assert_equal 0, CallTranscript.count
+  end
+
+  test "started_at needs a zone and a time from a year ago to a day ahead" do
+    {
+      "2026-12-14T09:00:00" => :bad_request,
+      "2026-12-14 09:00:00Z" => :bad_request,
+      "2025-12-14T11:59:00Z" => :bad_request,
+      "2026-12-15T12:01:00Z" => :bad_request,
+      "300000-01-01T00:00:00Z" => :bad_request,
+      "2025-12-14T12:01:00Z" => :created,
+      "2026-12-15T11:59:00Z" => :created,
+      "2026-12-14T14:00:00+02:00" => :created
+    }.each_with_index do |(started_at, status), index|
+      upload(transcript(index.to_s, started_at:))
+
+      assert_response status, started_at
+      assert_match "started_at", response.parsed_body["error"], started_at if status == :bad_request
+    end
+    assert_equal Time.utc(2026, 12, 14, 12), CallTranscript.find_by!(call_id: "7").started_at
   end
 
   test "deleting every transcript removes only this install's and answers no content each time" do

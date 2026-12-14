@@ -217,7 +217,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | Field | Type |
 | --- | --- |
 | `call_id` | The phone's id for the call, 1 to 100 characters. The Android app sends the call's start time in epoch milliseconds. |
-| `started_at` | When the call started, an ISO 8601 time. |
+| `started_at` | When the call started, an ISO 8601 time with a zone, such as `Z` or `+02:00`, from 365 days ago to 1 day ahead. |
 | `length_ms` | How long the call lasted, whole milliseconds from 0 to one day. |
 | `app_version` | The app's version name, 1 to 40 characters. |
 | `platform` | `android` or `ios`. |
