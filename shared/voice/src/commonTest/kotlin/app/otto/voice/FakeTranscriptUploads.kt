@@ -17,7 +17,9 @@ class FakeTranscriptUploads : TranscriptUploads {
         attempts += call.started
         gate?.await()
         val answer = answers.removeFirstOrNull() ?: ServerAnswer.Done
-        if (answer == ServerAnswer.Done || (answer is ServerAnswer.Failed && storeBeforeAnswer)) stored.getOrPut(call.started) { call }
+        if (answer == ServerAnswer.Done || (answer is ServerAnswer.Failed && storeBeforeAnswer)) {
+            if (call.started !in stored) stored[call.started] = call
+        }
         return answer
     }
 
