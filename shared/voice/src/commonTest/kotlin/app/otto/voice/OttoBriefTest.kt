@@ -393,11 +393,38 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNameEachProposedAdapterWithItsPriceAndWhereToBuyIt() {
         assertTrue(
-            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com, which can stay plugged in for weeks; " +
-                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com, which is better unplugged if the car sits for a week." in instructions,
+            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com; " +
+                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com." in instructions,
             instructions,
         )
         assertTrue("Vgate" !in instructions)
+    }
+
+    @Test
+    fun theInstructionsGiveHowThePicksDifferOnlyWhenTheUserAsks() {
+        val pickLine = instructions.substringAfter("name only these: ").substringBefore(". ")
+        assertFalse("plugged" in pickLine, pickLine)
+        assertTrue(
+            "Only if the user asks how they differ, say that the OBDLink CX can stay plugged in for weeks, and the Veepeak " +
+                "OBDCheck BLE Plus is better unplugged if the car sits for a week." in instructions,
+            instructions,
+        )
+    }
+
+    @Test
+    fun theInstructionsAnswerWhereToBuyInThreeSentencesWithoutJargon() {
+        assertTrue(
+            "Answer where to buy in at most three short sentences, with no technical terms such as BLE, GATT, firmware or " +
+                "bench test, other than an adapter's own name" in instructions,
+            instructions,
+        )
+        assertTrue(
+            "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
+                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
+                "don't recommend them.\"" in instructions,
+            instructions,
+        )
+        assertFalse("tested" in instructions, instructions)
     }
 
     @Test
@@ -409,11 +436,7 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
-        assertTrue(
-            "Say why you name them, in words like \"these should work with me on Android and iPhone, though not all of them have been tested yet\"" in instructions,
-            instructions,
-        )
-        assertTrue("bench test" !in instructions, instructions)
+        assertTrue("work with me on Android and iPhone" in instructions, instructions)
         assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
         assertTrue("if the user is outside the US, give no number" in instructions)
     }
