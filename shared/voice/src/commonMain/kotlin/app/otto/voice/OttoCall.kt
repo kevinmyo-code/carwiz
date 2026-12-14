@@ -50,7 +50,7 @@ class OttoCall(
         textOnly = { !modes.mode.value.spoken },
     )
 
-    val car: String? = carTools.car().name
+    val car: String? get() = carTools.recorded()
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode

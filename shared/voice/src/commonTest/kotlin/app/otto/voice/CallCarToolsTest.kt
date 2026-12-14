@@ -134,4 +134,13 @@ class CallCarToolsTest {
         tools.quickCheckOffered()
         assertEquals(0, garage.quickCheckOffers)
     }
+
+    @Test
+    fun theCallIsRecordedUnderTheGuestCarOnceOneWasUsed() = runTest {
+        val tools = tools()
+        assertEquals("GTI", tools.recorded())
+        tools.run(pacifica, issues)
+        tools.run(backHome, issues)
+        assertEquals("2019 Chrysler Pacifica (guest car)", tools.recorded())
+    }
 }

@@ -10,6 +10,10 @@ class CallCarTools(
     private val now: () -> Instant = Clock.System::now,
 ) : CarTools {
     private var chosen: CallCar = CallCar.Garage
+    private val startedOn: String? = garage.car().name
+    private var lastGuest: GuestCar? = null
+
+    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
 
     override fun car(): CarSnapshot = when (val car = chosen) {
         CallCar.Garage -> garage.car()
@@ -45,6 +49,7 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 chosen = CallCar.Guest(heard.guest)
+                lastGuest = heard.guest
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
                     "It is not in the garage, it has no scans, and nothing about it is saved." +
                     heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty()
