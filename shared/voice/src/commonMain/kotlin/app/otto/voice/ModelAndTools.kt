@@ -51,14 +51,16 @@ class ModelAndTools(
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
         val heard = heardConversation()
-        return Speculation.start(scope, model, request(heard + guess, LiveBlock.of(tools.live()), toolsAllowed = true, UserCues.read(guess.text, heard)?.cue), timer)
+        val live = LiveBlock.of(tools.live())
+        return Speculation.start(scope, model, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue), timer)
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
         answering = turn
-        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation) }
+        val live = speculation?.live ?: LiveBlock.of(tools.live())
+        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, live) }
         conversation += turn
         emitted = 0
         userTurns++
@@ -69,7 +71,6 @@ class ModelAndTools(
         confirming = null
         replyTone = null
         wordlessTag = null
-        val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
         feedback.answered(userTurns, userSaid)?.let { due ->
             sendFeedback(due)

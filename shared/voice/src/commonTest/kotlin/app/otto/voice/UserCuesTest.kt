@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
 class UserCuesTest {
     private val oilAnswered = listOf(
@@ -10,7 +11,10 @@ class UserCuesTest {
         ModelMessage.OttoSaid("Honda's Maintenance Minder usually asks for it every 5,000 to 7,500 miles."),
     )
 
-    private fun read(said: String, before: List<ModelMessage> = oilAnswered) = UserCues.read(said, before)
+    private val noValues = LiveBlock("Live data is not available.", null, LiveState.NoAdapter)
+    private val coolantNow = LiveBlock("Live values now: coolant 195 °F, 1 s ago.", 1.seconds, LiveState.Sampling(emptyList()))
+
+    private fun read(said: String, before: List<ModelMessage> = oilAnswered, live: LiveBlock = noValues) = UserCues.read(said, before, live)
 
     @Test
     fun eachRepeatPhraseAsksToHearTheLastAnswerAgain() {
@@ -183,5 +187,23 @@ class UserCuesTest {
             "Excuse me, what's the oil interval?",
             "I read the codes and the light came on one more time.",
         ).forEach { assertNull(read(it), it) }
+    }
+
+    @Test
+    fun askingForALiveValueAgainIsPollingNotFrustration() {
+        val asked = listOf(ModelMessage.UserSaid("What's my coolant temp now?"), ModelMessage.OttoSaid("It's 195 degrees, right where it should be."))
+        assertNull(read("What's my coolant temp now?", asked, coolantNow))
+    }
+
+    @Test
+    fun askingAgainAfterAToolAnsweredIsARetryNotFrustration() {
+        val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30"))
+        val asked = listOf(
+            ModelMessage.UserSaid("What's my coolant temp now?"),
+            ModelMessage.ToolCalled(summarize),
+            ModelMessage.ToolAnswered("summarize_live_data", "Live data is not available: the adapter is not connected."),
+            ModelMessage.OttoSaid("I can't reach the adapter."),
+        )
+        assertNull(read("What's my coolant temp now?", asked))
     }
 }

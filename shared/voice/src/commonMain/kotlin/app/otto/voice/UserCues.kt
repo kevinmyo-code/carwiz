@@ -1,13 +1,13 @@
 package app.otto.voice
 
 object UserCues {
-    fun read(said: String, before: List<ModelMessage>): CueRead? {
+    fun read(said: String, before: List<ModelMessage>, live: LiveBlock): CueRead? {
         val words = wordsOf(said)
         val ottoLines = before.mapNotNull(::ottoWords)
         return when {
             FrustratedWords.namedIn(words) -> CueRead(UserCue.Frustrated, CueSource.Words)
             asksToRepeat(words) && asksToRepeat(lastUserWords(before)) -> CueRead(UserCue.Frustrated, CueSource.History)
-            askedAgain(words, before) -> CueRead(UserCue.Frustrated, CueSource.History)
+            askedAgain(words, before, live) -> CueRead(UserCue.Frustrated, CueSource.History)
             asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
             SWEARING.containsMatchIn(words) -> CueRead(UserCue.Swearing, CueSource.Words)
             else -> null
@@ -55,15 +55,19 @@ object UserCues {
         return words.split(' ').all { it in ONLY_WORDS } || RepeatWords.entries.any { it.regex.containsMatchIn(words) }
     }
 
-    private fun askedAgain(words: String, before: List<ModelMessage>): Boolean {
+    private fun askedAgain(words: String, before: List<ModelMessage>, live: LiveBlock): Boolean {
+        if (live.newestAge != null) return false
         if (words.split(' ').size < FEWEST_WORDS_ASKED_AGAIN) return false
         if (before.mapNotNull(::ottoWords).lastOrNull()?.trimEnd()?.endsWith('?') != false) return false
         val userTurns = before.indices.filter { before[it] is ModelMessage.FromUser }.takeLast(ASKED_AGAIN_WITHIN_TURNS)
         return userTurns.any { at ->
             val asked = before[at] as? ModelMessage.UserSaid ?: return@any false
-            wordsOf(asked.text) == words && before.drop(at + 1).any { ottoWords(it) != null }
+            wordsOf(asked.text) == words && answeredInWords(before.drop(at + 1).takeWhile { it !is ModelMessage.FromUser })
         }
     }
+
+    private fun answeredInWords(reply: List<ModelMessage>): Boolean =
+        reply.none { it is ModelMessage.ToolCalled } && reply.any { ottoWords(it) != null }
 
     private fun lastUserWords(before: List<ModelMessage>): String? =
         (before.lastOrNull { it is ModelMessage.FromUser } as? ModelMessage.UserSaid)?.let { wordsOf(it.text) }
