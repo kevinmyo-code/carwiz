@@ -26,6 +26,7 @@ class FreezeFrameStoreTest {
             LivePid.VehicleSpeed to Reading.NotRead.NoData,
             LivePid.OxygenSensor3 to Reading.NotRead.AdapterError("BUS ERROR"),
             LivePid.EngineSpeed to Reading.NotRead.TimedOut,
+            LivePid.ThrottlePosition to Reading.NotRead.NotAsked,
         ),
         oxygenSensors = OxygenSensorLayout.TwoBanksOfFour,
     )

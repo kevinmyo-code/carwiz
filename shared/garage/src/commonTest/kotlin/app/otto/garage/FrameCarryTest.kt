@@ -58,6 +58,17 @@ class FrameCarryTest {
     }
 
     @Test
+    fun aFrameCutShortIsReadAgainAndNeverCarried() {
+        val cutShort = Reading.Read(
+            FreezeFrame.Stored(p0420, mapOf(LivePid.EngineLoad to Reading.Read(20.0), LivePid.EngineSpeed to Reading.NotRead.NotAsked), OxygenSensorLayout.Unknown),
+        )
+        val garage = civicLastScanned(cutShort)
+        assertTrue(garage.wantsFrame(Reading.Read(civicVin), listOf(p0420)))
+        val received = garage.receive(scanWith(2_000, null), null) as Received.Saved
+        assertNull(received.garage.car(civic)!!.scans.last().reads.freezeFrame)
+    }
+
+    @Test
     fun aScanThatDidNotAskCarriesTheLastFrameForTheSameCodes() {
         val received = civicLastScanned(frame).receive(scanWith(2_000, null), null) as Received.Saved
         assertEquals(frame, received.garage.car(civic)!!.scans.last().reads.freezeFrame)

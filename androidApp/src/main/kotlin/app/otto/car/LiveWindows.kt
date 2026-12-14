@@ -45,5 +45,6 @@ internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
     Reading.NotRead.TimedOut -> "timed out"
     Reading.NotRead.Garbled -> "garbled reply"
     Reading.NotRead.ProtocolUnknown -> "protocol unknown"
+    Reading.NotRead.NotAsked -> "not asked"
     is Reading.NotRead.AdapterError -> "adapter error ${notRead.message}"
 }

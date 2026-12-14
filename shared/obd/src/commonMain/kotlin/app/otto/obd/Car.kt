@@ -1,7 +1,6 @@
 package app.otto.obd
 
 import app.otto.model.Vin
-import kotlin.time.TimeMark
 
 enum class CodeKind(internal val service: Int) {
     Stored(0x03),
@@ -39,13 +38,15 @@ class Car internal constructor(
             if (ODOMETER_PID in supported.value) value(listOf(LIVE_SERVICE, ODOMETER_PID), ::kilometresIn, HiddenReply.Odometer) else Reading.Read(CarOdometer.NotSupported)
     }.also { elm.log("read odometer: ${it.withoutValue()}") }
 
-    suspend fun freezeFrame(): Reading<FreezeFrame> {
-        val started = elm.time.markNow()
-        return when (val causes = askData(frameRequest(FRAME_CAUSE_PID)).decode(::frameCausesIn)) {
+    suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)
+
+    internal suspend fun cappedFreezeFrame(): Reading<FreezeFrame> = freezeFrame(FrameCap(elm.time.markNow()))
+
+    private suspend fun freezeFrame(cap: FrameCap?): Reading<FreezeFrame> =
+        when (val causes = askData(frameRequest(FRAME_CAUSE_PID)).decode(::frameCausesIn)) {
             is Reading.NotRead -> causes
-            is Reading.Read -> causes.value.firstOrNull()?.let { frameStoredBy(it, started) } ?: Reading.Read(FreezeFrame.NoneStored)
+            is Reading.Read -> causes.value.firstOrNull()?.let { frameStoredBy(it, cap) } ?: Reading.Read(FreezeFrame.NoneStored)
         }.logged("freeze frame")
-    }
 
     suspend fun monitorTests(): Reading<MonitorTests> {
         val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("monitor tests")
@@ -61,26 +62,19 @@ class Car internal constructor(
     private suspend fun testsOf(monitor: MonitorId): Reading<List<MonitorTest>> =
         ask(listOf(TEST_SERVICE, monitor.id)).decode { messages -> testsIn(messages.map { it.drop(1) }, monitor) }
 
-    private suspend fun frameStoredBy(code: DtcCode, started: TimeMark): Reading<FreezeFrame> = when (val supported = supported(liveRanges, ::frameRequest)) {
+    private suspend fun frameStoredBy(code: DtcCode, cap: FrameCap?): Reading<FreezeFrame> = when (val supported = supported(liveRanges, ::frameRequest)) {
         is Reading.NotRead -> supported
         is Reading.Read -> Reading.Read(
             FreezeFrame.Stored(
                 code = code,
-                values = frameValues(livePidsIn(supported.value), started),
+                values = frameValues(livePidsIn(supported.value), cap),
                 oxygenSensors = OxygenSensorLayout.reportedIn(supported.value),
             ),
         )
     }
 
-    private suspend fun frameValues(pids: Set<LivePid>, started: TimeMark): Map<LivePid, Reading<Double>> {
-        var timeouts = 0
-        return pids.associateWith { pid ->
-            if (timeouts >= FRAME_TIMEOUTS_AT_MOST || started.elapsedNow() >= FRAME_BUDGET) {
-                Reading.NotRead.TimedOut
-            } else {
-                value(frameRequest(pid.pid), pid::valueIn).also { if (it == Reading.NotRead.TimedOut) timeouts++ }
-            }
-        }
+    private suspend fun frameValues(pids: Set<LivePid>, cap: FrameCap?): Map<LivePid, Reading<Double>> = pids.associateWith { pid ->
+        if (cap?.reached() == true) Reading.NotRead.NotAsked else value(frameRequest(pid.pid), pid::valueIn).also { cap?.count(it) }
     }
 
     private suspend fun supported(ranges: List<Int>, request: (Int) -> List<Int>): Reading<Set<Int>> {

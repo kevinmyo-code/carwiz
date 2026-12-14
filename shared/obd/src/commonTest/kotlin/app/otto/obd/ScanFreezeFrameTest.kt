@@ -7,8 +7,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -101,7 +105,8 @@ class ScanFreezeFrameTest {
         val started = currentTime
         val (read, sent) = scan(carWithACode + sixValues, delays = valueRequests.associateWith { 10.minutes })
         val frame = assertIs<FreezeFrame.Stored>(assertIs<Reading.Read<FreezeFrame>>(read.freezeFrame).value)
-        assertEquals(sixPids.associateWith { Reading.NotRead.TimedOut }, frame.values)
+        val asked = sixPids.take(2).associateWith { Reading.NotRead.TimedOut }
+        assertEquals(asked + sixPids.drop(2).associateWith { Reading.NotRead.NotAsked }, frame.values)
         assertEquals(2, sent.count { it in valueRequests })
         assertEquals(Reading.Read(emptyList()), read.pending)
         assertTrue(currentTime - started < 20_000, "the scan took ${currentTime - started} ms")
@@ -115,11 +120,37 @@ class ScanFreezeFrameTest {
             LivePid.EngineLoad to Reading.Read(20.0),
             LivePid.CoolantTemperature to Reading.Read(83.0),
             LivePid.EngineSpeed to Reading.Read(1726.0),
-            LivePid.VehicleSpeed to Reading.NotRead.TimedOut,
-            LivePid.IntakeAirTemperature to Reading.NotRead.TimedOut,
-            LivePid.ThrottlePosition to Reading.NotRead.TimedOut,
+            LivePid.VehicleSpeed to Reading.NotRead.NotAsked,
+            LivePid.IntakeAirTemperature to Reading.NotRead.NotAsked,
+            LivePid.ThrottlePosition to Reading.NotRead.NotAsked,
         )
         assertEquals(expected, frame.values)
         assertEquals(3, sent.count { it in valueRequests })
+    }
+
+    @Test
+    fun aLiveFrameReadThatWaitsBehindAScanStillAsksForEveryValue() = runTest {
+        val slowScan = mapOf("07" to 4.seconds, "0A" to 4.seconds, "0101" to 4.seconds)
+        val adapter = FakeAdapter(backgroundScope, carWithACode + sixValues, delays = slowScan)
+        val read = adapter.openAdapter(time = testScheduler.timeSource) { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            coroutineScope {
+                val scan = async { ready.scan { _, _ -> false } }
+                delay(100.milliseconds)
+                val frame = async { ready.freezeFrame() }
+                assertIs<ScanOutcome.Scanned>(scan.await())
+                frame.await()
+            }
+        }
+        val frame = assertIs<FreezeFrame.Stored>(assertIs<Reading.Read<FreezeFrame>>(read).value)
+        val expected = mapOf(
+            LivePid.EngineLoad to Reading.Read(20.0),
+            LivePid.CoolantTemperature to Reading.Read(83.0),
+            LivePid.EngineSpeed to Reading.Read(1726.0),
+            LivePid.VehicleSpeed to Reading.Read(64.0),
+            LivePid.IntakeAirTemperature to Reading.Read(40.0),
+            LivePid.ThrottlePosition to Reading.Read(20.0),
+        )
+        assertEquals(expected, frame.values)
     }
 }

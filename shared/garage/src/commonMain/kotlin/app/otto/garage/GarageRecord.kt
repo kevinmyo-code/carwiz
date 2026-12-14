@@ -243,6 +243,7 @@ internal data class ReadRecord<T>(val value: T? = null, val failure: String? = n
             "Rejected" -> Reading.NotRead.Rejected
             "TimedOut" -> Reading.NotRead.TimedOut
             "ProtocolUnknown" -> Reading.NotRead.ProtocolUnknown
+            "NotAsked" -> Reading.NotRead.NotAsked
             "AdapterError" -> Reading.NotRead.AdapterError(message.orEmpty())
             else -> Reading.NotRead.Garbled
         }
@@ -256,6 +257,7 @@ internal data class ReadRecord<T>(val value: T? = null, val failure: String? = n
             Reading.NotRead.TimedOut -> ReadRecord(failure = "TimedOut")
             Reading.NotRead.Garbled -> ReadRecord(failure = "Garbled")
             Reading.NotRead.ProtocolUnknown -> ReadRecord(failure = "ProtocolUnknown")
+            Reading.NotRead.NotAsked -> ReadRecord(failure = "NotAsked")
             is Reading.NotRead.AdapterError -> ReadRecord(failure = "AdapterError", message = reading.message)
         }
     }

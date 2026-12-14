@@ -23,7 +23,8 @@ internal fun Scan.carryingFrameFrom(last: Scan?): Scan {
 
 private fun CarScan.frameFor(codes: List<DtcCode>): Reading<FreezeFrame>? {
     val frame = freezeFrame as? Reading.Read ?: return null
-    if (frame.value !is FreezeFrame.Stored) return null
-    val saved = (stored as? Reading.Read)?.value ?: return null
-    return frame.takeIf { codes.isNotEmpty() && saved.toSet() == codes.toSet() }
+    val held = frame.value as? FreezeFrame.Stored ?: return null
+    if (Reading.NotRead.NotAsked in held.values.values) return null
+    val savedCodes = (stored as? Reading.Read)?.value ?: return null
+    return frame.takeIf { codes.isNotEmpty() && savedCodes.toSet() == codes.toSet() }
 }

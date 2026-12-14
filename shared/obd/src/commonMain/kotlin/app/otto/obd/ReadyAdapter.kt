@@ -128,7 +128,7 @@ private suspend fun Car.scan(frameWanted: FrameWanted): CarScan {
     return CarScan(
         vin = vin,
         stored = stored,
-        freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty() && frameWanted.wanted(vin, stored.value)) freezeFrame() else null,
+        freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty() && frameWanted.wanted(vin, stored.value)) cappedFreezeFrame() else null,
         pending = codes(CodeKind.Pending),
         permanent = codes(CodeKind.Permanent),
         readiness = readiness(),

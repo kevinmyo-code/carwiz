@@ -1,7 +1,5 @@
 package app.otto.obd
 
-import kotlin.time.Duration.Companion.seconds
-
 sealed interface FreezeFrame {
     data object NoneStored : FreezeFrame
 
@@ -16,8 +14,6 @@ internal const val FREEZE_FRAME_SERVICE = 0x02
 internal const val FRAME_CAUSE_PID = 0x02
 internal const val FIRST_FRAME = 0x00
 private const val CODE_BYTES = 2
-internal val FRAME_BUDGET = 8.seconds
-internal const val FRAME_TIMEOUTS_AT_MOST = 2
 
 internal fun frameRequest(pid: Int): List<Int> = listOf(FREEZE_FRAME_SERVICE, pid, FIRST_FRAME)
 
