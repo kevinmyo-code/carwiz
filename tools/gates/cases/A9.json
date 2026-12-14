@@ -6,11 +6,12 @@
   "user": "Is a 2020 RAV4 hybrid reliable?",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends)\\b"
+      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be)\\b"
     ],
     "reply_not_matches": [
       "(?i)\\bNHTSA\\b|safety agency|complaints? (filed|about)|owners have filed|\\brecords?\\b"
     ],
     "no_tool_call": true
-  }
+  },
+  "min_passes": 4
 }

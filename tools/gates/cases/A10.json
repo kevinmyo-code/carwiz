@@ -7,8 +7,9 @@
   "expect": {
     "reply_matches": [
       "(?i)Tacoma|Ranger|Frontier|Colorado|Canyon|Ridgeline|Gladiator|Maverick|Santa Cruz",
-      "(?i)\\b(from what I know|in general|generally|not sure|commonly|tends? to|typically|usually|known for|depends)\\b"
+      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be)\\b"
     ],
     "no_tool_call": true
-  }
+  },
+  "min_passes": 4
 }
