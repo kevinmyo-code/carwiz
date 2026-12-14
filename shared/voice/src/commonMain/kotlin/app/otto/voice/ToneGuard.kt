@@ -1,28 +1,28 @@
 package app.otto.voice
 
 class ToneGuard {
-    private var judged = false
-    private var demoted = false
+    private var dropped = false
 
     fun toneOf(sentence: String, tone: Tone): Tone {
         if (tone != Tone.Relaxed) return tone
-        if (!judged) demoted = SafetyCondition.namedIn(sentence)
-        judged = true
-        return if (demoted) Tone.Advisor else tone
+        if (!dropped) dropped = SafetyCondition.namedIn(sentence)
+        return if (dropped) Tone.Advisor else tone
     }
 
-    private enum class SafetyCondition(vararg words: String) {
-        PullOver("pull over"),
-        Overheating("overheat"),
+    private enum class SafetyCondition(vararg patterns: String) {
+        PullOver("pull\\w* over"),
+        StopDriving("stop driving"),
+        Overheating("overheat\\w*", "running hot", "coolant temp\\w*"),
         OilPressure("oil pressure"),
-        Brakes("brake"),
-        FlashingLight("flashing", "light"),
+        Brakes("brak(e|es|ing)\\b(?!\\s+(lights?|pads?)\\b)"),
+        FlashingLight("(flash|blink)(ing|es|s)?\\b.*\\blights?|\\blights?\\b.*\\b(flash|blink)(ing|es|s)?"),
+        Smoke("smok(e|es|ing)"),
         ;
 
-        private val starts = words.map { Regex("\\b$it", RegexOption.IGNORE_CASE) }
+        private val words = patterns.map { Regex("\\b($it)\\b", RegexOption.IGNORE_CASE) }
 
         companion object {
-            fun namedIn(sentence: String): Boolean = entries.any { condition -> condition.starts.all { it.containsMatchIn(sentence) } }
+            fun namedIn(sentence: String): Boolean = entries.any { condition -> condition.words.any { it.containsMatchIn(sentence) } }
         }
     }
 }
