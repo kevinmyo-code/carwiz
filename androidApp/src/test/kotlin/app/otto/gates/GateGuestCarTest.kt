@@ -36,4 +36,11 @@ class GateGuestCarTest {
         val refused = assertFailsWith<IllegalArgumentException> { case(""""history": [{"user": "Back to mine."}, $scripted, {"otto": "OK."}]""") }
         assertTrue("answers use_garage_car itself" in refused.message.orEmpty(), refused.message)
     }
+
+    @Test
+    fun theAccordWithItsEngineMissingTurnsTheSetupGuideOn() {
+        val body = GateBody.of(GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_engine_missing", "user": "Hi."}"""))
+        val instructions = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
+        assertTrue("Before we start" in instructions)
+    }
 }
