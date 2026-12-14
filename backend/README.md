@@ -183,7 +183,7 @@ Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report 
 | `platform` | `android` or `ios`. |
 | `turn_marks` | A problem only, and required for one: the debug-log marks of the last 5 turns, as a list of up to 5 lists of up to 100 strings, each at most 300 characters. A suggestion that sends this field gets `400`. |
 
-- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does. No string may hold a null byte.
+- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or split by spaces or dashes. No string may hold a null byte.
 - An install may send 10 a UTC day, `Feedback::DAILY_LIMIT`. The 11th gets `429` with `feedback_today` and `daily_feedback_limit`, and nothing is stored. The count runs under the install's row lock, as consults do. The phone speaks "Sorry, I couldn't send that to the team just now" for a `429` as for any other failure.
 - The row in `feedbacks` keeps the install id, `kind` (the `type`), the summary, `user_said`, the turn marks or null for a suggestion, the app version, the platform, and the time. The app adds no VIN, name, or place.
 - Each stored feedback logs `feedback sent type=...`. The log filter hides the summary, `user_said`, and the marks.
@@ -191,12 +191,12 @@ Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report 
 
 ### Read the feedback
 
-Kevin ruled on 2026-12-14, in #200, that feedback is read through a private route that only his admin key can call.
+Kevin ruled on 2026-12-13, in #200, that feedback is read through a private route that only his admin key can call.
 
-- `GET /feedback?since=<ISO 8601 time>` with the header `X-Otto-Admin-Key: <key>` answers `200` with `feedback`, a list of rows from that time on, oldest first. Each row holds `id`, `created_at`, `install_id`, `kind`, `summary`, `user_said`, `turn_marks`, `app_version`, and `platform`. A `since` that is missing or not an ISO 8601 time gets `400`.
-- The key is `FEEDBACK_READ_KEY`, compared in constant time. A missing or wrong key gets `404`, not `401`, so the route looks absent. With `FEEDBACK_READ_KEY` unset, every request gets `404`. The install token does not open it.
+- `GET /feedback?since=<ISO 8601 time>` with the header `X-Otto-Admin-Key: <key>` answers `200` with `feedback`, up to 500 rows from that time on, oldest first, and `next`. Each row holds `id`, `created_at`, `install_id`, `kind`, `summary`, `user_said`, `turn_marks`, `app_version`, and `platform`. A full page sets `next` to `since` and `after_id`: send both back for the rows after the last one, in `created_at` and then `id` order. A last page sets `next` to null. A `since` that is missing or not an ISO 8601 time, or an `after_id` that is not a whole number, gets `400`.
+- The key is `FEEDBACK_READ_KEY`, compared in constant time. The server refuses to boot with a key under 32 bytes. A missing or wrong key gets `404`, not `401`, so the route looks absent. With `FEEDBACK_READ_KEY` unset, every request gets `404`. The install token does not open it.
 
-`tools/feedback/read_feedback.py` calls the route and prints each row. It reads `OTTO_BACKEND_URL` and `FEEDBACK_READ_KEY` from `local.properties` at the repository root, and never prints the key. CI runs its self-test.
+`tools/feedback/read_feedback.py` calls the route, reads every page, and prints each row. It reads `OTTO_BACKEND_URL` and `FEEDBACK_READ_KEY` from `local.properties` at the repository root, and never prints the key. It refuses a URL that is not `https://`, except one on this machine, follows no redirect, and reports a failure in one line. CI runs its self-test.
 
 ```
 python tools/feedback/read_feedback.py              # the last 30 days
@@ -213,7 +213,7 @@ python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car a new hash, so records from before and after the change no longer match. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, from `openssl rand -hex 32`. Optional. Without it, `GET /feedback` answers `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, `GET /feedback` answers `404`. See [read the feedback](#read-the-feedback). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
