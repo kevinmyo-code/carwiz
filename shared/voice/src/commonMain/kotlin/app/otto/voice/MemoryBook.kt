@@ -42,9 +42,9 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
     suspend fun distilled(call: PastCall, changes: Distilled.Changes): MemoryGate.Gated? {
         var gated: MemoryGate.Gated? = null
         val saved = change("distil not saved") { store ->
-            val checked = MemoryGate.check(changes.changes, store.knownFor(call.carId), call.carId)
+            val checked = MemoryGate.check(changes, store.knownFor(call.carId), call.carId)
             gated = checked
-            store.distilled(call, checked.kept, MemoryGate.note(changes.note))
+            store.distilled(call, checked.kept, checked.note)
         }
         return gated.takeIf { saved }
     }

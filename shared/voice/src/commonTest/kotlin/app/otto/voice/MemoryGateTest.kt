@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -7,9 +8,11 @@ import kotlin.test.assertNull
 class MemoryGateTest {
     private val sent = listOf(userFact("Does their own oil changes", id = "u1"), openIssue("Squeal from the front brakes", id = "i1"), carFact("Parks outside", id = "c1"))
 
-    private fun kept(vararg changes: MemoryChange) = MemoryGate.check(changes.toList(), sent, gtiId).kept
+    private fun gated(changes: List<MemoryChange>, car: CarId? = gtiId, note: String = "Asked about a shake") = MemoryGate.check(Distilled.Changes(note, changes), sent, car)
 
-    private fun refused(vararg changes: MemoryChange) = MemoryGate.check(changes.toList(), sent, gtiId).refused
+    private fun kept(vararg changes: MemoryChange) = gated(changes.toList()).kept
+
+    private fun refused(vararg changes: MemoryChange) = gated(changes.toList()).refused
 
     @Test
     fun aCleanLearnReplaceAndResolvePass() {
@@ -18,7 +21,7 @@ class MemoryGateTest {
             MemoryChange.Replace(MemoryId("c1"), "Parks in a garage now"),
             MemoryChange.Resolve(MemoryId("i1")),
         )
-        assertEquals(changes, MemoryGate.check(changes, sent, gtiId).kept)
+        assertEquals(changes, gated(changes).kept)
     }
 
     @Test
@@ -83,7 +86,7 @@ class MemoryGateTest {
     @Test
     fun aCarMemoryFromACallWithNoCarIsRefusedButAUserFactPasses() {
         val user = MemoryChange.Learn(MemoryKind.AboutUser, "Drives a lot at night")
-        assertEquals(listOf(user), MemoryGate.check(listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Rattle"), user), sent, car = null).kept)
+        assertEquals(listOf(user), gated(listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Rattle"), user), car = null).kept)
     }
 
     @Test
@@ -92,8 +95,10 @@ class MemoryGateTest {
     }
 
     @Test
-    fun aNoteWithALongNumberIsDropped() {
-        assertNull(MemoryGate.note("Gave their phone, 555 123 4567"))
-        assertEquals("Asked about a shake at speed", MemoryGate.note(" Asked about a shake at speed "))
+    fun aNoteWithALongNumberIsDroppedAndItsRefusalIsReported() {
+        val refused = gated(emptyList(), note = "Gave their phone, 555 123 4567")
+        assertNull(refused.note)
+        assertEquals(listOf("the note: a long number"), refused.refused)
+        assertEquals("Asked about a shake at speed", gated(emptyList(), note = " Asked about a shake at speed ").note)
     }
 }

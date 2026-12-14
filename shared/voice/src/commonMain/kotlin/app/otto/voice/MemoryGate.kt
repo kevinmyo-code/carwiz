@@ -10,15 +10,17 @@ object MemoryGate {
     private val vin = Regex("""\b(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b""", RegexOption.IGNORE_CASE)
     private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
 
-    data class Gated(val kept: List<MemoryChange>, val refused: List<String>)
+    data class Gated(val kept: List<MemoryChange>, val note: String?, val refused: List<String>)
 
-    fun check(changes: List<MemoryChange>, sent: List<Remembered>, car: CarId?): Gated {
+    fun check(distilled: Distilled.Changes, sent: List<Remembered>, car: CarId?): Gated {
+        val note = distilled.note.trim()
+        val noteRefusal = textRefusal(note)
         val byId = sent.associateBy { it.id }
         val texts = sent.map { it.text.key() }.toMutableSet()
         val touched = mutableSetOf<MemoryId>()
         val kept = mutableListOf<MemoryChange>()
-        val refused = mutableListOf<String>()
-        changes.forEach { change ->
+        val refused = listOfNotNull(noteRefusal?.let { "the note: $it" }).toMutableList()
+        distilled.changes.forEach { change ->
             val refusal = if (kept.size == MOST_CHANGES) "past the limit of $MOST_CHANGES" else refusal(change, byId, texts, touched, car)
             if (refusal != null) {
                 refused += refusal
@@ -28,10 +30,8 @@ object MemoryGate {
             textOf(change)?.let { texts += it.key() }
             idOf(change)?.let { touched += it }
         }
-        return Gated(kept, refused)
+        return Gated(kept, note.takeIf { noteRefusal == null }, refused)
     }
-
-    fun note(text: String): String? = text.trim().takeIf { textRefusal(it) == null }
 
     private fun refusal(change: MemoryChange, byId: Map<MemoryId, Remembered>, texts: Set<String>, touched: Set<MemoryId>, car: CarId?): String? {
         textOf(change)?.trim()?.let { text ->

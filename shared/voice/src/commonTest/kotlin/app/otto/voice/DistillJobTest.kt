@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,14 @@ class DistillJobTest {
         val distiller = FakeCallDistiller(Distilled.Changes("Note", listOf(MemoryChange.Learn(MemoryKind.AboutUser, "Drives at night"))), Distilled.Changes("Note", emptyList()))
         job(distiller).run()
         assertEquals(listOf("Drives at night"), distiller.asked[1].second.map { it.text })
+    }
+
+    @Test
+    fun aRefusedNoteIsLeftOutAndLogged() = runTest {
+        val distiller = FakeCallDistiller(Distilled.Changes("Gave their VIN WVWZZZ1KZ6W612345", emptyList()), Distilled.Changes("Asked about brakes", emptyList()))
+        job(distiller).run()
+        assertEquals(listOf("Asked about brakes"), book.kept()!!.notes.map { it.text })
+        assertTrue(log.any { "refused=the note: a VIN" in it }, log.toString())
     }
 
     @Test
