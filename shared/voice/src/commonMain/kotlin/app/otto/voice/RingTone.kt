@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.math.PI
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal object RingTone {
@@ -10,7 +11,7 @@ internal object RingTone {
     private const val HIGH_HZ = 480
     private const val FADE_MS = 15
     private const val PEAK = 6_000
-    private const val SAMPLES = ReplyAudio.SAMPLE_RATE_HZ * LENGTH_MS / 1_000
+    private val SAMPLES = (ReplyAudio.SAMPLE_RATE_HZ * LENGTH_MS * Playback.SPEED / 1_000).roundToInt()
     private const val FADE_SAMPLES = ReplyAudio.SAMPLE_RATE_HZ * FADE_MS / 1_000
 
     val audio: ReplyAudio = ReplyAudio(ShortArray(SAMPLES, ::sample))
