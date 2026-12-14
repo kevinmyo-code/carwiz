@@ -152,8 +152,9 @@ class GeminiLanguageModelTest {
         model.stream(asked.copy(conversation = conversation, cue = UserCue.Repeat)).toList()
         val sent = contents(stream.asked.single().second)
         assertEquals(listOf("user", "model", "user"), sent.map { it.role })
-        assertEquals(listOf("Can you say that again?", noLiveData.text, UserCue.Repeat.line), sent[2].texts)
-        assertEquals(1, stream.asked.single().second.toString().split(UserCue.Repeat.line).size - 1)
+        val line = checkNotNull(UserCue.Repeat.line)
+        assertEquals(listOf("Can you say that again?", noLiveData.text, line), sent[2].texts)
+        assertEquals(1, stream.asked.single().second.toString().split(line).size - 1)
     }
 
     @Test

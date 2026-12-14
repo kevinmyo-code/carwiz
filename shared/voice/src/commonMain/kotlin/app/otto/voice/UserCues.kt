@@ -9,6 +9,7 @@ object UserCues {
             asksToRepeat(words) && asksToRepeat(lastUserWords(before)) -> CueRead(UserCue.Frustrated, CueSource.History)
             askedAgain(words, before) -> CueRead(UserCue.Frustrated, CueSource.History)
             asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
+            SWEARING.containsMatchIn(words) -> CueRead(UserCue.Swearing, CueSource.Words)
             else -> null
         }
     }
@@ -33,7 +34,6 @@ object UserCues {
         NotWhatIAsked("\\b(that's|that is|thats) not what i (asked|said)\\b"),
         ThisIsNotWorking("\\bthis (isn't|is not|isnt) working\\b"),
         ForgetIt("^((oh|okay|ok|fine|well|just|never mind|nevermind|so) )*forget it\\b"),
-        Swearing("\\b(fuck\\w*|shit|bullshit|dammit|damn it|god ?damn\\w*|wtf|bloody hell)\\b"),
         ;
 
         val regex = Regex(pattern)
@@ -42,6 +42,8 @@ object UserCues {
             fun namedIn(words: String): Boolean = entries.any { it.regex.containsMatchIn(words) }
         }
     }
+
+    private val SWEARING = Regex("\\b(fuck\\w*|shit|bullshit|dammit|damn it|god ?damn\\w*|wtf|bloody hell)\\b")
 
     private const val FEWEST_WORDS_ASKED_AGAIN = 4
     private const val ASKED_AGAIN_WITHIN_TURNS = 2

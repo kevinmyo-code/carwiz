@@ -35,7 +35,7 @@ class UserCuesTest {
     }
 
     @Test
-    fun eachFrustratedPhraseOrSwearWordReadsAsFrustration() {
+    fun eachFrustratedPhraseReadsAsFrustration() {
         listOf(
             "You're not listening.",
             "You aren't listening to me.",
@@ -48,6 +48,13 @@ class UserCuesTest {
             "This is not working.",
             "Oh, forget it.",
             "Never mind, forget it.",
+            "You're not listening, damn it.",
+        ).forEach { assertEquals(CueRead(UserCue.Frustrated, CueSource.Words), read(it), it) }
+    }
+
+    @Test
+    fun swearingAloneIsItsOwnCue() {
+        listOf(
             "What the fuck is that?",
             "This is fucking useless.",
             "Oh shit, really?",
@@ -57,7 +64,13 @@ class UserCuesTest {
             "Goddamn it.",
             "WTF.",
             "Bloody hell.",
-        ).forEach { assertEquals(CueRead(UserCue.Frustrated, CueSource.Words), read(it), it) }
+            "Oh shit, the oil light is flashing on the highway.",
+        ).forEach { assertEquals(CueRead(UserCue.Swearing, CueSource.Words), read(it), it) }
+    }
+
+    @Test
+    fun aRepeatWithSwearingIsARepeat() {
+        assertEquals(CueRead(UserCue.Repeat, CueSource.Words), read("Say that again, damn it."))
     }
 
     @Test

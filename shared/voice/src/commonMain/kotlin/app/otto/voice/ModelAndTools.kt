@@ -141,7 +141,7 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
         if (words.isEmpty()) return
-        val tone = replyTone ?: (cue?.let { ToneRead(it.cue.tone, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
+        val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
             read.tone.also { replyTone = it }
         }

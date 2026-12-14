@@ -163,7 +163,11 @@ class TurnMarkLogTest {
         val log = TurnMarkLog { lines += it }
         log.mark(TurnMark.UserCueRead(UserCue.Repeat, CueSource.Words))
         log.mark(TurnMark.UserCueRead(UserCue.Frustrated, CueSource.History))
+        log.mark(TurnMark.UserCueRead(UserCue.Swearing, CueSource.Words))
         log.mark(TurnMark.ToneSet(Tone.Slower, ToneSource.Rule))
-        assertEquals(listOf("user_cue cue=repeat source=words", "user_cue cue=frustrated source=history", "tone tone=slower source=rule"), lines)
+        assertEquals(
+            listOf("user_cue cue=repeat source=words", "user_cue cue=frustrated source=history", "user_cue cue=swearing source=words", "tone tone=slower source=rule"),
+            lines,
+        )
     }
 }

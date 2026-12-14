@@ -82,4 +82,36 @@ class UserCueTurnTest {
         assertEquals(UserCue.Repeat, model.asked.last().cue)
         assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
     }
+
+    @Test
+    fun swearingAloneLeavesTheModelsToneAndAddsNoLine() = runTest {
+        listOf(
+            "[tone:steady] Pull over when it's safe." to ToneRead(Tone.Steady, ToneSource.Model),
+            "[tone:advisor] Pull over when it's safe." to ToneRead(Tone.Advisor, ToneSource.Model),
+            "Pull over when it's safe." to ToneRead(Tone.Advisor, ToneSource.Default),
+        ).forEach { (reply, read) ->
+            marks.marks.clear()
+            val model = model(listOf(ModelEvent.Text(reply)))
+            val said = answerer(model).answer(ModelMessage.UserSaid("Oh shit, the oil light is flashing on the highway.")).toList()
+            assertEquals(listOf(ReplyText("Pull over when it's safe.", read.tone)), said, reply)
+            assertNull(model.asked.single().cue?.line, reply)
+            assertEquals(listOf(TurnMark.UserCueRead(UserCue.Swearing, CueSource.Words)), marks.all<TurnMark.UserCueRead>(), reply)
+            assertEquals(listOf(TurnMark.ToneSet(read.tone, read.source)), marks.all<TurnMark.ToneSet>(), reply)
+        }
+    }
+
+    @Test
+    fun aRealFrustrationCueStillBeatsASteadyTag() = runTest {
+        val model = model(listOf(ModelEvent.Text("[tone:steady] Sorry, you said it's a Honda.")))
+        val said = answerer(model).answer(ModelMessage.UserSaid("You're not listening.")).toList()
+        assertEquals(listOf(ReplyText("Sorry, you said it's a Honda.", Tone.Sorry)), said)
+        assertEquals(UserCue.Frustrated.line, model.asked.single().cue?.line)
+    }
+
+    @Test
+    fun aRepeatStillBeatsASteadyTag() = runTest {
+        val model = model(listOf(ModelEvent.Text(oilAnswer)), listOf(ModelEvent.Text("[tone:steady] Sure, again.")))
+        val said = answerer(model).afterTheOilAnswer().answer(ModelMessage.UserSaid("Say that again?")).toList()
+        assertEquals(listOf(ReplyText("Sure, again.", Tone.Slower)), said)
+    }
 }
