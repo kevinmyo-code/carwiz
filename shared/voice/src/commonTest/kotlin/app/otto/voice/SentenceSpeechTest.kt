@@ -23,9 +23,9 @@ class SentenceSpeechTest {
         val speech = SentenceSpeech(tts, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer)
     }
 
-    private fun TestScope.parts(): Parts {
+    private fun TestScope.parts(firstAudioMs: Long = 250): Parts {
         val clock = TestClock(testScheduler.timeSource)
-        return Parts(TurnTimer(testScheduler.timeSource, marks), FakeTextToSpeech(clock), FakeSpeaker(clock))
+        return Parts(TurnTimer(testScheduler.timeSource, marks), FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), FakeSpeaker(clock))
     }
 
     @Test
@@ -115,14 +115,26 @@ class SentenceSpeechTest {
         val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 1
         parts.speech.speak(flow { delay(audioAtMs - 250); emit(ReplyText("One.", Tone.Advisor)) }) {}
         assertEquals(listOf(FakeSpeaker.Played(audioAtMs, "audio", audioAtMs)), parts.speaker.played)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstAudio)), marks.all<TurnMark.FillerSkipped>())
     }
 
     @Test
-    fun answerAudioJustAfterTheFillerStartsCutsTheFillerSoTheAnswerIsHeardWhenMarked() = runTest {
+    fun answerTextThatCameBeforeTheFillerIsDueSkipsTheFillerThoughItsAudioComesAfter() = runTest {
+        val parts = parts(firstAudioMs = 700)
+        val textAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS - 300
+        parts.speech.speak(flow { delay(textAtMs); emit(ReplyText("One.", Tone.Advisor)) }) {}
+        assertEquals(listOf(FakeSpeaker.Played(textAtMs + 700, "audio", textAtMs + 700)), parts.speaker.played)
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.FirstText)), marks.all<TurnMark.FillerSkipped>())
+        assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
+    }
+
+    @Test
+    fun answerTextJustAfterTheFillerStartsCutsTheFillerSoTheAnswerIsHeardWhenMarked() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
-        val audioAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS + 1
-        parts.speech.speak(flow { delay(audioAtMs - 250); emit(ReplyText("One. Two.", Tone.Advisor)) }) {}
+        val textAtMs = SentenceSpeech.FILLER_AFTER_TURN_END_MS + 1
+        val audioAtMs = textAtMs + 250
+        parts.speech.speak(flow { delay(textAtMs); emit(ReplyText("One. Two.", Tone.Advisor)) }) {}
         val (filler, first, second) = parts.speaker.played
         assertEquals(SentenceSpeech.FILLER_AFTER_TURN_END_MS, filler.atMs)
         assertEquals(audioAtMs, first.heardAtMs)

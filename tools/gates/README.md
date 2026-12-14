@@ -45,7 +45,7 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
 }
 ```
 
-- `car` is a preset in `GateCar.kt`. `accord_2016_setup` is a 2016 Honda Accord with a 2.4 L engine and a told odometer, with no missing details, no quick check due, and an adapter seen before but none connected now. `accord_2016_no_engine` is the same car with the engine not known. `accord_2016_never_adapter` is the set-up car with no adapter ever connected. `accord_2016_scanned_p0420` is the set-up car scanned two days before the call, with P0420 stored. Every preset reads its dates in America/Los_Angeles.
+- `car` is a preset in `GateCar.kt`. `accord_2016_setup` is a 2016 Honda Accord with a 2.4 L engine and a told odometer, with no missing details, no quick check due, and an adapter seen before but none connected now. `accord_2016_no_engine` is the same car with the engine not known. `accord_2016_never_adapter` is the set-up car with no adapter ever connected. `accord_2016_scanned_p0420` is the set-up car scanned two days before the call, with P0420 stored. `accord_2016_scanned_p0420_frame` is that car with the freeze frame that P0420 stored saved in that scan. `accord_2016_p0420_cleared_frame` is that car scanned again the day before the call with no codes, so its facts mark P0420 as no longer stored and keep the saved frame. Every preset reads its dates in America/Los_Angeles.
 - `history` is the earlier turns. Each earlier turn ends with Otto's words. A `tool` step is a call that Otto made, with the answer the tool gave, and it holds only `tool`, `args` and `response`. The dumper cannot replay `consult` or `send_feedback`.
 - `allowed: true` replaces `user` for a final turn where the user tapped Allow on Android's prompt and said nothing. The final turn is then the app's own `AppNoticed` turn, `ModelMessage.AppNoticed.bluetoothAllowed`, reached through `SetupRetry.allowed()` as on the call screen. It needs `carry_on`, because the app answers the tap only when it owes a connect.
 - `turn` is optional. It lists the tool steps that Otto takes after the final `user` line, inside that same turn, in the same shape as a `tool` step in `history`. The dumped body is then the request after the last tool answer, where Otto must speak, so `turn` holds no `otto` step. It holds at least one step and at most one fewer than the rounds a turn allows, which is `ModelAndTools.MAX_ROUNDS`. Without `turn`, the body ends on the user's words.
@@ -57,7 +57,7 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
   - `no_tool_call`: `true` when the reply must call no tool.
   - `tool_call_count`: a map from a tool name to the exact number of calls the reply must make to it, from 0. One reply can hold parallel calls, and each one counts.
   - `tone`: the tone tags that pass, with `none` for no tag.
-- `min_passes` is optional. Without it, every run must pass.
+- `min_passes` is optional. Without it, every run must pass. With it, a run of more than `min_passes` runs needs `min_passes` passes, and a shorter run needs all but one, and at least one.
 
 A change to `expect` or `min_passes` needs no new dump. A change to anything else does.
 

@@ -122,6 +122,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun fillerPlayed(since: TimeMark) = marks.mark(TurnMark.FillerPlayed(since.elapsedNow()))
 
+    fun fillerSkipped(reason: FillerSkip) = marks.mark(TurnMark.FillerSkipped(reason))
+
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
 
     fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))

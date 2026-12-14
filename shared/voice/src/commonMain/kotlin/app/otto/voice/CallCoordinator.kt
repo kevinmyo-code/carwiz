@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
@@ -66,6 +67,11 @@ class CallCoordinator(
         sent.trySend(ModelMessage.UserSaid(text))
     }
 
+    fun inject(words: String) {
+        require(words.isNotBlank()) { "an injected turn needs words" }
+        holds.trySend(TurnEvent.Injected(words))
+    }
+
     fun show(photo: Photo) {
         sent.trySend(ModelMessage.UserShowed(photo))
     }
@@ -97,18 +103,17 @@ class CallCoordinator(
                     speechOut.stop()
                 }
                 is TurnEvent.UserStarted -> {
-                    timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
-                    userTalking = true
-                    userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
+                    turnStarted(event, last)
                     feed.userStarted(event.preRollWindows)
                 }
                 is TurnEvent.UserFinished -> {
-                    userTalking = false
                     feed.userFinished()
-                    val guess = question.guess()
-                    val overOtto = held != null
-                    question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
-                    if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
+                    turnFinished(feed::finalText)
+                }
+                is TurnEvent.Injected -> {
+                    turnStarted(TurnEvent.UserStarted(via = TurnStartVia.Injected), last)
+                    timer.turnEnded(TurnEndReason.Injected, Duration.ZERO)
+                    turnFinished { _, _ -> event.words }
                 }
                 TurnEvent.MicCut -> feed.micCut()
                 TurnEvent.Held -> {
@@ -145,6 +150,20 @@ class CallCoordinator(
             last = event
         }
         saying.cancel()
+    }
+
+    private fun turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
+        timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
+        userTalking = true
+        userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
+    }
+
+    private suspend fun CoroutineScope.turnFinished(finalText: suspend (overOtto: Boolean, interimSeen: () -> Boolean) -> String) {
+        userTalking = false
+        val guess = question.guess()
+        val overOtto = held != null
+        question.paused(this) { interimSeen -> finalText(overOtto, interimSeen) }
+        if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
     }
 
     private suspend fun CoroutineScope.noticed(event: TurnEvent.Noticed) {

@@ -79,6 +79,8 @@ class TurnMarkLogTest {
             TurnMark.ReplyCut(CutReason.Typed, shownChars = 12, spokenChars = 12),
             TurnMark.GreetingCut(CutReason.TurnStart, shownChars = 0, spokenChars = 0),
             TurnMark.FillerPlayed(1_500.milliseconds),
+            TurnMark.FillerSkipped(FillerSkip.FirstText),
+            TurnMark.FillerSkipped(FillerSkip.FirstAudio),
             TurnMark.ApologyPlayed(ApologyReason.Vendor(VendorWait.TextToSpeechFirstAudio)),
             TurnMark.ApologyPlayed(ApologyReason.DailyLimit),
         ).forEach(log::mark)
@@ -96,6 +98,8 @@ class TurnMarkLogTest {
                 "reply_cut reason=typed shown_chars=12 spoken_chars=12",
                 "greeting_cut reason=turn_start shown_chars=0 spoken_chars=0",
                 "filler_played after_turn_end_ms=1500",
+                "filler_skipped reason=first_text",
+                "filler_skipped reason=first_audio",
                 "apology_played reason=tts_first_audio",
                 "apology_played reason=daily_limit",
             ),
