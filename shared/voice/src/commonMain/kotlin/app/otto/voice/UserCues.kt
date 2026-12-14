@@ -16,8 +16,9 @@ object UserCues {
 
     private enum class RepeatWords(val pattern: String) {
         SayThatAgain("\\bsay (that |it |this )?again\\b"),
-        RepeatThat("\\brepeat (that|it|this|yourself)( please)?$"),
-        DidNotCatch("\\bi (didn't|did not|didnt) (catch|hear) (that|it|you|what you said)( please)?$"),
+        RepeatThat("\\brepeat( that| it| this| yourself)?( please)?$"),
+        DidNotCatch("\\bi (didn't|did not|didnt|couldn't|could not|couldnt) (catch|hear|get) (that|it|you|what you said)( please)?$"),
+        WhatWasThat("^(sorry )?(what did you say|what was that|pardon me|excuse me)$"),
         ComeAgain("^((sorry|what|huh) )?come again\\b"),
         OneMoreTime("\\b(say|tell|repeat|read) (that|it|this)( to me)? one more time\\b|^one more time( please)?$"),
         ;
@@ -28,9 +29,9 @@ object UserCues {
     private val ONLY_WORDS = setOf("what", "sorry", "pardon", "huh")
 
     private enum class FrustratedWords(val pattern: String) {
-        NotListening("\\byou('re not| are not| aren't| don't| do not| never)( even)? listen(ing)?\\b"),
+        NotListening("\\byou('re not|re not| are not| aren't| arent| don't| dont| do not| never)( even)? listen(ing)?\\b"),
         AlreadyToldYou("\\balready told you\\b|\\btold you already\\b"),
-        NotWhatIAsked("\\b(that's|that is|thats) not what i (asked|said)\\b"),
+        NotWhatIAsked("\\b(that's|that is|thats) not what i (asked|said|meant)\\b"),
         ThisIsNotWorking("\\bthis (isn't|is not|isnt) working\\b"),
         ForgetIt("^((oh|okay|ok|fine|well|just|never mind|nevermind|so) )*forget it\\b"),
         ;
@@ -43,6 +44,8 @@ object UserCues {
     }
 
     private val SWEARING = Regex("\\b(fuck\\w*|shit|bullshit|dammit|damn it|god ?damn\\w*|wtf|bloody hell)\\b")
+
+    private const val APOSTROPHES = "\u2018\u2019\u02BC"
 
     private const val FEWEST_WORDS_ASKED_AGAIN = 4
     private const val ASKED_AGAIN_WITHIN_TURNS = 2
@@ -72,7 +75,7 @@ object UserCues {
     }?.takeIf { it.isNotBlank() }
 
     private fun wordsOf(said: String): String = said.lowercase()
-        .replace('’', '\'')
+        .map { if (it in APOSTROPHES) '\'' else it }
         .map { if (it.isLetterOrDigit() || it == '\'') it else ' ' }
         .joinToString("")
         .split(' ')

@@ -31,6 +31,16 @@ class UserCuesTest {
             "Pardon?",
             "Huh?",
             "Sorry, what?",
+            "Can you repeat?",
+            "Repeat please.",
+            "Pardon me?",
+            "Excuse me?",
+            "What did you say?",
+            "What was that?",
+            "I couldn't hear you.",
+            "I didn't get that.",
+            "I didn\u2018t catch that.",
+            "I didn\u02BCt catch that.",
         ).forEach { assertEquals(CueRead(UserCue.Repeat, CueSource.Words), read(it), it) }
     }
 
@@ -49,6 +59,9 @@ class UserCuesTest {
             "Oh, forget it.",
             "Never mind, forget it.",
             "You're not listening, damn it.",
+            "Youre not listening.",
+            "You arent listening.",
+            "That's not what I meant.",
         ).forEach { assertEquals(CueRead(UserCue.Frustrated, CueSource.Words), read(it), it) }
     }
 
@@ -165,6 +178,9 @@ class UserCuesTest {
             "The scan didn't catch it.",
             "The reader didn't catch all the codes.",
             "Repeat that scan for me.",
+            "What was that noise?",
+            "What did you say about the filter?",
+            "Excuse me, what's the oil interval?",
             "I read the codes and the light came on one more time.",
         ).forEach { assertNull(read(it), it) }
     }
