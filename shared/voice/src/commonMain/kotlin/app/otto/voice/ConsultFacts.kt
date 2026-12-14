@@ -36,7 +36,7 @@ internal object ConsultFacts {
 
     private fun codesLine(car: CarSnapshot.Scanned, zone: TimeZone): String {
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
-        return "Trouble codes from the scan at ${car.at}: $codes."
+        return "Trouble codes from the scan on ${DayAge.dated(car.at, car.asOf, zone)}: $codes."
     }
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {

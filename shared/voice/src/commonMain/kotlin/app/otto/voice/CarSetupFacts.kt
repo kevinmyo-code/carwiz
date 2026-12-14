@@ -7,7 +7,6 @@ import app.otto.model.OdometerConflict
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 internal object CarSetupFacts {
@@ -47,7 +46,7 @@ internal object CarSetupFacts {
         listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
     private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? =
-        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${age(it.at, odometer.asOf, zone)}." }
+        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${DayAge.age(it.at, odometer.asOf, zone)}." }
 
     private fun conflictLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
         if (conflict.confirmed) confirmedLine(conflict, units, zone) else disagreeLine(conflict, units, zone)
@@ -60,12 +59,6 @@ internal object CarSetupFacts {
         "- The odometer readings disagree: ${spokenReading(conflict.car, units, zone)}, and ${spokenReading(conflict.told, units, zone)}. " +
             "Go by the car's reading. Mention this once and ask the user which is right: the instrument cluster may have " +
             "been replaced, or miles and kilometres may have been mixed up."
-
-    private fun age(at: Instant, asOf: Instant, zone: TimeZone): String = when (val days = CalendarDay.daysBetween(at, asOf, zone)) {
-        0 -> "today"
-        1 -> "yesterday"
-        else -> "$days days ago"
-    }
 
     private fun gapsLine(gaps: List<CriticalGap>, units: Units, zone: TimeZone): String? =
         gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need, after any safety problem: ", ".") { gap(it, units, zone) }
