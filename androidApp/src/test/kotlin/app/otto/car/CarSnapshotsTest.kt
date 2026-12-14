@@ -160,6 +160,20 @@ class CarSnapshotsTest {
     }
 
     @Test
+    fun aScanThatMissedTheStoredCodesNeverSaysTheCarHasNone() {
+        val noStored = reads(stored = Reading.NotRead.TimedOut, pending = codes(), permanent = codes())
+        val gti = car("GTI").copy(scans = listOf(Scan(at, noStored)))
+        assertNull((carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned).codes)
+    }
+
+    @Test
+    fun aScanThatMissedTheStoredCodesStillGivesThePendingCodeItRead() {
+        val noStored = reads(stored = Reading.NotRead.TimedOut, pending = codes("P0301"), permanent = codes())
+        val gti = car("GTI").copy(scans = listOf(Scan(at, noStored)))
+        assertEquals(listOf("P0301"), (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned).codes?.map { it.code })
+    }
+
+    @Test
     fun aScanThatReadOneKindOfCodeGivesOttoWhatItRead() {
         val oneRead = reads(stored = Reading.Read(emptyList()), pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.NoData)
         val gti = car("GTI").copy(scans = listOf(Scan(at, oneRead)))

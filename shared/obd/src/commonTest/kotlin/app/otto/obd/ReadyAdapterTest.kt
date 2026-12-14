@@ -5,12 +5,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -119,23 +121,59 @@ class ReadyAdapterTest {
         }
     }
 
-    @Test
-    fun aFoundCarThatAnswersNoReadIsNoCarNotACleanScan() = runTest {
+    private val carReads = listOf("0902", "03", "07", "0A", "0101", "0120")
+
+    private suspend fun TestScope.scanAfterTheCarGoesQuiet(reply: String, delay: Duration = Duration.ZERO): List<ScanOutcome> {
         val adapter = FakeAdapter(backgroundScope, fullCar)
-        val outcomes = adapter.openAdapter { start ->
+        return adapter.openAdapter { start ->
             val ready = assertIs<AdapterStart.Open>(start).adapter
             val first = ready.scan()
-            adapter.replies = obdLinkCx + adapter.sent.filterNot { it.startsWith("AT") || it.startsWith("ST") }.associateWith { "NO DATA" }
+            adapter.replies = obdLinkCx + carReads.associateWith { reply }
+            adapter.delays = carReads.associateWith { delay }
             listOf(first, ready.scan())
         }
+    }
+
+    private fun onlyThisAnswers(command: String, reply: String) = obdLinkCx + carReads.associateWith { "NO DATA" } + (command to reply)
+
+    private fun CarScan.answered(): List<Reading<*>> = listOfNotNull(vin, stored, pending, permanent, readiness, odometer).filter { it != Reading.NotRead.NoData }
+
+    @Test
+    fun aFoundCarThatAnswersNoReadIsNoCarNotACleanScan() = runTest {
+        val outcomes = scanAfterTheCarGoesQuiet("NO DATA")
         assertIs<ScanOutcome.Scanned>(outcomes[0])
         assertIs<ScanOutcome.NoCar>(outcomes[1])
     }
 
     @Test
-    fun aCarThatAnswersOnlySomeReadsIsStillScanned() = runTest {
-        val replies = obdLinkCx + mapOf("0902" to "NO DATA", "03" to "4300", "07" to "NO DATA", "0A" to "NO DATA", "0101" to "NO DATA")
-        assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, replies).oneScan())
+    fun aFoundCarWhoseBusFailsOnEveryReadIsNoCar() = runTest {
+        val filed = listOf("UNABLE TO CONNECT", "BUS INIT: ...ERROR", "CAN ERROR").filter { reply -> scanAfterTheCarGoesQuiet(reply)[1] !is ScanOutcome.NoCar }
+        assertEquals(emptyList(), filed)
+    }
+
+    @Test
+    fun aFoundCarThatLetsEveryReadTimeOutIsNoCar() = runTest {
+        assertIs<ScanOutcome.NoCar>(scanAfterTheCarGoesQuiet("NO DATA", delay = 10.minutes)[1])
+    }
+
+    @Test
+    fun aScanWhoseOnlyAnswerIsTheStoredCodesIsStillScanned() = runTest {
+        val scan = assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, onlyThisAnswers("03", "4300")).oneScan()).scan
+        assertEquals(listOf<Reading<*>>(Reading.Read(emptyList<DtcCode>())), scan.answered())
+    }
+
+    @Test
+    fun aScanWhoseOnlyAnswerIsTheVinIsStillScanned() = runTest {
+        val scan = assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, onlyThisAnswers(vinReply.first, vinReply.second)).oneScan()).scan
+        assertEquals(listOf<Reading<*>>(scan.vin), scan.answered())
+        assertIs<Reading.Read<*>>(scan.vin)
+    }
+
+    @Test
+    fun aScanWhoseOnlyAnswerIsTheReadinessIsStillScanned() = runTest {
+        val scan = assertIs<ScanOutcome.Scanned>(FakeAdapter(backgroundScope, onlyThisAnswers("0101", "4101810775 04")).oneScan()).scan
+        assertEquals(listOf<Reading<*>>(scan.readiness), scan.answered())
+        assertIs<Reading.Read<*>>(scan.readiness)
     }
 
     @Test
