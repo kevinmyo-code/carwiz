@@ -41,7 +41,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         car = car.name,
         at = latest.at,
         asOf = now,
-        codes = latest.reads.takeIf { it.readAnyCodes() }?.activeCodes()?.map { carCode(it.code) },
+        codes = latest.reads.codesForOtto(),
         notRead = latest.reads.notRead(),
         setup = setup,
         history = history.withCodes(::carCode),
@@ -56,7 +56,8 @@ private fun meaning(meaning: CodeMeaning): String = when (meaning) {
     CodeMeaning.Unknown -> "Meaning not known"
 }
 
-private fun CarScan.readAnyCodes(): Boolean = listOf(stored, pending, permanent).any { it is Reading.Read }
+private fun CarScan.codesForOtto(): List<CarCode>? =
+    activeCodes().map { carCode(it.code) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
 
 private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 

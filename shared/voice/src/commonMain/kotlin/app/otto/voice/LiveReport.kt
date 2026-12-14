@@ -12,7 +12,7 @@ internal object LiveReport {
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
 
     fun block(live: LiveWindow): LiveBlock {
-        val newest = live.series.mapNotNull { series -> series.shown(live.state)?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
+        val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
         val text = buildList {
             add(BLOCK_HEADING)
             add(stateLine(live.state, hasValues = newest.isNotEmpty()))
@@ -23,8 +23,8 @@ internal object LiveReport {
         return LiveBlock(text, newestValueAge(live), live.state)
     }
 
-    private fun LiveSeries.shown(state: LiveState): LivePoint? =
-        if (state is LiveState.Sampling) points.lastOrNull() else points.lastOrNull { it is LivePoint.Value }
+    private fun LiveSeries.listed(state: LiveState): List<LivePoint> =
+        if (state is LiveState.Sampling) points else points.filterIsInstance<LivePoint.Value>()
 
     private fun newestValueAge(live: LiveWindow): Duration? =
         live.series.mapNotNull { series -> series.points.lastOrNull { it is LivePoint.Value } }.minOfOrNull { live.at - it.at }
@@ -32,7 +32,7 @@ internal object LiveReport {
     fun summary(live: LiveWindow, seconds: Int): String {
         val since = live.at - seconds.seconds
         val lines = live.series.mapNotNull { series ->
-            series.points.filter { it.at >= since }.takeIf { it.isNotEmpty() }?.let { "- ${series.name}: ${series.summarized(it, live.at)}" }
+            series.listed(live.state).filter { it.at >= since }.takeIf { it.isNotEmpty() }?.let { "- ${series.name}: ${series.summarized(it, live.at)}" }
         }
         return buildList {
             add(if (lines.isEmpty()) "No live values were recorded in the last $seconds s." else "Live values over the last $seconds s:")

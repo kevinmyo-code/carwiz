@@ -51,6 +51,33 @@ class OttoToolTest {
     }
 
     @Test
+    fun aSilentCarsSummaryGivesOnlyTheValuesItReadNotItsNoDataReads() = runTest {
+        val noData = "the car's computer did not answer that request; it may not support it"
+        val speed = LiveSeries("engine speed", "rpm", 0, listOf(LivePoint.Value(secondsIn(40), 780.0), LivePoint.Failed(secondsIn(55), noData)))
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Failed(secondsIn(55), noData), LivePoint.Failed(secondsIn(58), noData)))
+        val silent = LiveState.CarSilent("the adapter answered, but the car's computer did not")
+        assertEquals(
+            """
+            Live values over the last 30 s:
+            - engine speed: lowest 780 rpm 20 s ago, highest 780 rpm 20 s ago, newest 780 rpm 20 s ago, 1 readings
+            The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off.
+            Values are read one at a time, about a second apart, so they are not simultaneous.
+            """.trimIndent(),
+            answer(summarize("30"), LiveWindow(secondsIn(60), silent, listOf(speed, coolant))),
+        )
+    }
+
+    @Test
+    fun aSilentCarThatReadNothingInTheWindowSaysOnlyThatItIsNotAnswering() = runTest {
+        val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Failed(secondsIn(58), "the car's computer did not answer that request; it may not support it")))
+        val answer = answer(summarize("30"), LiveWindow(secondsIn(60), LiveState.CarSilent("the adapter answered, but the car's computer did not"), listOf(coolant)))
+        assertEquals(
+            "No live values were recorded in the last 30 s.\nThe car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off.",
+            answer,
+        )
+    }
+
+    @Test
     fun aSummaryWithNothingRecordedSaysSoAndWhy() = runTest {
         val answer = answer(summarize("60"), LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList()))
         assertEquals("No live values were recorded in the last 60 s.\nLive data is not available: the adapter is not connected.", answer)
