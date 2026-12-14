@@ -11,6 +11,12 @@
     "Apology": [800, 4500],
     "LimitReached": [1200, 6000]
   },
+  "tones": {
+    "Pickup": "Advisor",
+    "Filler": "Advisor",
+    "Apology": "Sorry",
+    "LimitReached": "Sorry"
+  },
   "lines": [
     {"kind": "Pickup", "words": "Hi, this is Otto."},
     {"kind": "Pickup", "words": "Otto here."},

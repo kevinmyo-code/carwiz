@@ -42,8 +42,16 @@ class GeminiToneStyleTest {
 
     @Test
     fun eachToneHasItsStyleOnTheSameBase() {
-        assertEquals(advisor, GeminiToneStyle.of(Tone.Advisor))
-        assertEquals("$advisor, with gentle concern", GeminiToneStyle.of(Tone.Concerned))
+        val styles = mapOf(
+            Tone.Advisor to advisor,
+            Tone.Concerned to "$advisor, with gentle concern",
+            Tone.Steady to "$advisor, firm, unhurried and very clear",
+            Tone.Relaxed to "$advisor, relaxed and easygoing",
+            Tone.Sorry to "$advisor, sincere and apologetic",
+            Tone.Slower to "$advisor, speaking slowly and simply",
+        )
+        assertEquals(Tone.entries.toSet(), styles.keys)
+        styles.forEach { (tone, style) -> assertEquals(style, GeminiToneStyle.of(tone), tone.name) }
     }
 
     @Test

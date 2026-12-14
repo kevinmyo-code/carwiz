@@ -149,4 +149,11 @@ class TurnMarkLogTest {
             lines,
         )
     }
+
+    @Test
+    fun theToneGuardMarkSaysWhichToneItDroppedToWhich() {
+        val lines = mutableListOf<String>()
+        TurnMarkLog { lines += it }.mark(TurnMark.ToneGuarded(Tone.Relaxed, Tone.Advisor))
+        assertEquals(listOf("tone_guard from=relaxed to=advisor"), lines)
+    }
 }
