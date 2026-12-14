@@ -1,0 +1,21 @@
+package app.otto.voice
+
+fun interface CallDistiller {
+    suspend fun distill(call: PastCall, known: List<Remembered>): Distilled
+}
+
+sealed interface Distilled {
+    data class Changes(val note: String, val changes: List<MemoryChange>) : Distilled
+
+    data class Retry(val reason: String) : Distilled
+
+    data class Failed(val reason: String) : Distilled
+}
+
+sealed interface MemoryChange {
+    data class Learn(val kind: MemoryKind, val text: String) : MemoryChange
+
+    data class Replace(val id: MemoryId, val text: String) : MemoryChange
+
+    data class Resolve(val id: MemoryId) : MemoryChange
+}
