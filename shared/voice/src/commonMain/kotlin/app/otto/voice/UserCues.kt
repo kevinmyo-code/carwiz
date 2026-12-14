@@ -1,0 +1,80 @@
+package app.otto.voice
+
+object UserCues {
+    fun read(said: String, before: List<ModelMessage>): CueRead? {
+        val words = wordsOf(said)
+        val ottoLines = before.mapNotNull(::ottoWords)
+        return when {
+            FrustratedWords.namedIn(words) -> CueRead(UserCue.Frustrated, CueSource.Words)
+            asksToRepeat(words) && asksToRepeat(lastUserWords(before)) -> CueRead(UserCue.Frustrated, CueSource.History)
+            askedAgain(words, before) -> CueRead(UserCue.Frustrated, CueSource.History)
+            asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
+            else -> null
+        }
+    }
+
+    private enum class RepeatWords(val pattern: String) {
+        SayThatAgain("\\bsay (that |it |this )?again\\b"),
+        RepeatThat("\\brepeat (that|it|this|yourself)\\b"),
+        DidNotCatch("\\b(didn't|did not|didnt) catch (that|it|you|what|all)\\b"),
+        DidNotHear("\\b(didn't|did not|didnt) hear (that|it|you|what|all)\\b"),
+        ComeAgain("^((sorry|what|huh) )?come again\\b"),
+        OneMoreTime("\\b(say|tell|repeat|read)\\b.*\\bone more time\\b|^one more time( please)?$"),
+        ;
+
+        val regex = Regex(pattern)
+    }
+
+    private val ONLY_WORDS = setOf("what", "sorry", "pardon", "huh")
+
+    private enum class FrustratedWords(val pattern: String) {
+        NotListening("\\byou('re not| are not| aren't| don't| do not| never)( even)? listen(ing)?\\b"),
+        AlreadyToldYou("\\balready told you\\b|\\btold you already\\b"),
+        NotWhatIAsked("\\b(that's|that is|thats) not what i (asked|said)\\b"),
+        ThisIsNotWorking("\\bthis (isn't|is not|isnt) working\\b"),
+        ForgetIt("^((oh|okay|ok|fine|well|just|never mind|nevermind|so) )*forget it\\b"),
+        Swearing("\\b(fuck\\w*|shit|bullshit|dammit|damn it|god ?damn\\w*|wtf|bloody hell)\\b"),
+        ;
+
+        val regex = Regex(pattern)
+
+        companion object {
+            fun namedIn(words: String): Boolean = entries.any { it.regex.containsMatchIn(words) }
+        }
+    }
+
+    private const val FEWEST_WORDS_ASKED_AGAIN = 4
+    private const val ASKED_AGAIN_WITHIN_TURNS = 2
+
+    private fun asksToRepeat(words: String?): Boolean {
+        if (words.isNullOrEmpty()) return false
+        return words.split(' ').all { it in ONLY_WORDS } || RepeatWords.entries.any { it.regex.containsMatchIn(words) }
+    }
+
+    private fun askedAgain(words: String, before: List<ModelMessage>): Boolean {
+        if (words.split(' ').size < FEWEST_WORDS_ASKED_AGAIN) return false
+        if (before.mapNotNull(::ottoWords).lastOrNull()?.trimEnd()?.endsWith('?') != false) return false
+        val userTurns = before.indices.filter { before[it] is ModelMessage.FromUser }.takeLast(ASKED_AGAIN_WITHIN_TURNS)
+        return userTurns.any { at ->
+            val asked = before[at] as? ModelMessage.UserSaid ?: return@any false
+            wordsOf(asked.text) == words && before.drop(at + 1).any { ottoWords(it) != null }
+        }
+    }
+
+    private fun lastUserWords(before: List<ModelMessage>): String? =
+        (before.lastOrNull { it is ModelMessage.FromUser } as? ModelMessage.UserSaid)?.let { wordsOf(it.text) }
+
+    private fun ottoWords(message: ModelMessage): String? = when (message) {
+        is ModelMessage.OttoSaid -> message.text
+        is ModelMessage.ToolAnswered -> message.told
+        else -> null
+    }?.takeIf { it.isNotBlank() }
+
+    private fun wordsOf(said: String): String = said.lowercase()
+        .replace('’', '\'')
+        .map { if (it.isLetterOrDigit() || it == '\'') it else ' ' }
+        .joinToString("")
+        .split(' ')
+        .filter { it.isNotEmpty() }
+        .joinToString(" ")
+}
