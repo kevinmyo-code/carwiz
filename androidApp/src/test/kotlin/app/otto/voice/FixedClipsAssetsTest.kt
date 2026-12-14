@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.gemini.GeminiSpeechWire
+import app.otto.gemini.GeminiToneStyle
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
@@ -35,6 +36,11 @@ class FixedClipsAssetsTest {
             val (shortest, longest) = lines.gatesMs.getValue(clip.kind)
             assertTrue(clip.ms in shortest..longest, "${clip.file} lasts ${clip.ms} ms, outside $shortest..$longest")
         }
+    }
+
+    @Test
+    fun everyClipIsInTheStyleOfItsKindsTone() {
+        for (clip in manifest.clips) assertEquals(GeminiToneStyle.of(lines.tones.getValue(clip.kind)), clip.style, "render ${clip.file} again in its tone's style")
     }
 
     @Test

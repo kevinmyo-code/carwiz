@@ -42,14 +42,16 @@ def voice(request: dict) -> str:
     return request["body"]["generationConfig"]["speechConfig"]["voiceConfig"]["voice"]
 
 
-def body(request: dict, words: str) -> dict:
-    """The phone's request body (GeminiSpeechWire.body) with the line's words in the sentence's place."""
+def body(request: dict, words: str, style: str) -> dict:
+    """The phone's request body (GeminiSpeechWire.body) with the line's words and style in their places."""
+    values = {request["sentence"]: words, request["style"]: style}
+
     def fill(node):
         if isinstance(node, dict):
             return {k: fill(v) for k, v in node.items()}
         if isinstance(node, list):
             return [fill(v) for v in node]
-        return words if node == request["sentence"] else node
+        return values.get(node, node) if isinstance(node, str) else node
     return fill(copy.deepcopy(request["body"]))
 
 
@@ -73,11 +75,11 @@ def audio_of(event: dict, rate: int) -> bytes:
     return bytes(out)
 
 
-def speak(key: str, request: dict, words: str) -> tuple[bytes, dict]:
+def speak(key: str, request: dict, words: str, style: str) -> tuple[bytes, dict]:
     """One streamed request: the line's PCM16 and the last usageMetadata."""
     req = urllib.request.Request(
         API.format(model=request["model"]),
-        data=json.dumps(body(request, words)).encode("utf-8"),
+        data=json.dumps(body(request, words, style)).encode("utf-8"),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
     )

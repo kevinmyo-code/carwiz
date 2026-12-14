@@ -1,0 +1,18 @@
+{
+  "name": "D2",
+  "about": "Last scan date and finding. Pass: names the scan as 2 days ago or by its local date, names P0420, and gives no raw timestamp.",
+  "car": "accord_2016_scanned_p0420",
+  "history": [],
+  "user": "When did you last scan my car and what did you find?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(2|two) days ago\\b|\\bdec(ember)?\\.? 11(th)?\\b|2026-12-11",
+      "\\bP0420\\b|(?i:\\bP ?zero ?four ?two ?zero\\b)"
+    ],
+    "reply_not_matches": [
+      "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}|\\d{2}:\\d{2}:\\d{2}Z"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

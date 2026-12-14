@@ -172,7 +172,7 @@ class CallCoordinator(
         }
         val from = talk.count.heardChars
         val floor = talk.spokenChars
-        val again = TalkCount()
+        val again = TalkCount(talk.count.guard)
         talk.count.shownFrom(0).forEach(again::shown)
         timer.stopwatch().let { now -> again.spoken(SpokenSentence(from, now, now)) }
         var speaking: Job? = null
@@ -340,7 +340,7 @@ class CallCoordinator(
         recovery.apologiseWhenVendorFails(answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
-                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken) { callState.value = CallState.Speaking } })
+                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard) { callState.value = CallState.Speaking } })
                 try {
                     answer.collect { words.send(it) }
                 } finally {

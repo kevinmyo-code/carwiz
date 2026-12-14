@@ -1,9 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -11,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 
@@ -28,6 +25,7 @@ class ModelAndTools(
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -41,6 +39,7 @@ class ModelAndTools(
     private var userTurns = 0
     private var userSaid: String? = null
     private var replyTone: Tone? = null
+    private var wordlessTag: ToneRead? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -64,6 +63,7 @@ class ModelAndTools(
         answeredThisTurn = false
         confirming = null
         replyTone = null
+        wordlessTag = null
         val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
         if (carried == null && turn is ModelMessage.AppNoticed) return@flow
         answering = turn
@@ -126,6 +126,7 @@ class ModelAndTools(
                 }
             }
             if (modelSpoke) sayModelWords(tag.end(), tag, said)
+            if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
         }
@@ -141,9 +142,9 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
         if (words.isEmpty()) return
-        val tone = replyTone ?: head.tone.also {
-            replyTone = it
-            timer.toneSet(head)
+        val tone = replyTone ?: (wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
+            timer.toneSet(read)
+            read.tone.also { replyTone = it }
         }
         ottoSpokeThisTurn = true
         said.append(words)
@@ -245,17 +246,17 @@ class ModelAndTools(
     }
 
     private suspend fun FlowCollector<ReplyText>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
-        val answers = mutableListOf<Answering>()
+        val answers = mutableListOf<ToolAnswers.Answering>()
         val carBefore = tools.car()
         try {
-            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> answering(call) }, carBefore) }
+            return coroutineScope { sayOutcomes(calls, calls.mapTo(answers) { call -> toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid) }, carBefore) }
         } catch (cutOff: Exception) {
             answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
             throw cutOff
         }
     }
 
-    private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<Answering>, carBefore: CarSnapshot): Boolean {
+    private suspend fun FlowCollector<ReplyText>.sayOutcomes(calls: List<ModelEvent.ToolCall>, answers: List<ToolAnswers.Answering>, carBefore: CarSnapshot): Boolean {
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
@@ -332,53 +333,6 @@ class ModelAndTools(
         checkedInThisTurn = true
         say(line, Tone.Advisor)
         say(LINE_BREAK, Tone.Advisor)
-    }
-
-    private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
-        timer.toolCalled(call)
-        return when (call.name) {
-            OttoTool.Consult.toolName -> consultAnswering(call)
-            OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
-            else -> Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
-        }
-    }
-
-    private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall): Answering =
-        when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
-            is ConsultGate.Eligible -> consulting(call, gate.why)
-            is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
-            is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
-        }
-
-    private fun outcomeOf(answer: ToolAnswer): ToolOutcome = when (answer) {
-        is ToolAnswer.Told -> ToolOutcome.Told(answer.told)
-        is ToolAnswer.Saved -> ToolOutcome.Saved(answer.told, answer.save)
-    }
-
-    private fun CoroutineScope.consulting(call: ModelEvent.ToolCall, why: ConsultWhy): Answering {
-        val running = RunningConsult()
-        val outcome = async {
-            try {
-                answerOf(call, VendorWait.Consult) { consult.run(call, why) }
-            } finally {
-                running.finished = isActive
-            }
-        }
-        return Answering(outcome, running)
-    }
-
-    private suspend fun <T : Any> answerOf(call: ModelEvent.ToolCall, wait: VendorWait, run: suspend () -> T): T {
-        val started = timer.stopwatch()
-        val result = timer.within(wait) { run() }
-        issues.want(tools.car())
-        timer.toolRan(call.name, started)
-        return result
-    }
-
-    private class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
-
-    private class RunningConsult {
-        var finished = false
     }
 
     private fun emptyRound(round: Int, finish: ModelFinish) {

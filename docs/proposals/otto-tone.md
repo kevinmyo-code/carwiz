@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull requests 2 and 3 are not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -169,7 +169,7 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 | A reply opened with "That's all I need". | `SETUP_GUIDE` says it only in the reply right after the last listed detail is saved, and never to open a reply about something else. If it recurs, the app speaks it as a fixed line, as it does the save confirmations. |
 | "What can you do?" got only the maintenance quick check. | Add: "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, and help set up an adapter." |
 
-Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. carwiz has no such harness yet.
+Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. [#247](https://github.com/kevinmyo-code/carwiz/issues/247) adds it as the model gates in [`tools/gates/`](../../tools/gates/README.md). The road-test questions are not cases yet.
 
 ## Latency plan
 
@@ -223,7 +223,7 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 
 Pull request 1 is #244. It also fixes #240, so the records disclaimer covers only the user's own car. It settles these points that the plan left open.
 
-- The tag of the first model round that has words sets the reply's tone. A tag in a round with no words, such as a round that only calls a tool, sets nothing.
+- The tag of the first model round that has words sets the reply's tone. If that round has no tag, the last tag from an earlier round of the same turn with no words, such as a round that only calls a tool, sets it. Otherwise the tone is `Advisor`. The mark says `source=model` only when a tag was seen.
 - `ToneTag` also drops the whitespace right after a removed tag at the start of the reply, and after a tag that follows whitespace, so no leading or double space reaches the screen.
 - A tag word is ASCII letters, spaces, `_`, or `-`. An unknown word gives `Advisor` and logs `source=unknown`. No rule sets a tone yet, so `source=rule` comes in pull request 3.
 - After a 400 on a styled sentence, the style stays off for the rest of the call only if the unstyled retry returns audio.
@@ -245,6 +245,18 @@ Kevin has not heard it on a call yet, and the latency bench has not run.
 - [ ] Unit: `ToneGuard` on safety sentences. The renderer self-test marks a clip stale on a style change. A test pins `tone-styles.json` to `GeminiToneStyle`.
 - [ ] Live: Kevin hears each tone on the scripted call and tunes the style words.
 - [ ] Perf: the latency plan, against pull request 1.
+
+#### What pull request 2 built
+
+- The brief's tone rule lists all six tones with their uses, in 84 words. `Relaxed` took small talk from `Advisor`'s use.
+- When the first model round with words has no tag, the last tag from an earlier round of the turn with no words sets the tone.
+- `ToneGuard` judges each sentence of a `Relaxed` reply until one names a safety condition, then speaks that sentence and the rest as `Advisor`, and logs `tone_guard from=relaxed to=advisor`. It matches whole-word stems: pull over, stop driving, overheating, running hot, coolant temperature, oil pressure, brakes or braking, smoke, and a flashing or blinking light. A brake light, brake pads, and a flashed tune do not count. One guard serves a reply and its re-say after a hold.
+- `ToneTag` drops whitespace at the head of a round before it looks for a tag.
+- `lines.json` names each kind's tone by its enum name, and `tone-styles.json` keys each style by the tone's name.
+- `speech-request.json` carries a `{style}` placeholder beside `{sentence}`.
+- Each manifest entry records the style its clip was rendered in, and `FixedClipsAssetsTest` pins it to the style of its kind's tone. A style change marks a clip stale.
+- All 12 clips were rendered again in their styles on 2026-12-14, on the laptop, in f6dc5cc. To render stale clips again, run `python tools/fixed_clips/render_fixed_clips.py --dry-run` from the repository root with `GEMINI_API_KEY` in `local.properties`, then the same command without `--dry-run`.
+- On the gates, T7, "Can you say that again?", got `advisor` in 5 of 5 runs and never `slower`, so pull request 3 sets `Slower` in code.
 
 ### 3. Repeat and frustration
 

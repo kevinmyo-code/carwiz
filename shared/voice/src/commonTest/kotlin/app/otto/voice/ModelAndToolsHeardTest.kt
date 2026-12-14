@@ -109,7 +109,7 @@ class ModelAndToolsHeardTest {
     }
 
     @Test
-    fun aLineHeardOnlyAsFarAsItsLeadingSpaceLeavesNoOttoLineInTheHistory() = runTest {
+    fun aRoundWhoseLeadingSpaceIsDroppedAndNoneOfItHeardLeavesNoOttoLineInTheHistory() = runTest {
         val model = model(
             listOf(ModelEvent.Text("Clearing them."), clearCodes),
             listOf(ModelEvent.Text(" Done.")),
@@ -117,7 +117,7 @@ class ModelAndToolsHeardTest {
         )
         val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
         otto.answer(clearMyCodes).words()
-        otto.heard(clearMyCodes, "Clearing them.\n ".length)
+        otto.heard(clearMyCodes, "Clearing them.\n".length)
         otto.answer(ModelMessage.UserSaid("Thanks.")).words()
         assertEquals(listOf(ModelMessage.OttoSaid("Clearing them.")), model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>())
     }

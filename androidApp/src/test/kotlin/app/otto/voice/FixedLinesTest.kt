@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.gemini.GeminiSpeechWire
+import app.otto.gemini.GeminiToneStyle
 import app.otto.voice.demo.PlaceholderClips
 import java.io.File
 import kotlin.test.Test
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class FixedLinesTest {
     private val lines = FixedClips.lines { File("src/main/assets/${FixedClips.FOLDER}/$it").readBytes() }
     private val speechRequest = Json.parseToJsonElement(File("../shared/gemini/speech-request.json").readText()).jsonObject
+    private val toneStyles = Json.parseToJsonElement(File("../shared/gemini/tone-styles.json").readText()).jsonObject
 
     @Test
     fun theSpokenGreetingsAreThePickupLinesInTheirOrder() {
@@ -33,8 +35,20 @@ class FixedLinesTest {
         assertEquals(kinds.toSet(), lines.lines.map { it.kind }.toSet())
         assertEquals(kinds.toSet(), lines.takes.keys)
         assertEquals(kinds.toSet(), lines.gatesMs.keys)
+        assertEquals(kinds.toSet(), lines.tones.keys)
         for ((kind, gate) in lines.gatesMs) assertTrue(gate.size == 2 && gate[0] in 1..<gate[1], "$kind gate $gate")
         assertEquals(lines.lines.size, lines.lines.toSet().size, "a line listed twice")
+    }
+
+    @Test
+    fun pickupsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
+        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+        assertEquals(tones, lines.tones)
+    }
+
+    @Test
+    fun theToneStylesFileIsThePhonesStyleForEveryTone() {
+        assertEquals(Tone.entries.associate { it.name to GeminiToneStyle.of(it) }, toneStyles.mapValues { it.value.jsonPrimitive.content })
     }
 
     @Test
@@ -42,6 +56,7 @@ class FixedLinesTest {
         assertEquals(GeminiSpeechWire.MODEL, speechRequest.getValue("model").jsonPrimitive.content)
         assertEquals(ReplyAudio.SAMPLE_RATE_HZ, speechRequest.getValue("rate").jsonPrimitive.int)
         val sentence = speechRequest.getValue("sentence").jsonPrimitive.content
-        assertEquals(GeminiSpeechWire.body(sentence, style = null), speechRequest.getValue("body"))
+        val style = speechRequest.getValue("style").jsonPrimitive.content
+        assertEquals(GeminiSpeechWire.body(sentence, style), speechRequest.getValue("body"))
     }
 }
