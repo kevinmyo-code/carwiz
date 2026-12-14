@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
+import app.otto.car.anotherCarCall
 import app.otto.car.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
@@ -198,6 +199,7 @@ fun OttoApp(
                         onGarage = { route = Route.Garage },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },
+                        onAnotherCar = { startCallOn(anotherCarCall) },
                         pastCalls = pastCalls,
                         onPastCalls = { route = Route.PastCalls },
                         onShown = onHomeShown,

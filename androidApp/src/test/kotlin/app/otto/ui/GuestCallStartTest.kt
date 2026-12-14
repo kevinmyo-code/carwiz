@@ -1,14 +1,18 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.otto.ble.BluetoothRequest
+import app.otto.car.anotherCarCall
 import app.otto.car.guestCall
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.GarageStore
+import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
 import app.otto.garage.SavedGarage
@@ -32,15 +36,19 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CurrentCall
+import app.otto.voice.GuestCar
+import app.otto.voice.GuestReason
 import app.otto.voice.Microphone
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
+import app.otto.voice.PastCalls
 import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
@@ -107,6 +115,38 @@ class GuestCallStartTest {
         assertEquals(pacifica, guest.details)
         assertEquals("2019 Chrysler Pacifica (guest car)", current.call.value?.car)
         assertEquals(ScanState.Idle, scanning.state.value)
+        assertEquals(before, file.text)
+        current.close()
+    }
+
+    @Test
+    fun anotherCarSitsUnderTheCarRowAndStartsACallOnAGuestCarWithNoDetailsAndSavesNothing() {
+        runBlocking { garage.update { it.add(CarId("accord"), "Accord") } }
+        val before = file.text
+        compose.setContent {
+            OttoTheme(dark = false) {
+                HomeScreen(
+                    car = car("Accord"),
+                    link = LinkState.Idle,
+                    callLive = false,
+                    onCall = {},
+                    onGarage = {},
+                    onSettings = {},
+                    onOpenCar = {},
+                    onAnotherCar = { calls.start(AudioMode.ChatOnly, anotherCarCall) },
+                    pastCalls = PastCalls.Kept(emptyList()),
+                    onPastCalls = {},
+                    onShown = {},
+                )
+            }
+        }
+        val carRow = compose.onNodeWithContentDescription("Open Accord").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Another car").getUnclippedBoundsInRoot()
+        val pastCalls = compose.onNodeWithText("Past calls").getUnclippedBoundsInRoot()
+        assertTrue(button.top >= carRow.bottom && button.bottom <= pastCalls.top)
+        compose.onNodeWithText("Another car").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(GuestCar(CarDetails.None, GuestReason.Other), assertIs<CallCar.Guest>(started.single()).car)
         assertEquals(before, file.text)
         current.close()
     }

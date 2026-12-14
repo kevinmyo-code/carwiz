@@ -21,8 +21,12 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units) = GuestScan(
     frame = frameOf(scan.reads.freezeFrame, units),
 )
 
+private val unknownGuest = GuestCar(CarDetails.None, GuestReason.Other)
+
+val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
+
 fun guestCall(looked: ReadEnd.Looked, units: Units): CallCar =
-    CallCar.Guest(GuestCar(CarDetails.None, GuestReason.Other).scanned(guestScan(looked.scan, looked.decode, units)))
+    CallCar.Guest(unknownGuest.scanned(guestScan(looked.scan, looked.decode, units)))
 
 private fun frameOf(read: Reading<FreezeFrame>?, units: Units): StoredFrame = when (read) {
     null -> StoredFrame.Unavailable(NOT_ASKED)
