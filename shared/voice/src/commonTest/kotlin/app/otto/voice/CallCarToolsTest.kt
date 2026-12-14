@@ -126,4 +126,12 @@ class CallCarToolsTest {
         tools.run(pacifica, issues)
         assertFalse(GuestCarFacts.NO_VERDICT in facts(tools))
     }
+
+    @Test
+    fun theQuickCheckOfferIsNotMarkedOnTheGarageCarDuringAGuestCar() = runTest {
+        val tools = tools()
+        tools.run(pacifica, issues)
+        tools.quickCheckOffered()
+        assertEquals(0, garage.quickCheckOffers)
+    }
 }

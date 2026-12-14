@@ -32,7 +32,9 @@ class CallCarTools(
         }
     }
 
-    override suspend fun quickCheckOffered() = garage.quickCheckOffered()
+    override suspend fun quickCheckOffered() {
+        if (chosen == CallCar.Garage) garage.quickCheckOffered()
+    }
 
     override fun setupDue(trigger: SetupTrigger): Boolean = chosen == CallCar.Garage && garage.setupDue(trigger)
 
