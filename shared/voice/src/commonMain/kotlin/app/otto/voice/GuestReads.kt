@@ -8,7 +8,14 @@ data class GuestScan(val at: Instant, val decoded: CarDetails?, val codes: List<
 interface GuestReads {
     suspend fun read(): GuestRead
 
-    fun forgetKeptReads()
+    suspend fun movedToGuest()
+
+    suspend fun movedToOwnCar(): AdapterAfterGuest
+}
+
+enum class AdapterAfterGuest {
+    Free,
+    InTheGuestCar,
 }
 
 sealed interface GuestRead {

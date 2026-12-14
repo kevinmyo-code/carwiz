@@ -138,16 +138,16 @@ class GuestAdapterReadTest {
     }
 
     @Test
-    fun everyChangeOfCarForgetsTheReadsKeptFromTheCarBefore() = runTest {
+    fun everyChangeOfCarTellsTheAdapterSideWhichCarTheCallIsOn() = runTest {
         val tools = tools()
         tools.run(friendsCar, issues)
-        assertEquals(1, reads.forgets)
+        assertEquals(listOf("guest"), reads.moves)
         tools.run(connect, issues)
-        assertEquals(2, reads.forgets)
+        assertEquals(listOf("guest", "guest"), reads.moves)
         tools.run(ModelEvent.ToolCall("use_another_car", mapOf("year" to "2019")), issues)
-        assertEquals(2, reads.forgets)
+        assertEquals(listOf("guest", "guest"), reads.moves)
         tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
-        assertEquals(3, reads.forgets)
+        assertEquals(listOf("guest", "guest", "own car"), reads.moves)
     }
 
     @Test

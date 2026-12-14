@@ -61,6 +61,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
         LiveState.Starting -> "starting"
         LiveState.NoAdapter -> "no_adapter"
         LiveState.Guest -> "guest_car"
+        LiveState.InAnotherCar -> "in_another_car"
         is LiveState.CarSilent -> "car_silent"
         LiveState.NothingSupported -> "nothing_supported"
         is LiveState.Sampling -> "sampling"
