@@ -14,6 +14,8 @@ sealed interface TurnEvent {
 
     data object BargeIn : TurnEvent
 
+    data class Injected(val words: String) : TurnEvent
+
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 
     data class Noticed(val turn: ModelMessage.AppNoticed, val again: Boolean = false) : TurnEvent
