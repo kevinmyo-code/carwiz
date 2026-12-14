@@ -156,4 +156,14 @@ class TurnMarkLogTest {
         TurnMarkLog { lines += it }.mark(TurnMark.ToneGuarded(Tone.Relaxed, Tone.Advisor))
         assertEquals(listOf("tone_guard from=relaxed to=advisor"), lines)
     }
+
+    @Test
+    fun theUserCueMarkSaysWhichCueAndWhereItCameFrom() {
+        val lines = mutableListOf<String>()
+        val log = TurnMarkLog { lines += it }
+        log.mark(TurnMark.UserCueRead(UserCue.Repeat, CueSource.Words))
+        log.mark(TurnMark.UserCueRead(UserCue.Frustrated, CueSource.History))
+        log.mark(TurnMark.ToneSet(Tone.Slower, ToneSource.Rule))
+        assertEquals(listOf("user_cue cue=repeat source=words", "user_cue cue=frustrated source=history", "tone tone=slower source=rule"), lines)
+    }
 }
