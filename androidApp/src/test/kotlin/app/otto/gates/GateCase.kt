@@ -19,8 +19,10 @@ data class GateTurn(val user: String, val rounds: List<GateRound>)
 sealed interface GateRound {
     data class Said(val text: String) : GateRound
 
-    data class Called(val tool: String, val args: JsonObject, val response: String) : GateRound
+    data class Called(val calls: List<GateCall>) : GateRound
 }
+
+data class GateCall(val tool: String, val args: JsonObject, val response: String)
 
 data class GateCarryOn(val stoppedOn: SetupStop, val then: SetupResult)
 
