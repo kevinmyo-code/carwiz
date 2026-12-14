@@ -30,6 +30,13 @@ class SentenceSpeechToneTest {
     }
 
     @Test
+    fun aRelaxedReplyThatOpensOnSafetyIsSpokenAsTheAdvisorToTheEnd() = runTest {
+        val parts = Parts(this)
+        parts.speech.speak(replyOf("Pull over when it's sa", "fe. Then we can chat.", tone = Tone.Relaxed)) {}
+        assertEquals(listOf("Pull over when it's safe." to Tone.Advisor, "Then we can chat." to Tone.Advisor), parts.tts.said)
+    }
+
+    @Test
     fun aSpokenLineIsSaidInItsOwnTone() = runTest {
         val parts = Parts(this)
         parts.speech.say(OttoLine.Spoken("Your light is on.", Tone.Concerned)) {}

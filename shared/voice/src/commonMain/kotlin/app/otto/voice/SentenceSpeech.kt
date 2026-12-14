@@ -87,6 +87,7 @@ class SentenceSpeech(
 
     private fun spokenAudio(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit): Flow<ReplyAudio> = flow {
         val splitter = SentenceSplitter()
+        val guard = ToneGuard()
         val text = StringBuilder()
         val toneFrom = mutableListOf<Pair<Int, Tone>>()
         var splitTo = 0
@@ -94,7 +95,7 @@ class SentenceSpeech(
         suspend fun speakAndCount(sentence: String) {
             val start = text.indexOf(sentence, splitTo)
             val end = start + sentence.length
-            val tone = toneFrom.last { it.first <= start }.second
+            val tone = guard.toneOf(sentence, toneFrom.last { it.first <= start }.second)
             if (speakSentence(sentence, tone, end - countedTo, onSpoken)) countedTo = end
             splitTo = end
         }
