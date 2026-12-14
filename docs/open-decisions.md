@@ -56,17 +56,6 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 | Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. Each recall carries `filed_under`, and when the car has several NHTSA names, the phone tells Otto which of them each recall was filed under. See [name matching](../backend/README.md#name-matching). |
 | Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
 
-## Proposed: Otto's memory
-
-These rows come from [the Otto memory proposal](proposals/otto-memory.md), step 1 of #196. They are proposals for Kevin. The proposal marks each choice `[KEVIN]` with its pick. Its slice 0, scan history for Otto and the move of `CarId` to `shared/model`, needed no ruling and shipped in #208 and #211.
-
-| Decision | What is known |
-| --- | --- |
-| What Otto remembers and who decides | Proposed: facts about the user and a car, open issues, and a one-line note per call, written only after a call from the user's own words. Car topics only. A repair goes to the maintenance log, not to memory. Otto asks about at most one open issue in a call, in his first answer, which changes [Otto's memory](architecture.md#ottos-memory). LEGION's model saved what nobody asked for, and #454 there took the save away from it. |
-| Sending the transcript again after a call | Proposed: allowed, as a new outbound flow listed in [the draft privacy policy](privacy-policy.md) apart from #202's training upload. Calls saved before memory ships are not sent. Memory works with "Help improve Otto" off. |
-| How deletes, backup, and expiry treat memory | Proposed: memory stays out of Android backup and device transfer, so a new phone starts with none until Checkpoint 3. Deleting a call forgets what Otto learned only from it. A memory expires with its call at 1 year. The user deletes a memory and cannot edit it. |
-| Drive history outside calls | Proposed: sample every 30 s in the background while the engine runs, sharing the sampler with #53, and keep one summary per drive for 1 year. Trend margins, and whether Otto mentions a trend unprompted, wait for the safety limits decision. |
-
 ## Proposed: decide before any power-user work
 
 These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
@@ -81,6 +70,18 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-14. Otto's memory follows [the Otto memory plan](proposals/otto-memory.md). Kevin approved every pick on #199 and added one switch. Step 1 builds memory for debug builds, and step 2 adds the screen, the deletes, the policy, and the switch before release builds get it.
+  - After each call, the transcript goes to Gemini once more to pick out memories. The privacy policy says so.
+  - A "Remember between calls" switch, on by default. Off means no distil and no recall.
+  - Memory stays out of Android backup and device transfer, like transcripts.
+  - Otto asks about at most one open issue per call, in his first answer, never in the fixed opening, and with no spoken follow-up line.
+  - Otto keeps car topics only: habits, quirks, symptoms, and what to watch. Never health, other people, or places.
+  - An open issue closes when the user says it is fixed, or after 90 days with no mention. It shows as closed for 30 days, then goes.
+  - A memory expires with its source call at 1 year. The caps are 30 user facts, and per car 15 facts and 5 open issues.
+  - Deleting a call removes what was learned only from it, and deleting all calls removes all memory. The user cannot edit a memory, and deletes it or tells Otto instead.
+  - No backfill. Memory starts with the first call after the update.
+  - The brief gets the last 2 call notes per car, within 14 days. There is no past-call search tool for now.
+  - Drive history outside calls follows the plan's picks, and is built in its own later slice: a sweep every 30 s in the background while the engine runs, shared with #53, one summary per drive for 1 year, and backup with the garage. Trend margins, and whether Otto mentions a trend unprompted, wait for the safety limits decision.
 - 2026-12-13. When the user asks directly for a deeper look, Otto consults at once, with no offer, because the ask is the consent. A decline is never an ask. A mention or a question about a deeper look, such as "Do I need a second opinion?", gets the spoken offer and consults only on a yes, as do the gate's own grounds, two or more codes or pushback. The caps, the 7-day reuse, and the logged reason are unchanged. Ruled in [#158](https://github.com/kevinmyo-code/carwiz/issues/158). See [a deeper look](architecture.md#a-deeper-look-on-gemini-4-neon).
 - 2026-12-13. The server request logs hold no IP address, and the container logs are kept for 7 days. Ruled in #186. The backend drops the IP from the Rails request line and from Puma's error lines. See [the backend readme](../backend/README.md#request-logs). Lightsail keeps only 3 to 4 days, so a full 7 days stays open as "Container log retention".
 - 2026-12-12. Otto works with the OBD2 adapter the user already owns and sells no hardware. It competes as the voice mechanic for that adapter, with a service interval tracker and logbook. Voice is the main feature, not a side panel: the user talks to Otto, and the app stays simple.

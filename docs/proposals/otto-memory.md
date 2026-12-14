@@ -1,6 +1,6 @@
-# Proposal: Otto's memory of past calls, telemetry history, and short facts
+# Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: proposal for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), step 1. Kevin has not approved it. Slice 0 shipped in #208 and #211. Nothing else on this page is built. Each `[KEVIN]` marks a product choice, with the pick this page recommends and its reason.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Nothing else on this page is built.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -9,8 +9,9 @@ Each claim about LEGION cites a path in the public LEGION repository at commit `
 ## Summary
 
 - Slice 0 shipped. Otto reads the scan history that the garage already keeps: when a code first appeared, when it stopped showing, when it came back, and how far the car went between scans.
-- After the call, not during it, the phone sends the call's transcript once through the backend to the Gemini text model. The model proposes a few memories from the user's own words, and code checks each one before it is kept.
+- After the call, not during it, the phone sends the call's transcript once more through the backend to the Gemini text model. The model proposes a few memories from the user's own words, and code checks each one before it is kept.
 - A memory is a fact about the user, a fact about a car, or an open issue on a car. Each call also gets a one-line note. The user sees every memory and deletes any of them.
+- A "Remember between calls" switch, on by default, turns memory off. Off means no distil and no recall.
 - Memories live in one JSON file on the phone, owned by `shared/voice`. Drive history comes later, in a second file owned by `shared/garage`.
 - Drive history keeps one summary per drive, not the raw samples. A trend compares the last three drives with the car's own earlier drives, and Otto says it with a hedge.
 
@@ -64,7 +65,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 | Bounded retries for a failed distil | Kept, 3 attempts | A failure must not retry forever or lose the call. |
 | Memory after the cached prefix, never inside it | Kept | Otto's facts already ride in the first user turn. |
 | RecentChats: the last 2 summaries and the last 3 turns | Changed to the last 2 one-line call notes for the selected car, with no raw turns | A 140-character note costs less prompt than a 400-character summary and three turns. |
-| Past-chat search | Not now [KEVIN] | It needs an eleventh tool and a store of summaries first. |
+| Past-chat search | Not now, decided by Kevin on 2026-12-14 | It needs an eleventh tool and a store of summaries first. |
 | Delete raw turns after distilling | Dropped | Past calls keep the transcript, and a memory names the call it came from. |
 | The model saves during a call | Dropped | Issue #454. |
 | Embeddings and decay-scored recall | Dropped | A store of 30 user facts and 20 per car fits in the summariser's prompt whole. Embeddings did not separate meaning, and decay never pruned. |
@@ -113,6 +114,7 @@ sealed interface IssueState {
 data class CallNote(val call: Instant, val car: CarId?, val text: String)
 
 sealed interface Recall {
+	data object Off : Recall
 	data object Unreadable : Recall
 	data class Known(val user: List<AboutUser>, val cars: Map<CarId, CarRecall>, val unread: List<Instant>) : Recall
 }
@@ -125,7 +127,7 @@ data class CarRecall(val facts: List<AboutCar>, val issues: List<OpenIssue>, val
 - `PastCall` gains `carId: CarId?`. Calls saved before it, and calls with no car, have `null` and give no car memories. `car` stays as the name for the history screen.
 - `CarSnapshot.NotScanned` and `CarSnapshot.Scanned` gain the car's `CarId`, so that `shared/voice` can key a car's memories without importing `shared/garage`.
 - `Memory.recall()` keeps no argument, because a setup call starts as `NoCar` and gains a car during the call. `Known` holds every car's items. `OttoBrief.facts` picks `cars[id]` for `request.car` on each turn, so the car added mid-call gets its memories on the next turn, and other cars' memories are never sent.
-- `Recall` replaces today's `Recall(facts, openIssues)`. A file that cannot be read is `Unreadable`, never an empty list, so Otto can say he cannot see his notes. This is the LEGION failure above.
+- `Recall` replaces today's `Recall(facts, openIssues)`. A file that cannot be read is `Unreadable`, never an empty list, so Otto can say he cannot see his notes. This is the LEGION failure above. With "Remember between calls" off, `recall()` returns `Off` without reading the file, and the brief sends no memory lines.
 - `MemoryBook` holds the memories, the call notes, and a ledger of calls, `Map<Instant, DistillState>`, where the state is `Pending(attempts)`, `Done`, `Skipped(reason)` for a call too short to read or deleted, or `GaveUp(reason)` after 3 failures. It reads and writes one file through a `MemoryFile` port, the same shape as `PastCallsFile`.
 - `Known.unread` lists the calls that are `Pending` or `GaveUp`. A failed distil must not read as "nothing to remember". The brief then says the last call's notes are not ready, and the screen says Otto couldn't take notes from the call on that date.
 - `MemoryRecall` implements `Memory` and replaces `NothingRemembered` in `VendorWiring.kt:137`. The iPhone build keeps `NothingRemembered` in `OttoPhone.kt` until a slice wires it.
@@ -170,12 +172,12 @@ Everything stays on the phone until Checkpoint 3.
 
 | File | Owner | Holds | Android backup |
 | --- | --- | --- | --- |
-| `memory/otto-memory.json` | `MemoryBook`, `shared/voice` | Memories, call notes, and the ledger | Left out [KEVIN] |
-| `drive-history.json` | `DriveHistory`, `shared/garage` | One digest per drive per car | Backed up with the garage [KEVIN] |
+| `memory/otto-memory.json` | `MemoryBook`, `shared/voice` | Memories, call notes, and the ledger | Left out |
+| `drive-history.json` | `DriveHistory`, `shared/garage` | One digest per drive per car | Backed up with the garage, in a later slice |
 
-- [KEVIN] Leave memory out of Android backup, as call transcripts are. Pick: leave it out, because a memory the user deleted must never come back from a backup, the reason Kevin gave for transcripts on 2026-12-12. Both rule files need the exclusion: `full_backup_content.xml`, and the `cloud-backup` and `device-transfer` sections of `data_extraction_rules.xml`. `PrivateFilesBackupTest` gains the `memory` folder.
-- That pick has a cost. A new phone starts with no memory until Checkpoint 3 syncs it. The privacy policy says so.
-- [KEVIN] Back up drive history with the garage. Pick: back it up, because it is car data like the scans, which already back up.
+- Decided, Kevin 2026-12-14: memory stays out of Android backup and device transfer, like transcripts, because a memory the user deleted must never come back from a backup, the reason Kevin gave for transcripts on 2026-12-12. Both rule files need the exclusion: `full_backup_content.xml`, and the `cloud-backup` and `device-transfer` sections of `data_extraction_rules.xml`. `PrivateFilesBackupTest` gains the `memory` folder.
+- That ruling has a cost. A new phone starts with no memory until Checkpoint 3 syncs it. The privacy policy says so.
+- Decided, Kevin 2026-12-14: drive history backs up with the garage, because it is car data like the scans, which already back up. It is built in its own later slice.
 - JSON files, not a database. Both stores are small and rewritten whole, as the garage and past calls are.
 - A memory file that cannot be read is set aside and reported, by the `SetAside` and `UnreadableCallsCopy` pattern. The set-aside copy is memory too, so every delete below removes it.
 
@@ -191,25 +193,24 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 
 | Item | Kept, at most | Sent to a call |
 | --- | --- | --- |
-| Facts about the user | 30 [KEVIN] | 8 newest |
-| Facts about a car | 15 per car [KEVIN] | 5 newest, selected car only |
-| Open issues on a car | 5 per car [KEVIN] | 3 newest, selected car only |
+| Facts about the user | 30 | 8 newest |
+| Facts about a car | 15 per car | 5 newest, selected car only |
+| Open issues on a car | 5 per car | 3 newest, selected car only |
 | Call notes | One per call in call history | The last 2 for the selected car, at most 14 days old |
 | Scan history | All scans, already kept | At most 3 codes in 700 characters, already sent |
 | Flagged drive trends | All digests | 2 |
 | Other cars' memories, past call text | | Not sent |
 
-- At a cap, the oldest memory of that kind goes. A small store needs no scoring.
-- Each line is at most 140 characters. The table sends at most 25 lines, so the block is at most 3,500 characters. A test fails when the block passes that cap. The memory block is not the whole cost: the facts turn already carries the known issues, the quick check, and the deeper look offer, and the saved freeze frame joins them. Slice 1 measures the whole facts turn, with `prompt_tokens` from `TokenUsage` on the first turn of a call, with an empty store and with a full one.
+- Decided, Kevin 2026-12-14: the caps are 30 user facts, and per car 15 facts and 5 open issues. At a cap, the oldest memory of that kind goes. A small store needs no scoring.
+- Each line is at most 140 characters. The table sends at most 25 lines, so the block is at most 3,500 characters. A test fails when the block passes that cap. The memory block is not the whole cost: the facts turn already carries the known issues, the quick check, and the deeper look offer, and the saved freeze frame joins them. Step 1 measures the whole facts turn, with `prompt_tokens` from `TokenUsage` on the first turn of a call, with an empty store and with a full one.
 - `OttoBrief` gains a short guide. These notes come from earlier calls, in the user's words, and may be out of date. Check an open issue against the fresh scan. Never say you remember something that is not listed.
-- [KEVIN] One open issue per call. Pick: Otto asks about at most one open issue in a call, so a call does not start with a list of old problems.
-- [KEVIN] When Otto follows up on an open issue. Pick: in his first answer, when the user's question does not already cover it, and never in the fixed opening. The opening is a fixed line that costs no model request, and a setup question already takes that place. **This changes [Otto's memory](../architecture.md#ottos-memory)**, which says Otto follows up "at the start of the next call". If Kevin takes the pick, the slice 1 pull request edits that line.
-- [KEVIN] A spoken follow-up line in the opening, such as "How's that vibration doing?" Pick: not now. It competes with the setup question and `SpokenGreetings`.
-- [KEVIN] Past-call notes and search. Pick: the last 2 notes for the selected car within 14 days in the brief, and no search tool for now. LEGION's #452 note answered "what did we talk about?", and its #489 search needs a tool and more prompt.
+- Decided, Kevin 2026-12-14: Otto asks about at most one open issue in a call, in his first answer, never in the fixed opening, and with no spoken follow-up line. He skips it when the user's question already covers it. The opening is a fixed line that costs no model request, and a setup question already takes that place. **This changes [Otto's memory](../architecture.md#ottos-memory)**, which says Otto follows up "at the start of the next call". The step 1 pull request edits that line.
+- Decided, Kevin 2026-12-14: the brief gets the last 2 call notes for the selected car, within 14 days. There is no past-call search tool for now. LEGION's #452 note answered "what did we talk about?", and its #489 search needs a tool and more prompt.
+- With "Remember between calls" off, the brief gets no memory lines and no call notes.
 
 ## How memories are written
 
-1. A call ends, and `CallHistory.keep` returns `Saved`. `MemoryBook` marks the call `Pending`.
+1. A call ends, and `CallHistory.keep` returns `Saved`. When "Remember between calls" is on, `MemoryBook` marks the call `Pending`.
 2. When no call runs, the distil job reads the call, the user facts, and that car's facts and issues.
 3. `CallDistiller` sends them to `gemini-3.5-flash-lite`, the model that answers Otto's turns, through its own backend leg with its own daily cap, as consult has 3 a day and feedback 10. A distil never counts as a voice turn, because pending distils run at app start and would otherwise spend the user's last turn. `GeminiCallDistiller` gets its own `GeminiStream` instance, because `OkHttpGeminiStream` keeps per-call turn state.
 4. `MemoryGate` checks each change. `MemoryBook` applies them, keeps the note, marks the call `Done`, and writes the file.
@@ -218,11 +219,13 @@ Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
 - A call with fewer than 2 lines from the user is `Skipped`.
+- With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
+- Engineering call: turning the switch off marks every `Pending` call `Skipped`, so a call saved before that is never distilled.
 - `Retry`, for offline or the distil cap, leaves the call `Pending` and uses no attempt. After the cap, the job waits for the next day.
 - `Failed` uses one attempt. After 3, the call is `GaveUp` and logged by reason, with no words. It stays in `Known.unread`, so the user and Otto see the gap.
 - A deleted call whose distil is `Pending` becomes `Skipped`, and the job never sends it.
 - The ledger makes a second run of the same call do nothing. A killed app resumes the job on the next start.
-- [KEVIN] Backfill of calls saved before memory ships. Pick: no. The user never agreed to send those calls a second time, and Otto suddenly knowing old calls would surprise them. Memory starts with the first call after the update.
+- Decided, Kevin 2026-12-14: no backfill. Memory starts with the first call after the update. The user never agreed to send those calls a second time, and Otto suddenly knowing old calls would surprise them.
 
 The size and cost of one distil:
 
@@ -234,46 +237,47 @@ The size and cost of one distil:
 What the summariser may keep:
 
 - Only what the user said. Otto's lines go in as context, marked as Otto's. An eval set of about 20 written transcripts checks this on the real model before each prompt change. It builds on `tools/gates`: a distil case dumps its request body as the turn cases do, and `run_gates.py` runs it by hand, because CI does not call Gemini.
-- [KEVIN] Car topics only. Pick: the user's car habits, the car's quirks, symptoms, and what to watch. Never health, other people, or places, because Otto is a mechanic and the rest is not his to keep.
+- Decided, Kevin 2026-12-14: Otto keeps car topics only, which are the user's car habits, the car's quirks, symptoms, and what to watch. He never keeps health, other people, or places, because Otto is a mechanic and the rest is not his to keep.
 - A repair or a service is not a memory. The maintenance log holds it, and Otto writes it during the call with `log_service`. When a call says an issue is fixed, the summariser resolves the issue and adds nothing else. The log wins over any memory.
-- [KEVIN] The three kinds. Pick: all three, because the issue asks for "what to watch", and a car's quirk is neither a user fact nor an open issue.
-- [KEVIN] Who decides what to remember. Pick: only the summariser after the call. No tool saves during a call, because LEGION's model saved what nobody asked for (#454).
+- Decided, Kevin 2026-12-14: all three kinds, because the issue asks for "what to watch", and a car's quirk is neither a user fact nor an open issue.
+- Decided, Kevin 2026-12-14: only the summariser decides what to remember, after the call. No tool saves during a call, because LEGION's model saved what nobody asked for (#454).
 
 Corrections and expiry:
 
-- [KEVIN] No editing of memories on the screen. Pick: the user corrects a memory by deleting it, or by telling Otto in a call, and the next distil replaces it. Editing adds a text field and a second way to write that bypasses the gate.
-- [KEVIN] When an open issue closes. Pick: when the user says it is fixed or gone. An issue with no mention for 90 days also closes. A closed issue shows as closed for 30 days, then goes.
-- [KEVIN] Whether facts expire with their call. Pick: yes. A memory goes when the call it came from leaves call history at 1 year, unless a later call replaced it. One retention rule covers calls and memory, and a fact nobody mentioned in a year may be stale.
+- Decided, Kevin 2026-12-14: no editing of memories on the screen. The user deletes a memory, or tells Otto in a call, and the next distil replaces it. Editing adds a text field and a second way to write that bypasses the gate.
+- Decided, Kevin 2026-12-14: an open issue closes when the user says it is fixed, or after 90 days with no mention. A closed issue shows as closed for 30 days, then goes.
+- Decided, Kevin 2026-12-14: a memory expires with its source call at 1 year, when the call leaves call history, unless a later call replaced it. One retention rule covers calls and memory, and a fact nobody mentioned in a year may be stale.
 - Deleting a car deletes its memories, its call notes, and its drive history. `GarageViewModel.delete` (`GarageViewModel.kt:39`) also calls `MemoryBook.forgetCar(id)`. A distil that finishes later asks the `KnownCars` port, which androidApp implements over the garage, whether the car still exists, and drops memories for a car that does not.
 
 ## Telemetry history, for later slices
 
-Today `LiveRecorder` samples only while a call runs and keeps the last 5 minutes. Hanging up clears it. The scans, by contrast, are all kept, and slice 0 puts them to use.
+Today `LiveRecorder` samples only while a call runs and keeps the last 5 minutes. Hanging up clears it. The scans, by contrast, are all kept, and slice 0 puts them to use. Kevin approved the picks below with the rest, and each is built in its own later slice, not in step 1 or step 2.
 
-- [KEVIN] Sample outside calls. Pick: yes, while the adapter link is up in the background and the engine runs, because "the last three drives" needs drives that had no call. Alerts, #53, need the same background reads, so both share one sampler.
-- [KEVIN] The cadence. Pick: one sweep every 30 s, as LEGION used.
+- Decided, Kevin 2026-12-14: sample outside calls, while the adapter link is up in the background and the engine runs, because "the last three drives" needs drives that had no call. Alerts, #53, need the same background reads, so both share one sampler.
+- Decided, Kevin 2026-12-14: one sweep every 30 s, as LEGION used.
 - Sampled values: coolant temperature, control module voltage, the long-term fuel trims for both banks, intake air temperature, engine load, engine speed, and vehicle speed. Fuel economy is left out, after LEGION's scale bug.
 - A drive ends by LEGION's fix: 2 sweeps with the engine off, or 4 sweeps with the link lost. A drive shorter than 5 minutes is kept and never used for a trend.
-- [KEVIN] Retention. Pick: one digest per drive for 1 year, and no raw samples.
+- Decided, Kevin 2026-12-14: keep one digest per drive for 1 year, and no raw samples.
 - The baseline is the median `typical` value of the car's last 20 warm drives before the three newest. A trend needs at least 5 baseline drives, and all three newest warm drives past the margin.
-- [KEVIN] Trend margins. Pick: defer them to the safety limits decision. The placeholders for tests are 5 °C for coolant, 0.3 V for voltage, and 5 points for a fuel trim.
-- [KEVIN] Whether Otto raises a trend on his own. Pick: only when the user asks about that part of the car, until the safety limits decision.
+- Decided, Kevin 2026-12-14: trend margins wait for the safety limits decision. The placeholders for tests are 5 °C for coolant, 0.3 V for voltage, and 5 points for a fuel trim.
+- Decided, Kevin 2026-12-14: Otto raises a trend only when the user asks about that part of the car, until the safety limits decision.
 - Otto gives one hedge, then what to watch: "Your coolant ran about 6 degrees hotter than usual on your last three drives. Hot weather or a heavy load can do that, so it's worth keeping an eye on."
 
 ## Privacy and deletes
 
-[KEVIN] Sending the transcript again after a call. Today [the draft privacy policy](../privacy-policy.md) lists three flows that send the user's words off the phone: during a call and in a deeper look, through our server to Gemini, and feedback the user asks Otto to send. The distil is a fourth flow: the transcript, the car's name and details, and the known memories go once more through the backend to Gemini after the call. Pick: allow it, and add a subsection after "During a call" that says so and that the server keeps nothing. Distilling inside the call is the other way, and #454 argues against it.
+Decided, Kevin 2026-12-14: after each call, the transcript goes to Gemini once more to pick out memories, and the privacy policy says so. Today [the draft privacy policy](../privacy-policy.md) lists three flows that send the user's words off the phone: during a call and in a deeper look, through our server to Gemini, and feedback the user asks Otto to send. The distil is a fourth flow: the transcript, the car's name and details, and the known memories go once more through the backend to Gemini after the call, only while "Remember between calls" is on. The policy gains a subsection after "During a call" that says so and that the server keeps nothing. Distilling inside the call is the other way, and #454 argues against it.
 
 - [#202](https://github.com/kevinmyo-code/carwiz/issues/202) plans another outbound flow for transcripts, an upload for training when "Help improve Otto" is on. The policy must list the two flows apart, because they have different purposes and switches.
-- [KEVIN] Memory and "Help improve Otto". Pick: memory works when the switch is off, and Otto adds no memory switch. Memory serves the user's own calls and is not training.
-- [KEVIN] Distils and the daily turn limit. Pick: in slice 1, each distil counts as one voice turn under its own `X-Otto-Turn`, so the backend needs no change. A later slice adds a relay leg that does not count.
+- Decided, Kevin 2026-12-14: memory works when "Help improve Otto" is off, because memory serves the user's own calls and is not training.
+- Decided, Kevin 2026-12-14: a "Remember between calls" switch, on by default. Off means no distil and no recall. Kevin changed the pick here, which had no memory switch.
+- A distil never counts as a voice turn. It runs on its own backend leg with its own daily cap, as step 1 builds it. This replaces the approved pick that counted each distil as one voice turn, because a pending distil at app start would spend the user's last turn.
 - Drive digests never leave the phone on their own. No location is sampled or stored.
 
-The policy changes before slice 1 ships:
+The policy changes in step 2:
 
 - Remove "It does not remember facts about you between calls."
 - Under "What Otto keeps on your phone", add a row for Otto's memory and call notes.
-- Under "What leaves your phone", add the distil subsection.
+- Under "What leaves your phone", add the distil subsection, which runs only while "Remember between calls" is on.
 - Under "How long Otto keeps your data", add the caps, the 90-day close for an open issue, and the 1-year expiry.
 - Under "Backup and a new phone", say that memory stays out of backup and device transfer, so a new phone starts with none until accounts exist.
 - Under "Delete my data", add memory to step 2.
@@ -290,8 +294,8 @@ What each delete removes:
 
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
 - Delete my data cancels a running distil and waits for it to stop, as it already waits for a scan. `SavedPhoneData` gains a memory step that fails loudly, as the others do.
-- [KEVIN] Deleting a call. Pick: it deletes the memories learned only from that call, because a user who deletes a call expects Otto to forget it.
-- [KEVIN] Where the "What Otto remembers" screen opens. Pick: from Settings, beside Delete my data.
+- Decided, Kevin 2026-12-14: deleting a call removes what was learned only from it, and deleting all calls removes all memory, because a user who deletes a call expects Otto to forget it.
+- Decided, Kevin 2026-12-14: the "What Otto remembers" screen opens from Settings, beside Delete my data. The "Remember between calls" switch sits beside that entry. With it off, the screen still lists and deletes what is kept.
 
 ## Slices
 
@@ -299,23 +303,25 @@ What each delete removes:
 
 `CarId` moved to `shared/model` in #208. Otto reads each car's scan history since #211, and the privacy policy lists it among what goes to Gemini during a call.
 
-### Slice 1: facts, open issues, and call notes, after Kevin rules
+### Step 1: memory in debug builds
 
-No release build reaches memory until the screen, the deletes, the backup rules, and the policy land. Until then `VendorWiring.kt` wires `MemoryRecall` in debug builds only, and release builds keep `NothingRemembered`.
+No release build reaches memory until step 2 lands. Until then `VendorWiring.kt` wires `MemoryRecall` in debug builds only, and release builds keep `NothingRemembered`, so step 1 needs no switch.
 
-The first pull request:
+The step 1 pull request:
 
 1. `PastCall` gains `carId`, and `CarSnapshot` gains the car's id. `Recall` becomes the sealed type above.
 2. `MemoryBook`, `MemoryFile`, `MemoryGate`, and `MemoryRecall` in `shared/voice`, with learn, replace, and resolve, and the call notes.
-3. `CallDistiller`, the distil job, `GeminiCallDistiller`, and the distil's backend leg with its daily cap.
-4. The brief: the memory lines for `request.car`, the guide, and the unread-notes line.
-5. The gates. `GateBody.kt:56` passes an empty `Recall` to every case. Each case gains a `recall`, and new cases check that Otto follows up on one open issue in his first answer only, checks an open issue against a fresh scan with no codes, never claims a memory that is not listed, and says he cannot see his notes on `Unreadable`.
+3. `CallDistiller`, the distil job, `GeminiCallDistiller`, and the distil's own backend leg and daily cap.
+4. Recall with every car's items, filtered to `request.car` on each turn. The brief gets the memory lines, the guide, and the unread-notes line.
+5. The gates. `GateBody.kt:56` passes an empty `Recall` to every case. Each case JSON gains a `recall`. Four new cases check that Otto follows up on one open issue in his first answer only, checks an open issue against a fresh scan with no codes, never claims a memory that is not listed, and says he cannot see his notes on `Unreadable`.
 
 A phone check proves it on a debug build, with turns injected over adb (#273). Say "My car shakes above 60 on the highway" and hang up. Within a minute, the log shows the distil `Done` and the open issue kept. In a second call, ask something else, and Otto asks how the shaking is.
 
-The pull requests that follow, before release builds wire `MemoryRecall`:
+### Step 2: the screen, the deletes, the policy, and the switch
 
-1. The "What Otto remembers" screen, with the unread calls. It needs an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
+Release builds wire `MemoryRecall` when these land:
+
+1. The "What Otto remembers" screen, with the unread calls, and the "Remember between calls" switch. Both need an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
 2. The deletes, the `KnownCars` port, the backup rules in both XML files, and the policy changes.
 
 ### Later slices
