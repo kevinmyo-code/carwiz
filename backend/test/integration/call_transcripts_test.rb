@@ -72,7 +72,7 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
   test "a turn that holds a VIN is withheld and counted, and the rest are stored" do
     upload(transcript(turns: [
       { who: "user", at_ms: 1, text: "My VIN is #{RAW_VIN}.", photo: false },
-      { who: "otto", at_ms: 2, text: "It reads 1HG CM826 33A004352.", photo: false },
+      { who: "otto", at_ms: 2, text: "It reads 1HG CM8 2633 A004352.", photo: false },
       { who: "otto", at_ms: 3, text: "Thanks.", photo: false }
     ]))
 

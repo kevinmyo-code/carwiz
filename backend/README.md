@@ -187,7 +187,7 @@ Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report 
 | `platform` | `android` or `ios`. |
 | `turn_marks` | A problem only, and required for one: the debug-log marks of the last 5 turns, as a list of up to 5 lists of up to 100 strings, each at most 300 characters. A suggestion that sends this field gets `400`. |
 
-- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or read out in 2 or 3 chunks split by spaces or dashes. Each chunk must mix letters and digits, so years, mileage, trouble codes, and phone numbers are never joined into a VIN. No string may hold a null byte.
+- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or split by spaces or dashes. A split VIN is adjacent chunks of VIN characters that join to 17, hold a letter, and end in 4 digits. A word of 4 or more letters is never a chunk, so years, mileage, trouble codes, and phone numbers are not joined into a VIN. No string may hold a null byte.
 - An install may send 10 a UTC day, `Feedback::DAILY_LIMIT`. The 11th gets `429` with `feedback_today` and `daily_feedback_limit`, and nothing is stored. The count runs under the install's row lock, as consults do. The phone speaks "Sorry, I couldn't send that to the team just now" for a `429` as for any other failure.
 - The row in `feedbacks` keeps the install id, `kind` (the `type`), the summary, `user_said`, the turn marks or null for a suggestion, the app version, the platform, and the time. The app adds no VIN, name, or place.
 - Each stored feedback logs `feedback sent type=...`. The log filter hides the summary, `user_said`, and the marks.
@@ -225,7 +225,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `turns` | Up to 1,000 objects with exactly `who` (`user` or `otto`), `at_ms` (milliseconds into the call), `text` (at most 20,000 characters), and `photo` (`true` when the user sent a photo, with empty `text`). |
 
 - A field outside this table gets `400`, so an audio field is refused. No string may hold a null byte. The 4,000,000-byte body cap applies.
-- A turn whose text holds a VIN, written as one code or read out in 2 or 3 chunks that each mix letters and digits, is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A VIN in `call_id`, `app_version`, or a tool name refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
+- A turn whose text holds a VIN, written as one code or split by spaces or dashes, is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A VIN in `call_id`, `app_version`, or a tool name refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
 - The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, and `uploaded_at`. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new call counts the install's transcripts uploaded today. At 50 it gets `429` and nothing is stored. A repeat of a stored call still answers `200`. The cap is `CallTranscript::DAILY_LIMIT`.
 - Each upload logs `call_transcript stored`, `call_transcript repeated`, or `call_transcript refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns.
