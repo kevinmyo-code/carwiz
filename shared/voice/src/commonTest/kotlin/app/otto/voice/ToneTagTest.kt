@@ -10,24 +10,43 @@ class ToneTagTest {
 
     private val model = { tone: Tone -> ToneRead(tone, ToneSource.Model) }
     private val byDefault = ToneRead(Tone.Advisor, ToneSource.Default)
+    private val unknown = ToneRead(Tone.Advisor, ToneSource.Unknown)
+    private val closedTag = Regex("\\[tone:[A-Za-z _-]{0,17}]", RegexOption.IGNORE_CASE)
 
     private val cases = listOf(
         Case("Your car has one code.", "Your car has one code.", byDefault),
-        Case("[tone:concerned] Your check engine light is on.", " Your check engine light is on.", model(Tone.Concerned)),
+        Case("[tone:concerned] Your check engine light is on.", "Your check engine light is on.", model(Tone.Concerned)),
         Case("[tone:advisor]Sure.", "Sure.", model(Tone.Advisor)),
-        Case("[Tone:Concerned] It is low.", " It is low.", model(Tone.Concerned)),
-        Case("[tone:gleeful] Hi.", " Hi.", model(Tone.Advisor)),
+        Case("[Tone:Concerned]  \n It is low.", "It is low.", model(Tone.Concerned)),
+        Case("[tone:gleeful] Hi.", "Hi.", unknown),
         Case("[tone:concer", "[tone:concer", byDefault),
         Case("[P0420] means the catalyst is weak.", "[P0420] means the catalyst is weak.", byDefault),
-        Case("[tone:concerned] It costs \$42.17 to fix.", " It costs \$42.17 to fix.", model(Tone.Concerned)),
-        Case("Okay. [tone:concerned] That code is P0420.", "Okay.  That code is P0420.", byDefault),
-        Case("[tone:concerned] One. [tone:advisor] Two.", " One.  Two.", model(Tone.Concerned)),
-        Case("[tone:averyveryverylongword] Hi.", "[tone:averyveryverylongword] Hi.", byDefault),
+        Case("[tone:concerned] It costs \$42.17 to fix.", "It costs \$42.17 to fix.", model(Tone.Concerned)),
+        Case("Okay. [tone:concerned] That code is P0420.", "Okay. That code is P0420.", byDefault),
+        Case("Okay.[tone:concerned] That code is P0420.", "Okay. That code is P0420.", byDefault),
+        Case("[tone:concerned] One. [tone:advisor] Two.", "One. Two.", model(Tone.Concerned)),
+        Case("[tone:${"a".repeat(17)}] Hi.", "Hi.", unknown),
+        Case("[tone:${"a".repeat(18)}] Hi.", "[tone:${"a".repeat(18)}] Hi.", byDefault),
+        Case("[tone:concerned]", "", model(Tone.Concerned)),
+        Case(" [tone:concerned] Hi.", " Hi.", byDefault),
+        Case("[tone:concernéd] Hi.", "[tone:concernéd] Hi.", byDefault),
         Case("[[tone:concerned] Hi.", "[ Hi.", byDefault),
         Case("[", "[", byDefault),
         Case("", "", byDefault),
         Case("A [tone:concerned", "A [tone:concerned", byDefault),
     )
+
+    private fun stripped(reply: String): String {
+        val out = StringBuilder()
+        var at = 0
+        while (true) {
+            val tag = closedTag.find(reply, at) ?: break
+            out.append(reply, at, tag.range.first)
+            at = tag.range.last + 1
+            if (out.isEmpty() || out.last().isWhitespace()) while (at < reply.length && reply[at].isWhitespace()) at++
+        }
+        return out.append(reply.substring(at)).toString()
+    }
 
     private fun scan(pieces: List<String>): Pair<String, ToneRead?> {
         val tag = ToneTag()
@@ -54,12 +73,11 @@ class ToneTagTest {
     }
 
     @Test
-    fun noClosedTagSurvivesAndEveryCharacterOutsideOneDoes() {
-        val closedTag = Regex("\\[tone:[A-Za-z _-]{0,17}]", RegexOption.IGNORE_CASE)
+    fun noClosedTagSurvivesAndOnlyTheSpaceAfterAStrippedTagIsDropped() {
         for (case in cases) {
             for (at in 0..case.reply.length) {
                 val (spoken) = scan(listOf(case.reply.take(at), case.reply.drop(at)))
-                assertEquals(case.reply.replace(closedTag, ""), spoken, "${case.reply} split at $at")
+                assertEquals(stripped(case.reply), spoken, "${case.reply} split at $at")
                 assertTrue(!closedTag.containsMatchIn(spoken), spoken)
             }
         }
@@ -77,7 +95,7 @@ class ToneTagTest {
         val tag = ToneTag()
         assertEquals("", tag.feed("[tone:conc"))
         assertNull(tag.head)
-        assertEquals(" It", tag.feed("erned] It"))
+        assertEquals("It", tag.feed("erned] It"))
         assertEquals(model(Tone.Concerned), tag.head)
     }
 

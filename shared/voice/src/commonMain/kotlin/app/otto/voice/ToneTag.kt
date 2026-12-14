@@ -3,6 +3,8 @@ package app.otto.voice
 class ToneTag {
     private val held = StringBuilder()
     private var started = false
+    private var lastSpoken: Char? = null
+    private var skippingSpace = false
     var head: ToneRead? = null
         private set
 
@@ -19,7 +21,7 @@ class ToneTag {
         if (!started && char != OPEN) settle(DEFAULT)
         started = true
         if (held.isEmpty() && char != OPEN) {
-            out.append(char)
+            speak(char, out)
             return
         }
         held.append(char)
@@ -30,16 +32,25 @@ class ToneTag {
         }
     }
 
+    private fun speak(char: Char, out: StringBuilder) {
+        if (skippingSpace && char.isWhitespace()) return
+        skippingSpace = false
+        out.append(char)
+        lastSpoken = char
+    }
+
     private fun closed() {
-        settle(ToneRead(Tone.of(held.substring(PREFIX.length, held.length - 1)), ToneSource.Model))
+        val word = held.substring(PREFIX.length, held.length - 1)
         held.clear()
+        settle(Tone.known(word)?.let { ToneRead(it, ToneSource.Model) } ?: ToneRead(Tone.of(word), ToneSource.Unknown))
+        skippingSpace = lastSpoken?.isWhitespace() ?: true
     }
 
     private fun letGo(out: StringBuilder) {
         val text = held.toString()
         held.clear()
         settle(DEFAULT)
-        out.append(text.first())
+        speak(text.first(), out)
         text.drop(1).forEach { step(it, out) }
     }
 
@@ -55,7 +66,7 @@ class ToneTag {
         val last = text.last()
         return when {
             last == CLOSE -> Shape.Closed
-            text.length < MOST_CHARS && (last.isLetter() || last in WORD_MARKS) -> Shape.Open
+            text.length < MOST_CHARS && (last in 'a'..'z' || last in 'A'..'Z' || last in WORD_MARKS) -> Shape.Open
             else -> Shape.NotATag
         }
     }

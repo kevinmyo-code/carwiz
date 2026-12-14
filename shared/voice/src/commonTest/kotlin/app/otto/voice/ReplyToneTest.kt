@@ -21,9 +21,9 @@ class ReplyToneTest {
         val model = model(listOf(ModelEvent.Text("[tone:con"), ModelEvent.Text("cerned] Your check engine light is on.")), listOf(ModelEvent.Text("Okay.")))
         val otto = answerer(model)
         val said = otto.answer(ModelMessage.UserSaid("My check engine light came on.")).toList()
-        assertEquals(listOf(ReplyText(" Your check engine light is on.", Tone.Concerned)), said)
+        assertEquals(listOf(ReplyText("Your check engine light is on.", Tone.Concerned)), said)
         otto.answer(ModelMessage.UserSaid("It's steady.")).toList()
-        assertEquals(ModelMessage.OttoSaid(" Your check engine light is on."), model.asked.last().conversation[1])
+        assertEquals(ModelMessage.OttoSaid("Your check engine light is on."), model.asked.last().conversation[1])
         assertEquals(listOf(TurnMark.ToneSet(Tone.Concerned, ToneSource.Model), TurnMark.ToneSet(Tone.Advisor, ToneSource.Default)), marks.all<TurnMark.ToneSet>())
     }
 
@@ -46,7 +46,7 @@ class ReplyToneTest {
             listOf(
                 ReplyText(OttoBrief.CHECKING_THE_CAR, Tone.Advisor),
                 ReplyText("\n", Tone.Advisor),
-                ReplyText(" Done, the light is off.", Tone.Concerned),
+                ReplyText("Done, the light is off.", Tone.Concerned),
             ),
             said,
         )

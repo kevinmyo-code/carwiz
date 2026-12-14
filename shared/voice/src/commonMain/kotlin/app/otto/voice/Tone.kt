@@ -6,6 +6,8 @@ enum class Tone(val word: String, val use: String) {
     ;
 
     companion object {
-        fun of(word: String): Tone = entries.firstOrNull { it.word == word.trim().lowercase() } ?: Advisor
+        fun known(word: String): Tone? = entries.firstOrNull { it.word == word.trim().lowercase() }
+
+        fun of(word: String): Tone = known(word) ?: Advisor
     }
 }
