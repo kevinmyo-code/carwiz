@@ -5,7 +5,7 @@
     python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
 
 It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the repository root,
-and never prints the key.
+and never prints the key. It talks only https, except to this machine, and follows no redirect.
 """
 
 from __future__ import annotations
@@ -22,6 +22,15 @@ from pathlib import Path
 PROPERTIES = Path(__file__).resolve().parents[2] / "local.properties"
 HEADER = "X-Otto-Admin-Key"
 TIMEOUT_S = 30
+LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+class NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirects)
 
 
 def properties(path: Path) -> dict[str, str]:
@@ -43,8 +52,21 @@ def since_of(args) -> str:
 def page(backend: str, key: str, query: dict) -> dict:
     url = f"{backend.rstrip('/')}/feedback?{urllib.parse.urlencode(query)}"
     request = urllib.request.Request(url, headers={HEADER: key, "Accept": "application/json"})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
+    with OPENER.open(request, timeout=TIMEOUT_S) as answer:
         return json.load(answer)
+
+
+def safe(backend: str) -> bool:
+    url = urllib.parse.urlparse(backend)
+    return url.scheme == "https" or (url.scheme == "http" and url.hostname in LOOPBACK)
+
+
+def refusal(status: int) -> str:
+    if status == 404:
+        return "the key is wrong, or FEEDBACK_READ_KEY is not set on the server"
+    if 300 <= status < 400:
+        return "it redirected, and this reader does not follow redirects"
+    return "see the backend log"
 
 
 def fetch(backend: str, key: str, since: str) -> list[dict]:
@@ -78,14 +100,19 @@ def main(argv: list[str], path: Path = PROPERTIES) -> int:
     if missing:
         print(f"Set {' and '.join(missing)} in {path}.", file=sys.stderr)
         return 2
+    if not safe(settings["OTTO_BACKEND_URL"]):
+        print("OTTO_BACKEND_URL must start with https://, so the key never travels in the clear.", file=sys.stderr)
+        return 2
     try:
         rows = fetch(settings["OTTO_BACKEND_URL"], settings["FEEDBACK_READ_KEY"], since_of(args))
     except urllib.error.HTTPError as refused:
-        why = "the key is wrong, or FEEDBACK_READ_KEY is not set on the server" if refused.code == 404 else "see the backend log"
-        print(f"The backend answered {refused.code}: {why}.", file=sys.stderr)
+        print(f"The backend answered {refused.code}: {refusal(refused.code)}.", file=sys.stderr)
         return 1
     except urllib.error.URLError as unreachable:
         print(f"Could not reach the backend: {unreachable.reason}.", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, KeyError, TypeError) as unreadable:
+        print(f"Could not read the backend's answer: {type(unreadable).__name__}.", file=sys.stderr)
         return 1
     print(f"{len(rows)} feedback since {since_of(args)}")
     for row in rows:

@@ -33,6 +33,16 @@ class Backend(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         Backend.seen.append((url.path, parse_qs(url.query), self.headers.get("X-Otto-Admin-Key")))
+        if url.path == "/away/feedback":
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/feedback?{url.query}")
+            self.end_headers()
+            return
+        if url.path == "/garbled/feedback":
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"<html>not json</html>")
+            return
         if self.headers.get("X-Otto-Admin-Key") != KEY:
             self.send_response(404)
             self.end_headers()
@@ -92,6 +102,21 @@ def main() -> int:
         missing.write_text(f"OTTO_BACKEND_URL={url}\n")
         code, out, err = run([], missing)
         check("a missing key fails before any request", code != 0 and "FEEDBACK_READ_KEY" in err)
+
+        def one_line_failure(name, backend):
+            props = Path(folder, f"{name}.properties")
+            props.write_text(f"OTTO_BACKEND_URL={backend}\nFEEDBACK_READ_KEY={KEY}\n")
+            before = len(Backend.seen)
+            code, out, err = run([], props)
+            check(f"{name}: fails", code != 0)
+            check(f"{name}: one line, no traceback", len(err.strip().splitlines()) == 1 and "Traceback" not in err)
+            check(f"{name}: never prints the key", KEY not in out + err)
+            return Backend.seen[before:]
+
+        check("plain http to a remote host sends nothing", one_line_failure("plain-http", "http://feedback.example.com") == [])
+        check("a redirect is not followed", [path for path, _, _ in one_line_failure("redirect", f"{url}/away")] == ["/away/feedback"])
+        one_line_failure("garbled", f"{url}/garbled")
+        one_line_failure("unreachable", "http://127.0.0.1:1")
 
     server.shutdown()
     for name in failures:
