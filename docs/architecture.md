@@ -113,6 +113,7 @@ Kevin set the target on 2026-12-11: the average turn takes about 1 second, from 
 - Each `gemini_call` line on the phone, and the `gemini_relay leg=consult` line on the backend, carries `prompt_tokens`, `cached_tokens`, `output_tokens`, and `thought_tokens` from the last `usageMetadata` Gemini sent. A call with no `usageMetadata` logs each as `none`. A count that Gemini leaves out of a `usageMetadata` it did send logs as `0`, because Gemini omits zero counts. #198 uses `cached_tokens` to measure cache hits.
 - Measure the 1 s pickup target at the greeting's first audio, not at the `pickup` mark, which fires when the greeting is handed to the speaker behind the ring.
 - Where a filler is needed, it is also a pre-recorded clip with variants. A filler never counts as the first word of the answer.
+- `SentenceSpeech` plays the filler `FILLER_AFTER_TURN_END_MS`, 1.5 s, after it starts the reply, unless the answer is already on its way. If the answer's first audio comes first, or its first text has reached speech by that mark, Otto skips the filler and logs `filler_skipped reason=first_audio` or `reason=first_text`. Otherwise he plays it and logs `filler_played`. On the bench call of 2026-12-14 (#195), a filler that started 393 ms before the answer audio was heard as an overlap. A turn whose first words wait for a tool call and a second model round still gets the filler.
 
 ## The adapter link stays open
 
