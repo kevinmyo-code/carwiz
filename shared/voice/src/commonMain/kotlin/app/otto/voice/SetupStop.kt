@@ -5,7 +5,8 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false)
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
         "The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing " +
-            "Android's prompt for it now. Say in a few words \"Tap Allow on your screen\". Then call " +
+            "Android's prompt for it now: Nearby devices, or location on older phones. Say in a few words \"Tap Allow, or " +
+            "allow location, on your screen\". Then call " +
             "${OttoTool.ConnectAdapter.toolName} again once the user says they tapped it, or that no prompt showed up.",
     ),
     PermissionInSettings(

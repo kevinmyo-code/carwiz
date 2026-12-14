@@ -98,7 +98,7 @@ class ConnectAdapterToolTest {
     @Test
     fun aMissingPermissionHasOttoSendTheUserToThePromptOnTheScreenThenTryAgain() {
         val step = SetupStop.PermissionMissing.nextStep
-        assertTrue("\"Tap Allow on your screen\"" in step, step)
+        assertTrue("\"Tap Allow, or allow location, on your screen\"" in step, step)
         assertTrue("call ${OttoTool.ConnectAdapter.toolName} again" in step, step)
         assertTrue("app settings" !in step, step)
     }
