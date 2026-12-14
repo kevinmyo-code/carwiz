@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -9,11 +10,7 @@ import app.otto.model.known
 import app.otto.obd.AdapterProfile
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
-import kotlin.jvm.JvmInline
 import kotlin.time.Instant
-
-@JvmInline
-value class CarId(val value: String)
 
 data class Scan(val at: Instant, val reads: CarScan)
 
@@ -31,7 +28,7 @@ data class SavedCar(
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
 
-    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan).readFromCar(scan)
+    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan)
 
     internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
 
@@ -64,8 +61,10 @@ data class Garage(
         return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
     }
 
-    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage =
-        change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }
+    fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage {
+        val before = car(id)?.details ?: return this
+        return change(id) { if (it.vin == vin && decode.replaces(it.decode)) it.copy(decode = decode) else it }.namedAfter(id, before)
+    }
 
     fun tell(id: CarId, heard: CarDetails): Garage =
         change(id) { it.copy(told = heard.orElse(it.told), notKnown = it.notKnown - heard.known()) }
@@ -95,24 +94,39 @@ data class Garage(
         return Received.Saved(garage.copy(selected = owner), owner)
     }
 
-    fun refresh(scan: Scan, lastRead: CarId?): Garage {
+    fun refresh(scan: Scan, lastRead: CarId?, firstScanDecode: VinDecode? = null): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved ?: return this
-        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
+        val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved
+            ?: firstScan(scan, firstScanDecode)
+            ?: return this
+        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
 
-    private fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
+    internal fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
         vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
         val car = target?.car?.let(::car)?.takeIf { it.couldTake(vin) } ?: return null
         return when (target) {
             is FilingTarget.UserPicked -> Filing.UserPicked(car)
             is FilingTarget.LastRead -> Filing.LastRead(car).takeIf { vin == null }
+            is FilingTarget.FirstScan -> Filing.FirstScan(car)
         }
     }
 
-    private fun CarScan.findings(): CarScan = copy(odometer = null)
+    fun firstScanCar(scan: Scan): SavedCar? {
+        val vin = (scan.reads.vin as? Reading.Read)?.value ?: return null
+        if (scan.reads.stored !is Reading.Read || carWith(vin) != null) return null
+        return cars.singleOrNull()?.takeIf { it.vin == null && it.scans.isEmpty() }
+    }
+
+    private fun firstScan(scan: Scan, decode: VinDecode?): Received.Saved? {
+        val decoded = decode as? VinDecode.Decoded ?: return null
+        val car = firstScanCar(scan)?.takeIf { it.told.toldMatches(decoded.details) } ?: return null
+        val vin = (scan.reads.vin as Reading.Read).value
+        val saved = receive(scan, FilingTarget.FirstScan(car.id)) as? Received.Saved ?: return null
+        return Received.Saved(saved.garage.decoded(car.id, vin, decoded), car.id)
+    }
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 

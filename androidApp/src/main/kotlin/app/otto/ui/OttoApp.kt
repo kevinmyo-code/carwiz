@@ -29,16 +29,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
-import app.otto.garage.CarId
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
-import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
+import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
@@ -100,7 +100,7 @@ fun OttoApp(
             Column(Modifier.fillMaxSize()) {
                 val screen = Modifier.fillMaxWidth().weight(1f)
                 if (refused) BackgroundRefusedNotice()
-                if (callScreen != null && callLive && !callShown) CallBar(callScreen.call, rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
+                if (callScreen != null && callLive && !callShown) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
                 when {
                     callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
                     transcript != null -> TranscriptScreen(
@@ -215,7 +215,7 @@ private fun rememberCallStart(calls: CallViewModel): () -> Unit {
     }
     return remember(calls, ask) {
         {
-            val missing = context.missing(listOf(MIC_PERMISSION) + notificationPermissions())
+            val missing = context.missing(callPermissions())
             if (missing.isEmpty()) calls.start(AudioMode.Speaker) else ask.launch(missing.toTypedArray())
         }
     }

@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class KnownIssuesToolTest {
     private val lookUp = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
@@ -16,7 +17,7 @@ class KnownIssuesToolTest {
     private suspend fun TestScope.answer(lookup: KnowledgeLookup, car: CarSnapshot = m3Car, knowledge: FakeVehicleKnowledge = FakeVehicleKnowledge(lookup)): String {
         val issues = KnownIssues(knowledge)
         backgroundScope.launch { issues.keepLooking() }
-        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST)
+        return OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
     }
 
     @Test
@@ -122,7 +123,8 @@ class KnownIssuesToolTest {
     @Test
     fun unavailableRecordsSayWhyAndNeverReadAsNoRecalls() = runTest {
         val answer = answer(KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy"))
-        assertTrue(answer.startsWith("Not available: the recall and complaint records for the 2011 BMW M3 could not be loaded in this call (NHTSA did not answer and the backend has no copy)."), answer)
+        assertTrue(answer.startsWith("Not available: the recall and complaint records for the 2011 BMW M3 could not be loaded just now (NHTSA did not answer and the backend has no copy)."), answer)
+        assertTrue("Call this again in a moment to try again." in answer, answer)
         assertTrue("This does not mean the car has no recalls." in answer, answer)
         assertFalse("lists no recalls" in answer, answer)
     }

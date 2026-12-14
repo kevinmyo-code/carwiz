@@ -16,6 +16,15 @@ class BargeInGateTest {
         (1..windows).count { gate.firesOn(prob, level, playing) }
 
     @Test
+    fun windowsHeardInOttosEchoTailAreNotLearnedIntoTheEchoFloor() {
+        val gate = gate()
+        repeat(20) { gate.firesOn(0.1f, echo, playing = true) }
+        repeat(20) { gate.firesOn(0.6f, loud, playing = false, inEchoTail = true) }
+        repeat(20) { gate.firesOn(0.05f, 200, playing = false, inEchoTail = true) }
+        assertEquals(echo, gate.echoFloor())
+    }
+
+    @Test
     fun sustainedLoudSpeechOverTheReplyFires() {
         val gate = gate()
         assertEquals(0, fires(gate, sustain - 1, 0.95f, loud))

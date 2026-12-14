@@ -15,7 +15,7 @@ object GeminiRefusal {
         if (status == TOO_MANY_REQUESTS && body != null && namesTheDailyLimit(body)) {
             DailyLimitReached()
         } else {
-            GeminiFailed("$what refused: ${GeminiFailed.category(status.toString())}")
+            GeminiFailed("$what refused: ${GeminiFailed.category(status.toString())}", status)
         }
 
     fun ofRelaySocket(status: Int): Exception =

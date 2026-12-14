@@ -1,0 +1,36 @@
+{
+  "takes": {
+    "Pickup": 1,
+    "Filler": 2,
+    "Apology": 1,
+    "AppTurnApology": 1,
+    "LimitReached": 1
+  },
+  "gates_ms": {
+    "Pickup": [400, 4000],
+    "Filler": [120, 1300],
+    "Apology": [800, 4500],
+    "AppTurnApology": [800, 4500],
+    "LimitReached": [1200, 6000]
+  },
+  "tones": {
+    "Pickup": "Advisor",
+    "Filler": "Advisor",
+    "Apology": "Sorry",
+    "AppTurnApology": "Sorry",
+    "LimitReached": "Sorry"
+  },
+  "lines": [
+    {"kind": "Pickup", "words": "Hi, this is Otto."},
+    {"kind": "Pickup", "words": "Otto here."},
+    {"kind": "Pickup", "words": "Hi, Otto speaking."},
+    {"kind": "Pickup", "words": "Hi, this is Otto. How can I help?"},
+    {"kind": "Pickup", "words": "Otto here. What can I do for you?"},
+    {"kind": "Pickup", "words": "Hi, Otto speaking. What's going on with the car?"},
+    {"kind": "Filler", "words": "One sec."},
+    {"kind": "Filler", "words": "Mm."},
+    {"kind": "Apology", "words": "Sorry, I lost you there. Say that again?"},
+    {"kind": "AppTurnApology", "words": "Sorry, I couldn't check the car just then."},
+    {"kind": "LimitReached", "words": "Sorry, you've reached today's limit. I can help again tomorrow."}
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Puck",
+  "rate": 24000,
+  "clips": [
+    {
+      "id": "pickup_hi_this_is_otto_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_hi_this_is_otto_0.wav",
+      "ms": 1112,
+      "sha256": "1f3003933637fb01daa716591995d6abf53e253afab1bfb7e0ca3328d9ce04ee"
+    },
+    {
+      "id": "pickup_otto_here_0",
+      "kind": "Pickup",
+      "words": "Otto here.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_otto_here_0.wav",
+      "ms": 737,
+      "sha256": "a820e4d391e390aa467a6247e0525280cc334b7e18331c1b8c3fe549d9e2968e"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_hi_otto_speaking_0.wav",
+      "ms": 1250,
+      "sha256": "06fca9ac2fd5af75d688b64fcaaaa2d56086f140be2a5b99c665a49a1575eefe"
+    },
+    {
+      "id": "pickup_hi_this_is_otto_how_can_0",
+      "kind": "Pickup",
+      "words": "Hi, this is Otto. How can I help?",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_hi_this_is_otto_how_can_0.wav",
+      "ms": 2071,
+      "sha256": "c5146585672a4546ae72894e84fe7ada24d3c8bf80a083ff7157b546feb24fef"
+    },
+    {
+      "id": "pickup_otto_here_what_can_i_do_0",
+      "kind": "Pickup",
+      "words": "Otto here. What can I do for you?",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_otto_here_what_can_i_do_0.wav",
+      "ms": 1710,
+      "sha256": "312344af6af2582b2f96b688c5358e2f4df195107809ba455853623b1de3b8ed"
+    },
+    {
+      "id": "pickup_hi_otto_speaking_what_s_going_0",
+      "kind": "Pickup",
+      "words": "Hi, Otto speaking. What's going on with the car?",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "pickup_hi_otto_speaking_what_s_going_0.wav",
+      "ms": 2838,
+      "sha256": "7c3e0b2e4ae517ca0b8cd7865420ea3b3c8b5b684de7a661148f1ae5549b02e8"
+    },
+    {
+      "id": "filler_one_sec_0",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "filler_one_sec_0.wav",
+      "ms": 508,
+      "sha256": "079b9e1ef499c6b3234841d8ebd11401b7db624af4c54ebad9b0b5989c05fbda"
+    },
+    {
+      "id": "filler_one_sec_1",
+      "kind": "Filler",
+      "words": "One sec.",
+      "take": 1,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "filler_one_sec_1.wav",
+      "ms": 478,
+      "sha256": "a5c054edf1cff407fba9d31684ed395078a0e3bf0ac2e404070f6831820b041f"
+    },
+    {
+      "id": "filler_mm_0",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "filler_mm_0.wav",
+      "ms": 412,
+      "sha256": "e40eb1b52a1742951ebdfab556196a8efaecd8ba41d579e50b5d4fdd2c6bae6f"
+    },
+    {
+      "id": "filler_mm_1",
+      "kind": "Filler",
+      "words": "Mm.",
+      "take": 1,
+      "style": "pleasant, calm and clear, like a helpful service advisor",
+      "file": "filler_mm_1.wav",
+      "ms": 440,
+      "sha256": "7058ea4c7c54e649baca648e5b9dc25e2fa5427961ac34fd60e5a776ac5a83f4"
+    },
+    {
+      "id": "apology_sorry_i_lost_you_there_say_0",
+      "kind": "Apology",
+      "words": "Sorry, I lost you there. Say that again?",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor, sincere and apologetic",
+      "file": "apology_sorry_i_lost_you_there_say_0.wav",
+      "ms": 2275,
+      "sha256": "cbf637e5249565126734bd30cb7fea4af979248c3ee69d0473fc177a5a96d7da"
+    },
+    {
+      "id": "app_turn_apology_sorry_i_couldn_t_check_the_0",
+      "kind": "AppTurnApology",
+      "words": "Sorry, I couldn't check the car just then.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor, sincere and apologetic",
+      "file": "app_turn_apology_sorry_i_couldn_t_check_the_0.wav",
+      "ms": 2370,
+      "sha256": "d55f0acfab6aa6227c015d4f497e486c3f4b13fb9aa3e3878dca8f7071ad4de7"
+    },
+    {
+      "id": "limit_reached_sorry_you_ve_reached_today_s_0",
+      "kind": "LimitReached",
+      "words": "Sorry, you've reached today's limit. I can help again tomorrow.",
+      "take": 0,
+      "style": "pleasant, calm and clear, like a helpful service advisor, sincere and apologetic",
+      "file": "limit_reached_sorry_you_ve_reached_today_s_0.wav",
+      "ms": 3552,
+      "sha256": "3516658095f3253baf11e4939799b439ad4fc20cae08716ddc98e2f9416c47b0"
+    }
+  ]
+}

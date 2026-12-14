@@ -1,7 +1,9 @@
 package app.otto.voice
 
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.model.newestFirst
+import kotlinx.datetime.TimeZone
 
 internal object MaintenanceFacts {
     private val LOGGING =
@@ -9,28 +11,51 @@ internal object MaintenanceFacts {
             "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
             "again confirmed only if they say it is right."
 
+    private const val QUICK_CHECK_OPEN = "When the car facts list a maintenance quick check, offer it once in the call."
+
+    private const val AFTER_SETUP = "If details are missing, offer it right after you say \"That's all I need\"."
+
     private const val QUICK_CHECK =
-        "When the car facts list a maintenance quick check, offer it once in the call. If details are missing, offer it right " +
-            "after you say \"That's all I need\". If no details are missing, offer it once you have helped with what the user called " +
+        "If no details are missing, offer it once you have helped with what the user called " +
             "about, or straight away if they called for nothing in particular. Offer it in a turn of its own: never in the same turn " +
             "as the adapter offer or any other question. If your reply already asks something, wait for a later turn. If the user " +
             "called about a problem that could make the car unsafe, help with that first. Offer it in a few words, such as \"I can " +
             "start your maintenance log with a few quick questions. It takes a minute. Want to?\" If the user agrees, ask about one " +
             "item at a time, such as \"When was your last oil change?\", and save each answer that way. If the user does not know " +
-            "an item, wants to skip it, or turns the check down, save each item left as not known and move on."
+            "an item or wants to skip it, save only the item you asked about as not known, then ask the next. Never save an item you " +
+            "have not asked about as not known. If the user says no to the check, save nothing. If the user stops partway, stop " +
+            "asking and save nothing more."
 
-    val GUIDE = "$LOGGING $QUICK_CHECK"
+    fun guide(detailsMissing: Boolean): String =
+        listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
-    fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
+    fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
-            ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units) },
+            ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units, zone) },
     )
 
     fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {
         if (setup.quickCheck.isEmpty()) return null
+        if (anyItemAnswered(setup)) return startedLine(setup)
+        if (!setup.quickCheckOfferDue || setup.vinDecodePending) return null
         val items = setup.quickCheck.joinToString(", ", "- Maintenance quick check still to ask: ", ".") { ServiceWords.spoken(it) }
         val whenToOffer = if (setup.gaps.isEmpty()) "No details are missing, so offer it in this call" else "Offer it once you have the details you still need"
         val adapterFirst = " Do not offer it in the same turn as the adapter offer.".takeIf { adapter == AdapterSeen.Never }.orEmpty()
         return "$items $whenToOffer, in a turn with no other question.$adapterFirst"
     }
+
+    fun offeredNow(setup: CarSetup): Boolean = setup.quickCheck.isNotEmpty() && !anyItemAnswered(setup) && setup.gaps.isEmpty() && !setup.vinDecodePending
+
+    private fun anyItemAnswered(setup: CarSetup): Boolean = setup.quickCheck.toSet() != ServiceItem.entries.toSet()
+
+    private fun startedLine(setup: CarSetup): String =
+        setup.quickCheck.joinToString(", ", "- Maintenance items not in the log yet: ", ". ") { ServiceWords.spoken(it) } +
+            if (setup.quickCheckAnsweredThisCall) ANSWERED_THIS_CALL else STARTED_BEFORE
+
+    private const val ANSWERED_THIS_CALL =
+        "An item was answered in this call. If the user agreed to the quick check, ask the next of these, one at a time. If you " +
+            "have not offered it yet, offer it once, for these items only."
+
+    private const val STARTED_BEFORE =
+        "Do not bring the quick check up unless the user asks to finish it. If they ask, ask the next of these, one at a time."
 }

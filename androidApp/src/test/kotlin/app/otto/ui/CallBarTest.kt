@@ -4,9 +4,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.theme.OttoTheme
+import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.HoldCause
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,14 +22,28 @@ class CallBarTest {
     @Test
     fun tappingTheBarReturnsToTheCall() {
         var returned = 0
-        compose.setContent { OttoTheme { CallBar(CallState.Thinking, { "1:05" }, onReturn = { returned++ }) } }
+        compose.setContent { OttoTheme { CallBar(callLook(CallState.Thinking), { "1:05" }, onReturn = { returned++ }) } }
         compose.onNodeWithText("On a call with Otto. Tap to return").performClick()
         assertEquals(1, returned)
     }
 
     @Test
     fun theBarSaysWhatOttoIsDoingAndForHowLong() {
-        compose.setContent { OttoTheme { CallBar(CallState.Listening, { "12:40" }, onReturn = {}) } }
+        compose.setContent { OttoTheme { CallBar(callLook(CallState.Listening), { "12:40" }, onReturn = {}) } }
         compose.onNodeWithText("Listening 12:40").assertExists()
+    }
+
+    @Test
+    fun theBarSaysWhenTheCallIsOnHold() {
+        val held = CallScreenState(CallState.Listening, emptyList(), AudioMode.Speaker, length = { Duration.ZERO }, hold = HoldCause.LossTransient)
+        compose.setContent { OttoTheme { CallBar(callLook(held), { "3:10" }, onReturn = {}) } }
+        compose.onNodeWithText("On hold 3:10").assertExists()
+    }
+
+    @Test
+    fun theBarSaysWhenTheUserIsMuted() {
+        val muted = CallScreenState(CallState.Listening, emptyList(), AudioMode.Speaker, length = { Duration.ZERO }, muted = true)
+        compose.setContent { OttoTheme { CallBar(callLook(muted), { "3:10" }, onReturn = {}) } }
+        compose.onNodeWithText("Muted 3:10").assertExists()
     }
 }

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
 import app.otto.obd.MonitorTests
@@ -45,6 +46,7 @@ class CallReadsTest {
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
+        decoder = vinNeverDecodes,
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch = watch().also { it.scanning.read(obdLink, target = null) }

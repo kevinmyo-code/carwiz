@@ -6,7 +6,7 @@ sealed interface Measured {
     data class Failed(val reason: String) : Measured
 }
 
-data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured)
+data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured, val signed: Boolean = false)
 
 sealed interface StoredFrame {
     data class Unavailable(val reason: String) : StoredFrame

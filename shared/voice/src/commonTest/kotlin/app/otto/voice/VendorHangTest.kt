@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class VendorHangTest {
     private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
@@ -20,6 +21,7 @@ class VendorHangTest {
         val toolMs: Long = 12,
         val firstAudioMs: Long = 250,
         val laterAudioMs: List<Long> = emptyList(),
+        val turnStartMs: Long = 1_000,
     )
 
     private class HungCall(scope: TestScope, vendors: Vendors) {
@@ -29,7 +31,7 @@ class VendorHangTest {
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
             ScriptedVoice(quiet(30_000)),
-            ScriptedTurns(1_000L to TurnEvent.UserStarted, 2_000L to TurnEvent.UserFinished(TurnEndReason.Early)),
+            ScriptedTurns(vendors.turnStartMs to TurnEvent.UserStarted(), vendors.turnStartMs + 1_000 to TurnEvent.UserFinished(TurnEndReason.Early)),
             FakeSpeechToText(clock, finalTextMs = listOf(vendors.finalTextMs)),
             ModelAndTools(
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),
@@ -38,6 +40,9 @@ class VendorHangTest {
                 timer,
                 unusedConsultant,
                 {},
+                SaveConfirmations(Random(1)),
+                unusedFeedback,
+                TimeZone.UTC,
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
@@ -60,8 +65,18 @@ class VendorHangTest {
     }
 
     @Test
-    fun speechToTextThatNeverSendsTheFinalTextGetsAnApology() = runTest {
-        assertApologisesAndKeepsListening(Vendors(finalTextMs = HANG_MS), VendorWait.SpeechToTextFinal)
+    fun speechToTextThatNeverSendsTheFinalTextOrAnInterimEndsTheTurnQuietly() = runTest {
+        val call = HungCall(this, Vendors(finalTextMs = HANG_MS, turnStartMs = AFTER_OTTOS_OPENING_MS))
+        var stateAfterTheDeadline: CallState? = null
+        launch {
+            delay(AFTER_EVERY_DEADLINE_MS)
+            stateAfterTheDeadline = call.coordinator.state.value
+        }
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.TimedOut(VendorWait.SpeechToTextNoInterim, VendorWait.SpeechToTextNoInterim.limitMs.milliseconds)), call.marks.all<TurnMark.TimedOut>())
+        val apologies = FakeClipLibrary.recorded.getValue(ClipKind.Apology).map { it.id }
+        assertEquals(0, call.speaker.played.count { it.what in apologies }, "played ${call.speaker.played}")
+        assertEquals(CallState.Listening, stateAfterTheDeadline)
     }
 
     @Test
@@ -94,5 +109,6 @@ class VendorHangTest {
     private companion object {
         const val HANG_MS = 25_000L
         const val AFTER_EVERY_DEADLINE_MS = 20_000L
+        const val AFTER_OTTOS_OPENING_MS = 4_000L
     }
 }

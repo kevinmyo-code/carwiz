@@ -1,7 +1,9 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Vin
+import app.otto.model.known
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import kotlinx.coroutines.flow.filterNotNull
@@ -30,4 +32,4 @@ private fun SavedCar.needsDecode(): Boolean = when (val last = decode) {
     is VinDecode.Decoded -> last.details.isPartial()
 }
 
-private fun CarDetails.isPartial(): Boolean = listOf(make, model, year, engine, fuel).any { it == null }
+private fun CarDetails.isPartial(): Boolean = !known().containsAll(detailsFromTheVin)

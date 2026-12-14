@@ -4,6 +4,7 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.BackendConsultant
+import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
@@ -28,8 +29,8 @@ import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
+import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.NothingRemembered
-import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
@@ -92,7 +93,7 @@ object VendorWiring {
         val gemini = when (route) {
             null -> {
                 log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL and no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
-                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, turnModels)
+                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, NoFeedbackBox, turnModels)
             }
             is GeminiRoute.Direct -> {
                 log.write("DIRECT GEMINI KEY: this debug build has no OTTO_BACKEND_URL, so it calls Gemini with the key built into the APK")
@@ -109,21 +110,29 @@ object VendorWiring {
         val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
         val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background), consultant, turnModels)
+        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, BuildConfig.OTTO_BACKEND_URL, BuildConfig.VERSION_NAME) else NoFeedbackBox
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 
-    private fun voices(speechToText: SpeechToText, model: LanguageModel, textToSpeech: TextToSpeech, consultant: Consultant, turnModels: TurnModels<OrtSession>) = VoiceVendors(
+    private fun voices(
+        speechToText: SpeechToText,
+        model: LanguageModel,
+        textToSpeech: TextToSpeech,
+        consultant: Consultant,
+        feedback: FeedbackBox,
+        turnModels: TurnModels<OrtSession>,
+    ) = VoiceVendors(
         speechToText = speechToText,
         model = model,
         textToSpeech = textToSpeech,
         voiceActivity = SileroVoiceActivity(turnModels.silero),
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
         consultant = consultant,
+        feedback = feedback,
     )
 
-    val clips: ClipLibrary = PlaceholderClips
-
-    val clipSounds: ClipSounds = PlaceholderClips
+    fun fixedClips(context: Context, log: VoiceLog): FixedClips =
+        FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
 
     val memory: Memory = NothingRemembered
 }

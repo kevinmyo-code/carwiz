@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -43,12 +44,12 @@ class GreetingTurnCountTest {
     @Test
     fun aSlowTurnCountDoesNotHoldBackTheGreetingAndIsSentOnceForTheCallsFirstTurn() = runBlocking {
         stream.startTurn("call-1")
-        val speech = GeminiTextToSpeech(stream, this)
+        val speech = GeminiTextToSpeech(stream, this) {}
         val started = TimeSource.Monotonic.markNow()
         var firstAudioMs: Long? = null
-        speech.speak("Hi, this is Otto.").collect { if (firstAudioMs == null) firstAudioMs = started.elapsedNow().inWholeMilliseconds }
-        speech.speak("Let's set up your car.").toList()
-        speech.speak("What do you drive?").toList()
+        speech.speak("Hi, this is Otto.", Tone.Advisor).collect { if (firstAudioMs == null) firstAudioMs = started.elapsedNow().inWholeMilliseconds }
+        speech.speak("Let's set up your car.", Tone.Advisor).toList()
+        speech.speak("What do you drive?", Tone.Advisor).toList()
 
         assertTrue(checkNotNull(firstAudioMs) < SLOW_COUNT_MS, "first audio after $firstAudioMs ms")
         assertEquals(listOf("{\"turn_id\":\"call-1\"}"), counts)

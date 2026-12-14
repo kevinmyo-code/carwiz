@@ -7,4 +7,5 @@ class VoiceVendors(
     val voiceActivity: VoiceActivity,
     val turnEndModel: TurnEndModel,
     val consultant: Consultant,
+    val feedback: FeedbackBox,
 )

@@ -4,48 +4,67 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 class OttoCall(
     first: AudioMode,
-    audio: CallAudio,
+    private val audio: CallAudio,
     vendors: VoiceVendors,
     clips: ClipPicker,
     car: CarTools,
     knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
+    zone: TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
 ) {
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
-    private val timer = TurnTimer(clock, TurnMarkLog(log))
+    private val recentMarks = RecentTurnMarks()
+    private val markLog = TurnMarkLog(log)
+    private val timer = TurnTimer(clock) { mark ->
+        markLog.mark(mark)
+        recentMarks.mark(mark)
+    }
     private val carTools = car
-    private val issues = KnownIssues(knowledge)
-    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker)
+    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
+    private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer),
+        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
-        ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log),
+        ModelAndTools(
+            vendors.model, car, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
+            FeedbackTool(vendors.feedback, recentMarks, log),
+            zone,
+        ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,
+        textOnly = { !modes.mode.value.spoken },
     )
 
     val car: String? = car.car().name
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
+    val onHold: StateFlow<HoldCause?> = modes.onHold
+    val muted: StateFlow<Boolean> = modes.muted
+    val voiceMode: StateFlow<AudioMode> = modes.voiceMode
 
     suspend fun run() {
-        modes.begin()
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetoothRefusals.collect { modes.bluetoothRefused() } }
+            modes.begin()
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             coordinator.call()
@@ -56,11 +75,24 @@ class OttoCall(
         }
     }
 
+    private fun follow(hold: CallHold) {
+        when (hold) {
+            is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
+            CallHold.Released -> if (modes.resume()) coordinator.resume()
+        }
+    }
+
     fun length(): Duration = lasted ?: started.elapsedNow()
 
     fun type(text: String) = coordinator.type(text)
 
+    fun inject(words: String) = coordinator.inject(words)
+
     fun show(photo: Photo) = coordinator.show(photo)
 
+    fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.bluetoothAllowed)
+
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
+
+    fun mute(on: Boolean) = modes.mute(on)
 }

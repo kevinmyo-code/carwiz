@@ -1,48 +1,70 @@
 package app.otto.voice
 
 import kotlin.time.Duration
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
-class FakeSpeechOut(private val clock: TestClock) : SpeechOut {
+class FakeSpeechOut(
+    private val clock: TestClock,
+    private val sentenceAudio: Duration = Duration.ZERO,
+    private val pickupStartsIn: Duration = Duration.ZERO,
+    private val replyAudioPlays: Boolean = false,
+    private val playingAfterFinishMs: Long = 0,
+    private val failingSpeaks: Set<Int> = emptySet(),
+) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
     val spoken = mutableListOf<String>()
+    val tones = mutableListOf<Tone>()
     val speakStartedAtMs = mutableListOf<Long>()
     val apologisedAtMs = mutableListOf<Long>()
+    val apologisedTo = mutableListOf<TurnAsker>()
     var stops = 0
         private set
+    val stoppedAtMs = mutableListOf<Long>()
+    private var replyPlaysUntilMs = 0L
 
-    override val playing: Boolean get() = pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false
+    private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
+
+    override val playing: Boolean get() = clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
 
     override fun ring() = Unit
 
-    override fun greeting(opening: Opening): OttoLine = OttoLine.Recorded(pickup)
+    override fun greeting(opening: Opening): Greeting = Greeting(OttoLine.Recorded(pickup), followUp = null)
 
-    override suspend fun say(line: OttoLine, onStart: (heardIn: Duration) -> Unit) {
+    override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
+        onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now + pickupStartsIn, now + pickupStartsIn) })
         onStart(Duration.ZERO)
     }
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<String>, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
+        if (speakStartedAtMs.lastIndex in failingSpeaks) throw VendorTimeout(VendorWait.TextToSpeechFirstAudio)
         reply.collect {
-            spoken += it
+            spoken += it.words
+            tones += it.tone
+            onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.words.length, now, now + sentenceAudio) })
+            if (replyAudioPlays) replyPlaysUntilMs = maxOf(replyPlaysUntilMs, clock.nowMs) + sentenceAudio.inWholeMilliseconds
             onAudio()
         }
     }
 
-    override fun apologise() {
+    override fun apologise(asker: TurnAsker) {
         apologisedAtMs += clock.nowMs
+        apologisedTo += asker
     }
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
 
-    override suspend fun finishPlaying() = Unit
+    override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
     override fun stop() {
         stops++
+        stoppedAtMs += clock.nowMs
+        replyPlaysUntilMs = 0L
     }
 
     companion object {

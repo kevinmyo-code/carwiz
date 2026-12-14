@@ -72,7 +72,7 @@ class TurnTimerTest {
         timer.typedTurnStarted()
         timer.modelRequested()
         timer.answerAudioHanded()
-        assertEquals(listOf<TurnMark>(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds)), recorded.marks)
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds), TurnMark.TypedTurn), recorded.marks)
     }
 
     @Test

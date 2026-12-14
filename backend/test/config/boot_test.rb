@@ -79,4 +79,22 @@ class BootTest < ActiveSupport::TestCase
       assert_match "GEMINI_API_KEY", err
     end
   end
+
+  test "a feedback read key shorter than 32 bytes refuses to boot" do
+    [ "short", "k" * 31 ].each do |key|
+      _, err, status = boot(PRODUCTION.merge("FEEDBACK_READ_KEY" => key), "print Rails.configuration.x.feedback_read_key")
+
+      refute status.success?, key
+      assert_match "FEEDBACK_READ_KEY", err
+    end
+  end
+
+  test "a feedback read key of 32 bytes or none boots" do
+    { "k" * 32 => "k" * 32, nil => "", "" => "" }.each do |key, read|
+      out, err, status = boot(PRODUCTION.merge("FEEDBACK_READ_KEY" => key), "print Rails.configuration.x.feedback_read_key.to_s")
+
+      assert status.success?, err
+      assert_equal read, out
+    end
+  end
 end

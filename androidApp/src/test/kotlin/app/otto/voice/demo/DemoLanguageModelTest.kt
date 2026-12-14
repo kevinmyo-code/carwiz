@@ -8,18 +8,22 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.noIssueRecords
+import app.otto.voice.noLiveData
 import app.otto.voice.nothingMissing
+import app.otto.voice.scannedWithNothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class DemoLanguageModelTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
 
     private suspend fun answer(car: CarSnapshot): String =
-        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, listOf(ModelMessage.UserSaid("Any codes?")))).toList()
+        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)).toList()
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
@@ -40,12 +44,11 @@ class DemoLanguageModelTest {
 
     @Test
     fun ottoReadsEachCodeAndItsMeaningFromTheLastScan() = runTest {
-        val scanned = CarSnapshot.Scanned(
+        val scanned = scannedWithNothingMissing(
             "GTI",
             at,
+            at,
             listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"), CarCode("P0171", "System too lean, bank 1")),
-            emptyList(),
-            nothingMissing,
         )
         assertEquals(
             "The GTI has 2 codes. P0420: Catalyst efficiency below threshold, bank 1. P0171: System too lean, bank 1.",
@@ -55,10 +58,10 @@ class DemoLanguageModelTest {
 
     @Test
     fun aClearScanThatMissedSomethingSaysWhatItMissed() = runTest {
-        assertEquals("The GTI showed no codes at its last scan.", answer(CarSnapshot.Scanned("GTI", at, emptyList(), emptyList(), nothingMissing)))
+        assertEquals("The GTI showed no codes at its last scan.", answer(scannedWithNothingMissing("GTI", at, at, emptyList())))
         assertEquals(
             "The GTI showed no codes at its last scan, but that scan could not read the pending codes, readiness monitors.",
-            answer(CarSnapshot.Scanned("GTI", at, emptyList(), listOf("pending codes", "readiness monitors"), nothingMissing)),
+            answer(scannedWithNothingMissing("GTI", at, at, emptyList(), listOf("pending codes", "readiness monitors"))),
         )
     }
 
@@ -66,7 +69,7 @@ class DemoLanguageModelTest {
     fun aPhotoTurnGetsTheCannedPhotoLine() = runTest {
         val photo = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
         val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One."), ModelMessage.UserShowed(photo))
-        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, conversation)).toList().joinToString("") { (it as ModelEvent.Text).delta }
+        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, noIssueRecords, conversation, noLiveData, TimeZone.UTC)).toList().joinToString("") { (it as ModelEvent.Text).delta }
         assertEquals(DemoLanguageModel.PHOTO_LINE, said)
     }
 }

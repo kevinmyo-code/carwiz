@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class CurrentCallTest {
     private val kept = mutableListOf<PastCall>()
@@ -34,12 +35,14 @@ class CurrentCallTest {
                 voiceActivity = ScriptedVoice(),
                 turnEndModel = FakeTurnEndModel(),
                 consultant = unusedConsultant,
+                feedback = unusedFeedbackBox,
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = car),
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog {},
+            TimeZone.UTC,
             testScheduler.timeSource,
         )
     }
@@ -57,7 +60,7 @@ class CurrentCallTest {
         assertEquals(today, call.started)
         assertEquals("GTI", call.car)
         assertEquals(30.seconds, call.length)
-        assertEquals(listOf(Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
+        assertEquals(listOf(Who.Otto, Who.Otto, Who.User, Who.Otto), call.lines.map { it.who })
         assertEquals("Any codes?", call.gist)
     }
 

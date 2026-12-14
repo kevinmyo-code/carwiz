@@ -5,6 +5,7 @@ class Install < ApplicationRecord
   has_many :turn_records, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
+  has_many :feedbacks, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -68,6 +69,15 @@ class Install < ApplicationRecord
     end
   rescue ActiveRecord::InvalidForeignKey
     raise Gone
+  end
+
+  def keep_feedback(fields, day:)
+    held do
+      used = feedbacks.on(day).count
+      kept = used < Feedback::DAILY_LIMIT
+      feedbacks.create!(fields) if kept
+      FeedbackCount.new(kept:, used: feedbacks.on(day).count, limit: Feedback::DAILY_LIMIT)
+    end
   end
 
   def held(&)

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -25,12 +26,13 @@ class CarWatch(
     now: () -> Instant,
     time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
+    decoder: VinDecoder,
     log: DebugLog = DebugLog.Off,
 ) {
-    private val link = AdapterLink(radio, time, log, foreground, inUse(scope, appShown, callUp))
+    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
 
-    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, log)
+    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 

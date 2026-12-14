@@ -1,12 +1,13 @@
 package app.otto.car
 
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.logService
 import app.otto.garage.serviceNotKnown
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
@@ -15,12 +16,15 @@ import app.otto.model.Engine
 import app.otto.model.EntrySource
 import app.otto.model.ExactCar
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.Vin
 import app.otto.obd.Reading
 import app.otto.ui.car
 import app.otto.ui.codes
@@ -92,31 +96,50 @@ class CarSnapshotsTest {
 
     @Test
     fun theLatestScanGivesEachActiveCodeWithItsMeaningAndWhatWasNotRead() {
-        val older = Scan(at, reads(stored = codes("P0171")))
         val latest = Scan(at, reads(stored = codes("P0420"), pending = codes("P0420", "P1234"), permanent = Reading.NotRead.NoData))
-        val gti = car("GTI").copy(scans = listOf(older, latest))
+        val gti = car("GTI").copy(scans = listOf(latest))
+        val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
-            CarSnapshot.Scanned(
-                car = "GTI",
-                at = at,
-                codes = listOf(
-                    CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
-                    CarCode("P1234", "Meaning not known"),
-                ),
-                notRead = listOf("permanent codes"),
-                setup = nothingKnown,
-            ),
+            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at),
         )
     }
 
     @Test
-    fun everyReadingThatFailedIsNamed() {
+    fun ottoGetsEachCodeFromEveryScanWithItsMeaningAndWhetherTheLatestScanStillHasIt() {
+        val older = Scan(at - 2.days, reads(stored = codes("P0171")))
+        val latest = Scan(at, reads(stored = codes("P0420")))
+        val gti = car("GTI").copy(scans = listOf(older, latest))
+        val history = (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned).history
+        assertEquals(
+            ScanHistory(
+                scans = 2,
+                first = at - 2.days,
+                last = at,
+                codes = listOf(
+                    CodeHistory(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), at, at, null, InLatestScan.Present),
+                    CodeHistory(CarCode("P0171", "System Too Lean Bank 1"), at - 2.days, at - 2.days, null, InLatestScan.NotPresent(since = at, monitorsReset = false)),
+                ),
+                odometer = null,
+            ),
+            history,
+        )
+    }
+
+    @Test
+    fun everyReadingThatFailedIsNamedWithWhyItFailed() {
         val nothing = reads(stored = Reading.NotRead.TimedOut, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.TimedOut)
             .copy(vin = Reading.NotRead.NoData, readiness = Reading.NotRead.Garbled)
         val gti = car("GTI").copy(scans = listOf(Scan(at, nothing)))
         val snapshot = carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at) as CarSnapshot.Scanned
-        assertEquals(listOf("VIN", "stored codes", "pending codes", "permanent codes", "readiness monitors"), snapshot.notRead)
+        assertEquals(
+            listOf(
+                "VIN (the car's computer did not answer that request; it may not support it)",
+                "stored codes, pending codes, permanent codes (timed out)",
+                "readiness monitors (garbled reply)",
+            ),
+            snapshot.notRead,
+        )
     }
 
     @Test
@@ -128,5 +151,14 @@ class CarSnapshotsTest {
         val setup = (carSnapshot(garage, at) as CarSnapshot.NotScanned).setup
         assertEquals(listOf(oil), setup.log)
         assertEquals(listOf(ServiceItem.TireRotation), setup.quickCheck)
+    }
+
+    @Test
+    fun ottoKnowsWhenTheCarsVinIsWaitingForItsDecode() {
+        val vin = Vin.parse("19XFC2F59GE000002")!!
+        val waiting = Garage(cars = listOf(car("GTI").copy(vin = vin)), selected = CarId("GTI"))
+        assertEquals(true, (carSnapshot(waiting, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
+        val decoded = waiting.copy(cars = waiting.cars.map { it.copy(decode = VinDecode.UnknownVin) })
+        assertEquals(false, (carSnapshot(decoded, at) as CarSnapshot.NotScanned).setup.vinDecodePending)
     }
 }

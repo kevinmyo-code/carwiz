@@ -13,19 +13,21 @@ import app.otto.voice.ReplyAudio
 import app.otto.voice.SpeechToText
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.TextToSpeech
+import app.otto.voice.Tone
 import app.otto.voice.VoiceVendors
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
-fun fakeVendors() = VoiceVendors(
+fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
     speechToText = HeardNothing(),
-    model = ReadsTheCodes(),
+    model = model,
     textToSpeech = SilentVoice(),
     voiceActivity = { 0f },
     turnEndModel = { 0f },
     consultant = { error("this test runs no consult") },
+    feedback = { error("this test sends no feedback") },
 )
 
 fun oneClipEach() = ClipPicker({ kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) }, Random(1))
@@ -58,5 +60,5 @@ private class ReadsTheCodes : LanguageModel {
 private class SilentVoice : TextToSpeech {
     override suspend fun warmUp() = Unit
 
-    override fun speak(sentence: String): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
 }

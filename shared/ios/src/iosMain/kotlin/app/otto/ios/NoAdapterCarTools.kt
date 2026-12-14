@@ -25,18 +25,26 @@ import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
 import app.otto.voice.StoredFrame
 import app.otto.voice.TestResults
+import app.otto.voice.ToolAnswer
 import app.otto.voice.ToolPorts
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.datetime.TimeZone
 
 internal class NoAdapterCarTools(private val units: Units) : CarTools {
     override fun car(): CarSnapshot = CarSnapshot.NoCar
 
     override fun adapter(): AdapterSeen = AdapterSeen.Unknown
 
-    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String =
-        if (call.name in SAVING_TOOLS) NOT_SAVED
-        else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now())
+    override fun live(): LiveWindow = NoAdapterReadings.live()
+
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
+        if (call.name in SAVING_TOOLS) ToolAnswer.Told(NOT_SAVED)
+        else OttoTool.answer(call, ToolPorts(NoAdapterReadings, NoGarage, NoGarage, NoAdapterSetup, NoPortTable, issues) { CarSnapshot.NoCar }, units, Clock.System.now(), TimeZone.currentSystemDefault())
+
+    override suspend fun quickCheckOffered() {
+        NoGarage.quickCheckOffered()
+    }
 
     private object NoAdapterReadings : CarReadings {
         override fun live(): LiveWindow = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
@@ -55,6 +63,8 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         override suspend fun log(entry: ServiceEntry): Nothing = error(NOT_SAVED)
 
         override suspend fun notKnown(item: ServiceItem): Nothing = error(NOT_SAVED)
+
+        override suspend fun quickCheckOffered(): Nothing = error(NOT_SAVED)
     }
 
     private object NoAdapterSetup : AdapterSetup {

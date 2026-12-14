@@ -1,11 +1,11 @@
 package app.otto.background
 
 import android.content.pm.ServiceInfo
-import app.otto.garage.CarId
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
+import app.otto.model.CarId
 import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
 import app.otto.ui.carTools
@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BackgroundWorkTest {
@@ -50,6 +51,7 @@ class BackgroundWorkTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
+        TimeZone.UTC,
     )
 
     private fun TestScope.work(calls: CurrentCall) =
@@ -78,7 +80,7 @@ class BackgroundWorkTest {
         val calls = calls()
         val work = work(calls)
         link.value = LinkState.Connected(obdLink)
-        calls.start(AudioMode.Earpiece)
+        calls.start(AudioMode.Handset)
         runCurrent()
         assertEquals(
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,

@@ -1,13 +1,13 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
-import app.otto.model.Miles
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal sealed interface HeardService {
-    data class Done(val item: ServiceItem, val done: DoneWhen, val mileage: Miles?, val saidMileage: String?, val confirmed: Boolean) : HeardService
+    data class Done(val item: ServiceItem, val done: DoneWhen, val mileage: SaidDistance?, val confirmed: Boolean) : HeardService
 
     data class NotKnown(val item: ServiceItem) : HeardService
 
@@ -24,6 +24,11 @@ internal object ServiceArguments {
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private val MONTHS = 0..240
+    val logged: Map<String, (String) -> String?> = mapOf(
+        ITEM to { value -> value.takeIf { it in ServiceWords.arguments } },
+        NOT_KNOWN to ::yesNoLogged,
+        CONFIRMED to ::yesNoLogged,
+    )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     private fun mileage(units: Units) = MILEAGE_PREFIX + units.distance.spoken
@@ -37,7 +42,7 @@ internal object ServiceArguments {
         ToolParameter(CONFIRMED, ParameterType.YesNo, "True only when this tool asked you to read the entry back and the user said it is right.", required = false),
     )
 
-    fun heard(arguments: Map<String, String>, units: Units, now: Instant): HeardService {
+    fun heard(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardService {
         val given = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
         val notUnderstood = mutableListOf<String>()
         fun <T> read(name: String, hint: String, parse: (String) -> T?): T? = given[name]?.let { text ->
@@ -46,15 +51,14 @@ internal object ServiceArguments {
         val item = read(ITEM, "send one of ${ServiceWords.arguments.joinToString()}", ServiceWords::itemArgued)
         if (item == null && ITEM !in given) notUnderstood += "no $ITEM (send one of ${ServiceWords.arguments.joinToString()})"
         val notKnown = read(NOT_KNOWN, "send true or false") { it.toBooleanStrictOrNull() } ?: false
-        val day = read(DONE_ON, "send a past date as YYYY-MM-DD") { text -> dayOf(text)?.takeIf { it <= now } }
+        val day = read(DONE_ON, "send a past date as YYYY-MM-DD") { text -> dayOf(text)?.takeIf { CalendarDay.given(it) <= CalendarDay.onPhone(now, zone) } }
         val months = read(MONTHS_AGO, "send ${MONTHS.first} to ${MONTHS.last}") { text -> wholeNumber(text)?.takeIf { it in MONTHS } }
         val said = read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
         val confirmed = read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
         if (notUnderstood.isNotEmpty() || item == null) return HeardService.NotUnderstood(notUnderstood)
         if (notKnown) return HeardService.NotKnown(item)
         val done = day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) } ?: return HeardService.NoTime
-        val saidMileage = said?.let { "$it ${units.distance.spoken}" }
-        return HeardService.Done(item, done, said?.let(units.distance::toMiles), saidMileage, confirmed)
+        return HeardService.Done(item, done, said?.let { SaidDistance(it, units.distance) }, confirmed)
     }
 
     private fun dayOf(text: String): Instant? =

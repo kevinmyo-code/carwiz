@@ -5,5 +5,13 @@ interface CarTools {
 
     fun adapter(): AdapterSeen
 
-    suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): String
+    fun live(): LiveWindow
+
+    suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
+
+    suspend fun quickCheckOffered()
+
+    fun setupDue(trigger: SetupTrigger): Boolean = false
+
+    suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = null
 }

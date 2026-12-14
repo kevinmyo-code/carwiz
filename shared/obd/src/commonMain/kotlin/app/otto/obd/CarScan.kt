@@ -9,6 +9,7 @@ data class CarScan(
     val permanent: Reading<List<DtcCode>>,
     val readiness: Reading<Readiness>,
     val odometer: Reading<CarOdometer>?,
+    val freezeFrame: Reading<FreezeFrame>? = null,
 )
 
 sealed interface ScanOutcome {

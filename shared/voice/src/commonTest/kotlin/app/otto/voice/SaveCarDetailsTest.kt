@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
+import app.otto.model.DistanceUnit
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Miles
@@ -14,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class SaveCarDetailsTest {
     private val book = RecordingBook()
@@ -21,8 +23,35 @@ class SaveCarDetailsTest {
     private val live = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
     private val lastWeek = OdometerReading(Miles(64_000), now - 7.days, OdometerSource.Told)
 
+    private suspend fun answer(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
+        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now, TimeZone.UTC)
+
     private suspend fun save(vararg arguments: Pair<String, String>, into: CarDetailsBook = book, units: Units = Units.UsCustomary) =
-        OttoTool.answer(ModelEvent.ToolCall("save_car_details", mapOf(*arguments)), toolPorts(FakeCarReadings(live), into), units, now)
+        answer(*arguments, into = into, units = units).told
+
+    @Test
+    fun aCleanSaveComesBackAsTheDetailsSavedInThePhonesUnit() = runTest {
+        val answer = answer("year" to "2019", "engine_liters" to "2.0", "odometer_kilometres" to "48200", "not_known" to "fuel", units = Units.Metric)
+        val details = CarDetails(null, null, 2019, Engine.Combustion(2.0, null), null)
+        assertEquals(CleanSave.Details(false, details, SaidDistance(48_200, DistanceUnit.Kilometres), setOf(CriticalDetail.Fuel)), (answer as ToolAnswer.Saved).save)
+    }
+
+    @Test
+    fun theFirstCarComesBackAsANewCar() = runTest {
+        val answer = answer("make" to "Honda", into = RecordingBook(SavedOn.NewCar))
+        assertEquals(CleanSave.Details(true, CarDetails("Honda", null, null, null, null), null, emptySet()), (answer as ToolAnswer.Saved).save)
+    }
+
+    @Test
+    fun aSaveWithAnythingToAskTheUserIsNotClean() = runTest {
+        val asks = listOf(
+            answer("make" to "Toyota", "odometer_miles" to "6400", into = RecordingBook(last = lastWeek)),
+            answer("make" to "Toyota", "year" to "soon"),
+            answer("make" to "\u0007"),
+            answer(),
+        )
+        assertEquals(emptyList(), asks.filterIsInstance<ToolAnswer.Saved>())
+    }
 
     @Test
     fun everyDetailTheModelSendsIsSavedAsTheCarsDetailsAndConfirmed() = runTest {
@@ -136,7 +165,7 @@ class SaveCarDetailsTest {
 
     @Test
     fun everyDetailTheFactsSayOttoStillNeedsCanBeSentBackAsNotKnown() = runTest {
-        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary)
+        val needed = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Never, issuesNotLookedUp, Recall(facts = emptyList(), openIssues = emptyList()), Units.UsCustomary, TimeZone.UTC)
             .lines().single { it.startsWith(STILL_NEED) }.removePrefix(STILL_NEED).removeSuffix(".")
         val result = save("not_known" to needed)
         assertEquals(CriticalDetail.entries.toSet(), book.saved.single().notKnown)
@@ -261,6 +290,6 @@ class SaveCarDetailsTest {
     }
 
     private companion object {
-        const val STILL_NEED = "- Details you still need: "
+        const val STILL_NEED = "- Details you still need, after any safety problem: "
     }
 }

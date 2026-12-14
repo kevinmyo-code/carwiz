@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import kotlin.test.Test
@@ -40,6 +41,7 @@ class GuidedConnectTest {
             now = { at(1_000) },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
+            decoder = vinNeverDecodes,
         )
     }
 

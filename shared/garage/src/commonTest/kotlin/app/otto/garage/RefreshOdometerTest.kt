@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,7 @@ class RefreshOdometerTest {
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
+        decoder = vinNeverDecodes,
         log = DebugLog { _, message -> lines += message },
     )
 

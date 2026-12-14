@@ -9,6 +9,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoMaintenance
@@ -19,6 +20,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.TimeZone
 
 class RecordingSpeaker : Speaker {
     val clips = mutableListOf<Clip>()
@@ -59,17 +61,18 @@ class BrokenSpeaker : Speaker {
     override fun stop() = Unit
 }
 
-fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
+fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(
     { car },
     { AdapterSeen.Never },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     NoMaintenance,
-    NoAdapterSetup,
+    setup,
     NoPortLocations,
     Units.UsCustomary,
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },
     tests = { CallRead.NoAdapter },
     now = { Instant.DISTANT_PAST },
+    { TimeZone.UTC },
 )

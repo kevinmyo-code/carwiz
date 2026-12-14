@@ -16,6 +16,7 @@ import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
+import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
@@ -89,7 +91,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoVehicleKnowledge, NothingRemembered, log, TimeZone.currentSystemDefault())
     }
 
     private fun vendors(): VoiceVendors {
@@ -97,11 +99,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         val token = install
         if (via == null || token == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 }

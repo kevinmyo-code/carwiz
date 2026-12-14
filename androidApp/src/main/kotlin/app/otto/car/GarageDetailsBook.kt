@@ -1,9 +1,9 @@
 package app.otto.car
 
-import app.otto.garage.CarId
 import app.otto.garage.SavedGarage
 import app.otto.garage.hear
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.model.OdometerReading

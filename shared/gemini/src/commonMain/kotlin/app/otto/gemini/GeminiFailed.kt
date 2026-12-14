@@ -1,6 +1,6 @@
 package app.otto.gemini
 
-class GeminiFailed(what: String) : Exception(what) {
+class GeminiFailed(what: String, val status: Int? = null) : Exception(what) {
     companion object {
         fun category(code: String): String {
             val upper = code.trim().uppercase()

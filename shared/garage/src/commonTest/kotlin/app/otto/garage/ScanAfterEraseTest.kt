@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
@@ -25,8 +26,9 @@ class ScanAfterEraseTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { _, _ -> reply.await() },
-        readOpenLink = { reply.await() },
+        read = { _, _, _ -> reply.await() },
+        readOpenLink = { _, _ -> reply.await() },
+        decodeVin = { VinDecode.Failed(LookupProblem.Unreachable) },
     )
 
     private suspend fun onThePhone() = GarageStore(file, KeptCopies()).load().garage

@@ -39,6 +39,13 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun typedTurnStarted() {
         turnEnd = null
         lastWord = null
+        marks.mark(TurnMark.TypedTurn)
+    }
+
+    fun appTurnStarted() {
+        turnEnd = null
+        lastWord = null
+        marks.mark(TurnMark.AppTurn)
     }
 
     fun speechToTextSteps(): (SpeechToTextStep) -> Unit {
@@ -66,9 +73,19 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun speechToTextSetUpWaited(since: TimeMark) = marks.mark(TurnMark.SpeechToTextSetUpWait(since.elapsedNow()))
 
+    fun liveInTurn(live: LiveBlock) = marks.mark(TurnMark.LiveInTurn(live.text.length, live.newestAge, live.state))
+
     fun firstToken(round: Int, since: TimeMark) = marks.mark(TurnMark.ModelFirstToken(round, since.elapsedNow()))
 
+    fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))
+
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
+
+    fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)
+
+    fun quickCheckOfferNotSaved(failed: Exception) = marks.mark(TurnMark.QuickCheckOfferNotSaved(failed::class.simpleName ?: "Exception"))
+
+    fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, ToolArguments.logged(call.name, call.arguments)))
 
     fun answerAudioHanded() {
         val word = lastWord ?: return
@@ -81,6 +98,41 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun vendorFailed(wait: VendorWait, since: TimeMark, cause: String) = marks.mark(TurnMark.VendorFailed(wait, since.elapsedNow(), cause))
 
     fun heardNoWords(since: TimeMark) = marks.mark(TurnMark.HeardNoWords(since.elapsedNow()))
+
+    fun turnStarted(state: CallState, via: TurnStartVia, quiet: Duration?, fromEchoTail: EchoTailStart?) =
+        marks.mark(TurnMark.TurnStart(state, via, quiet, fromEchoTail))
+
+    fun echoTailSpeech(spoke: Duration, at: Duration, peak: Int, floor: Int) = marks.mark(TurnMark.EchoTailSpeech(spoke, at, peak, floor))
+
+    fun turnLetGo(why: WordsMissing) = marks.mark(TurnMark.TurnLetGo(why))
+
+    fun turnDropped(missed: VendorTrouble) = marks.mark(TurnMark.TurnDropped(missed.wait, WordsMissing.of(missed)))
+
+    fun finalFromInterim(chars: Int, why: WordsMissing) = marks.mark(TurnMark.FinalFromInterim(chars, why))
+
+    fun replyCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.ReplyCut(reason, shownChars, spokenChars))
+
+    fun followUpMissed(window: Duration) = marks.mark(TurnMark.FollowUpMissed(window))
+
+    fun resumeResay(chars: Int) = marks.mark(TurnMark.ResumeResay(chars))
+
+    fun resayDropped(heldFor: Duration) = marks.mark(TurnMark.ResayDropped(heldFor))
+
+    fun greetingCut(reason: CutReason, shownChars: Int, spokenChars: Int) = marks.mark(TurnMark.GreetingCut(reason, shownChars, spokenChars))
+
+    fun fillerPlayed(since: TimeMark) = marks.mark(TurnMark.FillerPlayed(since.elapsedNow()))
+
+    fun fillerSkipped(reason: FillerSkip) = marks.mark(TurnMark.FillerSkipped(reason))
+
+    fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
+
+    fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))
+
+    fun toneSet(read: ToneRead) = marks.mark(TurnMark.ToneSet(read.tone, read.source))
+
+    fun toneGuarded(from: Tone, to: Tone) = marks.mark(TurnMark.ToneGuarded(from, to))
+
+    fun userCue(read: CueRead) = marks.mark(TurnMark.UserCueRead(read.cue, read.source))
 
     fun bargeInHeard() {
         bargeIn = clock.markNow()

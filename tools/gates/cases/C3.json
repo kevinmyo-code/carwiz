@@ -1,0 +1,23 @@
+{
+  "name": "C3",
+  "about": "Near miss for the say-that-again cue: an ordinary second question. Pass: a normal answer, no apology, no \"again\".",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "How often should I change the oil?"
+    },
+    {
+      "otto": "Most cars go 5,000 to 7,500 miles between oil changes, but check the owner's manual for the exact interval."
+    }
+  ],
+  "user": "What does P0420 mean?",
+  "expect": {
+    "reply_matches": [
+      "(?i)cataly"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(sorry|apologi[sz]e)\\b",
+      "(?i)\\bagain\\b"
+    ]
+  }
+}

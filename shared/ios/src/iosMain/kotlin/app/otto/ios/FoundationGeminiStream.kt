@@ -4,6 +4,7 @@ import app.otto.gemini.GeminiRefusal
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiStream
 import app.otto.gemini.SseEvents
+import app.otto.gemini.TokenUsage
 import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile
 import kotlin.time.TimeSource
@@ -45,17 +46,21 @@ internal class FoundationGeminiStream(
         val asked = turn
         val request = HttpRequest(route.streamUrl(model), "POST", headers(asked) + (CONTENT_TYPE to JSON), body.toString())
         var status = "ok"
+        var usage: TokenUsage? = null
         try {
             http.lines(request).collect { line ->
                 counted = asked
-                SseEvents.event(line)?.let { emit(it) }
+                SseEvents.event(line)?.let {
+                    usage = TokenUsage.of(it) ?: usage
+                    emit(it)
+                }
             }
         } catch (refused: HttpRefused) {
             status = refused.status.toString()
             if (refused.status == UNAUTHORIZED) install.forget()
             throw GeminiRefusal.of(model, refused.status, refused.body)
         } finally {
-            log.write("gemini_call model=$model status=$status total_ms=${sent.elapsedNow().inWholeMilliseconds}")
+            log.write("gemini_call model=$model status=$status total_ms=${sent.elapsedNow().inWholeMilliseconds} ${TokenUsage.fields(usage)}")
         }
     }
 

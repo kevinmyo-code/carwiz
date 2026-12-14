@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class FirstPersonTest {
     private val nameAlone = Regex("\\bOtto\\b")
@@ -31,14 +32,15 @@ class FirstPersonTest {
     private val cars = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode, gtiWithALog, gtiNotSetUpWithAQuickCheck, civicWithTwoCodes)
 
     private val factTexts: List<String> = Units.entries.flatMap { units ->
-        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, nothingRemembered, units) } }
+        cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, issuesNotLookedUp, nothingRemembered, units, TimeZone.UTC) } }
     }
 
     private val spokenLines: List<String> =
         listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
-            listOf(AdapterPicks.spoken, AdapterPicks.CLONES)
+            listOf(AdapterPicks.spoken, AdapterPicks.CLONES) +
+            SaveLine.entries.flatMap { line -> line.wordings.flatMap { listOf(it.said("oil change", opened = true), it.said("oil change", opened = false)) } }
 
     @Test
     fun noCarFactsTheModelIsGivenNameHimInTheThirdPerson() {
@@ -47,7 +49,7 @@ class FirstPersonTest {
 
     @Test
     fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
-        val greetings = cars.flatMap { SpokenGreetings.fitting(OpeningQuestion.opening(it)) }
+        val greetings = SpokenGreetings.pickups + cars.flatMap { SpokenGreetings.followUps(OpeningQuestion.opening(it)) }
         assertTrue(greetings.isNotEmpty())
         assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.mentionsADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }
@@ -70,7 +72,7 @@ class FirstPersonTest {
         val books = listOf(RecordingBook(last = lastWeek) to RecordingMaintenance(), RecordingBook() to RecordingMaintenance(Logged.NoCar))
         return books.flatMap { (details, maintenance) ->
             logServiceCalls.map { arguments ->
-                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now)
+                OttoTool.answer(ModelEvent.ToolCall("log_service", arguments), toolPorts(book = details, maintenance = maintenance), Units.UsCustomary, now, TimeZone.UTC).told
             }
         }
     }
@@ -91,7 +93,7 @@ class FirstPersonTest {
     @Test
     fun theInstructionsNameHimOnlyToSayWhoHeIs() {
         for (units in Units.entries) {
-            val instructions = OttoBrief.instructions(units)
+            val instructions = OttoBrief.instructions(units, CarSnapshot.NoCar)
             assertTrue(instructions.startsWith("You are Otto,"), instructions)
             assertEquals(1, nameAlone.findAll(instructions).count(), instructions)
         }
@@ -99,6 +101,6 @@ class FirstPersonTest {
 
     @Test
     fun theInstructionsTellHimToSpeakOfHimselfAsIAndMe() {
-        assertTrue("Speak of yourself as I and me" in OttoBrief.instructions(Units.UsCustomary))
+        assertTrue("Speak of yourself as I and me" in OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar))
     }
 }

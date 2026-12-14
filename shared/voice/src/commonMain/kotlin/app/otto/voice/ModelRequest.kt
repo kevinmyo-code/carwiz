@@ -1,3 +1,14 @@
 package app.otto.voice
 
-data class ModelRequest(val car: CarSnapshot, val adapter: AdapterSeen, val conversation: List<ModelMessage>, val toolsAllowed: Boolean = true)
+import kotlinx.datetime.TimeZone
+
+data class ModelRequest(
+    val car: CarSnapshot,
+    val adapter: AdapterSeen,
+    val knownIssues: String,
+    val conversation: List<ModelMessage>,
+    val live: LiveBlock,
+    val zone: TimeZone,
+    val toolsAllowed: Boolean = true,
+    val cue: UserCue? = null,
+)

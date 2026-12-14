@@ -91,7 +91,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
             while (true) {
                 val line = lines.readUtf8Line() ?: break
                 SseEvents.event(line)?.let {
-                    timing.event()
+                    timing.event(it)
                     emit(it)
                 }
             }

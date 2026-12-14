@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
@@ -47,6 +48,7 @@ class CallOdometerTest {
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
         time = testScheduler.timeSource,
         newId = { CarId("new") },
+        decoder = vinNeverDecodes,
         log = DebugLog { _, message -> lines += message },
     )
 

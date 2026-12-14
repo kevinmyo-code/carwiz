@@ -19,14 +19,14 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
     state = state(live.status, live.oxygenSensors),
     series = live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
         val shown = pid.unit.shownIn(units)
-        LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) })
+        LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) }, shown.signed)
     },
 )
 
 private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
     LiveStatus.NoCall, LiveStatus.Asking -> LiveState.Starting
     LiveStatus.NoAdapter -> LiveState.NoAdapter
-    is LiveStatus.CarSilent -> LiveState.CarSilent(reason(status.reason))
+    is LiveStatus.CarSilent -> LiveState.CarSilent(silentReason(status.reason))
     LiveStatus.NothingSupported -> LiveState.NothingSupported
     is LiveStatus.Sampling -> LiveState.Sampling(LivePid.entries.filter { it !in status.supported }.map { it.labelIn(oxygenSensors) })
 }
@@ -36,11 +36,15 @@ private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val r
     is Reading.NotRead -> LivePoint.Failed(sample.at, reason(reading))
 }
 
+private fun silentReason(notRead: Reading.NotRead): String =
+    if (notRead == Reading.NotRead.NoData) "the adapter answered, but the car's computer did not" else reason(notRead)
+
 internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
-    Reading.NotRead.NoData -> "no data"
+    Reading.NotRead.NoData -> "the car's computer did not answer that request; it may not support it"
     Reading.NotRead.Rejected -> "the adapter rejected the request"
     Reading.NotRead.TimedOut -> "timed out"
     Reading.NotRead.Garbled -> "garbled reply"
     Reading.NotRead.ProtocolUnknown -> "protocol unknown"
+    Reading.NotRead.NotAsked -> "not asked"
     is Reading.NotRead.AdapterError -> "adapter error ${notRead.message}"
 }

@@ -7,8 +7,10 @@ import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
 import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.known
 import kotlin.time.Instant
 
 sealed interface CarSnapshot {
@@ -16,7 +18,15 @@ sealed interface CarSnapshot {
 
     data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
-    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
+    data class Scanned(
+        val car: String,
+        val at: Instant,
+        val asOf: Instant,
+        val codes: List<CarCode>,
+        val notRead: List<String>,
+        val setup: CarSetup,
+        val history: ScanHistory<CarCode>,
+    ) : CarSnapshot
 }
 
 data class CarSetup(
@@ -28,6 +38,9 @@ data class CarSetup(
     val quickCheck: List<ServiceItem> = emptyList(),
     val candidates: List<Candidate> = emptyList(),
     val decodeWarnings: Set<DecodeWarning> = emptySet(),
+    val quickCheckOfferDue: Boolean = true,
+    val quickCheckAnsweredThisCall: Boolean = false,
+    val vinDecodePending: Boolean = false,
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }
@@ -47,3 +60,16 @@ internal val CarSnapshot.details: CarDetails
         is CarSnapshot.NotScanned -> setup.details
         is CarSnapshot.Scanned -> setup.details
     }
+
+internal val CarSnapshot.knownDetails: Set<CriticalDetail>
+    get() = when (this) {
+        CarSnapshot.NoCar -> emptySet()
+        is CarSnapshot.NotScanned -> setup.knownDetails
+        is CarSnapshot.Scanned -> setup.knownDetails
+    }
+
+private val CarSetup.knownDetails: Set<CriticalDetail>
+    get() = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { freshOdometer })
+
+private val CarSetup.freshOdometer: Boolean
+    get() = odometer?.readings?.current != null && gaps.none { it.detail == CriticalDetail.Odometer }

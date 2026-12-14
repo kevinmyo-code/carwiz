@@ -16,6 +16,8 @@ import kotlin.time.Instant
 val corollaVin = Vin.parse("2T1BURHE0JC000001")!!
 val civicVin = Vin.parse("19XFC2F59GE000002")!!
 
+val vinNeverDecodes = VinDecoder { VinDecode.Failed(LookupProblem.Unreachable) }
+
 fun at(epochSeconds: Long): Instant = Instant.fromEpochSeconds(epochSeconds)
 
 fun codes(vararg text: String): Reading<List<DtcCode>> = Reading.Read(text.map { DtcCode.parse(it)!! })

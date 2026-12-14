@@ -12,7 +12,11 @@ interface Answerer {
 
     fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation?
 
-    fun answer(turn: ModelMessage.FromUser, speculation: Speculation? = null): Flow<String>
+    fun answer(turn: ModelMessage.FromUser, speculation: Speculation? = null): Flow<ReplyText>
+
+    fun answers(turn: ModelMessage.AppNoticed): Boolean
 
     fun interrupted()
+
+    fun heard(turn: ModelMessage.FromUser, chars: Int)
 }

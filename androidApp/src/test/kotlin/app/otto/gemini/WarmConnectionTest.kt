@@ -81,7 +81,7 @@ class WarmConnectionTest {
         server.enqueue(MockResponse().setResponseCode(UNAVAILABLE))
         server.enqueue(MockResponse().setBody(EVENT))
         val stream = streamOver(base)
-        GeminiTextToSpeech(stream, this).warmUp()
+        GeminiTextToSpeech(stream, this) {}.warmUp()
         connectMsOf(stream)
         assertEquals(listOf("HEAD", "POST"), List(2) { received().method })
     }

@@ -12,8 +12,10 @@ class FakeSpeechToText(
     private val warmUpRefusal: Exception? = null,
     private val turnRefusal: Exception? = null,
     private val refusedFromTurn: Int = 0,
+    private val interimAfterEndMs: Long? = null,
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
+    val sentPerTurn = mutableListOf<List<AudioWindow>>()
     override val heardSoFar = MutableSharedFlow<String>(extraBufferCapacity = INTERIMS_HELD)
     var closes = 0
         private set
@@ -36,8 +38,15 @@ class FakeSpeechToText(
     }
 
     override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
+        sentPerTurn += sent.drop(sentPerTurn.sumOf { it.size })
         val turn = turns++
-        delay(finalTextMs[turn % finalTextMs.size])
+        val finalMs = finalTextMs[turn % finalTextMs.size]
+        val interimMs = interimAfterEndMs?.takeIf { it < finalMs }
+        if (interimMs != null) {
+            delay(interimMs)
+            steps(SpeechToTextStep.Interim(1))
+        }
+        delay(finalMs - (interimMs ?: 0))
         if (turn >= refusedFromTurn) turnRefusal?.let { throw it }
         return heard[turn % heard.size].also { steps(SpeechToTextStep.Final(it.length)) }
     }

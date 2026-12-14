@@ -5,5 +5,5 @@ import kotlinx.coroutines.flow.Flow
 interface TextToSpeech {
     suspend fun warmUp()
 
-    fun speak(sentence: String): Flow<ReplyAudio>
+    fun speak(sentence: String, tone: Tone): Flow<ReplyAudio>
 }

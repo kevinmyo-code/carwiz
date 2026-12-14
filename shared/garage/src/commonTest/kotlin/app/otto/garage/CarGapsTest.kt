@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
@@ -50,6 +51,22 @@ class CarGapsTest {
     fun aCarTheLookupCouldNotDecodeNeedsEveryDetail() {
         assertEquals(everyDetail, car(VinDecode.Failed(LookupProblem.Unreachable)).criticalGaps(now))
         assertEquals(everyDetail, car(VinDecode.UnknownVin).criticalGaps(now))
-        assertEquals(everyDetail, car(decode = null).criticalGaps(now))
+    }
+
+    @Test
+    fun aCarWhoseVinIsNotDecodedYetWaitsForTheDecodeBeforeAskingWhatItGives() {
+        assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Odometer)), car(decode = null).criticalGaps(now))
+    }
+
+    @Test
+    fun aCarWithNoVinNeedsEveryDetail() {
+        assertEquals(everyDetail, car(decode = null).copy(vin = null).criticalGaps(now))
+    }
+
+    @Test
+    fun theDecodeLeavesOnlyWhatItLacksToAsk() {
+        val waiting = car(decode = null).copy(told = CarDetails("Toyota", null, null, null, null))
+        val decoded = waiting.copy(decode = VinDecode.Decoded(corolla.copy(fuel = null), warnings = emptySet()))
+        assertEquals(listOf(CriticalGap.Missing(CriticalDetail.Fuel), CriticalGap.Missing(CriticalDetail.Odometer)), decoded.criticalGaps(now))
     }
 }

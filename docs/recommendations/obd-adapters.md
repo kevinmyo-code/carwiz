@@ -151,7 +151,7 @@ The flow follows #137: Otto notices that no adapter has connected, explains what
 Not done yet:
 
 - The port table has no entries. `[KEVIN: the list of test cars for the curated table.]` Add each entry with the place it was checked.
-- A user who has never allowed the Bluetooth permission (Nearby devices on Android 12 and later, location before) gets the stop `PermissionMissing`. The tool cannot show the Android permission prompt, so Otto asks the user to allow it from the app's scan once the car is parked.
+- The Bluetooth permission prompt that `connect_adapter` raises on the call screen was tested only in Robolectric, not on a phone. A first prompt that the user closes without choosing may look like a refusal that Android will not ask about again, because `shouldShowRequestPermissionRationale` stays false. The call screen then offers the app settings for the rest of that call. Each new call prompts once again, so the user is never stuck. A prompt that returns no answer at all, as when another permission request cuts it off, is not read as a refusal. This is inferred from the Android docs, not seen.
 - A first read from a car the garage does not know waits on the app's new car sheet. Otto says the read is not saved yet and asks the user to answer the sheet once parked. If that scan could not read the codes, Otto says so and calls `connect_adapter` again after the car is named. It never says the first read failed while the sheet is open.
 - Nothing here was tried on a phone in a car.
 
@@ -186,24 +186,28 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 1. Otto checks the adapter type first. If the user owns a classic-only adapter, Otto says, in the first person, that it does not work with him yet. While the classic fallback is unbuilt, this applies on Android too.
 2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
 3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
-4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). `connect_adapter` cannot show the prompt. Without the permission it stops with `PermissionMissing`, and Otto asks the user to allow it from a scan in the app once the car is parked.
+4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). Without the permission, `connect_adapter` stops with `PermissionMissing` and the call screen shows Android's prompt. Otto says "Tap Allow on your screen." Once the user allows it, the app connects by itself and Otto gives the result, with no need for the user to say they did. If the user refused before and Android will not ask again, the call screen shows an App settings button instead, the stop is `PermissionInSettings`, and Otto says the setting is in the app settings. When the user comes back with it allowed, the app connects by itself. The app waits for Otto's last words to finish playing and never cuts the user off. If the user's turn hears nothing, or the call is on hold, the app connects once the call is quiet again. If the user is talking, or speaks first, their turn connects once before Otto answers. If the user refuses, the next turn does not connect, so the prompt does not come back until Otto runs `connect_adapter` again.
 5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or each code. If the search or the read is still running after 8 s, the tool says so, and Otto tells the user and calls it again.
 6. On a `SetupStop`, Otto gives the next step that `SetupStop.kt` holds for it. For example:
 	- `NoAdapterFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
 	- `CarSilent`: turn the ignition on.
-	- `BluetoothOff`, `PermissionMissing`, or `LocationOff`: fix the phone setting.
+	- `BluetoothOff` or `LocationOff`: fix the phone setting.
+	- `PermissionMissing`: tap Allow on the call screen. `PermissionInSettings`: allow it in the app settings.
 	- `CouldNotConnect`: replug the adapter, then try within a few minutes, and tap **Pair** if the phone asks.
 
 Without an adapter, Otto still diagnoses from what the user describes, and says what it cannot see (#137).
 
 ### What Otto says about cost and where to buy
 
-Otto names two adapters, one price band each, and one place to buy. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase.
+Otto names two adapters, one price each, and where to buy them, in at most three short sentences. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase. It uses no technical terms such as BLE, GATT, firmware, or bench test, other than an adapter's own name. A road test in #137 heard Otto take four sentences and say "pending a bench test", so the guide now carries this limit.
 
-> "You'll need a small plug-in Bluetooth adapter. Two that should work with me on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Cheap ELM327 clones aren't recommended, but they work, with limits: they're slower and less reliable, and they may miss some data."
+> "Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them."
+
+- Otto gives how the two differ only when the user asks. The CX can stay plugged in for weeks, and the Veepeak is better unplugged if the car sits for a week. Each note lives once, in `AdapterPicks.kt`, and stays out of the default line.
+- Otto mentions the cheap clones once, as not recommended but working, with limits.
 
 - Otto says "about", because prices drift. The picks table holds the date each price was read.
-- Otto says why it names these two: they should work with him on both phones. He says it in the first person, such as "these should work with me", by Kevin's ruling of 2026-12-13 on #151. That is a fact about Otto, not an advert.
+- Otto says why it names these two: they work with him on both phones. He says it in the first person, such as "these work with me", by Kevin's rulings of 2026-12-13 on #151 and on #137. That is a fact about Otto, not an advert.
 - `[KEVIN: affiliate links, yes or no. Proposed: no, as #137 proposes. An affiliate link needs a disclosure under the FTC endorsement rules (general knowledge, not checked) and changes how the line sounds.]`
 - `[KEVIN: should Otto name an adapter for Android users who need Ford MS-CAN or GM SW-CAN? Only the MX+ covers those, and it needs the unbuilt classic fallback.]`
 

@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records, relays the voice cascade's Gemini calls with the Gemini key, runs consults on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores voice turn records and user feedback, relays the voice cascade's Gemini calls with the Gemini key, runs consults on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,17 +8,19 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `DELETE /install` | `204` after the install, its usage turns, its turn records, and its consults are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `DELETE /install` | `204` after the install, its usage turns, its turn records, its consults, and its feedback are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`. See [repeated turn ids](#repeated-turn-ids). |
 | `POST /turn_records` with `records` | `201` with `stored` and `repeated` counts. A `turn_id` already stored for the install is not stored again and counts as repeated. `400` with `error` refuses the whole batch, and nothing in it is stored. |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and no copy is cached. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
+| `POST /feedback` with `type`, `summary`, `user_said`, `app_version`, `platform`, and for a problem `turn_marks` | `201` with no body when the feedback is stored. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `feedback_today` and `daily_feedback_limit` after 10 in a UTC day. See [feedback](#feedback). |
+| `GET /feedback?since=<time>` with `X-Otto-Admin-Key` | `200` with `feedback` for the admin key. `404` without it. See [read the feedback](#read-the-feedback). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs` and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /turn_records` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /feedback`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /turn_records` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -168,6 +170,40 @@ A record that holds a VIN anywhere outside the `vin` field is refused, so a VIN 
 
 No string may hold a null byte, because Postgres cannot store one. `DELETE /install` deletes an install's records with the install. Consent and retention are open decisions, so nothing else deletes records yet, and the endpoint must not reach testers before Kevin rules on them.
 
+## Feedback
+
+Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report a problem by voice. The model calls `send_feedback` with a type and a summary. The app reads the summary back in a fixed line, "Got it: <summary>. Want me to send that to the team?", and posts it only when the user's next turn is a plain yes. Nobody replies to the user.
+
+| Field | Type |
+| --- | --- |
+| `type` | `suggestion` or `problem`. |
+| `summary` | The summary that was read back. String, 1 to 1,000 characters, not blank. |
+| `user_said` | The text of the user's turn that led to the read-back. String, 1 to 2,000 characters, not blank. |
+| `app_version` | The app's version name, 1 to 40 characters. |
+| `platform` | `android` or `ios`. |
+| `turn_marks` | A problem only, and required for one: the debug-log marks of the last 5 turns, as a list of up to 5 lists of up to 100 strings, each at most 300 characters. A suggestion that sends this field gets `400`. |
+
+- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or split by spaces or dashes. No string may hold a null byte.
+- An install may send 10 a UTC day, `Feedback::DAILY_LIMIT`. The 11th gets `429` with `feedback_today` and `daily_feedback_limit`, and nothing is stored. The count runs under the install's row lock, as consults do. The phone speaks "Sorry, I couldn't send that to the team just now" for a `429` as for any other failure.
+- The row in `feedbacks` keeps the install id, `kind` (the `type`), the summary, `user_said`, the turn marks or null for a suggestion, the app version, the platform, and the time. The app adds no VIN, name, or place.
+- Each stored feedback logs `feedback sent type=...`. The log filter hides the summary, `user_said`, and the marks.
+- Feedback is kept 180 days, `Feedback::KEPT_FOR`. `FeedbackExpiry`, in `app/jobs/feedback_expiry.rb`, deletes older rows when the Rails server boots and every 24 hours after, from a thread in the Puma process, and logs `feedback_expiry deleted=<count>`. A failed run logs `feedback_expiry failed error=<class>`, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. `DELETE /install` deletes the install's feedback at once.
+
+### Read the feedback
+
+Kevin ruled on 2026-12-13, in #200, that feedback is read through a private route that only his admin key can call.
+
+- `GET /feedback?since=<ISO 8601 time>` with the header `X-Otto-Admin-Key: <key>` answers `200` with `feedback`, up to 500 rows from that time on, oldest first, and `next`. Each row holds `id`, `created_at`, `install_id`, `kind`, `summary`, `user_said`, `turn_marks`, `app_version`, and `platform`. A full page sets `next` to `since` and `after_id`: send both back for the rows after the last one, in `created_at` and then `id` order. A last page sets `next` to null. A `since` that is missing or not an ISO 8601 time, or an `after_id` that is not a whole number, gets `400`.
+- The key is `FEEDBACK_READ_KEY`, compared in constant time. The server refuses to boot with a key under 32 bytes. A missing or wrong key gets `404`, not `401`, so the route looks absent. With `FEEDBACK_READ_KEY` unset, every request gets `404`. The install token does not open it.
+
+`tools/feedback/read_feedback.py` calls the route, reads every page, and prints each row. It reads `OTTO_BACKEND_URL` and `FEEDBACK_READ_KEY` from `local.properties` at the repository root, and never prints the key. It refuses a URL that is not `https://`, except one on this machine, follows no redirect, and reports a failure in one line. CI runs its self-test.
+
+```
+python tools/feedback/read_feedback.py              # the last 30 days
+python tools/feedback/read_feedback.py --days 7
+python tools/feedback/read_feedback.py --since 2026-12-01T00:00:00Z
+```
+
 ## Configuration
 
 | Variable | Use |
@@ -177,6 +213,7 @@ No string may hold a null byte, because Postgres cannot store one. `DELETE /inst
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car a new hash, so records from before and after the change no longer match. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, `GET /feedback` answers `404`. See [read the feedback](#read-the-feedback). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
