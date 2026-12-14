@@ -91,7 +91,7 @@ class OttoCall(
 
     fun length(): Duration = lasted ?: started.elapsedNow()
 
-    fun carId(): CarId? = carTools.car().id
+    fun carId(): CarId? = carTools.carToRemember()
 
     fun toolsRan(): List<String> = tools.value.toList()
 

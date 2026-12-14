@@ -32,6 +32,26 @@ class CallCarToolsTest {
     }
 
     @Test
+    fun aCallThatNeverLeftTheGarageCarRemembersItForThatCar() {
+        assertEquals(gtiWithACatalystCode.id, tools().carToRemember())
+    }
+
+    @Test
+    fun aCallThatTouchedAGuestCarRemembersNothingForAnyCarEvenAfterGoingBack() = runTest {
+        val tools = tools()
+        tools.run(pacifica, issues)
+        assertEquals(null, tools.carToRemember())
+        tools.run(backHome, issues)
+        assertEquals(null, tools.carToRemember())
+    }
+
+    @Test
+    fun aCallThatStartsOnAGuestCarRemembersNothingForAnyCar() {
+        val guest = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend)
+        assertEquals(null, CallCarTools(garage, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(guest)).carToRemember())
+    }
+
+    @Test
     fun aDetailTheUserAddsLaterKeepsWhatTheyAlreadySaid() = runTest {
         val tools = tools()
         tools.run(ModelEvent.ToolCall("use_another_car", mapOf("make" to "Chrysler", "reason" to "buying")), issues)
