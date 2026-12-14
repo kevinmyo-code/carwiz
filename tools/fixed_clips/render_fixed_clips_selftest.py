@@ -33,10 +33,12 @@ def tone(ms: int, silence_ms: int = 300) -> bytes:
 class Voice:
     def __init__(self, ms_by_try=None):
         self.calls = []
+        self.styles = []
         self.ms_by_try = ms_by_try or {}
 
-    def __call__(self, key, request, words):
+    def __call__(self, key, request, words, style):
         self.calls.append((key, words))
+        self.styles.append((words, style))
         tries = sum(1 for _, w in self.calls if w == words)
         return tone(self.ms_by_try.get((words, tries), 60 * len(words))), {"candidatesTokenCount": 30, "promptTokenCount": 8}
 
@@ -51,10 +53,10 @@ def workspace() -> tuple[Path, Path, Path]:
     return folder, props, root
 
 
-def run(argv, folder, voice) -> tuple[int, str]:
+def run(argv, folder, voice, styles_file=render.STYLES) -> tuple[int, str]:
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = render.main(argv, folder=folder, speak=voice)
+        code = render.main(argv, folder=folder, speak=voice, styles_file=styles_file)
     return code, out.getvalue()
 
 
@@ -64,7 +66,7 @@ def manifest(folder: Path) -> dict:
 
 def check_plan_follows_lines_json(fail):
     lines = json.loads((render.CLIPS / "lines.json").read_text(encoding="utf-8"))
-    clips = render.plan(lines)
+    clips = render.plan(lines, styles())
     want = sum(lines["takes"][row["kind"]] for row in lines["lines"])
     if len(clips) != want:
         fail(f"plan has {len(clips)} clips, lines.json asks for {want}")
@@ -74,9 +76,10 @@ def check_plan_follows_lines_json(fail):
 
 def check_body_is_the_phones(fail):
     request = gemini_speech.load_request(render.REQUEST)
-    body = gemini_speech.body(request, "Otto here.")
-    if body["contents"][0]["parts"][0]["text"] != "Otto here." or "{sentence}" in json.dumps(body):
-        fail(f"body does not carry the words: {body}")
+    body = gemini_speech.body(request, "Otto here.", "calm")
+    part = body["contents"][0]["parts"][0]
+    if part["text"] != "Otto here." or part["speechMetadata"]["style"] != "calm" or "{s" in json.dumps(body):
+        fail(f"body does not carry the words and the style: {body}")
     if gemini_speech.voice(request) != body["generationConfig"]["speechConfig"]["voiceConfig"]["voice"]:
         fail("voice is not the body's")
 
@@ -134,7 +137,7 @@ def check_render_writes_clips_and_manifest(fail):
     folder, props, _ = workspace()
     voice = Voice({("Mm.", 1): 2000})
     code, out = run(["--properties", str(props)], folder, voice)
-    clips = render.plan(json.loads((folder / "lines.json").read_text(encoding="utf-8")))
+    clips = render.plan(json.loads((folder / "lines.json").read_text(encoding="utf-8")), styles())
     m = manifest(folder)
     if code != 0 or len(m["clips"]) != len(clips):
         fail(f"render exit {code}, manifest lists {len(m['clips'])} of {len(clips)}: {out}")
@@ -165,11 +168,54 @@ def check_a_failed_clip_fails_the_run(fail):
         fail(f"a clip that never fits gave exit {code}")
 
 
+def styles() -> dict:
+    return json.loads(render.STYLES.read_text(encoding="utf-8"))
+
+
+def check_each_clip_is_rendered_in_its_kinds_style(fail):
+    folder, props, _ = workspace()
+    voice = Voice()
+    run(["--properties", str(props)], folder, voice)
+    lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
+    kind_of = {row["words"]: row["kind"] for row in lines["lines"]}
+    wrong = [(w, s) for w, s in voice.styles if s != styles()[lines["tones"][kind_of[w]]]]
+    if wrong or not voice.styles:
+        fail(f"clips asked for another style than their kind's tone: {wrong}")
+    unrecorded = [c["id"] for c in manifest(folder)["clips"] if c.get("style") != styles()[lines["tones"][c["kind"]]]]
+    if unrecorded:
+        fail(f"the manifest does not record the style of {unrecorded}")
+
+
+def check_a_style_change_marks_only_its_clips_stale(fail):
+    folder, props, root = workspace()
+    voice = Voice()
+    run(["--properties", str(props)], folder, voice)
+    voice.calls.clear()
+    code, out = run(["--properties", str(props)], folder, voice)
+    if code != 0 or voice.calls:
+        fail(f"an unchanged style rendered {len(voice.calls)} clips again")
+    changed = root / "tone-styles.json"
+    changed.write_text(json.dumps({**styles(), "Sorry": "softer"}), encoding="utf-8")
+    code, out = run(["--properties", str(props)], folder, voice, styles_file=changed)
+    lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
+    sorry = sorted({row["words"] for row in lines["lines"] if lines["tones"][row["kind"]] == "Sorry"})
+    if code != 0 or sorted(w for _, w in voice.calls) != sorry or "stale" not in out:
+        fail(f"a Sorry style change rendered {sorted(w for _, w in voice.calls)}, not {sorry} (exit {code})")
+    m = manifest(folder)
+    m["clips"] = [{k: v for k, v in c.items() if k != "style"} for c in m["clips"]]
+    (folder / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+    voice.calls.clear()
+    run(["--properties", str(props)], folder, voice, styles_file=changed)
+    if len(voice.calls) != len(m["clips"]):
+        fail(f"clips rendered with no style: {len(voice.calls)} of {len(m['clips'])} rendered again")
+
+
 def main() -> int:
     failures = []
     checks = [check_plan_follows_lines_json, check_body_is_the_phones, check_audio_refusals, check_trim_and_wav,
               check_key_is_read_and_never_printed, check_cap_stops_before_any_request,
-              check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run]
+              check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
+              check_each_clip_is_rendered_in_its_kinds_style, check_a_style_change_marks_only_its_clips_stale]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"))
     for failure in failures:

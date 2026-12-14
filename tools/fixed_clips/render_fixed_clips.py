@@ -1,8 +1,10 @@
 """Render Otto's fixed clips in his own Gemini voice: the pickups, the fillers and the spoken failure lines.
 
-The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them. The request
-comes from shared/gemini/speech-request.json, which FixedLinesTest pins to the phone's GeminiSpeechWire, so
-the clips are in the model and voice the phone speaks with. Run it again when the voice changes (#197).
+The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them, and so does
+the tone of each kind. The request comes from shared/gemini/speech-request.json and the style of each tone
+from shared/gemini/tone-styles.json, which FixedLinesTest pins to the phone's GeminiSpeechWire and
+GeminiToneStyle, so the clips are in the model, voice and style the phone speaks with. A clip is stale when
+its model, voice or style changes, and a run renders it again (#197).
 
     python tools/fixed_clips/render_fixed_clips.py --dry-run     # plan and estimate; no network, no files
     python tools/fixed_clips/render_fixed_clips.py               # render missing or stale clips
@@ -32,6 +34,7 @@ import gemini_speech
 REPO = Path(__file__).resolve().parents[2]
 CLIPS = REPO / "androidApp" / "src" / "main" / "assets" / "fixed_clips"
 REQUEST = REPO / "shared" / "gemini" / "speech-request.json"
+STYLES = REPO / "shared" / "gemini" / "tone-styles.json"
 PROPERTIES_ENV = "OTTO_LOCAL_PROPERTIES"
 MAX_TRIES = 4
 RETRY_WAIT_S = 2
@@ -54,10 +57,11 @@ def slug(words: str) -> str:
     return "_".join(re.findall(r"[a-z0-9]+", words.lower())[:6])
 
 
-def plan(lines: dict) -> list[dict]:
-    """Every clip lines.json asks for, in its order: id, kind, words and take."""
+def plan(lines: dict, styles: dict) -> list[dict]:
+    """Every clip lines.json asks for, in its order: id, kind, words, take, and the style of its kind's tone."""
     clips = [
-        {"id": f"{kind_name(row['kind'])}_{slug(row['words'])}_{take}", "kind": row["kind"], "words": row["words"], "take": take}
+        {"id": f"{kind_name(row['kind'])}_{slug(row['words'])}_{take}", "kind": row["kind"], "words": row["words"], "take": take,
+         "style": styles[lines["tones"][row["kind"]]]}
         for row in lines["lines"] for take in range(lines["takes"][row["kind"]])
     ]
     ids = [c["id"] for c in clips]
@@ -78,12 +82,12 @@ def cost(usage: dict) -> float:
 def to_render(clips: list[dict], folder: Path, request: dict, force: bool) -> tuple[list[dict], str]:
     manifest = folder / "manifest.json"
     old = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
-    rendered = {(c["kind"], c["words"], c["take"]) for c in old.get("clips", [])}
+    rendered = {(c["kind"], c["words"], c["take"], c.get("style")) for c in old.get("clips", [])}
     stale_voice = (old.get("model"), old.get("voice")) != (request["model"], gemini_speech.voice(request))
     if force or (stale_voice and rendered):
         return clips, "every clip (--force)" if force else "every clip (the manifest is in another model or voice)"
-    todo = [c for c in clips if (c["kind"], c["words"], c["take"]) not in rendered or not (folder / f"{c['id']}.wav").is_file()]
-    return todo, "missing clips"
+    todo = [c for c in clips if (c["kind"], c["words"], c["take"], c["style"]) not in rendered or not (folder / f"{c['id']}.wav").is_file()]
+    return todo, "missing clips, or stale in their style"
 
 
 def fits(lines: dict, clip: dict, pcm: bytes, rate: int) -> bool:
@@ -96,7 +100,7 @@ def render_one(clip: dict, lines: dict, request: dict, speak) -> tuple[bytes | N
     spent = 0.0
     for attempt in range(1, MAX_TRIES + 1):
         try:
-            raw, usage = speak(clip["words"])
+            raw, usage = speak(clip["words"], clip["style"])
         except urllib.error.HTTPError as e:
             if e.code in FATAL_STATUS:
                 raise gemini_speech.SpeechRefused(f"Gemini refused {clip['id']} with HTTP {e.code}") from None
@@ -146,11 +150,11 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
-def main(argv: list[str], folder: Path = CLIPS, request_file: Path = REQUEST, speak=gemini_speech.speak) -> int:
+def main(argv: list[str], folder: Path = CLIPS, request_file: Path = REQUEST, speak=gemini_speech.speak, styles_file: Path = STYLES) -> int:
     args = arguments(argv)
     request = gemini_speech.load_request(request_file)
     lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
-    clips = plan(lines)
+    clips = plan(lines, json.loads(styles_file.read_text(encoding="utf-8")))
     if args.manifest_only:
         print(f"manifest.json lists {write_manifest(folder, clips, request)} of {len(clips)} clips")
         return 0
@@ -170,14 +174,14 @@ def main(argv: list[str], folder: Path = CLIPS, request_file: Path = REQUEST, sp
     print(f"key read from {args.properties}")
     if args.dry_run:
         for c in todo:
-            print(f"  would render {c['id']}: {c['words']}")
+            print(f"  would render {c['id']} ({lines['tones'][c['kind']]}): {c['words']}")
         return 0
     for c in todo:
         (folder / f"{c['id']}.wav").unlink(missing_ok=True)
     spent, failed = 0.0, []
     try:
         for c in todo:
-            pcm, cost_usd = render_one(c, lines, request, lambda words: speak(key, request, words))
+            pcm, cost_usd = render_one(c, lines, request, lambda words, style: speak(key, request, words, style))
             spent += cost_usd
             if pcm is None:
                 failed.append(c["id"])
