@@ -428,7 +428,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The drawn wordmark above it repeats the dial's ring O, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Past calls row to Past calls. |
+| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The drawn wordmark above it repeats the dial's ring O, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Another car to Call. Past calls row to Past calls. |
 | Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
 | Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
@@ -444,6 +444,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - The Home call key, with a `heading` under it that says "Call Otto" or "Return to call".
 - A row for the selected car. It has the health icon, the name, the health word in `code`, and a line such as the count of codes and the last scan.
 - The Missing details marker, when a detail is missing.
+- An "Another car" button under the car row, full width inside the gutters. It uses the outlined button style, the same as "Not mine, just check it" on the new car sheet. A tap starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. The button is hidden while a call is live, because the call key then says "Return to call". Kevin placed it on 2026-12-14, in #210. The call screen has no Another car button.
 - A Past calls row with the last call.
 
 **Garage** shows these, top to bottom.
