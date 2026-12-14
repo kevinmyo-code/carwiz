@@ -67,7 +67,7 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
   test "a turn that holds a VIN is withheld and counted, and the rest are stored" do
     upload(transcript(turns: [
       { who: "user", at_ms: 1, text: "My VIN is #{RAW_VIN}.", photo: false },
-      { who: "otto", at_ms: 2, text: "It reads 1HG CM8 2633 A004352.", photo: false },
+      { who: "otto", at_ms: 2, text: "It reads 1HG CM826 33A004352.", photo: false },
       { who: "otto", at_ms: 3, text: "Thanks.", photo: false }
     ]))
 
@@ -76,6 +76,15 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Thanks." ], stored.turns.map { it["text"] }
     assert_equal 2, stored.turns_withheld
     refute_includes stored.attributes.to_json, RAW_VIN
+  end
+
+  test "car talk that holds no VIN is stored in full" do
+    turns = CarTalk::WITHOUT_A_VIN.each_with_index.map { |text, at_ms| { who: "user", at_ms:, text:, photo: false } }
+
+    upload(transcript(turns:))
+
+    assert_response :created
+    assert_equal [ CarTalk::WITHOUT_A_VIN, 0 ], [ CallTranscript.sole.turns.map { it["text"] }, CallTranscript.sole.turns_withheld ]
   end
 
   test "a VIN outside the turns refuses the upload" do
