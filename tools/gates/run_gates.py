@@ -43,7 +43,7 @@ SKIP_SIGNATURE = "skip_thought_signature_validator"
 
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
-EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tone"}
+EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone"}
 
 
 class GateError(Exception):
@@ -76,6 +76,10 @@ def checked_expect(name: str, case: dict) -> dict:
                 re.compile(pattern)
             except re.error as e:
                 raise GateError(f"case {name}: {rule} {pattern!r} is not a regex ({e})") from None
+    counts = expect.get("tool_call_count")
+    if counts is not None and (not isinstance(counts, dict) or not counts
+                               or not all(type(n) is int and n >= 0 for n in counts.values())):
+        raise GateError(f"case {name}: tool_call_count maps each tool name to a whole number from 0")
     min_passes = case.get("min_passes")
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
@@ -154,6 +158,9 @@ def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
         return f"did not call {expect['tool_called']}"
     if expect.get("no_tool_call") and calls:
         return f"called {', '.join(calls)}"
+    for tool, wanted in expect.get("tool_call_count", {}).items():
+        if calls.count(tool) != wanted:
+            return f"called {tool} {calls.count(tool)} times, wanted {wanted}"
     if "tone" in expect and tone not in expect["tone"]:
         return f"tone {tone}, wanted {' or '.join(expect['tone'])}"
     return None

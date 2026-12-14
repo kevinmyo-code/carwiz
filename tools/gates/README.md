@@ -53,6 +53,7 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
   - `reply_not_matches`: regexes that must not match.
   - `tool_called`: a tool the reply must call.
   - `no_tool_call`: `true` when the reply must call no tool.
+  - `tool_call_count`: a map from a tool name to the exact number of calls the reply must make to it, from 0. One reply can hold parallel calls, and each one counts.
   - `tone`: the tone tags that pass, with `none` for no tag.
 - `min_passes` is optional. Without it, every run must pass.
 

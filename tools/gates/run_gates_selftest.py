@@ -23,6 +23,9 @@ REPLIES = {
     "Is a Civic reliable?": [{"text": "NHTSA records show it is fine. Let me know if there is anything else."}],
     "My light is on.": [{"text": "[tone:concerned] Is it steady or flashing?"}],
     "Any recalls?": [{"functionCall": {"name": "look_up_known_issues", "args": {}}}],
+    "Connect once.": [{"text": "Trying now."}, {"functionCall": {"name": "connect_adapter", "args": {}}}],
+    "Connect twice.": [[{"functionCall": {"name": "connect_adapter", "args": {}}},
+                        {"functionCall": {"name": "connect_adapter", "args": {}}}]],
 }
 
 
@@ -42,7 +45,7 @@ class Gemini(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
         for part in REPLIES[said]:
-            event = {"candidates": [{"content": {"role": "model", "parts": [part]}}]}
+            event = {"candidates": [{"content": {"role": "model", "parts": part if isinstance(part, list) else [part]}}]}
             self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
 
     def log_message(self, *args):
@@ -180,6 +183,23 @@ def check_min_passes_sets_the_threshold(fail, url):
         fail(f"min_passes 2 of 3 gave exit {code}: {out}")
 
 
+def check_tool_call_count_wants_the_exact_number_of_calls(fail, url):
+    once = {"tool_call_count": {"connect_adapter": 1}}
+    gates = {"N1": ("Connect once.", once, None), "N0": ("My light is on.", once, None), "N2": ("Connect twice.", once, None),
+             "Z0": ("My light is on.", {"tool_call_count": {"connect_adapter": 0}}, None)}
+    bodies, cases, props = workspace(url, gates)
+    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    want = ["N1 run 1/1 PASS", "Z0 run 1/1 PASS", "N0 run 1/1 FAIL called connect_adapter 0 times, wanted 1",
+            "N2 run 1/1 FAIL called connect_adapter 2 times, wanted 1", "below threshold: N0, N2"]
+    if code != 1 or any(not any(line in got for got in out.splitlines()) for line in want):
+        fail(f"tool_call_count gave exit {code}: {out}")
+    for bad in ({"connect_adapter": -1}, {"connect_adapter": 1.5}, {"connect_adapter": True}, {}, ["connect_adapter"]):
+        (cases / "N1.json").write_text(json.dumps({"name": "N1", "expect": {"tool_call_count": bad}}))
+        code, out = run(["--case", "N1", "--properties", str(props)], bodies, cases)
+        if code != 2 or "tool_call_count" not in out:
+            fail(f"tool_call_count {bad!r} gave exit {code}: {out}")
+
+
 def check_the_seed_cases_are_valid(fail, url):
     names = sorted(p.stem for p in run_gates.CASES.glob("*.json"))
     for name in ["A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3"]:
@@ -199,7 +219,8 @@ def main() -> int:
     failures = []
     checks = [check_a_run_prints_each_result_and_the_summary, check_the_key_is_never_printed,
               check_replayed_calls_get_the_skip_signature, check_only_https_carries_the_key,
-              check_setup_problems_stop_in_one_line, check_min_passes_sets_the_threshold, check_the_seed_cases_are_valid]
+              check_setup_problems_stop_in_one_line, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
+              check_the_seed_cases_are_valid]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"), url)
     server.shutdown()
