@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Nothing here is built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull requests 2 and 3 are not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -218,6 +218,23 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 - [ ] Unit: the `ToneTag` table and the split property test below, `Tone.of` on an unknown word, `SentenceSpeech` passing the tone, the wire body with `speechMetadata.style`, and the unstyled retry after a 400.
 - [ ] Live: one real request from the renderer with a style returns audio. On a call, "my check engine light is on" logs `tone tone=concerned source=model`, and no tag shows on screen.
 - [ ] Perf: the latency plan, against the dev baseline.
+
+#### What pull request 1 built
+
+Pull request 1 is #244. It also fixes #240, so the records disclaimer covers only the user's own car. It settles these points that the plan left open.
+
+- The tag of the first model round that has words sets the reply's tone. A tag in a round with no words, such as a round that only calls a tool, sets nothing.
+- `ToneTag` also drops the whitespace right after a removed tag at the start of the reply, and after a tag that follows whitespace, so no leading or double space reaches the screen.
+- A tag word is ASCII letters, spaces, `_`, or `-`. An unknown word gives `Advisor` and logs `source=unknown`. No rule sets a tone yet, so `source=rule` comes in pull request 3.
+- After a 400 on a styled sentence, the style stays off for the rest of the call only if the unstyled retry returns audio.
+- `speech-request.json` keeps no style until pull request 2, so that the renderer never sends an unfilled placeholder.
+
+The orchestrator measured these on the laptop and reported them on #244.
+
+- A live `streamGenerateContent` request with `speechMetadata.style` returned audio. Time to the first event was 650 ms to 790 ms, with and without the style, which is about the same.
+- Gates T1 to T4, 5 runs each, passed 20 of 20. T1, a check engine light, opened with `[tone:concerned]`. T2, small talk, was never concerned. T3 and T4, about other vehicles, gave no records disclaimer and did not name the user's car.
+
+Kevin has not heard it on a call yet, and the latency bench has not run.
 
 ### 2. All tones and the fixed clips
 
