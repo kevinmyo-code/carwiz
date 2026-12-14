@@ -50,6 +50,7 @@ The team workflow is decided. Follow [the team workflow](docs/proposals/team-wor
 | `tools/checks/` | `repo_check.py`, its self-test, and the hook self-test. |
 | `tools/hooks/` | The hook script. |
 | `tools/fixed_clips/` | `render_fixed_clips.py`, which renders Otto's pickups, fillers and spoken failure lines in his Gemini voice from `androidApp/src/main/assets/fixed_clips/lines.json`, and its self-test. `shared/gemini/speech-request.json` is the phone's speech request, which the script sends and a test pins. |
+| `tools/gates/` | The model gates: the cases, `run_gates.py`, which runs the dumped requests against Gemini on a laptop, and its self-test. `./gradlew :androidApp:dumpGates` writes the requests. See its readme. |
 | `tools/vendor/` | `vendor_pstack.py`, which refreshes the vendored pstack, and `vendor_obdex_codes.py`, which refreshes the trouble code list. |
 | `scripts/` | `setup-android-sdk.sh`, which installs the Android SDK in a cloud session. |
 | `.github/workflows/` | `checks.yml`, the CI checks and debug APK. `direct-push.yml`, which flags commits on `dev` or `master` that skipped a pull request. `deploy-backend.yml`, which deploys the backend to Lightsail when started by hand. See [the AWS setup](docs/aws-setup.md#deploy-the-backend). `release-aab.yml`, which builds a signed bundle for Play internal testing when started by hand. See [the release guide](docs/release.md). |

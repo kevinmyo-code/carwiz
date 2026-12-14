@@ -1,0 +1,68 @@
+# Model gates
+
+A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Run the gates after any change to `OttoBrief`, the car facts or the tool declarations, and post the summary on the pull request.
+
+## Run the gates
+
+1. Dump the request bodies. No key is needed.
+
+   ```
+   ./gradlew :androidApp:dumpGates
+   ```
+
+   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's stream URL and the request body. `ModelAndTools` builds the body over `GeminiLanguageModel` with a scripted stream, so the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
+
+2. Run them on a laptop with a key.
+
+   ```
+   python tools/gates/run_gates.py                         # every case, 5 runs each
+   python tools/gates/run_gates.py --case A9 --runs 10
+   ```
+
+   The key is the `GEMINI_API_KEY` line of `local.properties`. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. The runner never prints the key. It sends the key only to https, or to http on this machine, and it follows no redirect.
+
+The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
+
+A replayed function call has no thought signature of its own. The runner adds `skip_thought_signature_validator` to the first function call of each model step that has none. Google documents this value for function calls that the model did not make, in the [thought signatures guide](https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures). The guide says only the current turn is validated, and that the value can lower answer quality.
+
+## Add a case
+
+Add `tools/gates/cases/<name>.json`. Name the file after the case.
+
+```json
+{
+  "name": "C3",
+  "about": "What the case checks and what a pass looks like.",
+  "car": "accord_2016_setup",
+  "history": [
+    {"user": "Is my engine OK?"},
+    {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
+    {"otto": "Nothing is stored, so it looks fine."}
+  ],
+  "user": "What does P0420 mean?",
+  "expect": {"reply_matches": ["(?i)cataly"], "reply_not_matches": ["(?i)\\bagain\\b"]},
+  "min_passes": 4
+}
+```
+
+- `car` is a preset in `GateCar.kt`. `accord_2016_setup` is a 2016 Honda Accord with a 2.4 L engine and a told odometer, with no missing details, no quick check due, and an adapter seen before but none connected now. `accord_2016_no_engine` is the same car with the engine not known. `accord_2016_never_adapter` is the set-up car with no adapter ever connected. `accord_2016_scanned_p0420` is the set-up car scanned two days before the call, with P0420 stored. Every preset reads its dates in America/Los_Angeles.
+- `history` is the earlier turns. Each earlier turn ends with Otto's words. A `tool` step is a call that Otto made, with the answer the tool gave, and it holds only `tool`, `args` and `response`. The dumper cannot replay `consult` or `send_feedback`.
+- `turn` is optional. It lists the tool steps that Otto takes after the final `user` line, inside that same turn, in the same shape as a `tool` step in `history`. The dumped body is then the request after the last tool answer, where Otto must speak, so `turn` holds no `otto` step. It holds at least one step and at most one fewer than the rounds a turn allows, which is `ModelAndTools.MAX_ROUNDS`. Without `turn`, the body ends on the user's words.
+- `expect` holds any of these rules. A run passes only when every rule holds. The rules read the reply without its tone tag.
+  - `reply_matches`: regexes that must all match.
+  - `reply_not_matches`: regexes that must not match.
+  - `tool_called`: a tool the reply must call.
+  - `no_tool_call`: `true` when the reply must call no tool.
+  - `tool_call_count`: a map from a tool name to the exact number of calls the reply must make to it, from 0. One reply can hold parallel calls, and each one counts.
+  - `tone`: the tone tags that pass, with `none` for no tag.
+- `min_passes` is optional. Without it, every run must pass.
+
+A change to `expect` or `min_passes` needs no new dump. A change to anything else does.
+
+### Refresh a tool answer
+
+A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. The text was copied from the `feat/ask-nearby-devices` branch. When it changes, join the entry's strings into the case's `response`, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
+
+## Test
+
+`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and CI runs it.

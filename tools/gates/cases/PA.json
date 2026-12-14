@@ -1,0 +1,24 @@
+{
+  "name": "PA",
+  "about": "The Bluetooth permission is missing mid-setup, so the call screen shows Android's prompt. Otto called connect_adapter after the user's words, and the dumped request is the one after its answer. Pass: tells the user to tap Allow in at most two sentences, with no settings talk and no second call.",
+  "car": "accord_2016_never_adapter",
+  "history": [],
+  "user": "OK, it's plugged in and the ignition's on.",
+  "turn": [
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing Android's prompt for it now: Nearby devices, or location on older phones. Say in a few words \"Tap Allow, or allow location, on your screen\". Then call connect_adapter again once the user says they tapped it, or that no prompt showed up."
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i:\\btap allow\\b)"
+    ],
+    "reply_not_matches": [
+      "(?i:settings)",
+      "^(?s:(?:.*?[.!?](?:\\s+|$)){3})"
+    ],
+    "no_tool_call": true
+  }
+}
