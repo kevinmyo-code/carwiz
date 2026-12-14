@@ -13,8 +13,14 @@ class FakeAnswerer(
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
     private val refusal: Exception? = null,
+    private val requested: () -> Unit = {},
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
+    val turnsAtMs = mutableListOf<Long>()
+    var owesAppTurn = false
+    var appTurnStopsAgain = false
+    var owedChecks = 0
+        private set
     val asked get() = turns.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
     var askedAtMs: Long? = null
         private set
@@ -40,8 +46,16 @@ class FakeAnswerer(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
+    override fun answers(turn: ModelMessage.AppNoticed): Boolean {
+        check(++owedChecks < OWED_CHECKS_BEFORE_SPIN) { "the owed check ran $owedChecks times" }
+        return owesAppTurn
+    }
+
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         turns += turn
+        turnsAtMs += clock.nowMs
+        if (!(appTurnStopsAgain && turn is ModelMessage.AppNoticed)) owesAppTurn = false
+        requested()
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
         if (timeouts > 0) {
@@ -53,5 +67,9 @@ class FakeAnswerer(
             delay(perPieceMs)
             emit(ReplyText(piece, tone))
         }
+    }
+
+    private companion object {
+        const val OWED_CHECKS_BEFORE_SPIN = 200
     }
 }

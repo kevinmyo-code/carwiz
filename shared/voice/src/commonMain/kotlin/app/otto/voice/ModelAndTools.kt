@@ -57,29 +57,41 @@ class ModelAndTools(
         return Speculation.start(scope, model, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue), timer)
     }
 
+    override fun answers(turn: ModelMessage.AppNoticed): Boolean = tools.setupDue(SetupTrigger.Allowed)
+
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
-        answering = turn
-        val live = speculation?.live ?: LiveBlock.of(tools.live())
-        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, live) }
-        conversation += turn
         emitted = 0
-        userTurns++
-        userSaid = (turn as? ModelMessage.UserSaid)?.text
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
         answeredThisTurn = false
         confirming = null
         replyTone = null
         wordlessTag = null
-        timer.liveInTurn(live)
-        feedback.answered(userTurns, userSaid)?.let { due ->
-            sendFeedback(due)
+        val fromUser = turn !is ModelMessage.AppNoticed
+        answering = turn
+        val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
+        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive) }
+        conversation += turn
+        if (fromUser) userTurns++
+        userSaid = (turn as? ModelMessage.UserSaid)?.text
+        if (fromUser) {
+            feedback.answered(userTurns, userSaid)?.let { due ->
+                sendFeedback(due)
+                return@flow
+            }
+            settleReadBacks(FeedbackOutcome.NOT_SENT)
+        }
+        cue?.let(timer::userCue)
+        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        if (carried == null && !fromUser) {
+            conversation.removeAt(conversation.lastIndexOf(turn))
             return@flow
         }
-        settleReadBacks(FeedbackOutcome.NOT_SENT)
-        cue?.let(timer::userCue)
+        carried?.let { conversation += it }
+        val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
+        timer.liveInTurn(live)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
         } finally {
@@ -351,7 +363,7 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
-        private val CHECK_IN_AFTER = 300.milliseconds
+        internal val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }
 }

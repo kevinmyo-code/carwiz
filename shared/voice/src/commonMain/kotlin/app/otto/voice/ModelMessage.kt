@@ -7,6 +7,10 @@ sealed interface ModelMessage {
 
     data class UserShowed(val photo: Photo) : FromUser
 
+    data class AppNoticed(val text: String) : FromUser
+
+    data class AppRan(val text: String) : ModelMessage
+
     data class OttoSaid(val text: String) : ModelMessage
 
     data class ToolCalled(val call: ModelEvent.ToolCall) : ModelMessage

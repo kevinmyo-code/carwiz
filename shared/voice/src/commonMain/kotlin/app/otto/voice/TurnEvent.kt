@@ -16,6 +16,8 @@ sealed interface TurnEvent {
 
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 
+    data class Noticed(val turn: ModelMessage.AppNoticed, val again: Boolean = false) : TurnEvent
+
     data object Held : TurnEvent
 
     data object Resumed : TurnEvent

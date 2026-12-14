@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.ble.BluetoothAsk
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.HoldCause
@@ -15,6 +16,7 @@ data class CallScreenState(
     val hold: HoldCause? = null,
     val muted: Boolean = false,
     val voiceMode: AudioMode = AudioMode.Speaker,
+    val bluetooth: BluetoothAsk = BluetoothAsk.Nothing,
 ) {
     val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
 
@@ -22,6 +24,8 @@ data class CallScreenState(
         HoldCause.Loss, HoldCause.Refused -> true
         HoldCause.LossTransient, null -> false
     }
+
+    val bluetoothInSettings: Boolean get() = bluetooth == BluetoothAsk.InSettings && !call.over
 
     val showsMuted: Boolean get() = muted && mode.spoken && !call.over
 

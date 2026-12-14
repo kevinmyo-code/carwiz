@@ -10,6 +10,7 @@ import app.otto.background.backgroundWork
 import app.otto.background.keepServiceStarted
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.ble.BluetoothRequest
 import app.otto.car.GarageDetailsBook
 import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
@@ -41,6 +42,7 @@ import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
+import app.otto.voice.SetupRetry
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.HomeWarmUp
@@ -92,6 +94,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val linkGate = LinkGate()
 
+    val bluetoothRequest = BluetoothRequest()
+
+    val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
+
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 
     val carWatch: CarWatch by lazy {
@@ -123,7 +129,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
             GarageMaintenanceBook(garage, Clock.System::now),
-            GarageAdapterSetup(carWatch.guided::connect),
+            setupRetry,
             GaragePortLocations(checkedPorts),
             units,
             TimeSource.Monotonic,
@@ -137,7 +143,10 @@ open class OttoApplication : Application(), BackgroundHost {
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode -> phoneCall(this, carTools, clips, fixedClips, turnModels, units, debugLog, mode) },
+            { mode ->
+                setupRetry.newCall()
+                phoneCall(this, carTools, clips, fixedClips, turnModels, units, debugLog, mode)
+            },
             voiceLog(debugLog),
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },

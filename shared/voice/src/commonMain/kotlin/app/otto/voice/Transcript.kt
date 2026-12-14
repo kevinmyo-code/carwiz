@@ -37,6 +37,7 @@ class Transcript(private val callTime: () -> Duration) {
         when (turn) {
             is ModelMessage.UserSaid -> add(TranscriptLine(Who.User, turn.text, at = callTime()))
             is ModelMessage.UserShowed -> add(TranscriptLine(Who.User, "", turn.photo, callTime()))
+            is ModelMessage.AppNoticed -> Unit
         }
     }
 

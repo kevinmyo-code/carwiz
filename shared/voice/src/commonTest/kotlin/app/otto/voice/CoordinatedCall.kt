@@ -16,12 +16,16 @@ internal class CoordinatedCall(
     val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     sentenceAudio: Duration = Duration.ZERO,
     pickupStartsIn: Duration = Duration.ZERO,
+    heard: List<String> = listOf("Any codes on my car?"),
+    replyAudioPlays: Boolean = false,
+    playingAfterFinishMs: Long = 0,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
-    val speechToText = FakeSpeechToText(clock, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
-    val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal)
-    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn)
+    val timer = TurnTimer(scope.testScheduler.timeSource, marks)
+    val speechToText = FakeSpeechToText(clock, heard = heard, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
+    val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal, requested = timer::modelRequested)
+    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn, replyAudioPlays, playingAfterFinishMs)
     val coordinator = CallCoordinator(
         voice,
         turns,
@@ -29,7 +33,7 @@ internal class CoordinatedCall(
         answerer,
         speechOut,
         FakeMemory(),
-        TurnTimer(scope.testScheduler.timeSource, marks),
+        timer,
     )
 }
 

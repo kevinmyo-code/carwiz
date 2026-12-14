@@ -14,6 +14,8 @@ interface Answerer {
 
     fun answer(turn: ModelMessage.FromUser, speculation: Speculation? = null): Flow<ReplyText>
 
+    fun answers(turn: ModelMessage.AppNoticed): Boolean
+
     fun interrupted()
 
     fun heard(turn: ModelMessage.FromUser, chars: Int)

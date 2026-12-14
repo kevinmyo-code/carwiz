@@ -1,12 +1,19 @@
 package app.otto.voice
 
-enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false) {
+enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false, val waitsForPermission: Boolean = false) {
     NoAdapterLinkOnThisPhone("This build of the app cannot connect to an adapter on this phone yet. Say so plainly, and do not offer to try again."),
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
-        "The app does not have the permission Android needs to find Bluetooth devices: Nearby devices on Android 12 and " +
-            "later, and location on older versions. Once the car is parked, the user can start a scan in the app and tap " +
-            "Allow, or allow it in the app settings. Then try again.",
+        "The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing " +
+            "Android's prompt for it now. Say only \"Tap Allow on your screen.\" $RECONNECTS_BY_ITSELF",
+        waitsForPermission = true,
+    ),
+    PermissionInSettings(
+        "The app does not have the Bluetooth permission it needs to find the adapter, and Android will not ask for it " +
+            "again, so the call screen shows an App settings button. Say in a few words that the setting is in the app " +
+            "settings, under Permissions: Nearby devices on Android 12 and later, and location on older versions. Do not " +
+            "say it is set or fixed. $RECONNECTS_BY_ITSELF",
+        waitsForPermission = true,
     ),
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
     NoAdapterFound(
@@ -55,3 +62,6 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false)
         adapterAnswered = true,
     ),
 }
+
+private const val RECONNECTS_BY_ITSELF =
+    "The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
