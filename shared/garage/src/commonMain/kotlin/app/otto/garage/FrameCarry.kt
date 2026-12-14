@@ -6,11 +6,8 @@ import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.Reading
 
-internal fun Garage.wantsFrame(vin: Reading<Vin>, stored: List<DtcCode>): Boolean {
-    val car = when (vin) {
-        is Reading.Read -> carWith(vin.value)
-        is Reading.NotRead -> selected?.let(::car)
-    } ?: return true
+internal fun Garage.wantsFrame(vin: Reading<Vin>, stored: List<DtcCode>, target: FilingTarget?): Boolean {
+    val car = filingFor((vin as? Reading.Read)?.value, target)?.car ?: return true
     return car.scans.lastOrNull()?.reads?.frameFor(stored) == null
 }
 

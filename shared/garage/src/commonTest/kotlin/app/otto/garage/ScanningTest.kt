@@ -48,13 +48,13 @@ class ScanningTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { adapter, known ->
+        read = { adapter, known, _ ->
             adaptersRead += adapter
             profilesGiven += known
             delay(readTakes)
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
-        readOpenLink = {
+        readOpenLink = { _, _ ->
             refused?.let { Connection.Failed(it) } ?: Connection.Open(outcome)
         },
         decodeVin = { vinNeverDecodes.decode(it) },

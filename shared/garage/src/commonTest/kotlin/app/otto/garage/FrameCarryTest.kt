@@ -15,11 +15,16 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FrameCarryTest {
     private val civic = CarId("civic")
+    private val golf = CarId("golf")
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val p0420 = DtcCode.parse("P0420")!!
     private val p0171 = DtcCode.parse("P0171")!!
     private val frame = Reading.Read(
@@ -33,28 +38,35 @@ class FrameCarryTest {
 
     @Test
     fun theSameCodesWithAFrameAlreadySavedNeedNoNewFrame() {
-        assertFalse(civicLastScanned(frame).wantsFrame(Reading.Read(civicVin), listOf(p0420)))
+        assertFalse(civicLastScanned(frame).wantsFrame(Reading.Read(civicVin), listOf(p0420), target = null))
     }
 
     @Test
-    fun aCarWhoseVinWasNotReadIsTakenToBeTheSelectedCar() {
-        assertFalse(civicLastScanned(frame).wantsFrame(Reading.NotRead.NoData, listOf(p0420)))
+    fun aScanWhoseVinWasNotReadIsJudgedByTheCarItWillBeFiledTo() {
+        assertFalse(civicLastScanned(frame).wantsFrame(Reading.NotRead.NoData, listOf(p0420), FilingTarget.LastRead(civic)))
+    }
+
+    @Test
+    fun aReadForAnotherCarAsksForItsFrameWhateverTheSelectedCarHolds() {
+        val garage = Garage().add(golf, "Golf").add(civic, "Civic", civicVin, listOf(scanWith(1_000, frame)))
+        assertEquals(civic, garage.selected)
+        assertTrue(garage.wantsFrame(Reading.NotRead.NoData, listOf(p0420), FilingTarget.UserPicked(golf)))
     }
 
     @Test
     fun changedCodesNeedANewFrame() {
-        assertTrue(civicLastScanned(frame).wantsFrame(Reading.Read(civicVin), listOf(p0420, p0171)))
+        assertTrue(civicLastScanned(frame).wantsFrame(Reading.Read(civicVin), listOf(p0420, p0171), target = null))
     }
 
     @Test
     fun aLastFrameThatWasNotReadNeedsANewFrame() {
         val notRead = listOf(null, Reading.NotRead.TimedOut, Reading.Read(FreezeFrame.NoneStored))
-        assertEquals(notRead.map { true }, notRead.map { civicLastScanned(it).wantsFrame(Reading.Read(civicVin), listOf(p0420)) })
+        assertEquals(notRead.map { true }, notRead.map { civicLastScanned(it).wantsFrame(Reading.Read(civicVin), listOf(p0420), target = null) })
     }
 
     @Test
     fun aCarTheGarageDoesNotKnowNeedsAFrame() {
-        assertTrue(civicLastScanned(frame).wantsFrame(Reading.Read(corollaVin), listOf(p0420)))
+        assertTrue(civicLastScanned(frame).wantsFrame(Reading.Read(corollaVin), listOf(p0420), target = null))
     }
 
     @Test
@@ -63,7 +75,7 @@ class FrameCarryTest {
             FreezeFrame.Stored(p0420, mapOf(LivePid.EngineLoad to Reading.Read(20.0), LivePid.EngineSpeed to Reading.NotRead.NotAsked), OxygenSensorLayout.Unknown),
         )
         val garage = civicLastScanned(cutShort)
-        assertTrue(garage.wantsFrame(Reading.Read(civicVin), listOf(p0420)))
+        assertTrue(garage.wantsFrame(Reading.Read(civicVin), listOf(p0420), target = null))
         val received = garage.receive(scanWith(2_000, null), null) as Received.Saved
         assertNull(received.garage.car(civic)!!.scans.last().reads.freezeFrame)
     }
@@ -80,8 +92,7 @@ class FrameCarryTest {
         assertNull(received.garage.car(civic)!!.scans.last().reads.freezeFrame)
     }
 
-    @Test
-    fun theCarIsAskedForItsFrameOnceWhileItsCodesStayTheSame() = runTest {
+    private fun TestScope.watching(garage: Garage): Triple<FakeRadio, SavedGarage, CarWatch> {
         val radio = FakeRadio()
         radio.replies = healthyCar + mapOf(
             "03" to "43010420",
@@ -90,12 +101,29 @@ class FrameCarryTest {
             "020400" to "42040033",
         )
         val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
-        saved.update { it.add(civic, "Civic") }
         val watch = CarWatch(backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes)
-        watch.scanning.read(NearbyAdapter("00:11", "OBDLink CX"), target = civic)
+        backgroundScope.launch { saved.update { garage } }
+        return Triple(radio, saved, watch)
+    }
+
+    private fun FakeRadio.sentCount(command: String) = links.sumOf { link -> link.sent.count { it == command } }
+
+    @Test
+    fun theCarIsAskedForItsFrameOnceWhileItsCodesStayTheSame() = runTest {
+        val (radio, saved, watch) = watching(Garage().add(civic, "Civic"))
+        runCurrent()
+        watch.scanning.read(obdLink, target = civic)
         testScheduler.advanceTimeBy(11.minutes)
-        assertEquals(3, radio.links.sumOf { link -> link.sent.count { it == "03" } })
-        assertEquals(1, radio.links.sumOf { link -> link.sent.count { it == "020200" } })
+        assertEquals(3, radio.sentCount("03"))
+        assertEquals(1, radio.sentCount("020200"))
         assertEquals(frame, saved.load().car(civic)!!.scans.last().reads.freezeFrame)
+    }
+
+    @Test
+    fun aReadForACarOtherThanTheSelectedOneAsksForItsFrame() = runTest {
+        val (radio, _, watch) = watching(Garage().add(golf, "Golf").add(civic, "Civic", scans = listOf(scanWith(1_000, frame))))
+        runCurrent()
+        watch.scanning.read(obdLink, target = golf)
+        assertEquals(1, radio.sentCount("020200"))
     }
 }

@@ -104,7 +104,7 @@ data class Garage(
         return filed.copy(selected = selected)
     }
 
-    private fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
+    internal fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
         vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
         val car = target?.car?.let(::car)?.takeIf { it.couldTake(vin) } ?: return null
         return when (target) {
