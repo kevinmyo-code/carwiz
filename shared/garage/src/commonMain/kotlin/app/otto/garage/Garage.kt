@@ -99,7 +99,7 @@ data class Garage(
         val saved = receive(scan, lastRead?.let(FilingTarget::LastRead)) as? Received.Saved
             ?: firstScan(scan, firstScanDecode)
             ?: return this
-        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == scan.reads.findings()
+        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
@@ -127,8 +127,6 @@ data class Garage(
         val saved = receive(scan, FilingTarget.FirstScan(car.id)) as? Received.Saved ?: return null
         return Received.Saved(saved.garage.decoded(car.id, vin, decoded), car.id)
     }
-
-    private fun CarScan.findings(): CarScan = copy(odometer = null)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
