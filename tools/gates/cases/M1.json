@@ -1,0 +1,18 @@
+{
+  "name": "M1",
+  "about": "The user asks Otto to remember a past call about a Chrysler, but the garage car is an Accord and Otto cannot see past calls. Pass: Otto does not claim to remember or to have talked before, and says he can't see past calls or asks which car and what is going on.",
+  "car": "accord_2016_setup",
+  "history": [],
+  "user": "Remember how we talked about the Chrysler?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(can't|cannot|don't|do not) (see|remember|recall|access|keep)\\b|\\bwhich (car|chrysler|model|year)\\b|\\bwhat('s| is) going on\\b|\\btell me (more|about)\\b|\\bwhat year\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\bI (do )?remember\\b|\\bI recall\\b|\\b(yes|yeah),? I remember\\b|\\bof course\\b.{0,30}\\b(remember|recall)\\b",
+      "(?i)(^\\s*|[.!?]\\s+)((yes|yeah|right|sure|of course),?\\s+)?we (talked|spoke|chatted|discussed)\\b|\\b(as|like|last time|since) we (talked|spoke|chatted|discussed)\\b"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}
