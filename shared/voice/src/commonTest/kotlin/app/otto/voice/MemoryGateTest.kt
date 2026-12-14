@@ -9,6 +9,8 @@ class MemoryGateTest {
 
     private fun kept(vararg changes: MemoryChange) = MemoryGate.check(changes.toList(), sent, gtiId).kept
 
+    private fun refused(vararg changes: MemoryChange) = MemoryGate.check(changes.toList(), sent, gtiId).refused
+
     @Test
     fun aCleanLearnReplaceAndResolvePass() {
         val changes = listOf(
@@ -40,6 +42,30 @@ class MemoryGateTest {
         val mileage = MemoryChange.Learn(MemoryKind.AboutCar, "Had the timing belt done at 120,000 miles")
         val refused = listOf("4111 1111 1111 1111", "My account is 12345678", "Call me on (555) 123-4567").map { MemoryChange.Learn(MemoryKind.AboutUser, it) }
         assertEquals(listOf(mileage), kept(*(refused + mileage).toTypedArray()))
+    }
+
+    @Test
+    fun aVinInEitherCaseIsRefused() {
+        val vins = listOf("My VIN is WVWZZZ1KZ6W612345", "vin wvwzzz1kz6w612345").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(listOf("a VIN", "a VIN"), refused(*vins.toTypedArray()))
+    }
+
+    @Test
+    fun aMacAddressInAnyShapeIsRefused() {
+        val macs = listOf("Adapter is 00:1A:7D:DA:71:13", "Adapter is 00-1a-7d-da-71-13", "Adapter is 001A7DDA7113").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(List(3) { "a MAC address" }, refused(*macs.toTypedArray()))
+    }
+
+    @Test
+    fun ordinaryCarFactsWithLettersAndNumbersPass() {
+        val facts = listOf(
+            "Drives a 2019 Golf GTI with the DSG gearbox",
+            "Uses 5W-30 synthetic oil",
+            "Runs 225/40R18 winter tires",
+            "Uses an OBDLink MX+ adapter",
+            "Thinks the transmission is uncharacteristically slow",
+        ).map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(facts, kept(*facts.toTypedArray()))
     }
 
     @Test

@@ -7,6 +7,8 @@ object MemoryGate {
     const val MOST_CHARS = 140
 
     private val longNumber = Regex("""\d(?:[ .()\-]{0,2}\d){6,}""")
+    private val vin = Regex("""\b(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b""", RegexOption.IGNORE_CASE)
+    private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
 
     data class Gated(val kept: List<MemoryChange>, val refused: List<String>)
 
@@ -54,6 +56,8 @@ object MemoryGate {
         text.isBlank() -> "blank text"
         text.length > MOST_CHARS -> "text over $MOST_CHARS characters"
         longNumber.containsMatchIn(text) -> "a long number"
+        vin.containsMatchIn(text) -> "a VIN"
+        mac.containsMatchIn(text) -> "a MAC address"
         else -> null
     }
 
