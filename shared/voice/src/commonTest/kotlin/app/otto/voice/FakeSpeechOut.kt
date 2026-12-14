@@ -9,6 +9,7 @@ class FakeSpeechOut(
     private val sentenceAudio: Duration = Duration.ZERO,
     private val pickupStartsIn: Duration = Duration.ZERO,
     private val replyAudioPlays: Boolean = false,
+    private val playingAfterFinishMs: Long = 0,
 ) : SpeechOut {
     var pickedUpAtMs: Long? = null
         private set
@@ -21,7 +22,9 @@ class FakeSpeechOut(
     val stoppedAtMs = mutableListOf<Long>()
     private var replyPlaysUntilMs = 0L
 
-    override val playing: Boolean get() = (pickedUpAtMs?.let { clock.nowMs < it + PICKUP_CLIP_MS } ?: false) || clock.nowMs < replyPlaysUntilMs
+    private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
+
+    override val playing: Boolean get() = clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
 
     override fun ring() = Unit
 
@@ -52,7 +55,7 @@ class FakeSpeechOut(
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
 
-    override suspend fun finishPlaying() = delay(maxOf(0L, replyPlaysUntilMs - clock.nowMs))
+    override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
     override fun stop() {
         stops++

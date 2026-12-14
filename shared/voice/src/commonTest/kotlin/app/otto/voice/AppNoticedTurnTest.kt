@@ -25,6 +25,12 @@ internal class AppNoticedTurnTest : CoordinatedCallTest() {
         30_000L to TurnEvent.MicCut,
     )
 
+    private val laterTurn = ScriptedTurns(
+        5_000L to TurnEvent.UserStarted(),
+        6_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+        30_000L to TurnEvent.MicCut,
+    )
+
     private fun CoordinatedCall.allowAt(atMs: Long) = scope.launch {
         delay(atMs)
         answerer.owesAppTurn = true
@@ -118,6 +124,44 @@ internal class AppNoticedTurnTest : CoordinatedCallTest() {
         assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
         assertTrue(call.answerer.turnsAtMs[1] >= 4_800, "app turn at ${call.answerer.turnsAtMs}")
         assertTrue(call.speechOut.stoppedAtMs.none { it < 4_800 }, "stopped at ${call.speechOut.stoppedAtMs}")
+    }
+
+    @Test
+    fun twoSendsOfTheSameAllowAtTheReplysEndGiveOneAppTurn() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet)
+        call.answerer.appTurnStopsAgain = true
+        call.allowAt(2_300)
+        call.coordinator.call()
+        assertEquals(1, call.answerer.turns.count { it == allowed }, "turns ${call.answerer.turns}")
+    }
+
+    @Test
+    fun anAllowWhilePlaybackOutlastsItsEstimateWaitsWithoutSpinning() = runTest {
+        val call = CoordinatedCall(this, laterTurn, playingAfterFinishMs = 500)
+        call.allowAt(100)
+        call.coordinator.call()
+        assertEquals(listOf(allowed, heardQuestion), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[0] >= 1_300, "app turn at ${call.answerer.turnsAtMs}")
+        assertTrue(call.answerer.owedChecks < 10, "owed checks ${call.answerer.owedChecks}")
+    }
+
+    @Test
+    fun anAllowDuringANoiseTurnInSilenceIsAnsweredWhenTheTurnIsDropped() = runTest {
+        val call = CoordinatedCall(
+            this,
+            ScriptedTurns(
+                1_000L to TurnEvent.UserStarted(),
+                2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                8_000L to TurnEvent.UserStarted(),
+                9_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+                30_000L to TurnEvent.MicCut,
+            ),
+            heard = listOf("Any codes on my car?", ""),
+        )
+        call.allowAt(8_500)
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(heardQuestion, allowed), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] in 9_000L..10_000L, "app turn at ${call.answerer.turnsAtMs}")
     }
 
     @Test
