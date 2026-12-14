@@ -39,7 +39,7 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
     )
     val (title, text) = wordsFor(alert, units)
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_otto_notification)
+        .setSmallIcon(R.drawable.ic_otto_dial)
         .setContentTitle(title)
         .setContentText(text)
         .setStyle(NotificationCompat.BigTextStyle().bigText(text))
