@@ -56,6 +56,7 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -117,8 +118,10 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
+
     val callHistory: CallHistory by lazy {
-        val folder = PastCallsFolder(filesDir)
+        val folder = PastCallsFolder(filesDir, pastCallsWork)
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 

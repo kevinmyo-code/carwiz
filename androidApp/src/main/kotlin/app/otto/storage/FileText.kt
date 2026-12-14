@@ -6,16 +6,17 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlin.io.path.moveTo
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class FileText(private val file: File) : TextFile, PastCallsFile {
-    override suspend fun read(): String? = withContext(Dispatchers.IO) {
+class FileText(private val file: File, private val work: CoroutineDispatcher = Dispatchers.IO) : TextFile, PastCallsFile {
+    override suspend fun read(): String? = withContext(work) {
         file.takeIf(File::exists)?.readText()
     }
 
     override suspend fun write(text: String) {
-        withContext(Dispatchers.IO) {
+        withContext(work) {
             Files.createDirectories(file.parentFile.toPath())
             val next = File(file.parentFile, "${file.name}.next")
             next.writeText(text)
