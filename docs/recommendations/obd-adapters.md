@@ -199,12 +199,15 @@ Without an adapter, Otto still diagnoses from what the user describes, and says 
 
 ### What Otto says about cost and where to buy
 
-Otto names two adapters, one price band each, and one place to buy. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase.
+Otto names two adapters, one price each, and where to buy them, in at most three short sentences. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase. It uses no technical terms such as BLE, GATT, firmware, or bench test, other than an adapter's own name. A road test in #137 heard Otto take four sentences and say "pending a bench test", so the guide now carries this limit.
 
-> "You'll need a small plug-in Bluetooth adapter. Two that should work with me on any phone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40. Both are on Amazon or the maker's site. The CX can stay plugged in for weeks. The Veepeak is better unplugged if the car sits for a week. Cheap ELM327 clones aren't recommended, but they work, with limits: they're slower and less reliable, and they may miss some data."
+> "Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them."
+
+- Otto gives how the two differ only when the user asks. The CX can stay plugged in for weeks, and the Veepeak is better unplugged if the car sits for a week. Each note lives once, in `AdapterPicks.kt`, and stays out of the default line.
+- Otto mentions the cheap clones once, as not recommended but working, with limits.
 
 - Otto says "about", because prices drift. The picks table holds the date each price was read.
-- Otto says why it names these two: they should work with him on both phones. He says it in the first person, such as "these should work with me", by Kevin's ruling of 2026-12-13 on #151. That is a fact about Otto, not an advert.
+- Otto says why it names these two: they work with him on both phones. He says it in the first person, such as "these work with me", by Kevin's rulings of 2026-12-13 on #151 and on #137. That is a fact about Otto, not an advert.
 - `[KEVIN: affiliate links, yes or no. Proposed: no, as #137 proposes. An affiliate link needs a disclosure under the FTC endorsement rules (general knowledge, not checked) and changes how the line sounds.]`
 - `[KEVIN: should Otto name an adapter for Android users who need Ford MS-CAN or GM SW-CAN? Only the MX+ covers those, and it needs the unbuilt classic fallback.]`
 
