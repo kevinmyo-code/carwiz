@@ -18,6 +18,7 @@ class ToneTag {
     }
 
     private fun step(char: Char, out: StringBuilder) {
+        if (!started && char.isWhitespace()) return
         if (!started && char != OPEN) settle(DEFAULT)
         started = true
         if (held.isEmpty() && char != OPEN) {
