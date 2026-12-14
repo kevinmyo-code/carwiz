@@ -1,8 +1,8 @@
 package app.otto.voice
 
 enum class Tone(val word: String, val use: String) {
-    Advisor("advisor", "the default, for plain answers, setup, and small talk"),
-    Concerned("concerned", "for a warning light, a trouble code, or a fault"),
+    Advisor("advisor", "is the default, for plain answers, setup, and small talk"),
+    Concerned("concerned", "is for a warning light, a trouble code, or a fault"),
     ;
 
     companion object {
