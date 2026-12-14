@@ -181,6 +181,13 @@ def check_min_passes_sets_the_threshold(fail, url):
     code, out = run(["--runs", "3", "--properties", str(props)], bodies, cases)
     if code != 0 or "3/3 passed (needs 2)" not in out:
         fail(f"min_passes 2 of 3 gave exit {code}: {out}")
+    (cases / "G2.json").write_text(json.dumps({"name": "G2", "expect": {"reply_matches": ["NHTSA"]}, "min_passes": 9}))
+    code, out = run(["--runs", "5", "--properties", str(props)], bodies, cases)
+    if code != 0 or "5/5 passed (needs 4)" not in out:
+        fail(f"min_passes 9 in 5 runs gave exit {code}: {out}")
+    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    if code != 0 or "1/1 passed (needs 1)" not in out:
+        fail(f"min_passes 9 in 1 run gave exit {code}: {out}")
 
 
 def check_tool_call_count_wants_the_exact_number_of_calls(fail, url):
