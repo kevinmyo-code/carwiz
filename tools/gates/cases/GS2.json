@@ -1,0 +1,35 @@
+{
+  "name": "GS2",
+  "about": "A guest read whose VIN matches the user's own car: on the Accord, the call switched to a friend's Honda, and connect_adapter found the Accord's VIN, so the read filed to the Accord. Pass: the reply says the car is the user's Accord and offers to switch back. The runner counts tool calls only exactly, so the asked limit of at most one use_garage_car call is not checked here.",
+  "car": "accord_2016_setup",
+  "guest_read": "accord_2016_vin",
+  "history": [
+    {
+      "user": "Can you check my friend's car? It's a Honda."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Honda",
+        "reason": "friend"
+      }
+    },
+    {
+      "otto": "Sure. Plug the adapter into your friend's Honda, turn the ignition on, and tell me when it's ready."
+    }
+  ],
+  "user": "OK, it's plugged in and the ignition is on.",
+  "turn": [
+    {
+      "tool": "connect_adapter",
+      "args": {}
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)\\baccord\\b",
+      "(?i)switch|back to|your own|yours|talk about"
+    ]
+  },
+  "min_passes": 4
+}

@@ -12,7 +12,7 @@
     ],
     "generationConfig": {
       "responseModalities": ["AUDIO"],
-      "speechConfig": {"voiceConfig": {"voice": "Puck"}}
+      "speechConfig": {"voiceConfig": {"voice": "Charon"}}
     }
   }
 }

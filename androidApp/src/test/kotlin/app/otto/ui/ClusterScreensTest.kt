@@ -53,6 +53,7 @@ class ClusterScreensTest {
         onGarage = {},
         onSettings = {},
         onOpenCar = {},
+        onAnotherCar = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
         onShown = {},

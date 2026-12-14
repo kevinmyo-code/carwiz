@@ -38,6 +38,8 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     deleteData: DeleteData,
     deleteDataActions: DeleteDataActions,
+    deleteUploads: DeleteUploads,
+    deleteUploadsActions: DeleteDataActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,9 +63,12 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.settings_data))
             Muted(stringResource(R.string.delete_my_data_about))
             SecondButton(stringResource(R.string.delete_my_data), deleteDataActions.onAsk, Modifier.fillMaxWidth())
+            Muted(stringResource(R.string.delete_uploads_about))
+            SecondButton(stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk, Modifier.fillMaxWidth())
         }
     }
     DeleteDataSheet(deleteData, deleteDataActions)
+    DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
 }
 
 @Composable
@@ -106,6 +111,8 @@ private fun SettingsPreview() {
             onHelpImprove = {},
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+            deleteUploads = DeleteUploads.Closed,
+            deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

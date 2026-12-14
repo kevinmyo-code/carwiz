@@ -114,7 +114,7 @@ class GeminiTextToSpeechTest {
         val config = body.getValue("generationConfig").jsonObject
         assertEquals(listOf("AUDIO"), config.getValue("responseModalities").jsonArray.map { it.jsonPrimitive.content })
         val voice = config.getValue("speechConfig").jsonObject.getValue("voiceConfig").jsonObject.getValue("voice")
-        assertEquals("Puck", voice.jsonPrimitive.content)
+        assertEquals("Charon", voice.jsonPrimitive.content)
     }
 
     @Test

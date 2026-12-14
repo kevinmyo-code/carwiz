@@ -1,18 +1,18 @@
 package app.otto.voice
 
-enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false, val waitsForPermission: Boolean = false) {
+enum class SetupStop(private val ask: String, val adapterAnswered: Boolean = false, val waitsForPermission: Boolean = false) {
     NoAdapterLinkOnThisPhone("This build of the app cannot connect to an adapter on this phone yet. Say so plainly, and do not offer to try again."),
     BluetoothOff("Bluetooth is off on the phone. Ask the user to turn it on, then try again."),
     PermissionMissing(
         "The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing " +
-            "Android's prompt for it now. Say only \"Tap Allow on your screen.\" $RECONNECTS_BY_ITSELF",
+            "Android's prompt for it now. Say only \"Tap Allow on your screen.\"",
         waitsForPermission = true,
     ),
     PermissionInSettings(
         "The app does not have the Bluetooth permission it needs to find the adapter, and Android will not ask for it " +
             "again, so the call screen shows an App settings button. Say in a few words that the setting is in the app " +
             "settings, under Permissions: Nearby devices on Android 12 and later, and location on older versions. Do not " +
-            "say it is set or fixed. $RECONNECTS_BY_ITSELF",
+            "say it is set or fixed.",
         waitsForPermission = true,
     ),
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
@@ -61,7 +61,15 @@ enum class SetupStop(val nextStep: String, val adapterAnswered: Boolean = false,
             "to check that the ignition is on, then try again.",
         adapterAnswered = true,
     ),
+    ;
+
+    val nextStep: String get() = if (waitsForPermission) "$ask $RECONNECTS_BY_ITSELF" else ask
+
+    val guestNextStep: String get() = if (waitsForPermission) "$ask $GUEST_READ_AGAIN" else ask
 }
 
 private const val RECONNECTS_BY_ITSELF =
     "The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
+
+private val GUEST_READ_AGAIN =
+    "The app does not read the guest car again by itself, so once the user says it is allowed, call ${OttoTool.ConnectAdapter.toolName} again."

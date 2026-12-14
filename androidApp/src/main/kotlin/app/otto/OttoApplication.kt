@@ -44,7 +44,9 @@ import app.otto.voice.CurrentCall
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
+import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
@@ -102,7 +104,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val bluetoothRequest = BluetoothRequest()
 
-    val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
+    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect) }
+
+    val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
+
+    private val guestReads: GarageGuestReads by lazy { GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar) }
 
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 
@@ -130,6 +136,10 @@ open class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
+    val transcriptUploader: TranscriptUploader by lazy {
+        TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
+    }
+
     private val carTools: CarTools by lazy {
         GarageCarTools(
             { carSnapshot(garage.garage.value, Clock.System.now(), units) },
@@ -151,14 +161,15 @@ open class OttoApplication : Application(), BackgroundHost {
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode ->
+            { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, clips, fixedClips, turnModels, units, debugLog, mode)
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car)
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,
             keep = { callHistory.keep(it) },
             now = Clock.System::now,
+            training = { savedHelpImprove.on.value },
         )
     }
 
@@ -174,6 +185,8 @@ open class OttoApplication : Application(), BackgroundHost {
             SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
+            uploadsHeld = transcriptUploader::held,
+            withholdUnsent = callHistory::withholdDue,
         )
     }
 
@@ -190,6 +203,7 @@ open class OttoApplication : Application(), BackgroundHost {
     override fun onCreate() {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
+        if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

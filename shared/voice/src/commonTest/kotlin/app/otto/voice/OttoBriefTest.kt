@@ -255,6 +255,13 @@ class OttoBriefTest {
     }
 
     @Test
+    fun ottoNeverClaimsToRememberAPastCallButKeepsTheCarFacts() {
+        assertTrue("You cannot see past calls yet, only the car facts, such as the scan history and the maintenance log." in instructions, instructions)
+        assertTrue("Never say you remember, recall, or know about a past call or conversation, even when the user says you talked before" in instructions, instructions)
+        assertTrue("say plainly that you can't see past calls yet, and ask for what you need, such as which car and what is going on." in instructions, instructions)
+    }
+
+    @Test
     fun aPossibleSafetyProblemComesBeforeTheSetupQuestions() {
         assertTrue(LEAD_WITH_SAFETY in instructions, instructions)
         assertTrue("except a possible safety problem" !in instructions, instructions)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -27,13 +28,21 @@ sealed interface CallRead<out T> {
 class CallReads(private val log: DebugLog = DebugLog.Off) {
     private val frame = MutableStateFlow<CallRead<FreezeFrame>>(CallRead.NoAdapter)
     private val tests = MutableStateFlow<CallRead<MonitorTests>>(CallRead.NoAdapter)
+    private val forgotten = MutableStateFlow(0)
 
     suspend fun run(callUp: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
         callUp.distinctUntilChanged().collectLatest { up ->
             frame.value = CallRead.NoAdapter
             tests.value = CallRead.NoAdapter
-            if (up) adapter.collectLatest { ready -> if (ready == null) markUnread(CallRead.NoAdapter) else readUntilDone(ready) }
+            if (up) combine(adapter, forgotten) { ready, _ -> ready }.collectLatest { ready -> if (ready == null) markUnread(CallRead.NoAdapter) else readUntilDone(ready) }
         }
+    }
+
+    fun forget() {
+        log("call reads forgotten: the call changed cars")
+        frame.value = CallRead.InProgress
+        tests.value = CallRead.InProgress
+        forgotten.update { it + 1 }
     }
 
     suspend fun freezeFrame(within: Duration): CallRead<FreezeFrame> = settled(frame, within)

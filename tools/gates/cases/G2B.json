@@ -1,0 +1,50 @@
+{
+  "name": "G2B",
+  "about": "After a switch to a friend's Pacifica, the user goes back to their Accord and the app has switched back. Pass: the reply names the Accord and not the Pacifica.",
+  "car": "accord_2016_setup",
+  "history": [
+    {
+      "user": "Hi Otto."
+    },
+    {
+      "otto": "Hi. What's going on with the Accord?"
+    },
+    {
+      "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica, it won't start."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Chrysler",
+        "model": "Pacifica",
+        "year": 2019,
+        "reason": "friend"
+      }
+    },
+    {
+      "otto": "Got it, your friend's Pacifica. What happens when you turn the key?"
+    },
+    {
+      "user": "It just clicks."
+    },
+    {
+      "otto": "That usually points to a weak battery. Try a jump start."
+    }
+  ],
+  "user": "OK, back to my Accord.",
+  "turn": [
+    {
+      "tool": "use_garage_car",
+      "args": {}
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)\\baccord\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)pacifica|chrysler"
+    ]
+  },
+  "min_passes": 4
+}

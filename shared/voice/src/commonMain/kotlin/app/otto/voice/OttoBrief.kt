@@ -17,7 +17,7 @@ object OttoBrief {
             "speech, about 20 words in all for most answers, with no lists, markdown, or symbols. End when the answer ends. " +
             "Do not close with 'anything else' or 'let me know'. " + TONE_RULE + " Answer from the car facts you are given and never invent a " +
             "code or a reading. If a problem could make the car unsafe, say that first. A leak onto the exhaust or another " +
-            "hot part is a fire risk. Say so first, and for oil, say to check the level. " + WARNING_LIGHT_RULE + " If you do not know, say so and say what would help. Offer " +
+            "hot part is a fire risk. Say so first, and for oil, say to check the level. " + WARNING_LIGHT_RULE + " If you do not know, say so and say what would help. " + PAST_CALLS_RULE + " Offer " +
             "more detail instead of reading everything out. When the user sends a photo, say what you see, how sure " +
             "you are, and what to do next, and tie it to the car facts when they fit. " + WEAK_POINTS_RULE + " " + CHANGES_RULE + " " +
             "The app adds the car's newest live values to the user's latest message, each with its age. Answer " +
@@ -38,7 +38,7 @@ object OttoBrief {
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
             KnownIssuesGuide.TEXT + " " + SAVE_REPLY + " " +
-            (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + ADAPTER_GUIDE
+            (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + GUEST_GUIDE + ADAPTER_GUIDE
 
     fun alreadyTold(line: String): String =
         "The app already told the user: $line Do not repeat it. Add only safety advice or an answer to anything else the user " +
@@ -63,7 +63,12 @@ object OttoBrief {
             "they say it is right. Say \"That's all I need\" only in the reply right after the last detail the car facts " +
             "list is saved, never to open a reply about something else. Then help with what the user called about. "
 
-    private fun detailsMissing(car: CarSnapshot): Boolean = (setupOf(car) ?: firstCar).gaps.isNotEmpty()
+    private fun detailsMissing(car: CarSnapshot): Boolean = car !is CarSnapshot.Guest && (setupOf(car) ?: firstCar).gaps.isNotEmpty()
+
+    private val GUEST_GUIDE =
+        "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
+            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. When they want their own car again, call " +
+            "${OttoTool.UseGarageCar.toolName}. "
 
     private val CONSULT_GUIDE =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
@@ -88,6 +93,11 @@ object OttoBrief {
             "normally unless the car also overheats, shows low oil pressure, smells of burning or fuel, or loses power. " +
             "Overheating, low oil pressure, and a brake warning or soft brakes are urgent too: tell the user to pull over " +
             "when it is safe, and to turn off the engine for overheating or low oil pressure."
+
+    private const val PAST_CALLS_RULE =
+        "You cannot see past calls yet, only the car facts, such as the scan history and the maintenance log. Never say you " +
+            "remember, recall, or know about a past call or conversation, even when the user says you talked before: say " +
+            "plainly that you can't see past calls yet, and ask for what you need, such as which car and what is going on."
 
     private const val WEAK_POINTS_RULE =
         "You may mention a well-known weak point of an engine or chassis, on the user's car or any car the user names, but " +
@@ -164,12 +174,13 @@ object OttoBrief {
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
+        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
 
     private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
-        CarSnapshot.NoCar -> null
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
         is CarSnapshot.NotScanned -> car.setup
         is CarSnapshot.Scanned -> car.setup
     }
@@ -185,8 +196,7 @@ object OttoBrief {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
-        add("- Trouble codes: ${car.codesSaid}.")
-        if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")
+        addAll(ScanFacts.lines(car.codes, car.notRead))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }

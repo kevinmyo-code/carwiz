@@ -1,0 +1,91 @@
+require "test_helper"
+
+class DailyExpiryTest < ActiveSupport::TestCase
+  include CapturedLog
+
+  setup { @install = Install.register.first }
+
+  def feedback_from(age)
+    @install.feedbacks.create!(kind: "suggestion", summary: "Show fuel economy.", user_said: "Show fuel economy.",
+      app_version: "0.4.1", platform: "android", created_at: age.ago)
+  end
+
+  def transcript_from(uploaded:, started: uploaded)
+    @install.call_transcripts.create!(call_id: SecureRandom.uuid, turns: [], turns_withheld: 0, tools: [], started_at: started.ago,
+      length_ms: 1_000, app_version: "0.4.1", platform: "android", uploaded_at: uploaded.ago)
+  end
+
+  def with_expired_failing(model, error)
+    failing = model.method(:expired)
+    calls = 0
+    model.define_singleton_method(:expired) do |*args|
+      calls += 1
+      raise error if calls == 1
+      failing.call(*args)
+    end
+    yield
+  ensure
+    model.define_singleton_method(:expired, failing)
+  end
+
+  test "feedback older than 180 days is deleted and younger feedback is kept" do
+    kept = feedback_from(179.days)
+    feedback_from(181.days)
+
+    DailyExpiry.delete_expired("feedback_expiry")
+
+    assert_equal [ kept.id ], Feedback.pluck(:id)
+  end
+
+  test "a transcript uploaded or started over a year ago is deleted and a younger one is kept" do
+    kept = transcript_from(uploaded: 364.days)
+    transcript_from(uploaded: 366.days)
+    transcript_from(uploaded: 1.day, started: 366.days)
+
+    DailyExpiry.delete_expired("transcript_expiry")
+
+    assert_equal [ kept.id ], CallTranscript.pluck(:id)
+  end
+
+  test "each run deletes both kinds and logs how many of each it deleted" do
+    feedback_from(200.days)
+    transcript_from(uploaded: 400.days)
+    transcript_from(uploaded: 400.days)
+
+    log = capture_log { DailyExpiry.run_once }
+
+    assert_match(/feedback_expiry deleted=1/, log)
+    assert_match(/transcript_expiry deleted=2/, log)
+    assert_equal [ 0, 0 ], [ Feedback.count, CallTranscript.count ]
+  end
+
+  test "a failed kind logs its failure, the other kind still runs, and the next run deletes it" do
+    feedback_from(200.days)
+    transcript_from(uploaded: 400.days)
+
+    with_expired_failing(Feedback, ActiveRecord::ConnectionNotEstablished) do
+      log = capture_log { DailyExpiry.run_once }
+
+      assert_match(/feedback_expiry failed error=ActiveRecord::ConnectionNotEstablished/, log)
+      assert_equal [ 1, 0 ], [ Feedback.count, CallTranscript.count ]
+      DailyExpiry.run_once
+      assert_equal 0, Feedback.count
+    end
+  end
+
+  test "start keeps deleting on its schedule after a run raises an error that is not a StandardError" do
+    transcript_from(uploaded: 400.days)
+
+    with_expired_failing(CallTranscript, NotImplementedError) do
+      log = capture_log do
+        loop_thread = DailyExpiry.start(every: 0.01)
+        deadline = 5.seconds.from_now
+        sleep 0.01 while CallTranscript.count.positive? && Time.current < deadline
+        loop_thread.kill.join
+      end
+
+      assert_equal 0, CallTranscript.count
+      assert_match(/transcript_expiry failed error=NotImplementedError/, log)
+    end
+  end
+end

@@ -8,7 +8,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -18,21 +20,25 @@ class OttoCall(
     vendors: VoiceVendors,
     clips: ClipPicker,
     car: CarTools,
+    guestReads: GuestReads,
     knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
     zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
+    start: CallCar = CallCar.Garage,
 ) {
+    private val carTools = CallCarTools(car, guestReads, zone, start = start)
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
     private val markLog = TurnMarkLog(log)
+    private val tools = MutableStateFlow<Set<String>>(emptySet())
     private val timer = TurnTimer(clock) { mark ->
         markLog.mark(mark)
         recentMarks.mark(mark)
+        if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
-    private val carTools = car
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
@@ -40,7 +46,7 @@ class OttoCall(
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
         ModelAndTools(
-            vendors.model, car, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
+            vendors.model, carTools, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
             FeedbackTool(vendors.feedback, recentMarks, log),
             zone,
         ),
@@ -50,7 +56,7 @@ class OttoCall(
         textOnly = { !modes.mode.value.spoken },
     )
 
-    val car: String? = car.car().name
+    val car: String? get() = carTools.recorded()
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
@@ -83,6 +89,8 @@ class OttoCall(
     }
 
     fun length(): Duration = lasted ?: started.elapsedNow()
+
+    fun toolsRan(): List<String> = tools.value.toList()
 
     fun type(text: String) = coordinator.type(text)
 
