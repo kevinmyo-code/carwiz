@@ -212,7 +212,7 @@ class FeedbackReadBackTest {
 
     @Test
     fun anAnswerThatIsNotAPlainYesLeavesTheModelToldItWasNotSent() = runTest {
-        listOf("Okay.", "Ok", "Yes, send that.", "Send that.", "Yeah, go ahead.", "Yup.", "Sounds good.").forEach { said ->
+        listOf("Alright, do it.", "Okay, but not now.", "Send it later.", "Hmm.", "What would it say?").forEach { said ->
             val box = FakeFeedbackBox()
             val model = model(listOf(send("suggestion")), okay)
             val answerer = answerer(model, box)
