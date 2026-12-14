@@ -17,7 +17,7 @@ sealed interface CarSnapshot {
 
     data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
-    data class Scanned(val car: String, val at: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
+    data class Scanned(val car: String, val at: Instant, val asOf: Instant, val codes: List<CarCode>, val notRead: List<String>, val setup: CarSetup) : CarSnapshot
 }
 
 data class CarSetup(

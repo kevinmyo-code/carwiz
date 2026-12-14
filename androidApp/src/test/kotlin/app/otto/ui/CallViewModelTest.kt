@@ -59,6 +59,7 @@ class CallViewModelTest {
     private val gti = CarSnapshot.Scanned(
         "GTI",
         Instant.parse("2026-12-11T08:00:00Z"),
+        Instant.parse("2026-12-11T09:30:00Z"),
         listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
         emptyList(),
         nothingMissing,
