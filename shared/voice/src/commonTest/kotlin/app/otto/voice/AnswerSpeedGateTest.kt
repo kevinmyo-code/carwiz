@@ -9,6 +9,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class AnswerSpeedGateTest {
     private data class Vendors(val finalTextMs: List<Long>, val firstTokenMs: List<Long>, val firstAudioMs: List<Long>)
@@ -55,7 +56,7 @@ class AnswerSpeedGateTest {
             voice,
             TurnDetector(voice, FakeTurnEndModel(takesMs = 100, score = 0.97f), timer),
             speechToText,
-            ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             SentenceSpeech(textToSpeech, speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,

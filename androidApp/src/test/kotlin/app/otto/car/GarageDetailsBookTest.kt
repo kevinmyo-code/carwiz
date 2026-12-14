@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.KnownIssues
 import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 class GarageDetailsBookTest {
     private val now = Instant.parse("2026-12-12T10:00:00Z")
@@ -62,6 +63,7 @@ class GarageDetailsBookTest {
         frame = { CallRead.NoAdapter },
         tests = { CallRead.NoAdapter },
         now = { now },
+        { TimeZone.UTC },
     )
 
     private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))

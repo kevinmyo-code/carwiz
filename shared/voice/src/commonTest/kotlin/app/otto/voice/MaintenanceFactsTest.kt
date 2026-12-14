@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class MaintenanceFactsTest {
     private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
@@ -20,7 +21,7 @@ class MaintenanceFactsTest {
     private val everyItem = ServiceItem.entries
 
     private fun facts(setup: CarSetup, units: Units = Units.UsCustomary, adapter: AdapterSeen = AdapterSeen.Before) =
-        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, issuesNotLookedUp, nothingRemembered, units)
+        OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup), adapter, issuesNotLookedUp, nothingRemembered, units, TimeZone.UTC)
 
     @Test
     fun aCarWithNoItemAnsweredListsEveryItemAsTheQuickCheck() {

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ResayToneTest {
     @Test
@@ -43,6 +44,7 @@ class ResayToneTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog { log += it },
+            TimeZone.UTC,
             testScheduler.timeSource,
         )
         val calling = launch { call.run() }

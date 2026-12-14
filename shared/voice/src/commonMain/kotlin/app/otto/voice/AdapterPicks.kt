@@ -1,7 +1,7 @@
 package app.otto.voice
 
 data class AdapterPick(val name: String, val price: String, val from: String, val note: String) {
-    val spoken: String get() = "the $name, $price from $from, which $note"
+    val spoken: String get() = "the $name, $price from $from"
 }
 
 object AdapterPicks {
@@ -17,4 +17,6 @@ object AdapterPicks {
     )
 
     val spoken: String get() = proposed.joinToString("; and ") { it.spoken }
+
+    val differences: String get() = proposed.joinToString(", and ") { "the ${it.name} ${it.note}" }
 }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class FeedbackReadBackTest {
     private val log = mutableListOf<String>()
@@ -31,6 +32,7 @@ class FeedbackReadBackTest {
         ModelAndTools(
             model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, log::add,
             SaveConfirmations(Random(1)), FeedbackTool(box, marks, log::add),
+            TimeZone.UTC,
         )
 
     private fun FakeLanguageModel.toolResults() = asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().map { it.result }

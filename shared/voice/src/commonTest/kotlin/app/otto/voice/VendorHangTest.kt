@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class VendorHangTest {
     private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
@@ -41,6 +42,7 @@ class VendorHangTest {
                 {},
                 SaveConfirmations(Random(1)),
                 unusedFeedback,
+                TimeZone.UTC,
             ),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(vendors.firstAudioMs), laterAudioMs = vendors.laterAudioMs), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),

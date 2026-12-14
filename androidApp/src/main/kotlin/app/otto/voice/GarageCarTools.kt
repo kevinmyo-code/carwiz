@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.datetime.TimeZone
 
 class GarageCarTools(
     private val snapshot: () -> CarSnapshot,
@@ -27,13 +28,14 @@ class GarageCarTools(
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
     private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
+    private val zone: () -> TimeZone,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

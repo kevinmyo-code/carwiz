@@ -19,6 +19,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.TimeZone
 
 class RecordingSpeaker : Speaker {
     val clips = mutableListOf<Clip>()
@@ -72,4 +73,5 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
     frame = { CallRead.NoAdapter },
     tests = { CallRead.NoAdapter },
     now = { Instant.DISTANT_PAST },
+    { TimeZone.UTC },
 )
