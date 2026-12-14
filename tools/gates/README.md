@@ -57,7 +57,7 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
   - `no_tool_call`: `true` when the reply must call no tool.
   - `tool_call_count`: a map from a tool name to the exact number of calls the reply must make to it, from 0. One reply can hold parallel calls, and each one counts.
   - `tone`: the tone tags that pass, with `none` for no tag.
-- `min_passes` is optional. Without it, every run must pass.
+- `min_passes` is optional. Without it, every run must pass. With it, a run of more than `min_passes` runs needs `min_passes` passes, and a shorter run needs all but one, and at least one.
 
 A change to `expect` or `min_passes` needs no new dump. A change to anything else does.
 

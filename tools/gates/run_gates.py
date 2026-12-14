@@ -166,6 +166,13 @@ def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
     return None
 
 
+def passes_needed(min_passes: int | None, runs: int) -> int:
+    """Every run without min_passes; with it, min_passes, or all but one run when there are fewer runs."""
+    if min_passes is None:
+        return runs
+    return min_passes if runs > min_passes else max(1, runs - 1)
+
+
 def run_case(gate: dict, runs: int, key: str, send) -> bool:
     passes, closers, lengths, tones = 0, 0, [], Counter()
     for run in range(1, runs + 1):
@@ -189,7 +196,7 @@ def run_case(gate: dict, runs: int, key: str, send) -> bool:
         called = f" calls={','.join(calls)}" if calls else ""
         print(f"{gate['name']} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={count} "
               f"closers={stock} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
-    needed = min(gate["min_passes"] or runs, runs)
+    needed = passes_needed(gate["min_passes"], runs)
     shown_tones = ", ".join(f"{t} {n}" for t, n in sorted(tones.items()))
     print(f"{gate['name']}: {passes}/{runs} passed (needs {needed}); closers {closers}; "
           f"words mean {sum(lengths) / runs:.0f}, max {max(lengths)}; tones {shown_tones}")
