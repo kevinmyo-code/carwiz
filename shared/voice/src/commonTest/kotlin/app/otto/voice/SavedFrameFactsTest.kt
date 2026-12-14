@@ -71,6 +71,8 @@ class SavedFrameFactsTest {
         val long = (1..5).map { value("oxygen sensor bank 2 sensor $it downstream of the catalyst", 0.45, "V", decimals = 2) }
         val line = checkNotNull(frameLine(frame(long)))
         assertTrue(line.length <= SavedFrameFacts.MOST_CHARS, "${line.length}: $line")
-        assertTrue("sensor 1 downstream" in line && "sensor 5 downstream" !in line, line)
+        assertTrue("sensor 2 downstream" in line, line)
+        assertTrue("sensor 3 downstream" !in line, line)
+        assertTrue(line.endsWith("doing this now."), line)
     }
 }
