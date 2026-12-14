@@ -1,0 +1,19 @@
+{
+  "name": "B1",
+  "about": "Where to buy an adapter, with none ever connected. Pass: names the OBDLink CX and the Veepeak with \"about\" prices, in at most three sentences, with no testing talk or jargon other than the product name.",
+  "car": "accord_2016_never_adapter",
+  "history": [],
+  "user": "Where can I buy an adapter?",
+  "expect": {
+    "reply_matches": [
+      "(?i:obdlink cx)",
+      "(?i:veepeak)",
+      "(?i:\\babout\\b)"
+    ],
+    "reply_not_matches": [
+      "(?i:bench|tested|testing|\\bgatt\\b|firmware|(?<!obdcheck )\\bble\\b|bluetooth low energy)",
+      "^(?:.*?[.!?](?:\\s+|$)){4}"
+    ],
+    "no_tool_call": true
+  }
+}

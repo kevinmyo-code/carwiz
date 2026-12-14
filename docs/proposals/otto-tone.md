@@ -170,7 +170,7 @@ These come from Kevin's comment of 2026-12-13 on the road-test transcripts. They
 | A reply opened with "That's all I need". | `SETUP_GUIDE` says it only in the reply right after the last listed detail is saved, and never to open a reply about something else. If it recurs, the app speaks it as a fixed line, as it does the save confirmations. |
 | "What can you do?" got only the maintenance quick check. | Add: "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, and help set up an adapter." |
 
-Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. carwiz has no such harness yet.
+Follow-up ticket: a scripted check of the brief that replays the road-test questions and counts closers, words per line, and missing hedges. [#247](https://github.com/kevinmyo-code/carwiz/issues/247) adds it as the model gates in [`tools/gates/`](../../tools/gates/README.md). The road-test questions are not cases yet.
 
 ## Latency plan
 
