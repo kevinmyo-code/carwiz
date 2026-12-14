@@ -116,7 +116,7 @@ class FrameCarryTest {
         testScheduler.advanceTimeBy(11.minutes)
         assertEquals(3, radio.sentCount("03"))
         assertEquals(1, radio.sentCount("020200"))
-        assertEquals(frame, saved.load().car(civic)!!.scans.last().reads.freezeFrame)
+        assertEquals(listOf(frame), saved.load().car(civic)!!.scans.map { it.reads.freezeFrame })
     }
 
     @Test
