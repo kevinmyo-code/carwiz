@@ -103,6 +103,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
     companion object {
         private val SECONDS = 10..300
         const val SECONDS_ARGUMENT = "seconds"
+        val carSwitches = setOf(UseAnotherCar, UseGarageCar)
 
         suspend fun answer(call: ModelEvent.ToolCall, ports: ToolPorts, units: Units, now: Instant, zone: TimeZone): ToolAnswer = with(ports) {
             when (entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")) {
@@ -125,3 +126,5 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         }
     }
 }
+
+val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.carSwitches.any { it.toolName == name }

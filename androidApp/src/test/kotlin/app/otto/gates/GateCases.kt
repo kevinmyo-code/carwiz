@@ -20,7 +20,7 @@ object GateCases {
 
     private const val PARALLEL = "parallel"
 
-    private val appAnswered = setOf(OttoTool.UseAnotherCar.toolName, OttoTool.UseGarageCar.toolName)
+    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet()
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
