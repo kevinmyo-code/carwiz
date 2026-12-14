@@ -16,6 +16,9 @@ import app.otto.voice.NoKnowledge
 import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupRetry
+import app.otto.voice.SetupTrigger
 import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
 import kotlin.random.Random
@@ -37,9 +40,11 @@ object GateBody {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedGeminiStream(rounds.map(::reply))
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().map { it.response })
+        val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
+        val retry = setup?.let(::SetupRetry)
         val answerer = ModelAndTools(
             GeminiLanguageModel(stream, Units.UsCustomary),
-            ReplayedCar(case.car, answers),
+            ReplayedCar(case.car, answers, retry),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
@@ -49,8 +54,11 @@ object GateBody {
             GateCar.zone,
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
-        (case.history.map { it.user } + case.user).forEach { said -> answerer.answer(ModelMessage.UserSaid(said)).toList() }
+        case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
+        retry?.connect()
+        answerer.answer(ModelMessage.UserSaid(case.user)).toList()
         check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
+        check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
         stream.asked.last()
     }
 
@@ -76,12 +84,19 @@ object GateBody {
         }
     }
 
-    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<String>) : CarTools {
-        override fun car(): CarSnapshot = car.snapshot
+    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<String>, private val retry: SetupRetry?) : CarTools {
+        private var connected: SetupResult.Connected? = null
 
-        override fun adapter(): AdapterSeen = car.adapter
+        override fun car(): CarSnapshot = connected?.let { car.scannedOnTheCall(it.codes) } ?: car.snapshot
 
-        override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
+        override fun adapter(): AdapterSeen = connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: car.adapter
+
+        override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), if (connected == null) LiveState.NoAdapter else LiveState.Starting, emptyList())
+
+        override fun setupDue(trigger: SetupTrigger): Boolean = retry?.due(trigger) == true
+
+        override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? =
+            retry?.owed(trigger)?.also { result -> (result as? SetupResult.Connected)?.let { connected = it } }
 
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
             ToolAnswer.Told(checkNotNull(answers.removeFirstOrNull()) { "${call.name} was called with no scripted answer" })

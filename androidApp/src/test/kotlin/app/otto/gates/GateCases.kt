@@ -13,6 +13,8 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "turn", "carry_on", "expect", "min_passes")
+
     private val callKeys = setOf("tool", "args", "response")
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
@@ -29,8 +31,10 @@ object GateCases {
         val name = case.text("name")
         require(name == fileName) { "$fileName.json names its case $name; name the file after the case" }
         return try {
+            val unknown = case.keys - caseKeys
+            require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
             val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
-            GateCase(name, GateCar.of(case.text("car")), history, case.text("user"), turn(case["turn"]))
+            GateCase(name, GateCar.of(case.text("car")), history, case.text("user"), turn(case["turn"]), GateCarryOns.parse(case["carry_on"]))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
