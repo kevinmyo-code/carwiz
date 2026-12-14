@@ -111,7 +111,7 @@ object VendorWiring {
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
         val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), BuildConfig.OTTO_BACKEND_URL) else NoConsultant
         val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, BuildConfig.OTTO_BACKEND_URL, BuildConfig.VERSION_NAME) else NoFeedbackBox
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background), consultant, feedback, turnModels)
+        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 
     private fun voices(

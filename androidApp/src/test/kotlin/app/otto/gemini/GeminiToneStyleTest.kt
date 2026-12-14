@@ -1,0 +1,78 @@
+package app.otto.gemini
+
+import app.otto.voice.Tone
+import app.otto.voice.VoiceLog
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class GeminiToneStyleTest {
+    private val advisor = "pleasant, calm and clear, like a helpful service advisor"
+
+    private fun styleOf(body: JsonObject): String? {
+        val part = body.getValue("contents").jsonArray.single().jsonObject.getValue("parts").jsonArray.single().jsonObject
+        return part["speechMetadata"]?.jsonObject?.getValue("style")?.jsonPrimitive?.content
+    }
+
+    private class RefusesStyles(private val status: Int, private val fixture: FakeGeminiStream = FakeGeminiStream("tts/speech.sse")) : GeminiStream by fixture {
+        val asked = mutableListOf<JsonObject>()
+
+        override suspend fun countTurn() = Unit
+
+        override fun events(model: String, body: JsonObject): Flow<JsonObject> {
+            asked += body
+            val styled = "speechMetadata" in body.toString()
+            return if (styled) flow { throw GeminiRefusal.of(model, status, "{\"error\":{\"code\":$status}}") } else fixture.events(model, body)
+        }
+    }
+
+    @Test
+    fun eachToneHasItsStyleOnTheSameBase() {
+        assertEquals(advisor, GeminiToneStyle.of(Tone.Advisor))
+        assertEquals("$advisor, with gentle concern", GeminiToneStyle.of(Tone.Concerned))
+    }
+
+    @Test
+    fun theStyleRidesOnTheTextPartAndNoStyleLeavesTheBodyAsBefore() {
+        assertEquals("$advisor, with gentle concern", styleOf(GeminiSpeechWire.body("Hi.", GeminiToneStyle.of(Tone.Concerned))))
+        assertNull(styleOf(GeminiSpeechWire.body("Hi.", style = null)))
+    }
+
+    @Test
+    fun eachSentenceAsksForTheStyleOfItsTone() = runTest {
+        val stream = FakeGeminiStream("tts/speech.sse")
+        val speech = GeminiTextToSpeech(stream, backgroundScope) {}
+        speech.speak("Your light is on.", Tone.Concerned).toList()
+        speech.speak("Sure.", Tone.Advisor).toList()
+        assertEquals(listOf("$advisor, with gentle concern", advisor), stream.asked.map { styleOf(it.second) })
+    }
+
+    @Test
+    fun aStyleRefusedWithA400IsSentOnceWithoutItAndStaysOffForTheCall() = runTest {
+        val stream = RefusesStyles(status = 400)
+        val log = mutableListOf<String>()
+        val speech = GeminiTextToSpeech(stream, backgroundScope, VoiceLog { log += it })
+        val audio = speech.speak("Your light is on.", Tone.Concerned).toList()
+        speech.speak("Let's take a look.", Tone.Concerned).toList()
+        assertTrue(audio.isNotEmpty())
+        assertEquals(listOf("$advisor, with gentle concern", null, null), stream.asked.map(::styleOf))
+        assertEquals(listOf("tts_style_refused tone=concerned"), log)
+    }
+
+    @Test
+    fun aRefusalThatIsNotA400IsNotRetried() = runTest {
+        val stream = RefusesStyles(status = 503)
+        assertFailsWith<GeminiFailed> { GeminiTextToSpeech(stream, backgroundScope) {}.speak("Hi.", Tone.Advisor).toList() }
+        assertEquals(1, stream.asked.size)
+    }
+}

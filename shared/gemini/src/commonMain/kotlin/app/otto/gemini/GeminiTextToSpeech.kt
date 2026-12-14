@@ -3,16 +3,21 @@ package app.otto.gemini
 import app.otto.voice.ReplyAudio
 import app.otto.voice.TextToSpeech
 import app.otto.voice.Tone
+import app.otto.voice.VoiceLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
-class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting: CoroutineScope) : TextToSpeech {
+class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting: CoroutineScope, private val log: VoiceLog) : TextToSpeech {
+    private var styled = true
+
     override suspend fun warmUp() {
         gemini.warmUp()
     }
@@ -21,16 +26,27 @@ class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting:
         val count = counting.async(start = CoroutineStart.UNDISPATCHED) { runCatching { gemini.countTurn() } }
         coroutineScope {
             val refusal = launch(start = CoroutineStart.UNDISPATCHED) { count.await().getOrThrow() }
-            emitAll(audioOf(sentence))
+            emitAll(if (styled) styledAudio(sentence, tone) else audioOf(sentence, style = null))
             refusal.cancel()
         }
     }
 
-    private fun audioOf(sentence: String): Flow<ReplyAudio> = flow {
+    private fun styledAudio(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
+        var heard = false
+        val styledOrPlain = audioOf(sentence, GeminiToneStyle.of(tone)).onEach { heard = true }.catch { refused ->
+            if (heard || (refused as? GeminiFailed)?.status != BAD_REQUEST) throw refused
+            styled = false
+            log.write("tts_style_refused tone=${tone.word}")
+            emitAll(audioOf(sentence, style = null))
+        }
+        emitAll(styledOrPlain)
+    }
+
+    private fun audioOf(sentence: String, style: String?): Flow<ReplyAudio> = flow {
         val samples = SampleJoiner()
         var sentAudio = false
         var finishReason: String? = null
-        gemini.events(GeminiSpeechWire.MODEL, GeminiSpeechWire.body(sentence)).collect { event ->
+        gemini.events(GeminiSpeechWire.MODEL, GeminiSpeechWire.body(sentence, style)).collect { event ->
             for (audio in GeminiSpeechWire.audioOf(event)) {
                 if (audio.rateHz != ReplyAudio.SAMPLE_RATE_HZ) {
                     throw GeminiFailed("text to speech sent ${audio.rateHz} Hz audio, the speaker plays ${ReplyAudio.SAMPLE_RATE_HZ} Hz")
@@ -59,5 +75,9 @@ class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting:
         private companion object {
             const val BYTE = 0xFF
         }
+    }
+
+    private companion object {
+        const val BAD_REQUEST = 400
     }
 }
