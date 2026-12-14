@@ -1,6 +1,6 @@
 package app.otto.voice
 
-class TalkCount {
+class TalkCount(val guard: ToneGuard = ToneGuard()) {
     private val shown = StringBuilder()
     private val pieces = mutableListOf<ReplyText>()
     val shownChars: Int get() = shown.length

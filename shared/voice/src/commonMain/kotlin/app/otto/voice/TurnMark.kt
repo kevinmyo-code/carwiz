@@ -83,4 +83,8 @@ sealed interface TurnMark {
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 
     data class ToneSet(val tone: Tone, val source: ToneSource) : TurnMark
+
+    data class ToneGuarded(val from: Tone, val to: Tone) : TurnMark
+
+    data class UserCueRead(val cue: UserCue, val source: CueSource) : TurnMark
 }

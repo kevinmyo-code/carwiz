@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 data class FixedLines(
     val takes: Map<ClipKind, Int>,
     @SerialName("gates_ms") val gatesMs: Map<ClipKind, List<Int>>,
+    val tones: Map<ClipKind, Tone>,
     val lines: List<FixedLine>,
 ) {
     fun clips(): List<LineTake> = lines.flatMap { line -> (0 until takes.getValue(line.kind)).map { LineTake(line.kind, line.words, it) } }

@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class FixedClipsTest {
     private val lines = """
-        {"takes": {"Filler": 2, "Apology": 1}, "gates_ms": {"Filler": [120, 1300], "Apology": [800, 4500]},
+        {"takes": {"Filler": 2, "Apology": 1}, "gates_ms": {"Filler": [120, 1300], "Apology": [800, 4500]}, "tones": {"Filler": "Advisor", "Apology": "Sorry"},
          "lines": [{"kind": "Filler", "words": "One sec."}, {"kind": "Apology", "words": "Sorry, say that again?"}]}
     """.trimIndent()
 
@@ -67,6 +67,14 @@ class FixedClipsTest {
         val log = mutableListOf<String>()
         FixedClips.load(files(manifest("$fillers, $apology"), bothFillers + ("apology_0.wav" to wav(first))), log::add)
         assertEquals(emptyList(), log)
+    }
+
+    @Test
+    fun aClipRenderedInAStyleLoadsAndEachKindHasItsTone() {
+        val styled = fillers.replace("\"sha256\": \"\"", "\"sha256\": \"\", \"style\": \"calm\"")
+        val clips = FixedClips.load(files(manifest(styled), bothFillers)) {}
+        assertEquals(listOf("filler_one_sec_0", "filler_one_sec_1"), clips.variants(ClipKind.Filler).map { it.id })
+        assertEquals(mapOf(ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry), FixedClips.lines(files(manifest(""))).tones)
     }
 
     @Test

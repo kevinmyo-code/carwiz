@@ -14,6 +14,7 @@ data class ManifestClip(
     val file: String,
     val ms: Int,
     val sha256: String,
+    val style: String? = null,
 ) {
     val lineTake: LineTake get() = LineTake(kind, words, take)
 }

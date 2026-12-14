@@ -14,6 +14,7 @@ GRADLE_PATHS = (
     "gradlew",
     ".github/workflows/checks.yml",
     "tools/checks/ci_paths.py",
+    "tools/gates/cases/",
 )
 
 BACKEND_PATHS = (
