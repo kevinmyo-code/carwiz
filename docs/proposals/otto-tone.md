@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is built, and Kevin listens to it on a call before merge. See [what pull request 3 built](#what-pull-request-3-built). Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -267,6 +267,17 @@ Kevin has not heard it on a call yet, and the latency bench has not run.
 - [ ] Unit: each phrase in the table, each history rule, and a sentence close to a cue that must not trigger, such as "what does P0420 mean".
 - [ ] Live: on a call, one repeat and one frustrated turn. Each logs its `user_cue` and its tone.
 - [ ] Perf: the latency plan. The cue check runs on text the phone already has, so it should add under 1 ms (inferred).
+
+#### What pull request 3 built
+
+- `UserCues` holds the phrase tables. Each phrase is a whole-word pattern on the lowercased words, with punctuation removed. A phrase needs its object, so "didn't hear you" is a repeat and "didn't hear any noise" is not. "Come again" and "forget it" count only at the start of the turn. "One more time" counts only after say, tell, repeat, or read, or alone.
+- Swearing is a small list: fuck and its forms, shit, bullshit, damn it, dammit, goddamn, wtf, and bloody hell. "Damn" alone does not count.
+- A question asked again means the same words, of four or more, as one of the user's last two turns, with Otto's words after it. It does not count when Otto's last line ends in a question mark, so the same answer to Otto's next question, such as "I have no idea" in the quick check, is not frustration.
+- A frustrated phrase wins over a repeat phrase in the same turn. A repeat before Otto has said anything is no cue, so the model answers it as it would any turn.
+- Otto answers a repeat through the model, with `Slower` forced and the repeat line added, as the plan says. The app does not speak the last reply again word for word, because the plan asks for a shorter answer in simpler words, and the last reply may have been cut or may hold a tool's check-in line.
+- `ModelRequest.cue` carries the cue for its turn only. The Gemini adapter adds the cue's line after the live values in the latest user message. The stored history keeps the user's own words. A speculative request reads the cue from its guess, so a kept guess carries the same cue.
+- `ToneGuard` acts only on `Relaxed`, so a forced `Sorry` or `Slower` passes it unchanged. App-written lines stay `Advisor`.
+- The brief did not change.
 
 ## Tests
 
