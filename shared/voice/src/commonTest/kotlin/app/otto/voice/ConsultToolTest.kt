@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ConsultToolTest {
     private val readings = mapOf(
@@ -21,7 +22,7 @@ class ConsultToolTest {
     private val call = ModelEvent.ToolCall("consult", mapOf("question" to " Why does it shake at idle? "))
 
     private fun tool(consultant: Consultant, car: CarSnapshot = civicWithTwoCodes, adapter: AdapterSeen = obdLinkConnected) =
-        ConsultTool(consultant, FakeCarTools(readings, snapshot = car, adapter = adapter), KnownIssues(FakeVehicleKnowledge()), log::add)
+        ConsultTool(consultant, FakeCarTools(readings, snapshot = car, adapter = adapter), KnownIssues(FakeVehicleKnowledge()), log::add, TimeZone.UTC)
 
     @Test
     fun theModelCanSendOnlyTheQuestionSoNoArgumentCarriesADecision() {

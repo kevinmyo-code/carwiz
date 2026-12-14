@@ -16,12 +16,13 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class DemoLanguageModelTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
 
     private suspend fun answer(car: CarSnapshot): String =
-        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData)).toList()
+        DemoLanguageModel().stream(ModelRequest(car, AdapterSeen.Never, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)).toList()
             .joinToString("") { (it as ModelEvent.Text).delta }
 
     @Test
@@ -68,7 +69,7 @@ class DemoLanguageModelTest {
     fun aPhotoTurnGetsTheCannedPhotoLine() = runTest {
         val photo = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
         val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One."), ModelMessage.UserShowed(photo))
-        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, noIssueRecords, conversation, noLiveData)).toList().joinToString("") { (it as ModelEvent.Text).delta }
+        val said = DemoLanguageModel().stream(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, noIssueRecords, conversation, noLiveData, TimeZone.UTC)).toList().joinToString("") { (it as ModelEvent.Text).delta }
         assertEquals(DemoLanguageModel.PHOTO_LINE, said)
     }
 }

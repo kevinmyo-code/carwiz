@@ -6,14 +6,15 @@ import app.otto.model.OdometerCheck
 import app.otto.model.Units
 import app.otto.model.checkOdometer
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal object CarDetailsTool {
-    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, alreadyKnown: Set<CriticalDetail>, units: Units, now: Instant): ToolAnswer {
-        val heard = CarDetailsArguments.heard(arguments, units, now).let { it.copy(notKnown = it.notKnown - alreadyKnown) }
+    suspend fun save(arguments: Map<String, String>, book: CarDetailsBook, alreadyKnown: Set<CriticalDetail>, units: Units, now: Instant, zone: TimeZone): ToolAnswer {
+        val heard = CarDetailsArguments.heard(arguments, units, now, zone).let { it.copy(notKnown = it.notKnown - alreadyKnown) }
         val check = heard.odometer?.takeUnless { it.confirmed }?.let { checkOdometer(it.said.miles, book.lastOdometer(), now) } ?: OdometerCheck.Plausible
         val kept = if (check == OdometerCheck.Plausible) heard else heard.copy(odometer = null)
         val forTheUser = listOfNotNull(
-            heard.odometer?.let { held(check, it, units) },
+            heard.odometer?.let { held(check, it, units, zone) },
             heard.notUnderstood.takeIf { it.isNotEmpty() }?.joinToString(", ", "Not understood, so not saved: ", "."),
         )
         val saved = savedWords(kept)
@@ -34,13 +35,13 @@ internal object CarDetailsTool {
         details.sorted().joinToString(", ", "Noted that the user does not know the ", ".") { CarDetailsArguments.detailNames.getValue(it) } +
             " Do not ask for it again, and say so when it limits your answer."
 
-    private fun held(check: OdometerCheck, odometer: HeardOdometer, units: Units): String? {
+    private fun held(check: OdometerCheck, odometer: HeardOdometer, units: Units, zone: TimeZone): String? {
         val said = odometer.said.told
         val why = when (check) {
             OdometerCheck.Plausible -> return null
             OdometerCheck.FirstReadingTooHigh -> "is more than a car's odometer is likely to show"
-            is OdometerCheck.FarBelowLast -> "is far below the last reading, ${spokenReading(check.last, units)}"
-            is OdometerCheck.TooFarAboveLast -> "is more than the car could have driven since the last reading, ${spokenReading(check.last, units)}"
+            is OdometerCheck.FarBelowLast -> "is far below the last reading, ${spokenReading(check.last, units, zone)}"
+            is OdometerCheck.TooFarAboveLast -> "is more than the car could have driven since the last reading, ${spokenReading(check.last, units, zone)}"
         }
         return "The odometer was not saved: $said $why. Check the number with the user. If they confirm it, " +
             "send it again with ${CarDetailsArguments.ODOMETER_CONFIRMED} true."

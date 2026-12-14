@@ -7,6 +7,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class ConsultOfferCallTest {
     private val consult = ModelEvent.ToolCall("consult", mapOf("question" to "Why does it idle rough?"))
@@ -19,7 +20,7 @@ class ConsultOfferCallTest {
             ScriptedVoice(quiet(30_000)),
             ScriptedTurns(*turns.toTypedArray()),
             FakeSpeechToText(clock, heard = heard),
-            ModelAndTools(FakeLanguageModel(clock, rounds), FakeCarTools(mapOf("read_freeze_frame" to "frame", "read_monitor_tests" to "tests", "summarize_live_data" to "live"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(FakeLanguageModel(clock, rounds), FakeCarTools(mapOf("read_freeze_frame" to "frame", "read_monitor_tests" to "tests", "summarize_live_data" to "live"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = firstAudioMs), FakeSpeaker(clock, audioMs), ClipPicker(FakeClipLibrary(), Random(1)), timer),
             FakeMemory(),
             timer,

@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Units
+import kotlinx.datetime.TimeZone
 
 object OttoBrief {
     fun instructions(units: Units, car: CarSnapshot): String =
@@ -143,9 +144,9 @@ object OttoBrief {
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
-    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units): String = buildList {
+    fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
         add("Car facts for this call:")
-        addAll(carLines(car, units))
+        addAll(carLines(car, units, zone))
         add(adapterLine(adapter))
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
@@ -156,10 +157,10 @@ object OttoBrief {
         recall.openIssues.forEach { add("- $it") }
     }.joinToString("\n")
 
-    private fun carLines(car: CarSnapshot, units: Units): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units)
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units)
-        is CarSnapshot.Scanned -> scannedLines(car, units)
+    private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
+        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
+        is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
 
     private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
@@ -175,9 +176,9 @@ object OttoBrief {
         is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now."
     }
 
-    private fun scannedLines(car: CarSnapshot.Scanned, units: Units): List<String> = buildList {
+    private fun scannedLines(car: CarSnapshot.Scanned, units: Units, zone: TimeZone): List<String> = buildList {
         add("- Car: ${car.car}.")
-        addAll(CarSetupFacts.lines(car.setup, units))
+        addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${car.at}.")
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")

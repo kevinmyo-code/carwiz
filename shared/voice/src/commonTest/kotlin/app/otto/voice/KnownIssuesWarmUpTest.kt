@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class KnownIssuesWarmUpTest {
     private val lookUp = ModelEvent.ToolCall("look_up_known_issues", emptyMap())
@@ -20,7 +21,7 @@ class KnownIssuesWarmUpTest {
     }
 
     private suspend fun answer(issues: KnownIssues, car: CarSnapshot = m3Car): String =
-        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST).told
+        OttoTool.answer(lookUp, toolPorts(car = car, issues = issues), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
     fun aCarIsLookedUpOnceHoweverOftenItIsWantedOrAskedAbout() = runTest {
@@ -79,7 +80,7 @@ class KnownIssuesWarmUpTest {
         issues.want(gtiNotSetUp)
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(saveM3), listOf(saveM3), listOf(ModelEvent.Text("Saved."))))
         val tools = FakeCarTools(mapOf("save_car_details" to "Saved make BMW, model M3, year 2011."), snapshot = gtiNotSetUp, carAfter = mapOf("save_car_details" to m3Car))
-        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).words()
+        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).words()
         runCurrent()
         assertEquals(listOf(m3), knowledge.asked)
     }
