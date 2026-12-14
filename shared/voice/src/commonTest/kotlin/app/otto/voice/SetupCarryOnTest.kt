@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -115,6 +116,14 @@ class SetupCarryOnTest {
         assertEquals(emptyList(), otto.answer(allowed).words())
         otto.answer(ModelMessage.UserSaid("Hello?")).words()
         assertTrue(allowed !in model.asked.single().conversation, "asked ${model.asked}")
+    }
+
+    @Test
+    fun anAllowWhoseConnectStopsOnThePermissionAgainOwesNoSecondAppTurn() = runTest {
+        val (retry, _) = stoppedOnPermission(missing)
+        val otto = answerer(model(listOf(ModelEvent.Text("Tap Allow on your screen."))), retry)
+        otto.answer(allowed).words()
+        assertFalse(otto.answers(allowed))
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -74,6 +75,20 @@ class SetupRetryTest {
         retry.allowed()
         assertNull(retry.owed(SetupTrigger.UserTurn))
         assertEquals(0, setup.asked)
+    }
+
+    @Test
+    fun anAllowsOwnPermissionStopWaitsForTheNextAllow() = runTest {
+        val setup = FakeAdapterSetup(missing, missing, connected)
+        val retry = SetupRetry(setup)
+        retry.connect()
+        retry.allowed()
+        assertEquals(missing, retry.owed(SetupTrigger.Allowed))
+        assertFalse(retry.due(SetupTrigger.Allowed))
+        assertFalse(retry.due(SetupTrigger.UserTurn))
+        retry.allowed()
+        assertEquals(connected, retry.owed(SetupTrigger.Allowed))
+        assertEquals(3, setup.asked)
     }
 
     @Test
