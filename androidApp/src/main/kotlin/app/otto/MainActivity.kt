@@ -18,6 +18,7 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
+import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -57,6 +58,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val deleteUploads: DeleteUploadsViewModel by viewModels {
+        viewModelFactory {
+            initializer { DeleteUploadsViewModel((application as OttoApplication).transcriptUploader::deleteUploaded) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         (application as OttoApplication).background.gate.appShown(true)
@@ -90,6 +97,7 @@ class MainActivity : ComponentActivity() {
                     calls,
                     history,
                     deleteData,
+                    deleteUploads,
                     app.units,
                     app.background.refusal.raised,
                     appearance = appearance,

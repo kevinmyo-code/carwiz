@@ -68,6 +68,8 @@ class DeleteDataSheetTest {
                     onHelpImprove = {},
                     deleteData = state,
                     deleteDataActions = DeleteDataActions(viewModel::ask, viewModel::delete, viewModel::close),
+                    deleteUploads = DeleteUploads.Closed,
+                    deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                     onBack = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
                 )
