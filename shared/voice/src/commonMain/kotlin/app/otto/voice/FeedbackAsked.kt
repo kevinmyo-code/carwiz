@@ -20,8 +20,9 @@ data class FeedbackAsked(val type: FeedbackType, val summary: String) {
             ToolParameter(
                 SUMMARY,
                 ParameterType.Text,
-                "What the user wants the team to know, in one plain line that reads well after \"Got it:\", such as " +
-                    "\"the app should show fuel economy\" or \"the app keeps disconnecting from the adapter\".",
+                "What the user wants the team to know, in one plain line spoken back to the user after \"Got it:\". Say you and " +
+                    "your for the user, never I or my, such as \"the app should show your fuel economy\" or \"the app keeps " +
+                    "disconnecting from your adapter\".",
             ),
         )
 
