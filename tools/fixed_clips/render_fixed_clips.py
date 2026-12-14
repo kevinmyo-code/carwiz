@@ -120,21 +120,29 @@ def render_one(clip: dict, lines: dict, request: dict, speak) -> tuple[bytes | N
     return None, spent
 
 
-def write_manifest(folder: Path, clips: list[dict], request: dict) -> int:
-    """manifest.json for the clips on disk, and every WAV no line names removed. Returns the clip count."""
+def write_manifest(folder: Path, clips: list[dict], request: dict, fresh: set[str] = frozenset()) -> int:
+    """manifest.json for the clips on disk, and every WAV no line names removed. Returns the clip count.
+
+    A clip rendered in this run (its id in fresh) records its planned style. Any other clip keeps the style
+    the old manifest gave the same bytes, or none, so a rewrite never claims a style the audio lacks."""
+    manifest_file = folder / "manifest.json"
+    old = json.loads(manifest_file.read_text(encoding="utf-8")).get("clips", []) if manifest_file.is_file() else []
+    old_styles = {e["sha256"]: e.get("style") for e in old}
     entries = []
     for c in clips:
         f = folder / f"{c['id']}.wav"
         if f.is_file():
             data = f.read_bytes()
-            entries.append({**c, "file": f.name, "ms": clip_audio.ms(clip_audio.wav_pcm(data), request["rate"]),
-                            "sha256": hashlib.sha256(data).hexdigest()})
+            sha256 = hashlib.sha256(data).hexdigest()
+            style = c["style"] if c["id"] in fresh else old_styles.get(sha256)
+            entries.append({**c, "style": style, "file": f.name, "ms": clip_audio.ms(clip_audio.wav_pcm(data), request["rate"]),
+                            "sha256": sha256})
     named = {e["file"] for e in entries}
     for orphan in sorted(p for p in folder.glob("*.wav") if p.name not in named):
         print(f"  removed {orphan.name}: no line in lines.json names it")
         orphan.unlink()
     manifest = {"model": request["model"], "voice": gemini_speech.voice(request), "rate": request["rate"], "clips": entries}
-    with open(folder / "manifest.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(manifest_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(manifest, indent=2) + "\n")
     return len(entries)
 
@@ -178,7 +186,7 @@ def main(argv: list[str], folder: Path = CLIPS, request_file: Path = REQUEST, sp
         return 0
     for c in todo:
         (folder / f"{c['id']}.wav").unlink(missing_ok=True)
-    spent, failed = 0.0, []
+    spent, failed, fresh = 0.0, [], set()
     try:
         for c in todo:
             pcm, cost_usd = render_one(c, lines, request, lambda words, style: speak(key, request, words, style))
@@ -187,13 +195,14 @@ def main(argv: list[str], folder: Path = CLIPS, request_file: Path = REQUEST, sp
                 failed.append(c["id"])
             else:
                 (folder / f"{c['id']}.wav").write_bytes(clip_audio.wav(pcm, request["rate"]))
+                fresh.add(c["id"])
             if spent > args.cap_usd:
                 print("the cap is reached: stopping")
                 break
     except gemini_speech.SpeechRefused as e:
         print(f"stopped: {e}")
         failed.append("(stopped)")
-    count = write_manifest(folder, clips, request)
+    count = write_manifest(folder, clips, request, fresh)
     print(f"spent about ${spent:.4f}; manifest.json lists {count} of {len(clips)} clips; failed: {', '.join(failed) or 'none'}")
     return 1 if failed or count != len(clips) else 0
 

@@ -196,6 +196,9 @@ def check_a_style_change_marks_only_its_clips_stale(fail):
         fail(f"an unchanged style rendered {len(voice.calls)} clips again")
     changed = root / "tone-styles.json"
     changed.write_text(json.dumps({**styles(), "Sorry": "softer"}), encoding="utf-8")
+    run(["--manifest-only"], folder, voice, styles_file=changed)
+    if any(c.get("style") == "softer" for c in manifest(folder)["clips"]):
+        fail("--manifest-only recorded a style the clips on disk were not rendered in")
     code, out = run(["--properties", str(props)], folder, voice, styles_file=changed)
     lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
     sorry = sorted({row["words"] for row in lines["lines"] if lines["tones"][row["kind"]] == "Sorry"})
