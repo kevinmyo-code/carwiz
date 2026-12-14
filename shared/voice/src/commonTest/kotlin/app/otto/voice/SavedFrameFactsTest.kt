@@ -35,17 +35,17 @@ class SavedFrameFactsTest {
     @Test
     fun ottoHearsTheSavedFrameAsASnapshotFromWhenTheCodeWasStored() {
         assertEquals(
-            "- Saved freeze frame for P0420, read in the scan on 2026-12-08, 3 days ago: engine speed 2150 rpm, vehicle speed 44 mph, " +
-                "coolant temperature 194 °F, short term fuel trim bank 1 2.3 %. It is a snapshot of the moment the car stored P0420, " +
-                "not live data, so never say the car is doing this now.",
+            "- Saved freeze frame: when the car stored P0420, it recorded engine speed 2150 rpm, vehicle speed 44 mph, " +
+                "coolant temperature 194 °F, short term fuel trim bank 1 2.3 %. Read in the scan on 2026-12-08, 3 days ago. " +
+                "It is a snapshot from when the car stored P0420, not live data, so never say the car is doing this now.",
             frameLine(frame(whatTheEngineWasDoing)),
         )
     }
 
     @Test
-    fun theFrameLineFollowsTheTroubleCodes() {
+    fun theFrameLineFollowsTheAdapterLine() {
         val lines = factLines(frame(whatTheEngineWasDoing))
-        assertEquals(lines.indexOfFirst { it.startsWith("- Trouble codes:") } + 1, lines.indexOfFirst { it.startsWith("- Saved freeze frame") })
+        assertEquals(lines.indexOfFirst { it.startsWith("- OBD adapter:") } + 1, lines.indexOfFirst { it.startsWith("- Saved freeze frame") })
     }
 
     @Test
@@ -79,7 +79,14 @@ class SavedFrameFactsTest {
     @Test
     fun aFrameWhoseCodeIsGoneSaysSo() {
         val line = checkNotNull(frameLine(frame(whatTheEngineWasDoing).copy(codeGone = true)))
-        assertTrue(line.startsWith("- Saved freeze frame for P0420 (P0420 is no longer stored), read in the scan on 2026-12-08"), line)
+        assertTrue("3 days ago. P0420 is no longer stored. It is a snapshot" in line, line)
         assertTrue(line.endsWith("doing this now."), line)
+    }
+
+    @Test
+    fun theBriefAnswersWhatTheCarWasDoingFromTheSavedFrameWithNoAdapter() {
+        val brief = OttoBrief.instructions(Units.UsCustomary, gtiWithACatalystCode)
+        assertTrue("When no adapter is connected and the car facts give a saved freeze frame" in brief, brief)
+        assertTrue("do not say that live data is missing or offer to connect" in brief, brief)
     }
 }
