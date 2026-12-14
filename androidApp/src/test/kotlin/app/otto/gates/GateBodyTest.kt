@@ -64,7 +64,9 @@ class GateBodyTest {
             val userAt = turns.indexOfLast { case.ask.text in texts(it) }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
             assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
-            case.turn.lastOrNull()?.let { round -> assertEquals(round.calls.map { it.response }, answerTexts(turns.last()), case.name) }
+            case.turn.lastOrNull()?.let { round ->
+                assertEquals(round.calls.map { it.response }, answerTexts(turns.last()).zip(round.calls) { told, call -> told.takeIf { call.response != null } }, case.name)
+            }
         }
     }
 

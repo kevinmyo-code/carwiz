@@ -10,5 +10,10 @@ Rails.application.routes.draw do
   post "consults" => "consults#create"
   post "feedback" => "feedbacks#create"
   get "feedback" => "feedback_reads#index"
+  post "call_transcripts" => "call_transcripts#create"
+  delete "call_transcripts" => "call_transcripts#destroy_all"
+  delete "call_transcripts/:call_id" => "call_transcripts#destroy", constraints: { call_id: %r{[^/]+} }
+  get "call_transcripts" => "call_transcript_reads#index"
+  get "call_transcripts/:id" => "call_transcript_reads#show"
   mount GeminiRelay => "/gemini"
 end

@@ -5,7 +5,15 @@ import app.otto.voice.TranscriptLine.Who
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-data class PastCall(val started: Instant, val car: String?, val length: Duration, val lines: List<PastLine>, val carId: CarId? = null) {
+data class PastCall(
+    val started: Instant,
+    val car: String?,
+    val length: Duration,
+    val lines: List<PastLine>,
+    val tools: List<String> = emptyList(),
+    val training: TrainingCopy = TrainingCopy.Withheld,
+    val carId: CarId? = null,
+) {
     val gist: String?
         get() {
             val said = lines.filterIsInstance<PastLine.Said>()
@@ -13,11 +21,13 @@ data class PastCall(val started: Instant, val car: String?, val length: Duration
         }
 
     companion object {
-        fun of(call: OttoCall, started: Instant) = PastCall(
+        fun of(call: OttoCall, started: Instant, training: TrainingCopy) = PastCall(
             started = Instant.fromEpochMilliseconds(started.toEpochMilliseconds()),
             car = call.car,
             length = call.length(),
             lines = call.transcript.value.map(PastLine::of),
+            tools = call.toolsRan(),
+            training = training,
             carId = call.carId(),
         )
     }

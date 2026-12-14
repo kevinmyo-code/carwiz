@@ -145,7 +145,8 @@ def check_render_writes_clips_and_manifest(fail):
         fail("the key leaked or was not passed")
     if sum(1 for _, w in voice.calls if w == "Mm.") != 3:
         fail("a filler over its gate was not rendered again")
-    if (m["model"], m["voice"], m["rate"]) != ("gemini-3.8-flash-tts", "Puck", RATE):
+    request = gemini_speech.load_request(render.REQUEST)
+    if (m["model"], m["voice"], m["rate"]) != (request["model"], gemini_speech.voice(request), RATE):
         fail(f"manifest voice is {m['model']} {m['voice']} {m['rate']}")
     first = m["clips"][0]
     if not 60 * len(first["words"]) <= first["ms"] <= 60 * len(first["words"]) + 2 * clip_audio.PAD_MS or len(first["sha256"]) != 64:

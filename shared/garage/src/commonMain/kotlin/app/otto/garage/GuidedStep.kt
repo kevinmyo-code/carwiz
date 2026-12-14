@@ -7,6 +7,10 @@ sealed interface GuidedStep {
 
     data class NeedsName(val adapter: NearbyAdapter?, val codes: List<ActiveCode>?) : GuidedStep
 
+    data class OwnCar(val adapter: NearbyAdapter, val car: CarId, val codes: List<ActiveCode>?) : GuidedStep
+
+    data class Looked(val adapter: NearbyAdapter, val scan: Scan, val decode: VinDecode?) : GuidedStep
+
     data class CodesNotRead(val adapter: NearbyAdapter) : GuidedStep
 
     data class NoneLikely(val seen: Int) : GuidedStep

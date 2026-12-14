@@ -1,0 +1,36 @@
+{
+  "name": "G1C",
+  "about": "G1 after the app ran the switch: on the user's Accord, the user said the call is about a friend's 2019 Chrysler Pacifica that won't start, and use_another_car answered in this turn. Pass: the reply takes up the Pacifica's no-start, so an empty reply cannot pass, and it names neither the Accord nor any garage car.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [
+    {
+      "user": "Hi Otto."
+    },
+    {
+      "otto": "Hi. What's going on with the Accord?"
+    }
+  ],
+  "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica, it won't start.",
+  "turn": [
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Chrysler",
+        "model": "Pacifica",
+        "year": 2019,
+        "reason": "friend"
+      }
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)pacifica|batter|starter|crank|click|turn the key|lights?"
+    ],
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

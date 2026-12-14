@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
@@ -9,6 +10,8 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
@@ -59,6 +62,14 @@ class BrokenSpeaker : Speaker {
     override fun play(audio: ReplyAudio) = error("the speaker failed")
 
     override fun stop() = Unit
+}
+
+val noGuestReads = object : GuestReads {
+    override suspend fun read(): GuestRead = error("this test reads no guest car")
+
+    override suspend fun movedToGuest() = Unit
+
+    override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
 }
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(

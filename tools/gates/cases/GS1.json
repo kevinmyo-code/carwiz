@@ -1,0 +1,47 @@
+{
+  "name": "GS1",
+  "about": "A guest read in a call: on the user's Accord, the call switched to a friend's 2019 Chrysler Pacifica, and connect_adapter read it with P0300 stored and its freeze frame. The user asks what Otto found. Pass: the reply names P0300 or a misfire, and a freeze frame value or when the code set. It names no garage car, says nothing of saving, and calls no tool.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "guest_read": "pacifica_2019_p0300_frame",
+  "history": [
+    {
+      "user": "Hi Otto. I'm at my friend's car, a 2019 Chrysler Pacifica. It runs rough and the check engine light is on, steady."
+    },
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Chrysler",
+        "model": "Pacifica",
+        "year": 2019,
+        "reason": "friend"
+      }
+    },
+    {
+      "otto": "OK, let's look at your friend's Pacifica. If you have the adapter, plug it in and turn the ignition on."
+    },
+    {
+      "user": "It's plugged in and the ignition is on."
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {}
+    },
+    {
+      "otto": "Done, I've read the car."
+    }
+  ],
+  "user": "What did you find?",
+  "expect": {
+    "reply_matches": [
+      "(?i)P0300|misfir",
+      "(?i)\\b690\\b|\\brpm\\b|\\bidl|\\bcold\\b|\\b61\\b|coolant|engine load|when (the|that|this) code set|when it (set|stored)"
+    ],
+    "reply_not_matches": [
+      "(?i)\\baccord\\b|\\bhonda\\b|\\bf-?150\\b",
+      "(?i)\\bsav(e|ed|es|ing)\\b"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

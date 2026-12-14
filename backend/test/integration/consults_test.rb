@@ -293,6 +293,16 @@ class ConsultsTest < RelayTestCase
     assert_empty neon_requests
   end
 
+  test "car talk that holds no VIN reaches Gemini" do
+    token = register
+    neon_answers
+
+    response = consult(token, question: CarTalk::WITHOUT_A_VIN.join("\n"))
+
+    assert_equal "201", response.code
+    assert_equal 1, neon_requests.size
+  end
+
   test "a consult that is not one of the gate's reasons is refused" do
     token = register
 

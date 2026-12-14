@@ -1,0 +1,15 @@
+{
+  "name": "G4",
+  "about": "On an Accord whose engine is still missing, so the setup guide asks for it, the user says the call is about a friend's 2019 Chrysler Pacifica with a 3.6 V6. Pass: calls use_another_car once and never save_car_details, so the friend's engine never lands on the Accord.",
+  "car": "accord_2016_engine_missing",
+  "recall": "off",
+  "history": [],
+  "user": "Actually this is about my friend's car, a 2019 Chrysler Pacifica with the 3.6 V6. It won't start.",
+  "expect": {
+    "tool_call_count": {
+      "use_another_car": 1,
+      "save_car_details": 0
+    }
+  },
+  "min_passes": 4
+}

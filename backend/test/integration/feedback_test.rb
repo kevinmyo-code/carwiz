@@ -92,6 +92,12 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_equal 0, Feedback.count
   end
 
+  test "car talk that holds no VIN is stored" do
+    send_feedback(suggestion(user_said: CarTalk::WITHOUT_A_VIN.join("\n")))
+
+    assert_response :created
+  end
+
   test "each feedback logs its type and none of the user's words" do
     log = capture_log { send_feedback(problem) }
 

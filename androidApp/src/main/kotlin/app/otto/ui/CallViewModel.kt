@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.otto.ble.BluetoothAccess
 import app.otto.ble.BluetoothRequest
 import app.otto.voice.AudioMode
+import app.otto.voice.CallCar
 import app.otto.voice.CurrentCall
 import app.otto.voice.OttoCall
 import app.otto.voice.Photo
@@ -31,6 +32,7 @@ class CallViewModel(
 ) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
+    private var carAsked: CallCar = CallCar.Garage
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
@@ -48,12 +50,18 @@ class CallViewModel(
             screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
         }
 
-    fun start(mode: AudioMode) {
+    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         photoTrouble.value = null
         bluetooth.newCall()
         onScreen.value = true
-        current.start(mode)
+        current.start(mode, car)
     }
+
+    fun askedToCall(car: CallCar) {
+        carAsked = car
+    }
+
+    fun startAskedCall(mode: AudioMode) = start(mode, carAsked)
 
     fun showLiveCall() {
         if (current.onACall) onScreen.value = true

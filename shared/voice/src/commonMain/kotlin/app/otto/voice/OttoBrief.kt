@@ -38,7 +38,7 @@ object OttoBrief {
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
             KnownIssuesGuide.TEXT + " " + SAVE_REPLY + " " +
-            (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + ADAPTER_GUIDE
+            (if (detailsMissing(car)) SETUP_GUIDE else "") + MaintenanceFacts.guide(detailsMissing(car)) + " " + CONSULT_GUIDE + GUEST_GUIDE + ADAPTER_GUIDE
 
     fun alreadyTold(line: String): String =
         "The app already told the user: $line Do not repeat it. Add only safety advice or an answer to anything else the user " +
@@ -63,7 +63,12 @@ object OttoBrief {
             "they say it is right. Say \"That's all I need\" only in the reply right after the last detail the car facts " +
             "list is saved, never to open a reply about something else. Then help with what the user called about. "
 
-    private fun detailsMissing(car: CarSnapshot): Boolean = (setupOf(car) ?: firstCar).gaps.isNotEmpty()
+    private fun detailsMissing(car: CarSnapshot): Boolean = car !is CarSnapshot.Guest && (setupOf(car) ?: firstCar).gaps.isNotEmpty()
+
+    private val GUEST_GUIDE =
+        "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
+            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. When they want their own car again, call " +
+            "${OttoTool.UseGarageCar.toolName}. "
 
     private val CONSULT_GUIDE =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
@@ -167,12 +172,13 @@ object OttoBrief {
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
+        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
 
     private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
-        CarSnapshot.NoCar -> null
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
         is CarSnapshot.NotScanned -> car.setup
         is CarSnapshot.Scanned -> car.setup
     }
@@ -188,8 +194,7 @@ object OttoBrief {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
-        add("- Trouble codes: ${car.codesSaid}.")
-        if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")
+        addAll(ScanFacts.lines(car.codes, car.notRead))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }

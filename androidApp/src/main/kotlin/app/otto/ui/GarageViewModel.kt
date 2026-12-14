@@ -8,6 +8,7 @@ import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.model.CarId
@@ -59,6 +60,10 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
 
     fun claimScannedCar(car: CarId) {
         viewModelScope.launch { scanning.claim(car) }
+    }
+
+    fun notMine(check: (ReadEnd.Looked) -> Unit) {
+        viewModelScope.launch { scanning.notMine()?.let(check) }
     }
 
     fun dismissScan() {

@@ -7,21 +7,47 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class PastCallsRecord(val calls: List<PastCallRecord>) {
-    fun calls(): List<PastCall> = calls.map(PastCallRecord::call)
+internal data class PastCallsRecord(
+    val calls: List<PastCallRecord>,
+    val serverDeletes: List<Long> = emptyList(),
+    val serverDeletesEvery: Boolean = false,
+) {
+    fun kept(): PastCalls.Kept = PastCalls.Kept(calls.map(PastCallRecord::call), deletes())
+
+    private fun deletes(): List<ServerDelete> =
+        if (serverDeletesEvery) listOf(ServerDelete.EveryCall) else serverDeletes.map { ServerDelete.OneCall(Instant.fromEpochMilliseconds(it)) }
 
     companion object {
-        fun of(calls: List<PastCall>) = PastCallsRecord(calls.map(PastCallRecord::of))
+        fun of(kept: PastCalls.Kept) = PastCallsRecord(
+            kept.calls.map(PastCallRecord::of),
+            kept.serverDeletes.filterIsInstance<ServerDelete.OneCall>().map { it.started.toEpochMilliseconds() },
+            ServerDelete.EveryCall in kept.serverDeletes,
+        )
     }
 }
 
 @Serializable
-internal data class PastCallRecord(val startedMs: Long, val car: String? = null, val lengthMs: Long, val lines: List<PastLineRecord>, val carId: String? = null) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), carId?.let(::CarId))
+internal data class PastCallRecord(
+    val startedMs: Long,
+    val car: String? = null,
+    val lengthMs: Long,
+    val lines: List<PastLineRecord>,
+    val tools: List<String> = emptyList(),
+    val training: TrainingCopy = TrainingCopy.Withheld,
+    val carId: String? = null,
+) {
+    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, carId?.let(::CarId))
 
     companion object {
-        fun of(call: PastCall) =
-            PastCallRecord(call.started.toEpochMilliseconds(), call.car, call.length.inWholeMilliseconds, call.lines.map(PastLineRecord::of), call.carId?.value)
+        fun of(call: PastCall) = PastCallRecord(
+            call.started.toEpochMilliseconds(),
+            call.car,
+            call.length.inWholeMilliseconds,
+            call.lines.map(PastLineRecord::of),
+            call.tools,
+            call.training,
+            call.carId?.value,
+        )
     }
 }
 

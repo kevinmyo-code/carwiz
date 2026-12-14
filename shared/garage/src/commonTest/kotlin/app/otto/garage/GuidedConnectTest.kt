@@ -126,6 +126,19 @@ class GuidedConnectTest {
         assertEquals(GuidedStep.FirstRead(obdLink, emptyList(), gti), guided.connect(within = 8.seconds))
     }
 
+    @Test
+    fun aReadOfTheUsersCarStillRunningWhenTheCallMovesToAGuestCarFilesNothingAndIsNotGivenLater() = runTest {
+        radio.sightings = seen(20L to obdLink)
+        radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
+        val watch = watch()
+        assertEquals(GuidedStep.StillTrying(GuidedStage.Searching), watch.guided.connect(within = 8.seconds))
+        watch.callOnGuest()
+        testScheduler.advanceTimeBy(30.seconds)
+        runCurrent()
+        assertEquals(emptyList(), saved.load().car(gti)!!.scans)
+        assertTrue(watch.guided.connect(within = 8.seconds) !is GuidedStep.Looked)
+    }
+
     private fun everySecond(adapter: NearbyAdapter) = flow {
         while (true) {
             delay(1.seconds)
