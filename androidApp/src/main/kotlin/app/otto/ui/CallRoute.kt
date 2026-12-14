@@ -35,7 +35,12 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
     val leave = { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
     BackHandler(onBack = leave)
     KeepScreenOn()
-    BluetoothPrompt(state.bluetooth.takeUnless { state.call.over }, viewModel::bluetoothPrompted, viewModel::bluetoothAnswered)
+    BluetoothPrompt(
+        state.bluetooth.takeUnless { state.call.over },
+        viewModel::bluetoothPrompted,
+        viewModel::bluetoothAnswered,
+        viewModel::bluetoothUnanswered,
+    )
     CallScreen(
         state = state,
         onType = viewModel::type,

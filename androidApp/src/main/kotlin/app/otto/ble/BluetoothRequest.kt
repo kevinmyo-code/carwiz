@@ -5,17 +5,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
 
-enum class BluetoothAsk { Nothing, Prompt, InSettings }
+enum class BluetoothAsk { Nothing, Prompt, Showing, InSettings }
 
 class BluetoothRequest {
     private val asking = MutableStateFlow(BluetoothAsk.Nothing)
 
     val ask: StateFlow<BluetoothAsk> = asking.asStateFlow()
 
-    fun missing(): BluetoothAsk = asking.updateAndGet { if (it == BluetoothAsk.InSettings) it else BluetoothAsk.Prompt }
+    fun missing(): BluetoothAsk = asking.updateAndGet {
+        when (it) {
+            BluetoothAsk.Nothing, BluetoothAsk.Prompt -> BluetoothAsk.Prompt
+            BluetoothAsk.Showing, BluetoothAsk.InSettings -> it
+        }
+    }
 
-    fun dropPrompt() {
-        asking.compareAndSet(BluetoothAsk.Prompt, BluetoothAsk.Nothing)
+    fun prompted() {
+        asking.compareAndSet(BluetoothAsk.Prompt, BluetoothAsk.Showing)
+    }
+
+    fun unanswered() {
+        asking.compareAndSet(BluetoothAsk.Showing, BluetoothAsk.Nothing)
     }
 
     fun answered(access: BluetoothAccess) {
@@ -23,5 +32,9 @@ class BluetoothRequest {
             BluetoothAccess.InSettings -> BluetoothAsk.InSettings
             BluetoothAccess.Allowed, BluetoothAccess.AskAgain -> BluetoothAsk.Nothing
         }
+    }
+
+    fun newCall() {
+        asking.value = BluetoothAsk.Nothing
     }
 }

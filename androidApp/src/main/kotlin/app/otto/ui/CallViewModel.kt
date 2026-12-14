@@ -44,7 +44,7 @@ class CallViewModel(private val current: CurrentCall, private val bluetooth: Blu
 
     fun start(mode: AudioMode) {
         photoTrouble.value = null
-        bluetooth.dropPrompt()
+        bluetooth.newCall()
         onScreen.value = true
         current.start(mode)
     }
@@ -63,7 +63,12 @@ class CallViewModel(private val current: CurrentCall, private val bluetooth: Blu
 
     fun bluetoothPrompted() {
         log.write("bluetooth permission prompt shown")
-        bluetooth.dropPrompt()
+        bluetooth.prompted()
+    }
+
+    fun bluetoothUnanswered() {
+        log.write("bluetooth permission prompt ended with no answer")
+        bluetooth.unanswered()
     }
 
     fun bluetoothAnswered(access: BluetoothAccess) {

@@ -12,10 +12,10 @@ import app.otto.ble.bluetoothAccess
 import app.otto.ble.bluetoothPermissions
 
 @Composable
-fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit) {
+fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit, onUnanswered: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current) { "the Bluetooth prompt needs an activity" }
-    val prompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        onAnswered(activity.bluetoothAccess())
+    val prompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        if (answers.isEmpty()) onUnanswered() else onAnswered(activity.bluetoothAccess())
     }
     LaunchedEffect(ask) {
         if (ask == BluetoothAsk.Prompt) {

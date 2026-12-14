@@ -24,6 +24,8 @@ import app.otto.voice.MIC_PERMISSION
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Duration
@@ -44,6 +46,7 @@ class CallRouteTest {
 
     private val chatOnly = CallScreenState(CallState.Listening, emptyList(), AudioMode.ChatOnly, length = { Duration.ZERO })
     private val bluetooth = BluetoothRequest()
+    private lateinit var calls: CallViewModel
     private val viewModel = CallViewModel(
         CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
         bluetooth,
@@ -149,12 +152,55 @@ class CallRouteTest {
         current.close()
     }
 
+    @Test
+    fun aSecondStopWhileThePromptIsUpShowsNoSecondPrompt() {
+        val current = liveCallScreen()
+        bluetooth.missing()
+        compose.waitForIdle()
+        val first = shadowOf(compose.activity).lastRequestedPermission
+        bluetooth.missing()
+        compose.waitForIdle()
+        assertSame(first, shadowOf(compose.activity).lastRequestedPermission)
+        current.close()
+    }
+
+    @Test
+    fun aPromptThatEndsWithNoAnswerIsNotReadAsARefusalAndAsksAgainNextTime() {
+        val current = liveCallScreen()
+        bluetooth.missing()
+        compose.waitForIdle()
+        val first = shadowOf(compose.activity).lastRequestedPermission
+        answerThePrompt(askAgain = false, answered = false)
+        compose.onNodeWithText(APP_SETTINGS).assertDoesNotExist()
+        bluetooth.missing()
+        compose.waitForIdle()
+        assertNotSame(first, shadowOf(compose.activity).lastRequestedPermission)
+        current.close()
+    }
+
+    @Test
+    fun aNewCallAsksOnceAgainAfterARefusalForGood() {
+        val current = liveCallScreen()
+        bluetooth.missing()
+        compose.waitForIdle()
+        val first = shadowOf(compose.activity).lastRequestedPermission
+        answerThePrompt(askAgain = false)
+        current.close()
+        compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
+        compose.waitForIdle()
+        compose.onNodeWithText(APP_SETTINGS).assertDoesNotExist()
+        bluetooth.missing()
+        compose.waitForIdle()
+        assertNotSame(first, shadowOf(compose.activity).lastRequestedPermission)
+        current.close()
+    }
+
     private fun liveCallScreen(): CurrentCall {
         val app = compose.activity.application
         shadowOf(app).denyPermissions(*bluetoothPermissions().toTypedArray())
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
-        val calls = CallViewModel(current, bluetooth, VoiceLog {})
+        calls = CallViewModel(current, bluetooth, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent {
             val screen by calls.screen.collectAsState()
@@ -164,15 +210,12 @@ class CallRouteTest {
         return current
     }
 
-    private fun answerThePrompt(askAgain: Boolean) {
+    private fun answerThePrompt(askAgain: Boolean, answered: Boolean = true) {
         val asked = checkNotNull(shadowOf(compose.activity).lastRequestedPermission)
         asked.requestedPermissions.forEach { shadowOf(compose.activity.packageManager).setShouldShowRequestPermissionRationale(it, askAgain) }
+        val names = if (answered) asked.requestedPermissions else emptyArray()
         compose.runOnUiThread {
-            compose.activity.onRequestPermissionsResult(
-                asked.requestCode,
-                asked.requestedPermissions,
-                IntArray(asked.requestedPermissions.size) { PackageManager.PERMISSION_DENIED },
-            )
+            compose.activity.onRequestPermissionsResult(asked.requestCode, names, IntArray(names.size) { PackageManager.PERMISSION_DENIED })
         }
         compose.waitForIdle()
         shadowOf(compose.activity).clearNextStartedActivities()

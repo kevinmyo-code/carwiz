@@ -83,6 +83,14 @@ class GarageAdapterSetupTest {
     }
 
     @Test
+    fun aSecondMissingPermissionWhileThePromptIsUpStillSendsTheUserToThePrompt() = runTest {
+        result(GuidedStep.Stopped(ScanProblem.NotAllowed))
+        bluetooth.prompted()
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionMissing), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(BluetoothAsk.Showing, bluetooth.ask.value)
+    }
+
+    @Test
     fun aPermissionTurnedDownForGoodSendsOttoToTheAppSettingsInsteadOfThePrompt() = runTest {
         bluetooth.answered(BluetoothAccess.InSettings)
         assertEquals(SetupResult.Stopped(SetupStop.PermissionInSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))

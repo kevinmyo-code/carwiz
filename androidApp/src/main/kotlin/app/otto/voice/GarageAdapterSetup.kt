@@ -39,7 +39,7 @@ class GarageAdapterSetup(
 
     private fun permissionStop(): SetupStop = when (bluetooth.missing()) {
         BluetoothAsk.InSettings -> SetupStop.PermissionInSettings
-        BluetoothAsk.Prompt, BluetoothAsk.Nothing -> SetupStop.PermissionMissing
+        BluetoothAsk.Prompt, BluetoothAsk.Showing, BluetoothAsk.Nothing -> SetupStop.PermissionMissing
     }
 
     private fun stopFor(cut: SearchCut): SetupStop = when (cut) {
