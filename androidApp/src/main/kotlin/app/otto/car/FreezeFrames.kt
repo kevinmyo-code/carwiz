@@ -14,19 +14,24 @@ import app.otto.voice.StoredFrame
 fun storedFrame(read: CallRead<FreezeFrame>, units: Units): StoredFrame = read.answered(StoredFrame::Unavailable) { frame ->
     when (frame) {
         FreezeFrame.NoneStored -> StoredFrame.NoneStored
-        is FreezeFrame.Stored -> frame(frame, units)
+        is FreezeFrame.Stored -> storedFrame(frame, units)
     }
 }
 
-private fun frame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
+fun storedFrame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
     code = frame.code.value,
     meaning = (SaeCodeMeanings.of(frame.code) as? CodeMeaning.Known)?.text,
-    values = frame.values.entries.sortedBy { it.key.ordinal }.map { (pid, reading) ->
+    values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) ->
         val shown = pid.unit.shownIn(units)
         FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of), shown.signed)
     },
     notInFrame = LivePid.entries.filter { it !in frame.values }.map { it.labelIn(frame.oxygenSensors) },
 )
+
+private val SAID_FIRST = listOf(LivePid.EngineSpeed, LivePid.VehicleSpeed, LivePid.EngineLoad, LivePid.CoolantTemperature)
+
+private val LivePid.saidOrder: Int
+    get() = SAID_FIRST.indexOf(this).takeIf { it >= 0 } ?: (SAID_FIRST.size + ordinal)
 
 private fun measured(reading: Reading<Double>, shown: (Double) -> Double): Measured = when (reading) {
     is Reading.Read -> Measured.Value(shown(reading.value))
