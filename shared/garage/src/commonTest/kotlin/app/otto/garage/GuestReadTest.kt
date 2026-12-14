@@ -128,6 +128,41 @@ class GuestReadTest {
         assertEquals(before, file.text)
     }
 
+    @Test
+    fun aVinlessGarageCarWhoseToldDetailsMatchNeverClaimsAGuestRead() = runTest {
+        saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
+        val before = file.text
+        val scanning = scanning()
+        assertIs<ReadEnd.Looked>(scanning.read(obdLink, ScanUse.Guest))
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
+        assertEquals(emptyList(), saved.load().car(CarId("told"))!!.scans)
+        assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
+    fun aRefreshAfterAGuestReadFilesNothingFromTheGuestCar() = runTest {
+        civicInTheGarage()
+        saved.update { it.select(civic) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        val scanning = scanning()
+        scanning.read(obdLink, ScanUse.Guest)
+        val before = file.text
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
+        assertEquals(emptyList(), saved.load().car(civic)!!.scans)
+    }
+
+    @Test
+    fun aRefreshAfterAGuestReadStillFilesAnExactVinMatch() = runTest {
+        civicInTheGarage()
+        val scanning = scanning()
+        scanning.read(obdLink, ScanUse.Guest)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+    }
+
     private fun TestScope.guidedWatch(radio: FakeRadio) = CarWatch(
         backgroundScope,
         radio,

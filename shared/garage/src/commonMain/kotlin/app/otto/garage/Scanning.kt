@@ -73,7 +73,7 @@ class Scanning(
     private val readsInFlight = MutableStateFlow(0)
     private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
-    private var linkedCar: CarId? = null
+    private var linked: LinkedCar = LinkedCar.Unknown
 
     val state: StateFlow<ScanState> = current.asStateFlow()
 
@@ -127,7 +127,7 @@ class Scanning(
             log("read of ${adapter.address} skipped: a scan waits for the user to name its car")
             return ReadEnd.Unfiled(pending.scan)
         }
-        linkedCar = null
+        linked = LinkedCar.Unknown
         log("connect ${adapter.address} ${adapter.name}")
         val known = garage.load().adapters[adapter.address]
         val outcome = when (val connection = read(adapter, known, frameWantedFor(target?.let(FilingTarget::UserPicked)))) {
@@ -153,7 +153,7 @@ class Scanning(
         val id = newId()
         garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
         log("added car ${id.value}")
-        linkedCar = id
+        linked = LinkedCar.Own(id)
         current.value = ScanState.Found(id)
     }
 
@@ -165,6 +165,7 @@ class Scanning(
 
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
+        linked = LinkedCar.Guest
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
     }
@@ -176,6 +177,7 @@ class Scanning(
             return file(scan, null, mark, prepare)
         }
         current.value = ScanState.Idle
+        linked = LinkedCar.Guest
         return looked(scan)
     }
 
@@ -196,7 +198,7 @@ class Scanning(
     }
 
     private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark) {
-        when (val connection = readOpenLink(adapter, frameWantedFor(linkedCar?.let(FilingTarget::LastRead)))) {
+        when (val connection = readOpenLink(adapter, frameWantedFor(linked.own?.let(FilingTarget::LastRead)))) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark)
@@ -207,13 +209,17 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
+        if (linked == LinkedCar.Guest && !garage.load().ownsVinOf(scan)) {
+            log("refresh dropped: the link reads a guest car")
+            return
+        }
         val firstScanDecode = garage.load().firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
         val unknownVin = garage.editUnlessErasedSince(mark) { before ->
-            val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linkedCar, firstScanDecode)
+            val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linked.own, firstScanDecode)
             after to after.hasNoCarWithVinOf(scan)
         } ?: return
         when {
-            !unknownVin -> logOdometerWithoutVin(scan, linkedCar)
+            !unknownVin -> logOdometerWithoutVin(scan, linked.own)
             firstScanDecode != null -> offer(scan, firstScanDecode)
             else -> log("refresh dropped: its VIN matches no car")
         }
@@ -335,7 +341,7 @@ class Scanning(
             }
         } ?: return fail(ScanProblem.LinkLost, target)
         if (received is Received.Saved) {
-            linkedCar = received.car
+            linked = LinkedCar.Own(received.car)
             logOdometerWithoutVin(scan, received.car)
         }
         current.value = when (received) {
@@ -347,6 +353,8 @@ class Scanning(
             is Received.UnknownCar -> ReadEnd.Unfiled(scan)
         }
     }
+
+    private fun Garage.ownsVinOf(scan: Scan): Boolean = (scan.reads.vin as? Reading.Read)?.value?.let(::carWith) != null
 
     private fun Garage.hasNoCarWithVinOf(scan: Scan): Boolean {
         val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
