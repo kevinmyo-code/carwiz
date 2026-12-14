@@ -250,7 +250,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             ScriptedVoice(quiet(12_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf("")),
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1))),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

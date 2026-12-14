@@ -24,7 +24,12 @@ class OttoCall(
 ) {
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
-    private val timer = TurnTimer(clock, TurnMarkLog(log))
+    private val recentMarks = RecentTurnMarks()
+    private val markLog = TurnMarkLog(log)
+    private val timer = TurnTimer(clock) { mark ->
+        markLog.mark(mark)
+        recentMarks.mark(mark)
+    }
     private val carTools = car
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
@@ -32,7 +37,10 @@ class OttoCall(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
-        ModelAndTools(vendors.model, car, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random)),
+        ModelAndTools(
+            vendors.model, car, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
+            FeedbackTool(vendors.feedback, recentMarks, log),
+        ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
         timer,

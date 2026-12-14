@@ -16,7 +16,13 @@ class ResumeAfterHoldTest {
     private val threeSentences = listOf(ModelEvent.Text("One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
     private val okay = listOf(ModelEvent.Text("Okay."))
 
-    private class Parts(scope: TestScope, rounds: List<List<ModelEvent>>, nextTokenMs: Long = 0, firstAudioMs: List<Long> = listOf(250)) {
+    private class Parts(
+        scope: TestScope,
+        rounds: List<List<ModelEvent>>,
+        nextTokenMs: Long = 0,
+        firstAudioMs: List<Long> = listOf(250),
+        feedback: FeedbackBox = unusedFeedbackBox,
+    ) {
         val clock = TestClock(scope.testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock, firstAudioMs = firstAudioMs)
@@ -26,7 +32,7 @@ class ResumeAfterHoldTest {
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, FakeAudioRouting(), holds),
-            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant),
+            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, feedback),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = gtiWithACatalystCode),
             FakeVehicleKnowledge(),
@@ -225,5 +231,25 @@ class ResumeAfterHoldTest {
         delay(2_000)
         calling.cancel()
         assertEquals(ModelMessage.OttoSaid("One. Two. Three.\n"), parts.model.asked.last().conversation.filterIsInstance<ModelMessage.OttoSaid>().last())
+    }
+
+    @Test
+    fun aHoldLongerThanTheResayLimitVoidsAReadBackTheUserNeverHeard() = runTest {
+        val box = FakeFeedbackBox()
+        val readBack = listOf(ModelEvent.ToolCall(OttoTool.SendFeedback.toolName, mapOf("type" to "suggestion", "summary" to "the app should show your fuel economy")))
+        val parts = Parts(this, listOf(readBack, okay), feedback = box)
+        val calling = launch { parts.call.run() }
+        delay(3_000)
+        parts.call.type("I have a suggestion: the app should show my fuel economy.")
+        delay(1_050)
+        parts.hold()
+        delay(CallCoordinator.RESAY_WITHIN + 1.minutes)
+        parts.release()
+        delay(3_000)
+        parts.call.type("Yes.")
+        delay(3_000)
+        calling.cancel()
+        assertEquals(emptyList(), box.sent)
+        assertTrue("feedback voided" in parts.log, "log ${parts.log}")
     }
 }

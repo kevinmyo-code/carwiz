@@ -80,7 +80,7 @@ class KnownIssuesWarmUpTest {
         issues.want(gtiNotSetUp)
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(saveM3), listOf(saveM3), listOf(ModelEvent.Text("Saved."))))
         val tools = FakeCarTools(mapOf("save_car_details" to "Saved make BMW, model M3, year 2011."), snapshot = gtiNotSetUp, carAfter = mapOf("save_car_details" to m3Car))
-        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1))).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).toList()
+        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).toList()
         runCurrent()
         assertEquals(listOf(m3), knowledge.asked)
     }
