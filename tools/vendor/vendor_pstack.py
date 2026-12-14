@@ -15,6 +15,7 @@ Skills link to `../../docs/harness/claude-code.md` and `../../README.md`, which 
 Changes from upstream:
 - `bro` is skipped. The repository has the owner's own `bro`.
 - `poteto-agent` gets `model: opus`, because Claude Code rejects the Cursor model slug.
+- Doc links into upstream `automations/` point at GitHub, because the automations are not copied.
 
 Safe to rerun. It replaces what it copied before and touches nothing else.
 """
@@ -25,6 +26,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+UPSTREAM_AUTOMATIONS = "https://github.com/cursor/plugins/blob/main/pstack/automations/"
 SKIP_SKILLS = {"bro"}
 
 
@@ -41,7 +43,12 @@ def main():
 	for skill in skills:
 		replace_dir(skill, claude / "skills" / skill.name)
 	replace_dir(src / "docs", claude / "docs")
-	shutil.copyfile(src / "README.md", claude / "README.md")
+	for doc in (claude / "docs").rglob("*.md"):
+		text = doc.read_text(encoding="utf-8")
+		if "../../automations/" in text:
+			doc.write_text(text.replace("../../automations/", UPSTREAM_AUTOMATIONS), encoding="utf-8", newline="")
+	readme = (src / "README.md").read_text(encoding="utf-8")
+	(claude / "README.md").write_text(readme.replace("./automations/", UPSTREAM_AUTOMATIONS), encoding="utf-8", newline="")
 	(claude / "agents").mkdir(exist_ok=True)
 	for agent in (src / "agents").glob("*.md"):
 		text = agent.read_text(encoding="utf-8")
