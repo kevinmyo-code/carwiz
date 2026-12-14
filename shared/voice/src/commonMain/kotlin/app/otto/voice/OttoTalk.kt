@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 class OttoTalk(
     private val job: Job,
     val count: TalkCount,
+    val asker: TurnAsker,
     private val onCut: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit,
     private val canResume: Boolean = false,
     private val silence: () -> Unit = {},

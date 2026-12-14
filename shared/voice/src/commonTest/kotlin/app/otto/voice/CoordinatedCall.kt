@@ -19,13 +19,14 @@ internal class CoordinatedCall(
     heard: List<String> = listOf("Any codes on my car?"),
     replyAudioPlays: Boolean = false,
     playingAfterFinishMs: Long = 0,
+    failingSpeaks: Set<Int> = emptySet(),
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
     val timer = TurnTimer(scope.testScheduler.timeSource, marks)
     val speechToText = FakeSpeechToText(clock, heard = heard, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
     val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal, requested = timer::modelRequested)
-    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn, replyAudioPlays, playingAfterFinishMs)
+    val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn, replyAudioPlays, playingAfterFinishMs, failingSpeaks)
     val coordinator = CallCoordinator(
         voice,
         turns,
