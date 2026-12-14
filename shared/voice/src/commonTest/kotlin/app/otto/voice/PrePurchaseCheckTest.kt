@@ -85,7 +85,7 @@ class PrePurchaseCheckTest {
             facts,
         )
         assertTrue(
-            "- Since the codes were last cleared: 2485 miles driven and 120 warm-ups since the codes were cleared, and 0 of 8 readiness monitors not " +
+            "- Recent clear check: 2485 miles driven and 120 warm-ups since the codes were cleared, and 0 of 8 readiness monitors not " +
                 "complete. No sign of a recent clear." in facts,
             facts,
         )
@@ -97,7 +97,7 @@ class PrePurchaseCheckTest {
     @Test
     fun aFriendsCarGetsNoChecklistLinesEvenWhenTheReadHoldsThem() = runTest {
         val facts = factsAfterARead("friend").first
-        listOf("Lead with this", "Permanent codes", "codes were last cleared", "dashboard", GuestCarFacts.NO_VERDICT).forEach {
+        listOf("Lead with this", "Permanent codes", "Recent clear check", "dashboard", GuestCarFacts.NO_VERDICT).forEach {
             assertFalse(it in facts, "$it\n$facts")
         }
         assertTrue("- Odometer, read from the car just now: 61235 miles.\n" in facts, facts)
@@ -118,7 +118,7 @@ class PrePurchaseCheckTest {
         assertEquals(emptyList(), signs(unsupported))
         val facts = factsAfterARead("buying", scan.copy(prePurchase = unsupported)).first
         assertTrue(
-            "- Since the codes were last cleared: distance not read (the car's computer did not answer that request; it may not support it) and " +
+            "- Recent clear check: distance not read (the car's computer did not answer that request; it may not support it) and " +
                 "warm-ups not read (the car's computer did not answer that request; it may not support it) since the codes were cleared" in facts,
             facts,
         )

@@ -12,7 +12,7 @@ internal object PrePurchaseFacts {
         val read = checked(guest) ?: return listOf(NOT_CHECKED)
         return listOfNotNull(
             permanentLine(read.permanent),
-            "- Since the codes were last cleared: ${clearWords(read, units)}. No sign of a recent clear.".takeIf { RecentClear.signs(read).isEmpty() },
+            "- Recent clear check: ${clearWords(read, units)}. No sign of a recent clear.".takeIf { RecentClear.signs(read).isEmpty() },
         )
     }
 
