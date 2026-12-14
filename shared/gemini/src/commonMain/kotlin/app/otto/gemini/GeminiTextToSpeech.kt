@@ -35,11 +35,15 @@ class GeminiTextToSpeech(private val gemini: GeminiStream, private val counting:
         var heard = false
         val styledOrPlain = audioOf(sentence, GeminiToneStyle.of(tone)).onEach { heard = true }.catch { refused ->
             if (heard || (refused as? GeminiFailed)?.status != BAD_REQUEST) throw refused
-            styled = false
-            log.write("tts_style_refused tone=${tone.word}")
-            emitAll(audioOf(sentence, style = null))
+            emitAll(audioOf(sentence, style = null).onEach { styleOff(tone) })
         }
         emitAll(styledOrPlain)
+    }
+
+    private fun styleOff(tone: Tone) {
+        if (!styled) return
+        styled = false
+        log.write("tts_style_refused tone=${tone.word}")
     }
 
     private fun audioOf(sentence: String, style: String?): Flow<ReplyAudio> = flow {

@@ -24,15 +24,19 @@ class GeminiToneStyleTest {
         return part["speechMetadata"]?.jsonObject?.getValue("style")?.jsonPrimitive?.content
     }
 
-    private class RefusesStyles(private val status: Int, private val fixture: FakeGeminiStream = FakeGeminiStream("tts/speech.sse")) : GeminiStream by fixture {
+    private class RefusesStyles(
+        private val status: Int,
+        private val plainToo: Boolean = false,
+        private val fixture: FakeGeminiStream = FakeGeminiStream("tts/speech.sse"),
+    ) : GeminiStream by fixture {
         val asked = mutableListOf<JsonObject>()
 
         override suspend fun countTurn() = Unit
 
         override fun events(model: String, body: JsonObject): Flow<JsonObject> {
             asked += body
-            val styled = "speechMetadata" in body.toString()
-            return if (styled) flow { throw GeminiRefusal.of(model, status, "{\"error\":{\"code\":$status}}") } else fixture.events(model, body)
+            val refused = plainToo || "speechMetadata" in body.toString()
+            return if (refused) flow { throw GeminiRefusal.of(model, status, "{\"error\":{\"code\":$status}}") } else fixture.events(model, body)
         }
     }
 
@@ -67,6 +71,16 @@ class GeminiToneStyleTest {
         assertTrue(audio.isNotEmpty())
         assertEquals(listOf("$advisor, with gentle concern", null, null), stream.asked.map(::styleOf))
         assertEquals(listOf("tts_style_refused tone=concerned"), log)
+    }
+
+    @Test
+    fun aRequestRefusedWithAndWithoutTheStyleFailsAndKeepsTheStyleForTheNextSentence() = runTest {
+        val stream = RefusesStyles(status = 400, plainToo = true)
+        val log = mutableListOf<String>()
+        val speech = GeminiTextToSpeech(stream, backgroundScope, VoiceLog { log += it })
+        repeat(2) { assertFailsWith<GeminiFailed> { speech.speak("Hi.", Tone.Concerned).toList() } }
+        assertEquals(listOf("$advisor, with gentle concern", null, "$advisor, with gentle concern", null), stream.asked.map(::styleOf))
+        assertEquals(emptyList(), log)
     }
 
     @Test
