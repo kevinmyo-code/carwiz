@@ -74,7 +74,7 @@ enum class GateCar(
         val setup = when (snapshot) {
             is CarSnapshot.NotScanned -> snapshot.setup
             is CarSnapshot.Scanned -> snapshot.setup
-            CarSnapshot.NoCar -> error("the preset $key has no car to scan")
+            CarSnapshot.NoCar, is CarSnapshot.Guest -> error("the preset $key has no garage car to scan")
         }
         return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
     }

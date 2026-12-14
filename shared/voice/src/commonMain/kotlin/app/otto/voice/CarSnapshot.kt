@@ -16,6 +16,8 @@ import kotlin.time.Instant
 sealed interface CarSnapshot {
     data object NoCar : CarSnapshot
 
+    data class Guest(val guest: GuestCar) : CarSnapshot
+
     data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
 
     data class Scanned(
@@ -54,6 +56,7 @@ data class OdometerFacts(val readings: OdometerReadings, val asOf: Instant)
 val CarSnapshot.name: String?
     get() = when (this) {
         CarSnapshot.NoCar -> null
+        is CarSnapshot.Guest -> guest.spoken ?: guest.reason.said
         is CarSnapshot.NotScanned -> car
         is CarSnapshot.Scanned -> car
     }
@@ -61,13 +64,14 @@ val CarSnapshot.name: String?
 internal val CarSnapshot.details: CarDetails
     get() = when (this) {
         CarSnapshot.NoCar -> CarDetails.None
+        is CarSnapshot.Guest -> guest.details
         is CarSnapshot.NotScanned -> setup.details
         is CarSnapshot.Scanned -> setup.details
     }
 
 internal val CarSnapshot.knownDetails: Set<CriticalDetail>
     get() = when (this) {
-        CarSnapshot.NoCar -> emptySet()
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> emptySet()
         is CarSnapshot.NotScanned -> setup.knownDetails
         is CarSnapshot.Scanned -> setup.knownDetails
     }

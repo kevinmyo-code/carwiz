@@ -23,7 +23,7 @@ internal object GapQuestion {
     fun inSetup(car: CarSnapshot): Boolean = car == CarSnapshot.NoCar || first(car) != null
 
     fun first(car: CarSnapshot): CriticalGap? = when (car) {
-        CarSnapshot.NoCar -> null
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
         is CarSnapshot.NotScanned -> car.setup.gaps.firstOrNull()
         is CarSnapshot.Scanned -> car.setup.gaps.firstOrNull()
     }

@@ -85,6 +85,19 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "The team reads feedback but does not reply.",
         { FeedbackAsked.parameters },
     ),
+    UseAnotherCar(
+        "use_another_car",
+        "Switch this call to a car that is not the user's own, such as a friend's car or a car the user may buy, as soon as the " +
+            "user says the call is about one. Send the make, model, and year the user gave, and why. Call it again when the user " +
+            "adds one of those details. The car is kept for this call only, and nothing about it is saved.",
+        GuestCarArguments::parameters,
+    ),
+    UseGarageCar(
+        "use_garage_car",
+        "Switch this call back to the user's own car when they want to talk about it again, such as \"back to my Accord\". " +
+            "It says which car the call is about now.",
+        { emptyList() },
+    ),
     ;
 
     companion object {
@@ -107,6 +120,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
                 SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
+                UseAnotherCar, UseGarageCar -> error("${call.name} runs through CallCarTools, which holds the call's car, never through CarTools")
             }
         }
     }
