@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterStart
 import app.otto.obd.DebugLog
+import app.otto.obd.FrameWanted
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.ScanOutcome
@@ -36,6 +37,7 @@ class AdapterLink(
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
     private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
+    private val frameWanted: FrameWanted = FrameWanted.Always,
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -177,7 +179,7 @@ class AdapterLink(
                         current.value = LinkState.Connected(hold.adapter)
                         open.value = start.adapter
                         try {
-                            hold.serve(start.adapter)
+                            hold.serve(start.adapter, frameWanted)
                         } finally {
                             open.value = null
                         }
@@ -215,12 +217,12 @@ class AdapterLink(
             return taken
         }
 
-        suspend fun serve(ready: ReadyAdapter) = coroutineScope {
+        suspend fun serve(ready: ReadyAdapter, frameWanted: FrameWanted) = coroutineScope {
             val answering = launch {
                 for (reply in requests) {
                     scanAsked.tryReceive()
                     try {
-                        reply.complete(Connection.Open(ready.scan()))
+                        reply.complete(Connection.Open(ready.scan(frameWanted)))
                     } finally {
                         reply.complete(if (pausing) Connection.Failed(ScanProblem.Paused) else Connection.Open(ScanOutcome.LinkLost))
                     }

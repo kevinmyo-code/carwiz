@@ -1,5 +1,6 @@
 package app.otto.obd
 
+import app.otto.model.Vin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -47,9 +48,10 @@ class ScanFreezeFrameTest {
     private suspend fun TestScope.scan(
         replies: Map<String, String>,
         delays: Map<String, Duration> = emptyMap(),
+        frameWanted: FrameWanted = FrameWanted.Always,
     ): Pair<CarScan, List<String>> {
         val adapter = FakeAdapter(backgroundScope, replies, delays)
-        val scan = (adapter.oneScan(time = testScheduler.timeSource) as ScanOutcome.Scanned).scan
+        val scan = (adapter.oneScan(time = testScheduler.timeSource, frameWanted = frameWanted) as ScanOutcome.Scanned).scan
         return scan to adapter.sent
     }
 
@@ -83,6 +85,15 @@ class ScanFreezeFrameTest {
         assertEquals(Reading.NotRead.NoData, read.freezeFrame)
         assertEquals(Reading.Read(listOf(DtcCode.parse("P0420")!!)), read.stored)
         assertTrue(read.readiness is Reading.Read)
+    }
+
+    @Test
+    fun aScanNeverAsksForAFrameTheCallerDoesNotWantAndTellsItTheCodesItFound() = runTest {
+        val asked = mutableListOf<Pair<Reading<Vin>, List<DtcCode>>>()
+        val (read, sent) = scan(carWithACode, frameWanted = { vin, stored -> asked += vin to stored; false })
+        assertNull(read.freezeFrame)
+        assertTrue(sent.none { it.startsWith("02") })
+        assertEquals(listOf<Pair<Reading<Vin>, List<DtcCode>>>(Reading.NotRead.NoData to listOf(DtcCode.parse("P0420")!!)), asked)
     }
 
     @Test

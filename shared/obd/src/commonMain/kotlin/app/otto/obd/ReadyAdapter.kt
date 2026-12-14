@@ -29,12 +29,12 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
     private val scansRunning = MutableStateFlow(0)
     private var car: Car? = null
 
-    suspend fun scan(): ScanOutcome = try {
+    suspend fun scan(frameWanted: FrameWanted = FrameWanted.Always): ScanOutcome = try {
         scansRunning.update { it + 1 }
         when (val found = carForAScan()) {
             is CarForAScan.NoCar -> ScanOutcome.NoCar(profile)
             is CarForAScan.NewStandard -> ScanOutcome.NewStandard(profile)
-            is CarForAScan.Found -> ScanOutcome.Scanned(profile, found.car.scan())
+            is CarForAScan.Found -> ScanOutcome.Scanned(profile, found.car.scan(frameWanted))
         }
     } catch (_: LinkClosedException) {
         elm.log("link closed")
@@ -122,13 +122,13 @@ suspend fun <T> ByteLink.openAdapter(
     use(start)
 }
 
-private suspend fun Car.scan(): CarScan {
+private suspend fun Car.scan(frameWanted: FrameWanted): CarScan {
     val vin = vin()
     val stored = codes(CodeKind.Stored)
     return CarScan(
         vin = vin,
         stored = stored,
-        freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty()) freezeFrame() else null,
+        freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty() && frameWanted.wanted(vin, stored.value)) freezeFrame() else null,
         pending = codes(CodeKind.Pending),
         permanent = codes(CodeKind.Permanent),
         readiness = readiness(),
