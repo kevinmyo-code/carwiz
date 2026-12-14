@@ -25,6 +25,7 @@ internal object CarSetupFacts {
 
     fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
         detailsLine(setup.details),
+        ENGINE_NOT_KNOWN.takeIf { setup.details.engine == null && name(setup.details) != null },
         ExactCarFacts.buildLine(setup.details.build),
         ExactCarFacts.decodeLine(setup.decodeWarnings),
         ExactCarFacts.exactLine(setup.exact, setup.details),
@@ -35,11 +36,15 @@ internal object CarSetupFacts {
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
     ) + MaintenanceFacts.lines(setup, units)
 
+    private const val ENGINE_NOT_KNOWN = "- Engine: not known."
+
     fun detailsLine(details: CarDetails): String? {
-        val name = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
-        val parts = listOfNotNull(name, details.engine?.let(ExactCarFacts::engine), details.fuel?.let(fuelWords::getValue))
+        val parts = listOfNotNull(name(details), details.engine?.let(ExactCarFacts::engine), details.fuel?.let(fuelWords::getValue))
         return parts.takeIf { it.isNotEmpty() }?.let { "- Details: ${it.joinToString(", ")}." }
     }
+
+    private fun name(details: CarDetails): String? =
+        listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
     private fun odometerLine(odometer: OdometerFacts, units: Units): String? =
         odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units)}, ${age(it.at, odometer.asOf)}." }
