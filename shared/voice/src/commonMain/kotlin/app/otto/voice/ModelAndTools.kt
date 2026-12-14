@@ -40,6 +40,7 @@ class ModelAndTools(
     private var userSaid: String? = null
     private var replyTone: Tone? = null
     private var wordlessTag: ToneRead? = null
+    private var cue: CueRead? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -51,13 +52,17 @@ class ModelAndTools(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation()
-        return Speculation.start(scope, model, request(heardConversation() + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
+        val heard = heardConversation()
+        val live = LiveBlock.of(tools.live())
+        return Speculation.start(scope, model, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue), timer)
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
         answering = turn
+        val live = speculation?.live ?: LiveBlock.of(tools.live())
+        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, live) }
         conversation += turn
         emitted = 0
         userTurns++
@@ -68,13 +73,13 @@ class ModelAndTools(
         confirming = null
         replyTone = null
         wordlessTag = null
-        val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
         feedback.answered(userTurns, userSaid)?.let { due ->
             sendFeedback(due)
             return@flow
         }
         settleReadBacks(FeedbackOutcome.NOT_SENT)
+        cue?.let(timer::userCue)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
         } finally {
@@ -104,7 +109,7 @@ class ModelAndTools(
         val saidFrom = emitted
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = request(heardConversation(), live, toolsAllowed)
+        val request = request(heardConversation(), live, toolsAllowed, cue?.cue)
         val tag = ToneTag()
         var modelSpoke = false
         try {
@@ -139,7 +144,7 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
         if (words.isEmpty()) return
-        val tone = replyTone ?: (wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
+        val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
             read.tone.also { replyTone = it }
         }
@@ -200,9 +205,9 @@ class ModelAndTools(
 
     private class SaidAt(val index: Int, val from: Int)
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean): ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): ModelRequest {
         val car = quickCheck.seen(tools.car())
-        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, zone, toolsAllowed)
+        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, zone, toolsAllowed, cue)
     }
 
     private fun tidyConversation() {

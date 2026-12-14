@@ -10,4 +10,5 @@ data class ModelRequest(
     val live: LiveBlock,
     val zone: TimeZone,
     val toolsAllowed: Boolean = true,
+    val cue: UserCue? = null,
 )

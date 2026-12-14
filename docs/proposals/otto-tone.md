@@ -1,6 +1,6 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
-Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is not built yet. Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
+Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is built, and Kevin listens to it on a call before merge. See [what pull request 3 built](#what-pull-request-3-built). Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
 
@@ -126,12 +126,13 @@ The style strings live in one place, `GeminiToneStyle`. The clip renderer needs 
 
 ## Noticing a repeat or frustration
 
-`UserCues` (new, `shared/voice`) reads the final transcript and the last turns before the model request. It returns `None`, `Repeat`, or `Frustrated`. Each phrase list is a table in that one file.
+`UserCues` (new, `shared/voice`) reads the final transcript and the last turns before the model request. It returns `None`, `Repeat`, `Frustrated`, or `Swearing`. Each phrase list is a table in that one file.
 
 | Cue | From the user's words | From the turn history |
 | --- | --- | --- |
 | `Repeat` | "say that again", "repeat that", "didn't catch", "didn't hear", "come again", "one more time", or a turn that is only "what", "sorry", "pardon", or "huh". | None on its own. |
-| `Frustrated` | "not listening", "already told you", "that's not what I asked", "this isn't working", "forget it", or swearing. | A second `Repeat` in a row, or the user's question asked again within 2 turns after Otto answered it. |
+| `Frustrated` | "not listening", "already told you", "that's not what I asked", "this isn't working", or "forget it". | A second `Repeat` in a row, or the user's question asked again within 2 turns after Otto answered it. |
+| `Swearing` | Swearing with no other cue. It sets no tone and adds no line. | None. |
 
 The rules favour precision. A false "sorry about that" sounds worse than a missed one.
 
@@ -267,6 +268,19 @@ Kevin has not heard it on a call yet, and the latency bench has not run.
 - [ ] Unit: each phrase in the table, each history rule, and a sentence close to a cue that must not trigger, such as "what does P0420 mean".
 - [ ] Live: on a call, one repeat and one frustrated turn. Each logs its `user_cue` and its tone.
 - [ ] Perf: the latency plan. The cue check runs on text the phone already has, so it should add under 1 ms (inferred).
+
+#### What pull request 3 built
+
+- `UserCues` holds the phrase tables. Each phrase is a whole-word pattern on the lowercased words, with punctuation removed and the three common apostrophes read as one. A repeat phrase must be the whole turn or its end, so "I didn't hear you" and "can you repeat?" are repeats, and "I didn't hear it click this morning" and "repeat that scan for me" are not. "Didn't hear", "didn't catch", "didn't get", and "couldn't hear" need "I" before them. "One more time" counts only after "say that" or a like verb and object, or alone. "What was that?", "what did you say?", "pardon me?", and "excuse me?" count only as the whole turn. "Come again" and "forget it" count only at the start of the turn.
+- Swearing is a small list: fuck and its forms, shit, bullshit, damn it, dammit, goddamn, wtf, and bloody hell. "Damn" alone does not count.
+- Swearing with no other cue is its own cue, `Swearing`, by Kevin's ruling on #246, 2026-12-13: "swearing alone changes nothing; the model picks the tone". It forces no tone and adds no line, so the model's tag stands, and the turn logs `user_cue cue=swearing source=words`. A user who swears at a flashing oil light is alarmed, and needs `Steady` and "pull over" first, not an apology. Swearing beside a frustrated phrase is still `Frustrated`, and beside a repeat phrase is a `Repeat`.
+- A question asked again means the same words, of four or more, as one of the user's last two turns, that Otto answered in words with no tool call. It does not count when Otto's last line ends in a question mark, so the same answer to Otto's next question, such as "I have no idea" in the quick check, is not frustration. It does not count when the turn's request holds live values, so asking for the coolant temperature twice is polling. It does not count after a tool answered, so asking again after "I can't reach the adapter" is a retry. The check reads the live values of the current turn, not of the earlier ask, because the conversation does not record them.
+- A second repeat in a row counts as frustration only when Otto said something after the first. Two repeats with no Otto words between are one `Repeat` if Otto said something earlier, and no cue otherwise.
+- A frustrated phrase wins over a repeat phrase in the same turn. A repeat before Otto has said anything is no cue, so the model answers it as it would any turn.
+- Otto answers a repeat through the model, with `Slower` forced and the repeat line added, as the plan says. The app does not speak the last reply again word for word, because the plan asks for a shorter answer in simpler words, and the last reply may have been cut or may hold a tool's check-in line.
+- `ModelRequest.cue` carries the cue for its turn only. The Gemini adapter adds the cue's line after the live values in the latest user message. The stored history keeps the user's own words. A speculative request reads the cue from its guess, so a kept guess carries the same cue.
+- `ToneGuard` acts only on `Relaxed`, so a forced `Sorry` or `Slower` passes it unchanged. App-written lines stay `Advisor`.
+- The brief did not change.
 
 ## Tests
 
