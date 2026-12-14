@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
@@ -250,7 +251,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             ScriptedVoice(quiet(12_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf("")),
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, TimeZone.UTC),
             FakeSpeechOut(clock),
             FakeMemory(),
             timer,

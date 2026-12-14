@@ -45,6 +45,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import app.otto.voice.NoKnowledge
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallViewModelTest {
@@ -85,6 +86,7 @@ class CallViewModelTest {
                 NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },
+                TimeZone.UTC,
                 testScheduler.timeSource,
             )
         },

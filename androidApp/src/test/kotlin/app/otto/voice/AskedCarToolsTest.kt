@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class AskedCarToolsTest {
     private val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
@@ -49,6 +50,7 @@ class AskedCarToolsTest {
         frame = { within -> frame.also { asked += within } },
         tests = { within -> tests.also { asked += within } },
         now = { Instant.DISTANT_PAST },
+        { TimeZone.UTC },
     )
 
     private val frame = FreezeFrame.Stored(

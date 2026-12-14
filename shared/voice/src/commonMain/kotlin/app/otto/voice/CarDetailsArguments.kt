@@ -7,6 +7,7 @@ import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.model.known
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 internal data class HeardOdometer(val said: SaidDistance, val confirmed: Boolean)
 
@@ -72,13 +73,13 @@ internal object CarDetailsArguments {
         ),
     )
 
-    fun heard(arguments: Map<String, String>, units: Units, now: Instant): HeardDetails {
+    fun heard(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardDetails {
         val given = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
         val notUnderstood = mutableListOf<String>()
         fun <T> read(name: String, hint: String? = null, parse: (String) -> T?): T? = given[name]?.let { text ->
             parse(text) ?: null.also { notUnderstood += "$name \"$text\"" + hint?.let { " ($it)" }.orEmpty() }
         }
-        val years = FIRST_VIN_YEAR..yearOf(now) + 1
+        val years = FIRST_VIN_YEAR..CalendarDay.onPhone(now, zone).year + 1
         val year = read(YEAR, "send a model year from ${years.first} to ${years.last}") { wholeNumber(it)?.takeIf { year -> year in years } }
         val liters = read(LITERS, "send liters from ${LITERS_RANGE.start} to ${LITERS_RANGE.endInclusive}, such as 2.0 for a 1998 cc engine") {
             it.toDoubleOrNull()?.takeIf { liters -> liters in LITERS_RANGE }
@@ -109,8 +110,6 @@ internal object CarDetailsArguments {
         val toldNow = details.known() + setOfNotNull(CriticalDetail.Odometer.takeIf { odometer != null })
         return HeardDetails(details, odometer, notKnown.toSet() - toldNow, notUnderstood)
     }
-
-    private fun yearOf(now: Instant): Int = now.toString().substringBefore('-').toInt()
 
     private fun cleanName(text: String): String? =
         text.filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }.trim().take(LONGEST_NAME).trimEnd().ifEmpty { null }

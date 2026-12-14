@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.model.newestFirst
+import kotlinx.datetime.TimeZone
 
 internal object MaintenanceFacts {
     private val LOGGING =
@@ -28,9 +29,9 @@ internal object MaintenanceFacts {
     fun guide(detailsMissing: Boolean): String =
         listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
-    fun lines(setup: CarSetup, units: Units): List<String> = listOfNotNull(
+    fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
-            ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units) },
+            ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units, zone) },
     )
 
     fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {

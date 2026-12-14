@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class GarageMaintenanceBookTest {
     private val now = Instant.parse("2026-12-13T10:00:00Z")
@@ -54,6 +55,7 @@ class GarageMaintenanceBookTest {
         frame = { CallRead.NoAdapter },
         tests = { CallRead.NoAdapter },
         now = { now },
+        { TimeZone.UTC },
     )
 
     private fun log(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("log_service", mapOf(*arguments))

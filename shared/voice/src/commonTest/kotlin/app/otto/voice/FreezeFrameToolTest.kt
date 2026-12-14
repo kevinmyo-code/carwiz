@@ -6,11 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 class FreezeFrameToolTest {
     private val readFrame = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
 
-    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, toolPorts(FakeCarReadings(frame = frame)), Units.UsCustomary, Instant.DISTANT_PAST).told
+    private suspend fun answer(frame: StoredFrame) = OttoTool.answer(readFrame, toolPorts(FakeCarReadings(frame = frame)), Units.UsCustomary, Instant.DISTANT_PAST, TimeZone.UTC).told
 
     @Test
     fun theFrameNamesItsCodeAndGivesEachValueInItsUnitWithWhatItDoesNotHold() = runTest {
