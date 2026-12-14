@@ -35,6 +35,22 @@ class ScanHistoryFactsTest {
 
     private fun reading(miles: Int, at: Instant) = OdometerReading(Miles(miles), at, OdometerSource.Car)
 
+    private val whenCatalystSet = listOf(
+        FrameValue("engine speed", "rpm", 0, Measured.Value(2_100.0)),
+        FrameValue("vehicle speed", "mph", 0, Measured.Value(44.7)),
+        FrameValue("coolant temperature", "°F", 0, Measured.Value(190.4)),
+    )
+
+    @Test
+    fun ottoHearsWhatTheCarRecordedWhenACodeSetOnThatCodesLine() {
+        val code = CodeHistory(catalyst.copy(setAt = whenCatalystSet), first, last, cameBack = null, InLatestScan.Present)
+        assertEquals(
+            "- P0420: first seen 2026-11-01, in the latest scan. " +
+                "Freeze frame when it set: engine speed 2100 rpm, vehicle speed 45 mph, coolant temperature 190 °F.",
+            historyLines(history(listOf(code)))[1],
+        )
+    }
+
     @Test
     fun ottoHearsWhenEachCodeFirstShowedWhetherItIsInTheLatestScanAndWhetherItCameBack() {
         val codes = listOf(
@@ -115,15 +131,20 @@ class ScanHistoryFactsTest {
     @Test
     fun theWorstCaseBlockStaysWithinItsBudget() {
         val longMeaning = "Electric/Auxiliary Transmission Fluid Pump Control Module Internal Temperature Sensor Circuit Range/Performance"
+        val worstFrame = listOf(
+            FrameValue("engine speed", "rpm", 0, Measured.Value(16_383.75)),
+            FrameValue("vehicle speed", "km/h", 0, Measured.Value(255.0)),
+            FrameValue("coolant temperature", "°C", 0, Measured.Value(-40.0)),
+        )
         val codes = (0 until 40).map { index ->
             val gone = InLatestScan.NotPresent(since = last - index.days, monitorsReset = true)
-            CodeHistory(CarCode("P0C" + index.toString().padStart(2, '0'), longMeaning), first, last - index.days, cameBack = last - index.days, gone)
+            CodeHistory(CarCode("P0C" + index.toString().padStart(2, '0'), longMeaning, worstFrame), first, last - index.days, cameBack = last - index.days, gone)
         }
         val span = OdometerSpan(reading(199_000, first), reading(299_000, last))
         val lines = historyLines(history(codes, span, scans = 9_999), Units.Metric)
         assertTrue(lines.size <= 5, "$lines")
         assertTrue(lines.sumOf { it.length } <= ScanHistoryFacts.MOST_CHARS, "${lines.sumOf { it.length }}: $lines")
-        assertTrue(lines.any { it.startsWith("- P0C00 ($longMeaning)") }, "$lines")
+        assertTrue(lines.any { it.startsWith("- P0C00 ($longMeaning)") && it.endsWith("coolant temperature -40 °C.") }, "$lines")
     }
 
     @Test

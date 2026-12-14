@@ -13,9 +13,9 @@ internal object FreezeFrameReport {
         if (frame.notInFrame.isNotEmpty()) add("Not in this freeze frame: ${frame.notInFrame.joinToString()}.")
         add("These values are a snapshot from the moment the code set, read when the call started, not live values.")
     }.joinToString("\n")
+}
 
-    private fun FrameValue.said(): String = when (measured) {
-        is Measured.Value -> "${measured.value.rounded(decimals, signed)} $unit"
-        is Measured.Failed -> "not read (${measured.reason})"
-    }
+internal fun FrameValue.said(): String = when (measured) {
+    is Measured.Value -> "${measured.value.rounded(decimals, signed)} $unit"
+    is Measured.Failed -> "not read (${measured.reason})"
 }

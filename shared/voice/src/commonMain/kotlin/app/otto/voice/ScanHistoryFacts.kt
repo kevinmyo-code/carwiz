@@ -48,8 +48,11 @@ internal object ScanHistoryFacts {
             InLatestScan.NotChecked -> ", not checked in the latest scan"
             is InLatestScan.NotPresent -> ", not present since ${day(now.since, zone)}${cleared(now)}"
         }
-        return "- $named: first seen ${day(code.firstSeen, zone)}$back$latest."
+        return "- $named: first seen ${day(code.firstSeen, zone)}$back$latest.${setAt(code.code)}"
     }
+
+    private fun setAt(code: CarCode): String =
+        if (code.setAt.isEmpty()) "" else " Freeze frame when it set: ${code.setAt.joinToString { "${it.name} ${it.said()}" }}."
 
     private fun cleared(gone: InLatestScan.NotPresent): String =
         if (gone.monitorsReset) ", monitors reset then, so it may have been cleared" else ""
