@@ -15,6 +15,8 @@ class FakeAnswerer(
     private val refusal: Exception? = null,
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
+    val turnsAtMs = mutableListOf<Long>()
+    var owesAppTurn = false
     val asked get() = turns.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
     var askedAtMs: Long? = null
         private set
@@ -40,8 +42,12 @@ class FakeAnswerer(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
+    override fun answers(turn: ModelMessage.AppNoticed): Boolean = owesAppTurn
+
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         turns += turn
+        turnsAtMs += clock.nowMs
+        owesAppTurn = false
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
         if (timeouts > 0) {

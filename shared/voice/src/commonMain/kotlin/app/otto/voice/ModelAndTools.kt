@@ -54,6 +54,8 @@ class ModelAndTools(
         return Speculation.start(scope, model, request(heardConversation() + guess, LiveBlock.of(tools.live()), toolsAllowed = true), timer)
     }
 
+    override fun answers(turn: ModelMessage.AppNoticed): Boolean = tools.setupDue(SetupTrigger.Allowed)
+
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()

@@ -42,6 +42,12 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         marks.mark(TurnMark.TypedTurn)
     }
 
+    fun appTurnStarted() {
+        turnEnd = null
+        lastWord = null
+        marks.mark(TurnMark.AppTurn)
+    }
+
     fun speechToTextSteps(): (SpeechToTextStep) -> Unit {
         val ended = turnEnd ?: return {}
         return { step -> marks.mark(TurnMark.SpeechToTextTail(step, ended.elapsedNow())) }
