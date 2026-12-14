@@ -39,6 +39,7 @@ class ModelAndTools(
     private var userTurns = 0
     private var userSaid: String? = null
     private var replyTone: Tone? = null
+    private var wordlessTag: ToneRead? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
@@ -66,6 +67,7 @@ class ModelAndTools(
         answeredThisTurn = false
         confirming = null
         replyTone = null
+        wordlessTag = null
         val live = speculation?.live ?: LiveBlock.of(tools.live())
         timer.liveInTurn(live)
         feedback.answered(userTurns, userSaid)?.let { due ->
@@ -121,6 +123,7 @@ class ModelAndTools(
                 }
             }
             if (modelSpoke) sayModelWords(tag.end(), tag, said)
+            if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
         }
@@ -136,9 +139,9 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
         if (words.isEmpty()) return
-        val tone = replyTone ?: head.tone.also {
-            replyTone = it
-            timer.toneSet(head)
+        val tone = replyTone ?: (wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
+            timer.toneSet(read)
+            read.tone.also { replyTone = it }
         }
         ottoSpokeThisTurn = true
         said.append(words)

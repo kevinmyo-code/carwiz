@@ -55,6 +55,42 @@ class ReplyToneTest {
     }
 
     @Test
+    fun anUntaggedRoundThatSpeaksTakesTheLastTagOfAnEarlierRoundWithNoWords() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+        val model = model(
+            listOf(ModelEvent.Text("[tone:advisor]"), readCodes),
+            listOf(ModelEvent.Text("[tone:concerned]"), readCodes),
+            listOf(ModelEvent.Text("You have P0420.")),
+        )
+        val said = answerer(model, FakeCarTools(mapOf("read_codes" to "P0420"))).answer(ModelMessage.UserSaid("Any codes?")).toList()
+        assertEquals(listOf(ReplyText("You have P0420.", Tone.Concerned)), said)
+        assertEquals(listOf(TurnMark.ToneSet(Tone.Concerned, ToneSource.Model)), marks.all<TurnMark.ToneSet>())
+    }
+
+    @Test
+    fun anUntaggedReplyAfterAnUntaggedToolRoundIsTheDefault() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+        val model = model(listOf(readCodes), listOf(ModelEvent.Text("No codes.")))
+        val said = answerer(model, FakeCarTools(mapOf("read_codes" to "none"))).answer(ModelMessage.UserSaid("Any codes?")).toList()
+        assertEquals(listOf(ReplyText("No codes.", Tone.Advisor)), said)
+        assertEquals(listOf(TurnMark.ToneSet(Tone.Advisor, ToneSource.Default)), marks.all<TurnMark.ToneSet>())
+    }
+
+    @Test
+    fun aTagFromAnEarlierTurnNeverCarriesOver() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
+        val model = model(
+            listOf(ModelEvent.Text("[tone:concerned]"), readCodes),
+            listOf(ModelEvent.Text("[tone:concerned] You have P0420.")),
+            listOf(ModelEvent.Text("Sure.")),
+        )
+        val otto = answerer(model, FakeCarTools(mapOf("read_codes" to "P0420")))
+        otto.answer(ModelMessage.UserSaid("Any codes?")).toList()
+        val said = otto.answer(ModelMessage.UserSaid("Thanks.")).toList()
+        assertEquals(listOf(ReplyText("Sure.", Tone.Advisor)), said)
+    }
+
+    @Test
     fun theFirstRoundThatSpeaksSetsTheToneForTheWholeReply() = runTest {
         val model = model(
             listOf(ModelEvent.Text("[tone:concerned]Clearing them."), clearCodes),

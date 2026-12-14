@@ -223,7 +223,7 @@ Pull requests 1, 2, and 3 change how Otto sounds, so each one waits for Kevin to
 
 Pull request 1 is #244. It also fixes #240, so the records disclaimer covers only the user's own car. It settles these points that the plan left open.
 
-- The tag of the first model round that has words sets the reply's tone. A tag in a round with no words, such as a round that only calls a tool, sets nothing.
+- The tag of the first model round that has words sets the reply's tone. If that round has no tag, the last tag from an earlier round of the same turn with no words, such as a round that only calls a tool, sets it. Otherwise the tone is `Advisor`. The mark says `source=model` only when a tag was seen.
 - `ToneTag` also drops the whitespace right after a removed tag at the start of the reply, and after a tag that follows whitespace, so no leading or double space reaches the screen.
 - A tag word is ASCII letters, spaces, `_`, or `-`. An unknown word gives `Advisor` and logs `source=unknown`. No rule sets a tone yet, so `source=rule` comes in pull request 3.
 - After a 400 on a styled sentence, the style stays off for the rest of the call only if the unstyled retry returns audio.
