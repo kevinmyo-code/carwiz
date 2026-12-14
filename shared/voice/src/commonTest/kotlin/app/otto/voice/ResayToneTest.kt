@@ -8,15 +8,30 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class ResayToneTest {
     @Test
     fun aReplySaidAgainAfterAHoldKeepsItsTone() = runTest {
+        val (replies, log) = heldAndSaidAgain(ModelEvent.Text("[tone:concerned]One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
+        assertEquals(listOf("One.", "Two.", "Three.", "Two.", "Three."), replies.map { it.first })
+        assertTrue(replies.all { it.second == Tone.Concerned }, "$replies")
+        assertTrue("tone tone=concerned source=model" in log, "$log")
+    }
+
+    @Test
+    fun aRelaxedReplyTheGuardDroppedIsSaidAgainAsTheAdvisor() = runTest {
+        val (replies, _) = heldAndSaidAgain(ModelEvent.Text("[tone:relaxed]Pull over. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
+        assertEquals(listOf("Pull over.", "Two.", "Three.", "Two.", "Three."), replies.map { it.first })
+        assertTrue(replies.all { it.second == Tone.Advisor }, "$replies")
+    }
+
+    private suspend fun TestScope.heldAndSaidAgain(vararg reply: ModelEvent): Pair<List<Pair<String, Tone>>, List<String>> {
         val clock = TestClock(testScheduler.timeSource)
         val speaker = FakeSpeaker(clock)
         val textToSpeech = FakeTextToSpeech(clock)
-        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("[tone:concerned]One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))))
+        val model = FakeLanguageModel(clock, listOf(reply.toList()))
         val holds = MutableStateFlow<CallHold>(CallHold.Released)
         val log = mutableListOf<String>()
         val call = OttoCall(
@@ -39,9 +54,6 @@ class ResayToneTest {
         holds.value = CallHold.Released
         delay(3_000)
         calling.cancel()
-        val replies = textToSpeech.said.drop(1)
-        assertEquals(listOf("One.", "Two.", "Three.", "Two.", "Three."), replies.map { it.first })
-        assertTrue(replies.all { it.second == Tone.Concerned }, "$replies")
-        assertTrue("tone tone=concerned source=model" in log, "$log")
+        return textToSpeech.said.drop(1) to log
     }
 }
