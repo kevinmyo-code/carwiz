@@ -88,7 +88,7 @@ class CallViewModelTest {
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode ->
+        newCall = { mode, _ ->
             OttoCall(
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),

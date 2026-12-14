@@ -9,10 +9,11 @@ class CallCarTools(
     private val guestReads: GuestReads,
     private val zone: () -> TimeZone,
     private val now: () -> Instant = Clock.System::now,
+    start: CallCar = CallCar.Garage,
 ) : CarTools {
-    private var chosen: CallCar = CallCar.Garage
+    private var chosen: CallCar = start
     private val startedOn: String? = garage.car().name
-    private var lastGuest: GuestCar? = null
+    private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
 

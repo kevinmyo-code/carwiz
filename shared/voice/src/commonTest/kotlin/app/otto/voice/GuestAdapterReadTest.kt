@@ -127,6 +127,17 @@ class GuestAdapterReadTest {
     }
 
     @Test
+    fun aCallStartedOnAGuestCarThatHoldsAScanBeginsWithItsFactsAndRecordsIt() = runTest {
+        val guest = GuestCar(CarDetails.None, GuestReason.Other).scanned(scan)
+        val tools = CallCarTools(garage, reads, { TimeZone.UTC }, start = CallCar.Guest(guest))
+        val facts = facts(tools)
+        assertTrue("- Guest car (another car, not in the garage): 2019 Chrysler Pacifica 3.6 L, decoded from its VIN; scanned just now, in this call only." in facts, facts)
+        assertEquals(Opening.UserLeads(car = null), OpeningQuestion.opening(tools.car()))
+        assertEquals("2019 Chrysler Pacifica (guest car)", tools.recorded())
+        assertEquals(0, reads.reads)
+    }
+
+    @Test
     fun aReadThatStopsSaysWhyAndWhatToDo() = runTest {
         reads.next = GuestRead.Stopped(SetupStop.CarSilent)
         val tools = tools()

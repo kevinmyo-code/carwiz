@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.otto.garage.SavedCar
 import app.otto.model.CarId
@@ -32,9 +33,10 @@ class NewCarSheetTest {
 
     private val claimed = mutableListOf<CarId>()
     private val added = mutableListOf<String>()
+    private var justChecked = 0
 
     private fun show(couldBe: List<SavedCar>) = compose.setContent {
-        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onDismiss = {}) }
+        OttoTheme(dark = false) { NewCarSheet(corollaVin, couldBe, onClaim = { claimed += it }, onAdd = { added += it }, onJustCheck = { justChecked++ }, onDismiss = {}) }
     }
 
     @Test
@@ -65,6 +67,15 @@ class NewCarSheetTest {
         assertTrue(other.top() < compose.onNodeWithText("Add a new car").top())
         other.performClick()
         assertEquals(listOf(CarId("New car")), claimed)
+    }
+
+    @Test
+    fun notMineJustChecksTheCarAndNeitherAddsNorClaimsIt() {
+        show(couldBe = listOf(car("Toyota Corolla")))
+        compose.onNodeWithText("Not mine, just check it").performScrollTo().performClick()
+        assertEquals(1, justChecked)
+        assertEquals(emptyList(), added)
+        assertEquals(emptyList(), claimed)
     }
 
     private val ink = OttoColors.Light.ink.toArgb()

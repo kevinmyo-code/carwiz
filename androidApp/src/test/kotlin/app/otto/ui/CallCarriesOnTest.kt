@@ -115,7 +115,7 @@ class CallCarriesOnTest {
         val app = compose.activity.application
         shadowOf(app).denyPermissions(*bluetoothPermissions().toTypedArray())
         shadowOf(app).grantPermissions(MIC_PERMISSION)
-        current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+        current = CurrentCall(MainScope(), newCall = { mode, _ -> chatCall(mode) }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         calls = CallViewModel(current, bluetooth, retry, VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent {

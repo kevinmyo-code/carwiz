@@ -24,8 +24,9 @@ class OttoCall(
     log: VoiceLog,
     zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
+    start: CallCar = CallCar.Garage,
 ) {
-    private val carTools = CallCarTools(car, guestReads, zone)
+    private val carTools = CallCarTools(car, guestReads, zone, start = start)
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
