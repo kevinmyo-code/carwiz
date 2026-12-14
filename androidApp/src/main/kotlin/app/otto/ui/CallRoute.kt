@@ -57,6 +57,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onMute = viewModel::mute,
         onLeave = leave,
         carName = carName,
+        onAnotherCar = viewModel::useAnotherCar,
         callTime = rememberCallTime(state.length),
         mic = mic,
         notificationsOff = rememberNotificationsOff(),

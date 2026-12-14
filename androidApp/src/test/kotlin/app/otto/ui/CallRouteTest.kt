@@ -52,7 +52,7 @@ class CallRouteTest {
     private lateinit var calls: CallViewModel
     private val routeShown = mutableStateOf(true)
     private val viewModel = CallViewModel(
-        CurrentCall(MainScope(), newCall = { error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
+        CurrentCall(MainScope(), newCall = { _, _ -> error("no call in this test") }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST }),
         bluetooth,
         SetupRetry(NoAdapterSetup),
         VoiceLog {},
@@ -72,7 +72,7 @@ class CallRouteTest {
 
     @Test
     fun leavingTheAppKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+        val current = CurrentCall(MainScope(), newCall = { mode, _ -> chatCall(mode) }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, bluetooth, SetupRetry(NoAdapterSetup), VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -84,7 +84,7 @@ class CallRouteTest {
 
     @Test
     fun backLeavesTheCallScreenAndKeepsTheCall() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+        val current = CurrentCall(MainScope(), newCall = { mode, _ -> chatCall(mode) }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, bluetooth, SetupRetry(NoAdapterSetup), VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent { OttoTheme { CallRoute(calls, chatOnly) } }
@@ -97,7 +97,7 @@ class CallRouteTest {
 
     @Test
     fun backOnAnEndedCallClosesIt() {
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+        val current = CurrentCall(MainScope(), newCall = { mode, _ -> chatCall(mode) }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         val calls = CallViewModel(current, bluetooth, SetupRetry(NoAdapterSetup), VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         current.end()
@@ -210,7 +210,7 @@ class CallRouteTest {
         val app = compose.activity.application
         shadowOf(app).denyPermissions(*bluetoothPermissions().toTypedArray())
         shadowOf(app).grantPermissions(MIC_PERMISSION)
-        val current = CurrentCall(MainScope(), newCall = ::chatCall, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+        val current = CurrentCall(MainScope(), newCall = { mode, _ -> chatCall(mode) }, log = VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
         calls = CallViewModel(current, bluetooth, SetupRetry(NoAdapterSetup), VoiceLog {})
         calls.start(AudioMode.ChatOnly)
         compose.setContent {

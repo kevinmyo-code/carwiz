@@ -54,6 +54,7 @@ fun HomeScreen(
     onGarage: () -> Unit,
     onSettings: () -> Unit,
     onOpenCar: (CarId) -> Unit,
+    onAnotherCar: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
     onShown: () -> Unit,
@@ -87,6 +88,7 @@ fun HomeScreen(
         }
         Spacer(Modifier.height(OttoSpace.section))
         if (car != null) CarRow(car, onOpen = { onOpenCar(car.id) }) else NoCarRow(onGarage)
+        SecondButton(stringResource(R.string.another_car), onAnotherCar, Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row))
         PastCallsRow(pastCalls, onPastCalls)
     }
 }
@@ -181,6 +183,7 @@ private fun HomePreview() {
             onGarage = {},
             onSettings = {},
             onOpenCar = {},
+            onAnotherCar = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             onShown = {},

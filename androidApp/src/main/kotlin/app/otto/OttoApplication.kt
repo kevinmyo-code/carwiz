@@ -151,9 +151,9 @@ open class OttoApplication : Application(), BackgroundHost {
     val currentCall: CurrentCall by lazy {
         CurrentCall(
             scope,
-            { mode ->
+            { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, clips, fixedClips, turnModels, units, debugLog, mode)
+                phoneCall(this, vendorWiring, carTools, clips, fixedClips, turnModels, units, debugLog, mode, car)
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

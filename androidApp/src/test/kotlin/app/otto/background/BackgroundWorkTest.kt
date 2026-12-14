@@ -40,7 +40,7 @@ class BackgroundWorkTest {
     private val link = MutableStateFlow<LinkState>(LinkState.Idle)
     private val garage = MutableStateFlow<Garage?>(Garage().add(CarId("gti"), "GTI"))
 
-    private fun TestScope.calls() = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
+    private fun TestScope.calls() = CurrentCall(backgroundScope, { mode, _ -> call(mode) }, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.DISTANT_PAST })
 
     private fun call(mode: AudioMode) = OttoCall(
         mode,

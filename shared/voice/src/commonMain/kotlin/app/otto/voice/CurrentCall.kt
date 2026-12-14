@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 
 class CurrentCall(
     private val scope: CoroutineScope,
-    private val newCall: (AudioMode) -> OttoCall,
+    private val newCall: (AudioMode, CallCar) -> OttoCall,
     private val log: VoiceLog,
     private val forgetLeftoverShot: () -> Unit,
     private val keep: suspend (PastCall) -> Unit,
@@ -35,10 +35,10 @@ class CurrentCall(
     @OptIn(ExperimentalCoroutinesApi::class)
     val calling: Flow<Boolean> = live.flatMapLatest { call -> call?.state?.map { !it.over } ?: flowOf(false) }.distinctUntilChanged()
 
-    fun start(mode: AudioMode) {
+    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         if (onACall) return
         forgetLeftoverShot()
-        val call = newCall(mode)
+        val call = newCall(mode, car)
         val started = now()
         live.value = call
         log.write("call started in $mode")

@@ -31,7 +31,7 @@ class CurrentCallTest {
 
     @Test
     fun callingFollowsTheCallFromStartToHangUp() = runTest {
-        val calls = CurrentCall(backgroundScope, ::call, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.fromEpochMilliseconds(0) })
+        val calls = CurrentCall(backgroundScope, { mode, _ -> call(mode) }, VoiceLog {}, forgetLeftoverShot = {}, keep = {}, now = { Instant.fromEpochMilliseconds(0) })
         val calling = calls.calling.stateIn(backgroundScope, SharingStarted.Eagerly, null)
         runCurrent()
         assertEquals(false, calling.value)

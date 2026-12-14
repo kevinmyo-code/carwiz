@@ -14,7 +14,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.CallCar
 import app.otto.voice.CallState
+import app.otto.voice.GuestCar
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.TranscriptLine
@@ -30,6 +32,22 @@ class CallScreenTest : CallScreenRig() {
         show(pickedUp)
         compose.onNodeWithText("Otto here!").assertExists()
         compose.onNodeWithText("LISTENING").assertExists()
+    }
+
+    @Test
+    fun theCarChipOffersAnotherCarDuringACallAboutTheUsersCar() {
+        show(pickedUp, carName = "Daily driver")
+        compose.onNodeWithText("DAILY DRIVER").assertExists()
+        compose.onNodeWithText("Another car").performClick()
+        assertEquals(1, anotherCar)
+    }
+
+    @Test
+    fun aCallAboutAGuestCarNamesNoGarageCarAndOffersNoSecondSwitch() {
+        show(pickedUp.copy(car = CallCar.Guest(GuestCar.Unknown)), carName = "Daily driver")
+        compose.onNodeWithText("ANOTHER CAR").assertExists()
+        compose.onNodeWithText("DAILY DRIVER").assertDoesNotExist()
+        compose.onNodeWithText("Another car").assertDoesNotExist()
     }
 
     @Test

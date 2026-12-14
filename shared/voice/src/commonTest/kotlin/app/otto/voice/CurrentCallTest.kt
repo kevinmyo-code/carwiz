@@ -16,7 +16,7 @@ class CurrentCallTest {
 
     private fun TestScope.calls(car: CarSnapshot = gtiWithACatalystCode) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode -> chatCall(mode, car) },
+        newCall = { mode, _ -> chatCall(mode, car) },
         log = VoiceLog {},
         forgetLeftoverShot = {},
         keep = { kept += it },
