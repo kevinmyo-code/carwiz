@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 internal object RingTone {
-    const val LENGTH_MS = 800
+    const val LENGTH_MS = 1_600
     private const val LOW_HZ = 440
     private const val HIGH_HZ = 480
     private const val FADE_MS = 15
