@@ -48,7 +48,8 @@ internal object LiveReport {
         return when (state) {
             LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"
             LiveState.NoAdapter -> "Live data is not available: the adapter is not connected.$last"
-            LiveState.Guest -> "Live data is not available: this call is about a guest car, and the adapter reads only the user's own car.$last"
+            LiveState.Guest -> "Live data is not available: this call is about a guest car, and the adapter has not read it in this call.$last"
+            LiveState.InAnotherCar -> "Live data is not available: the adapter is still plugged into the guest car, so it does not read this car.$last"
             is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The ignition may be off.$last"
             LiveState.NothingSupported -> "This car reports none of the live values the app can read, so live data is not available for it.$last"
             is LiveState.Sampling -> if (hasValues) "Live values now, newest reading of each:" else "Live data is on, but no value has been read yet."

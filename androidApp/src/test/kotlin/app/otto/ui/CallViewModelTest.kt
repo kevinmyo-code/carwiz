@@ -6,14 +6,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.ble.BluetoothAccess
 import app.otto.ble.BluetoothRequest
+import app.otto.model.CarDetails
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
+import app.otto.voice.CallCar
 import app.otto.voice.CallHold
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
 import app.otto.voice.CurrentCall
+import app.otto.voice.GuestCar
+import app.otto.voice.GuestReason
 import app.otto.voice.HoldCause
 import app.otto.voice.Microphone
 import app.otto.voice.NoAdapterSetup
@@ -68,6 +72,7 @@ class CallViewModelTest {
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 
     private var leftoverShotsForgotten = 0
+    private val startedOn = mutableListOf<CallCar>()
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -88,13 +93,15 @@ class CallViewModelTest {
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode ->
+        newCall = { mode, car ->
+            startedOn += car
             OttoCall(
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
+                noGuestReads,
                 NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },
@@ -119,6 +126,17 @@ class CallViewModelTest {
         assertFalse(setup.due(SetupTrigger.UserTurn))
         viewModel(setup = setup).bluetoothAnswered(BluetoothAccess.Allowed)
         assertTrue(setup.due(SetupTrigger.UserTurn))
+    }
+
+    @Test
+    fun theCarAskedForBeforeThePermissionPromptIsTheCarTheCallStartsOnAfterIt() = runTest(main) {
+        val guest = CallCar.Guest(GuestCar(CarDetails.None, GuestReason.Friend))
+        val calls = viewModel()
+        calls.askedToCall(guest)
+        calls.startAskedCall(AudioMode.ChatOnly)
+        runCurrent()
+        assertEquals(listOf<CallCar>(guest), startedOn)
+        calls.hangUp()
     }
 
     @Test

@@ -84,6 +84,17 @@ During a call, Otto looks up the safety recalls and owner complaint counts for y
 
 The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Gemini as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
+### When you check another car
+
+You can ask Otto about a car that is not yours, such as a friend's car or a car you might buy. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
+
+- What you tell Otto about the guest car, such as its make, model, and year, goes to Gemini during the call, like your own car's facts.
+- If the adapter reads the guest car, Otto sends its VIN straight from your phone to NHTSA's vPIC service to learn the make, model, and year, as it does for your own cars. Otto keeps the decoded details in memory for the call only. It does not send the VIN to our server or to Gemini.
+- The guest car's trouble codes, freeze frame, monitor results, and live readings go to Gemini during the call, as your own car's do.
+- Recall lookups for the guest car send only its make, model, and year, as for your own cars.
+- The debug log notes only whether the guest car's VIN was read. It never holds the VIN, a hash of it, or the guest car's make and model.
+- The call's transcript is kept like any other call. Past calls shows the guest car's make, model, and year as the car the call was about.
+
 ### When you open the home screen, to our server
 
 When the home screen opens, the app sends our server one small request with your install token, so that your next call connects faster. It sends nothing about you, your car, or your calls, and it sends nothing before the app has an install token. Our server answers the request itself and does not pass it on to Google. Its request logs record the time and the address requested, with no IP address.

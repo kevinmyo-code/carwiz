@@ -18,7 +18,7 @@ class CurrentCallTest {
 
     private fun TestScope.calls(car: CarSnapshot = gtiWithACatalystCode, replies: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code.")))) = CurrentCall(
         scope = backgroundScope,
-        newCall = { mode -> chatCall(mode, car, replies) },
+        newCall = { mode, _ -> chatCall(mode, car, replies) },
         log = VoiceLog {},
         forgetLeftoverShot = {},
         keep = { kept += it },
@@ -42,6 +42,7 @@ class CurrentCallTest {
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = car),
+            noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog {},

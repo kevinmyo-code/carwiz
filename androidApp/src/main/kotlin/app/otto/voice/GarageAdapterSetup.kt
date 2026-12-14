@@ -13,7 +13,9 @@ class GarageAdapterSetup(
     private val bluetooth: BluetoothRequest,
     private val guided: suspend (within: Duration) -> GuidedStep,
 ) : AdapterSetup {
-    override suspend fun connect(): SetupResult = when (val step = guided(READ_WITHIN)) {
+    override suspend fun connect(): SetupResult = resultOf(guided(READ_WITHIN))
+
+    fun resultOf(step: GuidedStep): SetupResult = when (step) {
         is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
         is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
@@ -21,6 +23,7 @@ class GarageAdapterSetup(
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
         is GuidedStep.CutShort -> SetupResult.Stopped(stopFor(step.by))
         is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
+        is GuidedStep.OwnCar, is GuidedStep.Looked -> error("connect reads the user's own car, never a guest car")
     }
 
     private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {

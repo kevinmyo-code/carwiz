@@ -6,12 +6,15 @@ import kotlinx.datetime.TimeZone
 
 class CallCarTools(
     private val garage: CarTools,
+    private val guestReads: GuestReads,
     private val zone: () -> TimeZone,
     private val now: () -> Instant = Clock.System::now,
+    start: CallCar = CallCar.Garage,
 ) : CarTools {
-    private var chosen: CallCar = CallCar.Garage
+    private var chosen: CallCar = start
     private val startedOn: String? = garage.car().name
-    private var lastGuest: GuestCar? = null
+    private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
+    private var adapterAfterGuest = AdapterAfterGuest.Free
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
 
@@ -23,7 +26,12 @@ class CallCarTools(
     override fun adapter(): AdapterSeen = garage.adapter()
 
     override fun live(): LiveWindow = garage.live().let { live ->
-        if (chosen is CallCar.Guest) LiveWindow(live.at, LiveState.Guest, emptyList()) else live
+        val car = chosen
+        when {
+            car is CallCar.Guest && car.car.scan == null -> LiveWindow(live.at, LiveState.Guest, emptyList())
+            car == CallCar.Garage && adapterAfterGuest == AdapterAfterGuest.InTheGuestCar -> LiveWindow(live.at, LiveState.InAnotherCar, emptyList())
+            else -> live
+        }
     }
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
@@ -32,7 +40,7 @@ class CallCarTools(
         return when (tool) {
             OttoTool.UseAnotherCar -> ToolAnswer.Told(switchToGuest(call.arguments, guest))
             OttoTool.UseGarageCar -> ToolAnswer.Told(switchToGarage())
-            else -> if (guest == null) garage.run(call, issues) else ToolAnswer.Told(forGuest(tool, guest, issues))
+            else -> if (guest == null) forGarageCar(tool, call, issues) else forGuest(tool, call, guest, issues)
         }
     }
 
@@ -44,38 +52,79 @@ class CallCarTools(
 
     override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = if (chosen == CallCar.Garage) garage.setupOwed(trigger) else null
 
-    private fun switchToGuest(arguments: Map<String, String>, before: GuestCar?): String =
+    private suspend fun switchToGuest(arguments: Map<String, String>, before: GuestCar?): String =
         when (val heard = GuestCarArguments.heard(arguments, before, now(), zone())) {
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
+                if (chosen == CallCar.Garage) guestReads.movedToGuest()
                 chosen = CallCar.Guest(heard.guest)
                 lastGuest = heard.guest
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
-                    "It is not in the garage, it has no scans, and nothing about it is saved." +
+                    (if (heard.guest.scan == null) "It is not in the garage, it has no scans, and nothing about it is saved." else "It is not in the garage, and nothing about it is saved.") +
                     heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty()
             }
         }
 
-    private fun switchToGarage(): String {
+    private suspend fun switchToGarage(): String {
+        if (chosen != CallCar.Garage) adapterAfterGuest = guestReads.movedToOwnCar()
         chosen = CallCar.Garage
-        return garage.car().name?.let { "This call is about the user's own car again: $it." }
+        val back = garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
+        return if (adapterAfterGuest == AdapterAfterGuest.InTheGuestCar) "$back $STILL_IN_GUEST_CAR" else back
     }
 
-    private suspend fun forGuest(tool: OttoTool, guest: GuestCar, issues: KnownIssues): String = when (tool) {
-        OttoTool.LookUpKnownIssues -> issues.report(CarSnapshot.Guest(guest), zone())
-        OttoTool.SaveCarDetails, OttoTool.LogService -> NOT_SAVED
-        OttoTool.SummarizeLiveData, OttoTool.ReadFreezeFrame, OttoTool.ReadMonitorTests, OttoTool.ConnectAdapter, OttoTool.FindObdPort -> NOT_READ
+    private suspend fun forGarageCar(tool: OttoTool, call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
+        if (tool == OttoTool.ConnectAdapter) adapterAfterGuest = AdapterAfterGuest.Free
+        val readsTheGuestCar = adapterAfterGuest == AdapterAfterGuest.InTheGuestCar && tool in READ_FROM_THE_ADAPTER
+        return if (readsTheGuestCar) ToolAnswer.Told(ADAPTER_IN_GUEST_CAR) else garage.run(call, issues)
+    }
+
+    private suspend fun forGuest(tool: OttoTool, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
+        OttoTool.LookUpKnownIssues -> ToolAnswer.Told(issues.report(CarSnapshot.Guest(guest), zone()))
+        OttoTool.SaveCarDetails, OttoTool.LogService -> ToolAnswer.Told(NOT_SAVED)
+        OttoTool.ConnectAdapter -> ToolAnswer.Told(read(guest))
+        OttoTool.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
+        OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
+        OttoTool.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
         OttoTool.Consult, OttoTool.SendFeedback, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
     }
 
+    private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read()) {
+        is GuestRead.Read -> {
+            val scanned = guest.scanned(read.scan)
+            guestReads.movedToGuest()
+            chosen = CallCar.Guest(scanned)
+            lastGuest = scanned
+            "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
+                SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read."
+        }
+        is GuestRead.OwnCar ->
+            "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
+                "saved on the ${read.car} as usual. ${SetupReport.codeWords(read.codes)}"
+        is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
+        is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
+    }
+
     companion object {
+        private val READ_FROM_THE_ADAPTER = setOf(OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests)
+
+        private const val STILL_IN_GUEST_CAR =
+            "The adapter is still plugged into the guest car, so it does not read this car. Say so, and ask the user to plug it into their own car before you read anything from it."
+
         val NOT_SAVED =
             "Not saved: this call is about a guest car, and the app keeps nothing about it. To note its make, model, or year " +
                 "for this call, call ${OttoTool.UseAnotherCar.toolName} again."
 
-        const val NOT_READ =
-            "Not available: this call is about a guest car, and the adapter works only with the user's own car for now. Say you " +
-                "cannot read this car yet, and help from what the user describes."
+        val NOT_READ =
+            "Not read yet: the adapter has not read this guest car in this call. If the adapter is plugged into this car with the " +
+                "ignition on, call ${OttoTool.ConnectAdapter.toolName} first. Otherwise help from what the user describes."
+
+        val ADAPTER_IN_GUEST_CAR =
+            "Not read: the adapter is still plugged into the guest car, so it would read that car, not the user's. Ask the user to " +
+                "plug it into their own car with the ignition on, then call ${OttoTool.ConnectAdapter.toolName}."
+
+        const val NO_PORT_TABLE =
+            "Not available: the port table looks up only the user's own car for now. Say the port is usually under the dashboard " +
+                "on the driver's side, and help the user find it there."
     }
 }

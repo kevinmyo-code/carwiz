@@ -32,6 +32,11 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
         }
     }
 
+    fun forget() {
+        log("live samples forgotten: the call changed cars")
+        current.update { it.copy(samples = emptyMap()) }
+    }
+
     private suspend fun record(ready: ReadyAdapter) {
         try {
             val support = supported(ready)

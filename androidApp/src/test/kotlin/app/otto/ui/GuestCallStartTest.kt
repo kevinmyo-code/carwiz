@@ -1,0 +1,154 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.otto.ble.BluetoothRequest
+import app.otto.car.guestCall
+import app.otto.garage.AdapterRadio
+import app.otto.garage.Connection
+import app.otto.garage.GarageStore
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.RadioReadiness
+import app.otto.garage.SavedGarage
+import app.otto.garage.ScanState
+import app.otto.garage.Scanning
+import app.otto.garage.SetAside
+import app.otto.garage.TextFile
+import app.otto.garage.VinDecode
+import app.otto.model.CarDetails
+import app.otto.model.CarId
+import app.otto.model.Units
+import app.otto.model.Vin
+import app.otto.obd.AdapterProfile
+import app.otto.obd.ByteLink
+import app.otto.obd.CarScan
+import app.otto.obd.DtcCode
+import app.otto.obd.Reading
+import app.otto.obd.ScanOutcome
+import app.otto.theme.OttoTheme
+import app.otto.voice.AudioMode
+import app.otto.voice.CallAudio
+import app.otto.voice.CallCar
+import app.otto.voice.CurrentCall
+import app.otto.voice.Microphone
+import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoKnowledge
+import app.otto.voice.OttoCall
+import app.otto.voice.SetupRetry
+import app.otto.voice.VoiceLog
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Instant
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class GuestCallStartTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
+    private val file = MemoryText()
+    private val garage = SavedGarage(GarageStore(file, SetAside { }))
+    private val started = mutableListOf<CallCar>()
+    private val current = CurrentCall(
+        MainScope(),
+        newCall = { mode, car -> started += car; callOn(mode, car) },
+        log = VoiceLog {},
+        forgetLeftoverShot = {},
+        keep = {},
+        now = { Instant.DISTANT_PAST },
+    )
+    private val calls = CallViewModel(current, BluetoothRequest(), SetupRetry(NoAdapterSetup), VoiceLog {})
+    private val scanning = Scanning(
+        NoRadio,
+        garage,
+        now = { Instant.parse("2026-12-14T15:00:00Z") },
+        newId = { CarId("new") },
+        read = { _, _, _ -> Connection.Open(ScanOutcome.Scanned(AdapterProfile(identity = "ELM327 v2.1", stnIdentity = null, replies = emptyMap()), friendsScan)) },
+        readOpenLink = { _, _ -> error("no refresh in this test") },
+        decodeVin = { VinDecode.Decoded(pacifica, emptySet()) },
+    )
+
+    @Test
+    fun notMineStartsACallOnAGuestCarThatHoldsTheScanAndSavesNothing() {
+        runBlocking {
+            garage.update { it.add(CarId("accord"), "Accord") }
+            scanning.read(NearbyAdapter("00:11", "OBDLink CX"), target = null)
+        }
+        val offer = assertIs<ScanState.NewCar>(scanning.state.value)
+        val before = file.text
+        compose.setContent {
+            OttoTheme(dark = false) {
+                NewCarSheet(
+                    offer.vin,
+                    offer.couldBe,
+                    onClaim = {},
+                    onAdd = {},
+                    onJustCheck = { MainScope().launch { scanning.notMine()?.let { calls.start(AudioMode.ChatOnly, guestCall(it, Units.UsCustomary)) } } },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Not mine, just check it").performScrollTo().performClick()
+        compose.waitForIdle()
+        val guest = assertIs<CallCar.Guest>(started.single()).car
+        assertEquals(listOf("P0300"), guest.scan?.codes?.map { it.code })
+        assertEquals(pacifica, guest.details)
+        assertEquals("2019 Chrysler Pacifica (guest car)", current.call.value?.car)
+        assertEquals(ScanState.Idle, scanning.state.value)
+        assertEquals(before, file.text)
+        current.close()
+    }
+
+    private fun callOn(mode: AudioMode, car: CallCar) = OttoCall(
+        mode,
+        CallAudio(Microphone { emptyFlow() }, RecordingSpeaker(), RecordingRouting()),
+        fakeVendors(),
+        oneClipEach(),
+        carTools(),
+        noGuestReads,
+        NoKnowledge,
+        rememberNothing,
+        VoiceLog {},
+        { TimeZone.UTC },
+        start = car,
+    )
+
+    private class MemoryText(var text: String? = null) : TextFile {
+        override suspend fun read(): String? = text
+
+        override suspend fun write(text: String) {
+            this.text = text
+        }
+    }
+
+    private object NoRadio : AdapterRadio {
+        override fun readiness(): RadioReadiness = RadioReadiness.Ready
+
+        override fun sightings(): Flow<NearbyAdapter> = emptyFlow()
+
+        override suspend fun <T> connect(adapter: NearbyAdapter, use: suspend (ByteLink) -> T): Connection<T> = error("the scan is scripted")
+    }
+
+    private companion object {
+        val friendsScan = CarScan(
+            Reading.Read(Vin.parse("2C4RC1BG0KR000001")!!),
+            Reading.Read(listOf(DtcCode.parse("P0300")!!)),
+            Reading.Read(emptyList()),
+            Reading.Read(emptyList()),
+            Reading.NotRead.NoData,
+            odometer = null,
+        )
+    }
+}

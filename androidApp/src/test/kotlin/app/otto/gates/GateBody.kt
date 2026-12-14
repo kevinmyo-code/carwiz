@@ -2,11 +2,14 @@ package app.otto.gates
 
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.model.Units
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
+import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
@@ -42,9 +45,10 @@ object GateBody {
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
+        val car = ReplayedCar(case.car, answers, retry, case.guestRead)
         val answerer = ModelAndTools(
             GeminiLanguageModel(stream, Units.UsCustomary),
-            CallCarTools(ReplayedCar(case.car, answers, retry), { GateCar.zone }),
+            CallCarTools(car, car, { GateCar.zone }),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
@@ -87,16 +91,31 @@ object GateBody {
         }
     }
 
-    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<GateCall>, private val retry: SetupRetry?) : CarTools {
+    private class ReplayedCar(
+        private val car: GateCar,
+        private val answers: ArrayDeque<GateCall>,
+        private val retry: SetupRetry?,
+        private val guestRead: GateGuestRead?,
+    ) : CarTools, GuestReads {
         private var connected: SetupResult.Connected? = null
+        private var guestLinked = false
 
         override fun car(): CarSnapshot = connected?.let { car.scannedOnTheCall(it.codes) } ?: car.snapshot
 
-        override fun adapter(): AdapterSeen = connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: car.adapter
+        override fun adapter(): AdapterSeen =
+            connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: AdapterSeen.ConnectedNow(GateGuestRead.ADAPTER).takeIf { guestLinked } ?: car.adapter
 
         override fun live(): LiveWindow {
             val now = TimeSource.Monotonic.markNow()
-            return if (connected == null) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
+            return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
+        }
+
+        override suspend fun read(): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
+            when (read) {
+                is GuestRead.Read -> guestLinked = true
+                is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())
+                is GuestRead.StillTrying, is GuestRead.Stopped -> Unit
+            }
         }
 
         override fun setupDue(trigger: SetupTrigger): Boolean = retry?.due(trigger) == true
@@ -111,5 +130,9 @@ object GateBody {
         }
 
         override suspend fun quickCheckOffered() = Unit
+
+        override suspend fun movedToGuest() = Unit
+
+        override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
     }
 }

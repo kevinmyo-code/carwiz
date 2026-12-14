@@ -8,8 +8,10 @@ sealed interface CallCar {
     data class Guest(val car: GuestCar) : CallCar
 }
 
-data class GuestCar(val details: CarDetails, val reason: GuestReason) {
+data class GuestCar(val details: CarDetails, val reason: GuestReason, val scan: GuestScan? = null) {
     val spoken: String? get() = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
+
+    fun scanned(scan: GuestScan): GuestCar = copy(details = scan.decoded?.orElse(details) ?: details, scan = scan)
 }
 
 enum class GuestReason(val wire: String, val said: String) {

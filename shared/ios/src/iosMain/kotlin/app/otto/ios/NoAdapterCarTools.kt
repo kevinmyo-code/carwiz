@@ -7,12 +7,15 @@ import app.otto.model.OdometerReading
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.AdapterSetup
 import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
+import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
@@ -75,9 +78,17 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
         override fun find(make: String, model: String, year: Int): PortLocation = PortLocation.NotInTable
     }
 
-    private companion object {
-        const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
-        val SAVING_TOOLS = setOf(OttoTool.SaveCarDetails.toolName, OttoTool.LogService.toolName)
-        const val NOT_SAVED = "Not saved: this iPhone build cannot store car details yet."
+    companion object {
+        val noGuestReads = object : GuestReads {
+            override suspend fun read(): GuestRead = GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
+
+            override suspend fun movedToGuest() = Unit
+
+            override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+        }
+
+        private const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
+        private val SAVING_TOOLS = setOf(OttoTool.SaveCarDetails.toolName, OttoTool.LogService.toolName)
+        private const val NOT_SAVED = "Not saved: this iPhone build cannot store car details yet."
     }
 }

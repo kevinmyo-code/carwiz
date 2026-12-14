@@ -174,7 +174,7 @@ object OttoBrief {
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
-        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest)
+        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
@@ -196,8 +196,7 @@ object OttoBrief {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
-        add("- Trouble codes: ${car.codesSaid}.")
-        if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")
+        addAll(ScanFacts.lines(car.codes, car.notRead))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }

@@ -36,6 +36,7 @@ class ResumeAfterHoldTest {
             VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, feedback),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = gtiWithACatalystCode),
+            noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog { log += it },
