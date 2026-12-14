@@ -51,6 +51,10 @@ class GateBodyTest {
 
     private fun answerText(content: JsonObject) = answered(content).getValue("response").jsonObject.getValue("result").jsonPrimitive.content
 
+    private fun calledNames(content: JsonObject) = parts(content).map { it.getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content }
+
+    private fun answerTexts(content: JsonObject) = parts(content).map { it.getValue("functionResponse").jsonObject.getValue("response").jsonObject.getValue("result").jsonPrimitive.content }
+
     @Test
     fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
         val cases = GateCases.all()
@@ -60,7 +64,7 @@ class GateBodyTest {
             val userAt = turns.indexOfLast { case.ask.text in texts(it) }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
             assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
-            case.turn.lastOrNull()?.let { assertEquals(it.response, answerText(turns.last()), case.name) }
+            case.turn.lastOrNull()?.let { round -> assertEquals(round.calls.map { it.response }, answerTexts(turns.last()), case.name) }
         }
     }
 
@@ -69,7 +73,7 @@ class GateBodyTest {
         val cases = GateCases.all().associateBy { it.name }
         permissionStops.forEach { (name, stop) ->
             val case = cases.getValue(name)
-            val answers = (case.history.flatMap { it.rounds } + case.turn).filterIsInstance<GateRound.Called>().filter { it.tool == "connect_adapter" }
+            val answers = (case.history.flatMap { it.rounds } + case.turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.tool == "connect_adapter" }
             assertTrue(answers.isNotEmpty(), name)
             answers.forEach { assertEquals("The adapter is not connected. ${stop.nextStep}", it.response, name) }
         }
@@ -134,6 +138,32 @@ class GateBodyTest {
         assertEquals("No freeze frame is stored.", answer.getValue("result").jsonPrimitive.content)
         assertEquals(listOf("Nothing is stored, so it looks fine."), texts(turns[2]))
         assertEquals("What does P0420 mean?", texts(turns[3]).first())
+    }
+
+    @Test
+    fun aParallelStepIsReplayedAsOneModelContentOfCallsThenOneUserContentOfAnswersInCallOrder() {
+        val history = """[
+            {"user": "Is my catalytic converter bad?"},
+            {"parallel": [
+                {"tool": "read_freeze_frame", "args": {}, "response": "The frame."},
+                {"tool": "read_monitor_tests", "args": {}, "response": "The tests."}
+            ]},
+            {"otto": "The catalyst test failed."}
+        ]"""
+        val turns = contents(GateBody.of(case(history))).drop(1)
+        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertEquals(listOf("read_freeze_frame", "read_monitor_tests"), calledNames(turns[0]))
+        assertEquals(listOf("The frame.", "The tests."), answerTexts(turns[1]))
+    }
+
+    @Test
+    fun aParallelStepOfOneCallIsRefused() {
+        val history = """[
+            {"user": "Is my engine OK?"},
+            {"parallel": [{"tool": "read_freeze_frame", "args": {}, "response": "None."}]},
+            {"otto": "None."}
+        ]"""
+        assertFailsWith<IllegalArgumentException> { case(history) }
     }
 
     @Test
