@@ -22,7 +22,7 @@ sealed interface GateRound {
     data class Called(val calls: List<GateCall>) : GateRound
 }
 
-data class GateCall(val tool: String, val args: JsonObject, val response: String)
+data class GateCall(val tool: String, val args: JsonObject, val response: String?)
 
 data class GateCarryOn(val stoppedOn: SetupStop, val then: SetupResult)
 

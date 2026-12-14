@@ -7,6 +7,7 @@ import app.otto.garage.LiveStatus
 import app.otto.model.CarDetails
 import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.InLatestScan
@@ -42,6 +43,11 @@ enum class GateCar(
 ) {
     AccordSetUp("accord_2016_setup", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Before),
     AccordNoEngine("accord_2016_no_engine", accord(engine = null, notKnown = listOf(CriticalDetail.Engine)), AdapterSeen.Before),
+    AccordEngineMissing(
+        "accord_2016_engine_missing",
+        accord(engine = null, notKnown = emptyList(), gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))),
+        AdapterSeen.Before,
+    ),
     AccordNeverAdapter("accord_2016_never_adapter", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Never),
     AccordScannedP0420("accord_2016_scanned_p0420", scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())), AdapterSeen.Before),
     AccordScannedP0420WithFrame(
@@ -74,7 +80,7 @@ enum class GateCar(
         val setup = when (snapshot) {
             is CarSnapshot.NotScanned -> snapshot.setup
             is CarSnapshot.Scanned -> snapshot.setup
-            CarSnapshot.NoCar -> error("the preset $key has no car to scan")
+            CarSnapshot.NoCar, is CarSnapshot.Guest -> error("the preset $key has no garage car to scan")
         }
         return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
     }
@@ -93,12 +99,12 @@ private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
 private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
 private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
-private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapshot.NotScanned(
+private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<CriticalGap> = emptyList()) = CarSnapshot.NotScanned(
     "2016 Honda Accord",
     CarSetup(
         CarDetails("HONDA", "Accord", 2016, engine, Fuel.Gasoline),
         OdometerFacts(OdometerReadings.of(OdometerReading(Miles(88_400), TOLD_ON, OdometerSource.Told)), CALL_ON),
-        gaps = emptyList(),
+        gaps = gaps,
         notKnown = notKnown,
         quickCheckOfferDue = false,
     ),

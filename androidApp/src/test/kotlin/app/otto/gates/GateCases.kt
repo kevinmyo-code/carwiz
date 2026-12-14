@@ -20,6 +20,8 @@ object GateCases {
 
     private const val PARALLEL = "parallel"
 
+    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet()
+
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
     fun all(): List<GateCase> {
@@ -103,7 +105,10 @@ object GateCases {
         require(unknown.isEmpty()) { "a tool step holds only ${callKeys.joinToString()}, not ${unknown.sorted().joinToString()}: $step" }
         val tool = step.text("tool")
         require(tool in replayable) { "the dumper cannot replay a call to $tool; it replays ${replayable.sorted().joinToString()}" }
-        return GateCall(tool, (step["args"] as? JsonObject) ?: JsonObject(emptyMap()), step.text("response"))
+        val args = (step["args"] as? JsonObject) ?: JsonObject(emptyMap())
+        if (tool !in appAnswered) return GateCall(tool, args, step.text("response"))
+        require("response" !in step) { "the app answers $tool itself, so its step holds no response: $step" }
+        return GateCall(tool, args, response = null)
     }
 
     private fun JsonObject.text(field: String): String =

@@ -8,7 +8,7 @@ internal class QuickCheckCall {
     private var answered = false
 
     fun seen(car: CarSnapshot): CarSnapshot = when (car) {
-        CarSnapshot.NoCar -> car
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> car
         is CarSnapshot.NotScanned -> car.copy(setup = seen(car.setup))
         is CarSnapshot.Scanned -> car.copy(setup = seen(car.setup))
     }

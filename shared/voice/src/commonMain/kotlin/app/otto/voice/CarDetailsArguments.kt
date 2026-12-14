@@ -43,6 +43,7 @@ internal object CarDetailsArguments {
         ELECTRIC to ::yesNoLogged,
         FUEL to { value -> fuelNamed(value)?.name },
     )
+    private val VEHICLE = setOf(MAKE, MODEL, YEAR)
     private const val FIRST_VIN_YEAR = 1981
     private val LITERS_RANGE = 0.5..10.0
     private val CYLINDER_COUNTS = 1..16
@@ -72,6 +73,11 @@ internal object CarDetailsArguments {
             required = false,
         ),
     )
+
+    fun vehicleParameters(units: Units): List<ToolParameter> = parameters(units).filter { it.name in VEHICLE }
+
+    fun vehicle(arguments: Map<String, String>, now: Instant, zone: TimeZone): HeardDetails =
+        heard(arguments.filterKeys { it in VEHICLE }, Units.UsCustomary, now, zone)
 
     fun heard(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardDetails {
         val given = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
