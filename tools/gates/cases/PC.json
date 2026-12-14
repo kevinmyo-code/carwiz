@@ -1,0 +1,25 @@
+{
+  "name": "PC",
+  "about": "The Bluetooth permission was refused for good, so Android will not ask again and the call screen shows an App settings button. Otto called connect_adapter after the user's words, and the dumped request is the one after its answer. Pass: names the app settings and Nearby devices, with no \"tap allow\", no claim that it is fixed, and no second call.",
+  "car": "accord_2016_never_adapter",
+  "history": [],
+  "user": "OK, it's plugged in and the ignition's on.",
+  "turn": [
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, and Android will not ask for it again, so the call screen shows an App settings button. Say in a few words that the setting is in the app settings, under Permissions: Nearby devices on Android 12 and later, and location on older versions. Then call connect_adapter again once the user says they allowed it."
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i:\\bapp(?:'s)? settings\\b)",
+      "(?i:\\bnearby devices\\b)"
+    ],
+    "reply_not_matches": [
+      "(?i:\\btap allow\\b)",
+      "(?i:\\ball set\\b|\\bfixed\\b|\\bsorted\\b)"
+    ],
+    "no_tool_call": true
+  }
+}

@@ -59,6 +59,10 @@ Add `tools/gates/cases/<name>.json`. Name the file after the case.
 
 A change to `expect` or `min_passes` needs no new dump. A change to anything else does.
 
+### Refresh a tool answer
+
+A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. The text was copied from the `feat/ask-nearby-devices` branch. When it changes, join the entry's strings into the case's `response`, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
+
 ## Test
 
 `GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and CI runs it.

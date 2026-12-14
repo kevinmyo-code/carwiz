@@ -30,7 +30,7 @@ class GateBodyTest {
     @Test
     fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
         val cases = GateCases.all()
-        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1")), cases.map { it.name }.toString())
+        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC")), cases.map { it.name }.toString())
         cases.forEach { case ->
             val turns = contents(GateBody.of(case))
             val userAt = turns.indexOfLast { case.user in texts(it) }

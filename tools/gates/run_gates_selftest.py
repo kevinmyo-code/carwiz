@@ -202,7 +202,7 @@ def check_tool_call_count_wants_the_exact_number_of_calls(fail, url):
 
 def check_the_seed_cases_are_valid(fail, url):
     names = sorted(p.stem for p in run_gates.CASES.glob("*.json"))
-    for name in ["A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3"]:
+    for name in ["A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "PA", "PC"]:
         if name not in names:
             fail(f"seed case {name} is missing")
     for name in names:
