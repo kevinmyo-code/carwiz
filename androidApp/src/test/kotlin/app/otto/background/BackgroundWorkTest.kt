@@ -51,7 +51,7 @@ class BackgroundWorkTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
-        TimeZone.UTC,
+        { TimeZone.UTC },
     )
 
     private fun TestScope.work(calls: CurrentCall) =

@@ -43,7 +43,7 @@ class GeminiToolRoundTest {
     fun twoToolCallsInOneResponseGoBackAsOneModelTurnOfCallsAndOneUserTurnOfAnswers() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        val answerer = ModelAndTools(model, twoReads, KnownIssues(NoKnowledge), TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, TimeZone.UTC)
+        val answerer = ModelAndTools(model, twoReads, KnownIssues(NoKnowledge), TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, { TimeZone.UTC })
         answerer.warmUp(Recall(emptyList(), emptyList()))
         answerer.answer(ModelMessage.UserSaid("What is my idle?")).toList()
         val toolTurns = stream.asked.last().second.getValue("contents").jsonArray.map { it.jsonObject }.drop(1)

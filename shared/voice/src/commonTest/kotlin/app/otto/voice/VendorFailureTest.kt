@@ -70,7 +70,7 @@ class VendorFailureTest {
                 {},
                 SaveConfirmations(Random(1)),
                 unusedFeedback,
-                TimeZone.UTC,
+                { TimeZone.UTC },
             ),
             SentenceSpeech(
                 object : TextToSpeech by voice {

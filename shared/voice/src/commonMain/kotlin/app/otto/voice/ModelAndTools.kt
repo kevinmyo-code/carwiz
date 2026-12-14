@@ -19,9 +19,10 @@ class ModelAndTools(
     log: VoiceLog,
     private val confirmations: SaveConfirmations,
     private val feedback: FeedbackTool,
-    private val zone: TimeZone,
+    zone: () -> TimeZone,
 ) : Answerer {
-    private val consult = ConsultTool(consultant, tools, issues, log, zone)
+    private val zone = zone()
+    private val consult = ConsultTool(consultant, tools, issues, log, { this.zone })
     private val quickCheck = QuickCheckCall()
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback)
     private val conversation = mutableListOf<ModelMessage>()

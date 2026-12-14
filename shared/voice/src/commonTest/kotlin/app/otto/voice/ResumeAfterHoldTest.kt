@@ -39,7 +39,7 @@ class ResumeAfterHoldTest {
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog { log += it },
-            TimeZone.UTC,
+            { TimeZone.UTC },
             scope.testScheduler.timeSource,
         )
         val repliesSpoken get() = textToSpeech.spoken.drop(1)

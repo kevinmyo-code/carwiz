@@ -33,7 +33,7 @@ class FeedbackReadBackTest {
         ModelAndTools(
             model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, log::add,
             SaveConfirmations(Random(1)), FeedbackTool(box, marks, log::add),
-            TimeZone.UTC,
+            { TimeZone.UTC },
         )
 
     private fun FakeLanguageModel.toolResults() = asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().map { it.result }

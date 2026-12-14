@@ -148,7 +148,7 @@ class CallCarriesOnTest {
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
-        TimeZone.UTC,
+        { TimeZone.UTC },
     )
 
     private class CountedSetup(private vararg val results: SetupResult) : AdapterSetup {
