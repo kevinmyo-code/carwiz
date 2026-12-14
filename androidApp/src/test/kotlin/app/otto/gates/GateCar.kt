@@ -14,6 +14,7 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.OdometerFacts
+import app.otto.voice.name
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
@@ -23,6 +24,15 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
     AccordNeverAdapter("accord_2016_never_adapter", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Never),
     AccordScannedP0420("accord_2016_scanned_p0420", scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())), AdapterSeen.Before),
     ;
+
+    fun scannedOnTheCall(codes: List<CarCode>): CarSnapshot {
+        val setup = when (snapshot) {
+            is CarSnapshot.NotScanned -> snapshot.setup
+            is CarSnapshot.Scanned -> snapshot.setup
+            CarSnapshot.NoCar -> error("the preset $key has no car to scan")
+        }
+        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup)
+    }
 
     companion object {
         val zone: TimeZone = TimeZone.of("America/Los_Angeles")

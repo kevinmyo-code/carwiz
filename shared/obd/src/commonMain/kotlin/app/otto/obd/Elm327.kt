@@ -37,7 +37,7 @@ class Elm327 internal constructor(
     private val inbox: ReceiveChannel<ByteArray>,
     internal val closed: Job,
     private val debugLog: DebugLog,
-    private val time: TimeSource,
+    internal val time: TimeSource,
 ) {
     private val lock = Mutex()
     private var lastReplyLate = false

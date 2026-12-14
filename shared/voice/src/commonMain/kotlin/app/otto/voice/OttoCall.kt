@@ -88,6 +88,8 @@ class OttoCall(
 
     fun show(photo: Photo) = coordinator.show(photo)
 
+    fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.bluetoothAllowed)
+
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 
     fun mute(on: Boolean) = modes.mute(on)

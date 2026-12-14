@@ -87,7 +87,7 @@ The guide's REST examples use the Interactions API. The API reference gives the 
 | The tag set | Six tones: `Advisor` (the default), `Concerned`, `Steady`, `Relaxed`, `Sorry`, and `Slower`. | It covers the three moods in the issue and the two from Kevin's comment, with one default under them all. |
 | Who picks the tag for each sentence | Both. The model writes one tag per reply. Rules override it for a repeat or a frustrated user, and for app-written lines. | The model knows what the reply is about. Rules see what the model may miss, at no latency cost. |
 | Whether a tag can change mid-reply | No. One tone per reply. A small rule may drop a sentence to `Advisor`, never to another tone. | A style change between sentences risks sounding like two speakers [2]. LEGION found that late tag changes caused most of its bugs. |
-| How fillers and greetings are re-recorded | Render every clip again with the existing tool, in the style of its kind. Pickups and fillers use `Advisor`. The apology and the daily-limit line use `Sorry`. Kevin listens on a call before merge. | Same model, voice, and base style as the live lines, so the voice never jumps. A human voice actor would never match the synthetic voice. |
+| How fillers and greetings are re-recorded | Render every clip again with the existing tool, in the style of its kind. Pickups and fillers use `Advisor`. The apology, the app-turn apology, and the daily-limit line use `Sorry`. Kevin listens on a call before merge. | Same model, voice, and base style as the live lines, so the voice never jumps. A human voice actor would never match the synthetic voice. |
 | How Otto notices a repeat or frustration | The user's words and the turn history, both read by rules. Not audio tone. | The speech-to-text returns words only [6]. Rules are fast, testable, and run before the model is asked. |
 | The scope wording | No scope rule, ruled on #239 on 2026-12-13. It replaces the #235 pick: "anything about cars and driving", with a warm steer-back for anything else. | On the #239 gate, every steer-back wording made the model refuse buying and reliability questions or repeat the example word for word. |
 
@@ -145,7 +145,7 @@ Tone of voice from the audio is not available. `gemini-transcribe-live-1` lists 
 
 ## Fillers and greetings
 
-- `lines.json` gains a `tones` map from clip kind to tone: `Pickup` and `Filler` are `Advisor`, and `Apology` and `LimitReached` are `Sorry`.
+- `lines.json` gains a `tones` map from clip kind to tone: `Pickup` and `Filler` are `Advisor`, and `Apology`, `AppTurnApology`, and `LimitReached` are `Sorry`. `AppTurnApology`, "Sorry, I couldn't check the car just then.", came later with #256. It plays when a vendor fails in a turn the app started, where "Say that again?" does not fit.
 - `speech-request.json` gains `"speechMetadata": {"style": "{style}"}` on its text part, and the renderer fills it from `tone-styles.json`.
 - The manifest records the style of each clip. The stale check compares the style as well as the model and the voice, so a style change renders the clips again.
 - A filler plays before the reply's tone is known, so it always uses `Advisor`. The base style is in every tone, so a filler followed by a `Concerned` reply still sounds like the same person.

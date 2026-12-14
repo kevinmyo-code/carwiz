@@ -9,6 +9,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoMaintenance
@@ -60,13 +61,13 @@ class BrokenSpeaker : Speaker {
     override fun stop() = Unit
 }
 
-fun carTools(car: CarSnapshot = CarSnapshot.NoCar) = GarageCarTools(
+fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(
     { car },
     { AdapterSeen.Never },
     MutableStateFlow(CallLive.Off),
     NoDetailsBook,
     NoMaintenance,
-    NoAdapterSetup,
+    setup,
     NoPortLocations,
     Units.UsCustomary,
     TimeSource.Monotonic,

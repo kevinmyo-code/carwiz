@@ -43,6 +43,10 @@ class GarageCarTools(
         maintenance.quickCheckOffered()
     }
 
+    override fun setupDue(trigger: SetupTrigger): Boolean = setup.due(trigger)
+
+    override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = setup.owed(trigger)
+
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
