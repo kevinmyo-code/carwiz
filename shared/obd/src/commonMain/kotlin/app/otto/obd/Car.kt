@@ -38,6 +38,14 @@ class Car internal constructor(
             if (ODOMETER_PID in supported.value) value(listOf(LIVE_SERVICE, ODOMETER_PID), ::kilometresIn, HiddenReply.Odometer) else Reading.Read(CarOdometer.NotSupported)
     }.also { elm.log("read odometer: ${it.withoutValue()}") }
 
+    internal suspend fun sinceCodesCleared(): SinceCodesCleared = when (val supported = supported(sinceClearedRanges) { listOf(LIVE_SERVICE, it) }) {
+        is Reading.NotRead -> SinceCodesCleared(supported, supported)
+        is Reading.Read -> SinceCodesCleared(count(ClearedPid.WarmUps, supported.value), count(ClearedPid.Kilometres, supported.value))
+    }.also { elm.log("read since codes cleared: $it") }
+
+    private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<Int> =
+        if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn) else Reading.NotRead.NoData
+
     suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)
 
     internal suspend fun cappedFreezeFrame(): Reading<FreezeFrame> = freezeFrame(FrameCap(elm.time.markNow()))

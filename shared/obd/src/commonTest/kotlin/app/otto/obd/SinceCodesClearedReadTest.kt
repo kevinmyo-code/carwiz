@@ -1,0 +1,75 @@
+package app.otto.obd
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SinceCodesClearedReadTest {
+    private val car = obdLinkCx + mapOf(
+        "0120" to "412000018001",
+        "0130" to "413003",
+        "0131" to "4131000C",
+    )
+
+    private suspend fun TestScope.sinceCleared(replies: Map<String, String>): Pair<SinceCodesCleared, List<String>> {
+        val adapter = FakeAdapter(backgroundScope, replies)
+        val read = adapter.elm327 { (startUp() as StartUp.Ready).car.sinceCodesCleared() }
+        return read to adapter.sent
+    }
+
+    @Test
+    fun aCarThatSupportsBothGivesWarmUpsAndKilometresSinceTheCodesWereCleared() = runTest {
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.Read(12)), sinceCleared(car).first)
+    }
+
+    @Test
+    fun theDistanceIsTwoBytesHighByteFirst() = runTest {
+        assertEquals(Reading.Read(300), sinceCleared(car + ("0131" to "4131012C")).first.kilometres)
+        assertEquals(Reading.Read(65_535), sinceCleared(car + ("0131" to "4131FFFF")).first.kilometres)
+    }
+
+    @Test
+    fun theWarmUpsAreOneByteAndNeverNegative() = runTest {
+        assertEquals(Reading.Read(255), sinceCleared(car + ("0130" to "4130FF")).first.warmUps)
+    }
+
+    @Test
+    fun aCarThatDoesNotSupportThemGivesNoDataNotZeroAndIsNeverAsked() = runTest {
+        val (read, sent) = sinceCleared(car + ("0120" to "412000000001"))
+        assertEquals(SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData), read)
+        assertTrue("0130" !in sent && "0131" !in sent, sent.toString())
+    }
+
+    @Test
+    fun aCarWithoutTheSecondRangeGivesNoDataAndTheRangeIsNeverAsked() = runTest {
+        val (read, sent) = sinceCleared(car + ("0100" to "4100BE3FA812"))
+        assertEquals(SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData), read)
+        assertTrue("0120" !in sent, sent.toString())
+    }
+
+    @Test
+    fun aCarThatSupportsOnlyTheWarmUpsGivesNoDataForTheDistance() = runTest {
+        val read = sinceCleared(car + ("0120" to "412000010001")).first
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.NotRead.NoData), read)
+    }
+
+    @Test
+    fun noDataForAClaimedPidIsAFailedReadNotZero() = runTest {
+        assertEquals(Reading.NotRead.NoData, sinceCleared(car + ("0131" to "NO DATA")).first.kilometres)
+    }
+
+    @Test
+    fun aShortDistanceReplyIsGarbled() = runTest {
+        assertEquals(Reading.NotRead.Garbled, sinceCleared(car + ("0131" to "413100")).first.kilometres)
+    }
+
+    @Test
+    fun aRangeTheCarDoesNotAnswerFailsBothReads() = runTest {
+        assertEquals(
+            SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData),
+            sinceCleared(car + ("0120" to "NO DATA")).first,
+        )
+    }
+}
