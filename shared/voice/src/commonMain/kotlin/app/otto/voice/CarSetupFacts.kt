@@ -7,7 +7,6 @@ import app.otto.model.OdometerConflict
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
@@ -48,7 +47,7 @@ internal object CarSetupFacts {
         listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
     private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? =
-        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${age(it.at, odometer.asOf)}." }
+        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${age(it.at, odometer.asOf, zone)}." }
 
     private fun conflictLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
         if (conflict.confirmed) confirmedLine(conflict, units, zone) else disagreeLine(conflict, units, zone)
@@ -62,7 +61,7 @@ internal object CarSetupFacts {
             "Go by the car's reading. Mention this once and ask the user which is right: the instrument cluster may have " +
             "been replaced, or miles and kilometres may have been mixed up."
 
-    private fun age(at: Instant, asOf: Instant): String = when (val days = ((asOf - at) / 1.days).toInt()) {
+    private fun age(at: Instant, asOf: Instant, zone: TimeZone): String = when (val days = CalendarDay.daysBetween(at, asOf, zone)) {
         0 -> "today"
         1 -> "yesterday"
         else -> "$days days ago"
@@ -84,4 +83,4 @@ private val odometerSources = mapOf(
 
 internal fun spokenReading(reading: OdometerReading, units: Units, zone: TimeZone): String =
     "${units.distance.fromMiles(reading.miles)} ${units.distance.spoken} ${odometerSources.getValue(reading.source)} " +
-        "on ${reading.at.toString().substringBefore('T')}"
+        "on ${CalendarDay.onPhone(reading.at, zone)}"

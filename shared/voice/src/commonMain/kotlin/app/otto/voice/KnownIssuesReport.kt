@@ -1,7 +1,6 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 internal object KnownIssuesReport {
@@ -31,7 +30,7 @@ internal object KnownIssuesReport {
             "this again in a moment."
 
     private fun found(vehicle: VehicleKey, pack: KnowledgePack, zone: TimeZone): String = listOfNotNull(
-        "Records for the ${vehicle.spoken} from $SOURCE, read on ${day(pack.readAt)}.",
+        "Records for the ${vehicle.spoken} from $SOURCE, read on ${CalendarDay.onPhone(pack.readAt, zone)}.",
         matchNote(pack),
         "These records are out of date: NHTSA did not answer the last refresh, so a newer recall may be missing. Say when they were read.".takeIf { pack.stale },
         recalls(pack.recalls, nameModels = pack.filedUnder.size > 1),
@@ -63,7 +62,7 @@ internal object KnownIssuesReport {
 
     private fun recall(recall: RecallCampaign, nameModels: Boolean): String = with(recall) {
         listOfNotNull(
-            "- Campaign $campaignNumber, reported ${day(reportedOn)}, ${plain(component)}.",
+            "- Campaign $campaignNumber, reported ${CalendarDay.given(reportedOn)}, ${plain(component)}.",
             "Filed under ${filedUnder.joinToString(" and ")}.".takeIf { nameModels },
             "The maker says not to drive the car until it is repaired.".takeIf { parkIt },
             "The maker says to park it outside, away from buildings, until it is repaired.".takeIf { parkOutside },
@@ -86,12 +85,10 @@ internal object KnownIssuesReport {
         val harm = listOf(Triple(crashes, "crash", "crashes"), Triple(fires, "fire", "fires"), Triple(injuries, "injury", "injuries"), Triple(deaths, "death", "deaths"))
             .filter { (count) -> count > 0 }
             .joinToString("") { (count, one, many) -> ", ${counted(count, one, many)}" }
-        "${plain(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed ${day(newestFiledOn)}$harm"
+        "${plain(component)}, ${counted(complaints, "complaint", "complaints")}, newest filed ${CalendarDay.given(newestFiledOn)}$harm"
     }
 
     private fun counted(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"
 
     private fun plain(component: String): String = component.lowercase().replace(":", ", ")
-
-    private fun day(at: Instant): String = at.toString().substringBefore('T')
 }
