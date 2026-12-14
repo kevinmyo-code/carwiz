@@ -2,6 +2,8 @@ require "net/http"
 require "puma/server"
 
 class RelayTestCase < ActiveSupport::TestCase
+  include CapturedLog
+
   TEXT_MODEL = "gemini-3.5-flash-lite"
   SPEECH_MODEL = "gemini-3.8-flash-tts"
   LIVE = "/gemini#{GeminiAllowlist::LIVE_PATH}".freeze
@@ -76,16 +78,6 @@ class RelayTestCase < ActiveSupport::TestCase
       "Sec-WebSocket-Version" => "13",
       "Sec-WebSocket-Key" => "dGhlIHNhbXBsZSBub25jZQ=="
     }.compact
-  end
-
-  def capture_log
-    io = StringIO.new
-    logger = ActiveSupport::TaggedLogging.logger(io)
-    Rails.logger.broadcast_to(logger)
-    yield io
-    io.string
-  ensure
-    Rails.logger.stop_broadcasting_to(logger)
   end
 
   def eventually(seconds = 5)

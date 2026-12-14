@@ -8,5 +8,6 @@ Rails.application.routes.draw do
   post "turn_records" => "turn_records#create"
   get "vehicle_knowledge" => "vehicle_knowledge#show"
   post "consults" => "consults#create"
+  post "feedback" => "feedbacks#create"
   mount GeminiRelay => "/gemini"
 end

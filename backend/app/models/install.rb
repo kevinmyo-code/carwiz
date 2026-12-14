@@ -5,6 +5,7 @@ class Install < ApplicationRecord
   has_many :turn_records, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
+  has_many :feedbacks, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -66,6 +67,12 @@ class Install < ApplicationRecord
     TurnRecord.transaction(requires_new: true) do
       TurnRecord.insert_all(rows, unique_by: %i[install_id turn_id], returning: :turn_id).length
     end
+  rescue ActiveRecord::InvalidForeignKey
+    raise Gone
+  end
+
+  def keep_feedback(fields)
+    feedbacks.create!(fields)
   rescue ActiveRecord::InvalidForeignKey
     raise Gone
   end
