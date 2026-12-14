@@ -12,6 +12,7 @@ data class GateCase(
     val ask: GateAsk,
     val turn: List<GateRound.Called>,
     val carryOn: GateCarryOn?,
+    val guestRead: GateGuestRead? = null,
 )
 
 data class GateTurn(val user: String, val rounds: List<GateRound>)
