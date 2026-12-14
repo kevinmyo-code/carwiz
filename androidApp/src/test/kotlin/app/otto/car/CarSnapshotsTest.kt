@@ -24,8 +24,8 @@ import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
-import app.otto.model.Vin
 import app.otto.model.Units
+import app.otto.model.Vin
 import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
