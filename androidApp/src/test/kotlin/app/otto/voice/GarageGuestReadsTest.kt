@@ -37,7 +37,7 @@ class GarageGuestReadsTest {
     private val garage = Garage().add(CarId("accord"), "Accord")
 
     private suspend fun read(step: GuidedStep): GuestRead =
-        GarageGuestReads(GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") }, { garage }, Units.UsCustomary) { step }.read()
+        GarageGuestReads(GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") }, { garage }, Units.UsCustomary, { step }, {}).read()
 
     @Test
     fun aLookedScanBecomesTheGuestScanWithItsDecodedCar() = runTest {

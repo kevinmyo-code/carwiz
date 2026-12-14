@@ -12,7 +12,10 @@ class GarageGuestReads(
     private val garage: () -> Garage?,
     private val units: Units,
     private val readGuest: suspend (within: Duration) -> GuidedStep,
+    private val forget: () -> Unit,
 ) : GuestReads {
+    override fun forgetKeptReads() = forget()
+
     override suspend fun read(): GuestRead = when (val step = readGuest(READ_WITHIN)) {
         is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units))
         is GuidedStep.OwnCar -> GuestRead.OwnCar(ownCarName(step), step.codes?.map { carCode(it.code) })

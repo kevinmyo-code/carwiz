@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -68,6 +69,29 @@ class CallReadsTest {
         assertEquals(CallRead.Done(Reading.Read(FreezeFrame.NoneStored)), watch.reads.freezeFrame(within))
         assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
         assertEquals(asked, testScheduler.currentTime)
+    }
+
+    @Test
+    fun forgettingTheCallReadsReadsTheMonitorTestsAgainFromTheAdapterNeverFromTheKeptResult() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        watch.forgetCallReads()
+        assertEquals(CallRead.InProgress, watch.reads.monitorTests(Duration.ZERO))
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertEquals(2, sent("0600"))
+    }
+
+    @Test
+    fun forgettingTheCallReadsDropsTheLiveSamplesKept() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(10.seconds)
+        assertTrue(watch.live.value.samples.isNotEmpty())
+        watch.forgetCallReads()
+        assertTrue(watch.live.value.samples.isEmpty(), "${watch.live.value.samples}")
     }
 
     @Test

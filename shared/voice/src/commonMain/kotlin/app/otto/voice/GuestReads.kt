@@ -5,8 +5,10 @@ import kotlin.time.Instant
 
 data class GuestScan(val at: Instant, val decoded: CarDetails?, val codes: List<CarCode>?, val notRead: List<String>, val frame: StoredFrame)
 
-fun interface GuestReads {
+interface GuestReads {
     suspend fun read(): GuestRead
+
+    fun forgetKeptReads()
 }
 
 sealed interface GuestRead {

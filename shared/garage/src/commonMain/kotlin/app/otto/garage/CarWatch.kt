@@ -60,6 +60,11 @@ class CarWatch(
         link.held.collect(hold::write)
     }
 
+    fun forgetCallReads() {
+        reads.forget()
+        recorder.forget()
+    }
+
     fun disconnect() = link.release()
 
     suspend fun letGo() {

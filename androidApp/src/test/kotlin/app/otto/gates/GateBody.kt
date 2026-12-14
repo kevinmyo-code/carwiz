@@ -8,6 +8,7 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
 import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
@@ -43,10 +44,10 @@ object GateBody {
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
-        val car = ReplayedCar(case.car, answers, retry)
+        val car = ReplayedCar(case.car, answers, retry, case.guestRead)
         val answerer = ModelAndTools(
             GeminiLanguageModel(stream, Units.UsCustomary),
-            CallCarTools(car, { car.linked(checkNotNull(case.guestRead) { "case ${case.name} reads no guest car" }) }, { GateCar.zone }),
+            CallCarTools(car, car, { GateCar.zone }),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
@@ -89,7 +90,12 @@ object GateBody {
         }
     }
 
-    private class ReplayedCar(private val car: GateCar, private val answers: ArrayDeque<GateCall>, private val retry: SetupRetry?) : CarTools {
+    private class ReplayedCar(
+        private val car: GateCar,
+        private val answers: ArrayDeque<GateCall>,
+        private val retry: SetupRetry?,
+        private val guestRead: GateGuestRead?,
+    ) : CarTools, GuestReads {
         private var connected: SetupResult.Connected? = null
         private var guestLinked = false
 
@@ -103,7 +109,7 @@ object GateBody {
             return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
         }
 
-        fun linked(preset: GateGuestRead): GuestRead = preset.read.also { read ->
+        override suspend fun read(): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
             when (read) {
                 is GuestRead.Read -> guestLinked = true
                 is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())
@@ -123,5 +129,7 @@ object GateBody {
         }
 
         override suspend fun quickCheckOffered() = Unit
+
+        override fun forgetKeptReads() = Unit
     }
 }

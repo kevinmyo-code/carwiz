@@ -78,7 +78,11 @@ internal class NoAdapterCarTools(private val units: Units) : CarTools {
     }
 
     companion object {
-        val noGuestReads = GuestReads { GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone) }
+        val noGuestReads = object : GuestReads {
+            override suspend fun read(): GuestRead = GuestRead.Stopped(SetupStop.NoAdapterLinkOnThisPhone)
+
+            override fun forgetKeptReads() = Unit
+        }
 
         private const val NO_ADAPTER = "this iPhone build has no adapter connection yet"
         private val SAVING_TOOLS = setOf(OttoTool.SaveCarDetails.toolName, OttoTool.LogService.toolName)

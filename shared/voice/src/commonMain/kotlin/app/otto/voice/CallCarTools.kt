@@ -51,6 +51,7 @@ class CallCarTools(
         when (val heard = GuestCarArguments.heard(arguments, before, now(), zone())) {
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
+                if (chosen == CallCar.Garage) guestReads.forgetKeptReads()
                 chosen = CallCar.Guest(heard.guest)
                 lastGuest = heard.guest
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
@@ -60,6 +61,7 @@ class CallCarTools(
         }
 
     private fun switchToGarage(): String {
+        if (chosen != CallCar.Garage) guestReads.forgetKeptReads()
         chosen = CallCar.Garage
         return garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
@@ -78,6 +80,7 @@ class CallCarTools(
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read()) {
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
+            guestReads.forgetKeptReads()
             chosen = CallCar.Guest(scanned)
             lastGuest = scanned
             "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
