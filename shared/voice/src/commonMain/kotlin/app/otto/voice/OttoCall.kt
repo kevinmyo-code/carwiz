@@ -18,13 +18,14 @@ class OttoCall(
     vendors: VoiceVendors,
     clips: ClipPicker,
     car: CarTools,
+    guestReads: GuestReads,
     knowledge: VehicleKnowledge,
     memory: Memory,
     log: VoiceLog,
     zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
 ) {
-    private val carTools = CallCarTools(car, zone)
+    private val carTools = CallCarTools(car, guestReads, zone)
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()

@@ -27,8 +27,8 @@ internal object GuestCarArguments {
         val said = arguments[REASON]
         val reason = if (said == null) before?.reason ?: GuestReason.Other else GuestReason.named(said) ?: return HeardGuest.UnknownReason(said)
         val heard = CarDetailsArguments.vehicle(arguments, now, zone)
-        val details = before?.details?.takeIf { heard.details.sameCarAs(it) }?.let(heard.details::orElse) ?: heard.details
-        return HeardGuest.Car(GuestCar(details, reason), heard.notUnderstood)
+        val same = before?.takeIf { heard.details.sameCarAs(it.details) }
+        return HeardGuest.Car(GuestCar(same?.details?.let(heard.details::orElse) ?: heard.details, reason, same?.scan), heard.notUnderstood)
     }
 
     fun unknownReason(said: String): String =

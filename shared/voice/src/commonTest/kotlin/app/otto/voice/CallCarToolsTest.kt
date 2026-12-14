@@ -15,7 +15,7 @@ class CallCarToolsTest {
     private val pacifica = ModelEvent.ToolCall("use_another_car", mapOf("make" to "Chrysler", "model" to "Pacifica", "year" to "2019", "reason" to "friend"))
     private val backHome = ModelEvent.ToolCall("use_garage_car", emptyMap())
 
-    private fun tools() = CallCarTools(garage, { TimeZone.UTC })
+    private fun tools() = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
 
     private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
 
@@ -58,19 +58,9 @@ class CallCarToolsTest {
     }
 
     @Test
-    fun theAdapterToolsRefuseAGuestCarRatherThanReadTheUsersCar() = runTest {
+    fun aGuestCarOwesNoSetup() = runTest {
         val tools = tools()
         tools.run(pacifica, issues)
-        val reads = listOf(
-            ModelEvent.ToolCall("read_freeze_frame", emptyMap()),
-            ModelEvent.ToolCall("read_monitor_tests", emptyMap()),
-            ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")),
-            ModelEvent.ToolCall("connect_adapter", emptyMap()),
-            ModelEvent.ToolCall("find_obd_port", emptyMap()),
-        )
-        reads.forEach { assertEquals(CallCarTools.NOT_READ, tools.run(it, issues).told, it.name) }
-        assertEquals(emptyList(), garage.ran)
-        assertEquals(LiveState.Guest, tools.live().state)
         assertFalse(tools.setupDue(SetupTrigger.Allowed))
     }
 
@@ -89,7 +79,7 @@ class CallCarToolsTest {
     @Test
     fun theUsersCarStillAnswersItsOwnToolsBeforeAnySwitch() = runTest {
         val garage = FakeCarTools(results = mapOf("read_freeze_frame" to "No freeze frame is stored."), snapshot = gtiWithACatalystCode)
-        val told = CallCarTools(garage, { TimeZone.UTC }).run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).told
+        val told = CallCarTools(garage, noGuestReads, { TimeZone.UTC }).run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).told
         assertEquals("No freeze frame is stored.", told)
     }
 

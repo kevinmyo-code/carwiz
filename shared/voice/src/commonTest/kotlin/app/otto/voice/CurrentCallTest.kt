@@ -39,6 +39,7 @@ class CurrentCallTest {
             ),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = car),
+            noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
             VoiceLog {},

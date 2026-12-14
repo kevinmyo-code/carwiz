@@ -45,6 +45,7 @@ import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
@@ -102,7 +103,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val bluetoothRequest = BluetoothRequest()
 
-    val setupRetry: SetupRetry by lazy { SetupRetry(GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect)) }
+    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect) }
+
+    val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
+
+    private val guestReads: GarageGuestReads by lazy { GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest) }
 
     private val vinDecoder: VpicVinDecoder by lazy { VpicVinDecoder(OkHttpClient()) }
 
@@ -153,7 +158,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, clips, fixedClips, turnModels, units, debugLog, mode)
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode)
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

@@ -9,6 +9,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GuestReads
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoDetailsBook
@@ -60,6 +61,8 @@ class BrokenSpeaker : Speaker {
 
     override fun stop() = Unit
 }
+
+val noGuestReads = GuestReads { error("this test reads no guest car") }
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(
     { car },

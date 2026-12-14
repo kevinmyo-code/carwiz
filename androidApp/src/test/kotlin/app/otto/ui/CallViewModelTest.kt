@@ -95,6 +95,7 @@ class CallViewModelTest {
                 fakeVendors(),
                 oneClipEach(),
                 carTools(gti),
+                noGuestReads,
                 NoKnowledge,
                 rememberNothing,
                 VoiceLog { log += it },

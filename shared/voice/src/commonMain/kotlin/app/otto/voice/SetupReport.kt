@@ -17,8 +17,11 @@ internal object SetupReport {
         else -> "The first read worked, through ${result.adapter ?: "the adapter"}. ${codeWords(codes)} $NOT_SAVED."
     }
 
-    private fun codeWords(codes: List<CarCode>): String =
-        codes.takeIf { it.isNotEmpty() }?.joinToString("; ", "Trouble codes: ", ".") { "${it.code} (${it.meaning})" } ?: "No trouble codes are stored."
+    fun codeWords(codes: List<CarCode>?): String = when {
+        codes == null -> "Its trouble codes could not be read in this scan."
+        codes.isEmpty() -> "No trouble codes are stored."
+        else -> codes.joinToString("; ", "Trouble codes: ", ".") { "${it.code} (${it.meaning})" }
+    }
 
     private fun stopWords(stop: SetupStop): String =
         if (stop.adapterAnswered) "The adapter is connected, but the first read did not work." else "The adapter is not connected."

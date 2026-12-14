@@ -33,7 +33,7 @@ sealed interface CarSnapshot {
 }
 
 internal val CarSnapshot.Scanned.codesSaid: String
-    get() = codes?.joinToString("; ") { "${it.code} (${it.meaning})" }?.ifEmpty { "none" } ?: "not read in that scan"
+    get() = ScanFacts.codesSaid(codes)
 
 data class CarSetup(
     val details: CarDetails,

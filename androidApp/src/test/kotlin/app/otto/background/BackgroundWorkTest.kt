@@ -10,6 +10,7 @@ import app.otto.ui.RecordingRouting
 import app.otto.ui.RecordingSpeaker
 import app.otto.ui.carTools
 import app.otto.ui.fakeVendors
+import app.otto.ui.noGuestReads
 import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import app.otto.voice.AudioMode
@@ -48,6 +49,7 @@ class BackgroundWorkTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        noGuestReads,
         NoKnowledge,
         rememberNothing,
         VoiceLog {},

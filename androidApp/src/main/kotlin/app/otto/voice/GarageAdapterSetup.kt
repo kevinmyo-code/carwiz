@@ -13,7 +13,9 @@ class GarageAdapterSetup(
     private val bluetooth: BluetoothRequest,
     private val guided: suspend (within: Duration) -> GuidedStep,
 ) : AdapterSetup {
-    override suspend fun connect(): SetupResult = when (val step = guided(READ_WITHIN)) {
+    override suspend fun connect(): SetupResult = resultOf(guided(READ_WITHIN))
+
+    fun resultOf(step: GuidedStep): SetupResult = when (step) {
         is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
         is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)

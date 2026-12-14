@@ -14,7 +14,7 @@ class GuestSwitchStepTest {
         val switch = ModelEvent.ToolCall("use_another_car", mapOf("make" to "Chrysler", "model" to "Pacifica", "reason" to "friend"))
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(save, switch), listOf(ModelEvent.Text("Got it."))))
         val garage = FakeCarTools(mapOf("save_car_details" to "Saved."), snapshot = gtiWithACatalystCode)
-        val tools = CallCarTools(garage, { TimeZone.UTC })
+        val tools = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
         val answerer = ModelAndTools(
             model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {},
             SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },

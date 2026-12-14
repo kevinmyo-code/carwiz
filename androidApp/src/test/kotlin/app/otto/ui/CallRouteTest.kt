@@ -238,6 +238,7 @@ class CallRouteTest {
         fakeVendors(),
         oneClipEach(),
         carTools(),
+        noGuestReads,
         NoKnowledge,
         rememberNothing,
         VoiceLog {},

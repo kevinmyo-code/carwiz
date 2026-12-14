@@ -44,7 +44,7 @@ object GateBody {
         val retry = setup?.let(::SetupRetry)
         val answerer = ModelAndTools(
             GeminiLanguageModel(stream, Units.UsCustomary),
-            CallCarTools(ReplayedCar(case.car, answers, retry), { GateCar.zone }),
+            CallCarTools(ReplayedCar(case.car, answers, retry), { error("case ${case.name}: the dumper reads no guest car") }, { GateCar.zone }),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },

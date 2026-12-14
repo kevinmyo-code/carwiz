@@ -1,20 +1,47 @@
 package app.otto.voice
 
+import app.otto.model.Engine
+import kotlinx.datetime.TimeZone
+
 internal object GuestCarFacts {
     const val NO_VERDICT =
         "- The user may buy this car. Never say whether to buy it. Give what you found, worst first, say what an OBD read " +
             "cannot see, such as rust, accident damage, fluids, tyres, and brakes, and suggest an inspection by a mechanic " +
             "before they buy."
 
-    fun lines(guest: GuestCar): List<String> = listOfNotNull(carLine(guest), rule, NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
+    fun lines(guest: GuestCar, zone: TimeZone): List<String> =
+        listOf(carLine(guest)) + scanLines(guest.scan, zone) + listOfNotNull(rule(guest.scan), NO_VERDICT.takeIf { guest.reason == GuestReason.Buying })
 
     fun carLine(guest: GuestCar): String =
-        "- Guest car (${guest.reason.said}, not in the garage): " +
-            (guest.spoken?.let { "$it, as the user said" } ?: "the user has not said its make, model, or year") + "; no scans."
+        "- Guest car (${guest.reason.said}, not in the garage): ${described(guest)}; " +
+            (if (guest.scan == null) "no scans." else "scanned just now, in this call only.")
 
-    private val rule =
+    private fun described(guest: GuestCar): String {
+        val spoken = guest.spoken ?: return "the user has not said its make, model, or year"
+        if (guest.scan?.decoded == null) return "$spoken, as the user said"
+        return listOfNotNull(spoken, guest.details.engine?.let(::engineWords)).joinToString(" ") + ", decoded from its VIN"
+    }
+
+    private fun engineWords(engine: Engine): String = when (engine) {
+        is Engine.Combustion -> "${engine.liters} L"
+        Engine.ElectricMotor -> "electric"
+    }
+
+    private fun scanLines(scan: GuestScan?, zone: TimeZone): List<String> {
+        scan ?: return emptyList()
+        val frame = (scan.frame as? StoredFrame.Frame)?.let { SavedFrameFacts.line(SavedFrame(it, scan.at), scan.at, zone) }
+        return ScanFacts.lines(scan.codes, scan.notRead) + listOfNotNull(frame)
+    }
+
+    private fun rule(scan: GuestScan?): String =
         "- While a guest car is active, talk only about it, and do not bring up the user's own car unless the user does. " +
-            "Nothing about a guest car is saved, and the adapter cannot read it yet, so help from what the user describes. " +
+            (if (scan == null) NOT_READ_YET else READ_NOW) + " " +
             "If the user says they own it or bought it, offer to add it to their garage, which they do with Add car in the app. " +
             "When the user wants to talk about their own car again, call ${OttoTool.UseGarageCar.toolName}."
+
+    private const val READ_NOW = "The adapter reads this car now, and nothing from the read is saved."
+
+    private val NOT_READ_YET =
+        "Nothing about a guest car is saved. The adapter has not read it in this call, so help from what the user describes, " +
+            "and if the adapter is plugged into this car, call ${OttoTool.ConnectAdapter.toolName} to read it."
 }

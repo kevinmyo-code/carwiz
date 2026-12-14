@@ -145,6 +145,7 @@ class CallCarriesOnTest {
         fakeVendors(model),
         oneClipEach(),
         carTools(setup = retry),
+        noGuestReads,
         NoKnowledge,
         rememberNothing,
         VoiceLog {},
