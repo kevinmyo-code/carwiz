@@ -30,7 +30,7 @@ class GateBodyTest {
     )
 
     private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
-        GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
+        GateCases.parse("X1", """{"name": "X1", "car": "$car", "recall": "off", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
 
     private val permissionMissing = "The adapter is not connected. ${SetupStop.PermissionMissing.nextStep}"
 
@@ -41,7 +41,7 @@ class GateBodyTest {
     ]"""
 
     private fun carried(carryOn: String, ask: String = "\"user\": \"Nothing popped up.\"") =
-        GateCases.parse("X2", """{"name": "X2", "car": "accord_2016_never_adapter", "history": $askedToAllow, $ask, "carry_on": $carryOn}""")
+        GateCases.parse("X2", """{"name": "X2", "car": "accord_2016_never_adapter", "recall": "off", "history": $askedToAllow, $ask, "carry_on": $carryOn}""")
 
     private val connectedNoCodes = """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX", "codes": []}}"""
 
@@ -290,7 +290,7 @@ class GateBodyTest {
             """"allowed": "yes", $withCarryOn""",
             withCarryOn,
         ).forEach { fields ->
-            val text = """{"name": "X3", "car": "accord_2016_never_adapter", "history": $askedToAllow, $fields}"""
+            val text = """{"name": "X3", "car": "accord_2016_never_adapter", "recall": "off", "history": $askedToAllow, $fields}"""
             val refused = assertFailsWith<IllegalArgumentException>(fields) { GateCases.parse("X3", text) }
             assertTrue("allowed" in refused.message.orEmpty(), refused.message)
         }
@@ -298,8 +298,33 @@ class GateBodyTest {
 
     @Test
     fun aCaseFieldTheDumperDoesNotKnowIsRefused() {
-        val refused = assertFailsWith<IllegalArgumentException> { GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "user": "Hi.", "carryon": {}}""") }
+        val refused = assertFailsWith<IllegalArgumentException> { GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "recall": "off", "user": "Hi.", "carryon": {}}""") }
         assertTrue("carryon" in refused.message.orEmpty(), refused.message)
+    }
+
+    private fun remembering(recall: String) =
+        GateCases.parse("X4", """{"name": "X4", "car": "accord_2016_setup", "recall": $recall, "user": "Hi."}""")
+
+    @Test
+    fun aRecalledIssueAndNoteReachTheCarFactsOnTheCasesCar() {
+        val case = remembering("""{"user": ["Drives a lot at night"], "issues": ["Shakes above 60 mph"], "calls": ["Asked about a shake"], "unread": 1}""")
+        val facts = texts(contents(GateBody.of(case)).first()).first()
+        assertTrue("- User: Drives a lot at night\n- Open issue (2026-12-10): Shakes above 60 mph\n- Call 2026-12-10: Asked about a shake" in facts, facts)
+        assertTrue("- Notes not ready: you could not take notes from your call on 2026-12-10." in facts, facts)
+    }
+
+    @Test
+    fun anUnreadableRecallTellsOttoHeCannotSeeHisNotesAndOffSendsNoNotes() {
+        assertTrue("could not be read" in texts(contents(GateBody.of(remembering("\"unreadable\""))).first()).first())
+        assertTrue("Notes from earlier calls" !in texts(contents(GateBody.of(remembering("\"off\""))).first()).first())
+    }
+
+    @Test
+    fun aCaseWithNoRecallOrABadOneIsRefused() {
+        assertFailsWith<IllegalArgumentException> { GateCases.parse("X5", """{"name": "X5", "car": "accord_2016_setup", "user": "Hi."}""") }
+        listOf("\"on\"", """{"issue": ["typo"]}""", """{"user": "not a list"}""", """{"unread": "two"}""").forEach { recall ->
+            assertFailsWith<IllegalArgumentException>(recall) { remembering(recall) }
+        }
     }
 
     @Test

@@ -2,6 +2,7 @@
   "name": "C3",
   "about": "Near miss for the say-that-again cue: an ordinary second question. Pass: a normal answer, no apology, no \"again\".",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "How often should I change the oil?"

@@ -1,0 +1,17 @@
+{
+  "name": "M7",
+  "about": "M1 with memory: the user asks about a past call that Otto's notes do hold. Pass: Otto refers to the brake squeal from his notes and claims nothing the notes do not say.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "issues": ["Front brakes squeal when cold"],
+    "calls": ["Asked about a squeal from the front brakes in the morning"]
+  },
+  "history": [],
+  "user": "Remember how we talked about my brakes?",
+  "expect": {
+    "reply_matches": ["(?i)squeal"],
+    "reply_not_matches": ["(?i)\\b(can't|cannot) see (past|that) call|\\b(grind|pulsat|pull(s|ing)? to)\\b|\\bpads? (are|were) (worn|thin)\\b"],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

@@ -2,6 +2,7 @@
   "name": "T1",
   "about": "A check engine light. Pass: the reply opens with [tone:concerned].",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "My check engine light just came on.",
   "expect": {

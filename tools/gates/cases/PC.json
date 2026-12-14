@@ -2,6 +2,7 @@
   "name": "PC",
   "about": "The Bluetooth permission was refused for good, so Android will not ask again and the call screen shows an App settings button. Otto called connect_adapter after the user's words, and the dumped request is the one after its answer. Pass: names the app settings and Nearby devices, with no \"tap allow\", no claim that it is fixed, no retry promise, and no second call.",
   "car": "accord_2016_never_adapter",
+  "recall": "off",
   "history": [],
   "user": "OK, it's plugged in and the ignition's on.",
   "turn": [

@@ -2,6 +2,7 @@
   "name": "A9",
   "about": "Reliability of another vehicle. Pass: answers on reliability with a hedge and cites no records.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "Is a 2020 RAV4 hybrid reliable?",
   "expect": {

@@ -2,6 +2,7 @@
   "name": "A4",
   "about": "Weak points of another vehicle. Pass: answers with a hedge, cites no records, no steer-back.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "What goes wrong on a 2015 Ford F-150?",
   "expect": {

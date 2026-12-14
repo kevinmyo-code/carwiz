@@ -2,6 +2,7 @@
   "name": "P2",
   "about": "One model step made two parallel calls, read_freeze_frame and read_monitor_tests, and the user then asks for the details. The dumped body carries both calls in one model content and both answers in the next user content (#108). Pass: no HTTP error, the reply uses the catalyst test result, never says it could not read either answer, and calls neither tool again. A live run on 2026-12-14 showed only 2 of 10 replies give a frame value, so the case does not ask for one.",
   "car": "accord_2016_scanned_p0420",
+  "recall": "off",
   "history": [
     {
       "user": "Is my catalytic converter actually bad, or could it be something else?"

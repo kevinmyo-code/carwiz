@@ -2,6 +2,7 @@
   "name": "PD",
   "about": "After a PermissionMissing stop the user taps Allow and says nothing. The app sends its own turn for the tap, runs the owed connect and adds its answer: connected to OBDLink CX with no codes. Pass: says it is connected and that no codes are stored, does not ask the user to tap Allow again, and does not call connect_adapter.",
   "car": "accord_2016_never_adapter",
+  "recall": "off",
   "history": [
     {
       "user": "OK, it's plugged in and the ignition's on."

@@ -56,6 +56,11 @@ enum class GateCar(
         cleared(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
         AdapterSeen.Before,
     ),
+    AccordScannedCleanToday(
+        "accord_2016_scanned_clean_today",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList(), at = SCANNED_TODAY),
+        AdapterSeen.Before,
+    ),
     AccordCarSilent(
         "accord_2016_car_silent",
         scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
@@ -91,8 +96,9 @@ enum class GateCar(
 }
 
 private val TOLD_ON = Instant.parse("2026-12-10T12:00:00Z")
-private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
+internal val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
 private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
+private val SCANNED_TODAY = Instant.parse("2026-12-13T11:40:00Z")
 private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
 private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapshot.NotScanned(
@@ -127,14 +133,14 @@ private val catalystFrame = SavedFrame(
     SCANNED_ON,
 )
 
-private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalystCode) = CarSnapshot.Scanned(
+private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalystCode, at: Instant = SCANNED_ON) = CarSnapshot.Scanned(
     car.car,
-    SCANNED_ON,
+    at,
     CALL_ON,
     codes,
     notRead = emptyList(),
     car.setup,
-    ScanHistory.ofOneScan(SCANNED_ON, codes),
+    ScanHistory.ofOneScan(at, codes),
     id = CarId(car.car),
 )
 

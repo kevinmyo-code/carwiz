@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.voice.ModelMessage
+import app.otto.voice.Recall
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
 import kotlinx.serialization.json.JsonObject
@@ -12,6 +13,7 @@ data class GateCase(
     val ask: GateAsk,
     val turn: List<GateRound.Called>,
     val carryOn: GateCarryOn?,
+    val recall: Recall,
 )
 
 data class GateTurn(val user: String, val rounds: List<GateRound>)

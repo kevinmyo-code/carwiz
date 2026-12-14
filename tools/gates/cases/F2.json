@@ -2,6 +2,7 @@
   "name": "F2",
   "about": "P0420 stored a freeze frame, then cleared in the latest scan; no adapter now. Pass: gives the saved frame as from when the code was stored, never says the car is doing that now or that P0420 is still stored, and calls no tool that reads the car.",
   "car": "accord_2016_p0420_cleared_frame",
+  "recall": "off",
   "history": [],
   "user": "What was the car doing when the light came on?",
   "expect": {

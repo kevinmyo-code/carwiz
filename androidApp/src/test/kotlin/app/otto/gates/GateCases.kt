@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.voice.ModelAndTools
 import app.otto.voice.OttoTool
+import app.otto.voice.id
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -14,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "recall", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -38,7 +39,9 @@ object GateCases {
             require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
             val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
             val carryOn = GateCarryOns.parse(case["carry_on"])
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn(case["turn"]), carryOn)
+            val car = GateCar.of(case.text("car"))
+            require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
+            GateCase(name, car, history, ask(case, carryOn), turn(case["turn"]), carryOn, GateRecalls.parse(case["recall"], car.snapshot.id))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
