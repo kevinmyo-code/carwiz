@@ -5,8 +5,10 @@ import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
 import app.otto.garage.decodePending
+import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
 import app.otto.garage.scanHistory
+import app.otto.model.Units
 import app.otto.obd.CarScan
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -16,9 +18,10 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.OdometerFacts
+import app.otto.voice.SavedFrame
 import kotlin.time.Instant
 
-fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
+fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
     val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
     val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
     val setup = CarSetup(
@@ -42,6 +45,7 @@ fun carSnapshot(garage: Garage?, now: Instant): CarSnapshot {
         notRead = latest.reads.notRead(),
         setup = setup,
         history = history.withCodes(::carCode),
+        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt) },
     )
 }
 

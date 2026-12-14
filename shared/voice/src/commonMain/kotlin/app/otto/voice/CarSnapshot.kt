@@ -26,6 +26,7 @@ sealed interface CarSnapshot {
         val notRead: List<String>,
         val setup: CarSetup,
         val history: ScanHistory<CarCode>,
+        val savedFrame: SavedFrame? = null,
     ) : CarSnapshot
 }
 

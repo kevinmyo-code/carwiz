@@ -68,9 +68,9 @@ class AskedCarToolsTest {
         val answer = tools(CallRead.Done(Reading.Read(frame))).run(readFrame, KnownIssues(NoKnowledge)).told
         val lines = answer.lines()
         assertTrue(lines[0].startsWith("Freeze frame saved when P0301 set ("), answer)
-        assertEquals("- coolant temperature: 181 °F", lines[1])
-        assertEquals("- engine speed: not read (the car's computer did not answer that request; it may not support it)", lines[2])
-        assertEquals("- vehicle speed: 31 mph", lines[3])
+        assertEquals("- engine speed: not read (the car's computer did not answer that request; it may not support it)", lines[1])
+        assertEquals("- vehicle speed: 31 mph", lines[2])
+        assertEquals("- coolant temperature: 181 °F", lines[3])
         assertTrue(lines[4].startsWith("Not in this freeze frame: engine load, "), answer)
         assertTrue("coolant temperature," !in lines[4], answer)
     }
