@@ -32,7 +32,7 @@ fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
 
 fun oneClipEach() = ClipPicker({ kind -> listOf(Clip("${kind.name.lowercase()}_1", "${kind.name} clip")) }, Random(1))
 
-val rememberNothing = Memory { Recall(facts = emptyList(), openIssues = emptyList()) }
+val rememberNothing = Memory { Recall.Known.Nothing }
 
 private class HeardNothing : SpeechToText {
     override val heardSoFar: Flow<String> = emptyFlow()

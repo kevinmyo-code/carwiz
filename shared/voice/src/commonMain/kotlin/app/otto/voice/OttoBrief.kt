@@ -161,10 +161,7 @@ object OttoBrief {
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
-        if (recall.facts.isNotEmpty()) add("What you remember about the user:")
-        recall.facts.forEach { add("- $it") }
-        if (recall.openIssues.isNotEmpty()) add("Open issues:")
-        recall.openIssues.forEach { add("- $it") }
+        addAll(MemoryFacts.lines(recall, car.id, zone))
     }.joinToString("\n")
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {

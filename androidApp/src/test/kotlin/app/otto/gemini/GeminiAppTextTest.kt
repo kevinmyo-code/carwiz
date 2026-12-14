@@ -23,7 +23,7 @@ class GeminiAppTextTest {
     @Test
     fun whatTheAppNoticedAndRanGoesInTheUsersTurnAsTextWithNoToolCall() {
         val conversation = listOf(ModelMessage.UserSaid("Nothing popped up."), ModelMessage.AppRan("The app ran it."))
-        val body = GeminiTextRequest.body(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, "", conversation, live, TimeZone.UTC), Recall(emptyList(), emptyList()), emptyMap(), Units.UsCustomary)
+        val body = GeminiTextRequest.body(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, "", conversation, live, TimeZone.UTC), Recall.Known.Nothing, emptyMap(), Units.UsCustomary)
         val last = body.getValue("contents").jsonArray.last().jsonObject
         assertEquals("user", last.getValue("role").jsonPrimitive.content)
         val texts = last.getValue("parts").jsonArray.map { it.jsonObject.getValue("text").jsonPrimitive.content }

@@ -101,7 +101,7 @@ class CarSnapshotsTest {
 
     @Test
     fun aSelectedCarWithNoScanIsNotScanned() {
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI")), at, Units.UsCustomary))
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown, id = CarId("GTI")), carSnapshot(Garage(cars = listOf(car("GTI")), selected = CarId("GTI")), at, Units.UsCustomary))
     }
 
     @Test
@@ -110,7 +110,7 @@ class CarSnapshotsTest {
         val gti = car("GTI").copy(scans = listOf(latest))
         val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
         assertEquals(
-            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active)),
+            CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = active, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active), id = CarId("GTI")),
             carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary),
         )
     }

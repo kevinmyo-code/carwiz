@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import app.otto.voice.TranscriptLine.Who
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -15,12 +16,12 @@ internal data class PastCallsRecord(val calls: List<PastCallRecord>) {
 }
 
 @Serializable
-internal data class PastCallRecord(val startedMs: Long, val car: String? = null, val lengthMs: Long, val lines: List<PastLineRecord>) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line))
+internal data class PastCallRecord(val startedMs: Long, val car: String? = null, val lengthMs: Long, val lines: List<PastLineRecord>, val carId: String? = null) {
+    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), carId?.let(::CarId))
 
     companion object {
         fun of(call: PastCall) =
-            PastCallRecord(call.started.toEpochMilliseconds(), call.car, call.length.inWholeMilliseconds, call.lines.map(PastLineRecord::of))
+            PastCallRecord(call.started.toEpochMilliseconds(), call.car, call.length.inWholeMilliseconds, call.lines.map(PastLineRecord::of), call.carId?.value)
     }
 }
 

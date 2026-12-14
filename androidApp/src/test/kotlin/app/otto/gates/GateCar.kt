@@ -5,6 +5,7 @@ import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
@@ -28,6 +29,7 @@ import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
 import app.otto.voice.StoredFrame
+import app.otto.voice.id
 import app.otto.voice.name
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
@@ -76,7 +78,7 @@ enum class GateCar(
             is CarSnapshot.Scanned -> snapshot.setup
             CarSnapshot.NoCar -> error("the preset $key has no car to scan")
         }
-        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
+        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes), id = checkNotNull(snapshot.id))
     }
 
     companion object {
@@ -102,6 +104,7 @@ private fun accord(engine: Engine?, notKnown: List<CriticalDetail>) = CarSnapsho
         notKnown = notKnown,
         quickCheckOfferDue = false,
     ),
+    id = CarId("2016 Honda Accord"),
 )
 
 private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
@@ -132,6 +135,7 @@ private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalyst
     notRead = emptyList(),
     car.setup,
     ScanHistory.ofOneScan(SCANNED_ON, codes),
+    id = CarId(car.car),
 )
 
 private const val GATE_ADAPTER = "OBDLink CX"
@@ -171,4 +175,5 @@ private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
         odometer = null,
     ),
     savedFrame = catalystFrame.copy(codeGone = true),
+    id = CarId(car.car),
 )

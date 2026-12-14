@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DistanceUnit
@@ -20,7 +21,7 @@ class SaveConfirmationsTest {
     private val civic = CarDetails("Honda", "Civic", 2019, null, null)
     private val yearAndEngine = CarDetails(null, null, 2019, Engine.Combustion(2.0, null), null)
     private val miles = SaidDistance(48_200, DistanceUnit.Miles)
-    private val needsFuel = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Fuel))))
+    private val needsFuel = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Fuel))), id = CarId("Civic"))
 
     private fun details(details: CarDetails = CarDetails.None, odometer: SaidDistance? = null, skipped: Set<CriticalDetail> = emptySet(), newCar: Boolean = false) =
         CleanSave.Details(newCar, details, odometer, skipped)
@@ -79,7 +80,7 @@ class SaveConfirmationsTest {
 
     @Test
     fun aFirstCarSetUpInOneAnswerClosesSetUp() {
-        val setUp = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = emptyList()))
+        val setUp = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = emptyList()), id = CarId("Civic"))
         assertEquals(ConfirmNext.CloseOut, after(setUp, carBefore = CarSnapshot.NoCar).next)
     }
 

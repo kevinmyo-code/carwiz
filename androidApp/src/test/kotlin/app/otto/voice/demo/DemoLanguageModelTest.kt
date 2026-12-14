@@ -1,5 +1,6 @@
 package app.otto.voice.demo
 
+import app.otto.model.CarId
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
@@ -38,7 +39,7 @@ class DemoLanguageModelTest {
     fun aCarWithNoScanGetsAskedForOne() = runTest {
         assertEquals(
             "I have not seen a scan of the GTI yet. Plug in the adapter and scan it, then ask me again.",
-            answer(CarSnapshot.NotScanned("GTI", nothingMissing)),
+            answer(CarSnapshot.NotScanned("GTI", nothingMissing, id = CarId("GTI"))),
         )
     }
 

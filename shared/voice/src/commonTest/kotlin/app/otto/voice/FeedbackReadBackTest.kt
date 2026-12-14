@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import kotlin.random.Random
@@ -220,8 +221,8 @@ class FeedbackReadBackTest {
     @Test
     fun aSaveBesideTheReadBackIsStillConfirmed() = runTest {
         val gti = CarDetails("VOLKSWAGEN", "Golf GTI", 2019, null, null)
-        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
-        val saved = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = emptyList()))
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))), id = CarId("GTI"))
+        val saved = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = emptyList()), id = CarId("GTI"))
         val tools = SavingCarTools(needsOdometer, saved, Instant.parse("2026-12-14T09:00:00Z"))
         val saveOdometer = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48000"))
         val model = model(listOf(saveOdometer, send("suggestion")), okay)

@@ -12,7 +12,9 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
+import app.otto.voice.MemoryId
 import app.otto.voice.Recall
+import app.otto.voice.Remembered
 import app.otto.voice.UserCue
 import app.otto.voice.scannedWithNothingMissing
 import app.otto.voice.noIssueRecords
@@ -35,7 +37,11 @@ import kotlinx.serialization.json.jsonPrimitive
 
 class GeminiLanguageModelTest {
     private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")))
-    private val recall = Recall(listOf("does their own oil changes"), emptyList())
+    private val recall = Recall.Known(
+        listOf(Remembered.AboutUser(MemoryId("oil"), "Does their own oil changes", Instant.parse("2026-12-05T09:00:00Z"), setOf(Instant.parse("2026-12-05T09:00:00Z")))),
+        emptyMap(),
+        emptyList(),
+    )
     private val asked = ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)
 
     @Test

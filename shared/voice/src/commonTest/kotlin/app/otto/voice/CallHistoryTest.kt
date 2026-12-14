@@ -38,6 +38,15 @@ class CallHistoryTest {
     }
 
     @Test
+    fun aKeptCallKeepsItsCarId() = runTest {
+        val call = aCall(today - 1.hours).copy(carId = gtiId)
+        history().keep(call)
+        val restarted = history()
+        restarted.load()
+        assertEquals(PastCalls.Kept(listOf(call)), restarted.calls.value)
+    }
+
+    @Test
     fun theNewestCallComesFirst() = runTest {
         val history = history()
         val older = aCall(today - 2.days, question = "Is it safe to drive?")

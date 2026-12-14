@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.Candidate
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.DecodeWarning
@@ -16,7 +17,7 @@ import kotlin.time.Instant
 sealed interface CarSnapshot {
     data object NoCar : CarSnapshot
 
-    data class NotScanned(val car: String, val setup: CarSetup) : CarSnapshot
+    data class NotScanned(val car: String, val setup: CarSetup, val id: CarId) : CarSnapshot
 
     data class Scanned(
         val car: String,
@@ -26,6 +27,7 @@ sealed interface CarSnapshot {
         val notRead: List<String>,
         val setup: CarSetup,
         val history: ScanHistory<CarCode>,
+        val id: CarId,
         val savedFrame: SavedFrame? = null,
     ) : CarSnapshot
 }
@@ -56,6 +58,13 @@ val CarSnapshot.name: String?
         CarSnapshot.NoCar -> null
         is CarSnapshot.NotScanned -> car
         is CarSnapshot.Scanned -> car
+    }
+
+val CarSnapshot.id: CarId?
+    get() = when (this) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.NotScanned -> id
+        is CarSnapshot.Scanned -> id
     }
 
 internal val CarSnapshot.details: CarDetails

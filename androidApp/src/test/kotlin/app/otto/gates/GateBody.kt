@@ -52,7 +52,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
         )
-        answerer.warmUp(Recall(emptyList(), emptyList()))
+        answerer.warmUp(Recall.Off)
         case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
         retry?.connect()
         if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()

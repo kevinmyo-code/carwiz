@@ -8,7 +8,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 class SavedFrameFactsTest {
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
     private val losAngeles = TimeZone.of("America/Los_Angeles")
     private val readAt = Instant.parse("2026-12-09T04:00:00Z")
 

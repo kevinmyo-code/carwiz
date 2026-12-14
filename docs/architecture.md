@@ -48,7 +48,7 @@ Kevin decided that Otto has a memory. After each call, Otto saves:
 - A few short facts about the user, such as "does their own oil changes".
 - Open issues for each car, such as a vibration that the user reported.
 
-At the start of the next call, Otto follows up on an open issue and checks it against a fresh scan. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
+In his first answer of the next call, never in the fixed opening, Otto may ask about one open issue and check it against a fresh scan. He skips it when the user's question already covers it, and he does not bring it up again later in the call. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
 
 ## Voice turn records
 
