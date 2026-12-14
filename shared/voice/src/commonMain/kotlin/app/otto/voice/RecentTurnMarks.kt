@@ -8,8 +8,16 @@ class RecentTurnMarks : TurnMarks {
 
     override fun mark(mark: TurnMark) {
         if (mark is TurnMark.TurnStart || mark == TurnMark.TypedTurn) turns = (turns + listOf(emptyList<String>())).takeLast(TURNS)
-        lines.mark(mark)
+        lines.mark(withoutDetail(mark))
     }
+
+    private fun withoutDetail(mark: TurnMark): TurnMark = when (mark) {
+        is TurnMark.VendorFailed -> mark.copy(cause = failedName(mark.cause))
+        is TurnMark.TurnEndCheckFailed -> mark.copy(cause = failedName(mark.cause))
+        else -> mark
+    }
+
+    private fun failedName(cause: String): String = cause.substringBefore(":")
 
     fun lastTurns(): List<List<String>> = turns.filter { it.isNotEmpty() }
 

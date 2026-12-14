@@ -51,4 +51,16 @@ class RecentTurnMarksTest {
         assertEquals(RecentTurnMarks.MARKS_PER_TURN, turn.size)
         assertEquals(RecentTurnMarks.MARK_CHARS, turn.last().length)
     }
+
+    @Test
+    fun aFailureKeepsOnlyTheNameOfWhatFailedSoNoHostOrMessageLeavesThePhone() {
+        val marks = RecentTurnMarks()
+        marks.mark(start())
+        marks.mark(TurnMark.VendorFailed(VendorWait.ModelFirstToken, 240.milliseconds, "UnknownHostException: Unable to resolve host \"api.example.com\""))
+        marks.mark(TurnMark.TurnEndCheckFailed("IOException: failed to connect to api.example.com/10.0.0.1"))
+        assertEquals(
+            listOf("turn_start state=listening via=vad", "vendor_failed wait=model_first_token ms=240 cause=UnknownHostException", "turn_end_check_failed cause=IOException"),
+            marks.lastTurns().single(),
+        )
+    }
 }
