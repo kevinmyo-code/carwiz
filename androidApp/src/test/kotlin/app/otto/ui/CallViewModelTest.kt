@@ -13,7 +13,6 @@ import app.otto.voice.CallAudio
 import app.otto.voice.CallHold
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
-import app.otto.voice.CarSnapshot
 import app.otto.voice.CurrentCall
 import app.otto.voice.HoldCause
 import app.otto.voice.Microphone
@@ -30,7 +29,7 @@ import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
-import app.otto.voice.nothingMissing
+import app.otto.voice.scannedWithNothingMissing
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -64,14 +63,7 @@ class CallViewModelTest {
     private val holds = MutableStateFlow<CallHold>(CallHold.Released)
     private val bluetooth = MutableStateFlow(false)
     private val log = mutableListOf<String>()
-    private val gti = CarSnapshot.Scanned(
-        "GTI",
-        Instant.parse("2026-12-11T08:00:00Z"),
-        Instant.parse("2026-12-11T09:30:00Z"),
-        listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")),
-        emptyList(),
-        nothingMissing,
-    )
+    private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
 
     private val aPhoto = Photo(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte()), PhotoType.Jpeg)
 

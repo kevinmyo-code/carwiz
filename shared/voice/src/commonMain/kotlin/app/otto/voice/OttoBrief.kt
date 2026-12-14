@@ -187,5 +187,6 @@ object OttoBrief {
         val codes = car.codes.joinToString("; ") { "${it.code} (${it.meaning})" }.ifEmpty { "none" }
         add("- Trouble codes: $codes.")
         if (car.notRead.isNotEmpty()) add("- Not read in that scan: ${car.notRead.joinToString()}.")
+        addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }
