@@ -68,17 +68,16 @@ class BackendFeedbackBoxTest {
     }
 
     @Test
-    fun anyAnswerButCreatedIsAFailureNamingTheStatus() = runTest {
-        listOf(400, 401, 413, 500, 200).forEach { code ->
+    fun anyAnswerButCreatedIsAFailureNamingOnlyTheStatus() = runTest {
+        listOf(400, 401, 413, 429, 500, 200).forEach { code ->
             answer(code)
-            assertEquals(FeedbackSent.Failed("the backend answered $code"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
+            assertEquals(FeedbackSent.Failed("http_$code"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
         }
     }
 
     @Test
     fun aDroppedConnectionIsAFailureNotAnException() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
-        val sent = box.send(Feedback.Suggestion("Show fuel economy.", said))
-        assertEquals(true, sent is FeedbackSent.Failed)
+        assertEquals(FeedbackSent.Failed("network"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
     }
 }

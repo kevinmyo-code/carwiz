@@ -30,7 +30,7 @@ class BackendFeedbackBox(private val client: OkHttpClient, backend: String, priv
                 object : Callback {
                     override fun onResponse(call: Call, response: Response) = answered.resume(response.use { sent(it.code) })
 
-                    override fun onFailure(call: Call, e: IOException) = answered.resume(FeedbackSent.Failed("the request failed with ${e::class.simpleName}"))
+                    override fun onFailure(call: Call, e: IOException) = answered.resume(FeedbackSent.Failed(UNREACHABLE))
                 },
             )
         }
@@ -47,11 +47,12 @@ class BackendFeedbackBox(private val client: OkHttpClient, backend: String, priv
 
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
 
-    private fun sent(code: Int): FeedbackSent = if (code == CREATED) FeedbackSent.Sent else FeedbackSent.Failed("the backend answered $code")
+    private fun sent(code: Int): FeedbackSent = if (code == CREATED) FeedbackSent.Sent else FeedbackSent.Failed("http_$code")
 
     private companion object {
         const val CREATED = 201
         const val PLATFORM = "android"
+        const val UNREACHABLE = "network"
         val JSON = "application/json".toMediaType()
     }
 }
