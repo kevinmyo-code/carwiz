@@ -122,6 +122,8 @@ class CallRouteTest {
         bluetooth.missing()
         compose.waitForIdle()
         answerThePrompt(askAgain = false)
+        compose.onNodeWithText(IN_SETTINGS).assertExists()
+        compose.onNodeWithText("tell Otto", substring = true).assertDoesNotExist()
         compose.onNodeWithText(APP_SETTINGS).performScrollTo().performClick()
         assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(compose.activity).nextStartedActivity?.action)
         assertEquals(BluetoothAsk.InSettings, bluetooth.ask.value)
@@ -239,5 +241,6 @@ class CallRouteTest {
     private companion object {
         const val MIC_OFF = "Speaker needs the microphone"
         const val APP_SETTINGS = "App settings"
+        const val IN_SETTINGS = "Allow it in the app settings, under Permissions."
     }
 }
