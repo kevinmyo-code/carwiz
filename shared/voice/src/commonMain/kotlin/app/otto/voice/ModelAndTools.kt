@@ -135,11 +135,11 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
+        if (words.isEmpty()) return
         val tone = replyTone ?: head.tone.also {
             replyTone = it
             timer.toneSet(head)
         }
-        if (words.isEmpty()) return
         ottoSpokeThisTurn = true
         said.append(words)
         say(words, tone)

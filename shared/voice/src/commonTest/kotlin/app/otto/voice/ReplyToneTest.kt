@@ -35,16 +35,35 @@ class ReplyToneTest {
     }
 
     @Test
-    fun theAppsCheckingLineIsTheAdvisorAndTheModelKeepsItsFirstTagForTheWholeReply() = runTest {
+    fun aTagInARoundWithNoWordsGivesWayToTheTagOfTheFirstRoundThatSpeaks() = runTest {
+        val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
         val model = model(
-            listOf(ModelEvent.Text("[tone:concerned]"), clearCodes),
-            listOf(ModelEvent.Text("[tone:advisor] Done, the light is off.")),
+            listOf(ModelEvent.Text("[tone:advisor]"), readCodes),
+            listOf(ModelEvent.Text("[tone:concerned] You have P0420.")),
         )
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)
-        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420"), takesMs = 3_000)
+        val said = answerer(model, tools).answer(ModelMessage.UserSaid("Any codes?")).toList()
         assertEquals(
             listOf(
                 ReplyText(OttoBrief.CHECKING_THE_CAR, Tone.Advisor),
+                ReplyText("\n", Tone.Advisor),
+                ReplyText("You have P0420.", Tone.Concerned),
+            ),
+            said,
+        )
+        assertEquals(listOf(TurnMark.ToneSet(Tone.Concerned, ToneSource.Model)), marks.all<TurnMark.ToneSet>())
+    }
+
+    @Test
+    fun theFirstRoundThatSpeaksSetsTheToneForTheWholeReply() = runTest {
+        val model = model(
+            listOf(ModelEvent.Text("[tone:concerned]Clearing them."), clearCodes),
+            listOf(ModelEvent.Text("[tone:advisor] Done, the light is off.")),
+        )
+        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"))).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        assertEquals(
+            listOf(
+                ReplyText("Clearing them.", Tone.Concerned),
                 ReplyText("\n", Tone.Advisor),
                 ReplyText("Done, the light is off.", Tone.Concerned),
             ),
