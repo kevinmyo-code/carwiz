@@ -15,7 +15,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
 | `POST /feedback` with `type`, `summary`, `user_said`, `app_version`, `platform`, and for a problem `turn_marks` | `201` with no body when the feedback is stored. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `feedback_today` and `daily_feedback_limit` after 10 in a UTC day. See [feedback](#feedback). |
 | `GET /feedback?since=<time>` with `X-Otto-Admin-Key` | `200` with `feedback` for the admin key. `404` without it. See [read the feedback](#read-the-feedback). |
-| `POST /call_transcripts` with one call's transcript | `201` when it is stored, `200` when that `call_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. See [call transcripts](#call-transcripts). |
+| `POST /call_transcripts` with one call's transcript | `201` when it is stored, `200` when that `call_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `transcripts_today` and `daily_transcript_limit` after 50 new calls in a UTC day. See [call transcripts](#call-transcripts). |
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
@@ -24,7 +24,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /turn_records` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /turn_records` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -187,7 +187,7 @@ Kevin ruled on 2026-12-13, in #200, that a user can send a suggestion or report 
 | `platform` | `android` or `ios`. |
 | `turn_marks` | A problem only, and required for one: the debug-log marks of the last 5 turns, as a list of up to 5 lists of up to 100 strings, each at most 300 characters. A suggestion that sends this field gets `400`. |
 
-- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or split by spaces or dashes. No string may hold a null byte.
+- A field outside this table gets `400`. So does a summary or `user_said` that holds a VIN, as a consult question does, whether it is written as one code or split by spaces or dashes. A split VIN is adjacent chunks of VIN characters that join to 17, hold a letter, and end in 4 digits. A word of 4 or more letters is never a chunk, so years, mileage, trouble codes, and phone numbers are not joined into a VIN. No string may hold a null byte.
 - An install may send 10 a UTC day, `Feedback::DAILY_LIMIT`. The 11th gets `429` with `feedback_today` and `daily_feedback_limit`, and nothing is stored. The count runs under the install's row lock, as consults do. The phone speaks "Sorry, I couldn't send that to the team just now" for a `429` as for any other failure.
 - The row in `feedbacks` keeps the install id, `kind` (the `type`), the summary, `user_said`, the turn marks or null for a suggestion, the app version, the platform, and the time. The app adds no VIN, name, or place.
 - Each stored feedback logs `feedback sent type=...`. The log filter hides the summary, `user_said`, and the marks.
@@ -217,7 +217,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | Field | Type |
 | --- | --- |
 | `call_id` | The phone's id for the call, 1 to 100 characters. The Android app sends the call's start time in epoch milliseconds. |
-| `started_at` | When the call started, an ISO 8601 time. |
+| `started_at` | When the call started, an ISO 8601 time with a zone, such as `Z` or `+02:00`, from 365 days ago to 1 day ahead. |
 | `length_ms` | How long the call lasted, whole milliseconds from 0 to one day. |
 | `app_version` | The app's version name, 1 to 40 characters. |
 | `platform` | `android` or `ios`. |
@@ -227,7 +227,8 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - A field outside this table gets `400`, so an audio field is refused. No string may hold a null byte. The 4,000,000-byte body cap applies.
 - A turn whose text holds a VIN, written as one code or split by spaces or dashes, is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A VIN in `call_id`, `app_version`, or a tool name refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
 - The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, and `uploaded_at`. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
-- Each upload logs `call_transcript stored` or `call_transcript repeated`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns.
+- Under the install's lock, a new call counts the install's transcripts uploaded today. At 50 it gets `429` and nothing is stored. A repeat of a stored call still answers `200`. The cap is `CallTranscript::DAILY_LIMIT`.
+- Each upload logs `call_transcript stored`, `call_transcript repeated`, or `call_transcript refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns.
 - A transcript is kept until 1 year after it was uploaded or after its call started, whichever comes first, `CallTranscript::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
 
 ### Read the transcripts
@@ -249,7 +250,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car a new hash, so records from before and after the change no longer match. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback` and `GET /call_transcripts`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, both answer `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, and `GET /call_transcripts/<id>`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all three answer `404`. See [read the feedback](#read-the-feedback). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.

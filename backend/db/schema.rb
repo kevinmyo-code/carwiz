@@ -58,7 +58,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_000002) do
     t.index ["created_at"], name: "index_feedbacks_on_created_at"
     t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
     t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
-    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying::text, 'problem'::character varying::text])", name: "kind_is_known"
+    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying, 'problem'::character varying]::text[])", name: "kind_is_known"
   end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

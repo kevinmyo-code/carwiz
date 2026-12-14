@@ -5,7 +5,9 @@ module VinHash
   IN_TEXT = /(?<![A-Za-z0-9.])(?=[0-9]*[A-HJ-NPR-Z])#{CHARACTER}{17}(?![A-Za-z0-9])/i
   SPLIT_RUN = /(?<![A-Za-z0-9.])[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)+/
   LENGTH = 17
-  DIGITS_AT_LEAST = 3
+  PIECE = /\A#{CHARACTER}+\z/i
+  WORD = /\A[A-Z]{4,}\z/i
+  SPLIT_CODE = /\A(?=.*[A-Z])#{CHARACTER}{13}[0-9]{4}\z/
 
   def self.key(value)
     raise ArgumentError, "VIN_HASH_KEY must be at least #{KEY_LENGTH} characters" if value.to_s.length < KEY_LENGTH
@@ -16,18 +18,17 @@ module VinHash
 
   def self.in_text?(value) = value.match?(IN_TEXT) || value.scan(SPLIT_RUN).any? { split_vin?(it.split(/[ -]/)) }
 
-  def self.split_vin?(pieces) = pieces.each_index.any? { vin_from?(pieces, it) }
+  def self.split_vin?(pieces) = pieces.each_index.any? { joins_to_vin?(pieces.drop(it)) }
 
-  def self.vin_from?(pieces, from)
+  def self.joins_to_vin?(pieces)
     code = +""
-    pieces.drop(from).each_with_index do |piece, joined|
+    pieces.each do |piece|
+      return false unless piece?(piece)
       code << piece.upcase
-      return joined.positive? && vin_like?(code) if code.length >= LENGTH
+      return code.match?(SPLIT_CODE) if code.length >= LENGTH
     end
     false
   end
 
-  def self.vin_like?(code)
-    code.length == LENGTH && code.match?(FORMAT) && code.count("0-9") >= DIGITS_AT_LEAST && code.match?(/[A-Z]/)
-  end
+  def self.piece?(token) = token.match?(PIECE) && !token.match?(WORD)
 end
