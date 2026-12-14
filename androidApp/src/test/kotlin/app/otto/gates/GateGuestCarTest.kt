@@ -36,11 +36,4 @@ class GateGuestCarTest {
         val refused = assertFailsWith<IllegalArgumentException> { case(""""history": [{"user": "Back to mine."}, $scripted, {"otto": "OK."}]""") }
         assertTrue("answers use_garage_car itself" in refused.message.orEmpty(), refused.message)
     }
-
-    @Test
-    fun anotherCarStartsTheCallOnAGuestCarNobodyHasDescribed() {
-        val facts = texts(GateBody.of(case(""""another_car": true"""))).first()
-        assertTrue("Guest car (another car, not in the garage): the user has not said its make, model, or year; no scans." in facts, facts)
-        assertFalse("Accord" in facts, facts)
-    }
 }

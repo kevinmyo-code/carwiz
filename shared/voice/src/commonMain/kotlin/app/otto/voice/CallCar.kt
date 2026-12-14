@@ -10,10 +10,6 @@ sealed interface CallCar {
 
 data class GuestCar(val details: CarDetails, val reason: GuestReason) {
     val spoken: String? get() = listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
-
-    companion object {
-        val Unknown = GuestCar(CarDetails.None, GuestReason.Unsaid)
-    }
 }
 
 enum class GuestReason(val wire: String?, val said: String) {

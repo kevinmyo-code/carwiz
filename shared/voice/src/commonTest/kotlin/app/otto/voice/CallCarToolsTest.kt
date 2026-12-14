@@ -15,7 +15,7 @@ class CallCarToolsTest {
     private val pacifica = ModelEvent.ToolCall("use_another_car", mapOf("make" to "Chrysler", "model" to "Pacifica", "year" to "2019", "reason" to "friend"))
     private val backHome = ModelEvent.ToolCall("use_garage_car", emptyMap())
 
-    private fun tools(start: CallCar = CallCar.Garage) = CallCarTools(garage, start, { TimeZone.UTC })
+    private fun tools() = CallCarTools(garage, { TimeZone.UTC })
 
     private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
 
@@ -28,7 +28,7 @@ class CallCarToolsTest {
         assertFalse("GTI" in facts, facts)
         assertFalse("P0420" in facts, facts)
         assertTrue("2019 Chrysler Pacifica" in told, told)
-        assertEquals(CallCar.Guest(GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend)), tools.callCar.value)
+        assertEquals(CarSnapshot.Guest(GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend)), tools.car())
     }
 
     @Test
@@ -89,26 +89,14 @@ class CallCarToolsTest {
     @Test
     fun theUsersCarStillAnswersItsOwnToolsBeforeAnySwitch() = runTest {
         val garage = FakeCarTools(results = mapOf("read_freeze_frame" to "No freeze frame is stored."), snapshot = gtiWithACatalystCode)
-        val told = CallCarTools(garage, CallCar.Garage, { TimeZone.UTC }).run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).told
+        val told = CallCarTools(garage, { TimeZone.UTC }).run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).told
         assertEquals("No freeze frame is stored.", told)
     }
 
     @Test
-    fun aCallStartedOnAnotherCarGreetsWithoutNamingTheUsersCar() {
-        val tools = tools(CallCar.Guest(GuestCar.Unknown))
-        val opening = OpeningQuestion.opening(tools.car())
+    fun aGuestCarGreetsWithoutNamingTheUsersCar() {
+        val opening = OpeningQuestion.opening(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)))
         assertEquals(Opening.UserLeads(car = null), opening)
         assertEquals(emptyList(), SpokenGreetings.followUps(opening))
-        assertTrue("Guest car (another car, not in the garage): the user has not said its make, model, or year; no scans." in facts(tools))
-    }
-
-    @Test
-    fun theButtonSwitchesALiveCallToAnUnknownGuestCarOnce() = runTest {
-        val tools = tools()
-        tools.useAnotherCar()
-        assertEquals(CallCar.Guest(GuestCar.Unknown), tools.callCar.value)
-        tools.run(pacifica, issues)
-        tools.useAnotherCar()
-        assertEquals("2019 Chrysler Pacifica", (tools.callCar.value as CallCar.Guest).car.spoken)
     }
 }

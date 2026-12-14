@@ -23,9 +23,8 @@ class OttoCall(
     log: VoiceLog,
     zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
-    start: CallCar = CallCar.Garage,
 ) {
-    private val carTools = CallCarTools(car, start, zone)
+    private val carTools = CallCarTools(car, zone)
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
@@ -52,7 +51,6 @@ class OttoCall(
     )
 
     val car: String? = carTools.car().name
-    val callCar: StateFlow<CallCar> = carTools.callCar
     val state: StateFlow<CallState> = coordinator.state
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
@@ -97,6 +95,4 @@ class OttoCall(
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 
     fun mute(on: Boolean) = modes.mute(on)
-
-    fun useAnotherCar() = carTools.useAnotherCar()
 }
