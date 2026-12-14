@@ -17,6 +17,7 @@ class FakeSpeechOut(
     val tones = mutableListOf<Tone>()
     val speakStartedAtMs = mutableListOf<Long>()
     val apologisedAtMs = mutableListOf<Long>()
+    val apologisedTo = mutableListOf<TurnAsker>()
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
@@ -49,8 +50,9 @@ class FakeSpeechOut(
         }
     }
 
-    override fun apologise() {
+    override fun apologise(asker: TurnAsker) {
         apologisedAtMs += clock.nowMs
+        apologisedTo += asker
     }
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)

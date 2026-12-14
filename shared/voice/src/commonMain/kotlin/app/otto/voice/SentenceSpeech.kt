@@ -61,7 +61,7 @@ class SentenceSpeech(
         }
     }
 
-    override fun apologise() = speaker.play(clips.next(ClipKind.Apology))
+    override fun apologise(asker: TurnAsker) = speaker.play(clips.next(asker.apology))
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(clips.next(ClipKind.LimitReached))
 

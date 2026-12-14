@@ -108,7 +108,7 @@ class CallCoordinator(
                     val guess = question.guess()
                     val overOtto = held != null
                     question.paused(this) { interimSeen -> feed.finalText(overOtto, interimSeen) }
-                    if (!overOtto) reply = answer(question::whole, question::asked, guess) else settling = settle(this)
+                    if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
                 }
                 TurnEvent.MicCut -> feed.micCut()
                 TurnEvent.Held -> {
@@ -138,7 +138,7 @@ class CallCoordinator(
                     speechOut.stop()
                     timer.typedTurnStarted()
                     lines.userSent(event.turn)
-                    reply = answer({ event.turn })
+                    reply = answer(TurnAsker.User, { event.turn })
                 }
                 is TurnEvent.Noticed -> noticed(event)
             }
@@ -151,7 +151,7 @@ class CallCoordinator(
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
         if (!notices.due(this, event, userBusy, reply)) return
         timer.appTurnStarted()
-        reply = answer({ event.turn })
+        reply = answer(TurnAsker.App, { event.turn })
     }
 
     private fun userStarted(reason: CutReason) {
@@ -197,7 +197,7 @@ class CallCoordinator(
             val rest = again.shownFrom(from)
             if (rest.any { it.words.isNotBlank() } && !again.isFrozen) {
                 timer.resumeResay(rest.sumOf { it.words.length })
-                replyUntilPaused(rest.asFlow(), again) { voice ->
+                replyUntilPaused(rest.asFlow(), again, TurnAsker.User) { voice ->
                     speaking = voice
                     if (again.isFrozen) voice.cancel()
                 }
@@ -224,7 +224,7 @@ class CallCoordinator(
             question.forget()
         } else {
             reason?.let(::cutHeld)
-            reply = scope.answer(question::whole, question::asked)
+            reply = scope.answer(TurnAsker.User, question::whole, question::asked)
         }
     }.also { it.invokeOnCompletion { notices.quiet() } }
 
@@ -260,6 +260,7 @@ class CallCoordinator(
     }
 
     private suspend fun CoroutineScope.answer(
+        asker: TurnAsker,
         turn: suspend () -> ModelMessage.FromUser,
         asking: () -> Unit = {},
         guess: ModelMessage.UserSaid? = null,
@@ -267,7 +268,7 @@ class CallCoordinator(
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         var answered: ModelMessage.FromUser? = null
         val tellHeard: (Int) -> Unit = { chars -> answered?.let { answerer.heard(it, chars) } }
-        val answering = recovery.answerOnceWarm(this, turn) { asked ->
+        val answering = recovery.answerOnceWarm(this, asker, turn) { asked ->
             asking()
             answered = asked
             answerer.answer(asked, early)
@@ -279,7 +280,7 @@ class CallCoordinator(
         }
         var speaking: Job? = null
         val replying = launch {
-            replyUntilPaused(lines.ottoSaying(answering).onEach(count::shown), count) { voice ->
+            replyUntilPaused(lines.ottoSaying(answering).onEach(count::shown), count, asker) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
@@ -351,9 +352,9 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, speaking: (Job) -> Unit) {
+    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, speaking: (Job) -> Unit) {
         callState.value = CallState.Thinking
-        recovery.apologiseWhenVendorFails(answerer::interrupted) {
+        recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
                 speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard) { callState.value = CallState.Speaking } })

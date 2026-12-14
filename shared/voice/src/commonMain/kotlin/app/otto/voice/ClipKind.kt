@@ -4,6 +4,7 @@ enum class ClipKind {
     Pickup,
     Filler,
     Apology,
+    AppTurnApology,
     Ring,
     LimitReached,
 }
