@@ -196,10 +196,15 @@ class FeedbackReadBackTest {
         val saved = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = emptyList()))
         val tools = SavingCarTools(needsOdometer, saved, Instant.parse("2026-12-14T09:00:00Z"))
         val saveOdometer = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48000"))
-        val model = model(listOf(saveOdometer, send("suggestion")))
-        val reply = answerer(model, FakeFeedbackBox(), tools = tools).answer(ModelMessage.UserSaid("It's at 48,000 miles, and the app should show my fuel economy.")).toList().joinToString("")
+        val model = model(listOf(saveOdometer, send("suggestion")), okay)
+        val answerer = answerer(model, FakeFeedbackBox(), tools = tools)
+        val reply = answerer.answer(ModelMessage.UserSaid("It's at 48,000 miles, and the app should show my fuel economy.")).toList().joinToString("")
         assertTrue("48,000 miles" in reply, reply)
         assertTrue(reply.endsWith(suggestionReadBack), reply)
+        answerer.answer(ModelMessage.UserSaid("Hmm.")).toList()
+        val told = model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().associate { it.tool to it.told }
+        assertTrue(told.getValue("save_car_details")?.contains("48,000 miles") == true, "$told")
+        assertEquals(null, told.getValue(OttoTool.SendFeedback.toolName))
     }
 
     private fun FakeLanguageModel.feedbackResults() =

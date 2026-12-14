@@ -240,37 +240,37 @@ class ModelAndTools(
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
             mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
         }
-        val outcomes = calls.zip(answers).map { (call, answering) ->
-            answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
+        val answered = calls.zip(answers).map { (call, answering) ->
+            answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) } to conversation.lastIndex
         }
+        val outcomes = answered.map { it.first }
+        val lastSaveAt = answered.lastOrNull { it.first is ToolOutcome.Saved }?.second
         val spoken = outcomes.filterIsInstance<ToolOutcome.Spoken>().firstOrNull()
         if (spoken != null) {
-            confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore)
+            lastSaveAt?.let { confirmBeside(outcomes.filterIsInstance<ToolOutcome.Saved>(), carBefore, it) }
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
             return true
         }
         val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
-        tellBeside(saves.map { it.save }, carBefore)
+        tellBeside(saves.map { it.save }, carBefore, conversation.lastIndex)
         return false
     }
 
-    private suspend fun FlowCollector<String>.confirmBeside(saves: List<ToolOutcome.Saved>, carBefore: CarSnapshot) {
-        if (saves.isEmpty()) return
-        tellBeside(saves.map { it.save }, carBefore)
+    private suspend fun FlowCollector<String>.confirmBeside(saves: List<ToolOutcome.Saved>, carBefore: CarSnapshot, at: Int) {
+        tellBeside(saves.map { it.save }, carBefore, at)
         confirming?.let {
             it.marked = true
             timer.confirmFixed(it.tools, ConfirmNext.Wait)
         }
     }
 
-    private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
+    private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot, index: Int) {
         val before = TurnWords.of(answeredThisTurn)
         val line = confirmations.line(saves, before)
         quickCheck.saved(saves)
         confirming = confirming?.plus(saves) ?: Confirming(saves.map { it.tool }, carBefore, before)
-        val index = conversation.lastIndex
         conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)
         turnSaid += SaidAt(index, emitted)
         answeredThisTurn = true
