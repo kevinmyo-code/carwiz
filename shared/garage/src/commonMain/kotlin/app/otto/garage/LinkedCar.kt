@@ -10,4 +10,6 @@ internal sealed interface LinkedCar {
     data object Guest : LinkedCar
 }
 
+internal data class CallCarMark(val guestCalls: Int)
+
 internal val LinkedCar.own: CarId? get() = (this as? LinkedCar.Own)?.car

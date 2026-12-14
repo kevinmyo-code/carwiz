@@ -10,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +26,7 @@ class GuestReadTest {
     private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
     private val decoded = mutableListOf<Vin>()
     private var outcome: ScanOutcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
+    private var readGate = CompletableDeferred(Unit)
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -33,7 +36,10 @@ class GuestReadTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { _, _, _ -> Connection.Open(outcome) },
+        read = { _, _, _ ->
+            readGate.await()
+            Connection.Open(outcome)
+        },
         readOpenLink = { _, _ -> Connection.Open(outcome) },
         decodeVin = { vin ->
             decoded += vin
@@ -160,6 +166,34 @@ class GuestReadTest {
         scanning.read(obdLink, ScanUse.Guest)
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
         scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+    }
+
+    @Test
+    fun aReadForTheUsersCarThatTheCallLeftForAGuestCarFilesNothing() = runTest {
+        saved.update { it.add(CarId("f150"), "F-150") }
+        val before = file.text
+        val scanning = scanning()
+        readGate = CompletableDeferred()
+        val reading = async { scanning.read(obdLink, CarId("f150")) }
+        runCurrent()
+        scanning.callOnGuest()
+        readGate.complete(Unit)
+        assertIs<ReadEnd.Looked>(reading.await())
+        assertEquals(before, file.text)
+    }
+
+    @Test
+    fun aRefreshAfterTheCallMovedToAGuestCarFilesNothingOnTheCarReadBefore() = runTest {
+        civicInTheGarage()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes()))
+        val scanning = scanning()
+        scanning.read(obdLink, civic)
+        scanning.callOnGuest()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        val before = file.text
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
         assertEquals(1, saved.load().car(civic)!!.scans.size)
     }
 

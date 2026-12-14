@@ -60,6 +60,12 @@ class CarWatch(
         link.held.collect(hold::write)
     }
 
+    suspend fun callOnGuest() {
+        scanning.callOnGuest()
+        guided.forgetOwnRead()
+        forgetCallReads()
+    }
+
     fun forgetCallReads() {
         reads.forget()
         recorder.forget()

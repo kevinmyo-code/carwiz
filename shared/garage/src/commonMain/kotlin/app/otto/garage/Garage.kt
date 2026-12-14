@@ -128,6 +128,13 @@ data class Garage(
         return Received.Saved(saved.garage.decoded(car.id, vin, decoded), car.id)
     }
 
+    internal fun ownsVinOf(scan: Scan): Boolean = (scan.reads.vin as? Reading.Read)?.value?.let(::carWith) != null
+
+    internal fun hasNoCarWithVinOf(scan: Scan): Boolean {
+        val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
+        return scan.reads.stored is Reading.Read && carWith(vin) == null
+    }
+
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
     private fun change(id: CarId, edit: (SavedCar) -> SavedCar): Garage =
