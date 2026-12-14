@@ -40,11 +40,20 @@ def since_of(args) -> str:
     return start.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def fetch(backend: str, key: str, since: str) -> list[dict]:
-    url = f"{backend.rstrip('/')}/feedback?{urllib.parse.urlencode({'since': since})}"
+def page(backend: str, key: str, query: dict) -> dict:
+    url = f"{backend.rstrip('/')}/feedback?{urllib.parse.urlencode(query)}"
     request = urllib.request.Request(url, headers={HEADER: key, "Accept": "application/json"})
     with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
-        return json.load(answer)["feedback"]
+        return json.load(answer)
+
+
+def fetch(backend: str, key: str, since: str) -> list[dict]:
+    rows, query = [], {"since": since}
+    while query:
+        answer = page(backend, key, query)
+        rows.extend(answer["feedback"])
+        query = answer.get("next")
+    return rows
 
 
 def show(row: dict) -> str:

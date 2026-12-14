@@ -37,7 +37,9 @@ class Backend(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
-        body = json.dumps({"feedback": ROWS}).encode()
+        after = parse_qs(url.query).get("after_id")
+        page = {"feedback": ROWS[:1], "next": {"since": ROWS[0]["created_at"], "after_id": 1}} if not after else {"feedback": ROWS[1:], "next": None}
+        body = json.dumps(page).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -70,13 +72,14 @@ def main() -> int:
         code, out, err = run(["--since", "2026-11-01T00:00:00Z"], good)
         check("reads with the key", code == 0)
         check("sends the key in the admin header", Backend.seen[-1][2] == KEY)
-        check("asks for /feedback with since", Backend.seen[-1][:2] == ("/feedback", {"since": ["2026-11-01T00:00:00Z"]}))
+        check("asks for /feedback with since", Backend.seen[-2][:2] == ("/feedback", {"since": ["2026-11-01T00:00:00Z"]}))
+        check("asks for the next page from where the last ended", Backend.seen[-1][:2] == ("/feedback", {"since": [ROWS[0]["created_at"]], "after_id": ["1"]}))
         check("prints each row's summary and words", all(r["summary"] in out and r["user_said"] in out for r in ROWS))
         check("prints a problem's turn marks", "turn_start state=listening via=vad" in out)
         check("never prints the key", KEY not in out + err)
 
         code, out, err = run(["--days", "7"], good)
-        since = Backend.seen[-1][1]["since"][0]
+        since = Backend.seen[-2][1]["since"][0]
         check("--days sends an ISO since", code == 0 and since.endswith("Z") and "T" in since)
 
         wrong = Path(folder, "wrong.properties")

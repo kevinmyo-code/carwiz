@@ -15,8 +15,8 @@ class FeedbackReadsTest < ActionDispatch::IntegrationTest
 
   teardown { Rails.configuration.x.feedback_read_key = @kept_key }
 
-  def read(since: "2026-11-01T00:00:00Z", key: KEY)
-    get "/feedback", params: { since: }, headers: { "X-Otto-Admin-Key" => key }.compact
+  def read(since: "2026-11-01T00:00:00Z", key: KEY, after_id: nil)
+    get "/feedback", params: { since:, after_id: }.compact, headers: { "X-Otto-Admin-Key" => key }.compact
   end
 
   test "the admin key reads every feedback since the time given, oldest first" do
@@ -58,6 +58,39 @@ class FeedbackReadsTest < ActionDispatch::IntegrationTest
     [ "", "yesterday" ].each do |since|
       read(since:)
       assert_response :bad_request, since
+    end
+  end
+
+  test "a page holds at most 500 rows and names where the next page starts" do
+    install = Install.first
+    at = Time.utc(2026, 12, 2, 9)
+    Feedback.insert_all(Array.new(FeedbackReadsController::PAGE) do
+      { install_id: install.id, kind: "suggestion", summary: "Same time.", user_said: "Same time.", app_version: "0.4.1",
+        platform: "android", created_at: at, updated_at: at }
+    end)
+
+    read
+    first = response.parsed_body
+    read(since: first.dig("next", "since"), after_id: first.dig("next", "after_id"))
+    second = response.parsed_body
+
+    assert_equal FeedbackReadsController::PAGE, first.fetch("feedback").size
+    assert_equal [ @old.id ], first.fetch("feedback").first(1).map { it["id"] }
+    ids = (first.fetch("feedback") + second.fetch("feedback")).map { it["id"] }
+    assert_equal Feedback.order(:created_at, :id).pluck(:id), ids
+    assert_nil second.fetch("next")
+  end
+
+  test "a last page has no next" do
+    read
+
+    assert_nil response.parsed_body.fetch("next")
+  end
+
+  test "an after_id that is not a whole number is refused" do
+    [ "x", "1.5" ].each do |after_id|
+      read(after_id:)
+      assert_response :bad_request, after_id
     end
   end
 end
