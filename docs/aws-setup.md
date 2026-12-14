@@ -416,9 +416,12 @@ gh secret set DATABASE_URL --repo kevinmyo-code/carwiz
 openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
 gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
+openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these eight names. On 2026-12-12 all eight were set. Run a line again only to change its value.
+`gh secret set` asks for the value, so it stays out of the shell history. Each `openssl` line makes a new random key and pipes it in, so nobody sees it. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so older turn records no longer match. The deploy workflow reads these nine names. On 2026-12-12 the first eight were set. Run a line again only to change its value.
+
+`FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-14, in #200, is the way to read feedback. Its line prints the new key once, to your terminal only: put the same value in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
 At Checkpoint 3, set the S3 values the same way:
 
@@ -446,6 +449,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays the voice cascade's calls with it. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
+| Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
