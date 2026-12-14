@@ -21,6 +21,7 @@ class GarageAdapterSetup(
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
         is GuidedStep.CutShort -> SetupResult.Stopped(stopFor(step.by))
         is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
+        is GuidedStep.OwnCar, is GuidedStep.Looked -> error("connect reads the user's own car, never a guest car")
     }
 
     private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {

@@ -102,23 +102,27 @@ class Scanning(
         }
     }
 
-    suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd {
+    suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd = read(adapter, ScanUse.Own(target))
+
+    suspend fun read(adapter: NearbyAdapter, use: ScanUse): ReadEnd {
         val mark = garage.eraseMark()
         turn.withLock {
             readsInFlight.value++
             cut(SearchCut.Read)
         }
         try {
-            return oneRead.withLock { readUnlessNamePending(adapter, target, mark) }
+            return oneRead.withLock { readUnlessNamePending(adapter, use, mark) }
         } finally {
             withContext(NonCancellable) { turn.withLock { readsInFlight.value-- } }
         }
     }
 
-    private suspend fun readUnlessNamePending(adapter: NearbyAdapter, target: CarId?, mark: EraseMark): ReadEnd {
+    private suspend fun readUnlessNamePending(adapter: NearbyAdapter, use: ScanUse, mark: EraseMark): ReadEnd {
+        val target = use.target
         val pending = turn.withLock {
             (current.value as? ScanState.NewCar).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
         }
+        if (pending != null && use == ScanUse.Guest) return notMine() ?: readUnlessNamePending(adapter, use, mark)
         if (pending != null) {
             log("read of ${adapter.address} skipped: a scan waits for the user to name its car")
             return ReadEnd.Unfiled(pending.scan)
@@ -135,7 +139,10 @@ class Scanning(
             is ScanOutcome.NoCar -> fail(if (remembered(adapter, outcome.profile, mark)) ScanProblem.NoCar else ScanProblem.LinkLost, target)
             is ScanOutcome.NewStandard -> fail(if (remembered(adapter, outcome.profile, mark)) ScanProblem.NewStandard else ScanProblem.LinkLost, target)
             ScanOutcome.LinkLost -> fail(ScanProblem.LinkLost, target)
-            is ScanOutcome.Scanned -> file(Scan(now(), outcome.scan), target, mark) { it.rememberAdapter(adapter.address, outcome.profile) }
+            is ScanOutcome.Scanned -> when (use) {
+                is ScanUse.Own -> file(Scan(now(), outcome.scan), target, mark) { it.rememberAdapter(adapter.address, outcome.profile) }
+                ScanUse.Guest -> look(Scan(now(), outcome.scan), mark) { it.rememberAdapter(adapter.address, outcome.profile) }
+            }
         }
         log("scan ended: ${current.value::class.simpleName}")
         return end
@@ -154,6 +161,28 @@ class Scanning(
         val offer = current.value as? ScanState.NewCar ?: return
         log("claimed by car ${car.value}")
         file(offer.scan, car)
+    }
+
+    suspend fun notMine(): ReadEnd.Looked? {
+        val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
+        log("new car offer kept out of the garage for a guest call")
+        return looked(offer.scan)
+    }
+
+    private suspend fun look(scan: Scan, mark: EraseMark, prepare: (Garage) -> Garage): ReadEnd {
+        val vin = (scan.reads.vin as? Reading.Read)?.value
+        if (vin != null && garage.load().carWith(vin) != null) {
+            log("guest read: vin=read, and it is a garage car's")
+            return file(scan, null, mark, prepare)
+        }
+        current.value = ScanState.Idle
+        return looked(scan)
+    }
+
+    private suspend fun looked(scan: Scan): ReadEnd.Looked {
+        val vin = (scan.reads.vin as? Reading.Read)?.value
+        log("guest read: vin=${if (vin == null) "not_read" else "read"}, nothing saved")
+        return ReadEnd.Looked(scan, vin?.let { decodeVin(it) })
     }
 
     suspend fun refresh(adapter: NearbyAdapter) {
