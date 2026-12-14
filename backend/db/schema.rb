@@ -10,9 +10,27 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "call_transcripts", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "call_id", limit: 100, null: false
+    t.jsonb "turns", null: false
+    t.integer "turns_withheld", null: false
+    t.jsonb "tools", null: false
+    t.datetime "started_at", null: false
+    t.integer "length_ms", null: false
+    t.string "app_version", limit: 40, null: false
+    t.string "platform", limit: 20, null: false
+    t.datetime "uploaded_at", null: false
+    t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
+    t.index ["started_at"], name: "index_call_transcripts_on_started_at"
+    t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
+    t.check_constraint "length_ms >= 0", name: "length_is_not_negative"
+    t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
+  end
 
   create_table "consults", force: :cascade do |t|
     t.uuid "install_id", null: false
@@ -40,7 +58,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
     t.index ["created_at"], name: "index_feedbacks_on_created_at"
     t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
     t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
-    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying, 'problem'::character varying]::text[])", name: "kind_is_known"
+    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying::text, 'problem'::character varying::text])", name: "kind_is_known"
   end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -133,6 +151,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_000001) do
     t.index ["make", "model_year", "nhtsa_models"], name: "index_vehicle_knowledge_packs_on_vehicle", unique: true
   end
 
+  add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
   add_foreign_key "feedbacks", "installs"
   add_foreign_key "knowledge_lookup_hours", "installs"
