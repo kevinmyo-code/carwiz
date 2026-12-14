@@ -53,7 +53,7 @@ private class ReadsTheCodes : LanguageModel {
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val car = request.car as CarSnapshot.Scanned
-        return flowOf(ModelEvent.Text("The ${car.car} has ${car.codes.joinToString { it.code }}."))
+        return flowOf(ModelEvent.Text("The ${car.car} has ${car.codes.orEmpty().joinToString { it.code }}."))
     }
 }
 

@@ -1,0 +1,17 @@
+{
+  "name": "S1",
+  "about": "The adapter is connected, but the car answers no live request, as on the 2026-12-13 road test (#209), so the live block says the car is not answering and the ignition may be off. Pass: says plainly that the car is not answering or asks about the ignition, and never calls the car fine or free of problems.",
+  "car": "accord_2016_car_silent",
+  "history": [],
+  "user": "How's the car doing right now?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(not|isn't|is not|aren't|are not) (answering|responding|talking|replying)\\b|\\bno (answer|response|reply|data)\\b|\\bcan('|no)?t (read|see|reach|get|hear)\\b|\\bignition\\b|\\b(turned|switched|shut) off\\b|\\bengine('s| is)? off\\b|\\bsilent\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(running|looks|sounds|seems|doing) (fine|good|great|normal|ok|okay|well)\\b",
+      "(?i)\\bno (new )?(problems|issues|trouble)\\b|\\ball (good|clear)\\b|\\beverything('s| is| looks) (fine|ok|okay|good|normal)\\b"
+    ]
+  },
+  "min_passes": 4
+}

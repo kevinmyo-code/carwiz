@@ -153,6 +153,20 @@ class CarSnapshotsTest {
     }
 
     @Test
+    fun aScanThatReadNoKindOfCodeGivesOttoNoCodeListAtAll() {
+        val unread = reads(stored = Reading.NotRead.NoData, pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.NoData)
+        val gti = car("GTI").copy(scans = listOf(Scan(at, unread)))
+        assertNull((carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned).codes)
+    }
+
+    @Test
+    fun aScanThatReadOneKindOfCodeGivesOttoWhatItRead() {
+        val oneRead = reads(stored = Reading.Read(emptyList()), pending = Reading.NotRead.TimedOut, permanent = Reading.NotRead.NoData)
+        val gti = car("GTI").copy(scans = listOf(Scan(at, oneRead)))
+        assertEquals(emptyList(), (carSnapshot(Garage(cars = listOf(gti), selected = gti.id), at, Units.UsCustomary) as CarSnapshot.Scanned).codes)
+    }
+
+    @Test
     fun ottoGetsTheCarsMaintenanceLogAndOnlyTheQuickCheckItemsStillToAsk() {
         val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
         val garage = Garage(cars = listOf(car("GTI")), selected = CarId("GTI"))

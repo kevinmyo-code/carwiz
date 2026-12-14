@@ -54,6 +54,14 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aScanThatReadNoKindOfCodeNeverSaysTheCarHasNone() {
+        val unread = gtiClearAfterARepair.copy(codes = null, notRead = listOf("stored codes, pending codes, permanent codes (timed out)"))
+        val facts = OttoBrief.facts(unread, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Trouble codes: not read in that scan." in facts, facts)
+        assertFalse("Trouble codes: none" in facts, facts)
+    }
+
+    @Test
     fun aCarWithNoScanSaysSo() {
         assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC))
     }
