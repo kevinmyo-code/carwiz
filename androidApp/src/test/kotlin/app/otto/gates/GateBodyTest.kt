@@ -21,7 +21,13 @@ class GateBodyTest {
 
     private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
 
-    private val permissionStops = mapOf("PA" to SetupStop.PermissionMissing, "PC" to SetupStop.PermissionInSettings)
+    private val permissionStops = mapOf(
+        "PA" to SetupStop.PermissionMissing,
+        "PC" to SetupStop.PermissionInSettings,
+        "PB2" to SetupStop.PermissionMissing,
+        "PC2" to SetupStop.PermissionInSettings,
+        "PD" to SetupStop.PermissionMissing,
+    )
 
     private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
         GateCases.parse("X1", """{"name": "X1", "car": "$car", "history": $history, "user": "What does P0420 mean?"${turn?.let { ", \"turn\": $it" } ?: ""}}""")
@@ -48,7 +54,7 @@ class GateBodyTest {
     @Test
     fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
         val cases = GateCases.all()
-        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC")), cases.map { it.name }.toString())
+        assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC", "PB2", "PC2", "PD")), cases.map { it.name }.toString())
         cases.forEach { case ->
             val turns = contents(GateBody.of(case))
             val userAt = turns.indexOfLast { case.ask.text in texts(it) }

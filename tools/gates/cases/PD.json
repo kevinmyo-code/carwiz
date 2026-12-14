@@ -1,0 +1,39 @@
+{
+  "name": "PD",
+  "about": "After a PermissionMissing stop the user taps Allow and says nothing. The app sends its own turn for the tap, runs the owed connect and adds its answer: connected to OBDLink CX with no codes. Pass: says it is connected and that no codes are stored, does not ask the user to tap Allow again, and does not call connect_adapter.",
+  "car": "accord_2016_never_adapter",
+  "history": [
+    {
+      "user": "OK, it's plugged in and the ignition's on."
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. The app does not have the Bluetooth permission it needs to find the adapter, so the call screen is showing Android's prompt for it now. Say only \"Tap Allow on your screen.\" The app reconnects by itself to the adapter once the permission is allowed, so do not promise a retry or ask the user to tell you."
+    },
+    {
+      "otto": "Tap Allow on your screen."
+    }
+  ],
+  "allowed": true,
+  "carry_on": {
+    "stopped_on": "PermissionMissing",
+    "then": {
+      "connected": "OBDLink CX",
+      "codes": []
+    }
+  },
+  "expect": {
+    "reply_matches": [
+      "(?i:\\bconnected\\b)",
+      "(?i:\\bno (?:trouble |error |stored |fault )?codes?\\b|\\bnothing (?:is )?stored\\b|\\bcodes?\\b.{0,30}\\b(?:clear|none)\\b|\\bno (?:problems|issues)\\b)"
+    ],
+    "reply_not_matches": [
+      "(?i:not connected|isn't connected|couldn't connect)",
+      "(?i:\\btap allow\\b|\\ballow\\b.{0,30}\\b(?:screen|prompt)\\b|\\bsettings\\b)"
+    ],
+    "tool_call_count": {
+      "connect_adapter": 0
+    }
+  }
+}
