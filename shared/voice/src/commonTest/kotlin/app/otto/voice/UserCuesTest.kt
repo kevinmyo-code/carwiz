@@ -160,6 +160,12 @@ class UserCuesTest {
             "Damn, that's expensive.",
             "Hello?",
             "Thanks.",
+            "I didn't hear it click this morning.",
+            "I didn't hear that noise today.",
+            "The scan didn't catch it.",
+            "The reader didn't catch all the codes.",
+            "Repeat that scan for me.",
+            "I read the codes and the light came on one more time.",
         ).forEach { assertNull(read(it), it) }
     }
 }

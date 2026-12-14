@@ -16,11 +16,10 @@ object UserCues {
 
     private enum class RepeatWords(val pattern: String) {
         SayThatAgain("\\bsay (that |it |this )?again\\b"),
-        RepeatThat("\\brepeat (that|it|this|yourself)\\b"),
-        DidNotCatch("\\b(didn't|did not|didnt) catch (that|it|you|what|all)\\b"),
-        DidNotHear("\\b(didn't|did not|didnt) hear (that|it|you|what|all)\\b"),
+        RepeatThat("\\brepeat (that|it|this|yourself)( please)?$"),
+        DidNotCatch("\\bi (didn't|did not|didnt) (catch|hear) (that|it|you|what you said)( please)?$"),
         ComeAgain("^((sorry|what|huh) )?come again\\b"),
-        OneMoreTime("\\b(say|tell|repeat|read)\\b.*\\bone more time\\b|^one more time( please)?$"),
+        OneMoreTime("\\b(say|tell|repeat|read) (that|it|this)( to me)? one more time\\b|^one more time( please)?$"),
         ;
 
         val regex = Regex(pattern)
