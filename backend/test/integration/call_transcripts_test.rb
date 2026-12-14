@@ -1,9 +1,14 @@
 require "test_helper"
 
 class CallTranscriptsTest < ActionDispatch::IntegrationTest
+  include DeletionRace
+
   RAW_VIN = "1HGCM82633A004352"
 
-  setup { @token = register }
+  setup do
+    travel_to Time.utc(2026, 12, 14, 12)
+    @token = register
+  end
 
   def transcript(call_id = "1765700000000", **fields)
     {
@@ -78,6 +83,15 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     refute_includes stored.attributes.to_json, RAW_VIN
   end
 
+  test "car talk that holds no VIN is stored in full" do
+    turns = CarTalk::WITHOUT_A_VIN.each_with_index.map { |text, at_ms| { who: "user", at_ms:, text:, photo: false } }
+
+    upload(transcript(turns:))
+
+    assert_response :created
+    assert_equal [ CarTalk::WITHOUT_A_VIN, 0 ], [ CallTranscript.sole.turns.map { it["text"] }, CallTranscript.sole.turns_withheld ]
+  end
+
   test "a VIN outside the turns refuses the upload" do
     [ transcript(RAW_VIN), transcript(tools: [ RAW_VIN ]), transcript(app_version: RAW_VIN) ].each do |bad|
       upload(bad)
@@ -117,6 +131,50 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
       assert_response :bad_request, bad.inspect.first(200)
     end
     assert_equal 0, CallTranscript.count
+  end
+
+  test "started_at needs a zone and a time from a year ago to a day ahead" do
+    {
+      "2026-12-14T09:00:00" => :bad_request,
+      "2026-12-14 09:00:00Z" => :bad_request,
+      "2025-12-14T11:59:00Z" => :bad_request,
+      "2026-12-15T12:01:00Z" => :bad_request,
+      "300000-01-01T00:00:00Z" => :bad_request,
+      "2025-12-14T12:01:00Z" => :created,
+      "2026-12-15T11:59:00Z" => :created,
+      "2026-12-14T14:00:00+02:00" => :created
+    }.each_with_index do |(started_at, status), index|
+      upload(transcript(index.to_s, started_at:))
+
+      assert_response status, started_at
+      assert_match "started_at", response.parsed_body["error"], started_at if status == :bad_request
+    end
+    assert_equal Time.utc(2026, 12, 14, 12), CallTranscript.find_by!(call_id: "7").started_at
+  end
+
+  test "an install may upload 50 transcripts a day, the 51st is refused until the next UTC day, and a repeat still answers ok" do
+    50.times { upload(transcript("call-#{it}")) }
+    assert_response :created
+
+    upload(transcript("call-50"))
+
+    assert_response :too_many_requests
+    assert_equal({ "transcripts_today" => 50, "daily_transcript_limit" => 50 }, response.parsed_body)
+    assert_equal 50, CallTranscript.count
+    upload(transcript("call-0"))
+    assert_response :ok
+
+    travel_to Time.utc(2026, 12, 15, 0, 1)
+    upload(transcript("call-50"))
+    assert_response :created
+  end
+
+  test "one install's daily transcript cap leaves another install free" do
+    50.times { upload(transcript("call-#{it}")) }
+
+    upload(token: register)
+
+    assert_response :created
   end
 
   test "deleting every transcript removes only this install's and answers no content each time" do
@@ -171,10 +229,9 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
   end
 
   test "an upload whose install is deleted before it writes gets unauthorized and leaves no row" do
-    install = Install.authenticate(@token)
-    install.forget!
+    deleted_after_authentication { upload }
 
-    assert_raises(Install::Gone) { install.keep_transcript(CallTranscriptForm.parse(transcript.deep_stringify_keys)) }
+    assert_response :unauthorized
     assert_equal 0, CallTranscript.count
   end
 

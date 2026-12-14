@@ -49,6 +49,12 @@ class TurnRecordsTest < ActionDispatch::IntegrationTest
     refute_includes stored.attributes.to_json, RAW_VIN
   end
 
+  test "car talk that holds no VIN is stored" do
+    upload([ record("turn-1", user_text: CarTalk::WITHOUT_A_VIN.join("\n")) ])
+
+    assert_response :created
+  end
+
   test "the same turn sent twice is stored once and keeps the first copy" do
     upload([ record("turn-1") ])
 

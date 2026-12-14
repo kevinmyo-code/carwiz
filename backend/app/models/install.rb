@@ -72,13 +72,13 @@ class Install < ApplicationRecord
     raise Gone
   end
 
-  def keep_transcript(fields)
-    row = fields.merge("install_id" => id, "uploaded_at" => Time.current)
-    CallTranscript.transaction(requires_new: true) do
-      CallTranscript.insert_all([ row ], unique_by: %i[install_id call_id], returning: :id).length.positive?
+  def keep_transcript(fields, day:)
+    held do
+      used = call_transcripts.uploaded_on(day).count
+      outcome = TranscriptCount.decide(repeated: call_transcripts.exists?(call_id: fields["call_id"]), used:, limit: CallTranscript::DAILY_LIMIT)
+      call_transcripts.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
+      TranscriptCount.new(outcome:, used: call_transcripts.uploaded_on(day).count, limit: CallTranscript::DAILY_LIMIT)
     end
-  rescue ActiveRecord::InvalidForeignKey
-    raise Gone
   end
 
   def keep_feedback(fields, day:)
