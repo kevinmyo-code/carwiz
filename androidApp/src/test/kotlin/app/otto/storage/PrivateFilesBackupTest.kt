@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,7 +37,7 @@ class PrivateFilesBackupTest {
 
     @Test
     fun everyFileTheCallHistoryWritesStaysInsideItsFolder() = runTest {
-        val folder = PastCallsFolder(filesDir)
+        val folder = PastCallsFolder(filesDir, Dispatchers.IO)
         val history = CallHistory(folder.calls, folder.unreadable, { now }, VoiceLog {})
         val first = pastCall(started = now - 2.hours)
         history.keep(first)
