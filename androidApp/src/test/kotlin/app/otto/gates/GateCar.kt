@@ -31,7 +31,7 @@ enum class GateCar(val key: String, val snapshot: CarSnapshot, val adapter: Adap
             is CarSnapshot.Scanned -> snapshot.setup
             CarSnapshot.NoCar -> error("the preset $key has no car to scan")
         }
-        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup)
+        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
     }
 
     companion object {
