@@ -224,14 +224,13 @@ fun OttoApp(
 @Composable
 private fun rememberCallStart(calls: CallViewModel): (CallCar) -> Unit {
     val context = LocalContext.current
-    val asked = remember { mutableStateOf<CallCar>(CallCar.Garage) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        calls.start(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly, asked.value)
+        calls.startAskedCall(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
     }
     return remember(calls, ask) {
         { car ->
             val missing = context.missing(callPermissions())
-            asked.value = car
+            calls.askedToCall(car)
             if (missing.isEmpty()) calls.start(AudioMode.Speaker, car) else ask.launch(missing.toTypedArray())
         }
     }

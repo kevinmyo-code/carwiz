@@ -32,6 +32,7 @@ class CallViewModel(
 ) : ViewModel() {
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
+    private var carAsked: CallCar = CallCar.Garage
 
     val shown: StateFlow<Boolean> = onScreen.asStateFlow()
 
@@ -55,6 +56,12 @@ class CallViewModel(
         onScreen.value = true
         current.start(mode, car)
     }
+
+    fun askedToCall(car: CallCar) {
+        carAsked = car
+    }
+
+    fun startAskedCall(mode: AudioMode) = start(mode, carAsked)
 
     fun showLiveCall() {
         if (current.onACall) onScreen.value = true
