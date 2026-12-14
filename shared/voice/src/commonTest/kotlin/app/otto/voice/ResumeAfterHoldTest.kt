@@ -26,7 +26,7 @@ class ResumeAfterHoldTest {
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, FakeAudioRouting(), holds),
-            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant),
+            VoiceVendors(FakeSpeechToText(clock), model, textToSpeech, ScriptedVoice(), FakeTurnEndModel(), unusedConsultant, unusedFeedbackBox),
             ClipPicker(FakeClipLibrary(), Random(1)),
             FakeCarTools(snapshot = gtiWithACatalystCode),
             FakeVehicleKnowledge(),

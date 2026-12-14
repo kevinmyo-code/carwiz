@@ -25,7 +25,7 @@ class ConsultTurnTest {
     private val offer = listOf(OttoBrief.DEEPER_LOOK_OFFER)
 
     private fun TestScope.answerer(model: FakeLanguageModel, consultant: Consultant) =
-        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)))
+        ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -115,7 +115,7 @@ class ConsultTurnTest {
         val done = listOf(ModelEvent.Text("I think it is the injector."))
         val model = model(listOf(consult), listOf(consult, findPort), listOf(consult), listOf(consult), done, listOf(consult), listOf(consult), done)
         val tools = FakeCarTools(readings + ("find_obd_port" to "under the dash"), snapshot = civicWithTwoCodes, adapter = obdLinkConnected, takesMsFor = mapOf("find_obd_port" to 120_000))
-        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)))
+        val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
         answerer.offered()
         assertFailsWith<VendorTimeout> { answerer.answer(yes).toList() }
         repeat(2) {
@@ -174,7 +174,7 @@ class ConsultTurnTest {
         val consultant = FakeConsultant(takesMs = 10_600)
         val model = model(listOf(consult), listOf(consult), listOf(ModelEvent.Text("I think it is the injector.")))
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
-        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, log::add, SaveConfirmations(Random(1)))
+        val answerer = ModelAndTools(model, FakeCarTools(readings, snapshot = civicWithTwoCodes, adapter = obdLinkConnected), KnownIssues(FakeVehicleKnowledge()), timer, consultant, log::add, SaveConfirmations(Random(1)), unusedFeedback)
         answerer.offered()
         val speechOut = FakeSpeechOut(clock)
         val coordinator = CallCoordinator(

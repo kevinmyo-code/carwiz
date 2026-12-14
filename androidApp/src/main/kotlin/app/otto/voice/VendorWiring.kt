@@ -28,6 +28,7 @@ import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
+import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.onnx.SileroVoiceActivity
@@ -118,6 +119,7 @@ object VendorWiring {
         voiceActivity = SileroVoiceActivity(turnModels.silero),
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
         consultant = consultant,
+        feedback = NoFeedbackBox,
     )
 
     fun fixedClips(context: Context, log: VoiceLog): FixedClips =

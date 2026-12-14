@@ -71,7 +71,8 @@ object OttoBrief {
             "you. When the user asks for a deeper look, it runs at once. Otherwise a deeper look runs only when the user answers that offer " +
             "with a plain yes. A request to check the car again is not a " +
             "deeper look. Never call it for small things. Say nothing before a deeper look runs, because a waiting line is spoken for you. " +
-            "Then say what it found in two to four short sentences, in your own words. "
+            "Then say what it found in two to four short sentences, in your own words. " +
+            "When the user asks to send the team a suggestion or a problem with the app, use ${OttoTool.SendFeedback.toolName} as its description says. "
 
     private const val WARNING_LIGHT_RULE =
         "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
@@ -124,11 +125,15 @@ object OttoBrief {
 
     const val CHECKING_THE_CAR = "One moment, I'm checking the car."
 
+    const val SENDING_IT = "One moment, I'm sending that."
+
     private val DEEPER_LOOK_OPEN = "- A deeper look may be offered for these codes: call ${OttoTool.Consult.toolName} to offer one."
 
     const val DEEPER_LOOK_FAILED = "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data."
 
     const val DEEPER_LOOK_OFFER = "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?"
+
+    const val FEEDBACK_NOT_SENT = "Sorry, I couldn't send that to the team just now. You can ask me to try again later."
 
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 

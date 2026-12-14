@@ -11,8 +11,10 @@ sealed interface ToolOutcome {
         val line: String
     }
 
-    data class Apology(override val line: String) : Spoken {
-        override val result: String get() = "(no result: the tool failed, and the user was told so)"
+    data class Apology(override val line: String, override val result: String = FAILED) : Spoken {
+        private companion object {
+            const val FAILED = "(no result: the tool failed, and the user was told so)"
+        }
     }
 
     data class Offer(val ground: ConsultWhy) : Spoken {

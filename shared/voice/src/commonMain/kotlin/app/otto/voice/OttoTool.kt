@@ -75,6 +75,15 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "offer with a plain yes on their next turn.",
         { ConsultAsked.parameters },
     ),
+    SendFeedback(
+        "send_feedback",
+        "Send the user's suggestion or problem report about this app to the team. Use it only when the user asks to give " +
+            "feedback, and never offer it yourself, even when the user sounds frustrated. First listen, then read back a one-line " +
+            "summary and ask, in words like \"Got it: you'd like the app to show X. Want me to send that?\", and end your turn. " +
+            "Call this tool only when the user says yes to that question on their next turn. If they say no, send nothing and say " +
+            "so in a few words. The team reads feedback but does not reply.",
+        { FeedbackAsked.parameters },
+    ),
     ;
 
     companion object {
@@ -96,6 +105,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 LookUpKnownIssues -> ToolAnswer.Told(issues.report(car()))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
+                SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
             }
         }
     }

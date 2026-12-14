@@ -22,6 +22,7 @@ class ModelAndTools(
     consultant: Consultant,
     log: VoiceLog,
     private val confirmations: SaveConfirmations,
+    private val feedback: FeedbackTool,
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log)
     private val quickCheck = QuickCheckCall()
@@ -37,13 +38,15 @@ class ModelAndTools(
     private var confirming: Confirming? = null
     private var userTurns = 0
     private var userSaid: String? = null
+    private var ottoAsked = false
+    private var openingQuestion: ModelMessage.OttoSaid? = null
 
     override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
 
     override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 
     override fun asked(question: String) {
-        conversation += ModelMessage.OttoSaid(question)
+        conversation += ModelMessage.OttoSaid(question).also { openingQuestion = it }
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
@@ -54,6 +57,7 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<String> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
+        ottoAsked = lastAnswerAsked()
         answering = turn
         conversation += turn
         emitted = 0
@@ -215,7 +219,7 @@ class ModelAndTools(
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(OttoBrief.CHECKING_THE_CAR)
+            mayCheckIn && withTimeoutOrNull(CHECK_IN_AFTER) { answers.map { it.outcome }.awaitAll() } == null -> checkIn(checkInLine(calls))
         }
         val outcomes = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) }
@@ -230,6 +234,9 @@ class ModelAndTools(
         tellBeside(saves.map { it.save }, carBefore)
         return false
     }
+
+    private fun checkInLine(calls: List<ModelEvent.ToolCall>): String =
+        if (calls.any { it.name == OttoTool.SendFeedback.toolName }) OttoBrief.SENDING_IT else OttoBrief.CHECKING_THE_CAR
 
     private suspend fun FlowCollector<String>.tellBeside(saves: List<CleanSave>, carBefore: CarSnapshot) {
         val before = TurnWords.of(answeredThisTurn)
@@ -279,15 +286,33 @@ class ModelAndTools(
         say(LINE_BREAK)
     }
 
+    private fun lastAnswerAsked(): Boolean {
+        val last = conversation.lastOrNull { it is ModelMessage.FromUser || it is ModelMessage.OttoSaid } as? ModelMessage.OttoSaid ?: return false
+        return last !== openingQuestion && last.text.trimEnd().endsWith("?")
+    }
+
+    private fun feedbackTurn() = FeedbackTurn(
+        ottoAsked,
+        userSaid,
+        conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }.filter { it != OttoBrief.PHOTO_SHOWN_EARLIER }
+            .takeLast(FEEDBACK_USER_TURNS).map { it.take(FEEDBACK_USER_WORDS_CHARS) },
+    )
+
     private fun CoroutineScope.answering(call: ModelEvent.ToolCall): Answering {
         timer.toolCalled(call)
-        if (call.name != OttoTool.Consult.toolName) return Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
-        return when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
+        return when (call.name) {
+            OttoTool.Consult.toolName -> consultAnswering(call)
+            OttoTool.SendFeedback.toolName -> Answering(async { answerOf(call, VendorWait.Tool) { feedback.send(call, feedbackTurn()) } })
+            else -> Answering(async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+        }
+    }
+
+    private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall): Answering =
+        when (val gate = consult.admit(ottoSpokeThisTurn, userTurns, userSaid)) {
             is ConsultGate.Eligible -> consulting(call, gate.why)
             is ConsultGate.OfferInstead -> Answering(CompletableDeferred(ToolOutcome.Offer(gate.ground)))
             is ConsultGate.Refused -> Answering(CompletableDeferred(ToolOutcome.Told(gate.reason.told)))
         }
-    }
 
     private fun outcomeOf(answer: ToolAnswer): ToolOutcome = when (answer) {
         is ToolAnswer.Told -> ToolOutcome.Told(answer.told)
@@ -334,6 +359,8 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
+        private const val FEEDBACK_USER_TURNS = 4
+        private const val FEEDBACK_USER_WORDS_CHARS = 2_000
         private val CHECK_IN_AFTER = 300.milliseconds
         private const val LINE_BREAK = "\n"
     }
