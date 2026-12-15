@@ -60,10 +60,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
             while (true) {
                 val readsBegan = time.markNow()
                 coroutineScope {
-                    val codeReads = launch {
-                        followCar(ready)
-                        repeatAfter { readCodes(ready) }
-                    }
+                    val codeReads = launch { readCodesOfTheCar(ready) }
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -84,13 +81,22 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
         while (true) delay(read() ?: return)
     }
 
-    private suspend fun followCar(ready: ReadyAdapter) {
+    private suspend fun readCodesOfTheCar(ready: ReadyAdapter) {
+        var vinRead = false
+        repeatAfter {
+            if (!vinRead) vinRead = followCar(ready)
+            readCodes(ready)
+        }
+    }
+
+    private suspend fun followCar(ready: ReadyAdapter): Boolean {
         val vin = when (val read = ready.vin()) {
             is Reading.Read -> read.value
-            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were: $read") }
+            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were, and the next code read asks again: $read") }
         }
         val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) trip = null } }
         if (car == CarRead.AnotherCar) log("the VIN is another car's, so the trip ends and the codes come from that car's own baseline")
+        return vin != null
     }
 
     private suspend fun readCodes(ready: ReadyAdapter): Duration {
