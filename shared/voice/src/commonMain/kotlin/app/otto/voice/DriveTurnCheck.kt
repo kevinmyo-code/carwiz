@@ -11,11 +11,11 @@ internal class DriveTurnCheck(private val textOnly: () -> Boolean, private val g
         }
     }
 
-    fun cutOff(current: OttoTalk?, playing: Boolean) {
+    fun cutOff(current: OttoTalk?, playing: () -> Boolean) {
         val watched = last?.takeIf { it.talk === current } ?: return
         last = null
         val count = watched.talk.count
-        if (!textOnly() && (watched.talk.active || playing) && count.heardChars < count.shownChars) {
+        if (!textOnly() && (watched.talk.active || playing()) && count.heardChars < count.shownChars) {
             giveBack(TurnEvent.Unsaid(watched.taken, failed = false))
         }
     }

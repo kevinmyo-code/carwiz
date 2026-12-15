@@ -58,7 +58,7 @@ class CallCoordinator(
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
-            drives.cutOff(reply, speechOut.playing)
+            drives.cutOff(reply) { speechOut.playing }
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
@@ -128,7 +128,7 @@ class CallCoordinator(
                     held = null
                     question.forget()
                     openingOwed = openingOwed || (reply?.let { it === greeting && !it.cut && it.spokenChars == 0 } ?: false)
-                    drives.cutOff(reply, speechOut.playing)
+                    drives.cutOff(reply) { speechOut.playing }
                     pauseOrCut()
                     speechOut.stop()
                 }
