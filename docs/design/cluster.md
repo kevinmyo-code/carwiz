@@ -363,7 +363,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 
 #### Drawables
 
-`python tools/brand/make_drawables.py` writes every brand and icon drawable in `androidApp/src/main/res/drawable/` from the SVGs. Change an SVG, then run the script. Do not edit the drawables by hand.
+`python tools/brand/make_drawables.py` writes every brand and icon drawable in `androidApp/src/main/res/drawable/` from the SVGs. `python tools/brand/make_ios_assets.py` writes the icons and the wordmark that the iPhone app uses into `iosApp/Otto/Assets.xcassets`, as template PDFs with the drawables' names. Change an SVG, then run both scripts. Do not edit the drawables or the PDFs by hand.
 
 ## 3. Components
 
@@ -481,6 +481,29 @@ Kevin signed off this copy on 2026-12-13.
 | `link_asleep` | "Otto stopped looking for %1$s to save battery. It looks again when you open the app, call, or scan.", on the link line after about 10 minutes of failed tries (#180). The notification is gone while the link is asleep. |
 
 The link line shows Disconnect while the adapter is still saved. That includes a link that stopped because Otto lost its Bluetooth permission: the line says it is not connected and why, and Disconnect forgets the adapter.
+
+### Alerts while driving (#53)
+
+While the adapter link is held, Otto posts a heads-up notification on the "Car alerts" channel when a drive raises an alert. Each kind of alert has its own notification, and a new one replaces the earlier one of its kind. Tapping it opens the app. A temperature shows in the phone's units, and a trim shows as a whole signed percent, such as "+14 %". No alert names the adapter, the car, or a place.
+
+[KEVIN: every line below is a proposal. Kevin has not signed off this copy.]
+
+| Key | Text |
+| --- | --- |
+| `drive_alert_channel` | "Car alerts", the channel name in Android's settings |
+| `drive_alert_channel_about` | "Tells you about a new trouble code, an engine running hot, a fuel trim swing, or a car that stops answering while Otto is connected to it." |
+| `drive_alert_code` | "New code %1$s", the title for one new stored code. The text is the code's meaning, or `code_meaning_unknown`. |
+| `drive_alert_pending_code` | "New pending code %1$s", the title for one new pending code, with the same text |
+| `drive_alert_codes` | "%1$d new codes", the title for more than one. The text lists the codes. |
+| `drive_alert_hot` | "Engine running hot", the overheating title |
+| `drive_alert_hot_text` | "Coolant at %1$s. Pull over when it is safe and switch the engine off." |
+| `drive_alert_trim_moved` | "Fuel trim moved", the title when a long-term trim moves more than 10 points |
+| `drive_alert_trim_moved_text` | "Bank %1$d long-term fuel trim went from %2$s to %3$s on this drive." |
+| `drive_alert_trim_total` | "Fuel trim at %1$s", the title when short-term plus long-term trim stays beyond ±25 % |
+| `drive_alert_trim_lean_text` | "Bank %1$d is running lean, so the engine computer is adding fuel.", for a positive trim |
+| `drive_alert_trim_rich_text` | "Bank %1$d is running rich, so the engine computer is cutting fuel.", for a negative trim |
+| `drive_alert_silent` | "Car stopped answering", the title when the car goes silent while moving |
+| `drive_alert_silent_text` | "Otto lost the car's data while you were driving. When it is safe, check that the adapter sits firmly in its port." |
 
 ### The call screen
 

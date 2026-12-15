@@ -7,7 +7,9 @@ import app.otto.background.BackgroundHost
 import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
+import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
+import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.ble.BluetoothRequest
@@ -203,6 +205,8 @@ open class OttoApplication : Application(), BackgroundHost {
     override fun onCreate() {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
+        createDriveAlertChannel()
+        scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog) } }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

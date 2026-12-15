@@ -6,7 +6,12 @@ import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 @Serializable
 internal data class MaintenanceRecord(
@@ -33,14 +38,14 @@ internal data class MaintenanceRecord(
 internal data class ServiceEntryRecord(
     val item: String,
     val source: String,
-    val doneOn: Long? = null,
+    val doneOn: JsonPrimitive? = null,
     val monthsAgo: Int? = null,
     val toldAt: Long? = null,
     val miles: Int? = null,
 ) {
     fun entry(): ServiceEntry? {
         val done = when {
-            doneOn != null -> DoneWhen.On(Instant.fromEpochMilliseconds(doneOn))
+            doneOn != null -> DoneWhen.On(dayOf(doneOn) ?: return null)
             monthsAgo != null && toldAt != null -> DoneWhen.About(monthsAgo, Instant.fromEpochMilliseconds(toldAt))
             else -> return null
         }
@@ -55,7 +60,7 @@ internal data class ServiceEntryRecord(
             return ServiceEntryRecord(
                 item = entry.item.name,
                 source = entry.source.name,
-                doneOn = on?.day?.toEpochMilliseconds(),
+                doneOn = on?.let { JsonPrimitive(it.day.toString()) },
                 monthsAgo = about?.monthsAgo,
                 toldAt = about?.toldAt?.toEpochMilliseconds(),
                 miles = entry.mileage?.value,
@@ -63,5 +68,16 @@ internal data class ServiceEntryRecord(
         }
     }
 }
+
+private fun dayOf(doneOn: JsonPrimitive): LocalDate? =
+    if (doneOn.isString) writtenDay(doneOn.content) else doneOn.longOrNull?.let(::dayFromMidnightUtcMillis)
+
+private fun writtenDay(text: String): LocalDate? = try {
+    LocalDate.parse(text)
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+private fun dayFromMidnightUtcMillis(millis: Long): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
 
 private fun itemNamed(name: String): ServiceItem? = ServiceItem.entries.firstOrNull { it.name == name }

@@ -3,10 +3,20 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import kotlin.time.Instant
 
-data class GuestScan(val at: Instant, val decoded: CarDetails?, val codes: List<CarCode>?, val notRead: List<String>, val frame: StoredFrame)
+data class GuestScan(
+    val at: Instant,
+    val decoded: CarDetails?,
+    val codes: List<CarCode>?,
+    val notRead: List<String>,
+    val frame: StoredFrame,
+    val odometerKilometres: Measured,
+    val prePurchase: PrePurchaseRead? = null,
+)
+
+enum class GuestChecklist { None, PrePurchase }
 
 interface GuestReads {
-    suspend fun read(): GuestRead
+    suspend fun read(checklist: GuestChecklist): GuestRead
 
     suspend fun movedToGuest()
 

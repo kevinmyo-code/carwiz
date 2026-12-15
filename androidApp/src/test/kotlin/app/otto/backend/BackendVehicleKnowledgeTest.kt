@@ -16,6 +16,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
@@ -58,15 +59,15 @@ class BackendVehicleKnowledgeTest {
         assertEquals(listOf("20V017000", "19V472000"), pack.recalls.map { it.campaignNumber })
         val newest = pack.recalls.first()
         assertEquals("AIR BAGS:FRONTAL:DRIVER SIDE:INFLATOR MODULE", newest.component)
-        assertEquals(Instant.parse("2020-01-15T00:00:00Z"), newest.reportedOn)
+        assertEquals(LocalDate.parse("2020-01-15"), newest.reportedOn)
         assertEquals(listOf(false, true), pack.recalls.map { it.parkOutside })
         assertEquals(listOf(listOf("M3"), listOf("M3")), pack.recalls.map { it.filedUnder })
         assertEquals(
             OwnerReports(
                 25,
                 listOf(
-                    ComponentReports("ENGINE", 12, crashes = 0, fires = 1, injuries = 0, deaths = 0, newestFiledOn = Instant.parse("2023-09-05T00:00:00Z")),
-                    ComponentReports("AIR BAGS", 7, crashes = 2, fires = 0, injuries = 3, deaths = 0, newestFiledOn = Instant.parse("2021-04-02T00:00:00Z")),
+                    ComponentReports("ENGINE", 12, crashes = 0, fires = 1, injuries = 0, deaths = 0, newestFiledOn = LocalDate.parse("2023-09-05")),
+                    ComponentReports("AIR BAGS", 7, crashes = 2, fires = 0, injuries = 3, deaths = 0, newestFiledOn = LocalDate.parse("2021-04-02")),
                 ),
             ),
             pack.ownerReports,

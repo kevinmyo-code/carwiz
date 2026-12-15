@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -56,7 +57,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
         screen.launch {
             current.call
-                .flatMapLatest { call -> call?.let { combine(it.state, it.transcript, it.mode) { state, lines, mode -> CallView(state, lines.map(::CallLine), mode) } } ?: flowOf(null) }
+                .flatMapLatest { call -> call?.let(::views) ?: flowOf(null) }
                 .collect { onChange(it) }
         },
     )
@@ -78,6 +79,15 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     fun switchTo(mode: AudioMode) {
         current.call.value?.switchTo(mode)
     }
+
+    fun mute(on: Boolean) {
+        current.call.value?.mute(on)
+    }
+
+    private fun views(call: OttoCall): Flow<CallView> =
+        combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
+            CallView(state, lines.map(::CallLine), mode, muted, voiceMode)
+        }
 
     private suspend fun registered(install: InstallToken) {
         try {

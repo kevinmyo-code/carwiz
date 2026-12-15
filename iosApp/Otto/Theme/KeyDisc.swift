@@ -8,22 +8,20 @@ enum KeyLook {
 }
 
 struct KeyDisc: View {
-    let symbol: String
+    let icon: OttoIcon
     let look: KeyLook
     let size: CGFloat
     let iconSize: CGFloat
-    var turned: Angle = .zero
+    var enabled = true
 
     var body: some View {
         ZStack {
             Circle().fill(fill)
             if look == .plain {
-                Circle().strokeBorder(OttoColors.bezel, lineWidth: 1.5)
+                Circle().strokeBorder(OttoColors.bezel, lineWidth: OttoStroke.control)
             }
-            Image(systemName: symbol)
-                .font(.system(size: iconSize, weight: .regular))
-                .rotationEffect(turned)
-                .foregroundStyle(icon)
+            Punched(icon: icon, size: iconSize)
+                .foregroundStyle(enabled ? ink : OttoColors.line)
         }
         .frame(width: size, height: size)
     }
@@ -37,7 +35,7 @@ struct KeyDisc: View {
         }
     }
 
-    private var icon: Color {
+    private var ink: Color {
         switch look {
         case .plain: OttoColors.ink
         case .selected: OttoColors.onInk

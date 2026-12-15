@@ -1,0 +1,184 @@
+package app.otto.garage
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class DriveCodeBaselineTest : WatchedDriveTest() {
+    @Test
+    fun aCodeTheCarAlreadyHadRaisesNothing() = runTest {
+        carSays(misfireStored)
+        connectedWatch()
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aNewCodeWhileDrivingRaisesOneAlert() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(misfireStored)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCarThatNeverAnswersForPendingCodesStillRaisesANewStoredCode() = runTest {
+        carSays("07" to "NO DATA")
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(misfireStored)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeSetDuringAPauseLongerThanFiveMinutesAlertsInTheNextTrip() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(misfireStored)
+        foreground.value = true
+        testScheduler.advanceTimeBy(5.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeThatClearsAndComesBackInALaterTripRaisesAnAlert() = runTest {
+        carSays(misfireStored)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays("03" to "4300")
+        testScheduler.advanceTimeBy(1.minutes)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(misfireStored)
+        foreground.value = true
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeThePaceHeldBackAtTheEndOfATripRaisesAnAlertInTheNext() = runTest {
+        carSays(coolantAt116)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(coolantAt95, misfireStored)
+        testScheduler.advanceTimeBy(1.minutes)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        foreground.value = true
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals<List<DriveAlert>>(listOf(overheating, storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeSetWhileTheAdapterWasAwayAlertsInTheNextDriveOfTheSameCar() = runTest {
+        carSays(vinReply(corollaVin))
+        val watch = backAfterALongAway { carSays(misfireStored) }
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCarWhoseVinIsNotReadKeepsTheCodesItHadAcrossALongAway() = runTest {
+        val watch = backAfterALongAway { carSays(misfireStored) }
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun anAdapterMovedToAnotherCarRaisesNothingForTheCodesThatCarHad() = runTest {
+        carSays(vinReply(corollaVin))
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun anotherCarSwitchedOnAfterTheAdapterIsPluggedInRaisesNothingForItsCodes() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(*carAsleep)
+        testScheduler.advanceTimeBy(1.minutes)
+        carSays(*carAwake, vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun anotherCarsCodesDoNotBecomeTheCodesTheFirstCarHad() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+        movedTo(vinReply(corollaVin))
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    private suspend fun TestScope.backAfterALongAway(whileAway: () -> Unit): CarWatch {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        radio.refuse = ScanProblem.CouldNotConnect
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(90.seconds)
+        whileAway()
+        radio.refuse = null
+        testScheduler.advanceTimeBy(3.minutes)
+        return watch
+    }
+
+    private fun movedTo(vararg replies: Pair<String, String>) {
+        carSays(*replies)
+        radio.links.last().drop()
+    }
+
+    @Test
+    fun anotherAdapterStartsANewTrip() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(misfireStored)
+        watch.scanning.dismiss()
+        watch.scanning.read(vgate, target = null)
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals(LinkState.Connected(vgate), watch.state.value)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aLinkThatFallsAsleepStopsTheReadsAndACodeSetMeanwhileAlertsInTheNextDrive() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        radio.refuse = ScanProblem.CouldNotConnect
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(15.minutes)
+        assertEquals(LinkState.Asleep(obdLink), watch.state.value)
+        val reads = sent("0105")
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(reads, sent("0105"))
+        radio.refuse = null
+        carSays(misfireStored)
+        watch.scanning.dismiss()
+        watch.scanning.read(obdLink, target = null)
+        testScheduler.advanceTimeBy(5.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertTrue(radio.links.last().sent.count { it == "03" } > 1)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+}

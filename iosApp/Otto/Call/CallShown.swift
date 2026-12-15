@@ -26,18 +26,40 @@ struct CallShown {
     let over: Bool
     let lines: [Line]
     let mode: CallMode
+    let muted: Bool
+    let voiceMode: CallMode
+
+    var showsMuted: Bool {
+        muted && mode.spoken && !over
+    }
+
+    var typing: Bool {
+        mode == .chatOnly || showsMuted
+    }
+
+    var speakerTap: CallMode {
+        mode == .speaker ? .earpiece : .speaker
+    }
+
+    var chatTap: CallMode {
+        mode == .chatOnly ? voiceMode : .chatOnly
+    }
 }
 
 extension CallShown {
     init(view: CallView) {
-        let look = CallShown.look(view.state)
+        let shownMode = CallShown.mode(view.mode)
+        let mutedListening = view.muted && shownMode.spoken && !view.state.over && view.state == CallState.listening
+        mode = shownMode
+        over = view.state.over
+        muted = view.muted
+        voiceMode = CallShown.mode(view.voiceMode)
+        let look = mutedListening ? ("Muted", MeterMotion.still) : CallShown.look(view.state)
         word = look.0
         motion = look.1
-        over = view.state.over
         lines = view.lines.enumerated().map { index, line in
             Line(id: index, fromOtto: line.fromOtto, text: line.photo ? "Photo sent to Otto" : line.text)
         }
-        mode = CallShown.mode(view.mode)
     }
 
     private static func look(_ state: CallState) -> (String, MeterMotion) {
@@ -59,7 +81,7 @@ extension CallShown {
         }
     }
 
-    static let ringing = CallShown(word: "Ringing", motion: .ringing, over: false, lines: [], mode: .speaker)
+    static let ringing = CallShown(word: "Ringing", motion: .ringing, over: false, lines: [], mode: .speaker, muted: false, voiceMode: .speaker)
 
     static let screenshot = CallShown(
         word: "Talking",
@@ -70,11 +92,17 @@ extension CallShown {
             Line(id: 1, fromOtto: false, text: "The engine light came on."),
             Line(id: 2, fromOtto: true, text: "Let me read the codes."),
         ],
-        mode: .speaker
+        mode: .speaker,
+        muted: false,
+        voiceMode: .speaker
     )
 }
 
 extension CallMode {
+    var spoken: Bool {
+        self != .chatOnly
+    }
+
     var audioMode: AudioMode {
         switch self {
         case .speaker: AudioMode.speaker

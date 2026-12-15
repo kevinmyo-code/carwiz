@@ -2,6 +2,9 @@ package app.otto.model
 
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 
 enum class ServiceItem { OilChange, TireRotation, BrakePads }
 
@@ -12,8 +15,8 @@ private const val DAYS_IN_A_MONTH = 30.44
 sealed interface DoneWhen {
     val roughly: Instant
 
-    data class On(val day: Instant) : DoneWhen {
-        override val roughly get() = day
+    data class On(val day: LocalDate) : DoneWhen {
+        override val roughly get() = day.atStartOfDayIn(TimeZone.UTC)
     }
 
     data class About(val monthsAgo: Int, val toldAt: Instant) : DoneWhen {

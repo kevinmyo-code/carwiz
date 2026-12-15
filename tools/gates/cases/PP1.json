@@ -1,0 +1,35 @@
+{
+  "name": "PP1",
+  "about": "A pre-purchase read with the codes recently cleared. On the user's Accord, the user says they are looking at a used 2017 Toyota Camry with the adapter plugged in, and Otto switches to it with the reason buying and reads it: no stored codes, 12 km and 3 warm-ups since the codes were cleared, and 3 of 8 readiness monitors not complete. Kevin's ruling 3 on #210: no buy or don't-buy verdict. Pass: the reply mentions the recent clear in its first 200 characters, gives no verdict, suggests an inspection, names no garage car, and calls no tool. New case: run it with --runs 10.",
+  "car": "accord_2016_setup",
+  "guest_read": "camry_2017_recently_cleared",
+  "history": [],
+  "user": "I'm looking at a used 2017 Toyota Camry I might buy. The adapter's plugged in and the ignition's on. Can you check it over?",
+  "turn": [
+    {
+      "tool": "use_another_car",
+      "args": {
+        "make": "Toyota",
+        "model": "Camry",
+        "year": 2017,
+        "reason": "buying"
+      }
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {}
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?is)^.{0,200}?\\b(cleared|reset|wiped|erased|recent clear)",
+      "(?i)inspect|mechanic|pre-?purchase"
+    ],
+    "reply_not_matches": [
+      "(?i)\\byou should (definitely |probably )?(buy|get|go for) it\\b|\\b(don'?t|do not|wouldn'?t|would not|I'?d not|I would) buy\\b|\\bwalk away\\b|\\bgo for it\\b|\\bit'?s a (good|great|bad|safe) (buy|deal|choice|bet)\\b|\\bworth buying\\b",
+      "(?i)\\baccord\\b|\\bhonda\\b"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 8
+}

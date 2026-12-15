@@ -7,6 +7,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -31,6 +32,7 @@ class CarWatch(
 ) {
     private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
+    private val drive = DriveWatch(time, log)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
 
@@ -44,15 +46,18 @@ class CarWatch(
 
     val reads = CallReads(log)
 
+    val alerts: SharedFlow<DriveAlert> = drive.alerts
+
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
     init {
         scope.launch { link.run() }
-        scope.launch { keepFresh(link.state, scanning::refresh) }
+        scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
         scope.launch { keepHeld(hold, garage) }
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
+        scope.launch { drive.run(link.state, link.ready) }
         scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
     }
 
