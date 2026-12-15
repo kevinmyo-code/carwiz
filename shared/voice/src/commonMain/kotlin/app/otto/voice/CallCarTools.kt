@@ -131,6 +131,7 @@ class CallCarTools(
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
+            if (guest.scan != null) guestNumber++
             guestReads.movedToGuest()
             lastGuest = scanned
             choice.choose(CarPick.AnotherCar)

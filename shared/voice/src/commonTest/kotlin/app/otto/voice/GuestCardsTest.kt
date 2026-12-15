@@ -24,6 +24,8 @@ class GuestCardsTest {
     private val pacifica = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend, scan)
     private val issues = KnownIssues(FakeVehicleKnowledge())
 
+    private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
+
     private fun switchTo(make: String, model: String) = ModelEvent.ToolCall("use_another_car", mapOf("make" to make, "model" to model, "reason" to "friend"))
 
     @Test
@@ -50,6 +52,32 @@ class GuestCardsTest {
         val secondGuest = tools.cardOwner()
         tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
         assertEquals(listOf(CardOwner.Guest(1), CardOwner.Guest(2), CardOwner.Own(CarId("GTI"))), listOf(firstGuest, secondGuest, tools.cardOwner()))
+    }
+
+    @Test
+    fun aSecondReadOfTheSameGuestCarIsANewOwner() = runTest {
+        val reads = FakeGuestReads(GuestRead.Read(scan))
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), reads, { TimeZone.UTC })
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        tools.run(connect, issues)
+        val firstRead = tools.cardOwner()
+        reads.next = GuestRead.Read(scan.copy(codes = emptyList()))
+        tools.run(connect, issues)
+        assertEquals(listOf(CardOwner.Guest(1), CardOwner.Guest(2)), listOf(firstRead, tools.cardOwner()))
+    }
+
+    @Test
+    fun aSecondReadDropsTheFirstReadsCodeCards() = runTest {
+        val reads = FakeGuestReads(GuestRead.Read(scan))
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), reads, { TimeZone.UTC })
+        val cards = CallCards()
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        tools.run(connect, issues)
+        cards.ottoSaid("It has P0300.", tools.onCall())
+        reads.next = GuestRead.Read(scan.copy(codes = emptyList()))
+        tools.run(connect, issues)
+        cards.ottoSaid("The codes are gone now.", tools.onCall())
+        assertEquals(emptyList(), cards.deck.value.cards)
     }
 
     @Test
