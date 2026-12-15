@@ -56,6 +56,7 @@ import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
+import app.otto.voice.toCarAlert
 import app.otto.voice.voiceLog
 import java.io.File
 import java.util.Locale
@@ -158,6 +159,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.reads::monitorTests,
             Clock.System::now,
             TimeZone::currentSystemDefault,
+            carWatch.alerts,
         )
     }
 
@@ -207,7 +209,7 @@ open class OttoApplication : Application(), BackgroundHost {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
         createDriveAlertChannel()
-        scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog) } }
+        scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog, silent = currentCall.speaks(it.toCarAlert(units))) } }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
