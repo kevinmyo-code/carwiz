@@ -257,6 +257,18 @@ class DriveWatchTest {
     }
 
     @Test
+    fun aLinkThatReconnectsWithinTwentySecondsRaisesNothing() = runTest {
+        carSays(movingAt60)
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertTrue(radio.links.size >= 2)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
     fun aLongTermFuelTrimThatMovesWhileDrivingRaisesAnAlert() = runTest {
         carSays("0107" to "410780")
         connectedWatch()

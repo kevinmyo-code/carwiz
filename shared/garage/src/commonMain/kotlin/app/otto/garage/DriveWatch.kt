@@ -110,7 +110,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private fun nextReadAfter(silentFor: Duration): Duration =
-        if (silentFor == Duration.ZERO) WatchIntervals.LIVE_EVERY else WatchIntervals.SILENT_CAR_EVERY
+        if (silentFor < DriveLimits.SILENT_FOR) WatchIntervals.LIVE_EVERY else WatchIntervals.SILENT_CAR_EVERY
 
     private suspend fun hear(reading: DriveReading, at: ComparableTimeMark = time.markNow()): Duration? {
         val (silentFor, alerts) = hearing.withLock {

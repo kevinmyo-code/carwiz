@@ -229,16 +229,32 @@ class DriveRulesTest {
     @Test
     fun aCarThatGoesSilentWhileMovingRaisesOneAlert() {
         speed(60.0)
+        after(10.seconds)
+        assertEquals(none, noAnswer())
+        after(10.seconds)
         assertEquals(listOf(DriveAlert.CarWentSilent), noAnswer())
         after(10.minutes)
         speed(60.0)
+        after(20.seconds)
         assertEquals(none, noAnswer())
+    }
+
+    @Test
+    fun aCarSilentForOneSweepRaisesNothing() {
+        speed(60.0)
+        after(10.seconds)
+        assertEquals(none, noAnswer())
+        speed(60.0)
+        after(10.seconds)
+        assertEquals(none, noAnswer())
+        speed(60.0)
     }
 
     @Test
     fun aCarThatGoesSilentWhileParkedRaisesNothing() {
         speed(60.0)
         speed(0.0)
+        after(20.seconds)
         assertEquals(none, noAnswer())
     }
 
