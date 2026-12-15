@@ -6,7 +6,7 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
     fun showing(card: CallCard): CardDeck {
         val at = cards.indexOfFirst { it.subject == card.subject && it::class == card::class }
         val next = if (at < 0) cards + card else cards.mapIndexed { index, held -> if (index == at) card else held }
-        return copy(cards = next, front = if (at < 0) next.lastIndex else at, shows = shows + 1)
+        return copy(cards = next, front = if (at < 0) next.lastIndex else at, shows = if (at < 0) shows + 1 else shows)
     }
 
     fun ownedBy(car: CardOwner): CardDeck {

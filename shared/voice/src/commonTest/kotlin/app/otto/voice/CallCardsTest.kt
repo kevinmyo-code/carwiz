@@ -74,7 +74,7 @@ class CallCardsTest {
     }
 
     @Test
-    fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopy() {
+    fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopyOrANewShow() {
         val cards = CallCards()
         cards.ottoSaid("You have P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         cards.toolRan(summarize, sampling, "coolant temperature")
@@ -82,7 +82,7 @@ class CallCardsTest {
         cards.ottoSaid("Back to P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         assertEquals(listOf("P0420", "coolant temperature"), cards.deck.value.cards.map { it.subject })
         assertEquals(catalyst, cards.deck.value.shown)
-        assertEquals(3, cards.deck.value.shows)
+        assertEquals(2, cards.deck.value.shows)
     }
 
     @Test
