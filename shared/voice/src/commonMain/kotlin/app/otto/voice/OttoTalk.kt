@@ -45,4 +45,8 @@ class OttoTalk(
     fun stop() = job.cancel()
 
     suspend fun join() = job.join()
+
+    fun onEnd(ended: (cause: Throwable?) -> Unit) {
+        job.invokeOnCompletion(ended)
+    }
 }

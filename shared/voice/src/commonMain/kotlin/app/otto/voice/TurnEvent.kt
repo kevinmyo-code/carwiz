@@ -18,7 +18,11 @@ sealed interface TurnEvent {
 
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 
-    data class Noticed(val turn: ModelMessage.AppNoticed) : TurnEvent
+    data class Noticed(val turn: ModelMessage.AppNoticed.BluetoothAllowed) : TurnEvent
+
+    class Alerted(val raised: RaisedAlert, val promised: Boolean) : TurnEvent
+
+    data class Unsaid(val turn: ModelMessage.AppNoticed.Drive, val failed: Boolean) : TurnEvent
 
     data object NoticeDue : TurnEvent
 

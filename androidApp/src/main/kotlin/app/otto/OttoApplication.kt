@@ -21,11 +21,13 @@ import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveAlert
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
+import app.otto.obd.LogTopic
 import app.otto.gemini.GeminiRoute
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -41,6 +43,7 @@ import app.otto.storage.FileText
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
@@ -160,6 +163,7 @@ open class OttoApplication : Application(), BackgroundHost {
             Clock.System::now,
             TimeZone::currentSystemDefault,
             carWatch.alerts,
+            ::postUnsaidAlert,
         )
     }
 
@@ -203,6 +207,11 @@ open class OttoApplication : Application(), BackgroundHost {
             log = debugLog,
             gate = linkGate,
         )
+    }
+
+    private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
+        debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
+        postDriveAlert(alert, units, debugLog)
     }
 
     override fun onCreate() {

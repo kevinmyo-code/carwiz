@@ -33,7 +33,7 @@ class DriveAlertCallTest {
     @Test
     fun overheatingIsSpokenUnaskedWithNoUserLineAndNoTools() = runTest {
         val (parts, tools) = parts()
-        during(parts) { tools.raised.emit(heat) }
+        during(parts) { tools.raise(heat) }
         val asked = parts.model.asked.single()
         assertEquals(ModelMessage.AppNoticed.Drive(listOf(heat)), asked.conversation.last())
         assertFalse(asked.toolsAllowed)
@@ -44,7 +44,7 @@ class DriveAlertCallTest {
     @Test
     fun aNewCodeIsNotSpokenUntilTheUserAsksOttoToWatch() = runTest {
         val (parts, tools) = parts()
-        during(parts) { tools.raised.emit(misfire) }
+        during(parts) { tools.raise(misfire) }
         assertEquals(emptyList(), parts.model.asked)
     }
 
@@ -54,7 +54,7 @@ class DriveAlertCallTest {
         during(parts) {
             parts.call.type("Keep an eye on it while I drive.")
             delay(5_000)
-            tools.raised.emit(misfire)
+            tools.raise(misfire)
         }
         assertEquals(ModelMessage.AppNoticed.Drive(listOf(misfire)), parts.model.asked.last().conversation.last())
         assertEquals("A misfire code just set.", parts.textToSpeech.spoken.last())
@@ -65,7 +65,7 @@ class DriveAlertCallTest {
         val (parts, tools) = parts()
         during(parts) {
             parts.call.mute(true)
-            tools.raised.emit(heat)
+            tools.raise(heat)
         }
         assertEquals("Your engine's running hot.", parts.textToSpeech.spoken.last())
     }
@@ -75,10 +75,23 @@ class DriveAlertCallTest {
         val (parts, tools) = parts(AudioMode.ChatOnly)
         during(parts) {
             assertFalse(parts.call.speaks(heat))
-            tools.raised.emit(heat)
+            tools.raise(heat)
         }
         assertEquals(emptyList(), parts.textToSpeech.spoken)
         assertEquals(TranscriptLine(Who.Otto, "Your engine's running hot."), parts.call.transcript.value.untimed().last())
+    }
+
+    @Test
+    fun theCallSaysItWillNotSpeakAnAlertWhileOnHold() = runTest {
+        val (parts, _) = parts()
+        during(parts) {
+            parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+            delay(100)
+            assertFalse(parts.call.speaks(heat))
+            parts.holds.value = CallHold.Released
+            delay(100)
+            assertTrue(parts.call.speaks(heat))
+        }
     }
 
     @Test

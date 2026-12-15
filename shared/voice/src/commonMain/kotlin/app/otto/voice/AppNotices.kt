@@ -24,20 +24,27 @@ internal class AppNotices(
         if (queued) resend()
     }
 
-    fun add(turn: ModelMessage.AppNoticed) {
-        queue.add(turn)
-        queued = true
-    }
+    fun allowed() = changing { queue.allowed() }
+
+    fun alerted(raised: RaisedAlert, promised: Boolean) = changing { queue.alerted(raised, promised) }
+
+    fun unsaid(turn: ModelMessage.AppNoticed.Drive, failed: Boolean) = changing { queue.unsaid(turn, failed) }
+
+    fun ended() = changing { queue.ended() }
 
     fun due(scope: CoroutineScope, userBusy: Boolean, talk: OttoTalk?): ModelMessage.AppNoticed? {
-        queue.keepOnlyDue(answerer::answers)
-        queued = !queue.isEmpty
+        changing { queue.keepOnlyDue(answerer::answers) }
         if (!queued || userBusy) return null
         if (talk?.active == true || speechOut.playing) {
             waitFor(scope, talk)
             return null
         }
         return queue.take().also { queued = !queue.isEmpty }
+    }
+
+    private fun changing(change: () -> Unit) {
+        change()
+        queued = !queue.isEmpty
     }
 
     private fun waitFor(scope: CoroutineScope, talk: OttoTalk?) {
