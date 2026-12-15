@@ -35,6 +35,7 @@ class GuestAdapterReadTest {
         codes = listOf(misfire),
         notRead = emptyList(),
         frame = frame,
+        odometerKilometres = Measured.Failed("the car does not report its odometer"),
     )
     private val reads = FakeGuestReads(GuestRead.Read(scan))
 
@@ -60,6 +61,14 @@ class GuestAdapterReadTest {
         assertTrue("The adapter reads this car now, and nothing from the read is saved." in facts, facts)
         assertFalse("GTI" in facts || "P0420" in facts || "Last scan" in facts, facts)
         assertEquals(emptyList(), garage.ran)
+    }
+
+    @Test
+    fun everyGuestReadPutsTheCarsOdometerInTheFacts() = runTest {
+        reads.next = GuestRead.Read(scan.copy(odometerKilometres = Measured.Value(98_548.0)))
+        val facts = facts(readGuest())
+        assertTrue("- Odometer, read from the car just now: 61235 miles.\n" in facts, facts)
+        assertFalse("dashboard" in facts, facts)
     }
 
     @Test

@@ -79,6 +79,24 @@ enum class GateCar(
         AdapterSeen.ConnectedNow(GATE_ADAPTER),
         ::leanTrim,
     ),
+    AccordDriving(
+        "accord_2016_driving",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        { at -> driving(at, coolant = 92.0, longTrim = 3.125) },
+    ),
+    AccordDrivingHot(
+        "accord_2016_driving_hot",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        { at -> driving(at, coolant = 117.0, longTrim = 3.125) },
+    ),
+    AccordDrivingLean(
+        "accord_2016_driving_lean",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList()),
+        AdapterSeen.ConnectedNow(GATE_ADAPTER),
+        { at -> driving(at, coolant = 92.0, longTrim = 15.625) },
+    ),
     ;
 
     fun live(at: ComparableTimeMark): LiveWindow = liveWindow(callLive(at), at, Units.UsCustomary)
@@ -171,6 +189,17 @@ private fun leanTrim(at: ComparableTimeMark) = CallLive(
     LiveStatus.Sampling(leanTrimValues.keys),
     leanTrimValues.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) },
 )
+
+private fun driving(at: ComparableTimeMark, coolant: Double, longTrim: Double): CallLive {
+    val values = mapOf(
+        LivePid.CoolantTemperature to coolant,
+        LivePid.ShortTermFuelTrimBank1 to 1.5625,
+        LivePid.LongTermFuelTrimBank1 to longTrim,
+        LivePid.EngineSpeed to 2_200.0,
+        LivePid.VehicleSpeed to 100.0,
+    )
+    return CallLive(LiveStatus.Sampling(values.keys), values.mapValues { (_, value) -> listOf(LiveSample(at - 1.seconds, Reading.Read(value))) })
+}
 
 private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
     car.car,

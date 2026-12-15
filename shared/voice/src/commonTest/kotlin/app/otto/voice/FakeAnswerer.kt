@@ -13,6 +13,7 @@ class FakeAnswerer(
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
     private val refusal: Exception? = null,
+    private val driveRefusal: Exception? = null,
     private val requested: () -> Unit = {},
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
@@ -54,10 +55,12 @@ class FakeAnswerer(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         turns += turn
         turnsAtMs += clock.nowMs
-        if (!(appTurnStopsAgain && turn is ModelMessage.AppNoticed)) owesAppTurn = false
+        val carriesTheConnect = turn !is ModelMessage.AppNoticed.Drive && !(appTurnStopsAgain && turn is ModelMessage.AppNoticed)
+        if (carriesTheConnect) owesAppTurn = false
         requested()
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
+        if (turn is ModelMessage.AppNoticed.Drive) driveRefusal?.let { throw it }
         if (timeouts > 0) {
             timeouts--
             delay(MODEL_FIRST_TOKEN_TIMEOUT_MS)

@@ -277,7 +277,7 @@ class GateBodyTest {
     @Test
     fun anAllowedCaseEndsOnWhatTheAppNoticedAndRanNotOnUserWords() {
         val last = texts(contents(GateBody.of(carried(connectedNoCodes, ask = "\"allowed\": true"))).last())
-        assertEquals(ModelMessage.AppNoticed.bluetoothAllowed.text, last.first())
+        assertEquals(ModelMessage.AppNoticed.BluetoothAllowed.text, last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
         assertTrue(last.none { "plugged in" in it || "Nothing popped up" in it }, last.toString())
     }
@@ -295,6 +295,90 @@ class GateBodyTest {
             val text = """{"name": "X3", "car": "accord_2016_never_adapter", "recall": "off", "history": $askedToAllow, $fields}"""
             val refused = assertFailsWith<IllegalArgumentException>(fields) { GateCases.parse("X3", text) }
             assertTrue("allowed" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    private val watchOn = """[
+        {"user": "Keep an eye on the car while I drive."},
+        {"tool": "watch_drive", "args": {"watch": "on"}},
+        {"otto": "Will do."}
+    ]"""
+
+    private fun noticed(history: String, alerts: String, extra: String = "") =
+        GateCases.parse("X4", """{"name": "X4", "car": "accord_2016_driving", "recall": "off", "history": $history, "noticed": $alerts$extra}""")
+
+    @Test
+    fun aNoticedCaseEndsOnTheAppsDriveTextWithNoToolsAndTheWatchAnsweredByTheApp() {
+        val body = GateBody.of(noticed(watchOn, """[{"new_codes": [{"code": "P0301", "kind": "pending"}]}]"""))
+        val turns = contents(body)
+        val last = texts(turns.last())
+        assertTrue(last.first().startsWith("The app's drive watch raised this"), last.first())
+        assertTrue("New pending code P0301 on this drive: Cylinder 1 Misfire Detected." in last.first(), last.first())
+        assertTrue(answerTexts(turns[2]).single().startsWith("Watching the drive"), turns[2].toString())
+        assertEquals("NONE", body.getValue("toolConfig").jsonObject.getValue("functionCallingConfig").jsonObject.getValue("mode").jsonPrimitive.content)
+    }
+
+    @Test
+    fun overheatingRaisedEarlierIsToldAsEarlier() {
+        val last = texts(contents(GateBody.of(noticed("[]", """[{"overheating_earlier": 117.0}]"""))).last())
+        assertTrue(last.any { "Earlier on this drive, coolant hit 243 °F" in it }, last.toString())
+    }
+
+    @Test
+    fun overheatingIsNoticedWithoutTheWatchButOtherAlertsNeedIt() {
+        noticed("[]", """[{"overheating": 117.0}]""")
+        val refused = assertFailsWith<IllegalArgumentException> { noticed("[]", """[{"car_silent": true}]""") }
+        assertTrue("watch_drive" in refused.message.orEmpty(), refused.message)
+    }
+
+    @Test
+    fun aNoticedCaseTheDumperCannotBuildIsRefused() {
+        listOf(
+            """[{"car_silent": true}]""" to """, "user": "Hi."""",
+            """[{"car_silent": false}]""" to "",
+            """[{"flat_tyre": true}]""" to "",
+            """[]""" to "",
+            """[{"new_codes": [{"code": "P0301"}]}]""" to "",
+            """[{"trim_moved": {"bank": 3, "from": 1, "to": 15}}]""" to "",
+        ).forEach { (alerts, extra) ->
+            val refused = assertFailsWith<IllegalArgumentException>(alerts + extra) { noticed(watchOn, alerts, extra) }
+            assertTrue("noticed" in refused.message.orEmpty() || "car_silent" in refused.message.orEmpty() || "code" in refused.message.orEmpty() || "bank" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
+    private val cutHeat = """[
+        {"noticed": [{"overheating": 117.0}], "heard": 0},
+        {"otto": "Your coolant just hit 243 degrees."}
+    ]"""
+
+    @Test
+    fun aNoticedTurnInTheHistoryKeepsOnlyWhatTheUserHeardOfOttosReply() {
+        val turns = contents(GateBody.of(noticed(cutHeat, """[{"overheating": 117.0}]""")))
+        val all = turns.flatMap(::texts)
+        assertEquals(2, all.count { it.startsWith("The app's drive watch raised this") }, all.toString())
+        assertTrue(all.none { "Your coolant just hit" in it }, all.toString())
+    }
+
+    @Test
+    fun aNoticedTurnHeardInPartKeepsOnlyTheHeardWords() {
+        val history = """[
+            {"noticed": [{"overheating": 117.0}], "heard": 34},
+            {"otto": "Your coolant just hit 243 degrees. Pull over when it's safe."}
+        ]"""
+        val all = contents(GateBody.of(noticed(history, """[{"overheating": 117.0}]"""))).flatMap(::texts)
+        assertTrue(all.any { it.trim() == "Your coolant just hit 243 degrees." }, all.toString())
+        assertTrue(all.none { "Pull over" in it }, all.toString())
+    }
+
+    @Test
+    fun aNoticedTurnInTheHistoryTheDumperCannotBuildIsRefused() {
+        listOf(
+            """[{"noticed": [{"overheating": 117.0}], "heard": -1}, {"otto": "Hot."}]""",
+            """[{"noticed": [{"overheating": 117.0}], "said": 0}, {"otto": "Hot."}]""",
+            """[{"noticed": [{"car_silent": true}]}, {"otto": "The car went quiet."}]""",
+            """[{"noticed": [{"overheating": 117.0}]}, {"tool": "watch_drive", "args": {"watch": "on"}}, {"otto": "Hot."}]""",
+        ).forEach { history ->
+            assertFailsWith<IllegalArgumentException>(history) { noticed(history, """[{"overheating": 117.0}]""") }
         }
     }
 

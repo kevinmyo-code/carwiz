@@ -35,11 +35,11 @@ internal data class GarageRecord(
     val selected: String? = null,
     val adapters: Map<String, AdapterRecord> = emptyMap(),
 ) {
-    fun garage() = Garage(cars.map(CarRecord::car), selected?.let(::CarId), adapters.mapValues { it.value.profile() })
+    fun garage() = Garage(cars.map(CarRecord::car), selected?.let { SelectedCar.Own(CarId(it)) }, adapters.mapValues { it.value.profile() })
 
     companion object {
         fun of(garage: Garage) =
-            GarageRecord(garage.cars.map(CarRecord::of), garage.selected?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
+            GarageRecord(garage.cars.map(CarRecord::of), garage.selected.kept?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
     }
 }
 

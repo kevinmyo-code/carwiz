@@ -8,6 +8,7 @@ import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
+import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
@@ -15,7 +16,6 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
-import app.otto.voice.ModelMessage
 import app.otto.voice.NoKnowledge
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
@@ -37,6 +37,7 @@ import kotlinx.serialization.json.putJsonObject
 
 object GateBody {
     private const val CLOSING_WORDS = "The gate case ends here."
+    val UNITS = Units.UsCustomary
 
     fun of(case: GateCase): JsonObject = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
@@ -46,7 +47,7 @@ object GateBody {
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
         val answerer = ModelAndTools(
-            GeminiLanguageModel(stream, Units.UsCustomary),
+            GeminiLanguageModel(stream, UNITS),
             CallCarTools(car, car, { GateCar.zone }, start = case.start),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},
@@ -57,7 +58,10 @@ object GateBody {
             { GateCar.zone },
         )
         answerer.warmUp(case.recall)
-        case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
+        case.history.forEach { turn ->
+            answerer.answer(turn.asked).toList()
+            turn.heard?.let { answerer.heard(turn.asked, it) }
+        }
         retry?.connect()
         if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
         answerer.answer(case.ask.message).toList()
@@ -109,7 +113,7 @@ object GateBody {
             return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
         }
 
-        override suspend fun read(): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
+        override suspend fun read(checklist: GuestChecklist): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
             when (read) {
                 is GuestRead.Read -> guestLinked = true
                 is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())

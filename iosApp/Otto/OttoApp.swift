@@ -23,7 +23,7 @@ struct RootView: View {
 
     var body: some View {
         if screenshot == "call" {
-            CallScreen(shown: CallShown.screenshot, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onType: { _ in })
+            CallScreen(shown: CallShown.screenshot, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
         } else if call.onCallScreen {
             CallScreen(
                 shown: call.shown ?? CallShown.ringing,
@@ -33,6 +33,7 @@ struct RootView: View {
                 onLeave: call.leave,
                 onHangUp: call.hangUp,
                 onSwitch: call.switchTo,
+                onMute: call.mute,
                 onType: call.type
             )
         } else {

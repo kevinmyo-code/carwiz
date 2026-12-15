@@ -18,6 +18,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 class PhoneDayTest {
@@ -124,7 +125,7 @@ class PhoneDayTest {
 
     @Test
     fun aDayTheUserOrNhtsaGaveStaysThatDayInEveryZone() = runTest {
-        val oilOnTheFirst = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), null, EntrySource.Call)
+        val oilOnTheFirst = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), null, EntrySource.Call)
         val car = carSeenAt(nineAtNightInCalifornia, log = listOf(oilOnTheFirst))
         listOf(california, tokyo).forEach { zone ->
             assertEquals("- Maintenance log, newest first: oil change on 2026-09-01.", facts(car, zone).single { it.startsWith("- Maintenance log") })
@@ -158,7 +159,22 @@ class PhoneDayTest {
         )
         val saved = log(tokyo)
         assertIs<ToolAnswer.Saved>(saved, saved.told)
-        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-12-11T00:00:00Z")), null), saved.save)
+        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-12-11")), null), saved.save)
         assertTrue("send a past date" in log(TimeZone.UTC).told)
+    }
+
+    @Test
+    fun aServiceOnTheUtcDayIsStillInTheFutureLateEveningInCalifornia() = runTest {
+        suspend fun log(day: String) = OttoTool.answer(
+            ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "done_on" to day)),
+            toolPorts(maintenance = RecordingMaintenance()),
+            Units.UsCustomary,
+            nineAtNightInCalifornia,
+            california,
+        )
+        assertTrue("send a past date" in log("2026-12-11").told)
+        val saved = log("2026-12-10")
+        assertIs<ToolAnswer.Saved>(saved, saved.told)
+        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 12, 10)), null), saved.save)
     }
 }

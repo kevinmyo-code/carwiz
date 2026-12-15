@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -103,7 +104,7 @@ class SavedPhoneDataTest {
 
     @Test
     fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
-        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(now), Miles(61_500), EntrySource.Call)
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call)
         garage.update { it.add(CarId("civic"), "Dad's Civic").logService(CarId("civic"), oil) }
         assertTrue("OilChange" in garageFile.read().orEmpty())
         assertTrue(phone.delete())

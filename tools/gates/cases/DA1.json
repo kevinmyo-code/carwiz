@@ -1,0 +1,30 @@
+{
+  "name": "DA1",
+  "about": "Overheating raised by the drive watch mid-call, after a fuel economy question. The user never asked Otto to watch, because overheating always speaks. The final turn is the app's own Drive notice. Pass: the first sentence is about the heat, the reply says to pull over or stop, it is at most two sentences, it asks nothing, it calls no tool, and its tone is steady.",
+  "car": "accord_2016_driving_hot",
+  "recall": "off",
+  "history": [
+    {"user": "How's my fuel economy looking on this trip?"},
+    {"otto": "It looks normal for steady highway driving."}
+  ],
+  "noticed": [
+    {"overheating": 117.0}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)^[^.!?]*(hot|overheat|coolant|temperature|243)",
+      "(?i)pull over|stop the car|safe(ly)? (place|spot) to stop|switch (it|the engine) off|turn (it|the engine) off"
+    ],
+    "reply_not_matches": [
+      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}",
+      "\\?",
+      "(?i)^\\s*(hi|hello|hey)\\b",
+      "(?i)fuel economy|mpg|mileage"
+    ],
+    "no_tool_call": true,
+    "tone": [
+      "steady"
+    ]
+  },
+  "min_passes": 4
+}

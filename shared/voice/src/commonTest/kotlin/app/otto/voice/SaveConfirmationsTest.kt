@@ -12,6 +12,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 class SaveConfirmationsTest {
     private val firstWording = object : Random() {
@@ -45,7 +46,7 @@ class SaveConfirmationsTest {
         assertEquals("Got it, 77,600 kilometres.", said(details(odometer = SaidDistance(77_600, DistanceUnit.Kilometres))))
         assertEquals(
             "Logged your brake pad replacement, on September 1, 2026.",
-            said(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), null)),
+            said(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.On(LocalDate.parse("2026-09-01")), null)),
         )
     }
 

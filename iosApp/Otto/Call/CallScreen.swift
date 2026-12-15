@@ -8,56 +8,62 @@ struct CallScreen: View {
     let onLeave: () -> Void
     let onHangUp: () -> Void
     let onSwitch: (CallMode) -> Void
+    let onMute: (Bool) -> Void
     let onType: (String) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             topBar
             if demoVoice {
-                OttoText("Demo voice: this build has no backend", .label)
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
-                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(OttoColors.line, lineWidth: 1.5))
+                DemoVoiceTag()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, OttoSpace.gutter)
             }
-            VStack(spacing: 12) {
+            VStack(spacing: OttoSpace.row) {
                 OttoText(shown.word, .state)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
                 CallMeter(motion: shown.motion)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 24)
+            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.vertical, OttoSpace.section)
             CallTranscript(lines: shown.lines)
-            if shown.mode == .chatOnly {
+            if shown.typing {
                 MessageField(onSend: onType)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.vertical, OttoSpace.near)
             }
-            CallKeys(mode: shown.mode, over: shown.over, onSwitch: onSwitch, onHangUp: onHangUp, onApp: onLeave)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
+            CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onHangUp: onHangUp, onApp: onLeave)
+                .padding(.top, OttoSpace.gutter)
+                .padding(.bottom, OttoSpace.section)
         }
         .background(OttoColors.callPage.ignoresSafeArea())
     }
 
     private var topBar: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             Button(action: onLeave) {
-                Image(systemName: "arrow.left")
-                    .font(.system(size: 22, weight: .regular))
+                Punched(icon: .back)
                     .foregroundStyle(OttoColors.ink)
-                    .frame(width: 48, height: 48)
+                    .frame(width: OttoSize.touch, height: OttoSize.touch)
             }
             .accessibilityLabel("Back")
             OttoText("Otto", .title)
             Spacer()
             CallTime(fixed: time, startedAt: startedAt)
         }
-        .padding(.leading, 4)
-        .padding(.trailing, 16)
-        .frame(minHeight: 64)
+        .padding(.leading, OttoSpace.gutter - OttoSize.backInset)
+        .padding(.trailing, OttoSpace.gutter)
+        .frame(minHeight: OttoSize.topBar)
+    }
+}
+
+private struct DemoVoiceTag: View {
+    var body: some View {
+        OttoText("Demo voice: this build has no backend", .label)
+            .padding(.horizontal, OttoSize.tagPadding)
+            .frame(minHeight: OttoSize.tag)
+            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
     }
 }
 
@@ -78,66 +84,5 @@ private struct CallTime: View {
     private static func clock(_ seconds: TimeInterval) -> String {
         let whole = max(0, Int(seconds))
         return String(format: "%d:%02d", whole / 60, whole % 60)
-    }
-}
-
-private struct CallTranscript: View {
-    let lines: [CallShown.Line]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(lines) { line in
-                    VStack(alignment: .leading, spacing: 4) {
-                        OttoText(line.fromOtto ? "Otto" : "You", .label, color: OttoColors.muted)
-                        if line.fromOtto {
-                            OttoText(line.text, .speech)
-                        } else {
-                            OttoText(line.text, .lead, color: OttoColors.muted)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .padding(.horizontal, 16)
-        }
-        .defaultScrollAnchor(.bottom)
-        .mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 24)
-                Color.black
-            }
-        }
-        .frame(maxHeight: .infinity)
-    }
-}
-
-private struct MessageField: View {
-    let onSend: (String) -> Void
-    @State private var text = ""
-
-    var body: some View {
-        HStack(spacing: 8) {
-            TextField("Message Otto", text: $text)
-                .font(.custom(OttoType.lead.font, fixedSize: OttoType.lead.size))
-                .foregroundStyle(OttoColors.ink)
-                .padding(.horizontal, 16)
-                .frame(height: 56)
-                .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(OttoColors.line, lineWidth: 1.5))
-                .submitLabel(.send)
-                .onSubmit(send)
-            Button(action: send) {
-                KeyDisc(symbol: "arrow.up", look: .selected, size: 56, iconSize: 24)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Send")
-        }
-    }
-
-    private func send() {
-        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty else { return }
-        onSend(words)
-        text = ""
     }
 }

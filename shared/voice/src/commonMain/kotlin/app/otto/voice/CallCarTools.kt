@@ -11,10 +11,15 @@ class CallCarTools(
     private val zone: () -> TimeZone,
     private val now: () -> Instant = Clock.System::now,
     start: CallCar = CallCar.Garage,
+    private val choice: CarChoice = HeldCarChoice(start.pick),
 ) : CarTools {
-    private var chosen: CallCar = start
     private val startedOn: String? = garage.car().name
     private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
+    private val chosen: CallCar
+        get() = when (choice.current()) {
+            CarPick.OwnCar -> CallCar.Garage
+            CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
+        }
     private var adapterAfterGuest = AdapterAfterGuest.Free
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
@@ -27,6 +32,8 @@ class CallCarTools(
     }
 
     override fun adapter(): AdapterSeen = garage.adapter()
+
+    val onGarageCar: Boolean get() = chosen == CallCar.Garage
 
     override fun live(): LiveWindow = garage.live().let { live ->
         val car = chosen
@@ -60,17 +67,21 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 if (chosen == CallCar.Garage) guestReads.movedToGuest()
-                chosen = CallCar.Guest(heard.guest)
                 lastGuest = heard.guest
+                choice.choose(CarPick.AnotherCar)
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
                     (if (heard.guest.scan == null) "It is not in the garage, it has no scans, and nothing about it is saved." else "It is not in the garage, and nothing about it is saved.") +
-                    heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty()
+                    heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty() +
+                    firstWords(heard.guest)
             }
         }
 
+    private fun firstWords(guest: GuestCar): String =
+        if (guest.scan == null && guest.reason.checklist == GuestChecklist.PrePurchase) " $CHECK_IT_OVER" else ""
+
     private suspend fun switchToGarage(): String {
         if (chosen != CallCar.Garage) adapterAfterGuest = guestReads.movedToOwnCar()
-        chosen = CallCar.Garage
+        choice.choose(CarPick.OwnCar)
         val back = garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
         return if (adapterAfterGuest == AdapterAfterGuest.InTheGuestCar) "$back $STILL_IN_GUEST_CAR" else back
@@ -89,15 +100,15 @@ class CallCarTools(
         OttoTool.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
         OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
         OttoTool.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
-        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
+        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.WatchDrive, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
     }
 
-    private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read()) {
+    private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
             guestReads.movedToGuest()
-            chosen = CallCar.Guest(scanned)
             lastGuest = scanned
+            choice.choose(CarPick.AnotherCar)
             "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
                 SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read."
         }
@@ -110,6 +121,10 @@ class CallCarTools(
 
     companion object {
         private val READ_FROM_THE_ADAPTER = setOf(OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests)
+
+        val CHECK_IT_OVER =
+            "If the adapter is plugged into this car, say you will read the codes, whether they were cleared recently, and the mileage, " +
+                "then call ${OttoTool.ConnectAdapter.toolName}."
 
         private const val STILL_IN_GUEST_CAR =
             "The adapter is still plugged into the guest car, so it does not read this car. Say so, and ask the user to plug it into their own car before you read anything from it."

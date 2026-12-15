@@ -78,7 +78,7 @@ def ruby_source(record):
 def ruby_records(root, paths, fail):
 	ruby = shutil.which("ruby")
 	if ruby is None:
-		fail(RUBY_READER_PATH, 0, "`ruby` is not on PATH. The comment and name checks read .rb files with Ruby's own parser.")
+		fail(RUBY_READER_PATH, 0, "`ruby` is not on PATH. The comment and name checks read .rb files with Ruby's own parser. Install Ruby, then run again.")
 		return None
 	result = subprocess.run(
 		[ruby, str(RUBY_READER)], input="\n".join(paths).encode("utf-8"), cwd=root, capture_output=True

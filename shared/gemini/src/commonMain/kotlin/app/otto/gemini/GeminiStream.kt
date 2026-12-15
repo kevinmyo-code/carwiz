@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 interface GeminiStream {
     suspend fun warmUp(): Int
 
-    fun startTurn(turn: String)
+    fun startTurn(turn: GeminiTurn)
 
     suspend fun countTurn()
 

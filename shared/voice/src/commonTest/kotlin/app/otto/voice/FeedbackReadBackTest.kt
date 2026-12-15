@@ -108,7 +108,7 @@ class FeedbackReadBackTest {
         answerer.answer(suggested).words()
         retry.connect()
         retry.allowed()
-        answerer.answer(ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED)).words()
+        answerer.answer(ModelMessage.AppNoticed.BluetoothAllowed).words()
         assertEquals(listOf(OttoBrief.FEEDBACK_SENT), answerer.answer(yes).words())
         assertEquals(1, box.sent.size)
     }

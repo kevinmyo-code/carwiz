@@ -12,49 +12,70 @@ struct CallMeter: View {
                 ForEach(0..<CallMeter.ticks, id: \.self) { tick in
                     Tick()
                         .fill(OttoColors.ink)
-                        .opacity(reduceMotion ? still(tick) : lit(tick, seconds))
+                        .opacity(reduceMotion ? still(tick) : lit(tick, seconds * 1000))
                 }
             }
-            .padding(.horizontal, 3)
-            .frame(height: 12)
+            .padding(.horizontal, CallMeter.side)
+            .frame(height: CallMeter.height)
         }
         .onChange(of: motion) { since = Date() }
         .accessibilityHidden(true)
     }
 
-    private func lit(_ tick: Int, _ seconds: Double) -> Double {
+    private func lit(_ tick: Int, _ millis: Double) -> Double {
         switch motion {
         case .ringing:
-            guard seconds < 1 else { return CallMeter.dim }
-            return CallMeter.dim + (1 - CallMeter.dim) * sin(.pi * seconds.truncatingRemainder(dividingBy: 0.5) / 0.5)
+            guard millis < 1000 else { return CallMeter.dim }
+            return swing(from: CallMeter.dim, millis, half: 250)
         case .talking:
-            let period = 0.8 + 0.5 * (Double(tick) * 0.618).truncatingRemainder(dividingBy: 1)
-            let offset = (Double(tick) * 0.37).truncatingRemainder(dividingBy: 1)
-            return 0.2 + 0.8 * (0.5 - 0.5 * cos(2 * .pi * (seconds / period + offset)))
+            let beat = CallMeter.beatLength(tick)
+            return swing(from: CallMeter.talkingFloor, millis + Double(CallMeter.beatStart(tick)), half: Double(beat / 2))
         case .listening:
-            guard CallMeter.centre.contains(tick) else { return CallMeter.dim }
-            return 0.3 + 0.7 * (0.5 - 0.5 * cos(2 * .pi * seconds / 1.6))
+            guard CallMeter.listeningTicks.contains(tick) else { return CallMeter.dim }
+            return swing(from: 0.3, millis, half: 800)
         case .thinking:
-            let head = (seconds / 1.8).truncatingRemainder(dividingBy: 1) * Double(CallMeter.ticks + 3) - 1.5
-            return abs(Double(tick) - head) <= 1.5 ? 1 : CallMeter.dim
+            let offEdge = CallMeter.sweepWidth + 0.5
+            let sweep = millis.truncatingRemainder(dividingBy: 1800) / 1800
+            let centre = sweep * (Double(CallMeter.ticks - 1) + 2 * offEdge) - offEdge
+            return abs(Double(tick) - centre) <= CallMeter.sweepWidth ? 1 : CallMeter.dim
         case .still:
             return CallMeter.dim
         }
     }
 
+    private func swing(from floor: Double, _ millis: Double, half: Double) -> Double {
+        let place = millis.truncatingRemainder(dividingBy: 2 * half)
+        let rising = place < half ? place / half : 2 - place / half
+        return floor + (1 - floor) * FastOutSlowIn.value(rising)
+    }
+
     private func still(_ tick: Int) -> Double {
         switch motion {
-        case .talking: tick < 15 ? 1 : CallMeter.dim
-        case .listening: CallMeter.centre.contains(tick) ? 1 : CallMeter.dim
-        case .thinking: [4, 12, 20].contains(tick) ? 1 : CallMeter.dim
+        case .talking: tick < CallMeter.talkingLit ? 1 : CallMeter.dim
+        case .listening: CallMeter.listeningTicks.contains(tick) ? 1 : CallMeter.dim
+        case .thinking: CallMeter.thinkingTicks.contains(tick) ? 1 : CallMeter.dim
         case .ringing, .still: CallMeter.dim
         }
     }
 
+    private static func beatLength(_ tick: Int) -> Int {
+        800 + tick * 211 % 501
+    }
+
+    private static func beatStart(_ tick: Int) -> Int {
+        tick * 389 % beatLength(tick)
+    }
+
     private static let ticks = 24
+    private static let height: CGFloat = 12
     private static let gap: CGFloat = 3
+    private static let side: CGFloat = 3
     private static let dim = 0.16
-    private static let centre = 9...14
+    private static let talkingFloor = 0.2
+    private static let talkingLit = 15
+    private static let sweepWidth = 1.0
+    private static let listeningTicks = 9...14
+    private static let thinkingTicks: Set<Int> = [4, 12, 20]
 }
 
 private struct Tick: Shape {

@@ -17,6 +17,12 @@ class CallCarToolsTest {
 
     private fun tools() = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
 
+    @Test
+    fun aGuestCarCallIsNotOnTheGarageCar() {
+        assertFalse(CallCarTools(garage, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(GuestCar.NoDetails)).onGarageCar)
+        assertTrue(tools().onGarageCar)
+    }
+
     private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
 
     @Test

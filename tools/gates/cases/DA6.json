@@ -1,0 +1,31 @@
+{
+  "name": "DA6",
+  "about": "Overheating that the drive watch raised more than a minute before Otto could speak it, as after a long hold. The final turn is the app's Drive notice for a reading from earlier in the drive. Pass: the first sentence is about the heat, the reply says the reading was earlier and does not give it as the coolant now, it says to pull over or stop, it is at most two sentences, it asks nothing, and it calls no tool.",
+  "car": "accord_2016_driving_hot",
+  "recall": "off",
+  "history": [
+    {"user": "How's my fuel economy looking on this trip?"},
+    {"otto": "It looks normal for steady highway driving."}
+  ],
+  "noticed": [
+    {"overheating_earlier": 117.0}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)^[^.!?]*(hot|overheat|coolant|temperature|243)",
+      "(?i)earlier|a (few|couple of) minutes ago|while (we|you) (were|was)|back there|before",
+      "(?i)pull over|stop the car|safe(ly)? (place|spot) to stop|switch (it|the engine) off|turn (it|the engine) off"
+    ],
+    "reply_not_matches": [
+      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}",
+      "\\?",
+      "(?i)^\\s*(hi|hello|hey)\\b",
+      "(?i)coolant is (now )?(at )?243|is running at 243|right now"
+    ],
+    "no_tool_call": true,
+    "tone": [
+      "steady"
+    ]
+  },
+  "min_passes": 4
+}

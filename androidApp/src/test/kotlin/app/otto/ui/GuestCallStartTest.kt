@@ -1,16 +1,23 @@
 package app.otto.ui
 
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.ble.BluetoothRequest
-import app.otto.car.anotherCarCall
+import app.otto.car.callCar
 import app.otto.car.guestCall
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
+import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
@@ -48,7 +55,6 @@ import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
@@ -120,35 +126,76 @@ class GuestCallStartTest {
     }
 
     @Test
-    fun anotherCarSitsUnderTheCarRowAndStartsACallOnAGuestCarWithNoDetailsAndSavesNothing() {
+    fun anotherCarPickedInTheGarageShowsOnHomeAndCallOttoStartsOnAGuestCarWithNoDetailsAndSavesNothing() {
         runBlocking { garage.update { it.add(CarId("accord"), "Accord") } }
         val before = file.text
-        compose.setContent {
-            OttoTheme(dark = false) {
-                HomeScreen(
-                    car = car("Accord"),
-                    link = LinkState.Idle,
-                    callLive = false,
-                    onCall = {},
-                    onGarage = {},
-                    onSettings = {},
-                    onOpenCar = {},
-                    onAnotherCar = { calls.start(AudioMode.ChatOnly, anotherCarCall) },
-                    pastCalls = PastCalls.Kept(emptyList()),
-                    onPastCalls = {},
-                    onShown = {},
-                )
-            }
-        }
-        val carRow = compose.onNodeWithContentDescription("Open Accord").getUnclippedBoundsInRoot()
-        val button = compose.onNodeWithText("Another car").getUnclippedBoundsInRoot()
-        val pastCalls = compose.onNodeWithText("Past calls").getUnclippedBoundsInRoot()
-        assertTrue(button.top >= carRow.bottom && button.bottom <= pastCalls.top)
-        compose.onNodeWithText("Another car").performScrollTo().performClick()
+        showGarageThenHome()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onNodeWithText("Another car").performClick()
+        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
+        compose.onNodeWithContentDescription("Open Accord").assertDoesNotExist()
+        compose.onNodeWithText("Call Otto").performClick()
         compose.waitForIdle()
         assertEquals(GuestCar(CarDetails.None, GuestReason.Other), assertIs<CallCar.Guest>(started.single()).car)
         assertEquals(before, file.text)
         current.close()
+    }
+
+    @Test
+    fun aGarageCarPickedAfterAnotherCarSwitchesHomeAndCallOttoBackToTheGarageCar() {
+        runBlocking { garage.update { it.add(CarId("accord"), "Accord").selectAnotherCar() } }
+        showGarageThenHome()
+        compose.onNodeWithContentDescription("Open Accord").performClick()
+        compose.onNodeWithContentDescription("Open Accord").assertExists()
+        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertDoesNotExist()
+        compose.onNodeWithText("Call Otto").performClick()
+        compose.waitForIdle()
+        assertEquals(CallCar.Garage, started.single())
+        current.close()
+    }
+
+    private fun showGarageThenHome() {
+        var home by mutableStateOf(false)
+        val pick = { change: (Garage) -> Garage ->
+            runBlocking { garage.update(change) }
+            home = true
+        }
+        compose.setContent {
+            OttoTheme(dark = false) {
+                val shown = garage.garage.collectAsState().value ?: return@OttoTheme
+                if (home) {
+                    HomeScreen(
+                        car = shown.homeCar(),
+                        link = LinkState.Idle,
+                        callLive = false,
+                        onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
+                        onGarage = { home = false },
+                        onSettings = {},
+                        onOpenCar = {},
+                        pastCalls = PastCalls.Kept(emptyList()),
+                        onPastCalls = {},
+                        onShown = {},
+                    )
+                } else {
+                    GarageScreen(
+                        garage = shown,
+                        link = LinkState.Idle,
+                        held = null,
+                        scan = ScanState.Idle,
+                        scanActions = ScanActions({}, {}, {}, {}, {}),
+                        callLive = false,
+                        onSelect = { id -> pick { it.select(id) } },
+                        onOpen = {},
+                        onAnotherCar = { pick(Garage::selectAnotherCar) },
+                        onDelete = {},
+                        onAdd = {},
+                        onShareLog = {},
+                        onDisconnect = {},
+                        onBack = {},
+                    )
+                }
+            }
+        }
     }
 
     private fun callOn(mode: AudioMode, car: CallCar) = OttoCall(

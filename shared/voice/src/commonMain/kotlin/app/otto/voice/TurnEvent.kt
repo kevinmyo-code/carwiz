@@ -3,6 +3,8 @@ package app.otto.voice
 import kotlin.time.Duration
 
 sealed interface TurnEvent {
+    sealed interface Queued : TurnEvent
+
     data class UserStarted(
         val preRollWindows: Int = BargeInGate.PRE_ROLL_WINDOWS,
         val via: TurnStartVia = TurnStartVia.Vad,
@@ -14,15 +16,21 @@ sealed interface TurnEvent {
 
     data object BargeIn : TurnEvent
 
-    data class Injected(val words: String) : TurnEvent
+    data class Injected(val words: String) : Queued
 
     data class Sent(val turn: ModelMessage.FromUser) : TurnEvent
 
-    data class Noticed(val turn: ModelMessage.AppNoticed, val again: Boolean = false) : TurnEvent
+    data class Noticed(val turn: ModelMessage.AppNoticed.BluetoothAllowed) : Queued
 
-    data object Held : TurnEvent
+    class Alerted(val raised: RaisedAlert, val promised: Boolean) : Queued
 
-    data object Resumed : TurnEvent
+    class Unsaid internal constructor(internal val taken: TakenAlerts, val failed: Boolean) : Queued
+
+    data object NoticeDue : Queued
+
+    data object Held : Queued
+
+    data object Resumed : Queued
 
     data object MicCut : TurnEvent
 }

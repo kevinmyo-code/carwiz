@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -141,6 +142,7 @@ private const val LATE_LIMIT_MS = 1_000L
 private const val BYTES_PER_SAMPLE = 2
 private const val IDLE_SECONDS = 5L
 private const val BUFFERED_CHUNKS = 2
+private val SPEED_HEADROOM = ceil(Playback.SPEED).toInt()
 
 private fun oneWriterThread(): Executor = ThreadPoolExecutor(1, 1, IDLE_SECONDS, TimeUnit.SECONDS, LinkedBlockingQueue()).apply {
     allowCoreThreadTimeOut(true)
@@ -157,6 +159,6 @@ private fun voiceTrack(): AudioTrack {
         .setAudioAttributes(callAudioAttributes)
         .setAudioFormat(format)
         .setTransferMode(AudioTrack.MODE_STREAM)
-        .setBufferSizeInBytes(maxOf(minBytes, CHUNK_SAMPLES * BYTES_PER_SAMPLE * BUFFERED_CHUNKS))
+        .setBufferSizeInBytes(maxOf(minBytes * SPEED_HEADROOM, CHUNK_SAMPLES * BYTES_PER_SAMPLE * BUFFERED_CHUNKS))
         .build()
 }

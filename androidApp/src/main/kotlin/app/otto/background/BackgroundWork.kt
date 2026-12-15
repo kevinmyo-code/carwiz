@@ -43,4 +43,4 @@ fun DebugLog.write(work: BackgroundWork, message: String) = write(work.topic, me
 
 private fun OttoCall.openMode(): Flow<AudioMode?> = combine(state, mode) { state, mode -> mode.takeUnless { state.over } }
 
-private fun Garage.selectedName(): String? = selected?.let(::car)?.name
+private fun Garage.selectedName(): String? = ownCar?.let(::car)?.name

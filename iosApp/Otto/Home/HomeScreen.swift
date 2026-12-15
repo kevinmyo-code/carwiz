@@ -7,29 +7,20 @@ struct HomeScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: 64)
+                Color.clear.frame(height: OttoSize.topBar)
                 VStack(spacing: 0) {
-                    OttoText("Otto", .display)
+                    Wordmark()
+                        .padding(.bottom, OttoSpace.near)
                     OttoText("Your mechanic", .label, color: OttoColors.muted)
-                    HStack(spacing: 8) {
-                        Rectangle().strokeBorder(OttoColors.muted, lineWidth: 1.5).frame(width: 10, height: 10)
-                        OttoText("No adapter on iPhone yet", .small, color: OttoColors.muted)
-                    }
-                    .padding(.top, 12)
-                    Color.clear.frame(height: 32)
-                    Button(action: onCall) {
-                        VStack(spacing: 8) {
-                            KeyDisc(symbol: "phone", look: .call, size: 104, iconSize: 44)
-                            OttoText(callLive ? "Return to call" : "Call Otto", .heading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(callLive ? "Return to call" : "Call Otto")
+                    LinkLine(text: "No adapter on iPhone yet")
+                        .padding(.top, OttoSpace.row)
+                    Color.clear.frame(height: OttoSpace.homeKey)
+                    HomeCallKey(callLive: callLive, onCall: onCall)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 24)
-                .padding(.horizontal, 16)
-                Color.clear.frame(height: 24)
+                .padding(.top, OttoSpace.section)
+                .padding(.horizontal, OttoSpace.gutter)
+                Color.clear.frame(height: OttoSpace.section)
                 NoCarRow()
             }
         }
@@ -37,17 +28,50 @@ struct HomeScreen: View {
     }
 }
 
+private struct HomeCallKey: View {
+    let callLive: Bool
+    let onCall: () -> Void
+
+    var body: some View {
+        Button(action: onCall) {
+            VStack(spacing: OttoSpace.near) {
+                KeyDisc(icon: .dial, look: .call, size: OttoSize.homeKey, iconSize: OttoSize.homeKeyIcon)
+                OttoText(words, .heading)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(words)
+    }
+
+    private var words: String {
+        callLive ? "Return to call" : "Call Otto"
+    }
+}
+
+private struct LinkLine: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: OttoSpace.near) {
+            Rectangle()
+                .fill(OttoColors.ink)
+                .frame(width: OttoSize.lamp, height: OttoSize.lamp)
+            OttoText(text, .small, color: OttoColors.muted)
+        }
+    }
+}
+
 private struct NoCarRow: View {
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: 1)
-            VStack(alignment: .leading, spacing: 2) {
+            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            VStack(alignment: .leading, spacing: OttoSpace.lines) {
                 OttoText("No car yet", .heading)
                 OttoText("Car scans come to iPhone in a later build. Otto can still talk you through a problem.", .small, color: OttoColors.muted)
             }
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: OttoSize.listRow - 2 * OttoSpace.row, alignment: .leading)
+            .padding(.vertical, OttoSpace.row)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, OttoSpace.gutter)
     }
 }

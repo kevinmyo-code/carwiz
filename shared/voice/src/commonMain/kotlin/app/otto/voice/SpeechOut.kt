@@ -14,7 +14,7 @@ interface SpeechOut {
 
     suspend fun warmUp()
 
-    suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit = {}, guard: ToneGuard = ToneGuard(), onAudio: () -> Unit)
+    suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit = {}, guard: ToneGuard = ToneGuard(), asker: TurnAsker = TurnAsker.User, onAudio: () -> Unit)
 
     fun apologise(asker: TurnAsker)
 

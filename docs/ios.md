@@ -6,6 +6,8 @@ Kevin ruled on 2026-12-12 that iOS starts now, in parallel with Android. This pa
 
 The iPhone app is a thin slice. It shows Home and the call screen in the Cluster style, in dark and light, and it calls Otto through the same voice code as Android.
 
+Home and the call screen use the Operator brand, as Android does: the drawn wordmark, the dial on the green call key, the Punched icons, and Newsreader for Otto's lines. `python tools/brand/make_ios_assets.py` writes the icons and the wordmark into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
+
 | Part | Where |
 | --- | --- |
 | SwiftUI screens, the app entry, and the Keychain store for the install token | `iosApp/Otto/` |
@@ -15,7 +17,9 @@ The iPhone app is a thin slice. It shows Home and the call screen in the Cluster
 | The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
 
-Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, takes typed text, and reports the call state and the transcript on the main thread.
+Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the mute, and the voice route on the main thread.
+
+The call keys match Android's (#220): Mute, Speaker, and Chat only, then Photo, Hang up, and App. Mute calls `OttoCall.mute` in `shared/voice`, the same entry point Android uses, so the mic stops and the open turn closes and gets its answer. Speaker toggles between the loudspeaker and the earpiece. The iPhone does not show a call on hold, so Speaker never turns into Resume.
 
 Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
 
@@ -77,5 +81,6 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Past calls. The iPhone does not keep a transcript after a call ends.
 - Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
-- Photos, Settings, the Punched icons, the dial on the call key, the drawn wordmark, and Newsreader for Otto's lines. The keys use SF Symbols that match the meaning. See [the brand in the Cluster spec](design/cluster.md#brand).
+- Photos and Settings. The Photo key shows but cannot be tapped.
+- The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.

@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.obd.Reading
+import app.otto.obd.SinceClearedAsk
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.ComparableTimeMark
@@ -26,14 +27,14 @@ class GuidedConnect(
     private val choosing = Mutex()
     private var attempt: Attempt? = null
 
-    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(garage.load().selected))
+    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(garage.load().ownCar))
 
-    suspend fun readGuest(within: Duration): GuidedStep = connect(within, ScanUse.Guest)
+    suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
 
     suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
 
     private suspend fun connect(within: Duration, use: ScanUse): GuidedStep {
-        val current = choosing.withLock { attempt?.takeIf { it.use == use && it.unheard() } ?: start(use).also { attempt = it } }
+        val current = choosing.withLock { attempt?.takeIf { it.use.sameReadAs(use) && it.unheard() } ?: start(use).also { attempt = it } }
         val result = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
         forget(current)
         return result.getOrThrow()
@@ -54,6 +55,11 @@ class GuidedConnect(
         },
     )
 
+    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = when (this) {
+        is ScanUse.Guest -> other is ScanUse.Guest
+        is ScanUse.Own -> this == other
+    }
+
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(use: ScanUse): GuidedStep {
@@ -66,7 +72,7 @@ class GuidedConnect(
             is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
         }
         return when (val end = scanning.read(adapter, use, since)) {
-            is ReadEnd.Filed -> if (use == ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
+            is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)

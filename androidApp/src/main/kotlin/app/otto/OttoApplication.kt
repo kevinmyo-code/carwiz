@@ -7,10 +7,13 @@ import app.otto.background.BackgroundHost
 import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
+import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
+import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.ble.BluetoothRequest
+import app.otto.car.GarageCarChoice
 import app.otto.car.GarageDetailsBook
 import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
@@ -18,11 +21,13 @@ import app.otto.car.VpicVinDecoder
 import app.otto.car.carSnapshot
 import app.otto.car.newCarId
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveAlert
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
+import app.otto.obd.LogTopic
 import app.otto.gemini.GeminiRoute
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
@@ -38,9 +43,12 @@ import app.otto.storage.FileText
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.AlertInCall
+import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
@@ -48,11 +56,13 @@ import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
+import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
+import app.otto.voice.toCarAlert
 import app.otto.voice.voiceLog
 import java.io.File
 import java.util.Locale
@@ -163,7 +173,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car)
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car, GarageCarChoice(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,
@@ -200,9 +210,21 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    private fun routeDriveAlert(alert: DriveAlert) {
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units), DriveAlertNotice(alert, ::postUnsaidAlert)))
+        postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
+    }
+
+    private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
+        debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
+        postDriveAlert(alert, units, debugLog)
+    }
+
     override fun onCreate() {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
+        createDriveAlertChannel()
+        scope.launch { carWatch.alerts.collect(::routeDriveAlert) }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

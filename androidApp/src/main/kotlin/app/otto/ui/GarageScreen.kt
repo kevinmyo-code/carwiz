@@ -22,6 +22,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
 import app.otto.model.CarId
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -33,7 +34,10 @@ fun GarageScreen(
     held: NearbyAdapter?,
     scan: ScanState,
     scanActions: ScanActions,
+    callLive: Boolean,
+    onSelect: (CarId) -> Unit,
     onOpen: (CarId) -> Unit,
+    onAnotherCar: () -> Unit,
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
@@ -47,7 +51,7 @@ fun GarageScreen(
     Column(modifier) {
         TopBar(onBack) {
             Text(stringResource(R.string.garage_title), Modifier.weight(1f), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-            SecondButton(stringResource(R.string.add_car), onAdd)
+            SecondButton(stringResource(R.string.add_car), onAdd, enabled = !callLive)
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -61,15 +65,20 @@ fun GarageScreen(
                     color = OttoTheme.colors.muted,
                 )
             }
+            if (callLive) item { Muted(stringResource(R.string.garage_locked_in_call), Modifier.padding(bottom = OttoSpace.gutter)) }
             items(garage.cars, key = { it.id.value }) { car ->
                 GarageCarRow(
                     car = car,
-                    selected = car.id == garage.selected,
-                    onOpen = { onOpen(car.id) },
+                    selected = garage.selected == SelectedCar.Own(car.id),
+                    onOpen = {
+                        if (!callLive) onSelect(car.id)
+                        onOpen(car.id)
+                    },
                     onDelete = { deleting = car.id.value },
                 )
             }
             if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
+            item { AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar) }
             if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
             item { ScanPanel(scan, scanActions, below) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog, below) }
@@ -93,12 +102,15 @@ fun GarageScreen(
 private fun GaragePreview() {
     OttoTheme {
         GarageScreen(
-            garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), CarId("Daily driver")),
+            garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), SelectedCar.Own(CarId("Daily driver"))),
             link = LinkState.Idle,
             held = null,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
+            callLive = false,
+            onSelect = {},
             onOpen = {},
+            onAnotherCar = {},
             onDelete = {},
             onAdd = {},
             onShareLog = {},
