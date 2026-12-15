@@ -319,6 +319,12 @@ class GateBodyTest {
     }
 
     @Test
+    fun overheatingRaisedEarlierIsToldAsEarlier() {
+        val last = texts(contents(GateBody.of(noticed("[]", """[{"overheating_earlier": 117.0}]"""))).last())
+        assertTrue(last.any { "Earlier on this drive, coolant hit 243 °F" in it }, last.toString())
+    }
+
+    @Test
     fun overheatingIsNoticedWithoutTheWatchButOtherAlertsNeedIt() {
         noticed("[]", """[{"overheating": 117.0}]""")
         val refused = assertFailsWith<IllegalArgumentException> { noticed("[]", """[{"car_silent": true}]""") }

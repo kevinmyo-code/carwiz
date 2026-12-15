@@ -20,7 +20,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object GateNotices {
     private val alerts: Map<String, (JsonElement) -> DriveAlert> = mapOf(
-        "overheating" to { value -> DriveAlert.Overheating(requireNotNull(value.jsonPrimitive.doubleOrNull) { "\"overheating\" is the coolant in °C" }) },
+        "overheating" to { value -> DriveAlert.Overheating(coolant(value, "overheating")) },
+        "overheating_earlier" to { value -> DriveAlert.Overheating(coolant(value, "overheating_earlier")) },
         "new_codes" to { value -> DriveAlert.NewCodes(requireNotNull(value as? JsonArray) { "\"new_codes\" is a list of codes" }.map { code(it.jsonObject) }) },
         "trim_moved" to { value -> value.jsonObject.let { DriveAlert.LongTrimMoved(bank(it), it.number("from"), it.number("to")) } },
         "trim_beyond" to { value -> value.jsonObject.let { DriveAlert.TrimTotalBeyond(bank(it), it.number("total")) } },
@@ -30,6 +31,8 @@ object GateNotices {
         },
     )
 
+    private val earlier = setOf("overheating_earlier")
+
     private val kinds = mapOf("stored" to CodeKind.Stored, "pending" to CodeKind.Pending)
 
     fun parse(field: JsonElement, units: Units): List<CarAlert> {
@@ -38,9 +41,12 @@ object GateNotices {
         return listed.map { entry ->
             val alert = entry.jsonObject.entries.singleOrNull() ?: throw IllegalArgumentException("each \"noticed\" alert holds one of ${alerts.keys.joinToString()}: $entry")
             val read = requireNotNull(alerts[alert.key]) { "\"noticed\" holds ${alerts.keys.joinToString()}, not ${alert.key}" }
-            read(alert.value).toCarAlert(units)
+            val car = read(alert.value).toCarAlert(units)
+            if (alert.key in earlier && car is CarAlert.HotEngine) car.copy(earlier = true) else car
         }
     }
+
+    private fun coolant(value: JsonElement, field: String): Double = requireNotNull(value.jsonPrimitive.doubleOrNull) { "\"$field\" is the coolant in °C" }
 
     private fun code(entry: JsonObject): NewCode {
         val code = requireNotNull(entry["code"]?.jsonPrimitive?.content?.let(DtcCode::parse)) { "a new code needs \"code\", such as P0301: $entry" }
