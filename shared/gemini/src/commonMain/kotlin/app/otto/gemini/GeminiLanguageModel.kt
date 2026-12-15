@@ -54,7 +54,11 @@ class GeminiLanguageModel(private val gemini: GeminiStream, private val units: U
 
     private fun turnOf(conversation: List<ModelMessage>): GeminiTurn {
         val asked = conversation.filterIsInstance<ModelMessage.FromUser>()
-        return GeminiTurn(turn(asked.size), GeminiTurn.Kind.of(asked.lastOrNull()))
+        val alerts = asked.count { GeminiTurn.Kind.of(it) == GeminiTurn.Kind.Alert }
+        return when (val kind = GeminiTurn.Kind.of(asked.lastOrNull())) {
+            GeminiTurn.Kind.User -> GeminiTurn(turn(asked.size - alerts), kind)
+            GeminiTurn.Kind.Alert -> GeminiTurn("$call-alert-$alerts", kind)
+        }
     }
 
     private fun turn(questions: Int): String = "$call-$questions"

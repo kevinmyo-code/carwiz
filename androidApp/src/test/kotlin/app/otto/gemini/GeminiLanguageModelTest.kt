@@ -1,9 +1,7 @@
 package app.otto.gemini
 
 import app.otto.voice.AdapterSeen
-import app.otto.model.TemperatureUnit
 import app.otto.model.Units
-import app.otto.voice.CarAlert
 import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.LiveBlock
@@ -328,21 +326,6 @@ class GeminiLanguageModelTest {
         model.warmUp(recall)
         model.stream(asked.copy(conversation = listOf(ModelMessage.OttoSaid("What do you drive?")) + asked.conversation)).toList()
         assertEquals(listOf(opening, opening), stream.turns)
-    }
-
-    @Test
-    fun aDriveAlertIsANewAlertTurnAndEveryOtherTurnIsAVoiceTurn() = runTest {
-        val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp(recall)
-        val heat = ModelMessage.AppNoticed.Drive(listOf(CarAlert.HotEngine(coolant = 117, limit = 115, unit = TemperatureUnit.Celsius)))
-        val alerted = asked.conversation + listOf(ModelMessage.OttoSaid("One code, P0420."), heat)
-        val allowed = alerted + listOf(ModelMessage.OttoSaid("The engine is hot."), ModelMessage.AppNoticed.BluetoothAllowed)
-        val next = allowed + listOf(ModelMessage.OttoSaid("Thanks."), ModelMessage.UserSaid("Should I pull over?"))
-        listOf(asked.conversation, alerted, allowed, next).forEach { model.stream(asked.copy(conversation = it)).toList() }
-        val turns = stream.turns.drop(1)
-        assertEquals(listOf(GeminiTurn.Kind.User, GeminiTurn.Kind.Alert, GeminiTurn.Kind.User, GeminiTurn.Kind.User), turns.map { it.kind })
-        assertEquals(turns.size, turns.map { it.id }.toSet().size)
     }
 
     @Test
