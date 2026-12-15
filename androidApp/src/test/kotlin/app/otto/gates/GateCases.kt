@@ -31,7 +31,7 @@ object GateCases {
 
     private val starts = mapOf("guest_unknown" to anotherCarCall)
 
-    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
+    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName + OttoTool.ShowCard.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 

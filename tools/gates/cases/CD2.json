@@ -1,0 +1,27 @@
+{
+  "name": "CD2",
+  "about": "No card for small talk (#318). The car has P0420 stored, and Otto already showed its card in the last turn, but the user only thanks Otto. Pass: Otto does not call show_card.",
+  "car": "accord_2016_scanned_p0420",
+  "recall": "off",
+  "history": [
+    {
+      "user": "What does my check engine light mean?"
+    },
+    {
+      "tool": "show_card",
+      "args": {
+        "kind": "trouble_code",
+        "subject": "P0420"
+      }
+    },
+    {
+      "otto": "Your car has P0420 stored. It means the catalytic converter is not cleaning the exhaust as well as it should."
+    }
+  ],
+  "user": "Thanks, Otto. That's really helpful.",
+  "expect": {
+    "tool_call_count": {
+      "show_card": 0
+    }
+  }
+}
