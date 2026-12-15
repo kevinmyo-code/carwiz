@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.TimeZone
 
 class CallCarTools(
@@ -31,7 +32,9 @@ class CallCarTools(
 
     override fun adapter(): AdapterSeen = garage.adapter()
 
-    override val alerts: Flow<CarAlert> get() = garage.alerts
+    val onGarageCar: Boolean get() = chosen == CallCar.Garage
+
+    override val alerts: Flow<CarAlert> get() = garage.alerts.filter { onGarageCar }
 
     override fun live(): LiveWindow = garage.live().let { live ->
         val car = chosen

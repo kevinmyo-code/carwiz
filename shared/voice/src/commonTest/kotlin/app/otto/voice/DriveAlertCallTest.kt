@@ -82,6 +82,19 @@ class DriveAlertCallTest {
     }
 
     @Test
+    fun theCallSaysItWillNotSpeakAnAlertWhileOnHold() = runTest {
+        val (parts, _) = parts()
+        during(parts) {
+            parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+            delay(100)
+            assertFalse(parts.call.speaks(heat))
+            parts.holds.value = CallHold.Released
+            delay(100)
+            assertTrue(parts.call.speaks(heat))
+        }
+    }
+
+    @Test
     fun theCallSpeaksOverheatingAlwaysAndOtherAlertsOnlyWhileWatching() = runTest {
         val (parts, _) = parts(rounds = listOf(listOf(watchOn), listOf(ModelEvent.Text("I'll keep an eye on it."))))
         during(parts) {

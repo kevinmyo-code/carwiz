@@ -1,9 +1,12 @@
 package app.otto.voice
 
+import app.otto.model.TemperatureUnit
 import app.otto.voice.TranscriptLine.Who
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
@@ -49,6 +52,19 @@ class CurrentCallTest {
             { TimeZone.UTC },
             testScheduler.timeSource,
         )
+    }
+
+    @Test
+    fun noCallAndAnEndedCallSpeakNoAlert() = runTest {
+        val heat = CarAlert.HotEngine(117, 115, TemperatureUnit.Celsius)
+        val calls = calls()
+        assertFalse(calls.speaks(heat))
+        calls.start(AudioMode.Speaker)
+        delay(1_000)
+        assertTrue(calls.speaks(heat))
+        calls.end()
+        delay(1)
+        assertFalse(calls.speaks(heat))
     }
 
     @Test

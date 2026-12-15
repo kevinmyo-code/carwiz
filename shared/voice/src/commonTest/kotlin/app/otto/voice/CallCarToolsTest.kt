@@ -1,11 +1,14 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.TemperatureUnit
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
@@ -16,6 +19,22 @@ class CallCarToolsTest {
     private val backHome = ModelEvent.ToolCall("use_garage_car", emptyMap())
 
     private fun tools() = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
+
+    @Test
+    fun aGuestCarCallGetsNoneOfTheGaragesDriveAlertsAndAGarageCallGetsThem() = runTest {
+        val heat = CarAlert.HotEngine(117, 115, TemperatureUnit.Celsius)
+        val car = FakeCarTools(snapshot = gtiWithACatalystCode)
+        val guest = CallCarTools(car, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(GuestCar.NoDetails))
+        val own = CallCarTools(car, noGuestReads, { TimeZone.UTC })
+        val heard = mutableListOf<Pair<String, CarAlert>>()
+        val listening = listOf(launch { guest.alerts.collect { heard += "guest" to it } }, launch { own.alerts.collect { heard += "own" to it } })
+        delay(1)
+        car.raised.emit(heat)
+        delay(1)
+        listening.forEach { it.cancel() }
+        assertEquals(listOf<Pair<String, CarAlert>>("own" to heat), heard)
+        assertFalse(guest.onGarageCar)
+    }
 
     private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
 

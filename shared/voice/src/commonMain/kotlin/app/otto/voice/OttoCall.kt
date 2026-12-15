@@ -89,7 +89,7 @@ class OttoCall(
         if (watch.speaks(alert)) coordinator.notice(ModelMessage.AppNoticed.Drive(listOf(alert)))
     }
 
-    fun speaks(alert: CarAlert): Boolean = modes.mode.value.spoken && watch.speaks(alert)
+    fun speaks(alert: CarAlert): Boolean = modes.mode.value.spoken && modes.onHold.value == null && carTools.onGarageCar && watch.speaks(alert)
 
     private fun follow(hold: CallHold) {
         when (hold) {
