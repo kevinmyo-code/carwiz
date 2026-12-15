@@ -27,7 +27,7 @@ ART = {
 }
 ICONS = [
 	"app", "back", "chat", "check", "delete", "down", "engine", "hang-up", "history", "mute", "next", "photo",
-	"send", "settings", "speaker",
+	"scan", "send", "settings", "speaker",
 ]
 
 

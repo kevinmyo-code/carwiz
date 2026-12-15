@@ -182,6 +182,13 @@
     <string name="call_mute">Mute</string>
     <string name="call_resume">Resume</string>
     <string name="call_you">You</string>
+    <string name="card_code_label">Trouble code</string>
+    <string name="card_live_label">Live</string>
+    <string name="card_from_the_car">From the car</string>
+    <string name="card_each_second">From the car, each second</string>
+    <string name="card_not_read">Not read</string>
+    <string name="card_low">Low %1$s</string>
+    <string name="card_high">High %1$s</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>

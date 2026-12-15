@@ -306,8 +306,9 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `Home` | `app.svg` | `ic_app` |
 | `Send` | `send.svg` | `ic_send` |
 | `Delete` | `delete.svg` | `ic_delete` |
+| `Scan` | `scan.svg` | `ic_scan`. A stand-in glyph for the live gauge card (#318). |
 
-No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `scan`, `link`, `log`, `recall`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
+No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `link`, `log`, `recall`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
 
 Engine and check icons on a car carry the health tone. The engine icon takes `fault`. The check takes `ink`.
 
@@ -514,8 +515,9 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 | Part | Spec |
 | --- | --- |
 | Top bar | Back arrow. Title "Otto" in `title`. Under it a `label` in `muted`, the car's name, and "N of 6 details" while setup or the call-start check counts details. The call time at the right, in `title` and `muted`. |
-| State block | The state word in `state`, centred, announced as a status. The 24-tick meter under it. |
-| Transcript | Fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a `label` of "Otto" or "You", then the text. Otto's lines use `speech` in `ink`. The user's use `lead` in `muted`. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". |
+| State block | The state word in `state`, centred, announced as a status. The 24-tick meter under it. In a voice call, the caption under the meter. See Cards in the Focus layout. |
+| Card stage | In a voice call, fills the space between the state block and the keys: one card, and under it a row of squares, one for each card shown in this call. See Cards in the Focus layout. |
+| Transcript | In Chat only, fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a `label` of "Otto" or "You", then the text. Otto's lines use `speech` in `ink`. The user's use `lead` in `muted`. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". A voice call shows no transcript, but Past calls still saves it. |
 | Message field | Shown in Chat only mode, and while the call is muted. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. |
 | Keys | A grid of 3 columns and 2 rows, 16 dp between rows. Row 1 holds Mute, Speaker, and Chat only. Row 2 holds Photo, Hang up, and App. Photo and App sit 6 dp lower so they centre on the 76 dp hang-up key. Each key has its label 8 dp below. |
 | Photo menu | Rows "Take a photo" and "Choose a photo". |
@@ -523,6 +525,19 @@ The call screen sits on `callPage`. The call bar is hidden on it.
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `muted` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
+
+#### Cards in the Focus layout (#318)
+
+Kevin ruled on #318, on 2026-12-15, that the call screen uses direction A, Focus: one big card at a time under Otto's state, a row of squares that steps back through this call's cards, and no live transcript on the call screen. Past calls still saves the transcript. Picture and diagram cards are parked. Kevin has not signed off the prototype's card wording.
+
+- **Caption.** Under the meter, the newest sentence of the newest line, at most 2 lines, with a minimum height of 60 dp. Otto's line uses `speech` in `ink`, centred. The user's line uses `lead` with a 30 sp line, in `muted`, after a `label` "You". The caption fades in over 0.25 s, holds 3.6 s after an Otto line and 2.4 s after a user line, then fades out over 0.6 s. Chat only shows no caption.
+- **Card.** One card fills the stage, with 8 dp above it and 16 dp at the sides, and scrolls when it overflows. A 1.5 dp `line` border, radius 2, 12 dp padding, 8 dp between parts. The head row holds a `label` in `muted` on the left and a `small` source in `muted` on the right. A new card replaces the shown card and fades in over 0.3 s. Under reduced motion it appears at once.
+- **Squares.** A centred row under the card, 12 dp below it. One 44 dp square for each card shown in this call, in order, 4 dp apart, each inside a 48 dp touch target. A square has a 1.5 dp `line` border, radius 2, and the card kind's glyph at 22 dp in `ink`. The shown card's square is filled `ink`, with the glyph in `onInk`. A tap shows that card until Otto shows a new one. TalkBack reads the card's label and its code or value name.
+- **Where card values come from.** Otto picks a card with the `show_card` tool and names only the code or the live value. The app fills the card from the car facts and the live data. No value on a card comes from Otto's words. A card leaves out any row that no tool result or app data supplies.
+- **Trouble code card.** The engine glyph. Head "Trouble code" and "From the car". The engine icon at 28 dp in `fault`, the code in `code` at 28 sp on a 32 sp line, and the code's meaning from the code table in `heading`. No tag, severity, keep-driving row, or longer text yet, because no tool result supplies them.
+- **Live gauge card.** The `scan` glyph for now. Head "Live" and "From the car, each second". The value's name as a `label` on the left, and on the right the newest value in `figure` and its unit in `figure` at 20 sp on a 24 sp line, in `muted`. A 12-tick bar lights the newest value's place between the lowest and highest values in the live window. Under it, "Low" and "High" with those values in `small`, in `muted`. It updates each second from the live data. With no value read, or a car that stopped answering, it says "Not read".
+
+[KEVIN: every card string is a proposal: "Trouble code" (`card_code_label`), "From the car" (`card_from_the_car`), "Live" (`card_live_label`), "From the car, each second" (`card_each_second`), "Not read" (`card_not_read`), "Low %1$s" (`card_low`), and "High %1$s" (`card_high`). The gauge glyph is a stand-in: the set has no gauge icon, so the square uses `scan.svg`. The prototype's scale row shows a normal range, but the app has no normal range for a live value yet, so the card shows the lowest and highest values seen instead. "Stored" and "Pending" tags, "Severity", and "Keep driving" are not built, because no tool result supplies them.]
 
 #### Mute and the Speaker key (#220)
 
