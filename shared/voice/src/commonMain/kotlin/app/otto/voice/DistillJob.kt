@@ -31,6 +31,9 @@ class DistillJob(
             PastCalls.Unreadable, PastCalls.Loading -> return false.also { log.write("distil waits: past calls are unreadable") }
         }
         val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, MemoryStore.CALL_DELETED)
+        if (call.carId?.let { cars.has(it) } == false) {
+            return book.skipped(started, MemoryStore.CAR_DELETED).also { log.write("distil skipped call=${started.toEpochMilliseconds()}: its car was deleted") }
+        }
         val known = book.kept()?.knownFor(call.carId) ?: return false
         return when (val distilled = ask(call, known)) {
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {

@@ -48,17 +48,28 @@ class DistillJobTest {
     }
 
     @Test
-    fun aCallWhoseCarWasDeletedBeforeItsDistilEndedKeepsNothingAndIsLogged() = runTest {
-        val distiller = FakeCallDistiller(
+    fun aCallWhoseCarWasDeletedWhileItsDistilRanKeepsNothingAndIsLogged() = runTest {
+        val answers = FakeCallDistiller(
             Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.AboutUser, "Drives the highway to work"))),
             Distilled.Changes("Asked about brakes", emptyList()),
         )
-        val job = job(distiller)
-        carsInGarage = emptySet()
+        val job = job(CallDistiller { call, known -> answers.distill(call, known).also { carsInGarage = emptySet() } })
         job.run()
+        assertEquals(listOf(shake), answers.asked.map { it.first })
         assertEquals(MemoryStore.Empty.copy(ledger = ledger()), book.kept())
         assertEquals(DistillState.Skipped(MemoryStore.CAR_DELETED), ledger()[shake.started])
         assertTrue(log.any { "its car was deleted" in it }, log.toString())
+    }
+
+    @Test
+    fun aCallWhoseCarIsAlreadyDeletedIsNeverSentToTheModel() = runTest {
+        val distiller = FakeCallDistiller()
+        val job = job(distiller)
+        carsInGarage = emptySet()
+        job.run()
+        assertEquals(emptyList(), distiller.asked)
+        assertEquals(DistillState.Skipped(MemoryStore.CAR_DELETED), ledger()[shake.started])
+        assertEquals(DistillState.Skipped(MemoryStore.CAR_DELETED), ledger()[brakes.started])
     }
 
     @Test
