@@ -17,6 +17,14 @@ internal object MemoryHistory {
         return memory.showing(left)
     }
 
+    fun pruned(memory: Remembered, oldest: Instant): Remembered {
+        val wordings = memory.wordings
+        if (wordings.isEmpty()) return memory
+        val shown = setOfNotNull(wordings.latest { it.wordsChanged }, wordings.takeIf { memory is Remembered.OpenIssue }?.latest { it.stateChanged })
+        val kept = wordings.filter { it.call > oldest || it in shown }
+        return if (kept.size == wordings.size) memory else memory.holding(kept)
+    }
+
     private fun wordings(memory: Remembered): List<CallWording> =
         memory.wordings.ifEmpty { memory.sources.sorted().map { CallWording(it, memory.text, resolvedAt(memory), wordsChanged = true, stateChanged = true) } }
 
