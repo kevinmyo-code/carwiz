@@ -6,7 +6,8 @@ import kotlinx.datetime.TimeZone
 internal object MemoryFacts {
     const val GUIDE =
         "Notes from earlier calls, in the user's own words. They may be out of date. Never say you remember anything that is " +
-            "not in these notes. Check an open issue against the newest scan before you talk about it. In your first answer of " +
+            "not in these notes. When you talk about an open issue, first tell the user what the newest scan found and when, " +
+            "such as no trouble codes today. A clean scan does not prove the issue is fixed. In your first answer of " +
             "the call, after you answer the user, you may ask about one open issue in one short question, unless the user " +
             "already asked about it. Never bring up an open issue later in the call."
 
