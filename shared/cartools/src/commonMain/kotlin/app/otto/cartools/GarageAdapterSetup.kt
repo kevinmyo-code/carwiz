@@ -1,12 +1,13 @@
-package app.otto.voice
+package app.otto.cartools
 
-import app.otto.ble.BluetoothAsk
-import app.otto.ble.BluetoothRequest
-import app.otto.car.carCode
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
+import app.otto.voice.AdapterSetup
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupStage
+import app.otto.voice.SetupStop
 import kotlin.time.Duration
 
 class GarageAdapterSetup(
