@@ -38,7 +38,12 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
-        combine(link, adapter) { state, ready -> watchingFor(state, ready) }.distinctUntilChanged().collectLatest { watching ->
+        var tripAdapter: String? = null
+        combine(link, adapter) { state, ready -> state.activeAdapter?.address to watchingFor(state, ready) }.distinctUntilChanged().collectLatest { (address, watching) ->
+            if (address != null && address != tripAdapter) {
+                if (tripAdapter != null) endTrip()
+                tripAdapter = address
+            }
             when (watching) {
                 is Watching.Car -> readWhileDriving(watching.ready)
                 Watching.LinkDown -> countSilenceWhileDown()

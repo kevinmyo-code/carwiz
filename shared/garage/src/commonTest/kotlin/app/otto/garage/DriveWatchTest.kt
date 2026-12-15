@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriveWatchTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val vgate = NearbyAdapter("00:22", "Vgate iCar")
     private val coolantAt95 = "0105" to "410587"
     private val coolantAt116 = "0105" to "41059C"
     private val coolantAt103 = "0105" to "41058F"
@@ -186,6 +187,18 @@ class DriveWatchTest {
         carSays(*carAwake, parked, "0107" to "41079A")
         testScheduler.advanceTimeBy(30.minutes)
         assertTrue(sent("0107") > asleepReads)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun anotherAdapterStartsANewTrip() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(misfireStored)
+        watch.scanning.dismiss()
+        watch.scanning.read(vgate, target = null)
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals(LinkState.Connected(vgate), watch.state.value)
         assertEquals<List<DriveAlert>>(emptyList(), alerts)
     }
 
