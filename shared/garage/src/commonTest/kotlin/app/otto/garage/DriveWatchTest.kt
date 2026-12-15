@@ -1,8 +1,5 @@
 package app.otto.garage
 
-import app.otto.model.CarId
-import app.otto.obd.CodeKind
-import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -10,98 +7,12 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DriveWatchTest {
-    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
-    private val vgate = NearbyAdapter("00:22", "Vgate iCar")
-    private val coolantAt95 = "0105" to "410587"
-    private val coolantAt116 = "0105" to "41059C"
-    private val coolantAt103 = "0105" to "41058F"
-    private val misfireStored = "03" to "43010301"
-    private val movingAt60 = "010D" to "410D3C"
-    private val parked = "010D" to "410D00"
-    private val carOff = arrayOf("0105" to "NO DATA", "010D" to "NO DATA")
-    private val bothBanksSupported = "0100" to "4100BFBFA813"
-    private val liveSilent = listOf("0105", "0106", "0107", "0108", "0109", "010D").map { it to "NO DATA" }.toTypedArray()
-    private val carCommands = healthyCar.keys.filter { it.first().isDigit() } + listOf("0105", "0106", "0107", "010D")
-    private val carAsleep = carCommands.map { it to "NO DATA" }.toTypedArray()
-    private val carAwake = healthyCar.filterKeys { it in carCommands }.toList().toTypedArray()
-    private val radio = FakeRadio().apply { replies = healthyCar + coolantAt95 }
-    private val foreground = MutableStateFlow(true)
-    private val alerts = mutableListOf<DriveAlert>()
-
-    private fun TestScope.watch(): CarWatch {
-        val watch = CarWatch(
-            backgroundScope,
-            radio,
-            SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
-            SavedHold(MemoryFile()),
-            foreground,
-            appShown = MutableStateFlow(false),
-            callUp = MutableStateFlow(false),
-            now = { at(1_000) },
-            time = testScheduler.timeSource,
-            newId = { CarId("new") },
-            decoder = vinNeverDecodes,
-        )
-        backgroundScope.launch { watch.alerts.collect { alerts += it } }
-        return watch
-    }
-
-    private suspend fun TestScope.connectedWatch(): CarWatch {
-        val watch = watch()
-        watch.scanning.read(obdLink, target = null)
-        runCurrent()
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        return watch
-    }
-
-    private fun carSays(vararg replies: Pair<String, String>) {
-        radio.replies = radio.replies + replies
-        radio.links.forEach { it.replies = radio.replies }
-    }
-
-    private fun sent(command: String) = radio.links.sumOf { link -> link.sent.count { it == command } }
-
-    private fun storedCode(text: String) = DriveAlert.NewCodes(listOf(NewCode(DtcCode.parse(text)!!, CodeKind.Stored)))
-
-    private val overheating = DriveAlert.Overheating(116.0)
-
-    @Test
-    fun aCodeTheCarAlreadyHadRaisesNothing() = runTest {
-        carSays(misfireStored)
-        connectedWatch()
-        testScheduler.advanceTimeBy(10.minutes)
-        assertEquals<List<DriveAlert>>(emptyList(), alerts)
-    }
-
-    @Test
-    fun aNewCodeWhileDrivingRaisesOneAlert() = runTest {
-        connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        carSays(misfireStored)
-        testScheduler.advanceTimeBy(1.minutes)
-        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
-        testScheduler.advanceTimeBy(10.minutes)
-        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
-    }
-
-    @Test
-    fun aCarThatNeverAnswersForPendingCodesStillRaisesANewStoredCode() = runTest {
-        carSays("07" to "NO DATA")
-        connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        carSays(misfireStored)
-        testScheduler.advanceTimeBy(1.minutes)
-        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
-    }
-
+internal class DriveWatchTest : WatchedDriveTest() {
     @Test
     fun everyListenerHearsEachAlert() = runTest {
         val watch = connectedWatch()
@@ -152,61 +63,6 @@ class DriveWatchTest {
     }
 
     @Test
-    fun aCodeSetDuringAPauseLongerThanFiveMinutesAlertsInTheNextTrip() = runTest {
-        connectedWatch()
-        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
-        foreground.value = false
-        testScheduler.advanceTimeBy(10.minutes)
-        carSays(misfireStored)
-        foreground.value = true
-        testScheduler.advanceTimeBy(5.minutes)
-        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
-    }
-
-    @Test
-    fun aCodeThatClearsAndComesBackInALaterTripRaisesAnAlert() = runTest {
-        carSays(misfireStored)
-        connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        carSays("03" to "4300")
-        testScheduler.advanceTimeBy(1.minutes)
-        foreground.value = false
-        testScheduler.advanceTimeBy(10.minutes)
-        carSays(misfireStored)
-        foreground.value = true
-        testScheduler.advanceTimeBy(2.minutes)
-        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
-    }
-
-    @Test
-    fun aCodeThePaceHeldBackAtTheEndOfATripRaisesAnAlertInTheNext() = runTest {
-        carSays(coolantAt116)
-        connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        carSays(coolantAt95, misfireStored)
-        testScheduler.advanceTimeBy(1.minutes)
-        foreground.value = false
-        testScheduler.advanceTimeBy(10.minutes)
-        foreground.value = true
-        testScheduler.advanceTimeBy(2.minutes)
-        assertEquals<List<DriveAlert>>(listOf(overheating, storedCode("P0301")), alerts)
-    }
-
-    @Test
-    fun anAdapterBackAfterMoreThanAMinuteAwayIsReadAsAnotherCar() = runTest {
-        val watch = connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        radio.refuse = ScanProblem.CouldNotConnect
-        radio.links.last().drop()
-        testScheduler.advanceTimeBy(90.seconds)
-        carSays(misfireStored)
-        radio.refuse = null
-        testScheduler.advanceTimeBy(3.minutes)
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals<List<DriveAlert>>(emptyList(), alerts)
-    }
-
-    @Test
     fun aRefreshThatFindsTheCarDuringTheSweepThatEndsTheTripWakesTheReads() = runTest {
         connectedWatch()
         testScheduler.advanceTimeBy(30.seconds)
@@ -249,18 +105,6 @@ class DriveWatchTest {
     }
 
     @Test
-    fun anotherAdapterStartsANewTrip() = runTest {
-        val watch = connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        carSays(misfireStored)
-        watch.scanning.dismiss()
-        watch.scanning.read(vgate, target = null)
-        testScheduler.advanceTimeBy(2.minutes)
-        assertEquals(LinkState.Connected(vgate), watch.state.value)
-        assertEquals<List<DriveAlert>>(emptyList(), alerts)
-    }
-
-    @Test
     fun disconnectStopsTheReads() = runTest {
         val watch = connectedWatch()
         testScheduler.advanceTimeBy(30.seconds)
@@ -270,27 +114,6 @@ class DriveWatchTest {
         carSays(coolantAt116, misfireStored)
         testScheduler.advanceTimeBy(10.minutes)
         assertEquals(reads, sent("0105"))
-        assertEquals<List<DriveAlert>>(emptyList(), alerts)
-    }
-
-    @Test
-    fun aLinkThatFallsAsleepStopsTheReadsAndEndsTheDrive() = runTest {
-        val watch = connectedWatch()
-        testScheduler.advanceTimeBy(30.seconds)
-        radio.refuse = ScanProblem.CouldNotConnect
-        radio.links.last().drop()
-        testScheduler.advanceTimeBy(15.minutes)
-        assertEquals(LinkState.Asleep(obdLink), watch.state.value)
-        val reads = sent("0105")
-        testScheduler.advanceTimeBy(10.minutes)
-        assertEquals(reads, sent("0105"))
-        radio.refuse = null
-        carSays(misfireStored)
-        watch.scanning.dismiss()
-        watch.scanning.read(obdLink, target = null)
-        testScheduler.advanceTimeBy(5.minutes)
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertTrue(radio.links.last().sent.count { it == "03" } > 1)
         assertEquals<List<DriveAlert>>(emptyList(), alerts)
     }
 
