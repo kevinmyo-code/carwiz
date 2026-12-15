@@ -1,11 +1,18 @@
 package app.otto.ui
 
 import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
+import app.otto.voice.DistillJob
+import app.otto.voice.DistillState
+import app.otto.voice.MemoryBook
+import app.otto.voice.MemoryFile
 import app.otto.voice.PastCall
+import app.otto.voice.PastLine
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsFile
 import app.otto.voice.ServerAnswer
 import app.otto.voice.TrainingCopy
+import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCallsCopy
@@ -17,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -63,6 +71,24 @@ class PastCallsViewModelTest {
         override suspend fun deleteAll() = serverAnswer.also { serverDeletes += null }
     }
     private val uploader = TranscriptUploader(history, server, MutableStateFlow(false), VoiceLog {})
+    private val memoryFile = object : MemoryFile {
+        var text: String? = null
+
+        override suspend fun read(): String? = text
+
+        override suspend fun write(text: String) {
+            this.text = text
+        }
+
+        override suspend fun delete() {
+            text = null
+        }
+    }
+    private val book = MemoryBook(memoryFile, { now }, VoiceLog {})
+
+    private fun TestScope.memory() = CallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), backgroundScope, VoiceLog {})
+
+    private fun TestScope.viewModel() = PastCallsViewModel(history, uploader, memory())
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -71,7 +97,7 @@ class PastCallsViewModelTest {
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private suspend fun TestScope.viewModelWithOneCall(kept: PastCall = call): PastCallsViewModel {
-        val viewModel = PastCallsViewModel(history, uploader)
+        val viewModel = viewModel()
         runCurrent()
         history.keep(kept)
         runCurrent()
@@ -81,7 +107,7 @@ class PastCallsViewModelTest {
 
     @Test
     fun aSavedCallIsAToast() = runTest(main) {
-        val viewModel = PastCallsViewModel(history, uploader)
+        val viewModel = viewModel()
         runCurrent()
         history.keep(call)
         runCurrent()
@@ -90,7 +116,7 @@ class PastCallsViewModelTest {
 
     @Test
     fun aCallThatCannotBeSavedIsAToast() = runTest(main) {
-        val viewModel = PastCallsViewModel(history, uploader)
+        val viewModel = viewModel()
         runCurrent()
         disk.full = true
         history.keep(call)
@@ -171,5 +197,26 @@ class PastCallsViewModelTest {
         viewModel.delete(call)
         runCurrent()
         assertEquals(emptyList(), serverDeletes)
+    }
+
+    @Test
+    fun deletingACallSkipsItsDistilFirst() = runTest(main) {
+        val talked = call.copy(lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes", it.seconds) })
+        val viewModel = viewModelWithOneCall(talked)
+        book.track(talked)
+        viewModel.delete(talked)
+        runCurrent()
+        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
+        assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
+    }
+
+    @Test
+    fun deletingEveryCallSkipsEveryDistil() = runTest(main) {
+        val talked = call.copy(lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes", it.seconds) })
+        val viewModel = viewModelWithOneCall(talked)
+        book.track(talked)
+        viewModel.deleteAll()
+        runCurrent()
+        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
     }
 }

@@ -40,9 +40,14 @@ import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.unitsFor
 import app.otto.storage.FileText
+import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
+import app.otto.voice.CallSave
+import app.otto.voice.DistillJob
+import app.otto.voice.MemoryBook
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
@@ -146,6 +151,15 @@ open class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
+    protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
+
+    val callMemory: CallMemory by lazy {
+        val log = voiceLog(debugLog)
+        val book = MemoryBook(MemoryFolder(filesDir, memoryWork).memory, Clock.System::now, log)
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), { currentCall.onACall }, log)
+        CallMemory(book, distil, CoroutineScope(scope.coroutineContext + memoryWork), log)
+    }
+
     val transcriptUploader: TranscriptUploader by lazy {
         TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
     }
@@ -173,11 +187,11 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car, GarageCarChoice(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,
-            keep = { callHistory.keep(it) },
+            keep = { if (callHistory.keep(it) == CallSave.Saved) callMemory.kept(it) },
             now = Clock.System::now,
             training = { savedHelpImprove.on.value },
         )
@@ -192,7 +206,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
             uploadsHeld = transcriptUploader::held,
@@ -226,6 +240,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         scope.launch { carWatch.alerts.collect(::routeDriveAlert) }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
+        callMemory.start()
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
