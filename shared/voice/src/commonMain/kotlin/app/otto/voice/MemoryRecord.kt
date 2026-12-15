@@ -64,11 +64,11 @@ internal data class RememberedRecord(
 }
 
 @Serializable
-internal data class CallWordingRecord(val callMs: Long, val text: String, val resolvedMs: Long? = null, val changed: Boolean = true) {
-    fun wording() = CallWording(callMs.instant(), text, resolvedMs?.instant(), changed)
+internal data class CallWordingRecord(val callMs: Long, val text: String, val resolvedMs: Long? = null, val wordsChanged: Boolean = true, val stateChanged: Boolean = true) {
+    fun wording() = CallWording(callMs.instant(), text, resolvedMs?.instant(), wordsChanged, stateChanged)
 
     companion object {
-        fun of(wording: CallWording) = CallWordingRecord(wording.call.toEpochMilliseconds(), wording.text, wording.resolved?.toEpochMilliseconds(), wording.changed)
+        fun of(wording: CallWording) = CallWordingRecord(wording.call.toEpochMilliseconds(), wording.text, wording.resolved?.toEpochMilliseconds(), wording.wordsChanged, wording.stateChanged)
     }
 }
 

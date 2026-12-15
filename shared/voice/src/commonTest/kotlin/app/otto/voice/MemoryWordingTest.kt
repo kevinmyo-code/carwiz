@@ -76,15 +76,24 @@ class MemoryWordingTest {
     }
 
     @Test
-    fun aRewordAfterTheResolveKeepsTheIssueResolvedUntilTheResolvingCallGoes() = runTest {
+    fun deletingTheResolveUnderALaterRewordOpensTheIssueAndKeepsTheNewWords() = runTest {
         heard(a, MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))
         heard(b, MemoryChange.Resolve(shake()))
         heard(c, MemoryChange.Replace(shake(), "Shook above 60 mph until the wheels were balanced"))
         assertEquals(IssueState.Resolved(b.started), issue().state)
         val left = deleted(b)
         assertEquals("Shook above 60 mph until the wheels were balanced", left?.text)
-        assertEquals(IssueState.Resolved(b.started), left?.state)
-        assertEquals(IssueState.Open, deleted(c)?.state)
+        assertEquals(IssueState.Open, left?.state)
+    }
+
+    @Test
+    fun deletingARewordUnderALaterResolveGoesBackToTheEarlierWordsAndStaysResolved() = runTest {
+        heard(a, MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))
+        heard(b, MemoryChange.Replace(shake(), "Shakes above 70 mph"))
+        heard(c, MemoryChange.Resolve(shake()))
+        val left = deleted(b)
+        assertEquals("Shakes above 60 mph", left?.text)
+        assertEquals(IssueState.Resolved(c.started), left?.state)
     }
 
     @Test
