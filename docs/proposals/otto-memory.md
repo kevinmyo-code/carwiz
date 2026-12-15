@@ -220,6 +220,7 @@ Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
 - A call with fewer than 2 lines from the user is `Skipped`.
+- A call that touched a guest car is `Skipped`, so a friend's car never becomes a fact about the user. So is a call whose garage car changed between its start and its end, such as a car deleted mid-call or a first car set up in the call. `PastCall.garageCar` holds `Own`, `NoCar`, `Guest`, or `Changed`, read at the start of the call and checked at its end.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Engineering call: turning the switch off marks every `Pending` call `Skipped`, so a call saved before that is never distilled.
 - `Retry`, for a distil that never reached the server, leaves the call `Pending` and uses no attempt.
@@ -308,6 +309,10 @@ What each delete removes:
 ### Step 1: memory in debug builds
 
 Decided, Kevin 2026-12-15, on #290: memory runs in debug builds only until step 2 lands, and release builds stay on `NothingRemembered`, so step 1 needs no switch. The `REMEMBERS_CALLS` field in `androidApp/build.gradle.kts` decides it per build type, as `GEMINI_API_KEY` does for the direct route. A debug build gets `StoredCallMemory`: `OttoApplication.kt` keeps `memory/memory.json`, tracks each saved call, and runs the `GeminiCallDistiller` that `VendorWiring.kt` builds. A release build gets `NoCallMemory`: no store, no distil, and no after-call hook. `MemoryWiringTest` pins the debug wiring, and `ReleaseMemoryTest` in `testReleaseUnitTest` pins release. The iPhone build keeps `NothingRemembered`.
+
+A debug build with no Gemini route, the demo build, also takes `NoCallMemory`, because it could never distil.
+
+Not done yet, and left for step 2: deleting a call that was already distilled leaves its notes and the memories learned only from it in `memory.json`. Step 1 only marks the call `Skipped`, so a call deleted before its distil is never sent.
 
 The step 1 pull request:
 
