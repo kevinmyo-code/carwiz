@@ -28,9 +28,9 @@ class FakeAnswerer(
     var recalled: Recall? = null
         private set
 
-    override suspend fun warmUp(recall: Recall) {
+    override suspend fun warmUp(memory: Memory) {
         delay(warmUpMs)
-        recalled = recall
+        recalled = memory.recall()
     }
 
     override fun opening(): Opening = Opening.UserLeads(car = null)

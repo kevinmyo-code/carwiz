@@ -57,7 +57,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
         )
-        answerer.warmUp(case.recall)
+        answerer.warmUp { case.recall }
         case.history.forEach { turn ->
             answerer.answer(turn.asked).toList()
             turn.heard?.let { answerer.heard(turn.asked, it) }

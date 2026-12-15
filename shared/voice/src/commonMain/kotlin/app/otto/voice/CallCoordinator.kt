@@ -366,7 +366,7 @@ class CallCoordinator(
         coroutineScope {
             launch { speechToText.warmUp() }
             launch { speechOut.warmUp() }
-            launch { answerer.warmUp(memory.recall()) }
+            launch { answerer.warmUp(memory) }
         }
     }
 

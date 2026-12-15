@@ -4,7 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
 interface Answerer {
-    suspend fun warmUp(recall: Recall)
+    suspend fun warmUp(memory: Memory)
 
     fun opening(): Opening
 

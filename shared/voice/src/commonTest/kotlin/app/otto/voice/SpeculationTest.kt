@@ -297,7 +297,7 @@ class SpeculationTest {
     private fun echo(failFirst: Boolean = false) = object : LanguageModel {
         private var streams = 0
 
-        override suspend fun warmUp(recall: Recall) = Unit
+        override suspend fun warmUp(memory: Memory) = Unit
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
             val failing = failFirst && streams++ == 0
@@ -315,7 +315,7 @@ class SpeculationTest {
             private set
         val stoppedAt = mutableListOf<Long>()
 
-        override suspend fun warmUp(recall: Recall) = Unit
+        override suspend fun warmUp(memory: Memory) = Unit
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
             started++

@@ -44,7 +44,7 @@ class GeminiPhotoRequestTest {
     fun aPhotoTurnGoesAsInlineImageDataInTheSameUserTurnAsTheCarFacts() = runBlocking {
         server.enqueue(MockResponse())
         server.enqueue(MockResponse().setBody(Fixtures.text("text/reply.sse")))
-        model.warmUp(recall)
+        model.warmUp { recall }
         model.stream(ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserShowed(tinyJpeg)), noLiveData, TimeZone.UTC)).toList()
         received()
         val body = Fixtures.parse(received().body.readUtf8())
