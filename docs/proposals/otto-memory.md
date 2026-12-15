@@ -1,6 +1,6 @@
 # Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built on `feat/memory-step-2`, without the clickable prototype. Nothing after it is built.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built in #327, and Kevin ruled on its prototype there on 2026-12-15. Nothing after it is built.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -295,7 +295,7 @@ What each delete removes:
 | A car | That car's | That car's | | Kept |
 | Delete my data | Every memory | Every note | Deleted | Deleted |
 
-- [KEVIN] Step 2 picks: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each unread call, `Pending` or `GaveUp`, `Skipped`, so a distil that has not run yet cannot bring a memory back and the screen is empty after it.
+- Step 2 picks, which Kevin accepted on 2026-12-15, on #327: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each unread call, `Pending` or `GaveUp`, `Skipped`, so a distil that has not run yet cannot bring a memory back and the screen is empty after it.
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
 - Delete my data cancels a running distil and waits for it to stop, as it already waits for a scan. `SavedPhoneData` gains a memory step that fails loudly, as the others do.
 - Decided, Kevin 2026-12-14: deleting a call removes what was learned only from it, and deleting all calls removes all memory, because a user who deletes a call expects Otto to forget it.
@@ -346,8 +346,15 @@ As built:
 - A memory from a file written before this change has no wordings. Each of its sources then counts as a call that set its current words, so a delete keeps today's words, as before. A later reword or resolve of it can be undone.
 - `KnownCars` is a port in `shared/voice` that `OttoApplication.kt` builds over the garage. `DistillJob` checks it before it sends a call, so a deleted car's calls never reach the model, and `MemoryBook` checks it again under its lock before it saves a distil, so a distil for a car deleted meanwhile saves nothing. Either way the call is marked `Skipped`. Deleting a car calls `CallMemory.forgetCar`.
 - A memory file that does not parse is set aside through `UnreadableCopy` at the next write, as the call history does, and the copy is dropped after 30 days. A file that cannot be read is read again, never set aside.
-- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/cluster.md), marked [KEVIN].
-- [KEVIN] The plan asks for a clickable prototype before any code. None was made. The screen follows the spec's existing rows and sheets.
+- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/cluster.md).
+- The prototype came after the code. Kevin reviewed it on 2026-12-15, on #327, approved the wording as shown, and accepted every pick. His rulings there:
+  - Forgetting one item stays a single tap, with an Undo toast in place of a confirm. Undo puts the item back exactly, unless its call was deleted meanwhile.
+  - Deleting a call undoes what that call changed. See the source tracking rule above.
+  - The set-aside copy of a damaged memory file is kept for 30 days, on the phone only.
+  - The server keeps the count of distil runs until the install is deleted.
+  - Turning the switch off discards the calls still waiting to be distilled.
+  - The privacy policy states how Google handles what the distil sends, from Google's paid Gemini API terms.
+  - The line under Delete my data names the notes, and a car delete whose notes cannot be cleared says "Otto deleted the car but couldn't clear its notes."
 
 ### Later slices
 
