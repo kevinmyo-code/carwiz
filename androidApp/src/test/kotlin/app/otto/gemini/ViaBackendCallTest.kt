@@ -33,7 +33,7 @@ class ViaBackendCallTest {
     fun theFirstCallRegistersTheInstallThenEveryCallCarriesItsToken() = runBlocking {
         backend.enqueue(MockResponse().setResponseCode(201).setBody("""{"install_id": "abc", "token": "fresh-token"}"""))
         repeat(2) { backend.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n")) }
-        stream.startTurn("call-1")
+        stream.startTurn(GeminiTurn("call-1"))
         repeat(2) { stream.events(GeminiTextRequest.MODEL, JsonObject(emptyMap())).toList() }
         val (registration, first, second) = List(3) { checkNotNull(backend.takeRequest(5, TimeUnit.SECONDS)) }
         assertEquals("/installs", registration.path)

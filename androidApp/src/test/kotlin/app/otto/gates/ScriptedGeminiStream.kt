@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.gemini.GeminiStream
+import app.otto.gemini.GeminiTurn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonObject
@@ -13,7 +14,7 @@ class ScriptedGeminiStream(replies: List<JsonObject>) : GeminiStream {
 
     override suspend fun warmUp(): Int = NO_CONTENT
 
-    override fun startTurn(turn: String) = Unit
+    override fun startTurn(turn: GeminiTurn) = Unit
 
     override suspend fun countTurn() = Unit
 

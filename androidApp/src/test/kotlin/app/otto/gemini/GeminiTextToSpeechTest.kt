@@ -53,7 +53,7 @@ class GeminiTextToSpeechTest {
     @Test
     fun aSlowTurnCountNeverHoldsBackTheFirstAudioAndStillCountsTheTurn() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse").apply { countMs = 2_000 }
-        stream.startTurn("call-1")
+        stream.startTurn(GeminiTurn("call-1"))
         var firstAudioAtMs: Long? = null
         GeminiTextToSpeech(stream, backgroundScope) {}.speak("Hi, this is Otto.", Tone.Advisor).collect { if (firstAudioAtMs == null) firstAudioAtMs = currentTime }
         assertEquals(0L, firstAudioAtMs)
@@ -64,7 +64,7 @@ class GeminiTextToSpeechTest {
     @Test
     fun aSlowTurnCountNeitherHoldsBackTheNextSentenceNorTripsTheNextAudioWait() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse").apply { countMs = 5_000 }
-        stream.startTurn("call-1")
+        stream.startTurn(GeminiTurn("call-1"))
         val speech = GeminiTextToSpeech(stream, backgroundScope) {}
         val marks = mutableListOf<TurnMark>()
         val timer = TurnTimer(testScheduler.timeSource) { marks += it }
