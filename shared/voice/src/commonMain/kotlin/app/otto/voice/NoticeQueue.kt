@@ -13,7 +13,7 @@ internal class NoticeQueue(private val now: () -> TimeMark) {
     }
 
     fun alerted(raised: RaisedAlert, promised: Boolean) {
-        put(WaitingAlert(raised.alert, listOfNotNull(raised.takeIf { promised }), now(), failures = 0), isNewer = true)
+        put(WaitingAlert(raised.alert, raised.notice.takeIf { promised }, now(), failures = 0), isNewer = true)
     }
 
     fun unsaid(taken: TakenAlerts, failed: Boolean) {
@@ -63,7 +63,13 @@ internal class NoticeQueue(private val now: () -> TimeMark) {
         if (older.alert !is CarAlert.NewCodes || newer.alert !is CarAlert.NewCodes) return newer
         val renewed = newer.alert.codes.map { it.code.code }.toSet()
         val codes = CarAlert.NewCodes(older.alert.codes.filterNot { it.code.code in renewed } + newer.alert.codes)
-        return newer.copy(alert = codes, owed = older.owed + newer.owed)
+        return newer.copy(alert = codes, owed = joined(older.owed, newer.owed))
+    }
+
+    private fun joined(older: AlertNotice?, newer: AlertNotice?): AlertNotice? = when {
+        older == null -> newer
+        newer == null -> older
+        else -> older.joined(newer)
     }
 
     private companion object {

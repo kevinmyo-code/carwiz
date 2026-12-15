@@ -266,6 +266,28 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun newCodesJoinedWhileWaitingAreReportedUnsaidOnce() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
+        val reposted = mutableListOf<List<String>>()
+        launch {
+            delay(5_000)
+            call.coordinator.hold()
+            call.coordinator.alerted(RaisedAlert(misfire, CodesNotice(listOf("P0301"), reposted)), promised = true)
+            call.coordinator.alerted(RaisedAlert(lean, CodesNotice(listOf("P0171"), reposted)), promised = true)
+        }
+        call.coordinator.call()
+        assertEquals(listOf(listOf("P0301", "P0171")), reposted)
+    }
+
+    private class CodesNotice(private val codes: List<String>, private val reposted: MutableList<List<String>>) : AlertNotice {
+        override fun repost(why: AlertUnsaid) {
+            reposted += codes
+        }
+
+        override fun joined(newer: AlertNotice): AlertNotice = CodesNotice(codes + (newer as CodesNotice).codes, reposted)
+    }
+
+    @Test
     fun aSpokenAlertIsNeverReportedUnsaid() = runTest {
         val call = CoordinatedCall(this, aTurnThenQuiet)
         call.raise(10_000, heat)

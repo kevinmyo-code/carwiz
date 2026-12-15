@@ -48,6 +48,7 @@ import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
@@ -210,7 +211,7 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     private fun routeDriveAlert(alert: DriveAlert) {
-        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units)) { why -> postUnsaidAlert(alert, why) })
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units), DriveAlertNotice(alert, ::postUnsaidAlert)))
         postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
     }
 
