@@ -49,7 +49,7 @@ class FrameCarryTest {
     @Test
     fun aReadForAnotherCarAsksForItsFrameWhateverTheSelectedCarHolds() {
         val garage = Garage().add(golf, "Golf").add(civic, "Civic", civicVin, listOf(scanWith(1_000, frame)))
-        assertEquals(civic, garage.selected)
+        assertEquals(SelectedCar.Own(civic), garage.selected)
         assertTrue(garage.wantsFrame(Reading.NotRead.NoData, listOf(p0420), FilingTarget.UserPicked(golf)))
     }
 

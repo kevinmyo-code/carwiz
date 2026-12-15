@@ -13,6 +13,7 @@ import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.ble.BluetoothRequest
+import app.otto.car.GarageCarChoice
 import app.otto.car.GarageDetailsBook
 import app.otto.car.GarageMaintenanceBook
 import app.otto.car.adapterSeen
@@ -165,7 +166,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car)
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car, GarageCarChoice(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

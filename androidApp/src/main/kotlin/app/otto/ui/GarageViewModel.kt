@@ -41,6 +41,8 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
 
     fun select(id: CarId) = edit { it.select(id) }
 
+    fun selectAnotherCar() = edit(Garage::selectAnotherCar)
+
     fun dismissGarageProblems() = saved.dismissProblems()
 
     fun search(target: CarId?) {

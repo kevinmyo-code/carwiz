@@ -26,7 +26,7 @@ class SavedGarageTest {
         val reloaded = SavedGarage(store())
         reloaded.load()
         assertEquals(saved.garage.value, reloaded.garage.value)
-        assertEquals(CarId("civic"), reloaded.garage.value?.selected)
+        assertEquals(SelectedCar.Own(CarId("civic")), reloaded.garage.value?.selected)
     }
 
     @Test

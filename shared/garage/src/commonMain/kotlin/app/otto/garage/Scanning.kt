@@ -173,7 +173,7 @@ class Scanning(
     suspend fun addCar(name: String) {
         val offer = current.value as? ScanState.NewCar ?: return
         val id = newId()
-        garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
+        garage.update { it.addScanned(id, name, offer.vin, offer.scan) }
         log("added car ${id.value}")
         linked = LinkedCar.Own(id)
         current.value = ScanState.Found(id)
@@ -188,6 +188,7 @@ class Scanning(
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
         linked = LinkedCar.Guest
+        garage.update(Garage::selectAnotherCar)
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
     }
@@ -230,17 +231,14 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
-        if (linked == LinkedCar.Guest && !garage.load().ownsVinOf(scan)) {
-            log("refresh dropped: the link reads a guest car")
-            return
-        }
-        val firstScanDecode = garage.load().firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
-        val unknownVin = garage.editUnlessErasedSince(mark) { before ->
-            val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linked.own, firstScanDecode)
-            after to after.hasNoCarWithVinOf(scan)
+        val firstScanDecode = garage.load().takeUnless { it.keepsRefreshOut(scan, linked) }?.firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
+        val filing = garage.editUnlessErasedSince(mark) { before ->
+            val (after, filing) = before.refreshFiling(scan, linked, firstScanDecode)
+            (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
         } ?: return
         when {
-            !unknownVin -> logOdometerWithoutVin(scan, linked.own)
+            filing == RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
+            filing == RefreshFiling.Filed -> logOdometerWithoutVin(scan, linked.own)
             firstScanDecode != null -> offer(scan, firstScanDecode)
             else -> log("refresh dropped: its VIN matches no car")
         }

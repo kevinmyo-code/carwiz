@@ -2,6 +2,8 @@ package app.otto.ui
 
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,6 +17,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
 import app.otto.garage.VinDecode
 import app.otto.garage.heldAdapter
 import app.otto.model.CarDetails
@@ -28,6 +31,7 @@ import app.otto.model.OdometerSource
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -50,15 +54,17 @@ class GarageScreenTest {
                 .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet())),
             car("Weekend truck"),
         ),
-        selected = CarId("Daily driver"),
+        selected = SelectedCar.Own(CarId("Daily driver")),
     )
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val opened = mutableListOf<CarId>()
+    private val selected = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
+    private var pickedAnother = 0
     private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -66,7 +72,10 @@ class GarageScreenTest {
                 held = held,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
+                callLive = callLive,
+                onSelect = { selected += it },
                 onOpen = { opened += it },
+                onAnotherCar = { pickedAnother++ },
                 onDelete = { deleted += it },
                 onAdd = {},
                 onShareLog = { shared++ },
@@ -98,6 +107,27 @@ class GarageScreenTest {
     }
 
     @Test
+    fun anotherCarIsListedAfterTheGarageCarsAndPicksAnotherCar() {
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        val lastCar = compose.onNodeWithContentDescription("Open Weekend truck").getUnclippedBoundsInRoot()
+        val another = compose.onNodeWithText("Another car").getUnclippedBoundsInRoot()
+        assertTrue(another.top >= lastCar.bottom)
+        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
+        compose.onNodeWithText("Another car").performClick()
+        assertEquals(1, pickedAnother)
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun withAnotherCarPickedOnlyAnotherCarCarriesTheSelectedTag() {
+        show(garage = garage.selectAnotherCar())
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
+        compose.onNodeWithText("Another car").assert(hasText("SELECTED"))
+    }
+
+    @Test
     fun aCarShowsItsVin() {
         show()
         compose.onNodeWithText(corollaVin.value).assertExists()
@@ -112,10 +142,29 @@ class GarageScreenTest {
     }
 
     @Test
-    fun tappingACarOpensIt() {
+    fun tappingACarSelectsAndOpensIt() {
         show()
         compose.onNodeWithContentDescription("Open Mum's Corolla").performClick()
+        assertEquals(listOf(CarId("Mum's Corolla")), selected)
         assertEquals(listOf(CarId("Mum's Corolla")), opened)
+    }
+
+    @Test
+    fun duringACallTappingACarOpensItButKeepsTheSelection() {
+        show(callLive = true)
+        compose.onNodeWithContentDescription("Open Mum's Corolla").performClick()
+        assertEquals(emptyList(), selected)
+        assertEquals(listOf(CarId("Mum's Corolla")), opened)
+    }
+
+    @Test
+    fun duringACallAnotherCarAndAddCarAreOffAndTheGarageSaysWhy() {
+        show(callLive = true)
+        compose.onNodeWithText("You can change the selected car after the call.").assertExists()
+        compose.onNodeWithText("Add car").assertIsNotEnabled()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onNodeWithText("Another car").assertIsNotEnabled().performClick()
+        assertEquals(0, pickedAnother)
     }
 
     @Test

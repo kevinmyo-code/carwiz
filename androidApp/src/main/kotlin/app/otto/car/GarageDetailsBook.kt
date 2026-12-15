@@ -1,6 +1,7 @@
 package app.otto.car
 
 import app.otto.garage.SavedGarage
+import app.otto.garage.SelectedCar
 import app.otto.garage.hear
 import app.otto.model.CarDetails
 import app.otto.model.CarId
@@ -16,10 +17,14 @@ class GarageDetailsBook(
     private val now: () -> Instant,
     private val newCarId: () -> CarId,
 ) : CarDetailsBook {
-    override suspend fun lastOdometer(): OdometerReading? = garage.load().let { current -> current.selected?.let(current::car)?.odometers?.current }
+    override suspend fun lastOdometer(): OdometerReading? = garage.load().let { current -> current.ownCar?.let(current::car)?.odometers?.current }
 
     override suspend fun save(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDetail>): SavedOn = garage.edit { current ->
         val heard = current.hear(details, odometer, notKnown, now(), newCarId())
-        heard to if (heard.selected == current.selected) SavedOn.SelectedCar else SavedOn.NewCar
+        heard to when {
+            current.selected is SelectedCar.AnotherCar -> SavedOn.NothingSaved
+            heard.ownCar == current.ownCar -> SavedOn.SelectedCar
+            else -> SavedOn.NewCar
+        }
     }
 }

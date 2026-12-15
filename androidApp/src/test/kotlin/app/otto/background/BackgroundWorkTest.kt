@@ -172,6 +172,15 @@ class BackgroundWorkTest {
     }
 
     @Test
+    fun withAnotherCarPickedTheWatchNamesTheAdapterAndNotTheGarageCar() = runTest {
+        garage.value = garage.value?.selectAnotherCar()
+        val work = work(calls())
+        link.value = LinkState.Connected(obdLink)
+        runCurrent()
+        assertEquals("OBDLink CX", work.value.watching?.car)
+    }
+
+    @Test
     fun aChatOnlyCallKeepsNothingRunningUnlessTheLinkIsHeld() = runTest {
         val calls = calls()
         val work = work(calls)

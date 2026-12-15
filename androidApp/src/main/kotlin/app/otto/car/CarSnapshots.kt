@@ -22,7 +22,7 @@ import app.otto.voice.SavedFrame
 import kotlin.time.Instant
 
 fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
-    val car = garage?.selected?.let(garage::car) ?: return CarSnapshot.NoCar
+    val car = garage?.ownCar?.let(garage::car) ?: return CarSnapshot.NoCar
     val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
     val setup = CarSetup(
         car.details,

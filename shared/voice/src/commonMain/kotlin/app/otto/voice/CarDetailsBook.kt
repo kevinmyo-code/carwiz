@@ -11,4 +11,4 @@ interface CarDetailsBook {
     suspend fun save(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDetail>): SavedOn
 }
 
-enum class SavedOn { SelectedCar, NewCar }
+enum class SavedOn { SelectedCar, NewCar, NothingSaved }

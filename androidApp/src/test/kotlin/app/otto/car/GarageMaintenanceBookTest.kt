@@ -81,6 +81,13 @@ class GarageMaintenanceBookTest {
     }
 
     @Test
+    fun withAnotherCarPickedNoServiceIsSavedOnTheCarItReturnsTo() = runTest {
+        garage.update { it.add(moose, "Moose").selectAnotherCar() }
+        tools.run(log("item" to "oil_change", "months_ago" to "2", "confirmed" to "true"), KnownIssues(NoKnowledge))
+        assertEquals(emptyList(), savedLog(moose).entries)
+    }
+
+    @Test
     fun withNoCarInTheGarageNothingIsSavedAndOttoIsTold() = runTest {
         val result = tools.run(log("item" to "oil_change", "months_ago" to "2", "confirmed" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals("Not saved: the user has no car in the garage yet. Save the car's details first.", result)

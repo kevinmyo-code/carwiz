@@ -65,6 +65,16 @@ class GuidedConnectTest {
     }
 
     @Test
+    fun withAnotherCarPickedAReadWithNoVinFilesNothingOnTheCarAnotherCarReturnsTo() = runTest {
+        radio.sightings = seen(1L to obdLink)
+        radio.replies = healthyCar + ("03" to "43010133")
+        val watch = watch()
+        saved.update(Garage::selectAnotherCar)
+        watch.guided.connect(within = 8.seconds)
+        assertEquals(0, saved.load().car(gti)!!.scans.size)
+    }
+
+    @Test
     fun aHeldLinkIsUsedInsteadOfSearchingSoNoSecondLinkOpens() = runTest {
         val watch = watch()
         watch.scanning.read(obdLink, gti)
