@@ -18,7 +18,7 @@ internal class DriveTurnCheck(private val textOnly: () -> Boolean, private val g
         if (textOnly() || count.heardChars >= count.shownChars) return
         val audible = runCatching { watched.talk.active || playing() }
         if (audible.getOrDefault(true)) {
-            watched.talk.tellHeard(count.heardChars)
+            watched.talk.tellHeard(count.heardChars, count.heardChars)
             giveBack(TurnEvent.Unsaid(watched.taken, failed = false))
         }
         audible.getOrThrow()

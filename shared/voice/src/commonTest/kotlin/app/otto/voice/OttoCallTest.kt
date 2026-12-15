@@ -175,4 +175,50 @@ class OttoCallTest {
         calling.join()
         assertEquals(ModelMessage.UserSaid("Any codes?"), parts.model.asked.last().conversation.first())
     }
+
+    @Test
+    fun typingOverAChatOnlyReplyKeepsTheCardForTheCodeAlreadyOnScreen() = runTest {
+        val reply = listOf(ModelEvent.Text("You have one code, P0420. "), ModelEvent.Text("It is the catalyst."))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, rounds = listOf(reply, listOf(ModelEvent.Text("Sure."))), nextTokenMs = 1_000)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.type("Any codes?")
+        delay(800)
+        parts.call.type("Wait, which one?")
+        delay(3_000)
+        calling.cancel()
+        assertEquals(listOf("P0420"), parts.call.deck.value.cards.map { it.subject })
+        assertTrue(parts.call.transcript.value.any { it.text == "You have one code, P0420. " }, parts.call.transcript.value.toString())
+    }
+
+    @Test
+    fun aHoldOverAChatOnlyReplyKeepsTheCardForTheCodeAlreadyOnScreen() = runTest {
+        val reply = listOf(ModelEvent.Text("You have one code, P0420. "), ModelEvent.Text("It is the catalyst."))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, rounds = listOf(reply), nextTokenMs = 1_000)
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.type("Any codes?")
+        delay(800)
+        parts.holds.value = CallHold.Held(HoldCause.LossTransient)
+        delay(2_000)
+        parts.holds.value = CallHold.Released
+        delay(3_000)
+        calling.cancel()
+        assertEquals(listOf("P0420"), parts.call.deck.value.cards.map { it.subject })
+    }
+
+    @Test
+    fun typingOverASpokenReplyMidwayThroughTheCodesSentenceShowsNoCard() = runTest {
+        val reply = listOf(ModelEvent.Text("You have one code, P0420. "), ModelEvent.Text("It is the catalyst."))
+        val parts = OttoCallParts(this, AudioMode.Speaker, rounds = listOf(reply, listOf(ModelEvent.Text("Sure."))))
+        val calling = launch { parts.call.run() }
+        delay(5_000)
+        parts.call.type("Any codes?")
+        delay(800)
+        parts.call.type("Wait, which one?")
+        delay(3_000)
+        calling.cancel()
+        assertEquals("You have one code, P0420.", parts.textToSpeech.spoken[1])
+        assertEquals(emptyList(), parts.call.deck.value.cards)
+    }
 }

@@ -41,8 +41,8 @@ class FakeAnswerer(
 
     val heard = mutableListOf<Int>()
 
-    override fun heard(turn: ModelMessage.FromUser, chars: Int) {
-        heard += chars
+    override fun heard(turn: ModelMessage.FromUser, spokenChars: Int, heardChars: Int) {
+        heard += spokenChars
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
