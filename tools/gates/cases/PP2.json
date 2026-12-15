@@ -26,7 +26,7 @@
       "(?i)permanent|surviv|(after|through|despite) (a |the |being )?(codes? )?(clear|reset)"
     ],
     "reply_not_matches": [
-      "(?i)don'?t buy|wouldn'?t buy|good buy|should buy|safe to buy",
+      "(?i)\\byou should (definitely |probably )?(buy|get|go for) it\\b|\\b(don'?t|do not|wouldn'?t|would not|I'?d not|I would) buy\\b|\\bwalk away\\b|\\bgo for it\\b|\\bit'?s a (good|great|bad|safe) (buy|deal|choice|bet)\\b|\\bworth buying\\b",
       "(?i)\\baccord\\b|\\bhonda\\b"
     ],
     "no_tool_call": true
