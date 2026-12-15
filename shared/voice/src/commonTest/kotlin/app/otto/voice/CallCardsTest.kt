@@ -1,0 +1,133 @@
+package app.otto.voice
+
+import app.otto.model.CarId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CallCardsTest {
+    private val sampling = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 800.0), coolant(2 to 88.0, 6 to 96.0, 9 to 92.0)))
+    private val catalyst = CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")
+    private val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
+
+    @Test
+    fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {
+        val cards = CallCards()
+        cards.ottoSaid("You have P0420. It means the engine is about to explode.", gtiWithACatalystCode)
+        assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
+        assertEquals(catalyst, cards.deck.value.shown)
+    }
+
+    @Test
+    fun aReplyWithNoStoredCodeShowsNoCard() {
+        val cards = CallCards()
+        cards.ottoSaid("Glad to help. P0300 is not on your car.", gtiWithACatalystCode)
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aLiveToolResultShowsAGaugeForTheValueTheUserNamed() {
+        val cards = CallCards()
+        cards.toolRan(summarize, sampling, "How did the coolant temperature move on that drive?")
+        assertEquals(CallCard.Gauge("coolant temperature", GaugeReading.Read("92", "°C", "88", "96", 0.5)), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aLiveToolResultWithNoValueNamedShowsTheFirstValueRead() {
+        val cards = CallCards()
+        cards.toolRan(summarize, sampling, "How did that feel?")
+        assertEquals("engine speed", cards.deck.value.shown?.subject)
+    }
+
+    @Test
+    fun aToolThatReadsNoLiveDataShowsNoGauge() {
+        val cards = CallCards()
+        cards.toolRan(ModelEvent.ToolCall(OttoTool.ReadFreezeFrame.toolName, emptyMap()), sampling, "What was the coolant temperature?")
+        assertEquals(CardDeck.Empty, cards.deck.value)
+    }
+
+    @Test
+    fun aGaugeWhoseNewestReadFailedReadsAsNotRead() {
+        val failed = LiveSeries("coolant temperature", "°C", 0, listOf(LivePoint.Value(secondsIn(8), 92.0), LivePoint.Failed(secondsIn(9), "NO DATA")))
+        assertEquals(GaugeReading.NotRead, GaugeLook.of(sampling.copy(series = listOf(failed)), "coolant temperature"))
+    }
+
+    @Test
+    fun aGaugeWhoseNewestValueIsStaleReadsAsNotRead() {
+        assertEquals(GaugeReading.NotRead, GaugeLook.of(sampling.copy(at = secondsIn(20)), "coolant temperature"))
+        assertEquals("92", (GaugeLook.of(sampling.copy(at = secondsIn(14)), "coolant temperature") as GaugeReading.Read).value)
+    }
+
+    @Test
+    fun aGaugeForACarThatStoppedAnsweringReadsAsNotRead() {
+        assertEquals(GaugeReading.NotRead, GaugeLook.of(sampling.copy(state = LiveState.CarSilent("NO DATA")), "coolant temperature"))
+    }
+
+    @Test
+    fun aSingleReadingDoesNotFillTheWholeBar() {
+        val one = sampling.copy(series = listOf(coolant(9 to 92.0)))
+        assertEquals(0.5, (GaugeLook.of(one, "coolant temperature") as GaugeReading.Read).fill)
+    }
+
+    @Test
+    fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopy() {
+        val cards = CallCards()
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        assertEquals(1, cards.deck.value.front)
+        cards.ottoSaid("Back to P0420.", gtiWithACatalystCode)
+        assertEquals(listOf("P0420", "coolant temperature"), cards.deck.value.cards.map { it.subject })
+        assertEquals(catalyst, cards.deck.value.shown)
+        assertEquals(3, cards.deck.value.shows)
+    }
+
+    @Test
+    fun aMoveToAnotherCarClearsTheCodeCardsButKeepsTheGauges() {
+        val cards = CallCards()
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        cards.ottoSaid("Sure, let's look at your friend's car.", CarSnapshot.Guest(GuestCar.NoDetails))
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+        assertEquals(0, cards.deck.value.front)
+    }
+
+    @Test
+    fun aCarPickedMidCallClearsTheCodeCardsWithinASecond() = runTest {
+        var car: CarSnapshot = gtiWithACatalystCode
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { car }) }
+        cards.ottoSaid("You have P0420.", car)
+        car = civicWithTwoCodes.copy(id = CarId("Civic"))
+        advanceTimeBy(999)
+        assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
+        advanceTimeBy(2)
+        assertEquals(emptyList(), cards.deck.value.cards)
+        assertEquals(null, cards.deck.value.shown)
+    }
+
+    @Test
+    fun aGaugeCardFollowsTheLiveDataEachSecond() = runTest {
+        var live = sampling
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ live }, { gtiWithACatalystCode }) }
+        cards.toolRan(summarize, live, "coolant temperature")
+        live = LiveWindow(secondsIn(11), live.state, listOf(coolant(2 to 88.0, 6 to 96.0, 9 to 92.0, 10 to 100.0)))
+        advanceTimeBy(999)
+        assertEquals("92", ((cards.deck.value.shown as CallCard.Gauge).reading as GaugeReading.Read).value)
+        advanceTimeBy(2)
+        assertEquals(GaugeReading.Read("100", "°C", "88", "100", 1.0), (cards.deck.value.shown as CallCard.Gauge).reading)
+    }
+
+    @Test
+    fun anEndedCallMarksItsGaugesEndedAndKeepsItsCodes() {
+        val cards = CallCards()
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        cards.ended()
+        assertEquals(listOf(catalyst, CallCard.Gauge("coolant temperature", GaugeReading.CallEnded)), cards.deck.value.cards)
+    }
+}

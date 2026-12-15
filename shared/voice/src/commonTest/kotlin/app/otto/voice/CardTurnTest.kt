@@ -1,0 +1,47 @@
+package app.otto.voice
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+
+class CardTurnTest {
+    private val cards = CallCards()
+    private val live = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(coolant(2 to 88.0, 9 to 92.0)))
+    private val tools = FakeCarTools(mapOf(OttoTool.SummarizeLiveData.toolName to "Live values over the last 30 s: ..."), snapshot = gtiWithACatalystCode, window = live)
+
+    private fun TestScope.answerer(vararg rounds: List<ModelEvent>) = ModelAndTools(
+        FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList()),
+        tools,
+        KnownIssues(FakeVehicleKnowledge()),
+        TurnTimer(testScheduler.timeSource, RecordedMarks()),
+        unusedConsultant,
+        {},
+        SaveConfirmations(Random(1)),
+        unusedFeedback,
+        { TimeZone.UTC },
+        cards = cards,
+    )
+
+    @Test
+    fun ottosReplyNamingTheStoredCodeShowsItsCardWithNoExtraRound() = runTest {
+        val said = answerer(listOf(ModelEvent.Text("Your GTI has P0420 stored."))).answer(ModelMessage.UserSaid("Why is my check engine light on?")).words()
+        assertEquals(listOf("Your GTI has P0420 stored."), said)
+        assertEquals(CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1"), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aLiveDataToolResultInTheTurnShowsAGauge() = runTest {
+        val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
+        answerer(listOf(summarize), listOf(ModelEvent.Text("It held steady."))).answer(ModelMessage.UserSaid("How was the coolant temperature on that drive?")).words()
+        assertEquals("coolant temperature", cards.deck.value.shown?.subject)
+    }
+
+    @Test
+    fun smallTalkShowsNoCard() = runTest {
+        answerer(listOf(ModelEvent.Text("Any time. Drive safe."))).answer(ModelMessage.UserSaid("Thanks, Otto.")).words()
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+}

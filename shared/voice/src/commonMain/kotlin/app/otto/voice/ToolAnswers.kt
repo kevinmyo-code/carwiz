@@ -13,6 +13,7 @@ class ToolAnswers(
     private val consult: ConsultTool,
     private val feedback: FeedbackTool,
     private val watch: DriveCallWatch,
+    private val cards: CallCards,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -26,7 +27,7 @@ class ToolAnswers(
             OttoTool.Consult.toolName -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             OttoTool.WatchDrive.toolName -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
-            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
         }
     }
 

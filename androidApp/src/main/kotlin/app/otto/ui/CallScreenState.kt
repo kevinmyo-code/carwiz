@@ -3,6 +3,7 @@ package app.otto.ui
 import app.otto.ble.BluetoothAsk
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
+import app.otto.voice.CardDeck
 import app.otto.voice.HoldCause
 import app.otto.voice.TranscriptLine
 import kotlin.time.Duration
@@ -17,6 +18,7 @@ data class CallScreenState(
     val muted: Boolean = false,
     val voiceMode: AudioMode = AudioMode.Speaker,
     val bluetooth: BluetoothAsk = BluetoothAsk.Nothing,
+    val deck: CardDeck = CardDeck.Empty,
 ) {
     val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
 
@@ -30,6 +32,8 @@ data class CallScreenState(
     val showsMuted: Boolean get() = muted && mode.spoken && !call.over
 
     val typing: Boolean get() = mode == AudioMode.ChatOnly || showsMuted
+
+    val focus: Boolean get() = mode != AudioMode.ChatOnly
 
     val speakerTap: AudioMode get() = when {
         resumesOnTap -> mode

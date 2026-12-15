@@ -1,0 +1,29 @@
+package app.otto.voice
+
+data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, val owner: CardOwner = CardOwner.NoCar) {
+    val shown: CallCard? get() = cards.getOrNull(front)
+
+    fun showing(card: CallCard): CardDeck {
+        val at = cards.indexOfFirst { it.subject == card.subject && it::class == card::class }
+        val next = if (at < 0) cards + card else cards.mapIndexed { index, held -> if (index == at) card else held }
+        return copy(cards = next, front = if (at < 0) next.lastIndex else at, shows = shows + 1)
+    }
+
+    fun ownedBy(car: CardOwner): CardDeck {
+        if (car == owner) return this
+        val kept = cards.filterNot { it is CallCard.TroubleCode }
+        val gone = kept.size != cards.size
+        return copy(cards = kept, front = if (gone) kept.lastIndex else front, shows = if (gone) shows + 1 else shows, owner = car)
+    }
+
+    fun refreshed(live: LiveWindow): CardDeck = gauges { GaugeLook.of(live, it.name) }
+
+    fun ended(): CardDeck = gauges { GaugeReading.CallEnded }
+
+    private fun gauges(reading: (CallCard.Gauge) -> GaugeReading): CardDeck =
+        copy(cards = cards.map { card -> if (card is CallCard.Gauge) card.copy(reading = reading(card)) else card })
+
+    companion object {
+        val Empty = CardDeck(emptyList(), front = -1, shows = 0)
+    }
+}

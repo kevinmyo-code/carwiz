@@ -41,6 +41,7 @@ class OttoCall(
         if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
     private val watch = DriveCallWatch()
+    private val cards = CallCards()
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
@@ -52,6 +53,7 @@ class OttoCall(
             FeedbackTool(vendors.feedback, recentMarks, log),
             zone,
             watch,
+            cards,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
@@ -66,6 +68,7 @@ class OttoCall(
     val onHold: StateFlow<HoldCause?> = modes.onHold
     val muted: StateFlow<Boolean> = modes.muted
     val voiceMode: StateFlow<AudioMode> = modes.voiceMode
+    val deck: StateFlow<CardDeck> = cards.deck
 
     suspend fun run() {
         val looking = SupervisorJob(currentCoroutineContext()[Job])
@@ -76,9 +79,11 @@ class OttoCall(
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
+            CoroutineScope(currentCoroutineContext() + looking).launch { cards.keepFresh(carTools::live, carTools::car) }
             coordinator.call()
         } finally {
             looking.cancel()
+            cards.ended()
             lasted = started.elapsedNow()
             modes.end()
         }

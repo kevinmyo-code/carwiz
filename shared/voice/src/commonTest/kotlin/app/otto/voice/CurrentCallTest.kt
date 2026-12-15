@@ -97,6 +97,21 @@ class CurrentCallTest {
     }
 
     @Test
+    fun aCallThatShowedACardStillKeepsEveryLineOfItsTranscript() = runTest {
+        val calls = calls(replies = listOf(listOf(ModelEvent.Text("You have P0420. It's the catalyst."))))
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.call.value?.type("Why is my check engine light on?")
+        delay(29_000)
+        assertEquals(listOf("P0420"), calls.call.value?.deck?.value?.cards?.map { it.subject })
+        calls.end()
+        delay(1)
+        val call = kept.single()
+        assertEquals(listOf(Who.User, Who.Otto), call.lines.takeLast(2).map { it.who })
+        assertEquals("You have P0420. It's the catalyst.", (call.lines.last() as PastLine.Said).text)
+    }
+
+    @Test
     fun aCallMadeWithHelpImproveOnIsDueForTrainingAndOneMadeWithItOffIsWithheld() = runTest {
         listOf(true, false).forEach { on ->
             helpImprove = on
