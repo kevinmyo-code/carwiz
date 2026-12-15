@@ -26,6 +26,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 class GarageMaintenanceBookTest {
@@ -67,7 +68,7 @@ class GarageMaintenanceBookTest {
         garage.update { it.add(civic, "Civic").add(moose, "Moose") }
         val result = tools.run(log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500", "confirmed" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
-        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
+        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), savedLog(moose).entries)
         assertEquals(emptyList(), savedLog(civic).entries)
     }

@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 class FirstPersonTest {
@@ -23,7 +24,7 @@ class FirstPersonTest {
     private val adapters = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before, AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.ConnectedNow(null))
     private val now = Instant.parse("2026-12-13T09:00:00Z")
     private val loggedServices = listOf(
-        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call),
+        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call),
         ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(0, now), null, EntrySource.App),
         ServiceEntry(ServiceItem.BrakePads, DoneWhen.About(3, now), null, EntrySource.Call),
     )

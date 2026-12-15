@@ -19,6 +19,7 @@ import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,7 +29,7 @@ class MaintenanceSectionTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
+    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
     private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-13T09:00:00Z")), null, EntrySource.Call)
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary) = compose.setContent {

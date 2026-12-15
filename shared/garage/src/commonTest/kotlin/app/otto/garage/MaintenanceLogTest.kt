@@ -10,13 +10,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.datetime.LocalDate
 
 class MaintenanceLogTest {
     private val now = at(1_800_000_000)
     private val civic = CarId("civic")
     private val corolla = CarId("corolla")
     private val garage = Garage().add(corolla, "Corolla").add(civic, "Civic")
-    private val oilInMarch = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(now - 270.days), Miles(58_000), EntrySource.Call)
+    private val oilInMarch = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 3, 20)), Miles(58_000), EntrySource.Call)
     private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, now), mileage = null, EntrySource.Call)
 
     private fun Garage.log(id: CarId) = checkNotNull(car(id)).maintenance

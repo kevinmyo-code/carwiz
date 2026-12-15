@@ -7,6 +7,7 @@ import app.otto.voice.KnowledgePack
 import app.otto.voice.OwnerReports
 import app.otto.voice.RecallCampaign
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -57,7 +58,7 @@ private fun recall(row: JsonObject): RecallCampaign {
         summary = row.text("summary"),
         consequence = row.text("consequence"),
         remedy = row.text("remedy"),
-        reportedOn = day(row.text("reported_on")),
+        reportedOn = LocalDate.parse(row.text("reported_on")),
         parkIt = row.flag("park_it"),
         parkOutside = row.flag("park_outside"),
         overTheAir = row.flag("over_the_air"),
@@ -72,10 +73,8 @@ private fun component(row: JsonObject) = ComponentReports(
     fires = row.count("fires"),
     injuries = row.count("injuries"),
     deaths = row.count("deaths"),
-    newestFiledOn = day(row.text("newest_filed_on")),
+    newestFiledOn = LocalDate.parse(row.text("newest_filed_on")),
 )
-
-private fun day(date: String): Instant = Instant.parse("${date}T00:00:00Z")
 
 private fun JsonObject.field(name: String): JsonElement = requireNotNull(get(name)) { "$name is missing" }
 
