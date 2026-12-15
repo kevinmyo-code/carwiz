@@ -3,6 +3,7 @@ package app.otto.background
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.core.app.NotificationCompat
 import app.otto.garage.DriveAlert
@@ -31,7 +32,17 @@ class DriveAlertNotificationTest {
     private val notifications = shadowOf(manager)
     private val overheating = DriveAlert.Overheating(116.0)
 
-    private fun allow() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+    private fun allow() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        app.createDriveAlertChannel()
+    }
+
+    private fun assertNotShownBecause(reason: String) {
+        app.postDriveAlert(overheating, Units.Metric, log)
+        assertEquals(emptyList(), posted())
+        assertTrue(lines.any { it.startsWith("Otto/Live alert not shown: $reason") }, lines.joinToString("\n"))
+        assertTrue(lines.none { "alert shown" in it }, lines.joinToString("\n"))
+    }
 
     private fun code(text: String, kind: CodeKind = CodeKind.Stored) = NewCode(DtcCode.parse(text)!!, kind)
 
@@ -79,9 +90,35 @@ class DriveAlertNotificationTest {
 
     @Test
     fun withNotificationsDeniedNothingIsPostedAndTheLogSaysSo() {
-        app.postDriveAlert(overheating, Units.Metric, log)
-        assertEquals(emptyList(), posted())
-        assertTrue(lines.any { it.startsWith("Otto/Live alert not shown: notifications are not allowed") }, lines.joinToString("\n"))
+        app.createDriveAlertChannel()
+        assertNotShownBecause("notifications are not allowed")
+    }
+
+    @Test
+    fun withNotificationsOffForTheAppNothingIsPostedAndTheLogSaysSo() {
+        allow()
+        notifications.setNotificationsEnabled(false)
+        assertNotShownBecause("notifications are off")
+    }
+
+    @Test
+    fun withTheCarAlertsChannelBlockedNothingIsPostedAndTheLogSaysSo() {
+        allow()
+        val carAlerts = manager.notificationChannels.single()
+        manager.createNotificationChannel(NotificationChannel(carAlerts.id, carAlerts.name, NotificationManager.IMPORTANCE_NONE))
+        assertNotShownBecause("the car alerts channel is blocked")
+    }
+
+    @Test
+    fun withoutTheChannelNothingIsPostedAndTheLogSaysSo() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertNotShownBecause("the car alerts channel does not exist")
+    }
+
+    @Test
+    fun theAppMakesTheCarAlertsChannelWithHighImportance() {
+        app.createDriveAlertChannel()
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, manager.notificationChannels.single().importance)
     }
 
     @Test

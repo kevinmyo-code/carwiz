@@ -24,19 +24,18 @@ private const val HOT_NOTIFICATION_ID = 5301
 private const val TRIM_NOTIFICATION_ID = 5302
 private const val SILENT_NOTIFICATION_ID = 5303
 
-fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
-    val manager = NotificationManagerCompat.from(this)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) {
-        return log.write(LogTopic.Live, "alert not shown: notifications are not allowed: $alert")
-    }
-    manager.createNotificationChannel(
+fun Context.createDriveAlertChannel() {
+    NotificationManagerCompat.from(this).createNotificationChannel(
         NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_HIGH)
             .setName(getString(R.string.drive_alert_channel))
             .setDescription(getString(R.string.drive_alert_channel_about))
             .build(),
     )
+}
+
+fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
+    val manager = NotificationManagerCompat.from(this)
+    hiddenBecause(manager)?.let { return log.write(LogTopic.Live, "alert not shown: $it: $alert") }
     val (title, text) = wordsFor(alert, units)
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_otto_dial)
@@ -50,6 +49,19 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
         .build()
     manager.notify(notificationId(alert), notification)
     log.write(LogTopic.Live, "alert shown: $alert")
+}
+
+private fun Context.hiddenBecause(manager: NotificationManagerCompat): String? {
+    val channel = manager.getNotificationChannelCompat(CHANNEL_ID)
+    return when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+            "notifications are not allowed"
+        !manager.areNotificationsEnabled() -> "notifications are off"
+        channel == null -> "the car alerts channel does not exist"
+        channel.importance == NotificationManagerCompat.IMPORTANCE_NONE -> "the car alerts channel is blocked"
+        else -> null
+    }
 }
 
 private fun notificationId(alert: DriveAlert): Int = when (alert) {
