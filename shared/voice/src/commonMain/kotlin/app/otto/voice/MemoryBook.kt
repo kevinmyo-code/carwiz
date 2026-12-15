@@ -53,8 +53,6 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
 
     suspend fun skipped(call: Instant, reason: String): Boolean = change("skip not saved") { it.skipped(call, reason) }
 
-    suspend fun skippedPending(reason: String): Boolean = change("skip of pending calls not saved") { it.skippedPending(reason) }
-
     suspend fun forgetCall(call: Instant): Boolean = change("deleted call not forgotten") { it.forgotCall(call) }
 
     suspend fun forgetAllCalls(): Boolean = change("deleted calls not forgotten") { it.forgotAllCalls() } && dropCopy()

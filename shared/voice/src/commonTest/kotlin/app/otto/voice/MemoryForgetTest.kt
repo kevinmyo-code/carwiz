@@ -120,6 +120,17 @@ class MemoryForgetTest {
     }
 
     @Test
+    fun forgettingEverythingAlsoClearsCallsWhoseDistilGaveUpSoNothingIsLeftUnread() = runTest {
+        val failing = said(today)
+        book.track(failing)
+        repeat(MemoryStore.MOST_ATTEMPTS) { book.failed(failing.started, "model down") }
+        assertEquals(DistillState.GaveUp("model down"), kept().ledger[failing.started])
+        assertTrue(book.forgetEverything())
+        assertEquals(DistillState.Skipped(MemoryStore.FORGOTTEN), kept().ledger[failing.started])
+        assertEquals(emptyList(), (book.recall() as Recall.Known).unread)
+    }
+
+    @Test
     fun aForgetThatChangesNothingWritesNoFile() = runTest {
         assertTrue(book.forgetEverything())
         assertTrue(book.forgetCar(gtiId))

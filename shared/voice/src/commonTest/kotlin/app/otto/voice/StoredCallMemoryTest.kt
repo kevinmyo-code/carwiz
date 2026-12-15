@@ -19,7 +19,8 @@ class StoredCallMemoryTest {
     private val file = FakeMemoryFile()
     private val pastCalls = FakePastCallsFile()
     private val log = VoiceLog {}
-    private val book = MemoryBook(file, FakeUnreadableCopy(), { today }, log)
+    private val copy = FakeUnreadableCopy()
+    private val book = MemoryBook(file, copy, { today }, log)
     private val history = CallHistory(pastCalls, FakeUnreadableCopy(), { today }, log)
     private val shake = aCall(today - 1.hours).copy(
         garageCar = PastCallCar.Own(gtiId),
@@ -91,7 +92,7 @@ class StoredCallMemoryTest {
     }
 
     @Test
-    fun turningTheSwitchOffStopsTheRunningDistilAndTheCallIsNeverSentAgain() = runTest {
+    fun turningTheSwitchOffStopsTheRunningDistilAndTurningItOnSendsTheCallAgain() = runTest {
         var asked = 0
         var stopped = false
         val memory = memory(backgroundScope) { _, _ ->
@@ -110,10 +111,36 @@ class StoredCallMemoryTest {
         remembers.value = false
         runCurrent()
         assertTrue(stopped)
-        assertEquals(DistillState.Skipped(MemoryStore.SWITCHED_OFF), book.kept()!!.ledger[shake.started])
+        assertEquals(DistillState.Pending(0), book.kept()!!.ledger[shake.started])
         remembers.value = true
         runCurrent()
-        assertEquals(1, asked)
+        assertEquals(2, asked)
+    }
+
+    @Test
+    fun turningTheSwitchOffWritesNothingEvenWithACallWaitingForItsDistil() = runTest {
+        val memory = memory(backgroundScope) { _, _ -> awaitCancellation() }
+        history.keep(shake)
+        memory.start()
+        runCurrent()
+        memory.kept(shake)
+        runCurrent()
+        val before = file.text
+        remembers.value = false
+        runCurrent()
+        assertEquals(before, file.text)
+    }
+
+    @Test
+    fun turningTheSwitchOffLeavesADamagedFileAsItIsAndSetsNothingAside() = runTest {
+        file.text = "{ not json"
+        val memory = memory(backgroundScope, learnsTheShake)
+        memory.start()
+        runCurrent()
+        remembers.value = false
+        runCurrent()
+        assertEquals("{ not json", file.text)
+        assertNull(copy.text)
     }
 
     @Test
