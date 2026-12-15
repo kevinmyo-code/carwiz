@@ -13,6 +13,10 @@ sealed interface ModelMessage {
         data object BluetoothAllowed : AppNoticed {
             override val text = SetupReport.PERMISSION_ALLOWED
         }
+
+        data class Drive(val alerts: List<CarAlert>) : AppNoticed {
+            override val text get() = DriveNotice.text(alerts)
+        }
     }
 
     data class AppRan(val text: String) : ModelMessage

@@ -1,11 +1,16 @@
 package app.otto.voice
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+
 interface CarTools {
     fun car(): CarSnapshot
 
     fun adapter(): AdapterSeen
 
     fun live(): LiveWindow
+
+    val alerts: Flow<CarAlert> get() = emptyFlow()
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 

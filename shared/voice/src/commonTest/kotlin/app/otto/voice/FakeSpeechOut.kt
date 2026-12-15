@@ -19,6 +19,7 @@ class FakeSpeechOut(
     val speakStartedAtMs = mutableListOf<Long>()
     val apologisedAtMs = mutableListOf<Long>()
     val apologisedTo = mutableListOf<TurnAsker>()
+    val askers = mutableListOf<TurnAsker>()
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
@@ -40,8 +41,9 @@ class FakeSpeechOut(
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
+        askers += asker
         if (speakStartedAtMs.lastIndex in failingSpeaks) throw VendorTimeout(VendorWait.TextToSpeechFirstAudio)
         reply.collect {
             spoken += it.words

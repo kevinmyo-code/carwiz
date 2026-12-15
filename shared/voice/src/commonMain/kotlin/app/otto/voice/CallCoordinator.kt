@@ -44,7 +44,7 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var openingOwed = false
     private var userTalking = false
-    private val notices = AppNotices(answerer, speechOut) { holds.trySend(it) }
+    private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.trySend(TurnEvent.NoticeDue) }
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
 
     suspend fun call() {
@@ -145,7 +145,11 @@ class CallCoordinator(
                     lines.userSent(event.turn)
                     reply = answer(TurnAsker.User, { event.turn })
                 }
-                is TurnEvent.Noticed -> noticed(event)
+                is TurnEvent.Noticed -> {
+                    notices.add(event.turn)
+                    noticed()
+                }
+                TurnEvent.NoticeDue -> noticed()
             }
             last = event
         }
@@ -166,11 +170,11 @@ class CallCoordinator(
         if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
     }
 
-    private suspend fun CoroutineScope.noticed(event: TurnEvent.Noticed) {
+    private suspend fun CoroutineScope.noticed() {
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
-        if (!notices.due(this, event, userBusy, reply)) return
+        val turn = notices.due(this, userBusy, reply) ?: return
         timer.appTurnStarted()
-        reply = answer(TurnAsker.App, { event.turn })
+        reply = answer(TurnAsker.of(turn), { turn })
     }
 
     private fun userStarted(reason: CutReason) {
@@ -344,7 +348,7 @@ class CallCoordinator(
         recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
-                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard) { callState.value = CallState.Speaking } })
+                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker) { callState.value = CallState.Speaking } })
                 try {
                     answer.collect { words.send(it) }
                 } finally {

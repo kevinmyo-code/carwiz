@@ -40,6 +40,7 @@ class OttoCall(
         recentMarks.mark(mark)
         if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
+    private val watch = DriveCallWatch()
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
@@ -50,6 +51,7 @@ class OttoCall(
             vendors.model, carTools, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
             FeedbackTool(vendors.feedback, recentMarks, log),
             zone,
+            watch,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
@@ -69,6 +71,7 @@ class OttoCall(
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetoothRefusals.collect { modes.bluetoothRefused() } }
+            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { carTools.alerts.collect(::noticeIfSpoken) }
             modes.begin()
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
@@ -81,6 +84,12 @@ class OttoCall(
             modes.end()
         }
     }
+
+    private fun noticeIfSpoken(alert: CarAlert) {
+        if (watch.speaks(alert)) coordinator.notice(ModelMessage.AppNoticed.Drive(listOf(alert)))
+    }
+
+    fun speaks(alert: CarAlert): Boolean = modes.mode.value.spoken && watch.speaks(alert)
 
     private fun follow(hold: CallHold) {
         when (hold) {

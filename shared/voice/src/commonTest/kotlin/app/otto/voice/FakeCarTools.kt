@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 class FakeCarTools(
     private val results: Map<String, String> = emptyMap(),
@@ -14,6 +16,8 @@ class FakeCarTools(
     private val windowAfter: Map<String, LiveWindow> = emptyMap(),
 ) : CarTools {
     val ran = mutableListOf<ModelEvent.ToolCall>()
+    val raised = MutableSharedFlow<CarAlert>(extraBufferCapacity = 8)
+    override val alerts: Flow<CarAlert> get() = raised
     var quickCheckOffers = 0
         private set
 

@@ -1,0 +1,30 @@
+package app.otto.voice
+
+import app.otto.model.TemperatureUnit
+import kotlin.time.Duration
+
+sealed interface CarAlert {
+    val kind: AlertKind
+
+    data class HotEngine(val coolant: Int, val limit: Int, val unit: TemperatureUnit) : CarAlert {
+        override val kind get() = AlertKind.Heat
+    }
+
+    data class NewCodes(val codes: List<NewCarCode>) : CarAlert {
+        override val kind get() = AlertKind.Codes
+    }
+
+    data class TrimMoved(val bank: Int, val from: Double, val to: Double) : CarAlert {
+        override val kind get() = AlertKind.Trim
+    }
+
+    data class TrimBeyond(val bank: Int, val total: Double, val heldFor: Duration) : CarAlert {
+        override val kind get() = AlertKind.Trim
+    }
+
+    data class CarSilent(val silentFor: Duration) : CarAlert {
+        override val kind get() = AlertKind.Silence
+    }
+}
+
+data class NewCarCode(val code: CarCode, val pending: Boolean)

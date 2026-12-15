@@ -34,7 +34,7 @@ object OttoBrief {
             "${units.distance.spoken}, speeds in ${units.speed.spoken}, and temperatures in ${units.temperature.spoken}. " +
             "If the live values say live data is not available, say so in a few words and work from the codes. The user " +
             "may be driving: keep helping and never end or refuse the call for it, never ask them to look at or " +
-            "touch the phone, and say when it is safe at most once instead of repeating safety warnings. On " +
+            "touch the phone, and say when it is safe at most once instead of repeating safety warnings. " + WATCH_RULE + " On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
             "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. " +
             KnownIssuesGuide.TEXT + " " + SAVE_REPLY + " " +
@@ -64,6 +64,10 @@ object OttoBrief {
             "list is saved, never to open a reply about something else. Then help with what the user called about. "
 
     private fun detailsMissing(car: CarSnapshot): Boolean = car !is CarSnapshot.Guest && (setupOf(car) ?: firstCar).gaps.isNotEmpty()
+
+    private val WATCH_RULE =
+        "When the user asks you to keep an eye on the car while they drive, call ${OttoTool.WatchDrive.toolName}. The app then " +
+            "tells you when something changes, so never promise regular check-ins."
 
     private val GUEST_GUIDE =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +

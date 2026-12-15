@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 
 class CallCarTools(
@@ -29,6 +30,8 @@ class CallCarTools(
     }
 
     override fun adapter(): AdapterSeen = garage.adapter()
+
+    override val alerts: Flow<CarAlert> get() = garage.alerts
 
     override fun live(): LiveWindow = garage.live().let { live ->
         val car = chosen
@@ -95,7 +98,7 @@ class CallCarTools(
         OttoTool.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
         OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
         OttoTool.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
-        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
+        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.WatchDrive, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {

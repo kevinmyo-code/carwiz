@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -12,29 +13,31 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class AppNotices(
     private val answerer: Answerer,
     private val speechOut: SpeechOut,
-    private val resend: (TurnEvent.Noticed) -> Unit,
+    now: () -> TimeMark,
+    private val resend: () -> Unit,
 ) {
-    @Volatile private var pending: TurnEvent.Noticed? = null
+    private val queue = NoticeQueue(now)
+    @Volatile private var queued = false
     private var waiting: Job? = null
 
     fun quiet() {
-        pending?.let { resend(it.copy(again = true)) }
+        if (queued) resend()
     }
 
-    fun due(scope: CoroutineScope, event: TurnEvent.Noticed, userBusy: Boolean, talk: OttoTalk?): Boolean {
-        if (event.again && pending == null) return false
-        if (!answerer.answers(event.turn)) {
-            pending = null
-            return false
-        }
-        pending = event
-        if (userBusy) return false
+    fun add(turn: ModelMessage.AppNoticed) {
+        queue.add(turn)
+        queued = true
+    }
+
+    fun due(scope: CoroutineScope, userBusy: Boolean, talk: OttoTalk?): ModelMessage.AppNoticed? {
+        queue.keepOnlyDue(answerer::answers)
+        queued = !queue.isEmpty
+        if (!queued || userBusy) return null
         if (talk?.active == true || speechOut.playing) {
             waitFor(scope, talk)
-            return false
+            return null
         }
-        pending = null
-        return true
+        return queue.take().also { queued = !queue.isEmpty }
     }
 
     private fun waitFor(scope: CoroutineScope, talk: OttoTalk?) {
