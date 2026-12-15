@@ -305,9 +305,9 @@ What each delete removes:
 
 `CarId` moved to `shared/model` in #208. Otto reads each car's scan history since #211, and the privacy policy lists it among what goes to Gemini during a call.
 
-### Step 1: memory in every build
+### Step 1: memory in debug builds
 
-This plan first kept release builds on `NothingRemembered` until step 2. As built in #290, every Android build wires memory: `OttoApplication.kt` builds `CallMemory` over `memory/memory.json`, and `VendorWiring.kt` builds the `GeminiCallDistiller`. Release builds therefore remember calls before the screen, the switch, and the policy text of step 2 land. The iPhone build keeps `NothingRemembered`.
+Decided, Kevin 2026-12-15, on #290: memory runs in debug builds only until step 2 lands, and release builds stay on `NothingRemembered`, so step 1 needs no switch. The `REMEMBERS_CALLS` field in `androidApp/build.gradle.kts` decides it per build type, as `GEMINI_API_KEY` does for the direct route. A debug build gets `StoredCallMemory`: `OttoApplication.kt` keeps `memory/memory.json`, tracks each saved call, and runs the `GeminiCallDistiller` that `VendorWiring.kt` builds. A release build gets `NoCallMemory`: no store, no distil, and no after-call hook. `MemoryWiringTest` pins the debug wiring, and `ReleaseMemoryTest` in `testReleaseUnitTest` pins release. The iPhone build keeps `NothingRemembered`.
 
 The step 1 pull request:
 
