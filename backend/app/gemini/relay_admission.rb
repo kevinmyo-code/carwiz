@@ -27,14 +27,14 @@ class RelayAdmission
 
   def count_turn
     count = @install.count_turn(@turn_id, day: Date.current, cap: @cap)
-    over_limit(count.over_limit) if count.outcome == :refused
+    over_limit(count.usage) if count.outcome == :refused
   end
 
   def live
     @install.still_kept!
     voice = TurnCap.user
     used = @install.turns_on(Date.current)
-    over_limit(voice.over_limit(used)) if used >= voice.limit
+    over_limit(voice.usage(used)) if used >= voice.limit
   end
 
   def warm_up = nil

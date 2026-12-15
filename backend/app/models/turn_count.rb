@@ -5,7 +5,5 @@ TurnCount = Data.define(:outcome, :used, :cap) do
     counted ? :recharged : :counted
   end
 
-  def limit = cap.limit
-
-  def over_limit = cap.over_limit(used)
+  def usage = cap.usage(used)
 end

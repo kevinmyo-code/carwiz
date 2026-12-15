@@ -27,7 +27,7 @@ class AlertTurnCapTest < ActiveSupport::TestCase
     assert_equal :counted, count("alert-30", TurnCap.alert).outcome
     refused = count("alert-31", TurnCap.alert)
     assert_equal :refused, refused.outcome
-    assert_equal({ alert_turns_today: 30, daily_alert_turn_limit: 30 }, refused.over_limit)
+    assert_equal({ alert_turns_today: 30, daily_alert_turn_limit: 30 }, refused.usage)
     assert_equal 30, @install.turns_on(@today, TurnCap::ALERT)
   end
 
@@ -48,7 +48,7 @@ class AlertTurnCapTest < ActiveSupport::TestCase
     use_up(TurnCap.user)
 
     limit = Rails.configuration.x.daily_turn_limit
-    assert_equal({ turns_today: limit, daily_turn_limit: limit }, count("one-too-many", TurnCap.user).over_limit)
+    assert_equal({ turns_today: limit, daily_turn_limit: limit }, count("one-too-many", TurnCap.user).usage)
   end
 
   test "a turn charged again keeps the kind it was first counted as" do

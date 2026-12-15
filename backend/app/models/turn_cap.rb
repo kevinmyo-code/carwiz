@@ -12,5 +12,5 @@ class TurnCap < Data.define(:kind, :limit, :used_key, :limit_key)
 
   def for_turn(counted) = counted.nil? || counted.kind == kind ? self : TurnCap.of(counted.kind)
 
-  def over_limit(used) = { used_key => used, limit_key => limit }
+  def usage(used) = { used_key => used, limit_key => limit }
 end
