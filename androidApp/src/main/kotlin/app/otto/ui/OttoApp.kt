@@ -51,6 +51,7 @@ fun OttoApp(
     viewModel: GarageViewModel,
     calls: CallViewModel,
     history: PastCallsViewModel,
+    memory: MemoryViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
     units: Units,
@@ -59,6 +60,8 @@ fun OttoApp(
     onChooseAppearance: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    remembers: Boolean,
+    onRemembers: (Boolean) -> Unit,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,6 +135,9 @@ fun OttoApp(
                         onChooseAppearance,
                         helpImprove,
                         onHelpImprove,
+                        remembers,
+                        onRemembers,
+                        onOpenMemory = { route = Route.Memory },
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
@@ -139,6 +145,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
+                    route == Route.Memory -> MemoryRoute(memory, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
                         onSave = { name, vin ->
                             viewModel.addCar(name, vin)

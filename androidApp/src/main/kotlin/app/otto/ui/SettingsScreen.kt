@@ -36,6 +36,9 @@ fun SettingsScreen(
     onChoose: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    remembers: Boolean,
+    onRemembers: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit,
     deleteData: DeleteData,
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
@@ -61,6 +64,8 @@ fun SettingsScreen(
         }
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.gutter)) {
             SectionTitle(stringResource(R.string.settings_data))
+            SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
+            SecondButton(stringResource(R.string.memory_open), onOpenMemory, Modifier.fillMaxWidth())
             Muted(stringResource(R.string.delete_my_data_about))
             SecondButton(stringResource(R.string.delete_my_data), deleteDataActions.onAsk, Modifier.fillMaxWidth())
             Muted(stringResource(R.string.delete_uploads_about))
@@ -109,6 +114,9 @@ private fun SettingsPreview() {
             onChoose = {},
             helpImprove = true,
             onHelpImprove = {},
+            remembers = true,
+            onRemembers = {},
+            onOpenMemory = {},
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,

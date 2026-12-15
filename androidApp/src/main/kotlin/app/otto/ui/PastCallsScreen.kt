@@ -85,14 +85,6 @@ private fun DeleteAllButton(onClick: () -> Unit) {
     QuietButton(stringResource(R.string.delete_all_calls), onClick, Modifier.padding(horizontal = OttoSpace.gutter))
 }
 
-@Composable
-private fun Note(text: String, line: String? = null) {
-    Column(Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-        Text(text, style = OttoTheme.type.body, color = OttoTheme.colors.ink)
-        line?.let { Muted(it) }
-    }
-}
-
 @PreviewLightDark
 @Composable
 private fun PastCallsPreview() {

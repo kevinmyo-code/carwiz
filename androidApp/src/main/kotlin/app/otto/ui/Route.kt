@@ -27,6 +27,10 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data object Memory : Route {
+        override val back: Route = Settings
+    }
+
     data object PastCalls : Route {
         override val back: Route = Home
     }
@@ -38,7 +42,7 @@ sealed interface Route {
     companion object {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings, "past-calls" to PastCalls)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
             save = { route ->

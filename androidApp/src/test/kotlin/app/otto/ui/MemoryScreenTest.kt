@@ -1,0 +1,161 @@
+package app.otto.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import app.otto.model.CarId
+import app.otto.theme.OttoTheme
+import app.otto.voice.CallNote
+import app.otto.voice.DistillState
+import app.otto.voice.IssueState
+import app.otto.voice.MemoryId
+import app.otto.voice.MemoryItem
+import app.otto.voice.MemoryShelf
+import app.otto.voice.MemoryStore
+import app.otto.voice.Remembered
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MemoryScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val call = Instant.parse("2026-12-12T09:00:00Z")
+    private val gti = CarId("gti")
+    private val gone = CarId("gone")
+    private val forgotten = mutableListOf<MemoryItem>()
+    private var forgotAll = 0
+
+    private val store = MemoryStore(
+        memories = listOf(
+            Remembered.AboutUser(MemoryId("u1"), "Drives the highway to work", call, setOf(call)),
+            Remembered.AboutCar(MemoryId("c1"), "Runs winter tyres", call, setOf(call), gti),
+            Remembered.OpenIssue(MemoryId("i1"), "Shakes above 60 mph", call, setOf(call), gti, IssueState.Open),
+            Remembered.OpenIssue(MemoryId("i2"), "Squeaky brakes", call, setOf(call), gone, IssueState.Resolved(call)),
+        ),
+        notes = listOf(CallNote(call, gti, "Asked about a shake at speed")),
+        ledger = mapOf(call to DistillState.Done, call + 1.days to DistillState.Pending(0), call + 2.days to DistillState.GaveUp("timeout")),
+    )
+
+    private fun reach(matcher: SemanticsMatcher) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+
+    private fun show(shelf: MemoryShelf, remembers: Boolean = true, failed: Boolean = false) = compose.setContent {
+        OttoTheme {
+            MemoryScreen(
+                shelf = shelf,
+                remembers = remembers,
+                carNames = mapOf(gti to "Daily driver"),
+                failed = failed,
+                onForget = { forgotten += it },
+                onForgetEverything = { forgotAll++ },
+                onBack = {},
+                modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+            )
+        }
+    }
+
+    @Test
+    fun itListsFactsIssuesAndNotesUnderYouAndEachCar() {
+        show(MemoryShelf.Kept(store))
+        compose.onNodeWithText("ABOUT YOU").assertExists()
+        compose.onNodeWithText("Drives the highway to work").assertExists()
+        compose.onNodeWithText("DAILY DRIVER").assertExists()
+        compose.onNodeWithText("Runs winter tyres").assertExists()
+        compose.onNodeWithText("Shakes above 60 mph").assertExists()
+        compose.onNodeWithText("OPEN ISSUE").assertExists()
+        reach(hasText("A CAR NO LONGER IN YOUR GARAGE"))
+        compose.onNodeWithText("A CAR NO LONGER IN YOUR GARAGE").assertExists()
+        reach(hasText("CLOSED"))
+        compose.onNodeWithText("CLOSED").assertExists()
+        reach(hasText("Asked about a shake at speed"))
+        compose.onNodeWithText("Asked about a shake at speed").assertExists()
+    }
+
+    @Test
+    fun itSaysWhichCallsItCouldNotTakeNotesFrom() {
+        show(MemoryShelf.Kept(store))
+        reach(hasText("NOTES NOT TAKEN"))
+        compose.onNodeWithText("NOTES NOT TAKEN").assertExists()
+        reach(hasText("are not ready yet", substring = true))
+        compose.onNodeWithText("are not ready yet", substring = true).assertExists()
+        reach(hasText("Otto could not take notes from your call on", substring = true))
+        compose.onNodeWithText("Otto could not take notes from your call on", substring = true).assertExists()
+    }
+
+    @Test
+    fun forgettingAFactOrANoteForgetsOnlyThatItem() {
+        show(MemoryShelf.Kept(store))
+        compose.onNodeWithContentDescription("Forget Runs winter tyres").performClick()
+        reach(hasContentDescription("Forget Asked about a shake at speed"))
+        compose.onNodeWithContentDescription("Forget Asked about a shake at speed").performClick()
+        assertEquals(listOf(MemoryItem.Learned(MemoryId("c1")), MemoryItem.Note(call)), forgotten)
+    }
+
+    @Test
+    fun forgetEverythingAsksFirst() {
+        show(MemoryShelf.Kept(store))
+        reach(hasText("Forget everything"))
+        compose.onNodeWithText("Forget everything").performClick()
+        assertEquals(0, forgotAll)
+        compose.onNodeWithText("Forget everything?").assertExists()
+        compose.onNodeWithText("Forget").performClick()
+        assertEquals(1, forgotAll)
+    }
+
+    @Test
+    fun cancellingForgetEverythingForgetsNothing() {
+        show(MemoryShelf.Kept(store))
+        reach(hasText("Forget everything"))
+        compose.onNodeWithText("Forget everything").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(0, forgotAll)
+        compose.onNodeWithText("Forget everything?").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheSwitchOffItStillListsAndForgetsWhatIsKept() {
+        show(MemoryShelf.Kept(store), remembers = false)
+        compose.onNodeWithText("Remember between calls is off.").assertExists()
+        compose.onNodeWithContentDescription("Forget Drives the highway to work").performClick()
+        assertEquals(listOf<MemoryItem>(MemoryItem.Learned(MemoryId("u1"))), forgotten)
+    }
+
+    @Test
+    fun anEmptyStoreSaysNothingYetAndOffersNoForgetEverything() {
+        show(MemoryShelf.Kept(MemoryStore.Empty))
+        compose.onNodeWithText("Nothing yet.").assertExists()
+        compose.onNodeWithText("Forget everything").assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnreadableStoreSaysSoNeverNothingYetAndCanStillBeForgotten() {
+        show(MemoryShelf.Unreadable)
+        compose.onNodeWithText("Otto could not read the notes from your calls.").assertExists()
+        compose.onNodeWithText("Nothing yet.").assertDoesNotExist()
+        compose.onNodeWithText("Forget everything").performClick()
+        compose.onNodeWithText("Forget").performClick()
+        assertEquals(1, forgotAll)
+    }
+
+    @Test
+    fun aForgetThatFailedSaysSo() {
+        show(MemoryShelf.Kept(store), failed = true)
+        compose.onNodeWithText("Otto could not change the notes. Try again.").assertExists()
+    }
+}
