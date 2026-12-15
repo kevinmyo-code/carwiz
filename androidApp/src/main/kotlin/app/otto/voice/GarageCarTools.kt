@@ -5,6 +5,7 @@ import app.otto.car.storedFrame
 import app.otto.car.testResults
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
@@ -29,8 +30,11 @@ class GarageCarTools(
     private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
+    private val ownCar: () -> CarId?,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
+
+    override fun cardOwner(): CardOwner = ownCar()?.let(CardOwner::Own) ?: CardOwner.NoCar
 
     override fun adapter(): AdapterSeen = adapterSeen()
 

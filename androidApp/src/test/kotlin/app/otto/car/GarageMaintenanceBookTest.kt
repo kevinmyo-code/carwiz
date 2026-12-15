@@ -57,6 +57,7 @@ class GarageMaintenanceBookTest {
         tests = { CallRead.NoAdapter },
         now = { now },
         { TimeZone.UTC },
+        ownCar = { garage.garage.value?.ownCar },
     )
 
     private fun log(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("log_service", mapOf(*arguments))
