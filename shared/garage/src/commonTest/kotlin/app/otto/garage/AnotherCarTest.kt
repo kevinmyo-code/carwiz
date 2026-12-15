@@ -2,9 +2,12 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.CriticalDetail
+import app.otto.model.Miles
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 class AnotherCarTest {
@@ -27,10 +30,16 @@ class AnotherCarTest {
     )
 
     @Test
-    fun pickingAnotherCarKeepsTheGarageCarForTheCallToSwitchBackTo() {
+    fun pickingAnotherCarKeepsTheGarageCarItReturnsToButNoGarageCarIsSelected() {
         val picked = Garage().add(civic, "Civic").add(corolla, "Corolla").selectAnotherCar()
-        assertEquals(SelectedCar.AnotherCar(corolla), picked.selected)
-        assertEquals(corolla, picked.ownCar)
+        assertEquals(SelectedCar.AnotherCar(returnsTo = corolla), picked.selected)
+        assertNull(picked.ownCar)
+    }
+
+    @Test
+    fun detailsHeardWhileAnotherCarIsPickedChangeNoGarageCarAndAddNone() {
+        val picked = Garage().add(civic, "Civic").selectAnotherCar()
+        assertEquals(picked, picked.hear(pacifica, Miles(64_000), setOf(CriticalDetail.Engine), at(2_000), CarId("new")))
     }
 
     @Test

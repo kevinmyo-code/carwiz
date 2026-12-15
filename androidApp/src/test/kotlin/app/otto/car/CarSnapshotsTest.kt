@@ -106,8 +106,8 @@ class CarSnapshotsTest {
     }
 
     @Test
-    fun withAnotherCarPickedTheGarageCarIsStillTheOneACallSwitchesBackTo() {
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown), carSnapshot(Garage(cars = listOf(car("GTI")), selected = SelectedCar.AnotherCar(CarId("GTI"))), at, Units.UsCustomary))
+    fun withAnotherCarPickedTheGarageSnapshotHoldsNoGarageCar() {
+        assertEquals(CarSnapshot.NoCar, carSnapshot(Garage(cars = listOf(car("GTI")), selected = SelectedCar.AnotherCar(CarId("GTI"))), at, Units.UsCustomary))
     }
 
     @Test

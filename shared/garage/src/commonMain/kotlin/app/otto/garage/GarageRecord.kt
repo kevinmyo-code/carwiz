@@ -39,7 +39,7 @@ internal data class GarageRecord(
 
     companion object {
         fun of(garage: Garage) =
-            GarageRecord(garage.cars.map(CarRecord::of), garage.ownCar?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
+            GarageRecord(garage.cars.map(CarRecord::of), garage.selected.kept?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) })
     }
 }
 

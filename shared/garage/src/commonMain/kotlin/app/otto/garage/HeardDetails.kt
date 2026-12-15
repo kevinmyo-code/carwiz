@@ -10,6 +10,7 @@ import app.otto.model.known
 import kotlin.time.Instant
 
 fun Garage.hear(details: CarDetails, odometer: Miles?, notKnown: Set<CriticalDetail>, at: Instant, newCar: CarId): Garage {
+    if (selected is SelectedCar.AnotherCar) return this
     val picked = ownCar?.takeIf { car(it) != null }
     val id = picked ?: newCar
     val onto = if (picked == null) add(newCar, UNNAMED_CAR) else this

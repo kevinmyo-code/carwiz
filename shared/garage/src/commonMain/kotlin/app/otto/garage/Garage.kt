@@ -49,7 +49,7 @@ data class Garage(
     val selected: SelectedCar? = null,
     val adapters: Map<String, AdapterProfile> = emptyMap(),
 ) {
-    val ownCar: CarId? get() = selected?.ownCar
+    val ownCar: CarId? get() = (selected as? SelectedCar.Own)?.car
 
     fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
 
@@ -60,7 +60,7 @@ data class Garage(
 
     fun delete(id: CarId): Garage {
         val left = cars.filterNot { it.id == id }
-        return copy(cars = left, selected = selected.withOwnCar(ownCar.takeIf { it != id } ?: left.firstOrNull()?.id))
+        return copy(cars = left, selected = selected.keeping(selected.kept.takeIf { it != id } ?: left.firstOrNull()?.id))
     }
 
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage {
@@ -88,7 +88,7 @@ data class Garage(
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = SelectedCar.Own(id))
 
-    fun selectAnotherCar(): Garage = copy(selected = SelectedCar.AnotherCar(ownCar))
+    fun selectAnotherCar(): Garage = copy(selected = SelectedCar.AnotherCar(selected.kept))
 
     fun receive(scan: Scan, target: FilingTarget?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value

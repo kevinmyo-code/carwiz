@@ -19,7 +19,9 @@ internal object CarDetailsTool {
         )
         val saved = savedWords(kept)
         if (saved.isEmpty() && kept.notKnown.isEmpty()) return ToolAnswer.Told((listOf("Nothing was saved.") + forTheUser).joinToString(" "))
-        val newCar = book.save(kept.details, kept.odometer?.said?.miles, kept.notKnown) == SavedOn.NewCar
+        val savedOn = book.save(kept.details, kept.odometer?.said?.miles, kept.notKnown)
+        if (savedOn == SavedOn.NothingSaved) return ToolAnswer.Told(CallCarTools.NOT_SAVED)
+        val newCar = savedOn == SavedOn.NewCar
         val told = (listOf(savedLine(kept, saved, newCar)) + forTheUser).joinToString(" ")
         if (forTheUser.isNotEmpty()) return ToolAnswer.Told(told)
         return ToolAnswer.Saved(told, CleanSave.Details(newCar, kept.details, kept.odometer?.said, kept.notKnown))
