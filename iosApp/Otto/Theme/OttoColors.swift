@@ -15,6 +15,9 @@ enum OttoColors {
     static let onCall = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
     static let hangUp = tone(dark: 0xC92A2A, light: 0xC92A2A)
     static let onHangUp = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
+    static let fault = tone(dark: 0xF5A524, light: 0x8A4B00)
+    static let tickOff = Color(UIColor { traits in traits.userInterfaceStyle == .dark ? rgb(0x2A3036) : .clear })
+    static let tickOffEdge = tone(dark: 0x2A3036, light: 0x7A8188)
 
     private static func tone(dark: UInt32, light: UInt32) -> Color {
         Color(UIColor { traits in traits.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
