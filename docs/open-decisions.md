@@ -35,7 +35,6 @@ The "What is known" column carries a label where the fact was not checked for th
 | Decision | What is known |
 | --- | --- |
 | The Cluster design's open choices | Section 6 of [the Cluster design spec](design/cluster.md#6-not-decided) lists eleven choices the prototype shows but Kevin has not made, such as which appearance a new install starts on. The app starts on Follow system until Kevin chooses. The value is `SavedAppearance.NEW_INSTALL`. |
-| The maintenance quick check | [Issue #154](https://github.com/kevinmyo-code/carwiz/issues/154) proposes three choices for Kevin, and [#165](https://github.com/kevinmyo-code/carwiz/issues/165) adds a fourth. The code follows each proposal until Kevin rules. Otto offers the quick check and does not force it. The first set is oil change, tire rotation, and brake pads, in `ServiceItem`. Otto works out nothing that is due next, so the third choice, general service intervals with a pointer to the owner's manual, is not built. The fourth: `log_service` reads back a service dated more than 5 years ago before saving it. Kevin has not ruled on the 5-year line, `SURE_YEARS` in `LogServiceTool.kt`. |
 | A deeper look's open choices | Kevin ruled the gate in [#158](https://github.com/kevinmyo-code/carwiz/issues/158). The code follows a proposal on nine smaller choices until he rules: a consult with no codes is never reused, an ask runs a consult with any car, any finish other than `STOP` fails, the daily cap of 3 is a constant, a failed consult counts toward the 2 a call, the odometer goes in miles, the ask phrases, the word tables that tell a direct ask from a mention, the pushback phrases, and the yes set, offers may repeat, and the backend treats an unanswered consult as running for 60 s. [A deeper look](architecture.md#a-deeper-look-on-gemini-4-neon) gives each one. |
 
 ## Cloud agent tooling
@@ -70,6 +69,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
+- 2026-12-14. The maintenance quick check ([#154](https://github.com/kevinmyo-code/carwiz/issues/154), [#165](https://github.com/kevinmyo-code/carwiz/issues/165)). Otto offers the check and does not force it: oil change, tire rotation and brake pads. A declined offer comes back after 30 days. Once one item is answered, Otto stops offering unless the user asks to finish. `log_service` reads back a service dated more than 5 years ago before saving it (`SURE_YEARS`). General service intervals are not built.
 - 2026-12-14. Otto's memory follows [the Otto memory plan](proposals/otto-memory.md). Kevin approved every pick on #199 and added one switch. Step 1 builds memory for debug builds, and step 2 adds the screen, the deletes, the policy, and the switch before release builds get it.
   - After each call, the transcript goes to Gemini once more to pick out memories. The privacy policy says so.
   - A "Remember between calls" switch, on by default. Off means no distil and no recall.
