@@ -3,7 +3,7 @@
 
 	python tools/checks/repo_check_selftest.py
 
-The scratch repository holds files on both sides of the size cap, the import rules, the comment rule, and the name rule.
+The scratch repository holds files on both sides of each rule.
 The Ruby cases need `ruby` on PATH, as `repo_check.py` does.
 Each case is (path, text or bytes, the failure locations that `repo_check.py` must list for it).
 The MISSING files are tracked, then deleted before the check runs.
@@ -18,7 +18,10 @@ import tempfile
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
-SCRIPTS = ("repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb")
+SCRIPTS = (
+	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
+	"agent_models.py", "recordings.py", "master_base.py",
+)
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
@@ -267,11 +270,31 @@ CASES = [
 	(f"{VOICE}/demo/Greeting.kt", 'val hi = "Hi, this is Otto."\n', {f"{VOICE}/demo/Greeting.kt:1"}),
 	("shared/voice/src/commonTest/kotlin/app/otto/voice/LineTest.kt", 'val line = "Otto can check that."\n', set()),
 	("androidApp/src/main/kotlin/app/otto/ui/Words.kt", 'val title = "Otto"\n', set()),
+	(
+		".claude/rules/pstack-models.md",
+		"# Never fable.\n"
+		"feature, refactoring: opus high\n"
+		"arena runners: opus high, fable high, inherit-parent\n"
+		"swarm workers: Haiku high\n"
+		"review: sonnet high, auto\n",
+		{".claude/rules/pstack-models.md:3", ".claude/rules/pstack-models.md:4"},
+	),
+	("docs/call.WAV", b"RIFF", {"docs/call.WAV"}),
+	("androidApp/src/test/resources/voice/kevin.m4a", b"ftyp", {"androidApp/src/test/resources/voice/kevin.m4a"}),
+	("tools/logcat-2026-12-14.txt", "I/otto: started\n", {"tools/logcat-2026-12-14.txt"}),
+	("tools/device.log", "otto started\n", {"tools/device.log"}),
+	("androidApp/src/main/assets/fixed_clips/filler_mm_0.wav", b"RIFF", set()),
+	("androidApp/src/main/kotlin/app/otto/ui/LogcatReader.kt", "class LogcatReader\n", set()),
 ]
 
 
 MISSING = ("backend/app/models/gone.rb", f"{MODEL}/Gone.kt")
 WITHOUT_RUBY = [("backend/app/models/plain.rb", "X = 1\n", {"tools/checks/ruby_source.rb"})]
+PULL_REQUEST_REFS = ("GITHUB_BASE_REF", "GITHUB_HEAD_REF")
+INTO_MASTER = [
+	("claude/7-fix", {"master"}),
+	("dev", set()),
+]
 
 
 def write_case(root, path, text):
@@ -310,6 +333,15 @@ def path_without_ruby(shim):
 	return os.pathsep.join(kept)
 
 
+def without_pull_request_refs():
+	return {key: value for key, value in os.environ.items() if key not in PULL_REQUEST_REFS}
+
+
+def into_master(scratch, head):
+	env = {**without_pull_request_refs(), "GITHUB_BASE_REF": "master", "GITHUB_HEAD_REF": head}
+	return run_check(scratch / f"into_master_{head.replace('/', '_')}", [("README.md", "# x\n", set())], env=env)
+
+
 def mismatches(result, cases, missing=()):
 	listed = [line.strip() for line in result.stdout.splitlines()[1:]]
 	locations = {line.split(": ", 1)[0] for line in listed}
@@ -323,20 +355,25 @@ def mismatches(result, cases, missing=()):
 def main():
 	with tempfile.TemporaryDirectory() as scratch:
 		scratch = Path(scratch)
-		result = run_check(scratch / "repo", CASES, MISSING)
-		env = {**os.environ, "PATH": path_without_ruby(scratch / "shim")}
+		result = run_check(scratch / "repo", CASES, MISSING, env=without_pull_request_refs())
+		env = {**without_pull_request_refs(), "PATH": path_without_ruby(scratch / "shim")}
 		without_ruby = run_check(scratch / "without_ruby", WITHOUT_RUBY, env=env)
+		master_runs = [(head, expected, into_master(scratch, head)) for head, expected in INTO_MASTER]
 	failures, listed = mismatches(result, CASES, MISSING)
 	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
 		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
 	failures += [f"without ruby: {line}" for line in mismatches(without_ruby, WITHOUT_RUBY)[0]]
+	for head, expected, run in master_runs:
+		listed_locations = {line.strip().split(": ", 1)[0] for line in run.stdout.splitlines()[1:]}
+		if listed_locations != expected or run.returncode != (1 if expected else 0):
+			failures.append(f"pull request from `{head}` into master: listed {sorted(listed_locations)}, expected {sorted(expected)}")
 	if failures:
 		print(f"repo_check_selftest: {len(failures)} failure(s)")
 		for line in failures:
 			print("  " + line)
 		print(result.stdout + without_ruby.stdout)
 		return 1
-	print(f"repo_check_selftest: ok, {len(CASES) + len(MISSING) + len(WITHOUT_RUBY)} cases")
+	print(f"repo_check_selftest: ok, {len(CASES) + len(MISSING) + len(WITHOUT_RUBY) + len(INTO_MASTER)} cases")
 	return 0
 
 

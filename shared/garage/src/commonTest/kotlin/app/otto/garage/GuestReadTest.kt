@@ -4,7 +4,9 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
+import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
+import app.otto.obd.SinceClearedAsk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -28,6 +30,8 @@ class GuestReadTest {
     private val decoded = mutableListOf<Vin>()
     private var outcome: ScanOutcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
     private var readGate = CompletableDeferred(Unit)
+    private val asked = mutableListOf<ScanAsks>()
+    private val look = ScanUse.Guest(SinceClearedAsk.Skip)
 
     private val lines = mutableListOf<String>()
     private val log = DebugLog { topic, message -> lines += "${topic.tag} $message" }
@@ -37,7 +41,8 @@ class GuestReadTest {
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
-        read = { _, _, _ ->
+        read = { _, _, asks ->
+            asked += asks
             readGate.await()
             Connection.Open(outcome)
         },
@@ -55,7 +60,7 @@ class GuestReadTest {
     fun aGuestReadIsDecodedButNeverReachesTheGarageFile() = runTest {
         civicInTheGarage()
         val before = file.text
-        val end = scanning().read(obdLink, ScanUse.Guest)
+        val end = scanning().read(obdLink, look)
         val looked = assertIs<ReadEnd.Looked>(end)
         assertEquals(VinDecode.Decoded(pacifica, emptySet()), looked.decode)
         assertEquals(codes("P0300"), looked.scan.reads.stored)
@@ -64,10 +69,36 @@ class GuestReadTest {
     }
 
     @Test
+    fun aPrePurchaseGuestReadAsksTheScanForTheReadsSinceTheCodesWereCleared() = runTest {
+        scanning().read(obdLink, ScanUse.Guest(SinceClearedAsk.Read))
+        assertEquals(listOf(SinceClearedAsk.Read), asked.map { it.sinceCleared })
+        assertEquals(emptyList(), lines.filter { corollaVin.value in it })
+    }
+
+    @Test
+    fun aGuestLookAndAnOwnReadSkipTheReadsSinceTheCodesWereCleared() = runTest {
+        scanning().read(obdLink, look)
+        scanning().read(obdLink, target = null)
+        assertEquals(listOf(SinceClearedAsk.Skip, SinceClearedAsk.Skip), asked.map { it.sinceCleared })
+    }
+
+    @Test
+    fun aGuestReadAskedAgainForThePrePurchaseCheckWaitsOnTheReadInFlight() = runTest {
+        readGate = CompletableDeferred()
+        val guided = GuidedConnect(backgroundScope, scanning(), MutableStateFlow(LinkState.Connected(obdLink)), saved, testScheduler.timeSource)
+        assertIs<GuidedStep.StillTrying>(guided.readGuest(within = 1.seconds, SinceClearedAsk.Skip))
+        val again = async { guided.readGuest(within = 8.seconds, SinceClearedAsk.Read) }
+        runCurrent()
+        readGate.complete(Unit)
+        assertIs<GuidedStep.Looked>(again.await())
+        assertEquals(listOf(SinceClearedAsk.Skip), asked.map { it.sinceCleared })
+    }
+
+    @Test
     fun aGuestReadLeavesNoOfferToAddTheCar() = runTest {
         civicInTheGarage()
         val scanning = scanning()
-        scanning.read(obdLink, ScanUse.Guest)
+        scanning.read(obdLink, look)
         assertEquals(ScanState.Idle, scanning.state.value)
     }
 
@@ -75,7 +106,7 @@ class GuestReadTest {
     fun aGuestReadWhoseVinIsAGarageCarsIsFiledOnThatCar() = runTest {
         civicInTheGarage()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
-        val end = scanning().read(obdLink, ScanUse.Guest)
+        val end = scanning().read(obdLink, look)
         assertEquals(civic, assertIs<ReadEnd.Filed>(end).car)
         assertEquals(1, saved.load().car(civic)!!.scans.size)
         assertEquals(emptyList(), decoded)
@@ -84,9 +115,9 @@ class GuestReadTest {
     @Test
     fun aGuestReadLogsOnlyWhetherTheVinWasRead() = runTest {
         civicInTheGarage()
-        scanning().read(obdLink, ScanUse.Guest)
+        scanning().read(obdLink, look)
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null))
-        scanning().read(obdLink, ScanUse.Guest)
+        scanning().read(obdLink, look)
         val leaked = lines.filter { line -> listOf(corollaVin.value, corollaVin.toString(), "Chrysler", "Pacifica").any { it in line } }
         assertEquals(emptyList(), leaked)
         assertEquals(
@@ -115,7 +146,7 @@ class GuestReadTest {
         val scanning = scanning()
         scanning.read(obdLink, target = null)
         outcome = ScanOutcome.AdapterSilent
-        val end = scanning.read(obdLink, ScanUse.Guest)
+        val end = scanning.read(obdLink, look)
         assertEquals(codes("P0300"), assertIs<ReadEnd.Looked>(end).scan.reads.stored)
         assertEquals(ScanState.Idle, scanning.state.value)
     }
@@ -126,10 +157,10 @@ class GuestReadTest {
         radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
         val watch = guidedWatch(radio)
         civicInTheGarage()
-        watch.scanning.read(obdLink, ScanUse.Guest)
+        watch.scanning.read(obdLink, look)
         runCurrent()
         val before = file.text
-        val step = assertIs<GuidedStep.Looked>(watch.guided.readGuest(within = 8.seconds))
+        val step = assertIs<GuidedStep.Looked>(watch.guided.readGuest(within = 8.seconds, SinceClearedAsk.Skip))
         assertEquals(obdLink, step.adapter)
         assertEquals(listOf(obdLink), radio.connected)
         assertEquals(before, file.text)
@@ -140,7 +171,7 @@ class GuestReadTest {
         saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
         val before = file.text
         val scanning = scanning()
-        assertIs<ReadEnd.Looked>(scanning.read(obdLink, ScanUse.Guest))
+        assertIs<ReadEnd.Looked>(scanning.read(obdLink, look))
         scanning.refresh(obdLink)
         assertEquals(before, file.text)
         assertEquals(emptyList(), saved.load().car(CarId("told"))!!.scans)
@@ -153,7 +184,7 @@ class GuestReadTest {
         saved.update { it.select(civic) }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
         val scanning = scanning()
-        scanning.read(obdLink, ScanUse.Guest)
+        scanning.read(obdLink, look)
         val before = file.text
         scanning.refresh(obdLink)
         assertEquals(before, file.text)
@@ -164,7 +195,7 @@ class GuestReadTest {
     fun aRefreshAfterAGuestReadStillFilesAnExactVinMatch() = runTest {
         civicInTheGarage()
         val scanning = scanning()
-        scanning.read(obdLink, ScanUse.Guest)
+        scanning.read(obdLink, look)
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
         scanning.refresh(obdLink)
         assertEquals(1, saved.load().car(civic)!!.scans.size)
@@ -215,7 +246,7 @@ class GuestReadTest {
         val callUp = MutableStateFlow(true)
         val watch = guidedWatch(radio, callUp)
         civicInTheGarage()
-        watch.scanning.read(obdLink, ScanUse.Guest)
+        watch.scanning.read(obdLink, look)
         runCurrent()
         assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
         assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())

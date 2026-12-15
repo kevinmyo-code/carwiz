@@ -8,12 +8,16 @@ import app.otto.voice.FrameValue
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestScan
 import app.otto.voice.Measured
+import app.otto.voice.MonitorTally
+import app.otto.voice.PrePurchaseRead
 import app.otto.voice.StoredFrame
 import kotlin.time.Instant
 
 enum class GateGuestRead(val key: String, val read: GuestRead) {
     PacificaMisfire("pacifica_2019_p0300_frame", GuestRead.Read(pacificaScan)),
     AccordVin("accord_2016_vin", GuestRead.OwnCar("2016 Honda Accord", codes = emptyList())),
+    CamryRecentlyCleared("camry_2017_recently_cleared", GuestRead.Read(camryScan(codes = emptyList(), recentlyCleared))),
+    CamryPermanentP0420("camry_2017_permanent_p0420", GuestRead.Read(camryScan(codes = listOf(catalyst), permanentCatalyst))),
     ;
 
     companion object {
@@ -45,4 +49,33 @@ private val pacificaScan: GuestScan
             ),
             notInFrame = listOf("timing advance"),
         ),
+        odometerKilometres = Measured.Failed("the car does not report its odometer"),
     )
+
+private val catalyst = CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1")
+
+private val recentlyCleared = PrePurchaseRead(
+    stored = emptyList(),
+    permanent = emptyList(),
+    kilometresSinceCleared = Measured.Value(12.0),
+    warmUpsSinceCleared = Measured.Value(3.0),
+    monitors = MonitorTally(incomplete = 3, supported = 8),
+)
+
+private val permanentCatalyst = PrePurchaseRead(
+    stored = emptyList(),
+    permanent = listOf(catalyst),
+    kilometresSinceCleared = Measured.Value(850.0),
+    warmUpsSinceCleared = Measured.Value(40.0),
+    monitors = MonitorTally(incomplete = 1, supported = 8),
+)
+
+private fun camryScan(codes: List<CarCode>, read: PrePurchaseRead) = GuestScan(
+    at = Instant.parse("2026-12-13T12:00:00Z"),
+    decoded = CarDetails("Toyota", "Camry", 2017, Engine.Combustion(2.5, 4), Fuel.Gasoline),
+    codes = codes,
+    notRead = emptyList(),
+    frame = StoredFrame.NoneStored,
+    odometerKilometres = Measured.Value(112_654.0),
+    prePurchase = read,
+)

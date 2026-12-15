@@ -91,6 +91,7 @@ You can ask Otto about a car that is not yours, such as a friend's car or a car 
 - What you tell Otto about the guest car, such as its make, model, and year, goes to Gemini during the call, like your own car's facts.
 - If the adapter reads the guest car, Otto sends its VIN straight from your phone to NHTSA's vPIC service to learn the make, model, and year, as it does for your own cars. Otto keeps the decoded details in memory for the call only. It does not send the VIN to our server or to Gemini.
 - The guest car's trouble codes, freeze frame, monitor results, and live readings go to Gemini during the call, as your own car's do.
+- The guest car's odometer reading, if the car reports it, goes to Gemini during the call. For a car you might buy, Otto also reads how far it has been driven and how many times it has warmed up since its trouble codes were last cleared, and that goes to Gemini too. The app saves none of these figures, except in the call's transcript, which keeps whatever Otto says aloud.
 - Recall lookups for the guest car send only its make, model, and year, as for your own cars.
 - The debug log notes only whether the guest car's VIN was read. It never holds the VIN, a hash of it, or the guest car's make and model.
 - The call's transcript is kept like any other call. Past calls shows the guest car's make, model, and year as the car the call was about.

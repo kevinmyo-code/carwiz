@@ -11,6 +11,6 @@ suspend fun ByteLink.oneScan(
     when (start) {
         AdapterStart.AdapterSilent -> ScanOutcome.AdapterSilent
         AdapterStart.LinkLost -> ScanOutcome.LinkLost
-        is AdapterStart.Open -> start.adapter.scan(frameWanted)
+        is AdapterStart.Open -> start.adapter.scan(ScanAsks(frameWanted))
     }
 }

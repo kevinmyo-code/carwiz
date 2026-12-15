@@ -8,6 +8,7 @@ import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
+import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
@@ -110,7 +111,7 @@ object GateBody {
             return if (connected == null && !guestLinked) car.live(now) else LiveWindow(now, LiveState.Starting, emptyList())
         }
 
-        override suspend fun read(): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
+        override suspend fun read(checklist: GuestChecklist): GuestRead = checkNotNull(guestRead) { "the case reads no guest car" }.read.also { read ->
             when (read) {
                 is GuestRead.Read -> guestLinked = true
                 is GuestRead.OwnCar -> connected = SetupResult.Connected(GateGuestRead.ADAPTER, read.codes.orEmpty())

@@ -174,7 +174,7 @@ object OttoBrief {
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
-        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, zone)
+        is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, units, zone)
     }
