@@ -3,8 +3,8 @@ package app.otto.garage
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 
-class Trip(start: ComparableTimeMark) {
-    private val rules = DriveRules()
+class Trip(start: ComparableTimeMark, codes: CodeRule) {
+    private val rules = DriveRules(codes)
     private var lastAnswer = start
 
     fun hear(reading: DriveReading, at: ComparableTimeMark): List<DriveAlert> {

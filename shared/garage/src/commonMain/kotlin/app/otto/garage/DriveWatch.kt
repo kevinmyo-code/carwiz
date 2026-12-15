@@ -30,6 +30,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private val carSeen = Channel<Unit>(Channel.CONFLATED)
     private val hearing = Mutex()
     private var trip: Trip? = null
+    private var codes = CodeRule()
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
@@ -138,7 +139,8 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private fun tripStartedBy(reading: DriveReading, at: ComparableTimeMark): Trip? {
         if (reading == DriveReading.NoAnswer) return null
         log("a trip started")
-        return Trip(at).also { trip = it }
+        codes.newTrip()
+        return Trip(at, codes).also { trip = it }
     }
 
     private suspend fun endTrip() {
@@ -146,8 +148,11 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private suspend fun forgetCar() {
-        log("the adapter may be in another car, so the trip starts over")
-        endTrip()
+        log("the adapter may be in another car, so the trip and the codes it knows start over")
+        hearing.withLock {
+            trip = null
+            codes = CodeRule()
+        }
     }
 
     private suspend fun raise(alert: DriveAlert) {

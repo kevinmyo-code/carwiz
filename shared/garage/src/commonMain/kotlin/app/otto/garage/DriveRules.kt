@@ -3,8 +3,8 @@ package app.otto.garage
 import app.otto.obd.LivePid
 import kotlin.time.ComparableTimeMark
 
-class DriveRules {
-    private val rules: List<DriveRule> = listOf(HeatRule(), CodeRule(), TrimRule(), SilenceRule())
+class DriveRules(codes: CodeRule = CodeRule()) {
+    private val rules: List<DriveRule> = listOf(HeatRule(), codes, TrimRule(), SilenceRule())
     private var lastLine: ComparableTimeMark? = null
 
     fun hear(reading: DriveReading, at: ComparableTimeMark): List<DriveAlert> = rules.mapNotNull { rule ->

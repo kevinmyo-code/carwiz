@@ -8,14 +8,18 @@ import kotlin.time.ComparableTimeMark
 class CodeRule : DriveRule {
     override val alwaysSays = false
     override val watches = emptySet<LivePid>()
-    private val kindsRead = mutableSetOf<CodeKind>()
+    private val lastRead = mutableMapOf<CodeKind, List<DtcCode>>()
     private val known = mutableSetOf<DtcCode>()
+
+    fun newTrip() {
+        known.retainAll(lastRead.values.flatten().toSet())
+    }
 
     override fun hear(reading: DriveReading, at: ComparableTimeMark, mayAlert: Boolean): DriveAlert? {
         if (reading !is DriveReading.Codes) return null
-        val (firstRead, readBefore) = KINDS.filter { it in reading.found }.partition { it !in kindsRead }
+        val (firstRead, readBefore) = KINDS.filter { it in reading.found }.partition { it !in lastRead }
         firstRead.forEach { kind -> known += reading.found.getValue(kind) }
-        kindsRead += firstRead
+        lastRead += reading.found
         val fresh = readBefore.flatMap { kind -> reading.found.getValue(kind).map { NewCode(it, kind) } }
             .filter { it.code !in known }
             .distinctBy { it.code }
