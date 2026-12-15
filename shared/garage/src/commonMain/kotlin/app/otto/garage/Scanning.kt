@@ -173,7 +173,7 @@ class Scanning(
     suspend fun addCar(name: String) {
         val offer = current.value as? ScanState.NewCar ?: return
         val id = newId()
-        garage.update { it.add(id, name, offer.vin, listOf(offer.scan)) }
+        garage.update { it.addScanned(id, name, offer.vin, offer.scan) }
         log("added car ${id.value}")
         linked = LinkedCar.Own(id)
         current.value = ScanState.Found(id)

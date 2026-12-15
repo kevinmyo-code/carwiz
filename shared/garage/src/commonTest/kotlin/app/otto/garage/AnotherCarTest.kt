@@ -112,6 +112,17 @@ class AnotherCarTest {
     }
 
     @Test
+    fun addingTheScannedCarWhileAnotherCarIsPickedKeepsAnotherCarAndReturnsToTheNewCar() = runTest {
+        saved.update { it.add(civic, "Civic", civicVin).selectAnotherCar() }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.addCar("Corolla")
+        assertEquals(SelectedCar.AnotherCar(returnsTo = CarId("new")), saved.load().selected)
+        assertEquals(1, saved.load().car(CarId("new"))!!.scans.size)
+    }
+
+    @Test
     fun notMineOnTheNewCarSheetPicksAnotherCar() = runTest {
         saved.update { it.add(civic, "Civic", civicVin) }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))

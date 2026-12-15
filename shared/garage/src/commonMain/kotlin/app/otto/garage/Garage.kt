@@ -56,6 +56,9 @@ data class Garage(
     fun add(id: CarId, name: String, vin: Vin? = null, scans: List<Scan> = emptyList()): Garage =
         copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = SelectedCar.Own(id))
 
+    fun addScanned(id: CarId, name: String, vin: Vin?, scan: Scan): Garage =
+        add(id, name, vin, listOf(scan)).copy(selected = scannedSelection(id))
+
     fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
 
     fun delete(id: CarId): Garage {
