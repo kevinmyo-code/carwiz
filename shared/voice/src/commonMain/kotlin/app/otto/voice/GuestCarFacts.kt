@@ -12,9 +12,10 @@ internal object GuestCarFacts {
             "cannot see, such as rust, accident damage, fluids, tyres, and brakes."
 
     fun lines(guest: GuestCar, units: Units, zone: TimeZone): List<String> =
-        listOf(carLine(guest)) +
-            PrePurchaseFacts.lead(guest, units) +
-            listOfNotNull(INSPECTION.takeIf { guest.reason.checklist == GuestChecklist.PrePurchase }) +
+        PrePurchaseFacts.lead(guest, units).let { lead ->
+            listOf(carLine(guest)) + lead +
+                listOfNotNull(INSPECTION.takeIf { lead.isEmpty() && guest.reason.checklist == GuestChecklist.PrePurchase })
+        } +
             scanLines(guest.scan, zone) +
             PrePurchaseFacts.findings(guest, units) +
             listOfNotNull(PrePurchaseFacts.odometerLine(guest, units)) +

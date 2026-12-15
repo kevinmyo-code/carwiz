@@ -73,11 +73,12 @@ class PrePurchaseCheckTest {
         val guestCar = lines.indexOfFirst { it.startsWith("- Guest car (a car the user may buy") }
         assertEquals(
             "- Lead with this: the codes look cleared recently: 7 miles driven and 3 warm-ups since the codes were cleared, and 3 of 8 readiness monitors " +
-                "not complete. A recent clear can hide a fault that has not set its code again yet, so no codes now does not mean no faults.",
+                "not complete. A recent clear can hide a fault that has not set its code again yet, so no codes now does not mean no faults. " +
+                PrePurchaseFacts.INSPECTION_IN_LEAD,
             lines[guestCar + 1],
         )
-        assertEquals(GuestCarFacts.INSPECTION, lines[guestCar + 2])
-        assertTrue(lines.indexOfFirst { it.startsWith("- Trouble codes:") } > guestCar + 2, lines.joinToString("\n"))
+        assertFalse(GuestCarFacts.INSPECTION in lines, lines.joinToString("\n"))
+        assertTrue(lines.indexOfFirst { it.startsWith("- Trouble codes:") } > guestCar + 1, lines.joinToString("\n"))
     }
 
     @Test
@@ -85,10 +86,11 @@ class PrePurchaseCheckTest {
         val lines = factsAfterARead("buying", scan.copy(codes = listOf(catalyst), prePurchase = longAgo.copy(permanent = listOf(catalyst)))).first.lines()
         val guestCar = lines.indexOfFirst { it.startsWith("- Guest car (a car the user may buy") }
         assertEquals(
-            "- Lead with this: P0420 (Catalyst System Efficiency Below Threshold (Bank 1)) is a permanent code with no stored code. " + PrePurchaseFacts.WHY_PERMANENT,
+            "- Lead with this: P0420 (Catalyst System Efficiency Below Threshold (Bank 1)) is a permanent code with no stored code. " + PrePurchaseFacts.WHY_PERMANENT + " " +
+                PrePurchaseFacts.INSPECTION_IN_LEAD,
             lines[guestCar + 1],
         )
-        assertEquals(GuestCarFacts.INSPECTION, lines[guestCar + 2])
+        assertFalse(GuestCarFacts.INSPECTION in lines, lines.joinToString("\n"))
         assertFalse(lines.any { it.startsWith("- Permanent codes:") }, lines.joinToString("\n"))
     }
 
@@ -112,6 +114,7 @@ class PrePurchaseCheckTest {
         )
         assertTrue("- Odometer, read from the car just now: 61235 miles. Ask the user to compare it with the dashboard." in facts, facts)
         assertTrue(GuestCarFacts.NO_VERDICT in facts, facts)
+        assertTrue(GuestCarFacts.INSPECTION in facts, facts)
         assertFalse("Lead with this" in facts, facts)
     }
 

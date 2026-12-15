@@ -6,10 +6,11 @@ import kotlin.math.roundToInt
 internal object PrePurchaseFacts {
     fun lead(guest: GuestCar, units: Units): List<String> {
         val read = checked(guest) ?: return emptyList()
-        return listOfNotNull(
+        val leads = listOfNotNull(
             permanentOnly(read).takeIf { it.isNotEmpty() }?.let { "- Lead with this: ${ScanFacts.codesSaid(it)} is a permanent code with no stored code. $WHY_PERMANENT" },
             "- Lead with this: the codes look cleared recently: ${clearWords(read, units)}. $HIDDEN_FAULT".takeIf { RecentClear.check(read) is ClearCheck.Signs },
         )
+        return leads.dropLast(1) + leads.takeLast(1).map { "$it $INSPECTION_IN_LEAD" }
     }
 
     fun findings(guest: GuestCar, units: Units): List<String> {
@@ -75,6 +76,8 @@ internal object PrePurchaseFacts {
         "A permanent code stays after the codes are cleared, until the car's own checks pass, so it points to a fault that is still there."
 
     private const val COMPARE_DASHBOARD = "Ask the user to compare it with the dashboard."
+
+    const val INSPECTION_IN_LEAD = "Say this, and in the same reply suggest a pre-purchase inspection by a mechanic before they buy."
 
     private val NOT_CHECKED =
         "- This read did not check whether the codes were cleared recently. Call ${OttoTool.ConnectAdapter.toolName} to read the car again with that check."
