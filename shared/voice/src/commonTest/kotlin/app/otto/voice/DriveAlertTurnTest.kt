@@ -113,7 +113,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun aLongHoldKeepsOverheating() = runTest {
+    fun aLongHoldKeepsOverheatingAndSaysItWasEarlier() = runTest {
         val call = CoordinatedCall(this, aTurnThenQuiet)
         launch {
             delay(5_000)
@@ -123,7 +123,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             call.coordinator.resume()
         }
         call.coordinator.call()
-        assertEquals(listOf(heardQuestion, drive(heat)), call.answerer.turns)
+        assertEquals(listOf(heardQuestion, drive(heat.copy(earlier = true))), call.answerer.turns)
     }
 
     @Test
@@ -202,7 +202,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             call.coordinator.resume()
         }
         call.coordinator.call()
-        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat.copy(earlier = true))), call.answerer.turns)
         assertTrue(call.answerer.turnsAtMs[1] >= 310_100, "alert turns at ${call.answerer.turnsAtMs}")
     }
 

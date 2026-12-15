@@ -8,7 +8,7 @@ sealed interface CarAlert {
 
     val slot: AlertSlot get() = AlertSlot(kind, bank = null)
 
-    data class HotEngine(val coolant: Int, val limit: Int, val unit: TemperatureUnit) : CarAlert {
+    data class HotEngine(val coolant: Int, val limit: Int, val unit: TemperatureUnit, val earlier: Boolean = false) : CarAlert {
         override val kind get() = AlertKind.Heat
     }
 

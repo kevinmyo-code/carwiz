@@ -34,6 +34,13 @@ class DriveAlertAnswerTest {
     }
 
     @Test
+    fun overheatingRaisedEarlierIsToldAsEarlier() {
+        val text = ModelMessage.AppNoticed.Drive(listOf(heat.copy(earlier = true))).text
+        assertTrue("Earlier on this drive, coolant hit 243 °F, above the 239 °F limit. Lead with this, and say it was earlier." in text, text)
+        assertFalse("Coolant is" in text, text)
+    }
+
+    @Test
     fun aDriveTurnIsAnsweredWithNoSetupOwedWhileTheAllowIsNot() = runTest {
         val answerer = answerer(model(listOf(ModelEvent.Text("Hot."))))
         assertTrue(answerer.answers(ModelMessage.AppNoticed.Drive(listOf(heat))))
