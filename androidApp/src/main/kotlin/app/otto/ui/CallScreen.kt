@@ -22,7 +22,9 @@ import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.CallCard
 import app.otto.voice.CallState
+import app.otto.voice.CardDeck
 import app.otto.voice.MicAccess
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -57,8 +59,8 @@ fun CallScreen(
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
         TranscriptRoom(
-            stateBlock = { StateBlock(look, holdHint(state)) },
-            transcript = { CallTranscript(state.transcript, thumbnails) },
+            stateBlock = { StateBlock(look, holdHint(state)) { if (state.focus) CallCaption(state.transcript.lastOrNull()) } },
+            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
@@ -76,7 +78,7 @@ fun CallScreen(
 }
 
 @Composable
-private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
+private fun StateBlock(look: CallLook, @StringRes hint: Int?, caption: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -91,6 +93,7 @@ private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
         )
         CallMeter(look.motion)
         hint?.let { Muted(stringResource(it)) }
+        caption()
     }
 }
 
@@ -126,6 +129,7 @@ private fun CallPreview() {
                 listOf(TranscriptLine(Who.Otto, "Otto here."), TranscriptLine(Who.User, "The engine light came on."), TranscriptLine(Who.Otto, "Let me read the codes.")),
                 AudioMode.Speaker,
                 length = { 84.seconds },
+                deck = CardDeck.Empty.showing(CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")),
             ),
             onType = {},
             onSwitch = {},

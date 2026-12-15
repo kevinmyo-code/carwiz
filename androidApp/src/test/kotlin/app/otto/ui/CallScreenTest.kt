@@ -45,8 +45,8 @@ class CallScreenTest : CallScreenRig() {
     }
 
     @Test
-    fun theTranscriptShowsTheUsersWordsAndOttosReplyAsTheyArrive() {
-        var state by mutableStateOf(pickedUp)
+    fun chatOnlyShowsTheUsersWordsAndOttosReplyAsTheyArrive() {
+        var state by mutableStateOf(pickedUp.copy(mode = AudioMode.ChatOnly))
         compose.setContent {
             OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) }
         }
@@ -120,7 +120,7 @@ class CallScreenTest : CallScreenRig() {
             decodes++
             Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
         }
-        var state by mutableStateOf(pickedUp.copy(transcript = listOf(TranscriptLine(Who.User, "", photo))))
+        var state by mutableStateOf(pickedUp.copy(mode = AudioMode.ChatOnly, transcript = listOf(TranscriptLine(Who.User, "", photo))))
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}, thumbnails = thumbnails) } }
         compose.waitUntil { thumbnails.cached(photo) != null }
         state = state.copy(transcript = state.transcript + List(40) { TranscriptLine(Who.Otto, "Line $it") })
