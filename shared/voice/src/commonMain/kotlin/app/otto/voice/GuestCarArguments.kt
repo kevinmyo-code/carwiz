@@ -6,7 +6,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 internal sealed interface HeardGuest {
-    data class Car(val guest: GuestCar, val notUnderstood: List<String>) : HeardGuest
+    data class Car(val guest: GuestCar, val notUnderstood: List<String>, val sameCar: Boolean) : HeardGuest
 
     data class UnknownReason(val said: String) : HeardGuest
 }
@@ -28,13 +28,11 @@ internal object GuestCarArguments {
         val reason = if (said == null) before?.reason ?: GuestReason.Other else GuestReason.named(said) ?: return HeardGuest.UnknownReason(said)
         val heard = CarDetailsArguments.vehicle(arguments, now, zone)
         val same = before?.takeIf { heard.details.sameCarAs(it.details) }
-        return HeardGuest.Car(GuestCar(same?.details?.let(heard.details::orElse) ?: heard.details, reason, same?.scan), heard.notUnderstood)
+        return HeardGuest.Car(GuestCar(same?.details?.let(heard.details::orElse) ?: heard.details, reason, same?.scan), heard.notUnderstood, sameCar = same != null)
     }
 
     fun unknownReason(said: String): String =
         "Not switched: send $REASON as ${reasons.dropLast(1).joinToString()}, or ${reasons.last()}, not \"$said\"."
-
-    fun sameCar(heard: CarDetails, before: CarDetails): Boolean = heard.sameCarAs(before)
 
     private fun CarDetails.sameCarAs(before: CarDetails): Boolean =
         make.sameOrUnsaid(before.make) && model.sameOrUnsaid(before.model)

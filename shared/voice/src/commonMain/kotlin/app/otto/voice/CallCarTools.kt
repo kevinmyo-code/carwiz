@@ -91,7 +91,7 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 if (chosen == CallCar.Garage) guestReads.movedToGuest()
-                if (before == null || !GuestCarArguments.sameCar(heard.guest.details, before.details)) guestNumber++
+                if (!heard.sameCar) guestNumber++
                 lastGuest = heard.guest
                 choice.choose(CarPick.AnotherCar)
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +

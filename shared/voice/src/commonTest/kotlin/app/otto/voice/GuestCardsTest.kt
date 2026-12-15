@@ -4,7 +4,9 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -58,6 +60,16 @@ class GuestCardsTest {
         val guest = tools.onCall()
         assertIs<CarSnapshot.Guest>(guest.car)
         assertEquals(CardOwner.Guest(1), guest.owner)
+    }
+
+    @Test
+    fun aGuestCarHeardAgainIsTheSameCarOnlyWhenItsMakeAndModelMatch() {
+        val before = pacifica.copy(scan = null)
+        fun heard(make: String, model: String) =
+            GuestCarArguments.heard(mapOf("make" to make, "model" to model), before, scan.at, TimeZone.UTC) as HeardGuest.Car
+        assertTrue(heard("chrysler", "Pacifica").sameCar)
+        assertFalse(heard("Ford", "Focus").sameCar)
+        assertTrue((GuestCarArguments.heard(mapOf("year" to "2019"), before, scan.at, TimeZone.UTC) as HeardGuest.Car).sameCar)
     }
 
     @Test
