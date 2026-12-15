@@ -11,31 +11,33 @@ import app.otto.obd.Reading
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class DriveWatch(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
-    private val carSeen = Channel<Unit>(Channel.CONFLATED)
+    private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
     private var trip: Trip? = null
+    private var lastReadWithoutTrip: ComparableTimeMark? = null
     private var codes = CodeRule()
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
     fun carFound() {
-        carSeen.trySend(Unit)
+        carFoundAt.value = time.markNow()
     }
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
@@ -54,14 +56,15 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private suspend fun readWhileDriving(ready: ReadyAdapter) {
         try {
             while (true) {
+                val readsBegan = time.markNow()
                 coroutineScope {
-                    val codes = launch { repeatAfter { readCodes(ready) } }
+                    val codeReads = launch { repeatAfter { readCodes(ready) } }
                     readLive(ready)
-                    codes.cancel()
+                    codeReads.cancel()
                 }
+                val parkedAt = maxOf(hearing.withLock { lastReadWithoutTrip } ?: readsBegan, readsBegan)
                 log("the car is parked, so the drive reads wait for a refresh or a reconnect to find it")
-                carSeen.tryReceive()
-                carSeen.receive()
+                carFoundAt.first { found -> found != null && found > parkedAt }
             }
         } catch (_: LinkClosedException) {
             log("link closed while watching the drive")
@@ -120,7 +123,11 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
 
     private suspend fun hear(reading: DriveReading, at: ComparableTimeMark = time.markNow()): Duration? {
         val (silentFor, alerts) = hearing.withLock {
-            val current = tripGoingOn(at) ?: tripStartedBy(reading, at) ?: return null
+            val current = tripGoingOn(at) ?: tripStartedBy(reading, at)
+            if (current == null) {
+                lastReadWithoutTrip = at
+                return null
+            }
             val alerts = current.hear(reading, at)
             current.silentFor(at) to alerts
         }
