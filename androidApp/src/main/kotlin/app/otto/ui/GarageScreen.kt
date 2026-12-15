@@ -34,6 +34,8 @@ fun GarageScreen(
     held: NearbyAdapter?,
     scan: ScanState,
     scanActions: ScanActions,
+    callLive: Boolean,
+    onSelect: (CarId) -> Unit,
     onOpen: (CarId) -> Unit,
     onAnotherCar: () -> Unit,
     onDelete: (CarId) -> Unit,
@@ -49,7 +51,7 @@ fun GarageScreen(
     Column(modifier) {
         TopBar(onBack) {
             Text(stringResource(R.string.garage_title), Modifier.weight(1f), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-            SecondButton(stringResource(R.string.add_car), onAdd)
+            SecondButton(stringResource(R.string.add_car), onAdd, enabled = !callLive)
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -63,16 +65,20 @@ fun GarageScreen(
                     color = OttoTheme.colors.muted,
                 )
             }
+            if (callLive) item { Muted(stringResource(R.string.garage_locked_in_call), Modifier.padding(bottom = OttoSpace.gutter)) }
             items(garage.cars, key = { it.id.value }) { car ->
                 GarageCarRow(
                     car = car,
                     selected = garage.selected == SelectedCar.Own(car.id),
-                    onOpen = { onOpen(car.id) },
+                    onOpen = {
+                        if (!callLive) onSelect(car.id)
+                        onOpen(car.id)
+                    },
                     onDelete = { deleting = car.id.value },
                 )
             }
             if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
-            item { AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, onPick = onAnotherCar) }
+            item { AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar) }
             if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
             item { ScanPanel(scan, scanActions, below) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog, below) }
@@ -101,6 +107,8 @@ private fun GaragePreview() {
             held = null,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
+            callLive = false,
+            onSelect = {},
             onOpen = {},
             onAnotherCar = {},
             onDelete = {},

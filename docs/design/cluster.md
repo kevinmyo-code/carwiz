@@ -451,6 +451,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 - The title "My garage" and an Add car button.
 - The line "Pick the car you are working on. Otto talks about the selected car."
+- During a live call, the line "You can change the selected car after the call." in `muted` under it. Add car and the Another car row are off, and a car row opens its car without selecting it, so the call and the selection never part. QA found the gap in #312. [KEVIN: the line is a proposal.]
 - A row for each car. It has the name, a Selected tag on the selected car, the VIN in `label`, and the health word with a lamp.
 - The Missing details marker under a car that needs it.
 - An "Another car" row after the cars, with the line "Not in your garage. Otto saves nothing about it." in `muted`, and the Selected tag while it is picked. It has no VIN, no lamp, and no delete button. Picking it selects a car that is not in the garage, the same way a car row selects a garage car, and goes to Home. Picking a car row switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again. [KEVIN: the line is a proposal, as on Home.]

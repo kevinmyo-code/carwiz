@@ -103,6 +103,8 @@ class ClusterScreensTest {
         held = NearbyAdapter("00:11", "OBDLink CX"),
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
+        callLive = false,
+        onSelect = {},
         onOpen = {},
         onAnotherCar = {},
         onDelete = {},

@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -57,12 +58,13 @@ class GarageScreenTest {
     )
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val opened = mutableListOf<CarId>()
+    private val selected = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
     private var pickedAnother = 0
     private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -70,6 +72,8 @@ class GarageScreenTest {
                 held = held,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
+                callLive = callLive,
+                onSelect = { selected += it },
                 onOpen = { opened += it },
                 onAnotherCar = { pickedAnother++ },
                 onDelete = { deleted += it },
@@ -138,10 +142,29 @@ class GarageScreenTest {
     }
 
     @Test
-    fun tappingACarOpensIt() {
+    fun tappingACarSelectsAndOpensIt() {
         show()
         compose.onNodeWithContentDescription("Open Mum's Corolla").performClick()
+        assertEquals(listOf(CarId("Mum's Corolla")), selected)
         assertEquals(listOf(CarId("Mum's Corolla")), opened)
+    }
+
+    @Test
+    fun duringACallTappingACarOpensItButKeepsTheSelection() {
+        show(callLive = true)
+        compose.onNodeWithContentDescription("Open Mum's Corolla").performClick()
+        assertEquals(emptyList(), selected)
+        assertEquals(listOf(CarId("Mum's Corolla")), opened)
+    }
+
+    @Test
+    fun duringACallAnotherCarAndAddCarAreOffAndTheGarageSaysWhy() {
+        show(callLive = true)
+        compose.onNodeWithText("You can change the selected car after the call.").assertExists()
+        compose.onNodeWithText("Add car").assertIsNotEnabled()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onNodeWithText("Another car").assertIsNotEnabled().performClick()
+        assertEquals(0, pickedAnother)
     }
 
     @Test

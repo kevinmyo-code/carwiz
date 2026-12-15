@@ -153,10 +153,9 @@ fun OttoApp(
                         held = held,
                         scan = scan,
                         scanActions = scanActions,
-                        onOpen = {
-                            viewModel.select(it)
-                            route = Route.Car(it)
-                        },
+                        callLive = callLive,
+                        onSelect = viewModel::select,
+                        onOpen = { route = Route.Car(it) },
                         onAnotherCar = {
                             viewModel.selectAnotherCar()
                             route = Route.Home
