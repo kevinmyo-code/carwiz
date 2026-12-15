@@ -65,6 +65,7 @@ class ModelAndTools(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
         keepOnlyWhatWasHeard()
+        cards.turnStarted()
         emitted = 0
         ottoSpokeThisTurn = false
         checkedInThisTurn = false
@@ -151,7 +152,7 @@ class ModelAndTools(
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
-            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), tools.onCall())
+            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
@@ -175,7 +176,9 @@ class ModelAndTools(
     }
 
     override fun heard(turn: ModelMessage.FromUser, chars: Int) {
-        if (turn === answering) turnHeard = chars
+        if (turn !== answering) return
+        turnHeard = chars
+        cards.heard(chars)
     }
 
     private fun heardConversation(): List<ModelMessage> {

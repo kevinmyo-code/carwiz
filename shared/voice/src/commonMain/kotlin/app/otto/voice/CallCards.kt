@@ -11,8 +11,25 @@ class CallCards {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
-    fun ottoSaid(words: String, on: CarOnCall) = held.update { deck ->
-        CodeMention.named(words, on.car).fold(deck.ownedBy(on.owner)) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
+    private var codes = HeardCodes.TurnStart
+
+    fun turnStarted() {
+        codes = HeardCodes.TurnStart
+    }
+
+    fun ottoSaid(words: String, from: Int, on: CarOnCall) = settle { deck -> codes.said(deck, words, from, on) }
+
+    fun heard(chars: Int) = settle { deck -> codes.heard(deck, chars) }
+
+    private fun settle(step: (CardDeck) -> Pair<CardDeck, HeardCodes>) {
+        while (true) {
+            val deck = held.value
+            val (next, heard) = step(deck)
+            if (held.compareAndSet(deck, next)) {
+                codes = heard
+                return
+            }
+        }
     }
 
     fun toolRan(call: ModelEvent.ToolCall, live: LiveWindow, words: String) {
