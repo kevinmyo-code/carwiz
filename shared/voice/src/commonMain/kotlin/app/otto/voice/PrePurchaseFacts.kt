@@ -8,7 +8,7 @@ internal object PrePurchaseFacts {
         val read = checked(guest) ?: return emptyList()
         return listOfNotNull(
             permanentOnly(read).takeIf { it.isNotEmpty() }?.let { "- Lead with this: ${ScanFacts.codesSaid(it)} is a permanent code with no stored code. $WHY_PERMANENT" },
-            "- Lead with this: the codes look cleared recently: ${clearWords(read, units)}. $HIDDEN_FAULT".takeIf { RecentClear.signs(read).isNotEmpty() },
+            "- Lead with this: the codes look cleared recently: ${clearWords(read, units)}. $HIDDEN_FAULT".takeIf { RecentClear.check(read) is ClearCheck.Signs },
         )
     }
 
@@ -17,7 +17,7 @@ internal object PrePurchaseFacts {
         val read = checked(guest) ?: return listOf(NOT_CHECKED)
         return listOfNotNull(
             permanentLine(read.permanent).takeIf { permanentOnly(read).isEmpty() },
-            "- Recent clear check: ${clearWords(read, units)}. No sign of a recent clear.".takeIf { RecentClear.signs(read).isEmpty() },
+            checkLine(read, units),
         )
     }
 
@@ -32,6 +32,13 @@ internal object PrePurchaseFacts {
     private fun checking(guest: GuestCar): Boolean = guest.reason.checklist == GuestChecklist.PrePurchase
 
     private fun checked(guest: GuestCar): PrePurchaseRead? = guest.scan?.prePurchase?.takeIf { checking(guest) }
+
+    private fun checkLine(read: PrePurchaseRead, units: Units): String? = when (val check = RecentClear.check(read)) {
+        is ClearCheck.Signs -> null
+        is ClearCheck.NoSigns -> "- Recent clear check: ${clearWords(read, units)}. " +
+            if (check.partial) "The check was partial: no sign of a recent clear in what was read." else "No sign of a recent clear."
+        ClearCheck.NotChecked -> "- Recent clear check: ${clearWords(read, units)}. Could not check for a recent clear."
+    }
 
     private fun permanentOnly(read: PrePurchaseRead): List<CarCode> {
         val stored = read.stored ?: return emptyList()

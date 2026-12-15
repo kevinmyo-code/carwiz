@@ -49,7 +49,7 @@ class PrePurchaseCheckTest {
         return OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC) to reads
     }
 
-    private fun signs(read: PrePurchaseRead) = RecentClear.signs(read)
+    private fun signs(read: PrePurchaseRead) = (RecentClear.check(read) as? ClearCheck.Signs)?.signs.orEmpty()
 
     @Test
     fun aBuyingGuestAsksForThePrePurchaseReadsAndAFriendDoesNot() = runTest {
@@ -144,6 +144,25 @@ class PrePurchaseCheckTest {
             facts,
         )
         assertFalse(" 0 miles" in facts || "0 warm-ups" in facts, facts)
+    }
+
+    @Test
+    fun nothingReadForTheClearCheckSaysItCouldNotCheckNeverNoSign() = runTest {
+        val notRead = Measured.Failed("the car's computer did not answer that request; it may not support it")
+        val unread = longAgo.copy(kilometresSinceCleared = notRead, warmUpsSinceCleared = notRead, monitors = null)
+        assertEquals(ClearCheck.NotChecked, RecentClear.check(unread))
+        val facts = factsAfterARead("buying", scan.copy(prePurchase = unread)).first
+        assertTrue("and the readiness monitors not read. Could not check for a recent clear.\n" in facts, facts)
+        assertFalse("No sign of a recent clear" in facts, facts)
+    }
+
+    @Test
+    fun aClearCheckWithSomeValuesUnreadSaysItWasPartial() = runTest {
+        val notRead = Measured.Failed("the car's computer did not answer that request; it may not support it")
+        val monitorsOnly = longAgo.copy(kilometresSinceCleared = notRead, warmUpsSinceCleared = notRead)
+        assertEquals(ClearCheck.NoSigns(partial = true), RecentClear.check(monitorsOnly))
+        val facts = factsAfterARead("buying", scan.copy(prePurchase = monitorsOnly)).first
+        assertTrue("and 0 of 8 readiness monitors not complete. The check was partial: no sign of a recent clear in what was read.\n" in facts, facts)
     }
 
     @Test
