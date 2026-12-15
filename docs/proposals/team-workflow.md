@@ -50,7 +50,7 @@ The team uses no estimates and no velocity. The checkpoint says when a sprint is
 Use two long-lived branches. Kevin changed the branching to this model on 2026-12-11.
 
 - `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
-- `master` is the release branch. Kevin approves the merge from `dev`, and the deploy pipeline releases from `master`.
+- `master` is the release branch. A release pull request from `dev` merges on its own once CI passes, by Kevin's ruling, and the deploy pipeline releases from `master`.
 - When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
 - Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
 - The branch cap is 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised it from 3 on 2026-12-12. `CLAUDE.md` holds the push and branch rules.
@@ -64,7 +64,7 @@ Every change merges through a pull request. Docs count as a change.
 Kevin ruled on 2026-12-11 that a CI pass is enough to merge into `dev`.
 
 - Into `dev`: the lead developer merges once the `checks` workflow passes at the head commit. A QA round still runs on sprint pull requests, and a `QA: fail` blocks the merge.
-- Into `master`: Kevin approves every merge.
+- Into `master`: the release pull request merges once CI passes. Kevin does not approve each one.
 
 ### The QA round
 
