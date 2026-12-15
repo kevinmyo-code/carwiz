@@ -11,7 +11,7 @@ internal object CodeMention {
     )
 
     fun named(text: String, car: CarSnapshot): List<CarCode> {
-        val codes = (car as? CarSnapshot.Scanned)?.codes.orEmpty()
+        val codes = car.codesRead
         if (codes.isEmpty()) return emptyList()
         val said = spelled(text)
         return said.mapNotNull { named -> codes.firstOrNull { it.code.equals(named, ignoreCase = true) } }.distinct()
@@ -29,4 +29,11 @@ internal object CodeMention {
         while (joined.length < CODE_LENGTH && next < parts.size) joined.append(parts[next++])
         return joined.toString().takeIf { code.matches(it) }
     }
+
+    private val CarSnapshot.codesRead: List<CarCode>
+        get() = when (this) {
+            is CarSnapshot.Scanned -> codes.orEmpty()
+            is CarSnapshot.Guest -> guest.scan?.codes.orEmpty()
+            CarSnapshot.NoCar, is CarSnapshot.NotScanned -> emptyList()
+        }
 }

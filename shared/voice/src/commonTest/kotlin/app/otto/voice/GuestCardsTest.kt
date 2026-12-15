@@ -1,0 +1,59 @@
+package app.otto.voice
+
+import app.otto.model.CarDetails
+import app.otto.model.CarId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+
+class GuestCardsTest {
+    private val misfire = CarCode("P0300", "Random/multiple cylinder misfire detected")
+    private val scan = GuestScan(
+        at = Instant.parse("2026-12-14T15:00:00Z"),
+        decoded = CarDetails("Chrysler", "Pacifica", 2019, null, null),
+        codes = listOf(misfire),
+        notRead = emptyList(),
+        frame = StoredFrame.Unavailable("not read"),
+        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+    )
+    private val pacifica = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend, scan)
+    private val issues = KnownIssues(FakeVehicleKnowledge())
+
+    private fun switchTo(make: String, model: String) = ModelEvent.ToolCall("use_another_car", mapOf("make" to make, "model" to model, "reason" to "friend"))
+
+    @Test
+    fun aCodeFromTheGuestCarsScanShowsItsCard() {
+        val cards = CallCards()
+        cards.ottoSaid("Your friend's Pacifica has P0300 stored.", CarSnapshot.Guest(pacifica), CardOwner.Guest(1))
+        assertEquals(CallCard.TroubleCode("P0300", misfire.meaning), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aGuestCarWithNoScanNamesNoCode() {
+        assertEquals(emptyList(), CodeMention.named("P0300 is a misfire code.", CarSnapshot.Guest(pacifica.copy(scan = null))))
+    }
+
+    @Test
+    fun eachGuestCarIsItsOwnOwnerAndTheGarageCarIsAnother() = runTest {
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), noGuestReads, { TimeZone.UTC })
+        assertEquals(CardOwner.Own(CarId("GTI")), tools.cardOwner())
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        val firstGuest = tools.cardOwner()
+        tools.run(ModelEvent.ToolCall("use_another_car", mapOf("year" to "2019")), issues)
+        assertEquals(firstGuest, tools.cardOwner())
+        tools.run(switchTo("Ford", "Focus"), issues)
+        val secondGuest = tools.cardOwner()
+        tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
+        assertEquals(listOf(CardOwner.Guest(1), CardOwner.Guest(2), CardOwner.Own(CarId("GTI"))), listOf(firstGuest, secondGuest, tools.cardOwner()))
+    }
+
+    @Test
+    fun movingToAnotherGuestDropsTheFirstGuestsCodeCards() {
+        val cards = CallCards()
+        cards.ottoSaid("It has P0300.", CarSnapshot.Guest(pacifica), CardOwner.Guest(1))
+        cards.ottoSaid("Now the Focus.", CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(2))
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+}

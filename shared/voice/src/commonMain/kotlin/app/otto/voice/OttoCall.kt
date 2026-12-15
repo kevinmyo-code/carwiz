@@ -79,7 +79,7 @@ class OttoCall(
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
-            CoroutineScope(currentCoroutineContext() + looking).launch { cards.keepFresh(carTools::live, carTools::car) }
+            CoroutineScope(currentCoroutineContext() + looking).launch { cards.keepFresh(carTools::live, carTools::cardOwner) }
             coordinator.call()
         } finally {
             looking.cancel()

@@ -17,7 +17,7 @@ class CallCardsTest {
     @Test
     fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420. It means the engine is about to explode.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420. It means the engine is about to explode.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
         assertEquals(catalyst, cards.deck.value.shown)
     }
@@ -25,7 +25,7 @@ class CallCardsTest {
     @Test
     fun aReplyWithNoStoredCodeShowsNoCard() {
         val cards = CallCards()
-        cards.ottoSaid("Glad to help. P0300 is not on your car.", gtiWithACatalystCode)
+        cards.ottoSaid("Glad to help. P0300 is not on your car.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 
@@ -76,10 +76,10 @@ class CallCardsTest {
     @Test
     fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopy() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         cards.toolRan(summarize, sampling, "coolant temperature")
         assertEquals(1, cards.deck.value.front)
-        cards.ottoSaid("Back to P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("Back to P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         assertEquals(listOf("P0420", "coolant temperature"), cards.deck.value.cards.map { it.subject })
         assertEquals(catalyst, cards.deck.value.shown)
         assertEquals(3, cards.deck.value.shows)
@@ -88,9 +88,9 @@ class CallCardsTest {
     @Test
     fun aMoveToAnotherCarClearsTheCodeCardsButKeepsTheGauges() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         cards.toolRan(summarize, sampling, "coolant temperature")
-        cards.ottoSaid("Sure, let's look at your friend's car.", CarSnapshot.Guest(GuestCar.NoDetails))
+        cards.ottoSaid("Sure, let's look at your friend's car.", CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(1))
         assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
         assertEquals(0, cards.deck.value.front)
     }
@@ -99,8 +99,8 @@ class CallCardsTest {
     fun aCarPickedMidCallClearsTheCodeCardsWithinASecond() = runTest {
         var car: CarSnapshot = gtiWithACatalystCode
         val cards = CallCards()
-        backgroundScope.launch { cards.keepFresh({ sampling }, { car }) }
-        cards.ottoSaid("You have P0420.", car)
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.ottoSaid("You have P0420.", car, CardOwner.of(car))
         car = civicWithTwoCodes.copy(id = CarId("Civic"))
         advanceTimeBy(999)
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
@@ -113,7 +113,7 @@ class CallCardsTest {
     fun aGaugeCardFollowsTheLiveDataEachSecond() = runTest {
         var live = sampling
         val cards = CallCards()
-        backgroundScope.launch { cards.keepFresh({ live }, { gtiWithACatalystCode }) }
+        backgroundScope.launch { cards.keepFresh({ live }, { CardOwner.of(gtiWithACatalystCode) }) }
         cards.toolRan(summarize, live, "coolant temperature")
         live = LiveWindow(secondsIn(11), live.state, listOf(coolant(2 to 88.0, 6 to 96.0, 9 to 92.0, 10 to 100.0)))
         advanceTimeBy(999)
@@ -125,7 +125,7 @@ class CallCardsTest {
     @Test
     fun anEndedCallMarksItsGaugesEndedAndKeepsItsCodes() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
         cards.toolRan(summarize, sampling, "coolant temperature")
         cards.ended()
         assertEquals(listOf(catalyst, CallCard.Gauge("coolant temperature", GaugeReading.CallEnded)), cards.deck.value.cards)

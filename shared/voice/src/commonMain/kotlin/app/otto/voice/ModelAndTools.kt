@@ -151,7 +151,7 @@ class ModelAndTools(
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
-            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), tools.car())
+            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), tools.car(), tools.cardOwner())
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()

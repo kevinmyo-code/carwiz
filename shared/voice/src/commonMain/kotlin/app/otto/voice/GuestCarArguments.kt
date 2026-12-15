@@ -34,6 +34,8 @@ internal object GuestCarArguments {
     fun unknownReason(said: String): String =
         "Not switched: send $REASON as ${reasons.dropLast(1).joinToString()}, or ${reasons.last()}, not \"$said\"."
 
+    fun sameCar(heard: CarDetails, before: CarDetails): Boolean = heard.sameCarAs(before)
+
     private fun CarDetails.sameCarAs(before: CarDetails): Boolean =
         make.sameOrUnsaid(before.make) && model.sameOrUnsaid(before.model)
 

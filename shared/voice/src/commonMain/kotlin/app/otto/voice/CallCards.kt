@@ -11,8 +11,8 @@ class CallCards {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
-    fun ottoSaid(words: String, car: CarSnapshot) = held.update { deck ->
-        CodeMention.named(words, car).fold(deck.ownedBy(CardOwner.of(car))) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
+    fun ottoSaid(words: String, car: CarSnapshot, owner: CardOwner) = held.update { deck ->
+        CodeMention.named(words, car).fold(deck.ownedBy(owner)) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
     }
 
     fun toolRan(call: ModelEvent.ToolCall, live: LiveWindow, words: String) {
@@ -21,10 +21,10 @@ class CallCards {
         held.update { it.showing(CallCard.Gauge(series.name, GaugeLook.of(live, series.name))) }
     }
 
-    suspend fun keepFresh(live: () -> LiveWindow, car: () -> CarSnapshot) {
+    suspend fun keepFresh(live: () -> LiveWindow, owner: () -> CardOwner) {
         while (true) {
             delay(REFRESH)
-            held.update { it.ownedBy(CardOwner.of(car())).refreshed(live()) }
+            held.update { it.ownedBy(owner()).refreshed(live()) }
         }
     }
 
