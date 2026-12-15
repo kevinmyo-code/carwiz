@@ -23,7 +23,7 @@ class RelayDeletionRaceTest < RelayTestCase
 
   test "speech asked for as its install is deleted is unauthorized and Gemini hears nothing" do
     token = register
-    Install.authenticate(token).count_turn("call-1", day: Date.current, limit: Rails.configuration.x.daily_turn_limit)
+    Install.authenticate(token).count_turn("call-1", day: Date.current, cap: TurnCap.user)
 
     response = deleted_after_authentication { relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), headers(token, turn: "call-1"), "{}") }
 

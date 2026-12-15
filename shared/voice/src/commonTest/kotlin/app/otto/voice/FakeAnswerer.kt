@@ -13,6 +13,7 @@ class FakeAnswerer(
     private val perPieceMs: Long = 300,
     private var timeouts: Int = 0,
     private val refusal: Exception? = null,
+    private val driveRefusal: Exception? = null,
     private val requested: () -> Unit = {},
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
@@ -59,6 +60,7 @@ class FakeAnswerer(
         requested()
         askedAtMs = clock.nowMs
         refusal?.let { throw it }
+        if (turn is ModelMessage.AppNoticed.Drive) driveRefusal?.let { throw it }
         if (timeouts > 0) {
             timeouts--
             delay(MODEL_FIRST_TOKEN_TIMEOUT_MS)

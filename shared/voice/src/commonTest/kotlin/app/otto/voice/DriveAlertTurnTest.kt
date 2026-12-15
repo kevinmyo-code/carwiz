@@ -346,6 +346,23 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aDriveTurnTheAlertCapRefusesIsTriedOnceMoreThenReportedUnsaidAndTheCallAnswersTheNextQuestion() = runTest {
+        val alertThenATurn = ScriptedTurns(
+            20_000L to TurnEvent.UserStarted(),
+            21_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            60_000L to TurnEvent.MicCut,
+        )
+        val call = CoordinatedCall(this, alertThenATurn, driveRefusal = VendorFailure(VendorWait.ModelFirstToken, Exception("model refused: alert_turn_limit")))
+        call.raise(10_000, heat)
+        call.coordinator.call()
+        assertEquals(listOf(drive(heat), drive(heat), heardQuestion), call.answerer.turns)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.Failed), unsaid)
+        assertEquals(emptyList(), call.speechOut.apologisedTo)
+        assertEquals("You have one code.", call.coordinator.transcript.value.last().text)
+        assertEquals(CallState.Ended, call.coordinator.state.value)
+    }
+
+    @Test
     fun aDriveTurnIsSpokenWithTheDriveAsker() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
         call.raise(10_000, heat)

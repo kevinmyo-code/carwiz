@@ -32,7 +32,7 @@ class GeminiRelay
     token = ActionController::HttpAuthentication::Token.token_and_options(@request)&.first
     @install = token && Install.authenticate(token)
     return unknown_install unless @install
-    RelayAdmission.new(@install, @request.headers["X-Otto-Turn"]).refusal(@leg)
+    RelayAdmission.new(@install, @request.headers["X-Otto-Turn"], @request.headers[TurnCap::HEADER]).refusal(@leg)
   rescue Install::Gone
     unknown_install
   end
