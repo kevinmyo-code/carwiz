@@ -1,6 +1,6 @@
 package app.otto.voice
 
-import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 internal object SpokenDay {
     private val months = listOf(
@@ -8,8 +8,5 @@ internal object SpokenDay {
         "July", "August", "September", "October", "November", "December",
     )
 
-    fun of(midnightUtc: Instant): String {
-        val date = CalendarDay.given(midnightUtc)
-        return "${months[date.month.ordinal]} ${date.day}, ${date.year}"
-    }
+    fun of(date: LocalDate): String = "${months[date.month.ordinal]} ${date.day}, ${date.year}"
 }

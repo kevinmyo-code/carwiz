@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 data class KnowledgePack(
     val filedUnder: List<String>,
@@ -16,7 +17,7 @@ data class RecallCampaign(
     val summary: String,
     val consequence: String,
     val remedy: String,
-    val reportedOn: Instant,
+    val reportedOn: LocalDate,
     val parkIt: Boolean,
     val parkOutside: Boolean,
     val overTheAir: Boolean,
@@ -32,5 +33,5 @@ data class ComponentReports(
     val fires: Int,
     val injuries: Int,
     val deaths: Int,
-    val newestFiledOn: Instant,
+    val newestFiledOn: LocalDate,
 )

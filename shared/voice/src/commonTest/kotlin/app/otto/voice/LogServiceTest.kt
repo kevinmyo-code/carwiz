@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 class LogServiceTest {
@@ -56,7 +57,7 @@ class LogServiceTest {
     @Test
     fun aClearEntrySavesOnTheFirstCall() = runTest {
         val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500")
-        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(Instant.parse("2026-09-01T00:00:00Z")), Miles(61_500), EntrySource.Call)
+        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), book.entries)
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
     }
@@ -105,7 +106,7 @@ class LogServiceTest {
             result,
         )
         log("item" to "brake_pads", "done_on" to "2016-03-01", "confirmed" to "true")
-        assertEquals(DoneWhen.On(Instant.parse("2016-03-01T00:00:00Z")), book.entries.single().done)
+        assertEquals(DoneWhen.On(LocalDate.parse("2016-03-01")), book.entries.single().done)
     }
 
     @Test
