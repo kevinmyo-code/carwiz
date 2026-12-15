@@ -107,6 +107,29 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aLongHoldKeepsOverheating() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet)
+        launch {
+            delay(5_000)
+            call.coordinator.hold()
+            call.coordinator.notice(drive(heat))
+            delay(5.minutes)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf(heardQuestion, drive(heat)), call.answerer.turns)
+    }
+
+    @Test
+    fun trimAlertsOfTwoBanksWaitSideBySide() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet)
+        val bankTwo = CarAlert.TrimBeyond(bank = 2, total = -27.0, heldFor = 10.seconds)
+        call.raise(2_300, bankTwo, trim)
+        call.coordinator.call()
+        assertEquals(drive(trim, bankTwo), call.answerer.turns.last())
+    }
+
+    @Test
     fun anAlertAndAnAllowThatWaitTogetherAreSpokenAlertFirst() = runTest {
         val call = CoordinatedCall(this, aTurnThenQuiet)
         launch {

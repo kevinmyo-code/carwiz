@@ -6,6 +6,8 @@ import kotlin.time.Duration
 sealed interface CarAlert {
     val kind: AlertKind
 
+    val slot: AlertSlot get() = AlertSlot(kind, bank = null)
+
     data class HotEngine(val coolant: Int, val limit: Int, val unit: TemperatureUnit) : CarAlert {
         override val kind get() = AlertKind.Heat
     }
@@ -16,10 +18,12 @@ sealed interface CarAlert {
 
     data class TrimMoved(val bank: Int, val from: Double, val to: Double) : CarAlert {
         override val kind get() = AlertKind.Trim
+        override val slot get() = AlertSlot(kind, bank)
     }
 
     data class TrimBeyond(val bank: Int, val total: Double, val heldFor: Duration) : CarAlert {
         override val kind get() = AlertKind.Trim
+        override val slot get() = AlertSlot(kind, bank)
     }
 
     data class CarSilent(val silentFor: Duration) : CarAlert {

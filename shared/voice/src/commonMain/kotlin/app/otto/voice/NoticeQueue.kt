@@ -4,19 +4,19 @@ import kotlin.time.TimeMark
 
 internal class NoticeQueue(private val now: () -> TimeMark) {
     private var bluetooth = false
-    private val alerts = mutableMapOf<AlertKind, Waiting>()
+    private val alerts = mutableMapOf<AlertSlot, Waiting>()
 
     val isEmpty: Boolean get() = !bluetooth && alerts.isEmpty()
 
     fun add(turn: ModelMessage.AppNoticed) {
         when (turn) {
             ModelMessage.AppNoticed.BluetoothAllowed -> bluetooth = true
-            is ModelMessage.AppNoticed.Drive -> turn.alerts.forEach { alert -> alerts[alert.kind] = Waiting(joined(alerts[alert.kind]?.alert, alert), now()) }
+            is ModelMessage.AppNoticed.Drive -> turn.alerts.forEach { alert -> alerts[alert.slot] = Waiting(joined(alerts[alert.slot]?.alert, alert), now()) }
         }
     }
 
     fun keepOnlyDue(answers: (ModelMessage.AppNoticed) -> Boolean) {
-        alerts.entries.removeAll { (kind, waiting) -> kind.staleAfter?.let { waiting.at.elapsedNow() > it } ?: false }
+        alerts.entries.removeAll { (slot, waiting) -> slot.kind.staleAfter?.let { waiting.at.elapsedNow() > it } ?: false }
         if (bluetooth && !answers(ModelMessage.AppNoticed.BluetoothAllowed)) bluetooth = false
     }
 
