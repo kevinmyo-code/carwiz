@@ -18,8 +18,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -30,7 +32,6 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
 
 class DistilWireTest {
     private val server = MockWebServer().apply { start() }
@@ -43,8 +44,9 @@ class DistilWireTest {
         garageCar = PastCallCar.Own(CarId("gti")),
     )
 
-    private fun distiller(wait: kotlin.time.Duration = GeminiCallDistiller.WAIT) =
-        GeminiCallDistiller(OkHttpGeminiStream(OkHttpClient(), GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog { log += it }), VoiceLog { log += it }, wait)
+    private val wire = OkHttpGeminiStream(OkHttpClient(), GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog { log += it })
+
+    private fun distiller(wait: kotlin.time.Duration = GeminiCallDistiller.WAIT, stream: GeminiStream = wire) = GeminiCallDistiller(stream, VoiceLog { log += it }, wait)
 
     private fun answering(text: String) = MockResponse().setBody("data: ${sse(text)}\n\n")
 
@@ -109,8 +111,11 @@ class DistilWireTest {
     @Test
     fun aStreamCutAfterTheFirstEventFailsSoTheCallCannotWaitForever() = runBlocking {
         val first = "data: ${sse("{\"note\": ")}\n\n"
-        server.enqueue(MockResponse().setBody(first + "data: " + "x".repeat(first.length * 4)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
-        assertEquals(Distilled.Failed(GeminiCallDistiller.CUT), distiller().distill(call, emptyList()))
+        server.enqueue(MockResponse().setBody(first).setHeader("Content-Length", first.length * 2))
+        val cutOnceTheFirstEventIsRead = object : GeminiStream by wire {
+            override fun events(model: String, body: JsonObject) = wire.events(model, body).onEach { server.shutdown() }
+        }
+        assertEquals(Distilled.Failed(GeminiCallDistiller.CUT), distiller(stream = cutOnceTheFirstEventIsRead).distill(call, emptyList()))
     }
 
     @Test
