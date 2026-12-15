@@ -198,4 +198,26 @@ class DriveWatchTest {
         testScheduler.advanceTimeBy(15.seconds)
         assertEquals<List<DriveAlert>>(listOf(DriveAlert.LongTrimMoved(FuelBank.One, from = 0.0, to = 20.3125)), alerts)
     }
+
+    @Test
+    fun aCarThatWasMovingBeforeAPauseRaisesNothingWhenTheLinkFailsAfterIt() = runTest {
+        carSays(movingAt60)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        foreground.value = false
+        testScheduler.advanceTimeBy(60.minutes)
+        radio.refuse = ScanProblem.CouldNotConnect
+        foreground.value = true
+        testScheduler.advanceTimeBy(5.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aHealthyDriveRaisesNothing() = runTest {
+        carSays(movingAt60, "0106" to "410682", "0107" to "410785")
+        connectedWatch()
+        testScheduler.advanceTimeBy(16.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+        assertTrue(sent("010D") > 80)
+    }
 }

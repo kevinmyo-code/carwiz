@@ -11,5 +11,6 @@ object DriveLimits {
     val TRIM_TOTAL_FOR = 10.seconds
     val TRIM_AGAIN_AFTER = 10.minutes
     const val MOVING_FROM_KMH = 15.0
+    val SILENT_WITHIN_OF_MOVING = 30.seconds
     val ONE_LINE_EVERY = 2.minutes
 }

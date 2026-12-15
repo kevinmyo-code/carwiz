@@ -167,6 +167,24 @@ class DriveRulesTest {
     }
 
     @Test
+    fun aCarSilentLongAfterItLastMovedRaisesNothing() {
+        speed(60.0)
+        after(31.seconds)
+        assertEquals(none, noAnswer())
+    }
+
+    @Test
+    fun aSilentCarHeldBackByThePaceRaisesAtTheNextSilenceAfterIt() {
+        codes()
+        codes(stored = listOf("P0301"))
+        speed(60.0)
+        after(10.seconds)
+        assertEquals(none, noAnswer())
+        after(2.minutes)
+        assertEquals(listOf(DriveAlert.CarWentSilent), noAnswer())
+    }
+
+    @Test
     fun aCarThatNeverAnsweredRaisesNothingWhenItIsSilent() {
         assertEquals(none, noAnswer())
     }
