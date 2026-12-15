@@ -1,0 +1,100 @@
+package app.otto.obd
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class SinceCodesClearedReadTest {
+    private val car = obdLinkCx + mapOf(
+        "0120" to "412000018001",
+        "0130" to "413003",
+        "0131" to "4131000C",
+    )
+
+    private suspend fun TestScope.sinceCleared(replies: Map<String, String>): Pair<SinceCodesCleared, List<String>> {
+        val adapter = FakeAdapter(backgroundScope, replies)
+        val read = adapter.elm327 { (startUp() as StartUp.Ready).car.sinceCodesCleared() }
+        return read to adapter.sent
+    }
+
+    @Test
+    fun aCarThatSupportsBothGivesWarmUpsAndKilometresSinceTheCodesWereCleared() = runTest {
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.Read(ClearedCount(12, atLeast = false))), sinceCleared(car).first)
+    }
+
+    @Test
+    fun theDistanceIsTwoBytesHighByteFirstAndItsCapMeansAtLeast() = runTest {
+        assertEquals(Reading.Read(ClearedCount(300, atLeast = false)), sinceCleared(car + ("0131" to "4131012C")).first.kilometres)
+        assertEquals(Reading.Read(ClearedCount(65_535, atLeast = true)), sinceCleared(car + ("0131" to "4131FFFF")).first.kilometres)
+    }
+
+    @Test
+    fun theWarmUpsAreOneByteAndTheirCapMeansAtLeast() = runTest {
+        assertEquals(Reading.Read(ClearedCount(255, atLeast = true)), sinceCleared(car + ("0130" to "4130FF")).first.warmUps)
+    }
+
+    @Test
+    fun aCarThatDoesNotSupportThemGivesNoDataNotZeroAndIsNeverAsked() = runTest {
+        val (read, sent) = sinceCleared(car + ("0120" to "412000000001"))
+        assertEquals(SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData), read)
+        assertTrue("0130" !in sent && "0131" !in sent, sent.toString())
+    }
+
+    @Test
+    fun aCarWithoutTheSecondRangeGivesNoDataAndTheRangeIsNeverAsked() = runTest {
+        val (read, sent) = sinceCleared(car + ("0100" to "4100BE3FA812"))
+        assertEquals(SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData), read)
+        assertTrue("0120" !in sent, sent.toString())
+    }
+
+    @Test
+    fun aCarThatSupportsOnlyTheWarmUpsGivesNoDataForTheDistance() = runTest {
+        val read = sinceCleared(car + ("0120" to "412000010001")).first
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.NotRead.NoData), read)
+    }
+
+    @Test
+    fun noDataForAClaimedPidIsAFailedReadNotZero() = runTest {
+        assertEquals(Reading.NotRead.NoData, sinceCleared(car + ("0131" to "NO DATA")).first.kilometres)
+    }
+
+    @Test
+    fun aShortDistanceReplyIsGarbled() = runTest {
+        assertEquals(Reading.NotRead.Garbled, sinceCleared(car + ("0131" to "413100")).first.kilometres)
+    }
+
+    @Test
+    fun aRangeTheCarDoesNotAnswerFailsBothReads() = runTest {
+        assertEquals(
+            SinceCodesCleared(warmUps = Reading.NotRead.NoData, kilometres = Reading.NotRead.NoData),
+            sinceCleared(car + ("0120" to "NO DATA")).first,
+        )
+    }
+
+    @Test
+    fun aScanAskedForThemCarriesThemWithTheOtherReads() = runTest {
+        val adapter = FakeAdapter(backgroundScope, car)
+        val scanned = adapter.openAdapter { start -> (start as AdapterStart.Open).adapter.scan(ScanAsks(sinceCleared = SinceClearedAsk.Read)) }
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.Read(ClearedCount(12, atLeast = false))), assertIs<ScanOutcome.Scanned>(scanned).scan.sinceCleared)
+    }
+
+    @Test
+    fun aUsualScanNeverAsksForThem() = runTest {
+        val adapter = FakeAdapter(backgroundScope, car)
+        val scanned = assertIs<ScanOutcome.Scanned>(adapter.oneScan())
+        assertNull(scanned.scan.sinceCleared)
+        assertTrue("0130" !in adapter.sent && "0131" !in adapter.sent, adapter.sent.toString())
+    }
+
+    @Test
+    fun theReadIsLoggedWithoutItsValuesOrRawReplies() = runTest {
+        val lines = mutableListOf<String>()
+        FakeAdapter(backgroundScope, car).elm327(log = { _, message -> lines += message }) { (startUp() as StartUp.Ready).car.sinceCodesCleared() }
+        assertTrue("read since codes cleared: warm-ups Read, kilometres Read" in lines, lines.joinToString("\n"))
+        assertTrue(lines.none { "413003" in it || "4131000C" in it || "ClearedCount" in it }, lines.joinToString("\n"))
+    }
+}

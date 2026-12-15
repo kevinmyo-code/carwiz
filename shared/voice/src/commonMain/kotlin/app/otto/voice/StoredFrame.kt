@@ -3,7 +3,7 @@ package app.otto.voice
 import kotlin.time.Instant
 
 sealed interface Measured {
-    data class Value(val value: Double) : Measured
+    data class Value(val value: Double, val atLeast: Boolean = false) : Measured
 
     data class Failed(val reason: String) : Measured
 }

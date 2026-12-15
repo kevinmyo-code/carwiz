@@ -14,10 +14,10 @@ data class GuestCar(val details: CarDetails, val reason: GuestReason, val scan: 
     fun scanned(scan: GuestScan): GuestCar = copy(details = scan.decoded?.orElse(details) ?: details, scan = scan)
 }
 
-enum class GuestReason(val wire: String, val said: String) {
-    Friend("friend", "a friend's car"),
-    Buying("buying", "a car the user may buy"),
-    Other("other", "another car"),
+enum class GuestReason(val wire: String, val said: String, val checklist: GuestChecklist) {
+    Friend("friend", "a friend's car", GuestChecklist.None),
+    Buying("buying", "a car the user may buy", GuestChecklist.PrePurchase),
+    Other("other", "another car", GuestChecklist.None),
     ;
 
     companion object {

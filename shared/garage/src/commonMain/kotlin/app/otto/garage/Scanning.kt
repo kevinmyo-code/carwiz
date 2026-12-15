@@ -7,6 +7,7 @@ import app.otto.obd.DebugLog
 import app.otto.obd.FrameWanted
 import app.otto.obd.LogTopic
 import app.otto.obd.Reading
+import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -62,7 +63,7 @@ class Scanning(
     private val garage: SavedGarage,
     private val now: () -> Instant,
     private val newId: () -> CarId,
-    private val read: suspend (NearbyAdapter, AdapterProfile?, FrameWanted) -> Connection<ScanOutcome>,
+    private val read: suspend (NearbyAdapter, AdapterProfile?, ScanAsks) -> Connection<ScanOutcome>,
     private val readOpenLink: suspend (NearbyAdapter, FrameWanted) -> Connection<ScanOutcome>,
     private val decodeVin: suspend (Vin) -> VinDecode,
     private val log: DebugLog = DebugLog.Off,
@@ -127,7 +128,7 @@ class Scanning(
         val pending = turn.withLock {
             (current.value as? ScanState.NewCar).also { if (it == null) current.value = ScanState.ReadingCar(adapter, target) }
         }
-        if (pending != null && use == ScanUse.Guest) return notMine() ?: readUnlessNamePending(adapter, use, mark, since)
+        if (pending != null && use is ScanUse.Guest) return notMine() ?: readUnlessNamePending(adapter, use, mark, since)
         if (pending != null) {
             log("read of ${adapter.address} skipped: a scan waits for the user to name its car")
             return ReadEnd.Unfiled(pending.scan)
@@ -135,7 +136,7 @@ class Scanning(
         linked = LinkedCar.Unknown
         log("connect ${adapter.address} ${adapter.name}")
         val known = garage.load().adapters[adapter.address]
-        val outcome = when (val connection = read(adapter, known, frameWantedFor(target?.let(FilingTarget::UserPicked)))) {
+        val outcome = when (val connection = read(adapter, known, ScanAsks(frameWantedFor(target?.let(FilingTarget::UserPicked)), use.sinceCleared))) {
             is Connection.Failed -> return fail(connection.problem, target)
             is Connection.Open -> connection.value
         }
@@ -163,7 +164,7 @@ class Scanning(
     }
 
     private suspend fun filesOnOwnCar(use: ScanUse, since: CallCarMark): Boolean {
-        if (use == ScanUse.Guest) return false
+        if (use is ScanUse.Guest) return false
         val stillOwn = callCarMark() == since
         if (!stillOwn) log("read kept out of the garage: the call moved to a guest car while it ran")
         return stillOwn

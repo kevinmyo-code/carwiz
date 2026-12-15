@@ -10,6 +10,7 @@ import app.otto.voice.AudioRouting
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
 import app.otto.voice.GarageCarTools
+import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
 import app.otto.voice.AdapterSetup
@@ -65,7 +66,7 @@ class BrokenSpeaker : Speaker {
 }
 
 val noGuestReads = object : GuestReads {
-    override suspend fun read(): GuestRead = error("this test reads no guest car")
+    override suspend fun read(checklist: GuestChecklist): GuestRead = error("this test reads no guest car")
 
     override suspend fun movedToGuest() = Unit
 

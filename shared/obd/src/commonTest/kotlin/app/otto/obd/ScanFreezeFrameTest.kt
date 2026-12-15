@@ -135,7 +135,7 @@ class ScanFreezeFrameTest {
         val read = adapter.openAdapter(time = testScheduler.timeSource) { start ->
             val ready = assertIs<AdapterStart.Open>(start).adapter
             coroutineScope {
-                val scan = async { ready.scan { _, _ -> false } }
+                val scan = async { ready.scan(ScanAsks(frame = { _, _ -> false })) }
                 delay(100.milliseconds)
                 val frame = async { ready.freezeFrame() }
                 assertIs<ScanOutcome.Scanned>(scan.await())
