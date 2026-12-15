@@ -17,8 +17,9 @@ class GeminiCallDistiller(private val gemini: GeminiStream, private val log: Voi
         val body = GeminiDistilRequest.body(call, known)
         gemini.startTurn(GeminiTurn(turnId(call), GeminiTurn.Kind.Distil))
         log.write("distil sent call=${call.started.toEpochMilliseconds()} known=${known.size} transcript_chars=${GeminiDistilRequest.transcript(call.lines).length}")
+        val reply = Reply()
         val answer = try {
-            withTimeoutOrNull(wait) { answerText(body) } ?: return Distilled.Failed(TIMED_OUT)
+            withTimeoutOrNull(wait) { answerText(body, reply) } ?: return Distilled.Failed(TIMED_OUT)
         } catch (e: CancellationException) {
             throw e
         } catch (e: DistilLimitReached) {
@@ -26,17 +27,22 @@ class GeminiCallDistiller(private val gemini: GeminiStream, private val log: Voi
         } catch (e: GeminiFailed) {
             return Distilled.Failed(REFUSED)
         } catch (e: Exception) {
-            return Distilled.Retry(NOT_SENT)
+            return if (reply.started) Distilled.Failed(CUT) else Distilled.Retry(NOT_SENT)
         }
         return GeminiDistilAnswer.of(answer) ?: Distilled.Failed(UNREADABLE)
     }
 
-    private suspend fun answerText(body: JsonObject): String {
+    private suspend fun answerText(body: JsonObject, reply: Reply): String {
         val text = StringBuilder()
         gemini.events(GeminiTextRequest.MODEL, body).collect { event ->
+            reply.started = true
             GeminiTextEvents.of(event).filterIsInstance<ModelEvent.Text>().forEach { text.append(it.delta) }
         }
         return text.toString()
+    }
+
+    private class Reply {
+        var started = false
     }
 
     companion object {
@@ -47,7 +53,8 @@ class GeminiCallDistiller(private val gemini: GeminiStream, private val log: Voi
         const val REFUSED = "the server or the model refused the distil"
         const val UNREADABLE = "the answer was not readable"
         const val NOT_SENT = "the distil did not reach the server"
-        val REASONS = setOf(OVER_CAP, TIMED_OUT, REFUSED, UNREADABLE, NOT_SENT)
+        const val CUT = "the answer was cut off"
+        val REASONS = setOf(OVER_CAP, TIMED_OUT, REFUSED, UNREADABLE, NOT_SENT, CUT)
 
         fun turnId(call: PastCall): String = "$TURN_PREFIX${call.started.toEpochMilliseconds()}"
     }

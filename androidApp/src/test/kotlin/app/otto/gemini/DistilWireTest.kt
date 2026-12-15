@@ -30,6 +30,7 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 
 class DistilWireTest {
     private val server = MockWebServer().apply { start() }
@@ -106,6 +107,13 @@ class DistilWireTest {
     }
 
     @Test
+    fun aStreamCutAfterTheFirstEventFailsSoTheCallCannotWaitForever() = runBlocking {
+        val first = "data: ${sse("{\"note\": ")}\n\n"
+        server.enqueue(MockResponse().setBody(first + "data: " + "x".repeat(first.length * 4)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        assertEquals(Distilled.Failed(GeminiCallDistiller.CUT), distiller().distill(call, emptyList()))
+    }
+
+    @Test
     fun theReasonsAreFixedTextThatHoldNoWordsFromTheCall() {
         assertEquals(
             setOf(
@@ -114,6 +122,7 @@ class DistilWireTest {
                 "the server or the model refused the distil",
                 "the answer was not readable",
                 "the distil did not reach the server",
+                "the answer was cut off",
             ),
             GeminiCallDistiller.REASONS,
         )
