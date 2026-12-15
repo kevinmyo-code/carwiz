@@ -162,9 +162,9 @@ class PrePurchaseCheckTest {
     @Test
     fun aClearCheckWithSomeValuesUnreadSaysItWasPartial() = runTest {
         val notRead = Measured.Failed("the car's computer did not answer that request; it may not support it")
-        val monitorsOnly = longAgo.copy(kilometresSinceCleared = notRead, warmUpsSinceCleared = notRead)
-        assertEquals(ClearCheck.NoSigns(partial = true), RecentClear.check(monitorsOnly))
-        val facts = factsAfterARead("buying", scan.copy(prePurchase = monitorsOnly)).first
+        val distanceOnly = longAgo.copy(warmUpsSinceCleared = notRead)
+        assertEquals(ClearCheck.NoSigns(partial = true), RecentClear.check(distanceOnly))
+        val facts = factsAfterARead("buying", scan.copy(prePurchase = distanceOnly)).first
         assertTrue("and 0 of 8 readiness monitors not complete. The check was partial: no sign of a recent clear in what was read.\n" in facts, facts)
     }
 
@@ -188,11 +188,12 @@ class PrePurchaseCheckTest {
     }
 
     @Test
-    fun twoIncompleteMonitorsAreASignAndOneIsNot() {
-        val two = MonitorTally(incomplete = 2, supported = 8)
-        assertEquals(listOf<ClearSign>(ClearSign.MonitorsIncomplete(two)), signs(longAgo.copy(monitors = two)))
-        assertEquals(emptyList(), signs(longAgo.copy(monitors = MonitorTally(incomplete = 1, supported = 8))))
-        assertEquals(emptyList(), signs(longAgo.copy(monitors = null)))
+    fun incompleteMonitorsAloneAreNeverASign() {
+        val most = longAgo.copy(monitors = MonitorTally(incomplete = 6, supported = 8))
+        assertEquals(ClearCheck.NoSigns(partial = false), RecentClear.check(most))
+        val notRead = Measured.Failed("the car's computer did not answer that request; it may not support it")
+        val monitorsOnly = most.copy(kilometresSinceCleared = notRead, warmUpsSinceCleared = notRead)
+        assertEquals(ClearCheck.NotChecked, RecentClear.check(monitorsOnly))
     }
 
     @Test
