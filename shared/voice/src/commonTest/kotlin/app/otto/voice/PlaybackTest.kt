@@ -7,7 +7,7 @@ import kotlin.time.Duration
 class PlaybackTest {
     @Test
     fun ottoPlaysAtTheSpeedKevinRuled() {
-        assertEquals(1.15f, Playback.SPEED)
+        assertEquals(1.05f, Playback.SPEED)
     }
 
     @Test

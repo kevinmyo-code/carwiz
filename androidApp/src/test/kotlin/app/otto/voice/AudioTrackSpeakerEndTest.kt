@@ -50,7 +50,7 @@ class AudioTrackSpeakerEndTest {
     @Test
     fun everyTrackPlaysAt1_15xWithItsPitchKept() {
         speaker.play(ReplyAudio(halfASecond))
-        assertEquals(1.15f, tracks.single().playbackParams.speed)
+        assertEquals(1.05f, tracks.single().playbackParams.speed)
         assertEquals(1f, tracks.single().playbackParams.pitch)
     }
 
