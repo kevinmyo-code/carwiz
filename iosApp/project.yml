@@ -30,7 +30,11 @@ targets:
         buildPhase: resources
       - path: ../androidApp/src/main/res/font/barlow_semi_condensed_semibold.ttf
         buildPhase: resources
+      - path: ../androidApp/src/main/res/font/newsreader_16pt_regular.ttf
+        buildPhase: resources
       - path: ../androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt
+        buildPhase: resources
+      - path: ../androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt
         buildPhase: resources
     info:
       path: Otto/Info.plist
@@ -50,6 +54,7 @@ targets:
           - barlow_semi_condensed_medium.ttf
           - barlow_semi_condensed_regular.ttf
           - barlow_semi_condensed_semibold.ttf
+          - newsreader_16pt_regular.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.otto
