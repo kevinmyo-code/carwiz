@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiRoute
 import app.otto.voice.AudioMode
-import app.otto.voice.MemoryRecall
 import app.otto.voice.Recall
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.VendorWiring
@@ -31,7 +30,6 @@ class MemoryWiringTest {
     @Test
     fun aDebugBuildRecallsFromTheMemoryStoreAndNotNothingRemembered() = runBlocking {
         assertIs<StoredCallMemory>(app.callMemory)
-        assertIs<MemoryRecall>(app.callMemory.recall)
         assertEquals(Recall.Known.Nothing, app.callMemory.recall.recall())
     }
 

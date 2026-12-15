@@ -6,6 +6,7 @@ import app.otto.voice.DistillJob
 import app.otto.voice.DistillState
 import app.otto.voice.MemoryBook
 import app.otto.voice.MemoryFile
+import app.otto.voice.MemoryStore
 import app.otto.voice.PastCall
 import app.otto.voice.PastLine
 import app.otto.voice.PastCalls
@@ -84,9 +85,9 @@ class PastCallsViewModelTest {
             text = null
         }
     }
-    private val book = MemoryBook(memoryFile, { now }, VoiceLog {})
+    private val book = MemoryBook(memoryFile, Disk(), { now }, VoiceLog {})
 
-    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), backgroundScope, VoiceLog {})
+    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}), MutableStateFlow(true), backgroundScope, VoiceLog {})
 
     private fun TestScope.viewModel() = PastCallsViewModel(history, uploader, memory())
 
@@ -206,7 +207,7 @@ class PastCallsViewModelTest {
         book.track(talked)
         viewModel.delete(talked)
         runCurrent()
-        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
+        assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
         assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
     }
 
@@ -217,6 +218,6 @@ class PastCallsViewModelTest {
         book.track(talked)
         viewModel.deleteAll()
         runCurrent()
-        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
+        assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
     }
 }

@@ -9,6 +9,7 @@ class DistillJob(
     private val book: MemoryBook,
     private val history: CallHistory,
     private val distiller: CallDistiller,
+    private val cars: KnownCars,
     private val onACall: () -> Boolean,
     private val log: VoiceLog,
 ) {
@@ -29,14 +30,15 @@ class DistillJob(
             is PastCalls.Kept -> calls.calls
             PastCalls.Unreadable, PastCalls.Loading -> return false.also { log.write("distil waits: past calls are unreadable") }
         }
-        val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, CALL_DELETED)
+        val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, MemoryStore.CALL_DELETED)
         val known = book.kept()?.knownFor(call.carId) ?: return false
         return when (val distilled = ask(call, known)) {
-            is Distilled.Changes -> when (val saved = book.distilled(call, distilled)) {
+            is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
                     log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
                 }
                 DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
+                DistilSave.CarGone -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: its car was deleted") }
                 DistilSave.NotSaved -> false
             }
             is Distilled.Retry -> false.also { log.write("distil retry later call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
@@ -51,9 +53,5 @@ class DistillJob(
         throw e
     } catch (e: Exception) {
         Distilled.Failed("distiller threw ${e::class.simpleName}")
-    }
-
-    companion object {
-        const val CALL_DELETED = "the call was deleted"
     }
 }

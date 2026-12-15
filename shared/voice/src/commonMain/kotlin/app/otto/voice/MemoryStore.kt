@@ -24,6 +24,25 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
 
+    fun skippedPending(reason: String): MemoryStore = copy(ledger = ledger.mapValues { (_, state) -> if (state is DistillState.Pending) DistillState.Skipped(reason) else state })
+
+    fun forgotCall(call: Instant): MemoryStore = copy(
+        memories = memories.mapNotNull { it.withoutSource(call) },
+        notes = notes.filterNot { it.call == call },
+        ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
+    )
+
+    fun forgotAllCalls(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger).skippedAll(CALL_DELETED)
+
+    fun forgotCar(car: CarId): MemoryStore = copy(memories = memories.filterNot { it.car == car }, notes = notes.filterNot { it.car == car })
+
+    fun forgot(item: MemoryItem): MemoryStore = when (item) {
+        is MemoryItem.Learned -> copy(memories = memories.filterNot { it.id == item.id })
+        is MemoryItem.Note -> copy(notes = notes.filterNot { it.call == item.call })
+    }
+
+    fun forgotEverything(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger).skippedPending(FORGOTTEN)
+
     fun failed(call: Instant, reason: String): MemoryStore {
         val pending = ledger[call] as? DistillState.Pending ?: return this
         val attempts = pending.attempts + 1
@@ -54,6 +73,16 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         MemoryKind.OpenIssue -> Remembered.OpenIssue(id, change.text.trim(), at, setOf(at), checkNotNull(car) { "the gate let an issue through with no car" }, IssueState.Open)
     }
 
+    private fun Remembered.withoutSource(call: Instant): Remembered? {
+        val left = sources - call
+        if (left.isEmpty()) return null
+        return when (this) {
+            is Remembered.AboutUser -> copy(sources = left)
+            is Remembered.AboutCar -> copy(sources = left)
+            is Remembered.OpenIssue -> copy(sources = left)
+        }
+    }
+
     private fun Remembered.replaced(text: String, at: Instant): Remembered = when (this) {
         is Remembered.AboutUser -> copy(text = text.trim(), sources = sources + at)
         is Remembered.AboutCar -> copy(text = text.trim(), sources = sources + at)
@@ -65,6 +94,10 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         const val MOST_ATTEMPTS = 3
         const val GUEST_CAR = "the call was about a guest car"
         const val CAR_CHANGED = "the garage car changed during the call"
+        const val CALL_DELETED = "the call was deleted"
+        const val CAR_DELETED = "the car was deleted"
+        const val SWITCHED_OFF = "remembering between calls was turned off"
+        const val FORGOTTEN = "the user chose to forget everything"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())
     }

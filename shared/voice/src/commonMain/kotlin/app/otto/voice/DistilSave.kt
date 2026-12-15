@@ -5,5 +5,7 @@ sealed interface DistilSave {
 
     data object NoLongerPending : DistilSave
 
+    data object CarGone : DistilSave
+
     data object NotSaved : DistilSave
 }
