@@ -27,12 +27,12 @@ import okhttp3.Response
 
 class OkHttpGeminiStream(private val client: OkHttpClient, private val route: GeminiRoute, private val log: VoiceLog) : GeminiStream {
     @Volatile
-    private var turn: String? = null
+    private var turn: GeminiTurn? = null
 
     @Volatile
     private var counted: String? = null
 
-    override fun startTurn(turn: String) {
+    override fun startTurn(turn: GeminiTurn) {
         this.turn = turn
     }
 
@@ -41,11 +41,11 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
     override suspend fun countTurn() {
         val url = route.turnCountUrl ?: return
         val asked = checkNotNull(turn) { "a turn was counted before one started" }
-        if (asked == counted) return
-        val answer = send(Request.Builder().url(url).post(GeminiRoute.turnCountBody(asked).toRequestBody(JSON)).build())
+        if (asked.id == counted) return
+        val answer = send(Request.Builder().url(url).post(GeminiRoute.turnCountBody(asked.id).toRequestBody(JSON)).build())
         log.write("turn_count status=${answer.status}")
         if (answer.status !in OK) throw GeminiRefusal.of("turn count", answer.status, answer.body)
-        counted = asked
+        counted = asked.id
     }
 
     override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
@@ -78,15 +78,15 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }
 
-    private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: String?) {
+    private suspend fun FlowCollector<JsonObject>.read(call: Call, model: String, asked: GeminiTurn?) {
         val askedAtMs = System.currentTimeMillis()
         call.execute().use { response -> readAnswer(response, CallTiming(model, response, askedAtMs), model, asked) }
     }
 
-    private suspend fun FlowCollector<JsonObject>.readAnswer(response: Response, timing: CallTiming, model: String, asked: String?) {
+    private suspend fun FlowCollector<JsonObject>.readAnswer(response: Response, timing: CallTiming, model: String, asked: GeminiTurn?) {
         try {
             if (!response.isSuccessful) throw GeminiRefusal.of(model, response.code, response.peekBody(GeminiRefusal.BODY_BYTES).string())
-            counted = asked
+            counted = asked?.id
             val lines = checkNotNull(response.body) { "$model answered with no body" }.source()
             while (true) {
                 val line = lines.readUtf8Line() ?: break
@@ -108,7 +108,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }
 
-    private fun request(model: String, body: JsonObject, asked: String?) = Request.Builder().url(route.streamUrl(model))
+    private fun request(model: String, body: JsonObject, asked: GeminiTurn?) = Request.Builder().url(route.streamUrl(model))
         .apply { route.headers(asked).forEach { (name, value) -> header(name, value) } }
         .post(body.toString().toRequestBody(JSON))
         .build()

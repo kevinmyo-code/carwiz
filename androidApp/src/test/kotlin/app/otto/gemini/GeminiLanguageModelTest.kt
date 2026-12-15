@@ -289,7 +289,7 @@ class GeminiLanguageModelTest {
         val (first, round, next) = stream.turns.drop(1)
         assertEquals(first, round)
         assertNotEquals(first, next)
-        assertEquals(first.substringBeforeLast('-'), next.substringBeforeLast('-'))
+        assertEquals(first.id.substringBeforeLast('-'), next.id.substringBeforeLast('-'))
     }
 
     @Test

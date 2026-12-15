@@ -3,6 +3,7 @@ package app.otto.ios
 import app.otto.gemini.GeminiRefusal
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiStream
+import app.otto.gemini.GeminiTurn
 import app.otto.gemini.SseEvents
 import app.otto.gemini.TokenUsage
 import app.otto.voice.VoiceLog
@@ -19,24 +20,24 @@ internal class FoundationGeminiStream(
     private val log: VoiceLog,
 ) : GeminiStream {
     @Volatile
-    private var turn: String? = null
+    private var turn: GeminiTurn? = null
 
     @Volatile
     private var counted: String? = null
 
-    override fun startTurn(turn: String) {
+    override fun startTurn(turn: GeminiTurn) {
         this.turn = turn
     }
 
     override suspend fun countTurn() {
         val url = route.turnCountUrl ?: return
         val asked = checkNotNull(turn) { "a turn was counted before one started" }
-        if (asked == counted) return
-        val answer = http.send(HttpRequest(url, "POST", headers(null) + (CONTENT_TYPE to JSON), GeminiRoute.turnCountBody(asked)))
+        if (asked.id == counted) return
+        val answer = http.send(HttpRequest(url, "POST", headers(null) + (CONTENT_TYPE to JSON), GeminiRoute.turnCountBody(asked.id)))
         log.write("turn_count status=${answer.status}")
         if (answer.status == UNAUTHORIZED) install.forget()
         if (answer.status !in OK) throw GeminiRefusal.of("turn count", answer.status, answer.body)
-        counted = asked
+        counted = asked.id
     }
 
     override suspend fun warmUp(): Int = http.send(HttpRequest(route.warmUpUrl, "HEAD", headers(null))).status
@@ -49,7 +50,7 @@ internal class FoundationGeminiStream(
         var usage: TokenUsage? = null
         try {
             http.lines(request).collect { line ->
-                counted = asked
+                counted = asked?.id
                 SseEvents.event(line)?.let {
                     usage = TokenUsage.of(it) ?: usage
                     emit(it)
@@ -64,7 +65,7 @@ internal class FoundationGeminiStream(
         }
     }
 
-    private suspend fun headers(turn: String?): Map<String, String> = route.headers(turn) + (AUTHORIZATION to "Bearer ${install.value()}")
+    private suspend fun headers(turn: GeminiTurn?): Map<String, String> = route.headers(turn) + (AUTHORIZATION to "Bearer ${install.value()}")
 
     private companion object {
         const val AUTHORIZATION = "Authorization"

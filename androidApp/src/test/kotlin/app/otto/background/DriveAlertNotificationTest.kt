@@ -64,6 +64,17 @@ class DriveAlertNotificationTest {
     }
 
     @Test
+    fun anAlertOttoSpeaksInTheCallPostsSilentlyAndOneHeDoesNotPostsWithSound() {
+        allow()
+        app.postDriveAlert(overheating, Units.Metric, log, silent = true)
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, posted().single().groupAlertBehavior)
+        manager.cancelAll()
+        app.postDriveAlert(overheating, Units.Metric, log)
+        assertEquals(Notification.GROUP_ALERT_ALL, posted().single().groupAlertBehavior)
+        assertTrue(lines.any { "alert shown silently" in it }, lines.joinToString("\n"))
+    }
+
+    @Test
     fun aNewCodePostsItsMeaning() {
         allow()
         app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), Units.Metric, log)

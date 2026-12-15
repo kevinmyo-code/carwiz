@@ -10,7 +10,7 @@ class InstallsController < ApplicationController
     render json: {
       install_id: install.id,
       turns_today: install.turns_on(Date.current),
-      daily_turn_limit: Rails.configuration.x.daily_turn_limit
+      daily_turn_limit: TurnCap.user.limit
     }
   end
 

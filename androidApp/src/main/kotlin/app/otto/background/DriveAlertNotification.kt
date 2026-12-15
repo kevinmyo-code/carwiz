@@ -33,7 +33,7 @@ fun Context.createDriveAlertChannel() {
     )
 }
 
-fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
+fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog, silent: Boolean = false) {
     val manager = NotificationManagerCompat.from(this)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -50,10 +50,11 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
         .setCategory(NotificationCompat.CATEGORY_STATUS)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setAutoCancel(true)
+        .setSilent(silent)
         .setContentIntent(openApp())
         .build()
     manager.notify(notificationId(alert), notification)
-    log.write(LogTopic.Live, "alert shown: $alert")
+    log.write(LogTopic.Live, "alert shown${if (silent) " silently, because Otto speaks it in the call" else ""}: $alert")
 }
 
 private fun hiddenBecause(manager: NotificationManagerCompat): String? {

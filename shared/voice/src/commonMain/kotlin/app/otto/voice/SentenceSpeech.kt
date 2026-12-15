@@ -44,10 +44,11 @@ class SentenceSpeech(
 
     override suspend fun warmUp() = textToSpeech.warmUp()
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, onAudio: () -> Unit): Unit = coroutineScope {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, onAudio: () -> Unit): Unit = coroutineScope {
         val started = timer.stopwatch()
-        var filler = Filler.Due
+        var filler = if (asker.filler) Filler.Due else Filler.Skipped
         val fillerDue = launch {
+            if (filler == Filler.Skipped) return@launch
             delay(FILLER_AFTER_TURN_END_MS)
             filler = if (filler == Filler.TextCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
         }
@@ -64,7 +65,7 @@ class SentenceSpeech(
         }
     }
 
-    override fun apologise(asker: TurnAsker) = speaker.play(clips.next(asker.apology))
+    override fun apologise(asker: TurnAsker) = speaker.play(clips.next(checkNotNull(asker.apology) { "a $asker turn plays no apology" }))
 
     override fun limitReached(): OttoLine = OttoLine.Recorded(clips.next(ClipKind.LimitReached))
 

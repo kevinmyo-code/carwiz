@@ -59,6 +59,7 @@ class TimeoutRecovery(
     }
 
     private fun apologise(trouble: VendorTrouble, asker: TurnAsker) {
+        if (asker.apology == null) return
         speechOut.apologise(asker)
         timer.apologyPlayed(ApologyReason.Vendor(trouble.wait))
     }

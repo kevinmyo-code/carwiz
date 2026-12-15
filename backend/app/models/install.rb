@@ -29,20 +29,21 @@ class Install < ApplicationRecord
     raise Gone unless self.class.exists?(id)
   end
 
-  def turns_on(day)
-    usage_turns.where(day:).sum(:charges)
+  def turns_on(day, kind = TurnCap::USER)
+    usage_turns.where(day:, kind:).sum(:charges)
   end
 
-  def count_turn(turn_id, day:, limit:)
+  def count_turn(turn_id, day:, cap:)
     held do
       counted = usage_turns.find_by(turn_id:)
-      outcome = TurnCount.decide(counted:, used: turns_on(day), limit:)
+      cap = cap.for_turn(counted)
+      outcome = TurnCount.decide(counted:, used: turns_on(day, cap.kind), limit: cap.limit)
       case outcome
-      when :counted then usage_turns.create!(turn_id:, day:)
+      when :counted then usage_turns.create!(turn_id:, day:, kind: cap.kind)
       when :repeated then counted.repeat!
       when :recharged then counted.recharge!(day)
       end
-      TurnCount.new(outcome:, used: turns_on(day), limit:)
+      TurnCount.new(outcome:, used: turns_on(day, cap.kind), cap:)
     end
   end
 

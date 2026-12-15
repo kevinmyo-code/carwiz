@@ -43,7 +43,7 @@ class GreetingTurnCountTest {
 
     @Test
     fun aSlowTurnCountDoesNotHoldBackTheGreetingAndIsSentOnceForTheCallsFirstTurn() = runBlocking {
-        stream.startTurn("call-1")
+        stream.startTurn(GeminiTurn("call-1"))
         val speech = GeminiTextToSpeech(stream, this) {}
         val started = TimeSource.Monotonic.markNow()
         var firstAudioMs: Long? = null

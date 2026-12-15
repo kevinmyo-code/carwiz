@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.voice.CallCar
+import app.otto.voice.CarAlert
 import app.otto.voice.ModelMessage
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStop
@@ -17,7 +18,7 @@ data class GateCase(
     val start: CallCar = CallCar.Garage,
 )
 
-data class GateTurn(val user: String, val rounds: List<GateRound>)
+data class GateTurn(val asked: ModelMessage.FromUser, val rounds: List<GateRound>, val heard: Int? = null)
 
 sealed interface GateRound {
     data class Said(val text: String) : GateRound
@@ -39,7 +40,13 @@ sealed interface GateAsk {
     }
 
     data object Allowed : GateAsk {
-        override val message get() = ModelMessage.AppNoticed.bluetoothAllowed
+        override val message get() = ModelMessage.AppNoticed.BluetoothAllowed
+
+        override val text get() = message.text
+    }
+
+    data class Noticed(val alerts: List<CarAlert>) : GateAsk {
+        override val message get() = ModelMessage.AppNoticed.Drive(alerts)
 
         override val text get() = message.text
     }

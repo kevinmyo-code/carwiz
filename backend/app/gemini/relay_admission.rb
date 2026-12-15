@@ -1,10 +1,10 @@
 class RelayAdmission
   Refusal = Data.define(:status, :body)
 
-  def initialize(install, turn_id)
+  def initialize(install, turn_id, kind)
     @install = install
     @turn_id = turn_id
-    @limit = Rails.configuration.x.daily_turn_limit
+    @cap = TurnCap.of(kind)
   end
 
   def refusal(leg) = send(leg)
@@ -26,19 +26,20 @@ class RelayAdmission
   end
 
   def count_turn
-    count = @install.count_turn(@turn_id, day: Date.current, limit: @limit)
-    over_limit(count.used) if count.outcome == :refused
+    count = @install.count_turn(@turn_id, day: Date.current, cap: @cap)
+    over_limit(count.usage) if count.outcome == :refused
   end
 
   def live
     @install.still_kept!
+    voice = TurnCap.user
     used = @install.turns_on(Date.current)
-    over_limit(used) if used >= @limit
+    over_limit(voice.usage(used)) if used >= voice.limit
   end
 
   def warm_up = nil
 
   def bad_turn = Refusal.new(:bad_request, { error: "X-Otto-Turn is missing or not a valid turn id" })
 
-  def over_limit(used) = Refusal.new(:too_many_requests, { turns_today: used, daily_turn_limit: @limit })
+  def over_limit(body) = Refusal.new(:too_many_requests, body)
 end

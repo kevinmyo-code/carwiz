@@ -190,6 +190,16 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "a turn counted as an alert answers with the alert cap's own numbers" do
+    Install.authenticate(@token).count_turn("call-1-alert-1", day: Date.current, cap: TurnCap.alert)
+
+    send_turn("call-1-alert-1")
+
+    assert_response :ok
+    assert_equal({ "alert_turns_today" => 1, "daily_alert_turn_limit" => TurnCap::ALERT_DAILY_LIMIT }, response.parsed_body)
+    assert_equal 0, Install.authenticate(@token).turns_on(Date.current)
+  end
+
   private
 
   def send_turn(turn_id) = post("/usage/turns", params: { turn_id: }, headers: bearer(@token), as: :json)

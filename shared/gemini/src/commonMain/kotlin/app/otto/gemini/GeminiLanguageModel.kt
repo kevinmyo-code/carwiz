@@ -19,7 +19,7 @@ class GeminiLanguageModel(private val gemini: GeminiStream, private val units: U
     private val call = Uuid.random().toString()
 
     init {
-        gemini.startTurn(turn(questions = 1))
+        gemini.startTurn(GeminiTurn(turn(questions = 1)))
     }
 
     @Volatile
@@ -52,7 +52,14 @@ class GeminiLanguageModel(private val gemini: GeminiStream, private val units: U
         }
     }
 
-    private fun turnOf(conversation: List<ModelMessage>): String = turn(conversation.count { it is ModelMessage.FromUser })
+    private fun turnOf(conversation: List<ModelMessage>): GeminiTurn {
+        val asked = conversation.filterIsInstance<ModelMessage.FromUser>()
+        val alerts = asked.count { GeminiTurn.Kind.of(it) == GeminiTurn.Kind.Alert }
+        return when (val kind = GeminiTurn.Kind.of(asked.lastOrNull())) {
+            GeminiTurn.Kind.User -> GeminiTurn(turn(asked.size - alerts), kind)
+            GeminiTurn.Kind.Alert -> GeminiTurn("$call-alert-$alerts", kind)
+        }
+    }
 
     private fun turn(questions: Int): String = "$call-$questions"
 }

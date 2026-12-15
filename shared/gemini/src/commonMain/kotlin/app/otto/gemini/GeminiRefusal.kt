@@ -10,19 +10,19 @@ object GeminiRefusal {
     const val BODY_BYTES = 4_096L
     private const val TOO_MANY_REQUESTS = 429
     private const val DAILY_LIMIT = "daily_turn_limit"
+    private const val ALERT_LIMIT = "daily_alert_turn_limit"
 
-    fun of(what: String, status: Int, body: String?): Exception =
-        if (status == TOO_MANY_REQUESTS && body != null && namesTheDailyLimit(body)) {
-            DailyLimitReached()
-        } else {
-            GeminiFailed("$what refused: ${GeminiFailed.category(status.toString())}", status)
-        }
+    fun of(what: String, status: Int, body: String?): Exception = when {
+        status == TOO_MANY_REQUESTS && body != null && names(body, DAILY_LIMIT) -> DailyLimitReached()
+        status == TOO_MANY_REQUESTS && body != null && names(body, ALERT_LIMIT) -> GeminiFailed("$what refused: alert_turn_limit", status)
+        else -> GeminiFailed("$what refused: ${GeminiFailed.category(status.toString())}", status)
+    }
 
     fun ofRelaySocket(status: Int): Exception =
         if (status == TOO_MANY_REQUESTS) DailyLimitReached() else of(SPEECH_TO_TEXT, status, null)
 
-    private fun namesTheDailyLimit(body: String): Boolean = try {
-        (Json.parseToJsonElement(body) as? JsonObject)?.containsKey(DAILY_LIMIT) == true
+    private fun names(body: String, limit: String): Boolean = try {
+        (Json.parseToJsonElement(body) as? JsonObject)?.containsKey(limit) == true
     } catch (notJson: SerializationException) {
         false
     }

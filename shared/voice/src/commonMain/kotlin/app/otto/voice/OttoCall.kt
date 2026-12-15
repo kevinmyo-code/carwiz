@@ -40,6 +40,7 @@ class OttoCall(
         recentMarks.mark(mark)
         if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
+    private val watch = DriveCallWatch()
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
@@ -50,6 +51,7 @@ class OttoCall(
             vendors.model, carTools, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
             FeedbackTool(vendors.feedback, recentMarks, log),
             zone,
+            watch,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         memory,
@@ -82,6 +84,13 @@ class OttoCall(
         }
     }
 
+    fun alerted(raised: RaisedAlert): AlertInCall {
+        if (!carTools.onGarageCar || !watch.speaks(raised.alert)) return AlertInCall.NotSpoken
+        val spoken = modes.mode.value.spoken && modes.onHold.value == null
+        val queued = coordinator.alerted(raised, promised = spoken)
+        return if (spoken && queued) AlertInCall.Spoken else AlertInCall.NotSpoken
+    }
+
     private fun follow(hold: CallHold) {
         when (hold) {
             is CallHold.Held -> if (modes.hold(hold.cause)) coordinator.hold()
@@ -99,7 +108,7 @@ class OttoCall(
 
     fun show(photo: Photo) = coordinator.show(photo)
 
-    fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.bluetoothAllowed)
+    fun bluetoothAllowed() = coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
 
     fun switchTo(mode: AudioMode) = modes.switchTo(mode)
 

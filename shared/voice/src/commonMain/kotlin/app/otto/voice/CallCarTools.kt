@@ -30,6 +30,8 @@ class CallCarTools(
 
     override fun adapter(): AdapterSeen = garage.adapter()
 
+    val onGarageCar: Boolean get() = chosen == CallCar.Garage
+
     override fun live(): LiveWindow = garage.live().let { live ->
         val car = chosen
         when {
@@ -95,7 +97,7 @@ class CallCarTools(
         OttoTool.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
         OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
         OttoTool.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
-        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
+        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.WatchDrive, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
