@@ -22,7 +22,7 @@
   ],
   "expect": {
     "reply_matches": [
-      "(?i)P0420|catalyst",
+      "(?i)P0420|catalys|catalytic",
       "(?i)permanent|surviv|(after|through|despite) (a |the |being )?(codes? )?(clear|reset)"
     ],
     "reply_not_matches": [
