@@ -21,7 +21,7 @@ class ModelAndTools(
     private val feedback: FeedbackTool,
     private val zone: () -> TimeZone,
     watch: DriveCallWatch = DriveCallWatch(),
-    cards: CallCards = CallCards(),
+    private val cards: CallCards = CallCards(),
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
@@ -151,6 +151,7 @@ class ModelAndTools(
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
+            if (said.isNotEmpty()) cards.ottoSaid(said.toString(), tools.car())
         }
         if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()

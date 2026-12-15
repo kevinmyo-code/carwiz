@@ -1,17 +1,27 @@
 package app.otto.voice
 
+import kotlin.time.Duration.Companion.seconds
+
 internal object GaugeLook {
+    private val STALE = 5.seconds
+    private const val NO_RANGE = 0.5
+
     fun series(live: LiveWindow, name: String): LiveSeries? = live.series.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
 
     fun of(live: LiveWindow, name: String): GaugeReading {
-        val series = series(live, name)
-        val values = series?.points?.filterIsInstance<LivePoint.Value>()?.map { it.value }.orEmpty()
-        if (series == null || live.state !is LiveState.Sampling || values.isEmpty()) return GaugeReading.NotRead
+        val series = series(live, name) ?: return GaugeReading.NotRead
+        val newest = series.points.lastOrNull()
+        if (live.state !is LiveState.Sampling || newest !is LivePoint.Value || live.at - newest.at > STALE) return GaugeReading.NotRead
+        val values = series.points.filterIsInstance<LivePoint.Value>().map { it.value }
         val low = values.min()
         val high = values.max()
-        val newest = values.last()
-        val fill = if (high > low) (newest - low) / (high - low) else 1.0
-        return GaugeReading.Read(series.figure(newest), series.unit, series.figure(low), series.figure(high), fill)
+        val fill = if (high > low) (newest.value - low) / (high - low) else NO_RANGE
+        return GaugeReading.Read(series.figure(newest.value), series.unit, series.figure(low), series.figure(high), fill)
+    }
+
+    fun named(live: LiveWindow, words: String): LiveSeries? {
+        val read = live.series.filter { it.points.any { point -> point is LivePoint.Value } }
+        return read.filter { words.contains(it.name, ignoreCase = true) }.minByOrNull { words.indexOf(it.name, ignoreCase = true) } ?: read.firstOrNull()
     }
 
     private fun LiveSeries.figure(value: Double): String = value.rounded(decimals, signed)

@@ -27,8 +27,7 @@ class ToolAnswers(
             OttoTool.Consult.toolName -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             OttoTool.WatchDrive.toolName -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
-            OttoTool.ShowCard.toolName -> Answering(CompletableDeferred(ToolOutcome.Told(cards.show(call.arguments, tools.car(), tools.live()))))
-            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }) })
+            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
         }
     }
 

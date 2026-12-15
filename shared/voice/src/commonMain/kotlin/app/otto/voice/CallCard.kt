@@ -15,5 +15,7 @@ sealed interface CallCard {
 sealed interface GaugeReading {
     data object NotRead : GaugeReading
 
+    data object CallEnded : GaugeReading
+
     data class Read(val value: String, val unit: String, val low: String, val high: String, val fill: Double) : GaugeReading
 }

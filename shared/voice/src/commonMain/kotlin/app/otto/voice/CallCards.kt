@@ -5,34 +5,33 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 class CallCards {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
-    fun show(arguments: Map<String, String>, car: CarSnapshot, live: LiveWindow): String =
-        when (val found = CardLookup.find(arguments, car, live)) {
-            is CardLookup.Found.Card -> {
-                held.update { it.showing(found.card) }
-                "The card for ${found.card.subject} is on the user's screen. It shows only what the car reported."
-            }
-            is CardLookup.Found.Not -> found.told
-        }
+    fun ottoSaid(words: String, car: CarSnapshot) = held.update { deck ->
+        CodeMention.named(words, car).fold(deck.ownedBy(CardOwner.of(car))) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
+    }
 
-    suspend fun keepFresh(live: () -> LiveWindow) {
-        held.map { deck -> deck.cards.any { it is CallCard.Gauge } }.distinctUntilChanged().collectLatest { gauges ->
-            while (gauges) {
-                delay(REFRESH)
-                held.update { it.refreshed(live()) }
-            }
+    fun toolRan(call: ModelEvent.ToolCall, live: LiveWindow, words: String) {
+        if (call.name !in READS_LIVE) return
+        val series = GaugeLook.named(live, words) ?: return
+        held.update { it.showing(CallCard.Gauge(series.name, GaugeLook.of(live, series.name))) }
+    }
+
+    suspend fun keepFresh(live: () -> LiveWindow, car: () -> CarSnapshot) {
+        while (true) {
+            delay(REFRESH)
+            held.update { it.ownedBy(CardOwner.of(car())).refreshed(live()) }
         }
     }
 
+    fun ended() = held.update { it.ended() }
+
     private companion object {
         val REFRESH = 1.seconds
+        val READS_LIVE = setOf(OttoTool.SummarizeLiveData.toolName)
     }
 }

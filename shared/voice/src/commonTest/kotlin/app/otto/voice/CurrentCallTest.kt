@@ -98,8 +98,7 @@ class CurrentCallTest {
 
     @Test
     fun aCallThatShowedACardStillKeepsEveryLineOfItsTranscript() = runTest {
-        val showCode = ModelEvent.ToolCall(OttoTool.ShowCard.toolName, mapOf(CardKind.KIND_ARGUMENT to "trouble_code", CardKind.SUBJECT_ARGUMENT to "P0420"))
-        val calls = calls(replies = listOf(listOf(ModelEvent.Text("You have P0420. "), showCode), listOf(ModelEvent.Text("It's the catalyst."))))
+        val calls = calls(replies = listOf(listOf(ModelEvent.Text("You have P0420. It's the catalyst."))))
         calls.start(AudioMode.ChatOnly)
         delay(1_000)
         calls.call.value?.type("Why is my check engine light on?")
@@ -109,8 +108,7 @@ class CurrentCallTest {
         delay(1)
         val call = kept.single()
         assertEquals(listOf(Who.User, Who.Otto), call.lines.takeLast(2).map { it.who })
-        assertEquals("You have P0420. \nIt's the catalyst.", (call.lines.last() as PastLine.Said).text)
-        assertEquals(listOf(OttoTool.ShowCard.toolName), call.tools)
+        assertEquals("You have P0420. It's the catalyst.", (call.lines.last() as PastLine.Said).text)
     }
 
     @Test
