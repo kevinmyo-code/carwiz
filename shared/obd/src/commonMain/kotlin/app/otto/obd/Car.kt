@@ -43,7 +43,7 @@ class Car internal constructor(
         is Reading.Read -> SinceCodesCleared(count(ClearedPid.WarmUps, supported.value), count(ClearedPid.Kilometres, supported.value))
     }.also { elm.log("read since codes cleared: $it") }
 
-    private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<Int> =
+    private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
         if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn) else Reading.NotRead.NoData
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)

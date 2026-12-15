@@ -8,6 +8,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
+import app.otto.obd.ClearedCount
 import app.otto.obd.FreezeFrame
 import app.otto.obd.Reading
 import app.otto.obd.SinceCodesCleared
@@ -38,9 +39,9 @@ private fun prePurchaseRead(reads: CarScan, since: SinceCodesCleared) = PrePurch
     monitors = (reads.readiness as? Reading.Read)?.value?.monitorCount()?.let { MonitorTally(incomplete = it.supported - it.complete, supported = it.supported) },
 )
 
-private fun measured(read: Reading<Int>): Measured = when (read) {
+private fun measured(read: Reading<ClearedCount>): Measured = when (read) {
     is Reading.NotRead -> Measured.Failed(reason(read))
-    is Reading.Read -> Measured.Value(read.value.toDouble())
+    is Reading.Read -> Measured.Value(read.value.value.toDouble(), read.value.atLeast)
 }
 
 private fun odometerOf(read: Reading<CarOdometer>?): Measured = when (read) {

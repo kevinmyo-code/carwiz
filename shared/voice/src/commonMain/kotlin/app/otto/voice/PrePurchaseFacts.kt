@@ -64,7 +64,7 @@ internal object PrePurchaseFacts {
     private fun distance(kilometres: Double, units: Units): String = "${units.distance.fromKilometres(kilometres).roundToInt()} ${units.distance.spoken}"
 
     private fun Measured.words(name: String, read: (Double) -> String): String = when (this) {
-        is Measured.Value -> read(value)
+        is Measured.Value -> (if (atLeast) "at least " else "") + read(value)
         is Measured.Failed -> "$name not read ($reason)"
     }
 

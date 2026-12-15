@@ -166,6 +166,13 @@ class PrePurchaseCheckTest {
     }
 
     @Test
+    fun countsAtTheirCapAreSaidAsAtLeast() = runTest {
+        val capped = longAgo.copy(kilometresSinceCleared = Measured.Value(65_535.0, atLeast = true), warmUpsSinceCleared = Measured.Value(255.0, atLeast = true))
+        val facts = factsAfterARead("buying", scan.copy(prePurchase = capped)).first
+        assertTrue("- Recent clear check: at least 40722 miles driven and at least 255 warm-ups since the codes were cleared" in facts, facts)
+    }
+
+    @Test
     fun aShortDistanceSinceTheClearIsASignJustBelowTheLimit() {
         assertEquals(listOf<ClearSign>(ClearSign.ShortDistance(159.0)), signs(longAgo.copy(kilometresSinceCleared = Measured.Value(159.0))))
         assertEquals(emptyList(), signs(longAgo.copy(kilometresSinceCleared = Measured.Value(RecentClear.KILOMETRES_UNDER))))

@@ -23,18 +23,18 @@ class SinceCodesClearedReadTest {
 
     @Test
     fun aCarThatSupportsBothGivesWarmUpsAndKilometresSinceTheCodesWereCleared() = runTest {
-        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.Read(12)), sinceCleared(car).first)
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.Read(ClearedCount(12, atLeast = false))), sinceCleared(car).first)
     }
 
     @Test
-    fun theDistanceIsTwoBytesHighByteFirst() = runTest {
-        assertEquals(Reading.Read(300), sinceCleared(car + ("0131" to "4131012C")).first.kilometres)
-        assertEquals(Reading.Read(65_535), sinceCleared(car + ("0131" to "4131FFFF")).first.kilometres)
+    fun theDistanceIsTwoBytesHighByteFirstAndItsCapMeansAtLeast() = runTest {
+        assertEquals(Reading.Read(ClearedCount(300, atLeast = false)), sinceCleared(car + ("0131" to "4131012C")).first.kilometres)
+        assertEquals(Reading.Read(ClearedCount(65_535, atLeast = true)), sinceCleared(car + ("0131" to "4131FFFF")).first.kilometres)
     }
 
     @Test
-    fun theWarmUpsAreOneByteAndNeverNegative() = runTest {
-        assertEquals(Reading.Read(255), sinceCleared(car + ("0130" to "4130FF")).first.warmUps)
+    fun theWarmUpsAreOneByteAndTheirCapMeansAtLeast() = runTest {
+        assertEquals(Reading.Read(ClearedCount(255, atLeast = true)), sinceCleared(car + ("0130" to "4130FF")).first.warmUps)
     }
 
     @Test
@@ -54,7 +54,7 @@ class SinceCodesClearedReadTest {
     @Test
     fun aCarThatSupportsOnlyTheWarmUpsGivesNoDataForTheDistance() = runTest {
         val read = sinceCleared(car + ("0120" to "412000010001")).first
-        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.NotRead.NoData), read)
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.NotRead.NoData), read)
     }
 
     @Test
@@ -79,7 +79,7 @@ class SinceCodesClearedReadTest {
     fun aScanAskedForThemCarriesThemWithTheOtherReads() = runTest {
         val adapter = FakeAdapter(backgroundScope, car)
         val scanned = adapter.openAdapter { start -> (start as AdapterStart.Open).adapter.scan(ScanAsks(sinceCleared = SinceClearedAsk.Read)) }
-        assertEquals(SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.Read(12)), assertIs<ScanOutcome.Scanned>(scanned).scan.sinceCleared)
+        assertEquals(SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.Read(ClearedCount(12, atLeast = false))), assertIs<ScanOutcome.Scanned>(scanned).scan.sinceCleared)
     }
 
     @Test

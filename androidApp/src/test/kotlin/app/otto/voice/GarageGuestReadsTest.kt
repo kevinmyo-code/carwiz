@@ -14,6 +14,7 @@ import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
+import app.otto.obd.ClearedCount
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
@@ -50,7 +51,7 @@ class GarageGuestReadsTest {
     private val garage = Garage().add(CarId("accord"), "Accord")
 
     private val asked = mutableListOf<SinceClearedAsk>()
-    private val sinceCleared = SinceCodesCleared(warmUps = Reading.Read(3), kilometres = Reading.Read(12))
+    private val sinceCleared = SinceCodesCleared(warmUps = Reading.Read(ClearedCount(3, atLeast = false)), kilometres = Reading.Read(ClearedCount(12, atLeast = false)))
     private val readiness = Readiness(
         checkEngineLightOn = false,
         storedCodeCount = 0,
@@ -85,6 +86,14 @@ class GarageGuestReadsTest {
         assertEquals(Measured.Value(12.0), read.kilometresSinceCleared)
         assertEquals(Measured.Value(3.0), read.warmUpsSinceCleared)
         assertEquals(MonitorTally(incomplete = 2, supported = 3), read.monitors)
+    }
+
+    @Test
+    fun aCountAtItsCapStaysAtLeast() = runTest {
+        val capped = reads.copy(sinceCleared = SinceCodesCleared(Reading.Read(ClearedCount(255, atLeast = true)), Reading.Read(ClearedCount(65_535, atLeast = true))))
+        val read = assertNotNull(looked(capped, GuestChecklist.PrePurchase).prePurchase)
+        assertEquals(Measured.Value(65_535.0, atLeast = true), read.kilometresSinceCleared)
+        assertEquals(Measured.Value(255.0, atLeast = true), read.warmUpsSinceCleared)
     }
 
     @Test
