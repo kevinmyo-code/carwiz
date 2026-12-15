@@ -6,10 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import app.otto.ble.BluetoothAccess
-import app.otto.ble.BluetoothAsk
 import app.otto.ble.bluetoothAccess
 import app.otto.ble.bluetoothPermissions
+import app.otto.cartools.BluetoothAccess
+import app.otto.cartools.BluetoothAsk
 
 @Composable
 fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit, onUnanswered: () -> Unit) {
