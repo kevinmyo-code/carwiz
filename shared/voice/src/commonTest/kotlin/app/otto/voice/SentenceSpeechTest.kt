@@ -103,6 +103,14 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun aLateDriveAlertReplyGetsNoFiller() = runTest {
+        val parts = parts()
+        parts.speech.speak(flow { delay(2_000); emit(ReplyText("Engine's hot.", Tone.Steady)) }, asker = TurnAsker.Drive) {}
+        assertEquals(listOf(2_250L), parts.speaker.played.map { it.atMs })
+        assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
+    }
+
+    @Test
     fun aVerySlowAnswerStillGetsOnlyOneFiller() = runTest {
         val parts = parts()
         parts.speech.speak(flow { delay(9_000); emit(ReplyText("One.", Tone.Advisor)) }) {}

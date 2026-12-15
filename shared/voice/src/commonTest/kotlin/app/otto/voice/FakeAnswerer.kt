@@ -54,7 +54,8 @@ class FakeAnswerer(
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         turns += turn
         turnsAtMs += clock.nowMs
-        if (!(appTurnStopsAgain && turn is ModelMessage.AppNoticed)) owesAppTurn = false
+        val carriesTheConnect = turn !is ModelMessage.AppNoticed.Drive && !(appTurnStopsAgain && turn is ModelMessage.AppNoticed)
+        if (carriesTheConnect) owesAppTurn = false
         requested()
         askedAtMs = clock.nowMs
         refusal?.let { throw it }

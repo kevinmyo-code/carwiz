@@ -20,10 +20,11 @@ class ModelAndTools(
     private val confirmations: SaveConfirmations,
     private val feedback: FeedbackTool,
     private val zone: () -> TimeZone,
+    watch: DriveCallWatch = DriveCallWatch(),
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -55,7 +56,10 @@ class ModelAndTools(
         return Speculation.start(scope, model, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue), timer)
     }
 
-    override fun answers(turn: ModelMessage.AppNoticed): Boolean = tools.setupDue(SetupTrigger.Allowed)
+    override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
+        ModelMessage.AppNoticed.BluetoothAllowed -> tools.setupDue(SetupTrigger.Allowed)
+        is ModelMessage.AppNoticed.Drive -> true
+    }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation()
@@ -82,6 +86,11 @@ class ModelAndTools(
             settleReadBacks(FeedbackOutcome.NOT_SENT)
         }
         cue?.let(timer::userCue)
+        if (turn is ModelMessage.AppNoticed.Drive) {
+            timer.liveInTurn(heardLive)
+            round(1, heardLive, toolsAllowed = false, speculation = null)
+            return@flow
+        }
         val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
         if (carried == null && !fromUser) {
             conversation.removeAt(conversation.lastIndexOf(turn))

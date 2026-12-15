@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 internal class AppNoticedTurnTest : CoordinatedCallTest() {
-    private val allowed = ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED)
+    private val allowed = ModelMessage.AppNoticed.BluetoothAllowed
     private val heardQuestion = ModelMessage.UserSaid("Any codes on my car?")
     private val aTurnThenQuiet = ScriptedTurns(
         1_000L to TurnEvent.UserStarted(),

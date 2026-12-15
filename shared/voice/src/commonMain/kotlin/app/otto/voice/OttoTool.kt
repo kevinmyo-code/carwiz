@@ -85,6 +85,22 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
             "The team reads feedback but does not reply.",
         { FeedbackAsked.parameters },
     ),
+    WatchDrive(
+        "watch_drive",
+        "Turn the drive watch on when the user asks you to keep an eye on the car while they drive, or to tell them if " +
+            "anything changes, and off when they ask you to stop. While it is on, the app tells you when a new trouble code " +
+            "sets, the fuel trims move a lot, or the car stops answering, so you can tell the user. It stops when the call " +
+            "ends. Overheating is always told.",
+        {
+            listOf(
+                ToolParameter(
+                    DriveCallWatch.ARGUMENT,
+                    ParameterType.OneOf(listOf(DriveCallWatch.ON, DriveCallWatch.OFF)),
+                    "${DriveCallWatch.ON} to start watching the drive, ${DriveCallWatch.OFF} to stop.",
+                ),
+            )
+        },
+    ),
     UseAnotherCar(
         "use_another_car",
         "Switch this call to a car that is not the user's own.",
@@ -119,6 +135,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
                 SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
+                WatchDrive -> error("${WatchDrive.toolName} runs through DriveCallWatch, which the call holds, never through CarTools")
                 UseAnotherCar, UseGarageCar -> error("${call.name} runs through CallCarTools, which holds the call's car, never through CarTools")
             }
         }
