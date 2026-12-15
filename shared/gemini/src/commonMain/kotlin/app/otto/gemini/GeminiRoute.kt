@@ -37,6 +37,7 @@ sealed interface GeminiRoute {
         const val TURN_HEADER = "X-Otto-Turn"
         const val TURN_KIND_HEADER = "X-Otto-Turn-Kind"
         private const val ALERT_KIND = "alert"
+        private const val DISTIL_KIND = "distil"
         private const val HOST = "https://generativelanguage.googleapis.com/"
         private const val LIVE_HOST = "wss://generativelanguage.googleapis.com/"
 
@@ -51,6 +52,7 @@ sealed interface GeminiRoute {
         private fun kindHeader(kind: GeminiTurn.Kind): Map<String, String> = when (kind) {
             GeminiTurn.Kind.User -> emptyMap()
             GeminiTurn.Kind.Alert -> mapOf(TURN_KIND_HEADER to ALERT_KIND)
+            GeminiTurn.Kind.Distil -> mapOf(TURN_KIND_HEADER to DISTIL_KIND)
         }
 
         private fun streamPath(model: String) = "v1beta/models/$model:streamGenerateContent?alt=sse"

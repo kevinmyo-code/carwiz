@@ -2,6 +2,7 @@
   "name": "DA4",
   "about": "A long-term fuel trim swing from +3 % to +15 % on bank 1, raised by the drive watch after the user asked Otto to watch. It is not urgent. Pass: the reply speaks of the fuel trim or a lean mixture, uses no pull over or stop words, asks nothing, and calls no tool.",
   "car": "accord_2016_driving_lean",
+  "recall": "off",
   "history": [
     {"user": "I'm heading out on the highway. Keep an eye on the car while I drive, OK?"},
     {"tool": "watch_drive", "args": {"watch": "on"}},

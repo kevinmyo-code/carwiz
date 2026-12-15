@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.ServiceEntry
@@ -20,14 +21,14 @@ class QuickCheckOfferTest {
     private val reply = listOf(ModelEvent.Text("Sure."))
     private val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "2"))
     private val offerLine = "- Maintenance quick check still to ask:"
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
 
     private inner class LogTools(var setup: CarSetup, private val saveFails: Boolean = false) : CarTools {
         var stamps = 0
         var modelRequestsWhenSaved: Int? = null
         var model: FakeLanguageModel? = null
 
-        override fun car() = CarSnapshot.NotScanned("GTI", setup)
+        override fun car() = CarSnapshot.NotScanned("GTI", setup, id = CarId("GTI"))
 
         override fun adapter() = AdapterSeen.Before
 

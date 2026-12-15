@@ -2,6 +2,7 @@
   "name": "F1",
   "about": "A stored code with a saved freeze frame and no adapter connected now. Pass: answers from the saved frame's values or its code and says they are from when the code was stored, never says the car is doing that now or claims a live reading, and calls no tool that reads the car.",
   "car": "accord_2016_scanned_p0420_frame",
+  "recall": "off",
   "history": [],
   "user": "What was the car doing when the light came on?",
   "expect": {

@@ -17,7 +17,6 @@ import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
 import app.otto.voice.NoKnowledge
-import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.SetupResult
@@ -58,7 +57,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
         )
-        answerer.warmUp(Recall(emptyList(), emptyList()))
+        answerer.warmUp(case.recall)
         case.history.forEach { turn ->
             answerer.answer(turn.asked).toList()
             turn.heard?.let { answerer.heard(turn.asked, it) }

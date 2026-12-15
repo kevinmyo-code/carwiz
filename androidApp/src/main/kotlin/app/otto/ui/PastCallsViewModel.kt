@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
 import app.otto.voice.CallSave
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.PastCall
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class PastCallsViewModel(private val history: CallHistory, private val uploader: TranscriptUploader) : ViewModel() {
+class PastCallsViewModel(private val history: CallHistory, private val uploader: TranscriptUploader, private val memory: CallMemory) : ViewModel() {
     private val shown = MutableStateFlow<PastCallsToast?>(null)
     private var toastsShown = 0L
 
@@ -26,11 +27,17 @@ class PastCallsViewModel(private val history: CallHistory, private val uploader:
     }
 
     fun delete(call: PastCall) {
-        viewModelScope.launch { if (uploader.deleteCall(call.started) == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallNotDeleted) }
+        viewModelScope.launch {
+            memory.deleted(call.started)
+            if (uploader.deleteCall(call.started) == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallNotDeleted)
+        }
     }
 
     fun deleteAll() {
-        viewModelScope.launch { if (uploader.deleteAllCalls() == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallsNotDeleted) }
+        viewModelScope.launch {
+            memory.deletedAll()
+            if (uploader.deleteAllCalls() == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallsNotDeleted)
+        }
     }
 
     fun toastGone(toast: PastCallsToast) {

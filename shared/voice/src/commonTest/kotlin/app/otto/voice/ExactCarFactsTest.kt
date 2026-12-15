@@ -4,6 +4,7 @@ import app.otto.model.BodyStyle
 import app.otto.model.Build
 import app.otto.model.Candidate
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
@@ -18,7 +19,7 @@ import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
 
 class ExactCarFactsTest {
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
     private val bmw = CarDetails("BMW", "335i", 2011, null, Fuel.Gasoline)
     private val n55 = Engine.Combustion(3.0, 6, code = "N55", induction = Induction.Turbocharged)
 
@@ -27,7 +28,7 @@ class ExactCarFactsTest {
             "If you mention a weak point, say you are not sure it applies to this car's engine."
 
     private fun facts(setup: CarSetup): String =
-        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        OttoBrief.facts(CarSnapshot.NotScanned("Bimmer", setup, id = CarId("Bimmer")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
 
     private fun lines(setup: CarSetup): List<String> = facts(setup).lines()
 

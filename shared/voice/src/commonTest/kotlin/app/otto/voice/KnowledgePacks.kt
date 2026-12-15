@@ -1,12 +1,13 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 
 val m3 = VehicleKey("BMW", "M3", 2011)
 
-val m3Car = CarSnapshot.NotScanned("M3", CarSetup(CarDetails("BMW", "M3", 2011, null, null), odometer = null, gaps = emptyList()))
+val m3Car = CarSnapshot.NotScanned("M3", CarSetup(CarDetails("BMW", "M3", 2011, null, null), odometer = null, gaps = emptyList()), id = CarId("M3"))
 
 val airBagRecall = RecallCampaign(
     campaignNumber = "20V017000",

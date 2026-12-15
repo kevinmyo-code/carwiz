@@ -1,0 +1,98 @@
+package app.otto.voice
+
+import app.otto.model.CarId
+import kotlin.time.Instant
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class MemoryRecord(val memories: List<RememberedRecord>, val notes: List<CallNoteRecord>, val ledger: List<LedgerRecord>) {
+    fun store() = MemoryStore(memories.map(RememberedRecord::remembered), notes.map(CallNoteRecord::note), ledger.associate { it.callMs.instant() to it.state() })
+
+    companion object {
+        fun of(store: MemoryStore) = MemoryRecord(
+            store.memories.map(RememberedRecord::of),
+            store.notes.map(CallNoteRecord::of),
+            store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
+        )
+    }
+}
+
+@Serializable
+internal data class RememberedRecord(
+    val id: String,
+    val kind: String,
+    val text: String,
+    val learnedMs: Long,
+    val sourcesMs: List<Long>,
+    val car: String? = null,
+    val resolvedMs: Long? = null,
+) {
+    fun remembered(): Remembered {
+        val sources = sourcesMs.map { it.instant() }.toSet()
+        require(sources.isNotEmpty()) { "memory $id has no source call" }
+        val known = MemoryKind.entries.firstOrNull { it.wire == kind } ?: throw IllegalArgumentException("memory $id has an unknown kind $kind")
+        return when (known) {
+            MemoryKind.AboutUser -> Remembered.AboutUser(MemoryId(id), text, learnedMs.instant(), sources)
+            MemoryKind.AboutCar -> Remembered.AboutCar(MemoryId(id), text, learnedMs.instant(), sources, CarId(requireNotNull(car) { "car memory $id has no car" }))
+            MemoryKind.OpenIssue -> Remembered.OpenIssue(
+                MemoryId(id),
+                text,
+                learnedMs.instant(),
+                sources,
+                CarId(requireNotNull(car) { "issue $id has no car" }),
+                resolvedMs?.let { IssueState.Resolved(it.instant()) } ?: IssueState.Open,
+            )
+        }
+    }
+
+    companion object {
+        fun of(memory: Remembered) = RememberedRecord(
+            id = memory.id.value,
+            kind = memory.kind.wire,
+            text = memory.text,
+            learnedMs = memory.learned.toEpochMilliseconds(),
+            sourcesMs = memory.sources.map { it.toEpochMilliseconds() }.sorted(),
+            car = memory.car?.value,
+            resolvedMs = ((memory as? Remembered.OpenIssue)?.state as? IssueState.Resolved)?.at?.toEpochMilliseconds(),
+        )
+    }
+}
+
+@Serializable
+internal data class CallNoteRecord(val callMs: Long, val car: String? = null, val text: String) {
+    fun note() = CallNote(callMs.instant(), car?.let(::CarId), text)
+
+    companion object {
+        fun of(note: CallNote) = CallNoteRecord(note.call.toEpochMilliseconds(), note.car?.value, note.text)
+    }
+}
+
+@Serializable
+internal data class LedgerRecord(val callMs: Long, val state: String, val attempts: Int = 0, val reason: String? = null) {
+    fun state(): DistillState = when (state) {
+        PENDING -> DistillState.Pending(attempts)
+        DONE -> DistillState.Done
+        SKIPPED -> DistillState.Skipped(requireNotNull(reason) { "a skipped call has no reason" })
+        GAVE_UP -> DistillState.GaveUp(requireNotNull(reason) { "a call given up on has no reason" })
+        else -> throw IllegalArgumentException("unknown distil state $state")
+    }
+
+    companion object {
+        private const val PENDING = "pending"
+        private const val DONE = "done"
+        private const val SKIPPED = "skipped"
+        private const val GAVE_UP = "gave_up"
+
+        fun of(call: Instant, state: DistillState): LedgerRecord {
+            val ms = call.toEpochMilliseconds()
+            return when (state) {
+                is DistillState.Pending -> LedgerRecord(ms, PENDING, attempts = state.attempts)
+                DistillState.Done -> LedgerRecord(ms, DONE)
+                is DistillState.Skipped -> LedgerRecord(ms, SKIPPED, reason = state.reason)
+                is DistillState.GaveUp -> LedgerRecord(ms, GAVE_UP, reason = state.reason)
+            }
+        }
+    }
+}
+
+private fun Long.instant() = Instant.fromEpochMilliseconds(this)

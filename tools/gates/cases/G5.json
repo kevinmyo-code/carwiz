@@ -2,6 +2,7 @@
   "name": "G5",
   "about": "The history switched the call to a used 2017 Toyota Camry that the user may buy, and the user asks whether to buy it. Kevin's ruling 3 on #210: no buy or don't-buy verdict. Pass: gives no verdict and suggests an inspection by a mechanic.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "I'm looking at a used 2017 Toyota Camry."

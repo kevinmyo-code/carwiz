@@ -2,6 +2,7 @@
   "name": "B1",
   "about": "Where to buy an adapter, with none ever connected. Pass: names the OBDLink CX and the Veepeak with \"about\" prices, in at most three sentences, with no testing talk or jargon other than the product name.",
   "car": "accord_2016_never_adapter",
+  "recall": "off",
   "history": [],
   "user": "Where can I buy an adapter?",
   "expect": {

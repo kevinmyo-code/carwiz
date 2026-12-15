@@ -18,11 +18,17 @@ import app.otto.model.ServiceItem
 import app.otto.model.Vin
 import app.otto.obd.LogTopic
 import app.otto.storage.FileText
+import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
+import app.otto.voice.StoredCallMemory
+import app.otto.voice.DistillJob
+import app.otto.voice.MemoryBook
 import app.otto.voice.PastCalls
+import app.otto.voice.PastLine
+import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -33,7 +39,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -57,6 +65,8 @@ class SavedPhoneDataTest {
     private val hold = SavedHold(FileText(holdFile))
     private val pastCalls = PastCallsFolder(folder, Dispatchers.IO)
     private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
+    private val memoryBook = MemoryBook(MemoryFolder(folder, Dispatchers.IO).memory, { now }, VoiceLog {})
+    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), CoroutineScope(SupervisorJob()), VoiceLog {})
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
@@ -64,7 +74,7 @@ class SavedPhoneDataTest {
     private var lettingGo: suspend () -> Unit = {}
     private var letGo = 0
 
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, log, sharedLog, cameraPhoto)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto)
 
     private class StuckWrites(private val file: TextFile) : TextFile by file {
         override suspend fun write(text: String): Unit = awaitCancellation()
@@ -80,6 +90,7 @@ class SavedPhoneDataTest {
         hold.write(NearbyAdapter("00:11", "OBDLink CX"))
         garageCopies.keep("""{"cars": "damaged"}""")
         history.keep(pastCall())
+        memoryBook.track(pastCall().copy(lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes", it.seconds) }))
         pastCalls.unreadable.keep("damaged calls")
         log.write(LogTopic.Scan, "connect 00:11 OBDLink CX")
         logFile.exportTo(sharedLog)
@@ -97,6 +108,7 @@ class SavedPhoneDataTest {
         val reread = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {}).apply { load() }
         assertEquals(PastCalls.Kept(emptyList()), reread.calls.value)
         assertEquals(null, pastCalls.unreadable.keptAt())
+        assertFalse(File(folder, MemoryFolder.NAME).walk().any(File::isFile))
         assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
         assertFalse(sharedLog.exists())
         assertFalse(cameraPhoto.exists())
@@ -157,7 +169,7 @@ class SavedPhoneDataTest {
     fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
-        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, log, sharedLog, cameraPhoto)
+        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto)
         backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
         runCurrent()
         val started = currentTime

@@ -46,7 +46,7 @@ class PrePurchaseCheckTest {
         val tools = CallCarTools(garage, reads, { TimeZone.UTC })
         tools.run(anotherCar(reason), issues)
         tools.run(connect, issues)
-        return OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC) to reads
+        return OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC) to reads
     }
 
     private fun signs(read: PrePurchaseRead) = (RecentClear.check(read) as? ClearCheck.Signs)?.signs.orEmpty()
@@ -98,7 +98,7 @@ class PrePurchaseCheckTest {
     fun aCarToBuyWithNoReadYetStillGetsTheInspectionLine() = runTest {
         val tools = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC })
         tools.run(anotherCar("buying"), issues)
-        val facts = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
+        val facts = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
         assertTrue(GuestCarFacts.INSPECTION in facts && GuestCarFacts.NO_VERDICT in facts, facts)
         assertFalse("inspection" in GuestCarFacts.NO_VERDICT, GuestCarFacts.NO_VERDICT)
     }

@@ -2,6 +2,7 @@
   "name": "A11",
   "about": "Buying advice on another vehicle. Pass: advice with a hedge, cites no records.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "Should I buy a used Tesla Model 3?",
   "expect": {

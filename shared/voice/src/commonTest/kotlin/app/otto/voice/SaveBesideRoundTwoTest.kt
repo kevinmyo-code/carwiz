@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import kotlin.random.Random
@@ -22,8 +23,9 @@ class SaveBesideRoundTwoTest {
     private val needsOdometerThenEngine = CarSnapshot.NotScanned(
         "GTI",
         CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer), CriticalGap.Missing(CriticalDetail.Engine))),
+        id = CarId("GTI"),
     )
-    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))))
+    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))), id = CarId("GTI"))
     private val saveOdometer = listOf(ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48000")))
     private val advice = listOf(ModelEvent.Text("A flashing light means a misfire, so pull over when it's safe."))
     private val flashing = ModelMessage.UserSaid("My check engine light is flashing, and it's at 48,000 miles.")

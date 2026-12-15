@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Miles
@@ -21,6 +22,7 @@ class KnownDetailWinsTest {
     private val makeSaid = CarSnapshot.NotScanned(
         "Honda",
         CarSetup(CarDetails("Honda", null, null, null, null), odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Model))),
+        id = CarId("Honda"),
     )
     private val modelSaid = makeSaid.copy(setup = makeSaid.setup.copy(details = CarDetails("Honda", "Civic", null, null, null), gaps = emptyList()))
 

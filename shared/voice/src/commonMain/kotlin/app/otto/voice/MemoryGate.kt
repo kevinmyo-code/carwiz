@@ -1,0 +1,85 @@
+package app.otto.voice
+
+import app.otto.model.CarId
+
+object MemoryGate {
+    const val MOST_CHANGES = 5
+    const val MOST_CHARS = 140
+
+    private val longNumber = Regex("""\d(?:[ .()\-]{0,2}\d){6,}""")
+    private val vin = Regex("""\b(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b""", RegexOption.IGNORE_CASE)
+    private val spacedVin = Regex("""\b(?:[A-HJ-NPR-Z0-9][ -]?){16}[A-HJ-NPR-Z0-9]\b""")
+    private const val LEAST_VIN_DIGITS = 5
+    private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
+
+    data class Gated(val kept: List<MemoryChange>, val note: String?, val refused: List<String>)
+
+    fun check(distilled: Distilled.Changes, sent: List<Remembered>, car: CarId?): Gated {
+        val note = distilled.note.trim()
+        val noteRefusal = textRefusal(note)
+        val byId = sent.associateBy { it.id }
+        val texts = sent.map { it.text.key() }.toMutableSet()
+        val touched = mutableSetOf<MemoryId>()
+        val kept = mutableListOf<MemoryChange>()
+        val refused = listOfNotNull(noteRefusal?.let { "the note: $it" }).toMutableList()
+        distilled.changes.forEach { change ->
+            val refusal = if (kept.size == MOST_CHANGES) "past the limit of $MOST_CHANGES" else refusal(change, byId, texts, touched, car)
+            if (refusal != null) {
+                refused += refusal
+                return@forEach
+            }
+            kept += change
+            textOf(change)?.let { texts += it.key() }
+            idOf(change)?.let { touched += it }
+        }
+        return Gated(kept, note.takeIf { noteRefusal == null }, refused)
+    }
+
+    private fun refusal(change: MemoryChange, byId: Map<MemoryId, Remembered>, texts: Set<String>, touched: Set<MemoryId>, car: CarId?): String? {
+        textOf(change)?.trim()?.let { text ->
+            textRefusal(text)?.let { return it }
+            if (text.key() in texts) return "a duplicate"
+        }
+        return when (change) {
+            is MemoryChange.Learn -> "a car memory from a call with no car".takeIf { change.kind != MemoryKind.AboutUser && car == null }
+            is MemoryChange.Replace -> idRefusal(change.id, byId, touched)
+            is MemoryChange.Mentioned -> idRefusal(change.id, byId, touched)
+            is MemoryChange.Resolve -> idRefusal(change.id, byId, touched)
+                ?: "a resolve of something that is not an open issue".takeIf { (byId[change.id] as? Remembered.OpenIssue)?.state != IssueState.Open }
+        }
+    }
+
+    private fun idRefusal(id: MemoryId, byId: Map<MemoryId, Remembered>, touched: Set<MemoryId>): String? = when {
+        id !in byId -> "an id that was not sent"
+        id in touched -> "a second change to one memory"
+        else -> null
+    }
+
+    private fun textRefusal(text: String): String? = when {
+        text.isBlank() -> "blank text"
+        text.length > MOST_CHARS -> "text over $MOST_CHARS characters"
+        longNumber.containsMatchIn(text) -> "a long number"
+        vin.containsMatchIn(text) || spacedVin.findAll(text).any(::looksLikeAVin) -> "a VIN"
+        mac.containsMatchIn(text) -> "a MAC address"
+        else -> null
+    }
+
+    private fun textOf(change: MemoryChange): String? = when (change) {
+        is MemoryChange.Learn -> change.text
+        is MemoryChange.Replace -> change.text
+        is MemoryChange.Mentioned -> null
+        is MemoryChange.Resolve -> null
+    }
+
+    private fun idOf(change: MemoryChange): MemoryId? = when (change) {
+        is MemoryChange.Learn -> null
+        is MemoryChange.Replace -> change.id
+        is MemoryChange.Mentioned -> change.id
+        is MemoryChange.Resolve -> change.id
+    }
+
+    private fun looksLikeAVin(match: MatchResult): Boolean =
+        match.value.any { it == ' ' || it == '-' } && match.value.count(Char::isDigit) >= LEAST_VIN_DIGITS
+
+    private fun String.key() = trim().lowercase()
+}

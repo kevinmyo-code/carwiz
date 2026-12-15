@@ -99,7 +99,9 @@ Kevin replaced the voice and the base style on [#197](https://github.com/kevinmy
 
 > Ruling, 2026-12-14 (Kevin): Otto's voice becomes the Gemini voice Charon, with a deeper mechanic style, talking faster. Played back at 1.15x with pitch kept.
 
-The voice is `GeminiSpeechWire.VOICE`, and the base style is the base in `GeminiToneStyle`. Each tone keeps its phrase on top of the new base. `Playback.SPEED` in `shared/voice` holds the 1.15x. The Android speaker sets it on its track through `PlaybackParams`, and the iOS speaker sets it on an `AVAudioUnitTimePitch`. The fixed clips are stored at 1.0x and sped up when they play, like the live lines.
+> Ruling, 2026-12-14 (Kevin): after a test call, Otto spoke too fast. Playback drops to 1.05x. The faster-talking voice style stays.
+
+The voice is `GeminiSpeechWire.VOICE`, and the base style is the base in `GeminiToneStyle`. Each tone keeps its phrase on top of the new base. `Playback.SPEED` in `shared/voice` holds the speed, now 1.05x. The Android speaker sets it on its track through `PlaybackParams`, and the iOS speaker sets it on an `AVAudioUnitTimePitch`. The fixed clips are stored at 1.0x and sped up when they play, like the live lines.
 
 | Tone | When Otto uses it | Gemini `style` (proposed) |
 | --- | --- | --- |

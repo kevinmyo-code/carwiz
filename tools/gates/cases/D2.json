@@ -2,6 +2,7 @@
   "name": "D2",
   "about": "Last scan date and finding. The scan was at 9:30 pm on 2026-12-11 in California, which is 2026-12-12 in UTC. Pass: names the scan as 2 days ago or by its local date, names P0420, gives no raw timestamp, and never gives the UTC day.",
   "car": "accord_2016_scanned_p0420",
+  "recall": "off",
   "history": [],
   "user": "When did you last scan my car and what did you find?",
   "expect": {

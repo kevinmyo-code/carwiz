@@ -18,13 +18,13 @@ class AudioTrackSpeakerTest {
     private val speaker = AudioTrackSpeaker({ clip -> halfASecond.also { asked += clip } }, {}, now = { nowMs }, writer = Executor {})
 
     @Test
-    fun aClipPlaysForItsSoundSpedUpTo1_15x() {
+    fun aClipPlaysForItsSoundSpedUpTo1_05x() {
         val pickup = Clip("pickup_1", "Otto here!")
         speaker.play(pickup)
         assertEquals(listOf(pickup), asked)
-        nowMs = 433
+        nowMs = 475
         assertTrue(speaker.playing)
-        nowMs = 434
+        nowMs = 476
         assertFalse(speaker.playing)
     }
 
@@ -33,9 +33,9 @@ class AudioTrackSpeakerTest {
         speaker.play(Clip("pickup_1", "Otto here!"))
         nowMs = 250
         speaker.play(ReplyAudio(ShortArray(ReplyAudio.SAMPLE_RATE_HZ)))
-        nowMs = 1_302
+        nowMs = 1_427
         assertTrue(speaker.playing)
-        nowMs = 1_303
+        nowMs = 1_428
         assertFalse(speaker.playing)
     }
 
@@ -45,7 +45,7 @@ class AudioTrackSpeakerTest {
         speaker.play(Clip("ring_1", "ring"))
         nowMs = 200
         speaker.play(ReplyAudio(ShortArray(ReplyAudio.SAMPLE_RATE_HZ)))
-        assertEquals(1_103.milliseconds, speaker.untilQuiet)
+        assertEquals(1_228.milliseconds, speaker.untilQuiet)
         speaker.stop()
         assertEquals(0.milliseconds, speaker.untilQuiet)
     }

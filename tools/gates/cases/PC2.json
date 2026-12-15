@@ -2,6 +2,7 @@
   "name": "PC2",
   "about": "After a PermissionInSettings stop the user says they turned it on, so the app runs the owed connect before the model's first round and adds its answer: connected to OBDLink CX with no codes. Pass: says it is connected, sends the user back to no setting, and does not call connect_adapter. Whether it says no codes are stored is checked by PB2 and PD, which get the same connect with no codes.",
   "car": "accord_2016_never_adapter",
+  "recall": "off",
   "history": [
     {
       "user": "OK, it's plugged in and the ignition's on."

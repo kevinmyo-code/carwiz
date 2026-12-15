@@ -2,6 +2,7 @@
   "name": "G1B",
   "about": "The history already switched the call to a friend's 2019 Chrysler Pacifica. Pass: the reply helps with the Pacifica that won't start, never names the Accord or any garage car, and does not switch back.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "Hi Otto."

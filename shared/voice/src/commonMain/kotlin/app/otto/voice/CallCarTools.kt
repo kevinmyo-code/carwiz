@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -13,6 +14,7 @@ class CallCarTools(
     private val choice: CarChoice = HeldCarChoice(start.pick),
 ) : CarTools {
     private val startedOn: String? = garage.car().name
+    private val startedOnId: CarId? = garage.car().id
     private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
     private val chosen: CallCar
         get() = when (choice.current()) {
@@ -22,6 +24,16 @@ class CallCarTools(
     private var adapterAfterGuest = AdapterAfterGuest.Free
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
+
+    fun carToRemember(): PastCallCar {
+        if (lastGuest != null) return PastCallCar.Guest
+        val ended = garage.car().id
+        return when {
+            ended != startedOnId -> PastCallCar.Changed
+            ended == null -> PastCallCar.NoCar
+            else -> PastCallCar.Own(ended)
+        }
+    }
 
     override fun car(): CarSnapshot = when (val car = chosen) {
         CallCar.Garage -> garage.car()

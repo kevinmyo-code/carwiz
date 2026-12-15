@@ -35,7 +35,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         quickCheckOfferDue = car.maintenance.offerDue(now),
         vinDecodePending = car.decodePending,
     )
-    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup)
+    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id)
     val latest = car.scans.last()
     return CarSnapshot.Scanned(
         car = car.name,
@@ -45,6 +45,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         notRead = latest.reads.notRead(),
         setup = setup,
         history = history.withCodes(::carCode),
+        id = car.id,
         savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
     )
 }

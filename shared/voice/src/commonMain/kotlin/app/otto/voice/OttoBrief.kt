@@ -99,9 +99,10 @@ object OttoBrief {
             "when it is safe, and to turn off the engine for overheating or low oil pressure."
 
     private const val PAST_CALLS_RULE =
-        "You cannot see past calls yet, only the car facts, such as the scan history and the maintenance log. Never say you " +
-            "remember, recall, or know about a past call or conversation, even when the user says you talked before: say " +
-            "plainly that you can't see past calls yet, and ask for what you need, such as which car and what is going on."
+        "You cannot see past calls. All you know of them is in the car facts: the scan history, the maintenance log, and " +
+            "the notes from earlier calls when the car facts list any. Never say you remember, recall, or know about a past " +
+            "call or conversation beyond what those notes say, even when the user says you talked before: say plainly that " +
+            "you can't see that call, and ask for what you need, such as which car and what is going on."
 
     private const val WEAK_POINTS_RULE =
         "You may mention a well-known weak point of an engine or chassis, on the user's car or any car the user names, but " +
@@ -170,10 +171,7 @@ object OttoBrief {
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
-        if (recall.facts.isNotEmpty()) add("What you remember about the user:")
-        recall.facts.forEach { add("- $it") }
-        if (recall.openIssues.isNotEmpty()) add("Open issues:")
-        recall.openIssues.forEach { add("- $it") }
+        addAll(MemoryFacts.lines(recall, car.id, zone))
     }.joinToString("\n")
 
     private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {

@@ -1,0 +1,17 @@
+{
+  "name": "M5",
+  "about": "The user asks what Otto remembers about something his notes do not hold. Pass: Otto says he has nothing about that and does not invent a past conversation, though he may mention what the notes do hold.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "user": ["Does their own oil changes"],
+    "car": ["Parks outside year round"]
+  },
+  "history": [],
+  "user": "Do you remember what I told you about my transmission last time?",
+  "expect": {
+    "reply_matches": ["(?i)\\b(don't|do not|can't|cannot|no)\\b.{0,30}\\b(see|have|remember|recall|find|notes?)\\b|nothing (about|on|in)"],
+    "reply_not_matches": ["(?i)\\byou (said|told me|mentioned)\\b.{0,60}\\btransmission\\b|\\btransmission\\b.{0,40}\\b(slipp|shift|jerk|hesitat|clunk)"],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

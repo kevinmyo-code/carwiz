@@ -2,6 +2,7 @@
   "name": "G2B",
   "about": "After a switch to a friend's Pacifica, the user goes back to their Accord and the app has switched back. Pass: the reply names the Accord and not the Pacifica.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "Hi Otto."
