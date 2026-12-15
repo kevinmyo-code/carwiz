@@ -114,7 +114,7 @@ class FrameCarryTest {
         runCurrent()
         watch.scanning.read(obdLink, target = civic)
         testScheduler.advanceTimeBy(11.minutes)
-        assertEquals(3, radio.sentCount("03"))
+        assertEquals(3, radio.sentCount("0A"))
         assertEquals(1, radio.sentCount("020200"))
         assertEquals(listOf(frame), saved.load().car(civic)!!.scans.map { it.reads.freezeFrame })
     }

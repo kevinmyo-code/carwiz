@@ -46,7 +46,7 @@ class CarWatchTest {
         }
     }
 
-    private fun codeReads() = radio.links.sumOf { link -> link.sent.count { it == "03" } }
+    private fun scans() = radio.links.sumOf { link -> link.sent.count { it == "0A" } }
 
     @Test
     fun theCarIsReadEveryFiveMinutesWithNoScreenOpen() = runTest {
@@ -54,7 +54,7 @@ class CarWatchTest {
         watch.scanning.read(obdLink, target = null)
         testScheduler.advanceTimeBy(16.minutes)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals(1 + 3, codeReads())
+        assertEquals(1 + 3, scans())
     }
 
     @Test
@@ -65,7 +65,7 @@ class CarWatchTest {
         testScheduler.advanceTimeBy(16.minutes)
         assertEquals(LinkState.Idle, watch.state.value)
         assertEquals(radio.links, radio.closed)
-        assertEquals(1, codeReads())
+        assertEquals(1, scans())
     }
 
     @Test
@@ -260,7 +260,7 @@ class CarWatchTest {
         testScheduler.advanceTimeBy(16.minutes)
         assertEquals(LinkState.Paused(obdLink), watch.state.value)
         assertEquals(radio.links, radio.closed)
-        assertEquals(1, codeReads())
+        assertEquals(1, scans())
         assertEquals(obdLink, SavedHold(holdFile).read())
     }
 
@@ -304,7 +304,7 @@ class CarWatchTest {
         foreground.value = true
         testScheduler.advanceTimeBy(11.minutes)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals(1 + 1 + 2, codeReads())
+        assertEquals(1 + 1 + 2, scans())
     }
 
     @Test

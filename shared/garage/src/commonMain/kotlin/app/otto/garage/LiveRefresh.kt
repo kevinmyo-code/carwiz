@@ -1,11 +1,8 @@
 package app.otto.garage
 
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-
-private val REFRESH_EVERY = 5.minutes
 
 suspend fun keepFresh(link: Flow<LinkState>, refresh: suspend (NearbyAdapter) -> Unit) {
     var cameBack = false
@@ -15,7 +12,7 @@ suspend fun keepFresh(link: Flow<LinkState>, refresh: suspend (NearbyAdapter) ->
         if (state !is LinkState.Connected) return@collectLatest
         if (readNow) refresh(state.adapter)
         while (true) {
-            delay(REFRESH_EVERY)
+            delay(WatchIntervals.REFRESH_EVERY)
             refresh(state.adapter)
         }
     }
