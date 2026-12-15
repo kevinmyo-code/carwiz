@@ -86,7 +86,7 @@ Two levers can follow once the loop works:
 A ticket is done when every item holds:
 
 - Each acceptance criterion has a test, and the test passes. A test that needs a device ran on the laptop, and the pull request says so.
-- `/no-comments` and `/deslop` ran before the commit.
+- `/deslop` ran before the commit, and `/no-comments` ran before review.
 - A durable fact or decision that the ticket made is written in `docs/`.
 - The QA verdict at the head commit is a pass.
 - The lead developer merged the pull request into `dev` once QA passed and CI was green, and the ticket is closed.
