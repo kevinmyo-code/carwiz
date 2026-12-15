@@ -83,7 +83,13 @@ After a call ends, and while no other call is on, the app sends these through ou
 - Turning **Remember between calls** off stops a call that is being sent, and the app never sends the calls that were waiting.
 - Our server does not keep the call's text, the car's name, the notes, or Gemini's answer. It counts each call sent this way against the daily limit, as it counts voice turns. See [what our server keeps](#what-our-server-keeps).
 
-[KEVIN: Google's data terms for this use, as for the other Gemini calls above.]
+What Google does with what the app sends here is set by the Gemini API Additional Terms of Service, effective March 23, 2026, at <https://ai.google.dev/gemini-api/terms>, which leads to <https://aistudio.google.com/docs/terms>. We read them on 2026-12-15. Their "Paid Services" section applies when "accessing the API through a Cloud Project associated with an active billing account". For paid use they say:
+
+> When you use Paid Services, including, for example, the paid quota of the Gemini API, Google doesn't use your prompts (including associated system instructions, cached content, and files such as images, videos, or documents) or responses to improve our products, and will process your prompts and responses in accordance with the Data Processing Addendum for Products Where Google is a Data Processor.
+
+> For Paid Services, Google logs prompts and responses for a limited period of time, solely for detecting and preventing violations of the Prohibited Use Policy to maintain the safety and security of the Services, and any required legal or regulatory disclosures. This data may be stored transiently or cached in any country in which Google or its agents maintain facilities.
+
+So Google does not use the call text, the car's name, or the notes sent here to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. [KEVIN: confirm that the server's Gemini key belongs to a Cloud project with active billing. The paid terms above apply only then. Under Google's unpaid terms, Google may use what is sent to improve its products, and people at Google may read it.]
 
 ### A deeper look, through our server to Google Gemini
 
