@@ -38,12 +38,9 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
-        var tripAdapter: String? = null
+        val car = CarChange(time)
         combine(link, adapter) { state, ready -> state.activeAdapter?.address to watchingFor(state, ready) }.distinctUntilChanged().collectLatest { (address, watching) ->
-            if (address != null && address != tripAdapter) {
-                if (tripAdapter != null) endTrip()
-                tripAdapter = address
-            }
+            if (car.mayHaveChanged(address, watching)) forgetCar()
             when (watching) {
                 is Watching.Car -> readWhileDriving(watching.ready)
                 Watching.LinkDown -> countSilenceWhileDown()
@@ -148,6 +145,11 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
         hearing.withLock { trip = null }
     }
 
+    private suspend fun forgetCar() {
+        log("the adapter may be in another car, so the trip starts over")
+        endTrip()
+    }
+
     private suspend fun raise(alert: DriveAlert) {
         log("alert: $alert")
         raised.emit(alert)
@@ -168,6 +170,23 @@ private sealed interface Watching {
     data object Waiting : Watching
 
     data object Released : Watching
+}
+
+private class CarChange(private val time: TimeSource.WithComparableMarks) {
+    private var address: String? = null
+    private var awaySince: ComparableTimeMark? = null
+
+    fun mayHaveChanged(next: String?, watching: Watching): Boolean {
+        val otherAdapter = next != null && address != null && next != address
+        if (next != null) address = next
+        val backAfterLongAway = watching is Watching.Car && awaySince?.let { time.markNow() - it > DriveLimits.ANOTHER_CAR_AFTER_AWAY_FOR } == true
+        awaySince = when (watching) {
+            is Watching.Car -> null
+            Watching.LinkDown, Watching.Released -> awaySince ?: time.markNow()
+            Watching.Waiting -> awaySince
+        }
+        return otherAdapter || backAfterLongAway
+    }
 }
 
 private fun watchingFor(state: LinkState, ready: ReadyAdapter?): Watching = when {

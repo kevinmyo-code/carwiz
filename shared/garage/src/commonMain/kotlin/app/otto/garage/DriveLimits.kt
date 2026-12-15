@@ -15,4 +15,5 @@ object DriveLimits {
     val SILENT_FOR = 20.seconds
     val ONE_LINE_EVERY = 2.minutes
     val PARKED_AFTER_SILENT_FOR = 5.minutes
+    val ANOTHER_CAR_AFTER_AWAY_FOR = 1.minutes
 }
