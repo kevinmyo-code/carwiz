@@ -83,6 +83,18 @@ class GuestReadTest {
     }
 
     @Test
+    fun aGuestReadAskedAgainForThePrePurchaseCheckWaitsOnTheReadInFlight() = runTest {
+        readGate = CompletableDeferred()
+        val guided = GuidedConnect(backgroundScope, scanning(), MutableStateFlow(LinkState.Connected(obdLink)), saved, testScheduler.timeSource)
+        assertIs<GuidedStep.StillTrying>(guided.readGuest(within = 1.seconds, SinceClearedAsk.Skip))
+        val again = async { guided.readGuest(within = 8.seconds, SinceClearedAsk.Read) }
+        runCurrent()
+        readGate.complete(Unit)
+        assertIs<GuidedStep.Looked>(again.await())
+        assertEquals(listOf(SinceClearedAsk.Skip), asked.map { it.sinceCleared })
+    }
+
+    @Test
     fun aGuestReadLeavesNoOfferToAddTheCar() = runTest {
         civicInTheGarage()
         val scanning = scanning()

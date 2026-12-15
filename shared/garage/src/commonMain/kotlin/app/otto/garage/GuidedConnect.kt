@@ -34,7 +34,7 @@ class GuidedConnect(
     suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
 
     private suspend fun connect(within: Duration, use: ScanUse): GuidedStep {
-        val current = choosing.withLock { attempt?.takeIf { it.use == use && it.unheard() } ?: start(use).also { attempt = it } }
+        val current = choosing.withLock { attempt?.takeIf { it.use.sameReadAs(use) && it.unheard() } ?: start(use).also { attempt = it } }
         val result = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
         forget(current)
         return result.getOrThrow()
@@ -54,6 +54,11 @@ class GuidedConnect(
             }
         },
     )
+
+    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = when (this) {
+        is ScanUse.Guest -> other is ScanUse.Guest
+        is ScanUse.Own -> this == other
+    }
 
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
