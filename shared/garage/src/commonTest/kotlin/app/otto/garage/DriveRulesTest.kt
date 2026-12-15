@@ -141,6 +141,19 @@ class DriveRulesTest {
     }
 
     @Test
+    fun aSilentCarStartsTheTenSecondsOfATotalTrimAgain() {
+        trims(short = 20.0, long = 6.0)
+        after(5.seconds)
+        noAnswer()
+        after(5.seconds)
+        assertEquals(none, trims(short = 20.0, long = 6.0))
+        after(9.seconds)
+        assertEquals(none, trims(short = 20.0, long = 6.0))
+        after(1.seconds)
+        assertEquals(listOf(DriveAlert.TrimTotalBeyond(FuelBank.One, total = 26.0)), trims(short = 20.0, long = 6.0))
+    }
+
+    @Test
     fun aFuelTrimSwingRaisesAgainOnlyAfterTenMinutes() {
         trims(short = 0.0, long = 0.0)
         trims(short = 0.0, long = 11.0)

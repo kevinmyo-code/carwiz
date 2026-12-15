@@ -12,6 +12,7 @@ class TrimRule : DriveRule {
     private var lastSaid: ComparableTimeMark? = null
 
     override fun hear(reading: DriveReading, at: ComparableTimeMark, mayAlert: Boolean): DriveAlert? {
+        if (reading == DriveReading.NoAnswer) beyondSince.clear()
         if (reading !is DriveReading.Live) return null
         val swing = FuelBank.entries.mapNotNull { bank -> swingOn(bank, reading.values, at) }.firstOrNull()
         if (swing == null || !mayAlert || resting(at)) return null
