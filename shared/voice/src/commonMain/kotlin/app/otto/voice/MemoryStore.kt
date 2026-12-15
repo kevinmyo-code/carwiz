@@ -27,7 +27,7 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
 
     fun forgotCall(call: Instant): MemoryStore = copy(
-        memories = memories.mapNotNull { it.withoutSource(call) },
+        memories = memories.mapNotNull { MemoryHistory.withoutCall(it, call) },
         notes = notes.filterNot { it.call == call },
         ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
     )
@@ -61,32 +61,20 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         val at = call.started
         return when (change) {
             is MemoryChange.Learn -> this + learned(change, MemoryId("${at.toEpochMilliseconds()}-$index"), at, call.carId)
-            is MemoryChange.Replace -> map { if (it.id == change.id) it.replaced(change.text, at) else it }
-            is MemoryChange.Mentioned -> map { if (it.id == change.id) it.replaced(it.text, at) else it }
-            is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) it.copy(state = IssueState.Resolved(at), sources = it.sources + at) else it }
+            is MemoryChange.Replace -> map { if (it.id == change.id) MemoryHistory.reworded(it, change.text, at) else it }
+            is MemoryChange.Mentioned -> map { if (it.id == change.id) MemoryHistory.mentioned(it, at) else it }
+            is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) MemoryHistory.resolved(it, at) else it }
         }
     }
 
-    private fun learned(change: MemoryChange.Learn, id: MemoryId, at: Instant, car: CarId?): Remembered = when (change.kind) {
-        MemoryKind.AboutUser -> Remembered.AboutUser(id, change.text.trim(), at, setOf(at))
-        MemoryKind.AboutCar -> Remembered.AboutCar(id, change.text.trim(), at, setOf(at), checkNotNull(car) { "the gate let a car memory through with no car" })
-        MemoryKind.OpenIssue -> Remembered.OpenIssue(id, change.text.trim(), at, setOf(at), checkNotNull(car) { "the gate let an issue through with no car" }, IssueState.Open)
-    }
-
-    private fun Remembered.withoutSource(call: Instant): Remembered? {
-        val left = sources - call
-        if (left.isEmpty()) return null
-        return when (this) {
-            is Remembered.AboutUser -> copy(sources = left)
-            is Remembered.AboutCar -> copy(sources = left)
-            is Remembered.OpenIssue -> copy(sources = left)
+    private fun learned(change: MemoryChange.Learn, id: MemoryId, at: Instant, car: CarId?): Remembered {
+        val text = change.text.trim()
+        val first = MemoryHistory.learned(text, at)
+        return when (change.kind) {
+            MemoryKind.AboutUser -> Remembered.AboutUser(id, text, at, setOf(at), first)
+            MemoryKind.AboutCar -> Remembered.AboutCar(id, text, at, setOf(at), checkNotNull(car) { "the gate let a car memory through with no car" }, first)
+            MemoryKind.OpenIssue -> Remembered.OpenIssue(id, text, at, setOf(at), checkNotNull(car) { "the gate let an issue through with no car" }, IssueState.Open, first)
         }
-    }
-
-    private fun Remembered.replaced(text: String, at: Instant): Remembered = when (this) {
-        is Remembered.AboutUser -> copy(text = text.trim(), sources = sources + at)
-        is Remembered.AboutCar -> copy(text = text.trim(), sources = sources + at)
-        is Remembered.OpenIssue -> copy(text = text.trim(), sources = sources + at)
     }
 
     companion object {

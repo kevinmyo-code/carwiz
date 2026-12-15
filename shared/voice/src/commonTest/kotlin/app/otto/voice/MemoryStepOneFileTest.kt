@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
@@ -31,6 +33,20 @@ class MemoryStepOneFileTest {
         assertEquals(listOf("Shakes above 60 mph"), reread.memories.map { it.text })
         assertEquals(setOf(tuesday), reread.memories.single().sources)
         assertEquals(listOf(tuesday), reread.notes.map { it.call })
+    }
+
+    @Test
+    fun aRewordOfAStepOneMemoryCanBeUndoneByDeletingTheCallThatMadeIt() = runTest {
+        book.load()
+        val wednesday = aCall(tuesday + 1.days - 1.hours).copy(
+            garageCar = PastCallCar.Own(gtiId),
+            lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes at 70 now", it.seconds) },
+        )
+        val shake = book.kept()!!.memories.single { it.text == "Shakes above 60 mph" }.id
+        book.track(wednesday)
+        book.distilled(wednesday, Distilled.Changes("Shake update", listOf(MemoryChange.Replace(shake, "Shakes above 70 mph")))) { true }
+        assertTrue(book.forgetCall(wednesday.started))
+        assertEquals("Shakes above 60 mph", book.kept()!!.memories.single { it.id == shake }.text)
     }
 
     private companion object {

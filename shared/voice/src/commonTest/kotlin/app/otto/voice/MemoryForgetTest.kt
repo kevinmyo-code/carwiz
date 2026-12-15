@@ -58,16 +58,6 @@ class MemoryForgetTest {
     }
 
     @Test
-    fun aMemoryALaterCallRewordedKeepsItsNewWordsWhileAnEarlierSourceRemains() = runTest {
-        heard(monday, "Asked about a shake", MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))
-        heard(tuesday, "Shake update", MemoryChange.Replace(id("Shakes above 60 mph"), "Shakes above 70 mph"))
-        book.forgetCall(tuesday.started)
-        val issue = kept().memories.single()
-        assertEquals("Shakes above 70 mph", issue.text)
-        assertEquals(setOf(monday.started), issue.sources)
-    }
-
-    @Test
     fun deletingAllCallsForgetsEveryMemoryAndNoteAndNoCallIsDistilledAgain() = runTest {
         heardTwoCalls()
         assertTrue(book.forgetAllCalls())
