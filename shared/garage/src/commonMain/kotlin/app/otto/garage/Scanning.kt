@@ -230,8 +230,9 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
-        if (linked == LinkedCar.Guest && !garage.load().ownsVinOf(scan)) {
-            log("refresh dropped: the link reads a guest car")
+        val loaded = garage.load()
+        if (readsAGuestCar(loaded) && !loaded.ownsVinOf(scan)) {
+            log("refresh dropped: the link reads a guest car, or the user picked another car")
             return
         }
         val firstScanDecode = garage.load().firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
@@ -245,6 +246,8 @@ class Scanning(
             else -> log("refresh dropped: its VIN matches no car")
         }
     }
+
+    private fun readsAGuestCar(garage: Garage): Boolean = linked == LinkedCar.Guest || garage.selected is SelectedCar.AnotherCar
 
     private suspend fun offer(scan: Scan, decode: VinDecode) {
         val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()

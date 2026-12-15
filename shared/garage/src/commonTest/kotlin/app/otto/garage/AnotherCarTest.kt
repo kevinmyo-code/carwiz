@@ -1,0 +1,91 @@
+package app.otto.garage
+
+import app.otto.model.CarDetails
+import app.otto.model.CarId
+import app.otto.obd.ScanOutcome
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.test.runTest
+
+class AnotherCarTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val civic = CarId("civic")
+    private val corolla = CarId("corolla")
+    private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
+    private val file = MemoryFile()
+    private val saved = SavedGarage(GarageStore(file, KeptCopies()))
+    private var outcome: ScanOutcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes()))
+
+    private fun scanning() = Scanning(
+        FakeRadio(),
+        saved,
+        now = { at(1_000) },
+        newId = { CarId("new") },
+        read = { _, _, _ -> Connection.Open(outcome) },
+        readOpenLink = { _, _ -> Connection.Open(outcome) },
+        decodeVin = { VinDecode.Decoded(pacifica, emptySet()) },
+    )
+
+    @Test
+    fun pickingAnotherCarKeepsTheGarageCarForTheCallToSwitchBackTo() {
+        val picked = Garage().add(civic, "Civic").add(corolla, "Corolla").selectAnotherCar()
+        assertEquals(SelectedCar.AnotherCar(corolla), picked.selected)
+        assertEquals(corolla, picked.ownCar)
+    }
+
+    @Test
+    fun pickingAGarageCarSwitchesBack() {
+        val picked = Garage().add(civic, "Civic").add(corolla, "Corolla").selectAnotherCar()
+        assertEquals(SelectedCar.Own(civic), picked.select(civic).selected)
+    }
+
+    @Test
+    fun deletingTheGarageCarBehindAnotherCarKeepsAnotherCarSelected() {
+        val picked = Garage().add(civic, "Civic").add(corolla, "Corolla").selectAnotherCar()
+        assertEquals(SelectedCar.AnotherCar(civic), picked.delete(corolla).selected)
+        assertEquals(SelectedCar.AnotherCar(null), picked.delete(corolla).delete(civic).selected)
+    }
+
+    @Test
+    fun pickingAnotherCarLeavesTheGarageFileAsItWasAndARestartSelectsTheGarageCar() = runTest {
+        saved.update { it.add(civic, "Civic") }
+        val before = file.text
+        saved.update(Garage::selectAnotherCar)
+        assertEquals(before, file.text)
+        assertEquals(SelectedCar.AnotherCar(civic), saved.load().selected)
+        assertEquals(SelectedCar.Own(civic), SavedGarage(GarageStore(file, KeptCopies())).load().selected)
+    }
+
+    @Test
+    fun withAnotherCarSelectedARefreshWithNoVinFilesNothingOnTheCarReadBefore() = runTest {
+        saved.update { it.add(civic, "Civic", civicVin) }
+        val scanning = scanning()
+        scanning.read(obdLink, civic)
+        saved.update(Garage::selectAnotherCar)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        val before = file.text
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+    }
+
+    @Test
+    fun withAnotherCarSelectedARefreshOfAnUnknownVinIsNeitherFiledAsAFirstScanNorOffered() = runTest {
+        saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")).selectAnotherCar() }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
+        val before = file.text
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        assertEquals(before, file.text)
+        assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
+    fun withAnotherCarSelectedARefreshOfAGarageCarsExactVinFilesOnItAndKeepsAnotherCarSelected() = runTest {
+        saved.update { it.add(civic, "Civic", civicVin).selectAnotherCar() }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
+        scanning().refresh(obdLink)
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+        assertEquals(SelectedCar.AnotherCar(civic), saved.load().selected)
+    }
+}

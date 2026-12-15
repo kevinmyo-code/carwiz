@@ -22,6 +22,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
 import app.otto.model.CarId
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -64,7 +65,7 @@ fun GarageScreen(
             items(garage.cars, key = { it.id.value }) { car ->
                 GarageCarRow(
                     car = car,
-                    selected = car.id == garage.selected,
+                    selected = garage.selected == SelectedCar.Own(car.id),
                     onOpen = { onOpen(car.id) },
                     onDelete = { deleting = car.id.value },
                 )
@@ -93,7 +94,7 @@ fun GarageScreen(
 private fun GaragePreview() {
     OttoTheme {
         GarageScreen(
-            garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), CarId("Daily driver")),
+            garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), SelectedCar.Own(CarId("Daily driver"))),
             link = LinkState.Idle,
             held = null,
             scan = ScanState.Idle,

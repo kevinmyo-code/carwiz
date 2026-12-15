@@ -20,7 +20,7 @@ class GarageMaintenanceBook(private val garage: SavedGarage, private val now: ()
     override suspend fun quickCheckOffered(): Logged = onSelectedCar { current, id -> current.quickCheckOffered(id, now()) }
 
     private suspend fun onSelectedCar(change: (Garage, CarId) -> Garage): Logged = garage.edit { current ->
-        val id = current.selected?.takeIf { current.car(it) != null } ?: return@edit current to Logged.NoCar
+        val id = current.ownCar?.takeIf { current.car(it) != null } ?: return@edit current to Logged.NoCar
         change(current, id) to Logged.Saved
     }
 }

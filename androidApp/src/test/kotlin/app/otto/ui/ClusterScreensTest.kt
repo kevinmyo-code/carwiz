@@ -13,6 +13,7 @@ import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoColors
@@ -97,7 +98,7 @@ class ClusterScreensTest {
                 car("Daily driver", reads()),
                 car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)).copy(vin = corollaVin),
             ),
-            selected = CarId("Mum's Corolla"),
+            selected = SelectedCar.Own(CarId("Mum's Corolla")),
         ),
         link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
         held = NearbyAdapter("00:11", "OBDLink CX"),

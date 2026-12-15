@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.pm.ServiceInfo
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
+import app.otto.garage.SelectedCar
 import app.otto.garage.activeAdapter
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
@@ -43,4 +44,4 @@ fun DebugLog.write(work: BackgroundWork, message: String) = write(work.topic, me
 
 private fun OttoCall.openMode(): Flow<AudioMode?> = combine(state, mode) { state, mode -> mode.takeUnless { state.over } }
 
-private fun Garage.selectedName(): String? = selected?.let(::car)?.name
+private fun Garage.selectedName(): String? = (selected as? SelectedCar.Own)?.car?.let(::car)?.name

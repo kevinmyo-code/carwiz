@@ -141,7 +141,7 @@ class ScanningTest {
         assertEquals(listOf(obdLink), adaptersRead)
         val reloaded = GarageStore(file, KeptCopies()).load().garage
         assertEquals(listOf(scan(1_000, carScan(civicVin, stored = codes("P0420")))), reloaded.car(CarId("civic"))?.scans)
-        assertEquals(CarId("civic"), reloaded.selected)
+        assertEquals(SelectedCar.Own(CarId("civic")), reloaded.selected)
     }
 
     @Test

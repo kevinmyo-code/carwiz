@@ -100,7 +100,7 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
-    val selected = garage.selected?.let(garage::car)
+    val selected = garage.ownCar?.let(garage::car)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {

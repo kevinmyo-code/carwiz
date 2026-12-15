@@ -15,6 +15,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
 import app.otto.garage.VinDecode
 import app.otto.garage.heldAdapter
 import app.otto.model.CarDetails
@@ -50,7 +51,7 @@ class GarageScreenTest {
                 .copy(vin = corollaVin, decode = VinDecode.Decoded(corolla.copy(engine = null), warnings = emptySet())),
             car("Weekend truck"),
         ),
-        selected = CarId("Daily driver"),
+        selected = SelectedCar.Own(CarId("Daily driver")),
     )
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val opened = mutableListOf<CarId>()
