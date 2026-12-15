@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse hook for Bash. It blocks a few commands that destroy data that git cannot restore.
 
-Blocked everywhere:
-- A forced `git push`. The repository is public, and a forced push rewrites history that other
-  clones already hold. `--force-with-lease` is not blocked.
-- `adb uninstall`, `pm uninstall`, and `pm clear`. Each one wipes the app's data on a real phone.
-
-Blocked only outside a Claude Code cloud session, because a local checkout can hold another
-agent's unsaved work and a cloud checkout is disposable:
-- `git reset --hard`.
-- `rm -rf` on a path that is not under a temp directory.
+LOCAL_ONLY and the `rm -rf` rule apply only outside a Claude Code cloud session, because a local
+checkout can hold another agent's unsaved work and a cloud checkout is disposable.
 
 The hook reads the hook JSON on stdin and checks `tool_input.command`. On a match it prints the
 reason to stderr and exits 2, which blocks the command. Every other outcome exits 0, and that
