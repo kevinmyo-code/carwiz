@@ -21,7 +21,7 @@ class DistillJobTest {
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),
     )
 
-    private fun history() = CallHistory(pastCalls, FakeUnreadableCallsCopy(), { today }, VoiceLog { log += it })
+    private fun history() = CallHistory(pastCalls, FakeUnreadableCopy(), { today }, VoiceLog { log += it })
 
     private suspend fun job(distiller: CallDistiller, onPhone: List<PastCall> = listOf(shake, brakes)): DistillJob {
         history().apply { onPhone.forEach { keep(it) } }

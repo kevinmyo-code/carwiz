@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.runTest
 
 class TranscriptUploaderTest {
     private val log = mutableListOf<String>()
-    private val history = CallHistory(FakePastCallsFile(), FakeUnreadableCallsCopy(), { today }, VoiceLog { log += it })
+    private val history = CallHistory(FakePastCallsFile(), FakeUnreadableCopy(), { today }, VoiceLog { log += it })
     private val server = FakeTranscriptUploads()
     private val allowed = MutableStateFlow(true)
     private val uploader = TranscriptUploader(history, server, allowed, VoiceLog { log += it }, firstWait = 10.seconds, longestWait = 40.seconds)

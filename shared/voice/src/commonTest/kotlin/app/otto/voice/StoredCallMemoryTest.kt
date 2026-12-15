@@ -18,7 +18,7 @@ class StoredCallMemoryTest {
     private val pastCalls = FakePastCallsFile()
     private val log = VoiceLog {}
     private val book = MemoryBook(file, { today }, log)
-    private val history = CallHistory(pastCalls, FakeUnreadableCallsCopy(), { today }, log)
+    private val history = CallHistory(pastCalls, FakeUnreadableCopy(), { today }, log)
     private val shake = aCall(today - 1.hours).copy(
         garageCar = PastCallCar.Own(gtiId),
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes above 60 on the highway", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),

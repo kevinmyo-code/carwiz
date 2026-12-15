@@ -15,7 +15,7 @@ import app.otto.voice.TrainingCopy
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
-import app.otto.voice.UnreadableCallsCopy
+import app.otto.voice.UnreadableCopy
 import app.otto.voice.VoiceLog
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -38,7 +38,7 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PastCallsViewModelTest {
-    private class Disk : PastCallsFile, UnreadableCallsCopy {
+    private class Disk : PastCallsFile, UnreadableCopy {
         var text: String? = null
         var full = false
 

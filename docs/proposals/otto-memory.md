@@ -180,7 +180,7 @@ Everything stays on the phone until Checkpoint 3.
 - That ruling has a cost. A new phone starts with no memory until Checkpoint 3 syncs it. The privacy policy says so.
 - Decided, Kevin 2026-12-14: drive history backs up with the garage, because it is car data like the scans, which already back up. It is built in its own later slice.
 - JSON files, not a database. Both stores are small and rewritten whole, as the garage and past calls are.
-- A memory file that cannot be read is set aside and reported, by the `SetAside` and `UnreadableCallsCopy` pattern. The set-aside copy is memory too, so every delete below removes it.
+- A memory file that cannot be read is set aside and reported, by the `SetAside` and `UnreadableCopy` pattern. The set-aside copy is memory too, so every delete below removes it.
 
 ## How a call recalls it without slowing the pickup
 
