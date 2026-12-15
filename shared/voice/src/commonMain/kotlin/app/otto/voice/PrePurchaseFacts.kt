@@ -4,14 +4,19 @@ import app.otto.model.Units
 import kotlin.math.roundToInt
 
 internal object PrePurchaseFacts {
-    fun lead(guest: GuestCar, units: Units): List<String> =
-        listOfNotNull(checked(guest)?.takeIf { RecentClear.signs(it).isNotEmpty() }?.let { "- Lead with this: the codes look cleared recently: ${clearWords(it, units)}. $HIDDEN_FAULT" })
+    fun lead(guest: GuestCar, units: Units): List<String> {
+        val read = checked(guest) ?: return emptyList()
+        return listOfNotNull(
+            permanentOnly(read).takeIf { it.isNotEmpty() }?.let { "- Lead with this: ${ScanFacts.codesSaid(it)} is a permanent code with no stored code. $WHY_PERMANENT" },
+            "- Lead with this: the codes look cleared recently: ${clearWords(read, units)}. $HIDDEN_FAULT".takeIf { RecentClear.signs(read).isNotEmpty() },
+        )
+    }
 
     fun findings(guest: GuestCar, units: Units): List<String> {
         if (guest.scan == null || !checking(guest)) return emptyList()
         val read = checked(guest) ?: return listOf(NOT_CHECKED)
         return listOfNotNull(
-            permanentLine(read.permanent),
+            permanentLine(read.permanent).takeIf { permanentOnly(read).isEmpty() },
             "- Recent clear check: ${clearWords(read, units)}. No sign of a recent clear.".takeIf { RecentClear.signs(read).isEmpty() },
         )
     }
@@ -28,10 +33,15 @@ internal object PrePurchaseFacts {
 
     private fun checked(guest: GuestCar): PrePurchaseRead? = guest.scan?.prePurchase?.takeIf { checking(guest) }
 
+    private fun permanentOnly(read: PrePurchaseRead): List<CarCode> {
+        val stored = read.stored ?: return emptyList()
+        return read.permanent.orEmpty().filter { permanent -> stored.none { it.code == permanent.code } }
+    }
+
     private fun permanentLine(permanent: List<CarCode>?): String? = when {
         permanent == null -> null
         permanent.isEmpty() -> "- Permanent codes: none."
-        else -> "- Permanent codes: ${ScanFacts.codesSaid(permanent)}. $SURVIVES_A_CLEAR"
+        else -> "- Permanent codes: ${ScanFacts.codesSaid(permanent)}. $WHY_PERMANENT"
     }
 
     private fun clearWords(read: PrePurchaseRead, units: Units): String = listOf(
@@ -54,8 +64,8 @@ internal object PrePurchaseFacts {
     private const val HIDDEN_FAULT =
         "A recent clear can hide a fault that has not set its code again yet, so no codes now does not mean no faults."
 
-    private const val SURVIVES_A_CLEAR =
-        "The car keeps a permanent code through a clear until its own test passes, so each one is a fault that survived any clear, even with no stored code."
+    const val WHY_PERMANENT =
+        "A permanent code stays after the codes are cleared, until the car's own checks pass, so it points to a fault that is still there."
 
     private const val COMPARE_DASHBOARD = "Ask the user to compare it with the dashboard."
 

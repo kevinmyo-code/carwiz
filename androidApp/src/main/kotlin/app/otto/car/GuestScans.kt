@@ -31,6 +31,7 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units) = GuestScan(
 )
 
 private fun prePurchaseRead(reads: CarScan, since: SinceCodesCleared) = PrePurchaseRead(
+    stored = (reads.stored as? Reading.Read)?.value?.map(::carCode),
     permanent = (reads.permanent as? Reading.Read)?.value?.map(::carCode),
     kilometresSinceCleared = measured(since.kilometres),
     warmUpsSinceCleared = measured(since.warmUps),

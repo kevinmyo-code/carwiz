@@ -113,8 +113,8 @@ class CallCarTools(
         private val READ_FROM_THE_ADAPTER = setOf(OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests)
 
         val CHECK_IT_OVER =
-            "If the adapter is plugged into this car with the ignition on, say something like \"Let's check it over. I'll read the codes, " +
-                "whether they were cleared recently, and the mileage. Give me a moment.\" and call ${OttoTool.ConnectAdapter.toolName}."
+            "If the adapter is plugged into this car, say you will read the codes, whether they were cleared recently, and the mileage, " +
+                "then call ${OttoTool.ConnectAdapter.toolName}."
 
         private const val STILL_IN_GUEST_CAR =
             "The adapter is still plugged into the guest car, so it does not read this car. Say so, and ask the user to plug it into their own car before you read anything from it."

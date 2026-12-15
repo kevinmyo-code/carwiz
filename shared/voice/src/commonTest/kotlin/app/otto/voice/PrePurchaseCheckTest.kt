@@ -16,12 +16,14 @@ class PrePurchaseCheckTest {
     private val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
     private val catalyst = CarCode("P0420", "Catalyst System Efficiency Below Threshold (Bank 1)")
     private val recentlyCleared = PrePurchaseRead(
+        stored = emptyList(),
         permanent = emptyList(),
         kilometresSinceCleared = Measured.Value(12.0),
         warmUpsSinceCleared = Measured.Value(3.0),
         monitors = MonitorTally(incomplete = 3, supported = 8),
     )
     private val longAgo = PrePurchaseRead(
+        stored = emptyList(),
         permanent = emptyList(),
         kilometresSinceCleared = Measured.Value(4_000.0),
         warmUpsSinceCleared = Measured.Value(120.0),
@@ -60,8 +62,9 @@ class PrePurchaseCheckTest {
         val buying = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC }).run(anotherCar("buying"), issues).told
         val friend = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC }).run(anotherCar("friend"), issues).told
         assertTrue(buying.endsWith(CallCarTools.CHECK_IT_OVER), buying)
-        assertTrue("\"Let's check it over. I'll read the codes, whether they were cleared recently, and the mileage. Give me a moment.\"" in buying, buying)
-        assertFalse("check it over" in friend, friend)
+        assertTrue("then call connect_adapter" in buying, buying)
+        assertFalse('"' in buying || "check it over" in buying, buying)
+        assertFalse(CallCarTools.CHECK_IT_OVER in friend, friend)
     }
 
     @Test
@@ -73,17 +76,35 @@ class PrePurchaseCheckTest {
                 "not complete. A recent clear can hide a fault that has not set its code again yet, so no codes now does not mean no faults.",
             lines[guestCar + 1],
         )
-        assertTrue(lines.indexOfFirst { it.startsWith("- Trouble codes:") } > guestCar + 1, lines.joinToString("\n"))
+        assertEquals(GuestCarFacts.INSPECTION, lines[guestCar + 2])
+        assertTrue(lines.indexOfFirst { it.startsWith("- Trouble codes:") } > guestCar + 2, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aPermanentCodeWithNoStoredCodeLeadsAndSaysWhyItMatters() = runTest {
+        val lines = factsAfterARead("buying", scan.copy(codes = listOf(catalyst), prePurchase = longAgo.copy(permanent = listOf(catalyst)))).first.lines()
+        val guestCar = lines.indexOfFirst { it.startsWith("- Guest car (a car the user may buy") }
+        assertEquals(
+            "- Lead with this: P0420 (Catalyst System Efficiency Below Threshold (Bank 1)) is a permanent code with no stored code. " + PrePurchaseFacts.WHY_PERMANENT,
+            lines[guestCar + 1],
+        )
+        assertEquals(GuestCarFacts.INSPECTION, lines[guestCar + 2])
+        assertFalse(lines.any { it.startsWith("- Permanent codes:") }, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aCarToBuyWithNoReadYetStillGetsTheInspectionLine() = runTest {
+        val tools = CallCarTools(garage, FakeGuestReads(GuestRead.Read(scan)), { TimeZone.UTC })
+        tools.run(anotherCar("buying"), issues)
+        val facts = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
+        assertTrue(GuestCarFacts.INSPECTION in facts && GuestCarFacts.NO_VERDICT in facts, facts)
+        assertFalse("inspection" in GuestCarFacts.NO_VERDICT, GuestCarFacts.NO_VERDICT)
     }
 
     @Test
     fun aBuyingReadGivesThePermanentCodesTheOdometerAndTheNoVerdictRule() = runTest {
-        val facts = factsAfterARead("buying", scan.copy(prePurchase = longAgo.copy(permanent = listOf(catalyst)))).first
-        assertTrue(
-            "- Permanent codes: P0420 (Catalyst System Efficiency Below Threshold (Bank 1)). The car keeps a permanent code through a clear until its own " +
-                "test passes, so each one is a fault that survived any clear, even with no stored code." in facts,
-            facts,
-        )
+        val facts = factsAfterARead("buying", scan.copy(prePurchase = longAgo.copy(stored = listOf(catalyst), permanent = listOf(catalyst)))).first
+        assertTrue("- Permanent codes: P0420 (Catalyst System Efficiency Below Threshold (Bank 1)). ${PrePurchaseFacts.WHY_PERMANENT}" in facts, facts)
         assertTrue(
             "- Recent clear check: 2485 miles driven and 120 warm-ups since the codes were cleared, and 0 of 8 readiness monitors not " +
                 "complete. No sign of a recent clear." in facts,
@@ -97,7 +118,7 @@ class PrePurchaseCheckTest {
     @Test
     fun aFriendsCarGetsNoChecklistLinesEvenWhenTheReadHoldsThem() = runTest {
         val facts = factsAfterARead("friend").first
-        listOf("Lead with this", "Permanent codes", "Recent clear check", "dashboard", GuestCarFacts.NO_VERDICT).forEach {
+        listOf("Lead with this", "Permanent codes", "Recent clear check", "dashboard", GuestCarFacts.NO_VERDICT, GuestCarFacts.INSPECTION).forEach {
             assertFalse(it in facts, "$it\n$facts")
         }
         assertTrue("- Odometer, read from the car just now: 61235 miles.\n" in facts, facts)

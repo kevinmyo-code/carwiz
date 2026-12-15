@@ -55,6 +55,7 @@ private val pacificaScan: GuestScan
 private val catalyst = CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1")
 
 private val recentlyCleared = PrePurchaseRead(
+    stored = emptyList(),
     permanent = emptyList(),
     kilometresSinceCleared = Measured.Value(12.0),
     warmUpsSinceCleared = Measured.Value(3.0),
@@ -62,6 +63,7 @@ private val recentlyCleared = PrePurchaseRead(
 )
 
 private val permanentCatalyst = PrePurchaseRead(
+    stored = emptyList(),
     permanent = listOf(catalyst),
     kilometresSinceCleared = Measured.Value(850.0),
     warmUpsSinceCleared = Measured.Value(40.0),
