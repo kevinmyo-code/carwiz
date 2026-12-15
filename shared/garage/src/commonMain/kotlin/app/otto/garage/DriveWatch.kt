@@ -32,7 +32,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private val hearing = Mutex()
     private var trip: Trip? = null
     private var lastReadWithoutTrip: ComparableTimeMark? = null
-    private var codes = CodeRule()
+    private var baselines = CodeBaselines()
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
@@ -41,9 +41,11 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
-        val car = CarChange(time)
+        var heldAddress: String? = null
         combine(link, adapter) { state, ready -> state.activeAdapter?.address to watchingFor(state, ready) }.distinctUntilChanged().collectLatest { (address, watching) ->
-            if (car.mayHaveChanged(address, watching)) forgetCar()
+            val previous = heldAddress
+            if (address != null) heldAddress = address
+            if (address != null && previous != null && address != previous) forgetCar()
             when (watching) {
                 is Watching.Car -> readWhileDriving(watching.ready)
                 Watching.LinkDown -> countSilenceWhileDown()
@@ -58,7 +60,10 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
             while (true) {
                 val readsBegan = time.markNow()
                 coroutineScope {
-                    val codeReads = launch { repeatAfter { readCodes(ready) } }
+                    val codeReads = launch {
+                        followCar(ready)
+                        repeatAfter { readCodes(ready) }
+                    }
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -77,6 +82,15 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
 
     private suspend fun repeatAfter(read: suspend () -> Duration?) {
         while (true) delay(read() ?: return)
+    }
+
+    private suspend fun followCar(ready: ReadyAdapter) {
+        val vin = when (val read = ready.vin()) {
+            is Reading.Read -> read.value
+            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were: $read") }
+        }
+        val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) trip = null } }
+        if (car == CarRead.AnotherCar) log("the VIN is another car's, so the trip ends and the codes come from that car's own baseline")
     }
 
     private suspend fun readCodes(ready: ReadyAdapter): Duration {
@@ -146,6 +160,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private fun tripStartedBy(reading: DriveReading, at: ComparableTimeMark): Trip? {
         if (reading == DriveReading.NoAnswer) return null
         log("a trip started")
+        val codes = baselines.current
         codes.newTrip()
         return Trip(at, codes).also { trip = it }
     }
@@ -155,10 +170,10 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private suspend fun forgetCar() {
-        log("the adapter may be in another car, so the trip and the codes it knows start over")
+        log("another adapter holds the link, so the trip and the codes it knows start over")
         hearing.withLock {
             trip = null
-            codes = CodeRule()
+            baselines = CodeBaselines()
         }
     }
 
@@ -182,23 +197,6 @@ private sealed interface Watching {
     data object Waiting : Watching
 
     data object Released : Watching
-}
-
-private class CarChange(private val time: TimeSource.WithComparableMarks) {
-    private var address: String? = null
-    private var awaySince: ComparableTimeMark? = null
-
-    fun mayHaveChanged(next: String?, watching: Watching): Boolean {
-        val otherAdapter = next != null && address != null && next != address
-        if (next != null) address = next
-        val backAfterLongAway = watching is Watching.Car && awaySince?.let { time.markNow() - it > DriveLimits.ANOTHER_CAR_AFTER_AWAY_FOR } == true
-        awaySince = when (watching) {
-            is Watching.Car -> null
-            Watching.LinkDown, Watching.Released -> awaySince ?: time.markNow()
-            Watching.Waiting -> awaySince
-        }
-        return otherAdapter || backAfterLongAway
-    }
 }
 
 private fun watchingFor(state: LinkState, ready: ReadyAdapter?): Watching = when {
