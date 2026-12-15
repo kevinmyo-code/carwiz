@@ -273,7 +273,7 @@
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
     <string name="memory_open">What Otto remembers</string>
     <string name="delete_my_data">Delete my data</string>
-    <string name="delete_my_data_about">Deletes your cars, scans and past calls from this phone, and what Otto\'s server keeps about this phone.</string>
+    <string name="delete_my_data_about">Deletes your cars, scans, past calls and notes from this phone, and what Otto\'s server keeps about this phone.</string>
     <string name="delete_my_data_title">Delete my data?</string>
     <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone\'s install, voice turn records and uploaded call transcripts from Otto\'s server. Your appearance, Help improve Otto and Remember between calls settings stay.</string>
     <string name="deleting_my_data">Deleting</string>
