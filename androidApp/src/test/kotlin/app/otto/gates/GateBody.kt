@@ -16,7 +16,6 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
-import app.otto.voice.ModelMessage
 import app.otto.voice.NoKnowledge
 import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
@@ -60,7 +59,10 @@ object GateBody {
             { GateCar.zone },
         )
         answerer.warmUp(Recall(emptyList(), emptyList()))
-        case.history.forEach { answerer.answer(ModelMessage.UserSaid(it.user)).toList() }
+        case.history.forEach { turn ->
+            answerer.answer(turn.asked).toList()
+            turn.heard?.let { answerer.heard(turn.asked, it) }
+        }
         retry?.connect()
         if (case.ask == GateAsk.Allowed) checkNotNull(retry) { "case ${case.name}: a tap on Allow needs carry_on" }.allowed()
         answerer.answer(case.ask.message).toList()
