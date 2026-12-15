@@ -225,7 +225,7 @@ class CallCoordinator(
         if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
-        if (!talk.active) talk.tellHeard(talk.spokenChars)
+        if (!talk.active) talk.tellHeard(talk.spokenChars, talk.count.heardChars)
     }
 
     private fun heardSoFar(text: String) {
@@ -261,9 +261,9 @@ class CallCoordinator(
         if (reply?.active == true || speechOut.playing) answerer.interrupted()
     }
 
-    private fun trimOnCut(mark: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit): (CutReason, Int, Int) -> Unit {
+    private fun trimOnCut(mark: (reason: CutReason, shownChars: Int, spokenChars: Int) -> Unit): (CutReason, Int, Int, Int) -> Unit {
         val firstLine = lines.nextLine
-        return { reason, shownChars, spokenChars ->
+        return { reason, shownChars, spokenChars, _ ->
             mark(reason, shownChars, spokenChars)
             lines.ottoCut(firstLine, seen(shownChars, spokenChars))
         }
@@ -288,15 +288,16 @@ class CallCoordinator(
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         var answered: ModelMessage.FromUser? = null
         val count = TalkCount()
-        val tellHeard: (Int) -> Unit = { chars -> answered?.let { answerer.heard(it, seen(count.shownChars, chars)) } }
+        val tellHeard: (Int, Int) -> Unit = { spoken, heard -> answered?.let { answerer.heard(it, seen(count.shownChars, spoken), seen(count.shownChars, heard)) } }
         val answering = recovery.answerOnceWarm(this, asker, turn) { asked ->
             asking()
             answered = asked
             answerer.answer(asked, early)
         }
-        val onCut = trimOnCut { reason, shownChars, spokenChars ->
-            timer.replyCut(reason, shownChars, spokenChars)
-            tellHeard(spokenChars)
+        val trim = trimOnCut(timer::replyCut)
+        val onCut: (CutReason, Int, Int, Int) -> Unit = { reason, shownChars, spokenChars, heardChars ->
+            trim(reason, shownChars, spokenChars, heardChars)
+            tellHeard(spokenChars, heardChars)
         }
         var speaking: Job? = null
         val replying = launch {
@@ -304,7 +305,7 @@ class CallCoordinator(
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
-            if (count.isFrozen) tellHeard(count.spokenChars)
+            if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         replying.invokeOnCompletion { notices.quiet() }

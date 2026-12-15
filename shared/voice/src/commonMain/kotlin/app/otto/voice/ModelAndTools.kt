@@ -175,10 +175,10 @@ class ModelAndTools(
         say(words, tone)
     }
 
-    override fun heard(turn: ModelMessage.FromUser, chars: Int) {
+    override fun heard(turn: ModelMessage.FromUser, spokenChars: Int, heardChars: Int) {
         if (turn !== answering) return
-        turnHeard = chars
-        cards.heard(chars)
+        turnHeard = spokenChars
+        cards.heard(heardChars)
     }
 
     private fun heardConversation(): List<ModelMessage> {

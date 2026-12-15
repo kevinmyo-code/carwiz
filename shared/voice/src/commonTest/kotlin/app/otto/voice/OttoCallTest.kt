@@ -206,4 +206,19 @@ class OttoCallTest {
         calling.cancel()
         assertEquals(listOf("P0420"), parts.call.deck.value.cards.map { it.subject })
     }
+
+    @Test
+    fun typingOverASpokenReplyMidwayThroughTheCodesSentenceShowsNoCard() = runTest {
+        val reply = listOf(ModelEvent.Text("You have one code, P0420. "), ModelEvent.Text("It is the catalyst."))
+        val parts = OttoCallParts(this, AudioMode.Speaker, rounds = listOf(reply, listOf(ModelEvent.Text("Sure."))))
+        val calling = launch { parts.call.run() }
+        delay(5_000)
+        parts.call.type("Any codes?")
+        delay(800)
+        parts.call.type("Wait, which one?")
+        delay(3_000)
+        calling.cancel()
+        assertEquals("You have one code, P0420.", parts.textToSpeech.spoken[1])
+        assertEquals(emptyList(), parts.call.deck.value.cards)
+    }
 }
