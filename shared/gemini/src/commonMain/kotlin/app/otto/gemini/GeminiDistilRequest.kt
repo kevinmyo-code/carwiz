@@ -55,11 +55,11 @@ object GeminiDistilRequest {
         val all = lines.map { line -> line.who to "${speaker(line.who)}: ${said(line)}" }
         val dropOrder = all.indices.filter { all[it].first == Who.Otto } + all.indices.filter { all[it].first == Who.User }
         val dropped = mutableSetOf<Int>()
-        var length = joinedLength(all.map { it.second })
+        var length = all.sumOf { it.second.length + 1 } - 1
         for (index in dropOrder) {
             if (length <= TRANSCRIPT_CHARS) break
             dropped += index
-            length = joinedLength(all.filterIndexed { kept, _ -> kept !in dropped }.map { it.second })
+            length -= all[index].second.length + 1
         }
         return all.filterIndexed { index, _ -> index !in dropped }.joinToString("\n") { it.second }
     }
@@ -84,8 +84,6 @@ object GeminiDistilRequest {
         is PastLine.Said -> line.text
         is PastLine.PhotoSent -> PHOTO
     }
-
-    private fun joinedLength(lines: List<String>): Int = lines.sumOf { it.length } + (lines.size - 1).coerceAtLeast(0)
 
     private fun JsonObjectBuilder.answerSchema() {
         put("type", "object")
