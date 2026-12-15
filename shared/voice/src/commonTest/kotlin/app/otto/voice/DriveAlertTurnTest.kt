@@ -167,6 +167,17 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aFailedDriveTurnIsTriedAgainWhenAnotherAlertWaits() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut), modelTimeouts = 1)
+        call.raise(10_000, heat)
+        call.raise(10_050, misfire)
+        call.coordinator.call()
+        assertEquals(2, call.answerer.turns.count { heat in (it as ModelMessage.AppNoticed.Drive).alerts }, "turns ${call.answerer.turns}")
+        assertTrue(call.answerer.turns.any { misfire in (it as ModelMessage.AppNoticed.Drive).alerts }, "turns ${call.answerer.turns}")
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
     fun aDriveTurnCutByTheUserBeforeItsFirstAudioIsSpokenAfterTheirReply() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut))
         call.raise(10_000, heat)

@@ -28,11 +28,11 @@ internal class AppNotices(
 
     fun alerted(raised: RaisedAlert, promised: Boolean) = changing { queue.alerted(raised, promised) }
 
-    fun unsaid(turn: ModelMessage.AppNoticed.Drive, failed: Boolean) = changing { queue.unsaid(turn, failed) }
+    fun unsaid(taken: TakenAlerts, failed: Boolean) = changing { queue.unsaid(taken, failed) }
 
     fun ended() = changing { queue.ended() }
 
-    fun due(scope: CoroutineScope, userBusy: Boolean, talk: OttoTalk?): ModelMessage.AppNoticed? {
+    fun due(scope: CoroutineScope, userBusy: Boolean, talk: OttoTalk?): DueNotice? {
         changing { queue.keepOnlyDue(answerer::answers) }
         if (!queued || userBusy) return null
         if (talk?.active == true || speechOut.playing) {

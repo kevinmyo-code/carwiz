@@ -159,7 +159,7 @@ class CallCoordinator(
                     noticed()
                 }
                 is TurnEvent.Unsaid -> {
-                    notices.unsaid(event.turn, event.failed)
+                    notices.unsaid(event.taken, event.failed)
                     noticed()
                 }
                 TurnEvent.NoticeDue -> noticed()
@@ -185,22 +185,22 @@ class CallCoordinator(
 
     private suspend fun CoroutineScope.noticed() {
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
-        val turn = notices.due(this, userBusy, reply) ?: return
+        val due = notices.due(this, userBusy, reply) ?: return
         timer.appTurnStarted()
-        reply = answer(TurnAsker.of(turn), { turn }).also { talk -> if (turn is ModelMessage.AppNoticed.Drive) requeueIfUnsaid(turn, talk) }
+        reply = answer(TurnAsker.of(due.turn), { due.turn }).also { talk -> if (due is TakenAlerts) requeueIfUnsaid(due, talk) }
     }
 
-    private fun requeueIfUnsaid(turn: ModelMessage.AppNoticed.Drive, talk: OttoTalk) = talk.onEnd { cause ->
+    private fun requeueIfUnsaid(taken: TakenAlerts, talk: OttoTalk) = talk.onEnd { cause ->
         val finished = cause == null
         val said = (textOnly() && talk.count.shownChars > 0) || (if (finished) talk.count.handedChars else talk.count.spokenChars) > 0
-        if (!said) holds.trySend(TurnEvent.Unsaid(turn, failed = finished))
+        if (!said) holds.trySend(TurnEvent.Unsaid(taken, failed = finished))
     }
 
     private fun reportUnsaid() {
         generateSequence { holds.tryReceive().getOrNull() }.forEach { event ->
             when (event) {
                 is TurnEvent.Alerted -> notices.alerted(event.raised, event.promised)
-                is TurnEvent.Unsaid -> notices.unsaid(event.turn, event.failed)
+                is TurnEvent.Unsaid -> notices.unsaid(event.taken, event.failed)
                 else -> Unit
             }
         }
