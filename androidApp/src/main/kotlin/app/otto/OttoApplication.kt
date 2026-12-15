@@ -43,10 +43,12 @@ import app.otto.storage.FileText
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
@@ -54,6 +56,7 @@ import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
+import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.TurnModels
@@ -162,8 +165,6 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.reads::monitorTests,
             Clock.System::now,
             TimeZone::currentSystemDefault,
-            carWatch.alerts,
-            ::postUnsaidAlert,
         )
     }
 
@@ -209,6 +210,11 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    private fun routeDriveAlert(alert: DriveAlert) {
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units), DriveAlertNotice(alert, ::postUnsaidAlert)))
+        postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
+    }
+
     private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
         debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
         postDriveAlert(alert, units, debugLog)
@@ -218,7 +224,7 @@ open class OttoApplication : Application(), BackgroundHost {
         super.onCreate()
         scope.launch { linkGate.appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, debugLog).run() } }
         createDriveAlertChannel()
-        scope.launch { carWatch.alerts.collect { postDriveAlert(it, units, debugLog, silent = currentCall.speaks(it.toCarAlert(units))) } }
+        scope.launch { carWatch.alerts.collect(::routeDriveAlert) }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

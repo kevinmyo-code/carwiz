@@ -5,7 +5,6 @@ import app.otto.car.storedFrame
 import app.otto.car.testResults
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
-import app.otto.garage.DriveAlert
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
@@ -13,10 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 
 class GarageCarTools(
@@ -33,11 +29,7 @@ class GarageCarTools(
     private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
-    driveAlerts: Flow<DriveAlert> = emptyFlow(),
-    repost: (DriveAlert, AlertUnsaid) -> Unit = { alert, _ -> error("no repost for the unsaid alert $alert") },
 ) : CarTools, CarReadings {
-    override val alerts: Flow<RaisedAlert> = driveAlerts.map { alert -> RaisedAlert(alert.toCarAlert(units)) { why -> repost(alert, why) } }
-
     override fun car(): CarSnapshot = snapshot()
 
     override fun adapter(): AdapterSeen = adapterSeen()

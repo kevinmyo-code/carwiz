@@ -18,7 +18,7 @@ data class GateCase(
     val start: CallCar = CallCar.Garage,
 )
 
-data class GateTurn(val user: String, val rounds: List<GateRound>)
+data class GateTurn(val asked: ModelMessage.FromUser, val rounds: List<GateRound>, val heard: Int? = null)
 
 sealed interface GateRound {
     data class Said(val text: String) : GateRound

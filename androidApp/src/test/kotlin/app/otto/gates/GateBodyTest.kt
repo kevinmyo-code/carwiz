@@ -340,6 +340,31 @@ class GateBodyTest {
         }
     }
 
+    private val cutHeat = """[
+        {"noticed": [{"overheating": 117.0}], "heard": 0},
+        {"otto": "Your coolant just hit 243 degrees."}
+    ]"""
+
+    @Test
+    fun aNoticedTurnInTheHistoryKeepsOnlyWhatTheUserHeardOfOttosReply() {
+        val turns = contents(GateBody.of(noticed(cutHeat, """[{"overheating": 117.0}]""")))
+        val all = turns.flatMap(::texts)
+        assertEquals(2, all.count { it.startsWith("The app's drive watch raised this") }, all.toString())
+        assertTrue(all.none { "Your coolant just hit" in it }, all.toString())
+    }
+
+    @Test
+    fun aNoticedTurnInTheHistoryTheDumperCannotBuildIsRefused() {
+        listOf(
+            """[{"noticed": [{"overheating": 117.0}], "heard": -1}, {"otto": "Hot."}]""",
+            """[{"noticed": [{"overheating": 117.0}], "said": 0}, {"otto": "Hot."}]""",
+            """[{"noticed": [{"car_silent": true}]}, {"otto": "The car went quiet."}]""",
+            """[{"noticed": [{"overheating": 117.0}]}, {"tool": "watch_drive", "args": {"watch": "on"}}, {"otto": "Hot."}]""",
+        ).forEach { history ->
+            assertFailsWith<IllegalArgumentException>(history) { noticed(history, """[{"overheating": 117.0}]""") }
+        }
+    }
+
     @Test
     fun aCaseFieldTheDumperDoesNotKnowIsRefused() {
         val refused = assertFailsWith<IllegalArgumentException> { GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "user": "Hi.", "carryon": {}}""") }

@@ -36,7 +36,7 @@ class CurrentCall(
     @OptIn(ExperimentalCoroutinesApi::class)
     val calling: Flow<Boolean> = live.flatMapLatest { call -> call?.state?.map { !it.over } ?: flowOf(false) }.distinctUntilChanged()
 
-    fun speaks(alert: CarAlert): Boolean = onACall && live.value?.speaks(alert) == true
+    fun alerted(raised: RaisedAlert): AlertInCall = live.value?.takeIf { onACall }?.alerted(raised) ?: AlertInCall.NotSpoken
 
     fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         if (onACall) return

@@ -22,7 +22,7 @@ sealed interface TurnEvent {
 
     class Alerted(val raised: RaisedAlert, val promised: Boolean) : TurnEvent
 
-    data class Unsaid(val turn: ModelMessage.AppNoticed.Drive, val failed: Boolean) : TurnEvent
+    class Unsaid internal constructor(internal val taken: TakenAlerts, val failed: Boolean) : TurnEvent
 
     data object NoticeDue : TurnEvent
 

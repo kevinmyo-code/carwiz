@@ -71,7 +71,6 @@ class OttoCall(
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetoothRefusals.collect { modes.bluetoothRefused() } }
-            CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { carTools.alerts.collect(::noticeIfSpoken) }
             modes.begin()
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
@@ -85,11 +84,12 @@ class OttoCall(
         }
     }
 
-    private fun noticeIfSpoken(raised: RaisedAlert) {
-        if (watch.speaks(raised.alert)) coordinator.alerted(raised, promised = speaks(raised.alert))
+    fun alerted(raised: RaisedAlert): AlertInCall {
+        if (!carTools.onGarageCar || !watch.speaks(raised.alert)) return AlertInCall.NotSpoken
+        val spoken = modes.mode.value.spoken && modes.onHold.value == null
+        val queued = coordinator.alerted(raised, promised = spoken)
+        return if (spoken && queued) AlertInCall.Spoken else AlertInCall.NotSpoken
     }
-
-    fun speaks(alert: CarAlert): Boolean = modes.mode.value.spoken && modes.onHold.value == null && carTools.onGarageCar && watch.speaks(alert)
 
     private fun follow(hold: CallHold) {
         when (hold) {

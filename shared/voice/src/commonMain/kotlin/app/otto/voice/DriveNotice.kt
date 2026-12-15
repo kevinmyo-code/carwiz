@@ -9,9 +9,7 @@ internal object DriveNotice {
     fun text(alerts: List<CarAlert>): String = (listOf(RULE) + alerts.sortedBy { it.kind }.map(::facts)).joinToString(" ")
 
     private fun facts(alert: CarAlert): String = when (alert) {
-        is CarAlert.HotEngine ->
-            "Coolant is ${alert.coolant} ${alert.unit.symbol}, above the ${alert.limit} ${alert.unit.symbol} limit. Lead with this. " +
-                "Tell them to pull over when safe and switch the engine off. ${tone(Tone.Steady)}"
+        is CarAlert.HotEngine -> "${heat(alert)} Tell them to pull over when safe and switch the engine off. ${tone(Tone.Steady)}"
         is CarAlert.NewCodes -> "${codes(alert.codes)} Say what it means and whether to keep driving. ${tone(Tone.Concerned)}"
         is CarAlert.TrimMoved ->
             "Bank ${alert.bank} long-term fuel trim went from ${trim(alert.from)} to ${trim(alert.to)} this drive. " +
@@ -22,6 +20,12 @@ internal object DriveNotice {
         is CarAlert.CarSilent ->
             "The car stopped answering for ${alert.silentFor.inWholeSeconds} s at speed. The adapter may be loose. " +
                 "Tell them to check it only once parked. ${tone(Tone.Advisor)}"
+    }
+
+    private fun heat(alert: CarAlert.HotEngine): String {
+        val limit = "above the ${alert.limit} ${alert.unit.symbol} limit"
+        if (alert.earlier) return "Earlier on this drive, coolant hit ${alert.coolant} ${alert.unit.symbol}, $limit. Lead with this, and say it was earlier."
+        return "Coolant is ${alert.coolant} ${alert.unit.symbol}, $limit. Lead with this."
     }
 
     private fun codes(codes: List<NewCarCode>): String {

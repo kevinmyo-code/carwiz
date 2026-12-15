@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.TemperatureUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -112,7 +113,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun aLongHoldKeepsOverheating() = runTest {
+    fun aLongHoldKeepsOverheatingAndSaysItWasEarlier() = runTest {
         val call = CoordinatedCall(this, aTurnThenQuiet)
         launch {
             delay(5_000)
@@ -122,7 +123,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             call.coordinator.resume()
         }
         call.coordinator.call()
-        assertEquals(listOf(heardQuestion, drive(heat)), call.answerer.turns)
+        assertEquals(listOf(heardQuestion, drive(heat.copy(earlier = true))), call.answerer.turns)
     }
 
     @Test
@@ -167,6 +168,17 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aFailedDriveTurnIsTriedAgainWhenAnotherAlertWaits() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut), modelTimeouts = 1)
+        call.raise(10_000, heat)
+        call.raise(10_050, misfire)
+        call.coordinator.call()
+        assertEquals(2, call.answerer.turns.count { heat in (it as ModelMessage.AppNoticed.Drive).alerts }, "turns ${call.answerer.turns}")
+        assertTrue(call.answerer.turns.any { misfire in (it as ModelMessage.AppNoticed.Drive).alerts }, "turns ${call.answerer.turns}")
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
     fun aDriveTurnCutByTheUserBeforeItsFirstAudioIsSpokenAfterTheirReply() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut))
         call.raise(10_000, heat)
@@ -190,8 +202,45 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             call.coordinator.resume()
         }
         call.coordinator.call()
-        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat.copy(earlier = true))), call.answerer.turns)
         assertTrue(call.answerer.turnsAtMs[1] >= 310_100, "alert turns at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun aHoldOneSecondIntoTheAlertsAudioSpeaksItAgainOnResume() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(11_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 16_000, "alert turns at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun aHoldAfterTheAlertWasHeardSpeaksItOnce() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(20_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat)), call.answerer.turns)
+    }
+
+    @Test
+    fun aHangUpDuringTheAlertsAudioReportsItUnsaid() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(11_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        call.coordinator.call()
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
     }
 
     @Test
@@ -206,6 +255,36 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         call.coordinator.call()
         assertEquals(emptyList(), call.answerer.turns)
         assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+    }
+
+    @Test
+    fun anAlertAfterTheCallEndedIsRefused() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
+        call.coordinator.call()
+        assertFalse(call.coordinator.alerted(raised(heat), promised = true))
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
+    fun newCodesJoinedWhileWaitingAreReportedUnsaidOnce() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
+        val reposted = mutableListOf<List<String>>()
+        launch {
+            delay(5_000)
+            call.coordinator.hold()
+            call.coordinator.alerted(RaisedAlert(misfire, CodesNotice(listOf("P0301"), reposted)), promised = true)
+            call.coordinator.alerted(RaisedAlert(lean, CodesNotice(listOf("P0171"), reposted)), promised = true)
+        }
+        call.coordinator.call()
+        assertEquals(listOf(listOf("P0301", "P0171")), reposted)
+    }
+
+    private class CodesNotice(private val codes: List<String>, private val reposted: MutableList<List<String>>) : AlertNotice {
+        override fun repost(why: AlertUnsaid) {
+            reposted += codes
+        }
+
+        override fun joined(newer: AlertNotice): AlertNotice = CodesNotice(codes + (newer as CodesNotice).codes, reposted)
     }
 
     @Test
