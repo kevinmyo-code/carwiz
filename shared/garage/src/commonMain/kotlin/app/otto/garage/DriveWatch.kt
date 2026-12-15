@@ -10,24 +10,25 @@ import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
 import kotlin.time.Duration
 import kotlin.time.TimeSource
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class DriveWatch(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
-    private val raised = Channel<DriveAlert>(Channel.UNLIMITED)
+    private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
     private val hearing = Mutex()
 
-    val alerts: Flow<DriveAlert> = raised.receiveAsFlow()
+    val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
         link.map { it.activeAdapter }.distinctUntilChanged().collectLatest { held ->
@@ -101,13 +102,17 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private suspend fun hear(rules: DriveRules, reading: DriveReading) {
-        hearing.withLock { rules.hear(reading, time.markNow()) }.forEach(::raise)
+        hearing.withLock { rules.hear(reading, time.markNow()) }.forEach { raise(it) }
     }
 
-    private fun raise(alert: DriveAlert) {
+    private suspend fun raise(alert: DriveAlert) {
         log("alert: $alert")
-        raised.trySend(alert)
+        raised.emit(alert)
     }
 
     private fun log(message: String) = log.write(LogTopic.Live, message)
+
+    private companion object {
+        const val ALERTS_WAITING = 16
+    }
 }

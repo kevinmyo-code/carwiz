@@ -7,6 +7,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,7 +46,7 @@ class CarWatch(
 
     val reads = CallReads(log)
 
-    val alerts: Flow<DriveAlert> = drive.alerts
+    val alerts: SharedFlow<DriveAlert> = drive.alerts
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 

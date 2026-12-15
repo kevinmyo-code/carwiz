@@ -86,6 +86,18 @@ class DriveWatchTest {
     }
 
     @Test
+    fun everyListenerHearsEachAlert() = runTest {
+        val watch = connectedWatch()
+        val heardToo = mutableListOf<DriveAlert>()
+        backgroundScope.launch { watch.alerts.collect { heardToo += it } }
+        runCurrent()
+        carSays(coolantAt116)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals<List<DriveAlert>>(listOf(overheating), alerts)
+        assertEquals<List<DriveAlert>>(listOf(overheating), heardToo)
+    }
+
+    @Test
     fun overheatingRaisesOneAlertAndAnotherOnlyAfterTheEngineCools() = runTest {
         connectedWatch()
         carSays(coolantAt116)
