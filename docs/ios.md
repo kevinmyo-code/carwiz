@@ -6,6 +6,8 @@ Kevin ruled on 2026-12-12 that iOS starts now, in parallel with Android. This pa
 
 The iPhone app is a thin slice. It shows Home and the call screen in the Cluster style, in dark and light, and it calls Otto through the same voice code as Android.
 
+Home and the call screen use the Operator brand, as Android does: the drawn wordmark, the dial on the green call key, the Punched icons, and Newsreader for Otto's lines. `python tools/brand/make_ios_assets.py` writes the icons and the wordmark into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
+
 | Part | Where |
 | --- | --- |
 | SwiftUI screens, the app entry, and the Keychain store for the install token | `iosApp/Otto/` |
@@ -77,5 +79,6 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Past calls. The iPhone does not keep a transcript after a call ends.
 - Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
-- Photos, Settings, the Punched icons, the dial on the call key, the drawn wordmark, and Newsreader for Otto's lines. The keys use SF Symbols that match the meaning. See [the brand in the Cluster spec](design/cluster.md#brand).
+- Photos and Settings. The Photo key shows but cannot be tapped.
+- Mute and the single Speaker toggle from #220. The iPhone keeps the Speaker, Earpiece, and Chat only keys, because `OttoPhone` has no mute.
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
