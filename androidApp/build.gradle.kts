@@ -70,12 +70,10 @@ android {
         debug {
             ndk { abiFilters += "arm64-v8a" }
             buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
-            buildConfigField("boolean", "REMEMBERS_CALLS", "true")
         }
         release {
             signingConfig = signingConfigs.findByName("upload")
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
-            buildConfigField("boolean", "REMEMBERS_CALLS", "false")
         }
     }
 

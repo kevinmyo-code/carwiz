@@ -161,7 +161,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val reachesGemini: Boolean get() = geminiRoute != null
 
-    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS && reachesGemini) storedCallMemory() else NoCallMemory }
+    val callMemory: CallMemory by lazy { if (reachesGemini) storedCallMemory() else NoCallMemory }
 
     private fun storedCallMemory(): CallMemory {
         val log = voiceLog(debugLog)
