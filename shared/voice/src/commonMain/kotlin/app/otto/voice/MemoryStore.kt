@@ -41,6 +41,23 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         is MemoryItem.Note -> copy(notes = notes.filterNot { it.call == item.call })
     }
 
+    fun taken(item: MemoryItem): Forgotten? = when (item) {
+        is MemoryItem.Learned -> memories.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.let { Forgotten.Learned(memories[it], it) }
+        is MemoryItem.Note -> notes.indexOfFirst { it.call == item.call }.takeIf { it >= 0 }?.let { Forgotten.Note(notes[it], it) }
+    }
+
+    fun restored(item: Forgotten): MemoryStore = when (item) {
+        is Forgotten.Learned -> {
+            val kept = item.memory.sources.filter(::deleted).fold<Instant, Remembered?>(item.memory) { memory, call -> memory?.let { MemoryHistory.withoutCall(it, call) } }
+            if (kept == null || memories.any { it.id == kept.id }) this else copy(memories = memories.inserted(item.at, kept))
+        }
+        is Forgotten.Note -> if (deleted(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
+    }
+
+    private fun deleted(call: Instant): Boolean = ledger[call] == DistillState.Skipped(CALL_DELETED)
+
+    private fun <T> List<T>.inserted(at: Int, item: T): List<T> = toMutableList().apply { add(at.coerceIn(0, size), item) }
+
     fun forgotEverything(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger.mapValues { (_, state) -> if (state.unread) DistillState.Skipped(FORGOTTEN) else state })
 
     fun failed(call: Instant, reason: String): MemoryStore {

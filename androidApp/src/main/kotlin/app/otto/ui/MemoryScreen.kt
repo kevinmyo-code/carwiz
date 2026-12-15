@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,13 +36,30 @@ import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
 import app.otto.voice.Remembered
 import app.otto.voice.car
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+
+private val UNDO_SHOWN_FOR = 6.seconds
 
 @Composable
 fun MemoryRoute(memory: MemoryViewModel, remembers: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val shelf by memory.shelf.collectAsStateWithLifecycle()
     val failed by memory.failed.collectAsStateWithLifecycle()
-    MemoryScreen(shelf, remembers, carNames, failed, memory::forget, memory::forgetEverything, onBack, modifier)
+    val undo by memory.undo.collectAsStateWithLifecycle()
+    Box(modifier) {
+        MemoryScreen(shelf, remembers, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
+        undo?.let { shown ->
+            UndoToast(
+                stringResource(R.string.memory_forgotten),
+                stringResource(R.string.undo),
+                key = shown.id,
+                shownFor = UNDO_SHOWN_FOR,
+                onUndo = { memory.undo(shown) },
+                onGone = { memory.undoGone(shown) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
 }
 
 @Composable

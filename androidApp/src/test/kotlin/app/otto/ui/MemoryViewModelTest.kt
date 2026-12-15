@@ -2,6 +2,9 @@ package app.otto.ui
 
 import app.otto.model.CarId
 import app.otto.voice.CallMemory
+import app.otto.voice.CallNote
+import app.otto.voice.Forgetting
+import app.otto.voice.Forgotten
 import app.otto.voice.Memory
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
@@ -13,6 +16,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +36,7 @@ class MemoryViewModelTest {
     private class Shelf(var forgets: Boolean = true) : CallMemory {
         val kept = MutableStateFlow<MemoryShelf>(MemoryShelf.Loading)
         val forgotten = mutableListOf<MemoryItem>()
+        val restored = mutableListOf<Forgotten>()
 
         override val recall = Memory { Recall.Off }
         override val shelf = kept
@@ -45,7 +51,13 @@ class MemoryViewModelTest {
 
         override suspend fun forgetCar(car: CarId) = true
 
-        override suspend fun forget(item: MemoryItem) = forgets.also { if (it) forgotten += item }
+        override suspend fun forget(item: MemoryItem): Forgetting {
+            if (!forgets) return Forgetting.Failed
+            forgotten += item
+            return Forgetting.Forgot(Forgotten.Note(CallNote((item as MemoryItem.Note).call, null, "Asked about a shake"), 0))
+        }
+
+        override suspend fun restore(item: Forgotten) = forgets.also { if (it) restored += item }
 
         override suspend fun forgetEverything() = forgets
 
@@ -79,5 +91,46 @@ class MemoryViewModelTest {
         runCurrent()
         assertFalse(viewModel.failed.value)
         assertEquals(1, memory.forgotten.size)
+    }
+
+    @Test
+    fun aForgottenItemOffersUndoAndUndoPutsItBackOnce() = runTest(main) {
+        val memory = Shelf()
+        val viewModel = MemoryViewModel(memory)
+        viewModel.forget(MemoryItem.Note(monday))
+        runCurrent()
+        val shown = assertNotNull(viewModel.undo.value)
+        viewModel.undo(shown)
+        viewModel.undo(shown)
+        runCurrent()
+        assertEquals(listOf(shown.forgotten), memory.restored)
+        assertNull(viewModel.undo.value)
+    }
+
+    @Test
+    fun undoGoesWhenItsTimeIsUpOrWhenEverythingIsForgotten() = runTest(main) {
+        val memory = Shelf()
+        val viewModel = MemoryViewModel(memory)
+        viewModel.forget(MemoryItem.Note(monday))
+        runCurrent()
+        viewModel.undoGone(assertNotNull(viewModel.undo.value))
+        assertNull(viewModel.undo.value)
+        viewModel.forget(MemoryItem.Note(monday))
+        runCurrent()
+        viewModel.forgetEverything()
+        assertNull(viewModel.undo.value)
+    }
+
+    @Test
+    fun aForgetThatFailsOffersNoUndo() = runTest(main) {
+        val viewModel = MemoryViewModel(Shelf(forgets = false))
+        viewModel.forget(MemoryItem.Note(monday))
+        runCurrent()
+        assertNull(viewModel.undo.value)
+        assertTrue(viewModel.failed.value)
+    }
+
+    private companion object {
+        val monday: Instant = Instant.parse("2026-12-12T09:00:00Z")
     }
 }

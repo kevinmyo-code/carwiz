@@ -19,7 +19,9 @@ interface CallMemory {
 
     suspend fun forgetCar(car: CarId): Boolean
 
-    suspend fun forget(item: MemoryItem): Boolean
+    suspend fun forget(item: MemoryItem): Forgetting
+
+    suspend fun restore(item: Forgotten): Boolean
 
     suspend fun forgetEverything(): Boolean
 

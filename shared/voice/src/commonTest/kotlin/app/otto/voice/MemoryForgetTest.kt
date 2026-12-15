@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -89,8 +90,8 @@ class MemoryForgetTest {
     @Test
     fun forgettingOneMemoryOrOneNoteLeavesTheOthers() = runTest {
         heardTwoCalls()
-        assertTrue(book.forget(MemoryItem.Learned(id("Runs winter tyres"))))
-        assertTrue(book.forget(MemoryItem.Note(monday.started)))
+        assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Learned(id("Runs winter tyres"))))
+        assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Note(monday.started)))
         assertEquals(setOf("Shakes above 60 mph", "Drives the highway to work"), texts())
         assertEquals(listOf("Asked about tyres"), kept().notes.map { it.text })
     }

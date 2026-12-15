@@ -47,7 +47,9 @@ class StoredCallMemory(
 
     override suspend fun forgetCar(car: CarId): Boolean = book.forgetCar(car)
 
-    override suspend fun forget(item: MemoryItem): Boolean = book.forget(item)
+    override suspend fun forget(item: MemoryItem): Forgetting = book.forget(item)
+
+    override suspend fun restore(item: Forgotten): Boolean = book.restore(item)
 
     override suspend fun forgetEverything(): Boolean = book.forgetEverything()
 

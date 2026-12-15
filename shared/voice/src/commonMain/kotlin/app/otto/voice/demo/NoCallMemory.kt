@@ -2,6 +2,8 @@ package app.otto.voice.demo
 
 import app.otto.model.CarId
 import app.otto.voice.CallMemory
+import app.otto.voice.Forgetting
+import app.otto.voice.Forgotten
 import app.otto.voice.Memory
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
@@ -26,7 +28,9 @@ object NoCallMemory : CallMemory {
 
     override suspend fun forgetCar(car: CarId): Boolean = true
 
-    override suspend fun forget(item: MemoryItem): Boolean = true
+    override suspend fun forget(item: MemoryItem): Forgetting = Forgetting.NothingThere
+
+    override suspend fun restore(item: Forgotten): Boolean = true
 
     override suspend fun forgetEverything(): Boolean = true
 
