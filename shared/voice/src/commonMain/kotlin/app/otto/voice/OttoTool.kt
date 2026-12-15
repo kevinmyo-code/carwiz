@@ -106,6 +106,12 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
         "Switch this call to a car that is not the user's own.",
         GuestCarArguments::parameters,
     ),
+    ShowCard(
+        "show_card",
+        "Show one card on the user's call screen: one of the car's trouble codes, or one of its live values. The app fills " +
+            "the card from the car's own data, so you pick only which code or value.",
+        { CardKind.parameters },
+    ),
     UseGarageCar(
         "use_garage_car",
         "Switch this call back to the user's own car when they want to talk about it again, such as \"back to my Accord\". " +
@@ -136,6 +142,7 @@ enum class OttoTool(val toolName: String, val description: String, val parameter
                 Consult -> error("${Consult.toolName} runs through ConsultTool, which gates it, never through CarTools")
                 SendFeedback -> error("${SendFeedback.toolName} runs through FeedbackTool, which gates it, never through CarTools")
                 WatchDrive -> error("${WatchDrive.toolName} runs through DriveCallWatch, which the call holds, never through CarTools")
+                ShowCard -> error("${ShowCard.toolName} runs through CallCards, which the call holds, never through CarTools")
                 UseAnotherCar, UseGarageCar -> error("${call.name} runs through CallCarTools, which holds the call's car, never through CarTools")
             }
         }

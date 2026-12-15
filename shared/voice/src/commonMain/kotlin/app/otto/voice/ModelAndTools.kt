@@ -21,10 +21,11 @@ class ModelAndTools(
     private val feedback: FeedbackTool,
     private val zone: () -> TimeZone,
     watch: DriveCallWatch = DriveCallWatch(),
+    cards: CallCards = CallCards(),
 ) : Answerer {
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
