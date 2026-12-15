@@ -93,10 +93,6 @@ extension MemoryShown {
         let start = callStart(seconds)
         return waiting ? "Notes from your call on \(start) are not ready yet." : "Otto could not take notes from your call on \(start)."
     }
-
-    private static func callStart(_ seconds: Double) -> String {
-        Date(timeIntervalSince1970: seconds).formatted(.dateTime.month(.abbreviated).day().hour().minute())
-    }
 }
 
 extension MemoryShown {
