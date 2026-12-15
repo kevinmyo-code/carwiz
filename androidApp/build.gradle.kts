@@ -1,4 +1,5 @@
 import java.util.Properties
+import com.android.build.api.variant.HostTestBuilder
 
 plugins {
     alias(libs.plugins.android.application)
@@ -69,10 +70,12 @@ android {
         debug {
             ndk { abiFilters += "arm64-v8a" }
             buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
+            buildConfigField("boolean", "REMEMBERS_CALLS", "true")
         }
         release {
             signingConfig = signingConfigs.findByName("upload")
             buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            buildConfigField("boolean", "REMEMBERS_CALLS", "false")
         }
     }
 
@@ -116,6 +119,18 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.onnxruntime.jvm)
+}
+
+val releaseTests = "app.otto.release.*"
+
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
+}
+
+tasks.matching { it.name == "testReleaseUnitTest" }.withType<Test>().configureEach {
+    filter.includeTestsMatching(releaseTests)
 }
 
 val turnModelTests = "**/*GoldenTest.class"

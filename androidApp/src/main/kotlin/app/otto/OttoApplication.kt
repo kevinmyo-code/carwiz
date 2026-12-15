@@ -57,6 +57,7 @@ import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GarageGuestReads
@@ -64,6 +65,7 @@ import app.otto.voice.GaragePortLocations
 import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
+import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
@@ -153,11 +155,13 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
 
-    val callMemory: CallMemory by lazy {
+    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS) storedCallMemory() else NoCallMemory }
+
+    private fun storedCallMemory(): CallMemory {
         val log = voiceLog(debugLog)
         val book = MemoryBook(MemoryFolder(filesDir, memoryWork).memory, Clock.System::now, log)
         val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), { currentCall.onACall }, log)
-        CallMemory(book, distil, CoroutineScope(scope.coroutineContext + memoryWork), log)
+        return StoredCallMemory(book, distil, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 
     val transcriptUploader: TranscriptUploader by lazy {

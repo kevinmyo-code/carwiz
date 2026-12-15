@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CallMemoryTest {
+class StoredCallMemoryTest {
     private val file = FakeMemoryFile()
     private val pastCalls = FakePastCallsFile()
     private val log = VoiceLog {}
@@ -25,7 +25,7 @@ class CallMemoryTest {
     )
     private val learnsTheShake = CallDistiller { _, _ -> Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway"))) }
 
-    private fun memory(scope: CoroutineScope, distiller: CallDistiller) = CallMemory(book, DistillJob(book, history, distiller, { false }, log), scope, log)
+    private fun memory(scope: CoroutineScope, distiller: CallDistiller) = StoredCallMemory(book, DistillJob(book, history, distiller, { false }, log), scope, log)
 
     @Test
     fun aCallKeptWhenItEndsIsDistilledAndRecalledInTheNextCall() = runTest {

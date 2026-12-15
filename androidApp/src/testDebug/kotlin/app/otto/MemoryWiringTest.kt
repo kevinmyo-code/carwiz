@@ -7,6 +7,7 @@ import app.otto.gemini.GeminiRoute
 import app.otto.voice.AudioMode
 import app.otto.voice.MemoryRecall
 import app.otto.voice.Recall
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.VendorWiring
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
@@ -24,7 +25,8 @@ class MemoryWiringTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     @Test
-    fun theCallRecallsFromTheMemoryStoreAndNotNothingRemembered() = runBlocking {
+    fun aDebugBuildRecallsFromTheMemoryStoreAndNotNothingRemembered() = runBlocking {
+        assertIs<StoredCallMemory>(app.callMemory)
         assertIs<MemoryRecall>(app.callMemory.recall)
         assertEquals(Recall.Known.Nothing, app.callMemory.recall.recall())
     }

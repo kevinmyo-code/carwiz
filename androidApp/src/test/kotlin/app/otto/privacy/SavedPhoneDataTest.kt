@@ -23,7 +23,7 @@ import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
-import app.otto.voice.CallMemory
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.DistillJob
 import app.otto.voice.MemoryBook
 import app.otto.voice.PastCalls
@@ -66,7 +66,7 @@ class SavedPhoneDataTest {
     private val pastCalls = PastCallsFolder(folder, Dispatchers.IO)
     private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
     private val memoryBook = MemoryBook(MemoryFolder(folder, Dispatchers.IO).memory, { now }, VoiceLog {})
-    private val memory = CallMemory(memoryBook, DistillJob(memoryBook, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), CoroutineScope(SupervisorJob()), VoiceLog {})
+    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), CoroutineScope(SupervisorJob()), VoiceLog {})
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")

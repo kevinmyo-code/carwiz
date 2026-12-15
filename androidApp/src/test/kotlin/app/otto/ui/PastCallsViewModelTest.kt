@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import app.otto.voice.CallHistory
-import app.otto.voice.CallMemory
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.DistillJob
 import app.otto.voice.DistillState
 import app.otto.voice.MemoryBook
@@ -86,7 +86,7 @@ class PastCallsViewModelTest {
     }
     private val book = MemoryBook(memoryFile, { now }, VoiceLog {})
 
-    private fun TestScope.memory() = CallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), backgroundScope, VoiceLog {})
+    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), backgroundScope, VoiceLog {})
 
     private fun TestScope.viewModel() = PastCallsViewModel(history, uploader, memory())
 
