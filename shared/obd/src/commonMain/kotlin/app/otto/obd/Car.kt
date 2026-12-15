@@ -41,10 +41,10 @@ class Car internal constructor(
     internal suspend fun sinceCodesCleared(): SinceCodesCleared = when (val supported = supported(sinceClearedRanges) { listOf(LIVE_SERVICE, it) }) {
         is Reading.NotRead -> SinceCodesCleared(supported, supported)
         is Reading.Read -> SinceCodesCleared(count(ClearedPid.WarmUps, supported.value), count(ClearedPid.Kilometres, supported.value))
-    }.also { elm.log("read since codes cleared: $it") }
+    }.also { elm.log("read since codes cleared: warm-ups ${it.warmUps.withoutCount()}, kilometres ${it.kilometres.withoutCount()}") }
 
     private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
-        if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn) else Reading.NotRead.NoData
+        if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn, HiddenReply.SinceCleared) else Reading.NotRead.NoData
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)
 
@@ -115,6 +115,11 @@ class Car internal constructor(
 
 private fun Reading<CarOdometer>.withoutValue(): String = when (this) {
     is Reading.Read -> "Read(${value::class.simpleName})"
+    is Reading.NotRead -> toString()
+}
+
+private fun Reading<ClearedCount>.withoutCount(): String = when (this) {
+    is Reading.Read -> "Read"
     is Reading.NotRead -> toString()
 }
 

@@ -89,4 +89,12 @@ class SinceCodesClearedReadTest {
         assertNull(scanned.scan.sinceCleared)
         assertTrue("0130" !in adapter.sent && "0131" !in adapter.sent, adapter.sent.toString())
     }
+
+    @Test
+    fun theReadIsLoggedWithoutItsValuesOrRawReplies() = runTest {
+        val lines = mutableListOf<String>()
+        FakeAdapter(backgroundScope, car).elm327(log = { _, message -> lines += message }) { (startUp() as StartUp.Ready).car.sinceCodesCleared() }
+        assertTrue("read since codes cleared: warm-ups Read, kilometres Read" in lines, lines.joinToString("\n"))
+        assertTrue(lines.none { "413003" in it || "4131000C" in it || "ClearedCount" in it }, lines.joinToString("\n"))
+    }
 }
