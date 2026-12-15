@@ -1,6 +1,6 @@
 # Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Nothing else on this page is built.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Nothing after it is built.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -153,7 +153,7 @@ sealed interface MemoryChange {
 }
 ```
 
-- `GeminiCallDistiller` in `shared/gemini` asks for JSON and parses the answer into these types. `Retry` is a request that never reached the model, because the phone was offline or the distil's daily cap was reached. `Failed` is a server error, a 20 s timeout, or an answer that cannot be read. No Gemini type crosses the port.
+- `GeminiCallDistiller` in `shared/gemini` asks for JSON and parses the answer into these types. `Retry` is a request that never reached the server. `Skipped` is a distil refused at the daily cap. `Failed` is a server error, a 20 s timeout, or an answer that cannot be read. No Gemini type crosses the port.
 - `MemoryGate` in `shared/voice` is a pure function that checks each change. It drops an id that was not sent, text over 140 characters, an exact duplicate, a number that looks like a card, an account, or a phone number, and a change past the 5-item limit.
 
 ### Drive history, in `shared/garage`, for later slices
@@ -213,7 +213,7 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 
 1. A call ends, and `CallHistory.keep` returns `Saved`. When "Remember between calls" is on, `MemoryBook` marks the call `Pending`.
 2. When no call runs, the distil job reads the call, the user facts, and that car's facts and issues.
-3. `CallDistiller` sends them to `gemini-3.5-flash-lite`, the model that answers Otto's turns, through its own backend leg with its own daily cap, as consult has 3 a day and feedback 10. A distil never counts as a voice turn, because pending distils run at app start and would otherwise spend the user's last turn. `GeminiCallDistiller` gets its own `GeminiStream` instance, because `OkHttpGeminiStream` keeps per-call turn state.
+3. `CallDistiller` sends them to `gemini-3.5-flash-lite`, the model that answers Otto's turns, on the relay's model leg as a distil turn, `X-Otto-Turn-Kind: distil`, with its own daily cap of 20, as consult has 3 a day and feedback 10. A distil never counts as a voice turn, because pending distils run at app start and would otherwise spend the user's last turn. `GeminiCallDistiller` gets its own `GeminiStream` instance, because `OkHttpGeminiStream` keeps per-call turn state.
 4. `MemoryGate` checks each change. `MemoryBook` applies them, keeps the note, marks the call `Done`, and writes the file.
 
 Triggers and failures:
@@ -222,7 +222,8 @@ Triggers and failures:
 - A call with fewer than 2 lines from the user is `Skipped`.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Engineering call: turning the switch off marks every `Pending` call `Skipped`, so a call saved before that is never distilled.
-- `Retry`, for offline or the distil cap, leaves the call `Pending` and uses no attempt. After the cap, the job waits for the next day.
+- `Retry`, for a distil that never reached the server, leaves the call `Pending` and uses no attempt.
+- Decided, Kevin 2026-12-15, on #290: the distil runs at most 20 times a day per install, and a call beyond the cap that day is not remembered. The relay answers `429` with `daily_distil_limit`, the job marks the call `Skipped` and logs it, and the call is never sent again. The user never sees it, and the call itself is unaffected. See [memory distils](../../backend/README.md#memory-distils).
 - `Failed` uses one attempt. After 3, the call is `GaveUp` and logged by reason, with no words. It stays in `Known.unread`, so the user and Otto see the gap.
 - A deleted call whose distil is `Pending` becomes `Skipped`, and the job never sends it.
 - The ledger makes a second run of the same call do nothing. A killed app resumes the job on the next start.
@@ -271,7 +272,7 @@ Decided, Kevin 2026-12-14: after each call, the transcript goes to Gemini once m
 - [#202](https://github.com/kevinmyo-code/carwiz/issues/202) plans another outbound flow for transcripts, an upload for training when "Help improve Otto" is on. The policy must list the two flows apart, because they have different purposes and switches.
 - Decided, Kevin 2026-12-14: memory works when "Help improve Otto" is off, because memory serves the user's own calls and is not training.
 - Decided, Kevin 2026-12-14: a "Remember between calls" switch, on by default. Off means no distil and no recall. Kevin changed the pick here, which had no memory switch.
-- A distil never counts as a voice turn. It runs on its own backend leg with its own daily cap, as step 1 builds it. This replaces the approved pick that counted each distil as one voice turn, because a pending distil at app start would spend the user's last turn.
+- A distil never counts as a voice turn. It runs as a distil turn on the relay with its own daily cap of 20, as step 1 builds it. This replaces the approved pick that counted each distil as one voice turn, because a pending distil at app start would spend the user's last turn.
 - Drive digests never leave the phone on their own. No location is sampled or stored.
 
 The policy changes in step 2:
@@ -304,9 +305,9 @@ What each delete removes:
 
 `CarId` moved to `shared/model` in #208. Otto reads each car's scan history since #211, and the privacy policy lists it among what goes to Gemini during a call.
 
-### Step 1: memory in debug builds
+### Step 1: memory in every build
 
-No release build reaches memory until step 2 lands. Until then `VendorWiring.kt` wires `MemoryRecall` in debug builds only, and release builds keep `NothingRemembered`, so step 1 needs no switch.
+This plan first kept release builds on `NothingRemembered` until step 2. As built in #290, every Android build wires memory: `OttoApplication.kt` builds `CallMemory` over `memory/memory.json`, and `VendorWiring.kt` builds the `GeminiCallDistiller`. Release builds therefore remember calls before the screen, the switch, and the policy text of step 2 land. The iPhone build keeps `NothingRemembered`.
 
 The step 1 pull request:
 
@@ -342,7 +343,7 @@ Release builds wire `MemoryRecall` when these land:
 | A broken memory file or a failed distil reads as "nothing remembered". | `Recall.Unreadable`, a set-aside copy, `Known.unread`, and an error on the screen. |
 | The distil job writes after a delete. | Delete my data cancels and waits. A deleted call's distil is `Skipped`. Writes drop memories for unknown cars. |
 | Old calls come back after "Forget everything". | The ledger survives it, and there is no backfill. |
-| A distil spends the user's daily turns. | The distil's own backend leg and daily cap, and no attempt spent on the cap. |
+| A distil spends the user's daily turns. | The distil's own turn kind and daily cap on the relay. A call over the cap is skipped. |
 | Background sampling drains the battery or stalls the link. | One sweep every 30 s while the engine runs, one sampler shared with #53, and a phone check on a cheap clone. |
 | A trend is a false alarm. | Five baseline drives, all three newest past the margin, warm drives only, and no unprompted mention. |
 | Two people share one phone or car. | "About you" assumes one user per install. The account and vehicle model decision settles it. |
