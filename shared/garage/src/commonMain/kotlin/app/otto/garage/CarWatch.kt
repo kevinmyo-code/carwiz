@@ -52,7 +52,7 @@ class CarWatch(
 
     init {
         scope.launch { link.run() }
-        scope.launch { keepFresh(link.state, scanning::refresh) }
+        scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
         scope.launch { keepHeld(hold, garage) }
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }

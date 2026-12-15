@@ -13,4 +13,5 @@ object DriveLimits {
     const val MOVING_FROM_KMH = 15.0
     val SILENT_WITHIN_OF_MOVING = 30.seconds
     val ONE_LINE_EVERY = 2.minutes
+    val PARKED_AFTER_SILENT_FOR = 5.minutes
 }

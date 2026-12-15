@@ -208,24 +208,28 @@ class Scanning(
         return ReadEnd.Looked(scan, vin?.let { decodeVin(it) })
     }
 
-    suspend fun refresh(adapter: NearbyAdapter) {
+    suspend fun refresh(adapter: NearbyAdapter): CarAnswered {
         val mark = garage.eraseMark()
         turn.withLock { refreshesInFlight.value++ }
         try {
-            refreshOpenLink(adapter, mark)
+            return refreshOpenLink(adapter, mark)
         } finally {
             withContext(NonCancellable) { turn.withLock { refreshesInFlight.value-- } }
         }
     }
 
-    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark) {
+    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark): CarAnswered {
         when (val connection = readOpenLink(adapter, frameWantedFor(linked.own?.let(FilingTarget::LastRead)))) {
             is Connection.Failed -> log("refresh failed: ${connection.problem}")
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark)
+                is ScanOutcome.Scanned -> {
+                    refreshed(adapter, outcome, mark)
+                    return CarAnswered.Yes
+                }
                 else -> log("refresh got ${outcome::class.simpleName}")
             }
         }
+        return CarAnswered.No
     }
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {

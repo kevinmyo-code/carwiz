@@ -6,6 +6,7 @@ import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +26,9 @@ class DriveWatchTest {
     private val movingAt60 = "010D" to "410D3C"
     private val parked = "010D" to "410D00"
     private val carOff = arrayOf("0105" to "NO DATA", "010D" to "NO DATA")
+    private val carCommands = healthyCar.keys.filter { it.first().isDigit() } + listOf("0105", "0106", "0107", "010D")
+    private val carAsleep = carCommands.map { it to "NO DATA" }.toTypedArray()
+    private val carAwake = healthyCar.filterKeys { it in carCommands }.toList().toTypedArray()
     private val radio = FakeRadio().apply { replies = healthyCar + coolantAt95 }
     private val foreground = MutableStateFlow(true)
     private val alerts = mutableListOf<DriveAlert>()
@@ -135,13 +139,54 @@ class DriveWatchTest {
         foreground.value = false
         runCurrent()
         val readsBeforePause = sent("0105")
-        testScheduler.advanceTimeBy(10.minutes)
+        testScheduler.advanceTimeBy(2.minutes)
         assertEquals(readsBeforePause, sent("0105"))
         carSays("03" to "430203010302")
         foreground.value = true
         testScheduler.advanceTimeBy(1.seconds)
         assertTrue(sent("0105") > readsBeforePause)
         assertEquals<List<DriveAlert>>(listOf(storedCode("P0301"), storedCode("P0302")), alerts)
+    }
+
+    @Test
+    fun aPauseLongerThanFiveMinutesStartsANewDrive() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(1.minutes + 1.seconds)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(misfireStored)
+        foreground.value = true
+        testScheduler.advanceTimeBy(5.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aParkedCarIsNotReadUntilARefreshFindsItAgain() = runTest {
+        carSays(parked)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carAsleep)
+        testScheduler.advanceTimeBy(7.minutes)
+        val parkedReads = sent("010D")
+        testScheduler.advanceTimeBy(20.minutes)
+        assertEquals(parkedReads, sent("010D"))
+        carSays(*carAwake, parked)
+        testScheduler.advanceTimeBy(5.minutes)
+        assertTrue(sent("010D") > parkedReads)
+    }
+
+    @Test
+    fun aNewDriveMeasuresTheFuelTrimFromItsOwnStart() = runTest {
+        carSays(parked, "0107" to "410780")
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carAsleep)
+        testScheduler.advanceTimeBy(8.hours)
+        val asleepReads = sent("0107")
+        carSays(*carAwake, parked, "0107" to "41079A")
+        testScheduler.advanceTimeBy(30.minutes)
+        assertTrue(sent("0107") > asleepReads)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
     }
 
     @Test

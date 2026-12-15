@@ -8,8 +8,10 @@ import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
 import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -17,48 +19,63 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class DriveWatch(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
+    private val carSeen = Channel<Unit>(Channel.CONFLATED)
     private val hearing = Mutex()
+    private var trip: Trip? = null
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
+    fun carFound() {
+        carSeen.trySend(Unit)
+    }
+
     suspend fun run(link: Flow<LinkState>, adapter: Flow<ReadyAdapter?>) {
-        link.map { it.activeAdapter }.distinctUntilChanged().collectLatest { held ->
-            if (held == null) return@collectLatest
-            val rules = DriveRules()
-            coroutineScope {
-                launch { link.filterIsInstance<LinkState.Reconnecting>().collect { hear(rules, DriveReading.NoAnswer) } }
-                adapter.collectLatest { ready -> if (ready != null) watch(ready, rules) }
+        combine(link, adapter) { state, ready -> watchingFor(state, ready) }.distinctUntilChanged().collectLatest { watching ->
+            when (watching) {
+                is Watching.Car -> readWhileDriving(watching.ready)
+                Watching.LinkDown -> countSilenceWhileDown()
+                Watching.Waiting -> Unit
+                Watching.Released -> endTrip()
             }
         }
     }
 
-    private suspend fun watch(ready: ReadyAdapter, rules: DriveRules) {
+    private suspend fun readWhileDriving(ready: ReadyAdapter) {
         try {
-            coroutineScope {
-                launch { repeatAfter { readCodes(ready, rules) } }
-                launch { readLive(ready, rules) }
+            while (true) {
+                coroutineScope {
+                    val codes = launch { repeatAfter { readCodes(ready) } }
+                    readLive(ready)
+                    codes.cancel()
+                }
+                log("the car is parked, so the drive reads wait for a refresh or a reconnect to find it")
+                carSeen.tryReceive()
+                carSeen.receive()
             }
         } catch (_: LinkClosedException) {
             log("link closed while watching the drive")
         }
     }
 
-    private suspend fun repeatAfter(read: suspend () -> Duration) {
-        while (true) delay(read())
+    private suspend fun countSilenceWhileDown() {
+        repeatAfter { hear(DriveReading.NoAnswer)?.let(::nextReadAfter) }
     }
 
-    private suspend fun readCodes(ready: ReadyAdapter, rules: DriveRules): Duration {
+    private suspend fun repeatAfter(read: suspend () -> Duration?) {
+        while (true) delay(read() ?: return)
+    }
+
+    private suspend fun readCodes(ready: ReadyAdapter): Duration {
         val found = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
-        if (found.isNotEmpty()) hear(rules, DriveReading.Codes(found))
+        if (found.isNotEmpty()) hear(DriveReading.Codes(found))
         return WatchIntervals.CODES_EVERY
     }
 
@@ -67,38 +84,60 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
         is Reading.NotRead -> null.also { log("$kind codes not read for the drive: $reading") }
     }
 
-    private suspend fun readLive(ready: ReadyAdapter, rules: DriveRules) {
-        val pids = watchedBy(ready, rules)
+    private suspend fun readLive(ready: ReadyAdapter) {
+        val pids = watchedBy(ready) ?: return
         if (pids.isEmpty()) return log("the car supports none of the values the drive watches")
-        repeatAfter { sweep(ready, rules, pids) }
+        repeatAfter { sweep(ready, pids) }
     }
 
-    private suspend fun watchedBy(ready: ReadyAdapter, rules: DriveRules): Set<LivePid> {
+    private suspend fun watchedBy(ready: ReadyAdapter): Set<LivePid>? {
         while (true) {
             when (val found = ready.supportedLive()) {
                 is Reading.Read -> return DriveRules.WATCHED intersect found.value.pids
                 is Reading.NotRead -> {
                     log("car did not say which values it supports for the drive: $found")
-                    hear(rules, DriveReading.NoAnswer)
-                    delay(WatchIntervals.SILENT_CAR_EVERY)
+                    delay(nextReadAfter(hear(DriveReading.NoAnswer) ?: return null))
                 }
             }
         }
     }
 
-    private suspend fun sweep(ready: ReadyAdapter, rules: DriveRules, pids: Set<LivePid>): Duration {
+    private suspend fun sweep(ready: ReadyAdapter, pids: Set<LivePid>): Duration? {
         val values = pids.mapNotNull { pid -> (ready.live(pid) as? Reading.Read<Double>)?.let { pid to it.value } }.toMap()
-        if (values.isEmpty()) {
-            log("the car answered none of ${pids.size} values for the drive")
-            hear(rules, DriveReading.NoAnswer)
-            return WatchIntervals.SILENT_CAR_EVERY
-        }
-        hear(rules, DriveReading.Live(values))
-        return WatchIntervals.LIVE_EVERY
+        if (values.isEmpty()) log("the car answered none of ${pids.size} values for the drive")
+        val silentFor = hear(if (values.isEmpty()) DriveReading.NoAnswer else DriveReading.Live(values))
+        return silentFor?.let(::nextReadAfter)
     }
 
-    private suspend fun hear(rules: DriveRules, reading: DriveReading) {
-        hearing.withLock { rules.hear(reading, time.markNow()) }.forEach { raise(it) }
+    private fun nextReadAfter(silentFor: Duration): Duration =
+        if (silentFor == Duration.ZERO) WatchIntervals.LIVE_EVERY else WatchIntervals.SILENT_CAR_EVERY
+
+    private suspend fun hear(reading: DriveReading, at: ComparableTimeMark = time.markNow()): Duration? {
+        val (silentFor, alerts) = hearing.withLock {
+            val current = tripGoingOn(at) ?: tripStartedBy(reading, at) ?: return null
+            val alerts = current.hear(reading, at)
+            current.silentFor(at) to alerts
+        }
+        alerts.forEach { raise(it) }
+        return silentFor
+    }
+
+    private fun tripGoingOn(at: ComparableTimeMark): Trip? {
+        val current = trip ?: return null
+        if (!current.isOver(at)) return current
+        log("the trip ended after ${DriveLimits.PARKED_AFTER_SILENT_FOR} without an answer from the car")
+        trip = null
+        return null
+    }
+
+    private fun tripStartedBy(reading: DriveReading, at: ComparableTimeMark): Trip? {
+        if (reading == DriveReading.NoAnswer) return null
+        log("a trip started")
+        return Trip(at).also { trip = it }
+    }
+
+    private suspend fun endTrip() {
+        hearing.withLock { trip = null }
     }
 
     private suspend fun raise(alert: DriveAlert) {
@@ -111,4 +150,21 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     private companion object {
         const val ALERTS_WAITING = 16
     }
+}
+
+private sealed interface Watching {
+    data class Car(val ready: ReadyAdapter) : Watching
+
+    data object LinkDown : Watching
+
+    data object Waiting : Watching
+
+    data object Released : Watching
+}
+
+private fun watchingFor(state: LinkState, ready: ReadyAdapter?): Watching = when {
+    ready != null -> Watching.Car(ready)
+    state is LinkState.Reconnecting -> Watching.LinkDown
+    state.activeAdapter == null -> Watching.Released
+    else -> Watching.Waiting
 }
