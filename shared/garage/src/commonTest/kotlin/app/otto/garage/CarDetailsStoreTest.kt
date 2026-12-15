@@ -103,7 +103,7 @@ class CarDetailsStoreTest {
         val load = store.load()
         assertEquals(emptyList(), load.problems)
         assertEquals(
-            Garage(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList()), SavedCar(CarId("b"), "Civic", null, emptyList())), CarId("a")),
+            Garage(listOf(SavedCar(CarId("a"), "Corolla", corollaVin, emptyList()), SavedCar(CarId("b"), "Civic", null, emptyList())), SelectedCar.Own(CarId("a"))),
             load.garage,
         )
         assertEquals(emptyList(), kept.texts)

@@ -24,7 +24,7 @@ class GarageTest {
     @Test
     fun addedCarIsListedAndSelected() {
         assertEquals(listOf("Daily driver", "Mum's Corolla"), twoCars.cars.map { it.name })
-        assertEquals(corolla, twoCars.selected)
+        assertEquals(SelectedCar.Own(corolla), twoCars.selected)
     }
 
     @Test
@@ -60,7 +60,7 @@ class GarageTest {
     fun deletingTheSelectedCarSelectsTheFirstLeft() {
         val left = twoCars.delete(corolla)
         assertEquals(listOf(civic), left.cars.map { it.id })
-        assertEquals(civic, left.selected)
+        assertEquals(SelectedCar.Own(civic), left.selected)
     }
 
     @Test
@@ -70,14 +70,14 @@ class GarageTest {
 
     @Test
     fun deletingAnotherCarKeepsTheSelection() {
-        assertEquals(corolla, twoCars.delete(civic).selected)
+        assertEquals(SelectedCar.Own(corolla), twoCars.delete(civic).selected)
     }
 
     @Test
     fun scanWithASavedVinGoesToThatCarAndSelectsIt() {
         val received = assertIs<Received.Saved>(twoCars.receive(scan(10, carScan(civicVin)), target = FilingTarget.UserPicked(corolla)))
         assertEquals(civic, received.car)
-        assertEquals(civic, received.garage.selected)
+        assertEquals(SelectedCar.Own(civic), received.garage.selected)
         assertEquals(1, received.garage.car(civic)?.scans?.size)
         assertEquals(0, received.garage.car(corolla)?.scans?.size)
     }
@@ -126,7 +126,7 @@ class GarageTest {
         val scan = scan(10, carScan(corollaVin))
         val garage = twoCars.add(CarId("new"), "Corolla", corollaVin, listOf(scan))
         assertEquals(listOf(scan), garage.car(CarId("new"))?.scans)
-        assertEquals(CarId("new"), garage.selected)
+        assertEquals(SelectedCar.Own(CarId("new")), garage.selected)
     }
 
     @Test
@@ -134,7 +134,7 @@ class GarageTest {
         val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage.select(corolla)
         val refreshed = first.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), lastRead = null)
         assertEquals(listOf(at(10), at(20)), refreshed.car(civic)?.scans?.map { it.at })
-        assertEquals(corolla, refreshed.selected)
+        assertEquals(SelectedCar.Own(corolla), refreshed.selected)
     }
 
     @Test

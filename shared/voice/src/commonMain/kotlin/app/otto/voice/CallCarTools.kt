@@ -10,10 +10,15 @@ class CallCarTools(
     private val zone: () -> TimeZone,
     private val now: () -> Instant = Clock.System::now,
     start: CallCar = CallCar.Garage,
+    private val choice: CarChoice = HeldCarChoice(start.pick),
 ) : CarTools {
-    private var chosen: CallCar = start
     private val startedOn: String? = garage.car().name
     private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
+    private val chosen: CallCar
+        get() = when (choice.current()) {
+            CarPick.OwnCar -> CallCar.Garage
+            CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
+        }
     private var adapterAfterGuest = AdapterAfterGuest.Free
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
@@ -57,8 +62,8 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 if (chosen == CallCar.Garage) guestReads.movedToGuest()
-                chosen = CallCar.Guest(heard.guest)
                 lastGuest = heard.guest
+                choice.choose(CarPick.AnotherCar)
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
                     (if (heard.guest.scan == null) "It is not in the garage, it has no scans, and nothing about it is saved." else "It is not in the garage, and nothing about it is saved.") +
                     heard.notUnderstood.takeIf { it.isNotEmpty() }?.let { " Not understood: ${it.joinToString("; ")}." }.orEmpty() +
@@ -71,7 +76,7 @@ class CallCarTools(
 
     private suspend fun switchToGarage(): String {
         if (chosen != CallCar.Garage) adapterAfterGuest = guestReads.movedToOwnCar()
-        chosen = CallCar.Garage
+        choice.choose(CarPick.OwnCar)
         val back = garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
         return if (adapterAfterGuest == AdapterAfterGuest.InTheGuestCar) "$back $STILL_IN_GUEST_CAR" else back
@@ -97,8 +102,8 @@ class CallCarTools(
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
             guestReads.movedToGuest()
-            chosen = CallCar.Guest(scanned)
             lastGuest = scanned
+            choice.choose(CarPick.AnotherCar)
             "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
                 SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read."
         }

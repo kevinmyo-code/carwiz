@@ -4,7 +4,6 @@ import app.otto.garage.ReadEnd
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.monitorCount
-import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
@@ -14,7 +13,6 @@ import app.otto.obd.Reading
 import app.otto.obd.SinceCodesCleared
 import app.otto.voice.CallCar
 import app.otto.voice.GuestCar
-import app.otto.voice.GuestReason
 import app.otto.voice.GuestScan
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
@@ -53,7 +51,7 @@ private fun odometerOf(read: Reading<CarOdometer>?): Measured = when (read) {
     }
 }
 
-private val unknownGuest = GuestCar(CarDetails.None, GuestReason.Other)
+private val unknownGuest = GuestCar.NoDetails
 
 val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
 

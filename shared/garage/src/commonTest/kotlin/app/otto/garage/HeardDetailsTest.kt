@@ -31,7 +31,7 @@ class HeardDetailsTest {
     fun withNoCarTheFirstAnswerStartsTheFirstCar() {
         val heard = Garage().hear(CarDetails("Subaru", "Outback", null, null, null), Miles(88_000), emptySet(), now, fresh)
         val car = heard.car(fresh)
-        assertEquals(fresh, heard.selected)
+        assertEquals(SelectedCar.Own(fresh), heard.selected)
         assertEquals(CarDetails("Subaru", "Outback", null, null, null), car?.told)
         assertEquals(reading, car?.odometers?.told)
     }

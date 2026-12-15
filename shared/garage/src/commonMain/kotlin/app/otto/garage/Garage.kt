@@ -46,19 +46,24 @@ sealed interface Received {
 
 data class Garage(
     val cars: List<SavedCar> = emptyList(),
-    val selected: CarId? = null,
+    val selected: SelectedCar? = null,
     val adapters: Map<String, AdapterProfile> = emptyMap(),
 ) {
+    val ownCar: CarId? get() = (selected as? SelectedCar.Own)?.car
+
     fun car(id: CarId): SavedCar? = cars.firstOrNull { it.id == id }
 
     fun add(id: CarId, name: String, vin: Vin? = null, scans: List<Scan> = emptyList()): Garage =
-        copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = id)
+        copy(cars = cars + scans.fold(SavedCar(id, name, vin, emptyList()), SavedCar::scanned), selected = SelectedCar.Own(id))
+
+    fun addScanned(id: CarId, name: String, vin: Vin?, scan: Scan): Garage =
+        add(id, name, vin, listOf(scan)).copy(selected = scannedSelection(id))
 
     fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
 
     fun delete(id: CarId): Garage {
         val left = cars.filterNot { it.id == id }
-        return copy(cars = left, selected = selected.takeIf { it != id } ?: left.firstOrNull()?.id)
+        return copy(cars = left, selected = selected.keeping(selected.kept.takeIf { it != id } ?: left.firstOrNull()?.id))
     }
 
     fun decoded(id: CarId, vin: Vin, decode: VinDecode): Garage {
@@ -84,14 +89,18 @@ data class Garage(
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
-    fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = id)
+    fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = SelectedCar.Own(id))
+
+    fun selectAnotherCar(): Garage = copy(selected = SelectedCar.AnotherCar(selected.kept))
+
+    fun returnToOwnCar(): Garage = copy(selected = selected.kept?.let(SelectedCar::Own))
 
     fun receive(scan: Scan, target: FilingTarget?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
         val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val owner = filing.car.id
         val garage = change(owner) { filing.filed(scan, vin) }
-        return Received.Saved(garage.copy(selected = owner), owner)
+        return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)
     }
 
     fun refresh(scan: Scan, lastRead: CarId?, firstScanDecode: VinDecode? = null): Garage {
@@ -134,6 +143,9 @@ data class Garage(
         val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
         return scan.reads.stored is Reading.Read && carWith(vin) == null
     }
+
+    private fun scannedSelection(car: CarId): SelectedCar =
+        if (selected is SelectedCar.AnotherCar) SelectedCar.AnotherCar(returnsTo = car) else SelectedCar.Own(car)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 

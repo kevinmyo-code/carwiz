@@ -47,14 +47,13 @@ import app.otto.voice.PastCalls
 
 @Composable
 fun HomeScreen(
-    car: SavedCar?,
+    car: HomeCar,
     link: LinkState,
     callLive: Boolean,
     onCall: () -> Unit,
     onGarage: () -> Unit,
     onSettings: () -> Unit,
     onOpenCar: (CarId) -> Unit,
-    onAnotherCar: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
     onShown: () -> Unit,
@@ -71,7 +70,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            CarSwitcher(car?.name ?: stringResource(R.string.garage_title), onGarage, Modifier.weight(1f, fill = false))
+            CarSwitcher(car.name() ?: stringResource(R.string.garage_title), onGarage, Modifier.weight(1f, fill = false))
             IconButton(onClick = onSettings) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
             }
@@ -87,8 +86,11 @@ fun HomeScreen(
             HomeCallKey(callLive, onCall)
         }
         Spacer(Modifier.height(OttoSpace.section))
-        if (car != null) CarRow(car, onOpen = { onOpenCar(car.id) }) else NoCarRow(onGarage)
-        if (!callLive) SecondButton(stringResource(R.string.another_car), onAnotherCar, Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row))
+        when (car) {
+            is HomeCar.Own -> CarRow(car.car, onOpen = { onOpenCar(car.car.id) })
+            HomeCar.Another -> PlainCarRow(stringResource(R.string.another_car), stringResource(R.string.another_car_line), onGarage)
+            HomeCar.None -> PlainCarRow(stringResource(R.string.home_no_car), stringResource(R.string.home_no_car_line), onGarage)
+        }
         PastCallsRow(pastCalls, onPastCalls)
     }
 }
@@ -144,11 +146,11 @@ private fun CarRow(car: SavedCar, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun NoCarRow(onGarage: () -> Unit) {
+private fun PlainCarRow(title: String, line: String, onGarage: () -> Unit) {
     ListRow(onClick = onGarage) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-            Text(stringResource(R.string.home_no_car), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Muted(stringResource(R.string.home_no_car_line))
+            Text(title, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Muted(line)
         }
         Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
     }
@@ -176,14 +178,13 @@ private fun PastCallsRow(calls: PastCalls, onOpen: () -> Unit) {
 private fun HomePreview() {
     OttoTheme {
         HomeScreen(
-            car = car("Daily driver"),
+            car = HomeCar.Own(car("Daily driver")),
             link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
             callLive = false,
             onCall = {},
             onGarage = {},
             onSettings = {},
             onOpenCar = {},
-            onAnotherCar = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             onShown = {},

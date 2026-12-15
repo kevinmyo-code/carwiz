@@ -428,8 +428,8 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The drawn wordmark above it repeats the dial's ring O, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Marker to Car details form. Another car to Call. Past calls row to Past calls. |
-| Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. Add car to Add car, found by scan. Marker to Car details form. |
+| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The drawn wordmark above it repeats the dial's ring O, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Another car row to Garage. Marker to Car details form. Past calls row to Past calls. |
+| Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. The Another car row selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
 | Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | New | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
@@ -443,16 +443,18 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - A link line with a lamp, "Connected to", and the adapter's name.
 - The Home call key, with a `heading` under it that says "Call Otto" or "Return to call".
 - A row for the selected car. It has the health icon, the name, the health word in `code`, and a line such as the count of codes and the last scan.
+- When Another car is picked in the garage, the row says "Another car" in its place, with the line "Not in your garage. Otto saves nothing about it." in `muted`. It has no health icon and no health word, and a tap opens Garage. The switcher says "Another car". The Home call key then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
 - The Missing details marker, when a detail is missing.
-- An "Another car" button under the car row, full width inside the gutters. It uses the outlined button style, the same as "Not mine, just check it" on the new car sheet. A tap starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. The button is hidden while a call is live, because the call key then says "Return to call". Kevin placed it on 2026-12-14, in #210. The call screen has no Another car button.
 - A Past calls row with the last call.
 
 **Garage** shows these, top to bottom.
 
 - The title "My garage" and an Add car button.
 - The line "Pick the car you are working on. Otto talks about the selected car."
+- During a live call, the line "You can change the selected car after the call." in `muted` under it. Add car and the Another car row are off, and a car row opens its car without selecting it, so the call and the selection never part. Kevin signed off the line on 2026-12-14, in #312.
 - A row for each car. It has the name, a Selected tag on the selected car, the VIN in `label`, and the health word with a lamp.
 - The Missing details marker under a car that needs it.
+- An "Another car" row after the cars, with the line "Not in your garage. Otto saves nothing about it." in `muted`, and the Selected tag while it is picked. It has no VIN, no lamp, and no delete button. Picking it selects a car that is not in the garage, the same way a car row selects a garage car, and goes to Home. Picking a car row switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
 - An Adapter section with the link line and a Disconnect button.
 
 **Car** shows these, top to bottom.

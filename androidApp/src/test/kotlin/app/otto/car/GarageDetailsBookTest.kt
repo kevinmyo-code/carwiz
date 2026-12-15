@@ -20,6 +20,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
@@ -93,9 +94,18 @@ class GarageDetailsBookTest {
         val result = tools.run(save("make" to "Subaru", "model" to "Outback"), KnownIssues(NoKnowledge)).told
         assertEquals("Added the user's first car to the garage. Saved make Subaru, model Outback.", result)
         assertEquals("Subaru Outback", savedCar(first).name)
-        assertEquals(first, garage.garage.value?.selected)
+        assertEquals(first, garage.garage.value?.ownCar)
         assertEquals("Saved year 2016.", tools.run(save("year" to "2016"), KnownIssues(NoKnowledge)).told)
         assertEquals(CarDetails("Subaru", "Outback", 2016, null, null), savedCar(first).told)
+    }
+
+    @Test
+    fun withAnotherCarPickedDetailsAreSavedOnNoGarageCarAndOttoIsTold() = runTest {
+        garage.update { it.add(moose, "Moose").selectAnotherCar() }
+        val before = file.text
+        val result = tools.run(save("make" to "Subaru", "odometer_miles" to "88000"), KnownIssues(NoKnowledge)).told
+        assertEquals(CallCarTools.NOT_SAVED, result)
+        assertEquals(before, file.text)
     }
 
     @Test
