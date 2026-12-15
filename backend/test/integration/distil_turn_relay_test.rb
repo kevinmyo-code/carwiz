@@ -62,4 +62,16 @@ class DistilTurnRelayTest < RelayTestCase
 
     assert_nil RelayAdmission.new(Install.authenticate(token), nil, nil).refusal(:live)
   end
+
+  test "speech named as a distil gets 400, counts nothing, and Gemini hears nothing" do
+    token = register
+
+    response = relay(Net::HTTP::Post, stream_path(SPEECH_MODEL), distil_headers(token), BODY)
+
+    assert_equal "400", response.code
+    assert_equal({ "error" => "a distil has no speech" }, JSON.parse(response.body))
+    assert_equal 0, used(token, TurnCap::DISTIL)
+    assert_equal 0, used(token)
+    assert @gemini.requests.empty?
+  end
 end
