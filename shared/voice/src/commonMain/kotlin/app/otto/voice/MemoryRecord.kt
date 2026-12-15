@@ -26,14 +26,17 @@ internal data class RememberedRecord(
     val sourcesMs: List<Long>,
     val car: String? = null,
     val resolvedMs: Long? = null,
+    val wordings: List<CallWordingRecord> = emptyList(),
 ) {
     fun remembered(): Remembered {
         val sources = sourcesMs.map { it.instant() }.toSet()
         require(sources.isNotEmpty()) { "memory $id has no source call" }
+        val written = wordings.map(CallWordingRecord::wording)
+        require(written.isEmpty() || written.map { it.call }.toSet() == sources) { "memory $id has wordings that do not match its source calls" }
         val known = MemoryKind.entries.firstOrNull { it.wire == kind } ?: throw IllegalArgumentException("memory $id has an unknown kind $kind")
         return when (known) {
-            MemoryKind.AboutUser -> Remembered.AboutUser(MemoryId(id), text, learnedMs.instant(), sources)
-            MemoryKind.AboutCar -> Remembered.AboutCar(MemoryId(id), text, learnedMs.instant(), sources, CarId(requireNotNull(car) { "car memory $id has no car" }))
+            MemoryKind.AboutUser -> Remembered.AboutUser(MemoryId(id), text, learnedMs.instant(), sources, written)
+            MemoryKind.AboutCar -> Remembered.AboutCar(MemoryId(id), text, learnedMs.instant(), sources, CarId(requireNotNull(car) { "car memory $id has no car" }), written)
             MemoryKind.OpenIssue -> Remembered.OpenIssue(
                 MemoryId(id),
                 text,
@@ -41,6 +44,7 @@ internal data class RememberedRecord(
                 sources,
                 CarId(requireNotNull(car) { "issue $id has no car" }),
                 resolvedMs?.let { IssueState.Resolved(it.instant()) } ?: IssueState.Open,
+                written,
             )
         }
     }
@@ -54,7 +58,17 @@ internal data class RememberedRecord(
             sourcesMs = memory.sources.map { it.toEpochMilliseconds() }.sorted(),
             car = memory.car?.value,
             resolvedMs = ((memory as? Remembered.OpenIssue)?.state as? IssueState.Resolved)?.at?.toEpochMilliseconds(),
+            wordings = memory.wordings.map(CallWordingRecord::of),
         )
+    }
+}
+
+@Serializable
+internal data class CallWordingRecord(val callMs: Long, val text: String, val resolvedMs: Long? = null, val wordsChanged: Boolean = true, val stateChanged: Boolean = true) {
+    fun wording() = CallWording(callMs.instant(), text, resolvedMs?.instant(), wordsChanged, stateChanged)
+
+    companion object {
+        fun of(wording: CallWording) = CallWordingRecord(wording.call.toEpochMilliseconds(), wording.text, wording.resolved?.toEpochMilliseconds(), wording.wordsChanged, wording.stateChanged)
     }
 }
 

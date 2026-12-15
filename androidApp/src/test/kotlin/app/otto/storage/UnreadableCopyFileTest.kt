@@ -12,9 +12,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 
-class UnreadableCallsFileTest {
+class UnreadableCopyFileTest {
     private val folder = createTempDirectory("past-calls").toFile()
-    private val copy = UnreadableCallsFile(File(folder, "unreadable.json"))
+    private val copy = UnreadableCopyFile(File(folder, "unreadable.json"))
 
     @AfterTest
     fun cleanUp() {
@@ -54,7 +54,7 @@ class UnreadableCallsFileTest {
 
     @Test
     fun keepingACopyMakesItsMissingFolder() = runTest {
-        val nested = UnreadableCallsFile(File(folder, "calls/unreadable.json"))
+        val nested = UnreadableCopyFile(File(folder, "calls/unreadable.json"))
         nested.keep("{ bad")
         assertEquals("{ bad", File(folder, "calls/unreadable.json").readText())
     }

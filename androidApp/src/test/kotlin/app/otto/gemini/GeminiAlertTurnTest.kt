@@ -29,7 +29,7 @@ class GeminiAlertTurnTest {
     fun aDriveAlertIsANewAlertTurnAndEveryOtherTurnIsAVoiceTurn() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp(recall)
+        model.warmUp { recall }
         val alerted = asked.conversation + listOf(ModelMessage.OttoSaid("One code, P0420."), heat)
         val allowed = alerted + listOf(ModelMessage.OttoSaid("The engine is hot."), ModelMessage.AppNoticed.BluetoothAllowed)
         val next = allowed + listOf(ModelMessage.OttoSaid("Thanks."), ModelMessage.UserSaid("Should I pull over?"))
@@ -44,7 +44,7 @@ class GeminiAlertTurnTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
         val opening = stream.turns.single()
-        model.warmUp(recall)
+        model.warmUp { recall }
         model.stream(asked.copy(conversation = listOf(ModelMessage.OttoSaid("Hi, this is Otto."), heat))).toList()
         val alert = stream.turns.last()
         assertEquals(GeminiTurn.Kind.Alert, alert.kind)
@@ -56,7 +56,7 @@ class GeminiAlertTurnTest {
     fun alertsDoNotShiftTheIdOfTheUsersNextQuestion() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp(recall)
+        model.warmUp { recall }
         val answered = asked.conversation + ModelMessage.OttoSaid("One code, P0420.")
         val quiet = answered + ModelMessage.UserSaid("Is it safe to drive?")
         val alerted = answered + listOf(heat, ModelMessage.OttoSaid("The engine is hot."), ModelMessage.UserSaid("Is it safe to drive?"))

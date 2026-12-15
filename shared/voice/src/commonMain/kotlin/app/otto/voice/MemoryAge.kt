@@ -10,7 +10,7 @@ object MemoryAge {
 
     fun aged(store: MemoryStore, now: Instant): MemoryStore {
         val oldest = now - KEPT_FOR
-        val memories = store.memories.filter { it.lastMentioned > oldest }.map { closed(it, now) }.filterNot { gone(it, now) }
+        val memories = store.memories.filter { it.lastMentioned > oldest }.map { closed(MemoryHistory.pruned(it, oldest), now) }.filterNot { gone(it, now) }
         return store.copy(
             memories = memories,
             notes = store.notes.filter { it.call > oldest },

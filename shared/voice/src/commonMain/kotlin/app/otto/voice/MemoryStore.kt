@@ -22,7 +22,43 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun skipped(call: Instant, reason: String): MemoryStore = copy(ledger = ledger + (call to DistillState.Skipped(reason)))
 
+    fun skippedPending(reason: String): MemoryStore = copy(ledger = ledger.mapValues { (_, state) -> if (state is DistillState.Pending) DistillState.Skipped(reason) else state })
+
     fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
+
+    fun forgotCall(call: Instant): MemoryStore = copy(
+        memories = memories.mapNotNull { MemoryHistory.withoutCall(it, call) },
+        notes = notes.filterNot { it.call == call },
+        ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
+    )
+
+    fun forgotAllCalls(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger).skippedAll(CALL_DELETED)
+
+    fun forgotCar(car: CarId): MemoryStore = copy(memories = memories.filterNot { it.car == car }, notes = notes.filterNot { it.car == car })
+
+    fun forgot(item: MemoryItem): MemoryStore = when (item) {
+        is MemoryItem.Learned -> copy(memories = memories.filterNot { it.id == item.id })
+        is MemoryItem.Note -> copy(notes = notes.filterNot { it.call == item.call })
+    }
+
+    fun taken(item: MemoryItem): Forgotten? = when (item) {
+        is MemoryItem.Learned -> memories.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.let { Forgotten.Learned(memories[it], it) }
+        is MemoryItem.Note -> notes.indexOfFirst { it.call == item.call }.takeIf { it >= 0 }?.let { Forgotten.Note(notes[it], it) }
+    }
+
+    fun restored(item: Forgotten): MemoryStore = when (item) {
+        is Forgotten.Learned -> {
+            val kept = item.memory.sources.filter(::gone).fold<Instant, Remembered?>(item.memory) { memory, call -> memory?.let { MemoryHistory.withoutCall(it, call) } }
+            if (kept == null || memories.any { it.id == kept.id }) this else copy(memories = memories.inserted(item.at, kept))
+        }
+        is Forgotten.Note -> if (gone(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
+    }
+
+    private fun gone(call: Instant): Boolean = ledger[call].let { it == null || it == DistillState.Skipped(CALL_DELETED) }
+
+    private fun <T> List<T>.inserted(at: Int, item: T): List<T> = toMutableList().apply { add(at.coerceIn(0, size), item) }
+
+    fun forgotEverything(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger.mapValues { (_, state) -> if (state.unread) DistillState.Skipped(FORGOTTEN) else state })
 
     fun failed(call: Instant, reason: String): MemoryStore {
         val pending = ledger[call] as? DistillState.Pending ?: return this
@@ -42,22 +78,20 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         val at = call.started
         return when (change) {
             is MemoryChange.Learn -> this + learned(change, MemoryId("${at.toEpochMilliseconds()}-$index"), at, call.carId)
-            is MemoryChange.Replace -> map { if (it.id == change.id) it.replaced(change.text, at) else it }
-            is MemoryChange.Mentioned -> map { if (it.id == change.id) it.replaced(it.text, at) else it }
-            is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) it.copy(state = IssueState.Resolved(at), sources = it.sources + at) else it }
+            is MemoryChange.Replace -> map { if (it.id == change.id) MemoryHistory.reworded(it, change.text, at) else it }
+            is MemoryChange.Mentioned -> map { if (it.id == change.id) MemoryHistory.mentioned(it, at) else it }
+            is MemoryChange.Resolve -> map { if (it.id == change.id && it is Remembered.OpenIssue) MemoryHistory.resolved(it, at) else it }
         }
     }
 
-    private fun learned(change: MemoryChange.Learn, id: MemoryId, at: Instant, car: CarId?): Remembered = when (change.kind) {
-        MemoryKind.AboutUser -> Remembered.AboutUser(id, change.text.trim(), at, setOf(at))
-        MemoryKind.AboutCar -> Remembered.AboutCar(id, change.text.trim(), at, setOf(at), checkNotNull(car) { "the gate let a car memory through with no car" })
-        MemoryKind.OpenIssue -> Remembered.OpenIssue(id, change.text.trim(), at, setOf(at), checkNotNull(car) { "the gate let an issue through with no car" }, IssueState.Open)
-    }
-
-    private fun Remembered.replaced(text: String, at: Instant): Remembered = when (this) {
-        is Remembered.AboutUser -> copy(text = text.trim(), sources = sources + at)
-        is Remembered.AboutCar -> copy(text = text.trim(), sources = sources + at)
-        is Remembered.OpenIssue -> copy(text = text.trim(), sources = sources + at)
+    private fun learned(change: MemoryChange.Learn, id: MemoryId, at: Instant, car: CarId?): Remembered {
+        val text = change.text.trim()
+        val first = MemoryHistory.learned(text, at)
+        return when (change.kind) {
+            MemoryKind.AboutUser -> Remembered.AboutUser(id, text, at, setOf(at), first)
+            MemoryKind.AboutCar -> Remembered.AboutCar(id, text, at, setOf(at), checkNotNull(car) { "the gate let a car memory through with no car" }, first)
+            MemoryKind.OpenIssue -> Remembered.OpenIssue(id, text, at, setOf(at), checkNotNull(car) { "the gate let an issue through with no car" }, IssueState.Open, first)
+        }
     }
 
     companion object {
@@ -65,6 +99,10 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         const val MOST_ATTEMPTS = 3
         const val GUEST_CAR = "the call was about a guest car"
         const val CAR_CHANGED = "the garage car changed during the call"
+        const val CALL_DELETED = "the call was deleted"
+        const val CAR_DELETED = "the car was deleted"
+        const val SWITCHED_OFF = "remembering between calls was turned off"
+        const val FORGOTTEN = "the user chose to forget everything"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())
     }

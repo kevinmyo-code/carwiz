@@ -20,6 +20,7 @@ import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.GarageViewModel
+import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
 import app.otto.voice.voiceLog
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.garage, app.carWatch)
+                GarageViewModel(app.garage, app.carWatch, app.callMemory)
             }
         }
     }
@@ -49,6 +50,12 @@ class MainActivity : ComponentActivity() {
                 val app = application as OttoApplication
                 PastCallsViewModel(app.callHistory, app.transcriptUploader, app.callMemory)
             }
+        }
+    }
+
+    private val memory: MemoryViewModel by viewModels {
+        viewModelFactory {
+            initializer { MemoryViewModel((application as OttoApplication).callMemory) }
         }
     }
 
@@ -85,6 +92,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
+            val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -96,6 +104,7 @@ class MainActivity : ComponentActivity() {
                     garage,
                     calls,
                     history,
+                    memory,
                     deleteData,
                     deleteUploads,
                     app.units,
@@ -104,6 +113,8 @@ class MainActivity : ComponentActivity() {
                     onChooseAppearance = app.savedAppearance::choose,
                     helpImprove = helpImprove,
                     onHelpImprove = app.savedHelpImprove::choose,
+                    remembers = remembers,
+                    onRemembers = app.savedRemembers::choose,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                     onHomeShown = app.homeWarmUp::homeShown,
                 )

@@ -286,6 +286,25 @@ class OttoAppTest {
     }
 
     @Test
+    fun settingsTurnsRememberBetweenCallsOffAndKeepsTheChoice() {
+        launch()
+        assertTrue(app.savedRemembers.on.value)
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("Remember between calls").performScrollTo().performClick()
+        assertFalse(app.savedRemembers.on.value)
+    }
+
+    @Test
+    fun settingsOpensWhatOttoRemembersAndBackReturnsToSettings() {
+        val activity = launch()
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText("What Otto remembers").performScrollTo().performClick()
+        compose.onNodeWithText("Nothing yet.").assertExists()
+        compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Remember between calls").performScrollTo().assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "+night")
     fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
         launch().get().screen("app-home-follow-night").assertCorner(OttoColors.Dark.page)

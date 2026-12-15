@@ -70,7 +70,7 @@ class PastCallsScreenTest {
         show(PastCalls.Kept(listOf(pastCall())))
         compose.onNodeWithText("Delete all calls").performClick()
         assertEquals(0, deletedAll)
-        compose.onNodeWithText("Otto deletes every call transcript from this phone and any copy sent to Otto's server.").assertExists()
+        compose.onNodeWithText("Otto deletes every call transcript from this phone and any copy sent to Otto's server, and forgets everything Otto learned from your calls.").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(1, deletedAll)
     }

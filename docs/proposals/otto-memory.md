@@ -1,6 +1,6 @@
 # Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Nothing after it is built.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built in #327, and Kevin ruled on its prototype there on 2026-12-15. Nothing after it is built.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -180,7 +180,7 @@ Everything stays on the phone until Checkpoint 3.
 - That ruling has a cost. A new phone starts with no memory until Checkpoint 3 syncs it. The privacy policy says so.
 - Decided, Kevin 2026-12-14: drive history backs up with the garage, because it is car data like the scans, which already back up. It is built in its own later slice.
 - JSON files, not a database. Both stores are small and rewritten whole, as the garage and past calls are.
-- A memory file that cannot be read is set aside and reported, by the `SetAside` and `UnreadableCallsCopy` pattern. The set-aside copy is memory too, so every delete below removes it.
+- A memory file that cannot be read is set aside and reported, by the `SetAside` and `UnreadableCopy` pattern. The set-aside copy is memory too. Forget everything, deleting all calls, and Delete my data remove it. Otherwise it goes after 30 days, so it can keep a deleted call's or car's notes until then, on the phone only. Kevin accepted this on 2026-12-15, on #327.
 
 ## How a call recalls it without slowing the pickup
 
@@ -222,7 +222,7 @@ Triggers and failures:
 - A call with fewer than 2 lines from the user is `Skipped`.
 - A call that touched a guest car is `Skipped`, so a friend's car never becomes a fact about the user. So is a call whose garage car changed between its start and its end, such as a car deleted mid-call or a first car set up in the call. `PastCall.garageCar` holds `Own`, `NoCar`, `Guest`, or `Changed`, read at the start of the call and checked at its end.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
-- Engineering call: turning the switch off marks every `Pending` call `Skipped`, so a call saved before that is never distilled.
+- Decided, Kevin 2026-12-15, on #327: turning the switch off discards the calls still waiting. It stops a running distil and marks every `Pending` call `Skipped`, so a call saved before that is never distilled. If the memory file cannot be read, it marks nothing and sets nothing aside, so turning the switch off never replaces a damaged file.
 - `Retry`, for a distil that never reached the server, leaves the call `Pending` and uses no attempt.
 - Decided, Kevin 2026-12-15, on #290: the distil runs at most 20 times a day per install, and a call beyond the cap that day is not remembered. The relay answers `429` with `daily_distil_limit`, the job marks the call `Skipped` and logs it, and the call is never sent again. The user never sees it, and the call itself is unaffected. See [memory distils](../../backend/README.md#memory-distils).
 - `Failed` uses one attempt. After 3, the call is `GaveUp` and logged by reason, with no words. It stays in `Known.unread`, so the user and Otto see the gap.
@@ -290,11 +290,12 @@ What each delete removes:
 | Delete | Memories | Call notes | Set-aside memory copy | Ledger |
 | --- | --- | --- | --- | --- |
 | One call | Those learned only from it | Its note | | Its entry becomes `Skipped` |
-| All calls | Every memory | Every note | | Every entry becomes `Skipped` |
+| All calls | Every memory | Every note | Deleted | Every entry becomes `Skipped` |
 | "Forget everything" on the memory screen | Every memory | Every note | Deleted | Kept |
 | A car | That car's | That car's | | Kept |
 | Delete my data | Every memory | Every note | Deleted | Deleted |
 
+- Step 2 picks, which Kevin accepted on 2026-12-15, on #327: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each unread call, `Pending` or `GaveUp`, `Skipped`, so a distil that has not run yet cannot bring a memory back and the screen is empty after it.
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
 - Delete my data cancels a running distil and waits for it to stop, as it already waits for a scan. `SavedPhoneData` gains a memory step that fails loudly, as the others do.
 - Decided, Kevin 2026-12-14: deleting a call removes what was learned only from it, and deleting all calls removes all memory, because a user who deletes a call expects Otto to forget it.
@@ -312,7 +313,7 @@ Decided, Kevin 2026-12-15, on #290: memory runs in debug builds only until step 
 
 A debug build with no Gemini route, the demo build, also takes `NoCallMemory`, because it could never distil.
 
-Not done yet, and left for step 2: deleting a call that was already distilled leaves its notes and the memories learned only from it in `memory.json`. Step 1 only marks the call `Skipped`, so a call deleted before its distil is never sent.
+Step 2 replaced the `REMEMBERS_CALLS` field and removed the delete gap that step 1 left.
 
 The step 1 pull request:
 
@@ -330,6 +331,31 @@ Release builds wire `MemoryRecall` when these land:
 
 1. The "What Otto remembers" screen, with the unread calls, and the "Remember between calls" switch. Both need an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
 2. The deletes, the `KnownCars` port, the backup rules in both XML files, and the policy changes.
+
+As built:
+
+- Every build with a Gemini route takes `StoredCallMemory`. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
+- With the switch off, recall is `Off` without reading the file, no distil starts, and no call is tracked. Turning it off cancels a running distil and marks each `Pending` call `Skipped`, but only in a file that it can read. A file that failed to load is read again first. It never writes or sets aside a damaged file. It deletes no memory, as the switch ruling says. A call reads recall on each request to the model, so turning the switch off or forgetting a note mid-call reaches the next turn. A change that alters nothing writes no file. `MemorySwitchChecks` pins both switch states in `MemoryWiringTest` and in `ReleaseMemoryTest`.
+- Source tracking. Since step 1, each memory's `sources` holds the start time of every call that learned, replaced, mentioned, or resolved it, kept as `sourcesMs`. Deleting a call removes that time from each memory, and a memory with no source left goes. `MemoryStepOneFileTest` reads a literal step-1 file and deletes through it.
+- Decided, Kevin 2026-12-15, on #327: deleting a call undoes what that call changed. A memory it reworded goes back to the earlier wording, and an issue it resolved opens again. Each memory keeps a `CallWording` for each source call: the words and the issue state the memory had after that call, whether the call changed the words, and whether it changed the state. A call that learned the memory changed both. A rewording changed the words, and a resolve changed the state. A call that only mentioned it changed neither. The rule, in `MemoryHistory.kt`:
+  1. The memory shows the words of the latest remaining call that changed the words, and the state of the latest remaining call that changed the state.
+  2. If no remaining call changed the words, or the state, that part comes from the latest remaining call.
+  3. It goes when its last source call is deleted.
+- So, when call A learns a memory, B rewords it, and C rewords it again: deleting B shows C's words, deleting C shows B's words, and deleting A keeps C's words, because B and C still hold it. When B resolves an issue that A learned, deleting B opens it again, and deleting A keeps it resolved. When A learns an issue, B rewords it, and C resolves it, deleting B shows A's words and keeps it resolved. When A learns it, B resolves it, and C rewords it, deleting B opens it with C's words. `MemoryWordingTest` tests these chains.
+- The ambiguous case, and the plain answer chosen: A learns, B rewords, and C only mentions it. Deleting B shows A's words, because C changed nothing. Deleting both A and B, in either order, shows B's words, because those were the words when C, the only call left, mentioned the memory.
+- A memory from a file written before this change has no wordings. Each of its sources then counts as a call that set its current words, so a delete keeps today's words, as before. A later reword or resolve of it can be undone.
+- A memory mentioned on every call would keep a wording for each call. Each write drops wordings from calls older than a year (`KEPT_FOR`), but keeps the wordings that set the shown words and, for an issue, the shown state. `MemoryWordingAgeTest` tests this.
+- `KnownCars` is a port in `shared/voice` that `OttoApplication.kt` builds over the garage. `DistillJob` checks it before it sends a call, so a deleted car's calls never reach the model, and `MemoryBook` checks it again under its lock before it saves a distil, so a distil for a car deleted meanwhile saves nothing. Either way the call is marked `Skipped`. Deleting a car calls `CallMemory.forgetCar`.
+- A memory file that does not parse is set aside through `UnreadableCopy` at the next write, as the call history does, and the copy is dropped after 30 days. A file that cannot be read is read again, never set aside.
+- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/cluster.md).
+- The prototype came after the code. Kevin reviewed it on 2026-12-15, on #327, approved the wording as shown, and accepted every pick. His rulings there:
+  - Forgetting one item stays a single tap, with an Undo toast in place of a confirm. Undo puts the item back exactly, unless its call was deleted meanwhile. Undo also brings back nothing from a call the ledger no longer holds, or for a car deleted meanwhile, and leaving the screen ends the Undo.
+  - Deleting a call undoes what that call changed. See the source tracking rule above.
+  - The set-aside copy of a damaged memory file is kept for 30 days, on the phone only.
+  - The server keeps the count of distil runs until the install is deleted.
+  - Turning the switch off discards the calls still waiting to be distilled.
+  - The privacy policy states how Google handles what the distil sends, from Google's paid Gemini API terms.
+  - The line under Delete my data names the notes, and a car delete whose notes cannot be cleared says "Otto deleted the car but couldn't clear its notes."
 
 ### Later slices
 

@@ -274,7 +274,7 @@ class ModelAndToolsTest {
         val model = model(listOf(ModelEvent.Text("Noted.")))
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val answerer = answerer(model, tools)
-        answerer.warmUp(FakeMemory().recall())
+        answerer.warmUp(FakeMemory())
         answerer.answer(ModelMessage.UserSaid("Any codes?")).words()
         tools.snapshot = gtiClearAfterARepair
         answerer.answer(ModelMessage.UserSaid("And now?")).words()

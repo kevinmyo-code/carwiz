@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.runTest
 class MemoryDeletesTest {
     private val file = FakeMemoryFile()
     private val log = mutableListOf<String>()
-    private val book = MemoryBook(file, { today }, VoiceLog { log += it })
+    private val book = MemoryBook(file, FakeUnreadableCopy(), { today }, VoiceLog { log += it })
 
     private fun said(started: Instant, words: String) = aCall(started).copy(
         garageCar = PastCallCar.Own(gtiId),
@@ -28,17 +28,17 @@ class MemoryDeletesTest {
     @Test
     fun aDeletedCallStaysSkippedWhenItsRunningDistilFailsAfterwards() = runTest {
         book.track(shake)
-        book.skipped(shake.started, DistillJob.CALL_DELETED)
+        book.skipped(shake.started, MemoryStore.CALL_DELETED)
         book.failed(shake.started, "timeout")
-        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), ledger()[shake.started])
+        assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), ledger()[shake.started])
     }
 
     @Test
     fun aDeletedCallLearnsNothingWhenItsRunningDistilFinishesAfterwards() = runTest {
         book.track(shake)
-        book.skipped(shake.started, DistillJob.CALL_DELETED)
-        book.distilled(shake, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))))
-        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), ledger()[shake.started])
+        book.skipped(shake.started, MemoryStore.CALL_DELETED)
+        book.distilled(shake, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph")))) { true }
+        assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), ledger()[shake.started])
         assertEquals(emptyList(), book.kept()!!.memories)
     }
 
@@ -46,19 +46,19 @@ class MemoryDeletesTest {
     fun deletingEveryCallSkipsEveryCallInTheLedger() = runTest {
         book.track(shake)
         book.track(brakes)
-        assertTrue(book.skippedAll(DistillJob.CALL_DELETED))
-        assertEquals(listOf(DistillState.Skipped(DistillJob.CALL_DELETED)), ledger().values.distinct())
+        assertTrue(book.forgetAllCalls())
+        assertEquals(listOf(DistillState.Skipped(MemoryStore.CALL_DELETED)), ledger().values.distinct())
         assertEquals(emptyList(), (book.recall() as Recall.Known).unread)
     }
 
     @Test
     fun aWipeDeletesTheFileAndRemembersNothing() = runTest {
         book.track(shake)
-        book.distilled(shake, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))))
+        book.distilled(shake, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph")))) { true }
         assertTrue(book.wipe())
         assertNull(file.text)
         assertEquals(Recall.Known.Nothing, book.recall())
-        assertEquals(Recall.Known.Nothing, MemoryBook(file, { today }, VoiceLog {}).apply { load() }.recall())
+        assertEquals(Recall.Known.Nothing, MemoryBook(file, FakeUnreadableCopy(), { today }, VoiceLog {}).apply { load() }.recall())
     }
 
     @Test

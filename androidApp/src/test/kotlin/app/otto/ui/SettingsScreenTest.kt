@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -31,12 +33,17 @@ class SettingsScreenTest {
 
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
+    private val rememberChoices = mutableListOf<Boolean>()
+    private var memoryOpened = 0
+    private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
+    private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
 
     private fun show(
         appearance: Appearance,
         dark: Boolean = false,
         helpImprove: Boolean = true,
+        remembers: Boolean = true,
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
         OttoTheme(dark) {
@@ -45,6 +52,9 @@ class SettingsScreenTest {
                 onChoose = { chosen += it },
                 helpImprove = helpImprove,
                 onHelpImprove = { helpChoices += it },
+                remembers = remembers,
+                onRemembers = { rememberChoices += it },
+                onOpenMemory = { memoryOpened++ },
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
@@ -82,8 +92,7 @@ class SettingsScreenTest {
     fun helpImproveOttoSaysWhetherItIsOn() {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo()
-        compose.onNode(isToggleable()).assertIsOn()
-        compose.onNodeWithText("ON").assertExists()
+        compose.onNode(helpImproveRow).assertIsOn().assert(hasText("ON"))
     }
 
     @Test
@@ -96,8 +105,7 @@ class SettingsScreenTest {
     @Test
     fun tappingHelpImproveOttoWhenOffTurnsItOn() {
         show(Appearance.FollowSystem, helpImprove = false)
-        compose.onNode(isToggleable()).assertIsOff()
-        compose.onNodeWithText("OFF").assertExists()
+        compose.onNode(helpImproveRow).assertIsOff().assert(hasText("OFF"))
         compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
         assertEquals(listOf(true), helpChoices)
     }
@@ -124,6 +132,28 @@ class SettingsScreenTest {
     fun theLightThemeDrawsTheGreyWhitePage() {
         show(Appearance.Light, dark = false)
         compose.activity.screen("settings-light").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    fun rememberBetweenCallsSaysWhetherItIsOnAndTurnsOff() {
+        show(Appearance.FollowSystem, remembers = true)
+        compose.onNode(rememberRow).performScrollTo().assertIsOn().assert(hasText("ON")).performClick()
+        assertEquals(listOf(false), rememberChoices)
+    }
+
+    @Test
+    fun rememberBetweenCallsTurnsOnWhenOff() {
+        show(Appearance.FollowSystem, remembers = false)
+        compose.onNode(rememberRow).performScrollTo().assertIsOff().assert(hasText("OFF")).performClick()
+        assertEquals(listOf(true), rememberChoices)
+    }
+
+    @Test
+    fun whatOttoRemembersOpensFromYourDataBesideDeleteMyData() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Delete my data").performScrollTo().assertExists()
+        compose.onNodeWithText("What Otto remembers").performScrollTo().performClick()
+        assertEquals(1, memoryOpened)
     }
 
     @Test

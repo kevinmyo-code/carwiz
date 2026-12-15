@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
 import app.otto.car.callCar
@@ -51,6 +52,7 @@ fun OttoApp(
     viewModel: GarageViewModel,
     calls: CallViewModel,
     history: PastCallsViewModel,
+    memory: MemoryViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
     units: Units,
@@ -59,6 +61,8 @@ fun OttoApp(
     onChooseAppearance: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    remembers: Boolean,
+    onRemembers: (Boolean) -> Unit,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,6 +74,7 @@ fun OttoApp(
     val link by viewModel.link.collectAsStateWithLifecycle()
     val held by viewModel.held.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
+    val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
@@ -132,6 +137,9 @@ fun OttoApp(
                         onChooseAppearance,
                         helpImprove,
                         onHelpImprove,
+                        remembers,
+                        onRemembers,
+                        onOpenMemory = { route = Route.Memory },
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
@@ -139,6 +147,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
+                    route == Route.Memory -> MemoryRoute(memory, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
                         onSave = { name, vin ->
                             viewModel.addCar(name, vin)
@@ -210,6 +219,7 @@ fun OttoApp(
                 }
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
+            memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)

@@ -16,7 +16,7 @@ import kotlinx.coroutines.yield
 
 class CallHistoryTest {
     private val file = FakePastCallsFile()
-    private val copy = FakeUnreadableCallsCopy()
+    private val copy = FakeUnreadableCopy()
     private val log = mutableListOf<String>()
 
     private fun history(now: Instant = today) = CallHistory(file, copy, { now }, VoiceLog { log += it })

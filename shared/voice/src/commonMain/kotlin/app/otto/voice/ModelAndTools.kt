@@ -42,7 +42,7 @@ class ModelAndTools(
     private var wordlessTag: ToneRead? = null
     private var cue: CueRead? = null
 
-    override suspend fun warmUp(recall: Recall) = model.warmUp(recall)
+    override suspend fun warmUp(memory: Memory) = model.warmUp(memory)
 
     override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 

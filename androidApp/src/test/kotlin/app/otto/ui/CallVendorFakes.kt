@@ -49,7 +49,7 @@ private class HeardNothing : SpeechToText {
 }
 
 private class ReadsTheCodes : LanguageModel {
-    override suspend fun warmUp(recall: Recall) = Unit
+    override suspend fun warmUp(memory: Memory) = Unit
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val car = request.car as CarSnapshot.Scanned
