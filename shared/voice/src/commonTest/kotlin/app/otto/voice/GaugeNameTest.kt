@@ -9,7 +9,20 @@ class GaugeNameTest {
     private val live = LiveWindow(
         secondsIn(10),
         LiveState.Sampling(emptyList()),
-        listOf("engine speed", "engine load", "coolant temperature", "intake air temperature", "short term fuel trim bank 1", "long term fuel trim bank 1").map(::series),
+        listOf(
+            "engine speed",
+            "engine load",
+            "coolant temperature",
+            "intake air temperature",
+            "short term fuel trim bank 1",
+            "long term fuel trim bank 1",
+            "short term fuel trim bank 2",
+            "long term fuel trim bank 2",
+            "oxygen sensor bank 1 sensor 1",
+            "oxygen sensor bank 1 sensor 2",
+            "fuel level",
+            "vehicle speed",
+        ).map(::series),
     )
 
     private fun named(words: String) = GaugeLook.named(live, words)?.name
@@ -22,12 +35,27 @@ class GaugeNameTest {
 
     @Test
     fun theFullNameFindsItsValue() {
-        assertEquals("long term fuel trim bank 1", named("What did the long term fuel trim do?"))
+        assertEquals("long term fuel trim bank 1", named("What did the long term fuel trim bank 1 do?"))
         assertEquals("engine speed", named("Check the engine speed for me."))
     }
 
     @Test
+    fun theFullNameOfASecondBankOrSensorFindsThatOne() {
+        assertEquals("long term fuel trim bank 2", named("Your long term fuel trim bank 2 is at plus eight."))
+        assertEquals("short term fuel trim bank 2", named("Short term fuel trim bank 2 looks steady."))
+        assertEquals("oxygen sensor bank 1 sensor 2", named("The oxygen sensor bank 1 sensor 2 is switching slowly."))
+        assertEquals("oxygen sensor bank 1 sensor 1", named("Oxygen sensor bank 1 sensor 1 looks normal."))
+    }
+
+    @Test
+    fun oneWordThatManyValuesShareShowsNoGauge() {
+        assertEquals(null, named("How's your oil level?"))
+        assertEquals(null, named("Is my vehicle safe?"))
+    }
+
+    @Test
     fun wordsThatFitTwoValuesEquallyShowNoGauge() {
+        assertEquals(null, named("What did the long term fuel trim do?"))
         assertEquals(null, named("How's the engine?"))
         assertEquals(null, named("What's the temperature?"))
     }
