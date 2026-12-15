@@ -28,15 +28,15 @@ class PastCallsViewModel(private val history: CallHistory, private val uploader:
 
     fun delete(call: PastCall) {
         viewModelScope.launch {
-            memory.deleted(call.started)
-            if (uploader.deleteCall(call.started) == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallNotDeleted)
+            val forgot = memory.deleted(call.started)
+            if (uploader.deleteCall(call.started) == DeleteOutcome.NotDeleted || !forgot) show(PastCallsNotice.CallNotDeleted)
         }
     }
 
     fun deleteAll() {
         viewModelScope.launch {
-            memory.deletedAll()
-            if (uploader.deleteAllCalls() == DeleteOutcome.NotDeleted) show(PastCallsNotice.CallsNotDeleted)
+            val forgot = memory.deletedAll()
+            if (uploader.deleteAllCalls() == DeleteOutcome.NotDeleted || !forgot) show(PastCallsNotice.CallsNotDeleted)
         }
     }
 

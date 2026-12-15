@@ -74,10 +74,12 @@ class PastCallsViewModelTest {
     private val uploader = TranscriptUploader(history, server, MutableStateFlow(false), VoiceLog {})
     private val memoryFile = object : MemoryFile {
         var text: String? = null
+        var full = false
 
         override suspend fun read(): String? = text
 
         override suspend fun write(text: String) {
+            check(!full) { "disk full" }
             this.text = text
         }
 
@@ -208,6 +210,30 @@ class PastCallsViewModelTest {
         viewModel.delete(talked)
         runCurrent()
         assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
+        assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
+    }
+
+    @Test
+    fun aCallWhoseMemoriesCannotBeForgottenIsStillDeletedAndSaysSo() = runTest(main) {
+        val talked = call.copy(lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes", it.seconds) })
+        val viewModel = viewModelWithOneCall(talked)
+        book.track(talked)
+        memoryFile.full = true
+        viewModel.delete(talked)
+        runCurrent()
+        assertEquals(PastCallsNotice.CallNotDeleted, viewModel.toast.value?.notice)
+        assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
+    }
+
+    @Test
+    fun callsWhoseMemoriesCannotBeForgottenAreStillDeletedAndSaySo() = runTest(main) {
+        val talked = call.copy(lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes", it.seconds) })
+        val viewModel = viewModelWithOneCall(talked)
+        book.track(talked)
+        memoryFile.full = true
+        viewModel.deleteAll()
+        runCurrent()
+        assertEquals(PastCallsNotice.CallsNotDeleted, viewModel.toast.value?.notice)
         assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
     }
 

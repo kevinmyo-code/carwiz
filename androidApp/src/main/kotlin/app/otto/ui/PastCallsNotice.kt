@@ -6,7 +6,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private val FAILURE_SHOWN_FOR = 4.seconds
+val FAILURE_SHOWN_FOR = 4.seconds
 
 enum class PastCallsNotice(@StringRes val text: Int, val shownFor: Duration) {
     Saved(R.string.call_saved, 2_600.milliseconds),
