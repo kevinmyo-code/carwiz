@@ -155,7 +155,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
 
-    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS) storedCallMemory() else NoCallMemory }
+    protected open val reachesGemini: Boolean get() = geminiRoute != null
+
+    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS && reachesGemini) storedCallMemory() else NoCallMemory }
 
     private fun storedCallMemory(): CallMemory {
         val log = voiceLog(debugLog)

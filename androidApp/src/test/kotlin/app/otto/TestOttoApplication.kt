@@ -5,7 +5,7 @@ import app.otto.gemini.GeminiRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-class TestOttoApplication : OttoApplication() {
+open class TestOttoApplication : OttoApplication() {
     override val geminiRoute: GeminiRoute? get() = null
 
     override val pastCallsWork: CoroutineDispatcher get() = Dispatchers.Unconfined

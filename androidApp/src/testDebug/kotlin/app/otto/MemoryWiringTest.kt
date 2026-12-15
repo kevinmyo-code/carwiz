@@ -10,15 +10,19 @@ import app.otto.voice.Recall
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.VendorWiring
 import app.otto.voice.VoiceLog
+import app.otto.voice.demo.NoCallMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = MemoryTestApplication::class)
 class MemoryWiringTest {
     private val app = ApplicationProvider.getApplicationContext<OttoApplication>()
 
@@ -53,5 +57,12 @@ class MemoryWiringTest {
     @Test
     fun aBuildWithADirectKeyDistilsThroughGemini() {
         assertIs<GeminiCallDistiller>(VendorWiring(GeminiRoute.Direct("not-a-real-key")).callDistiller(app, VoiceLog {}))
+    }
+
+    @Test
+    @Config(application = TestOttoApplication::class)
+    fun aDemoBuildWithNoGeminiRouteRemembersNothing() = runBlocking {
+        assertSame(NoCallMemory, app.callMemory)
+        assertEquals(Recall.Off, app.callMemory.recall.recall())
     }
 }

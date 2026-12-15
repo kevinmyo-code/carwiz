@@ -2,6 +2,7 @@ package app.otto.release
 
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import app.otto.MemoryTestApplication
 import app.otto.OttoApplication
 import app.otto.storage.MemoryFolder
 import app.otto.voice.AudioMode
@@ -16,8 +17,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = MemoryTestApplication::class)
 class ReleaseMemoryTest {
     private val app = ApplicationProvider.getApplicationContext<OttoApplication>()
 
