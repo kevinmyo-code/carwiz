@@ -5,6 +5,7 @@ internal object CodeMention {
     private const val SYSTEMS = "pbcu"
     private const val PLURAL = 's'
     private val word = Regex("[a-z0-9]+")
+    private val pause = Regex("[.,;:!?]")
     private val code = Regex("[pbcu][0-9a-f]{4}")
     private val ones = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
     private val teens = listOf("ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
@@ -20,9 +21,9 @@ internal object CodeMention {
         return said.mapNotNull { named -> codes.firstOrNull { it.code.equals(named, ignoreCase = true) } }.distinct()
     }
 
-    private fun spelled(text: String): List<String> {
-        val parts = digits(word.findAll(text.lowercase()).map { it.value }.toList())
-        return parts.indices.mapNotNull { start -> joinedFrom(parts, start) }
+    private fun spelled(text: String): List<String> = text.lowercase().split(pause).flatMap { clause ->
+        val parts = digits(word.findAll(clause).map { it.value }.toList())
+        parts.indices.mapNotNull { start -> joinedFrom(parts, start) }
     }
 
     private fun digits(words: List<String>): List<String> {
