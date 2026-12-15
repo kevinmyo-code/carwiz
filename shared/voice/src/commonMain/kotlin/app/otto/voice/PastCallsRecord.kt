@@ -35,8 +35,9 @@ internal data class PastCallRecord(
     val tools: List<String> = emptyList(),
     val training: TrainingCopy = TrainingCopy.Withheld,
     val carId: String? = null,
+    val carKind: CarKindRecord? = null,
 ) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, carId?.let(::CarId))
+    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar())
 
     companion object {
         fun of(call: PastCall) = PastCallRecord(
@@ -47,8 +48,17 @@ internal data class PastCallRecord(
             call.tools,
             call.training,
             call.carId?.value,
+            CarKindRecord.entries.firstOrNull { it.car == call.garageCar },
         )
     }
+
+    private fun garageCar(): PastCallCar = carKind?.car ?: carId?.let { PastCallCar.Own(CarId(it)) } ?: PastCallCar.NoCar
+}
+
+@Serializable
+internal enum class CarKindRecord(val car: PastCallCar) {
+    Guest(PastCallCar.Guest),
+    Changed(PastCallCar.Changed),
 }
 
 @Serializable

@@ -16,7 +16,7 @@ class MemoryDeletesTest {
     private val book = MemoryBook(file, { today }, VoiceLog { log += it })
 
     private fun said(started: Instant, words: String) = aCall(started).copy(
-        carId = gtiId,
+        garageCar = PastCallCar.Own(gtiId),
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, words, 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 9.seconds)),
     )
 

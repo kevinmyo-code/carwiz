@@ -5,6 +5,7 @@ import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryKind
 import app.otto.voice.PastCall
+import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
@@ -38,7 +39,7 @@ class DistilWireTest {
         car = "GTI",
         length = 2.minutes,
         lines = listOf(PastLine.Said(Who.User, "My car shakes above 60 on the highway", 1.seconds), PastLine.Said(Who.Otto, "How long has it done that?", 4.seconds), PastLine.Said(Who.User, "A week", 8.seconds)),
-        carId = CarId("gti"),
+        garageCar = PastCallCar.Own(CarId("gti")),
     )
 
     private fun distiller(wait: kotlin.time.Duration = GeminiCallDistiller.WAIT) =

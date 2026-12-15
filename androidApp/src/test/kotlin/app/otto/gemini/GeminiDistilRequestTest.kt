@@ -7,6 +7,7 @@ import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryId
 import app.otto.voice.MemoryKind
 import app.otto.voice.PastCall
+import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine.Who
@@ -28,7 +29,7 @@ class GeminiDistilRequestTest {
 
     private fun said(who: Who, text: String) = PastLine.Said(who, text, 1.seconds)
 
-    private fun call(lines: List<PastLine>, carId: CarId? = gti) = PastCall(at, "GTI", 3.minutes, lines, carId = carId)
+    private fun call(lines: List<PastLine>, garageCar: PastCallCar = PastCallCar.Own(gti)) = PastCall(at, "GTI", 3.minutes, lines, garageCar = garageCar)
 
     private fun asked(call: PastCall, known: List<Remembered> = emptyList()): String {
         val contents = GeminiDistilRequest.body(call, known).getValue("contents").jsonArray.single().jsonObject
@@ -63,7 +64,7 @@ class GeminiDistilRequestTest {
 
     @Test
     fun aCallOnNoGarageCarSaysSo() {
-        val text = asked(call(listOf(said(Who.User, "My friend's car")), carId = null))
+        val text = asked(call(listOf(said(Who.User, "My friend's car")), garageCar = PastCallCar.NoCar))
         assertTrue("Car: none in the garage" in text, text)
         assertFalse("GTI" in text, text)
     }

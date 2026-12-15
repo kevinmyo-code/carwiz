@@ -11,7 +11,12 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     fun tracked(call: PastCall): MemoryStore {
         if (call.started in ledger) return this
         val said = call.lines.count { it is PastLine.Said && it.who == TranscriptLine.Who.User }
-        val state = if (said < LEAST_USER_LINES) DistillState.Skipped("fewer than $LEAST_USER_LINES lines from the user") else DistillState.Pending(attempts = 0)
+        val state = when {
+            call.garageCar == PastCallCar.Guest -> DistillState.Skipped(GUEST_CAR)
+            call.garageCar == PastCallCar.Changed -> DistillState.Skipped(CAR_CHANGED)
+            said < LEAST_USER_LINES -> DistillState.Skipped("fewer than $LEAST_USER_LINES lines from the user")
+            else -> DistillState.Pending(attempts = 0)
+        }
         return copy(ledger = ledger + (call.started to state))
     }
 
@@ -58,6 +63,8 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     companion object {
         const val LEAST_USER_LINES = 2
         const val MOST_ATTEMPTS = 3
+        const val GUEST_CAR = "the call was about a guest car"
+        const val CAR_CHANGED = "the garage car changed during the call"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())
     }

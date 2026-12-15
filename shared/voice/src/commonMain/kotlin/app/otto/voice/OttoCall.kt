@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import app.otto.model.CarId
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -101,7 +100,7 @@ class OttoCall(
 
     fun length(): Duration = lasted ?: started.elapsedNow()
 
-    fun carId(): CarId? = carTools.carToRemember()
+    fun carToRemember(): PastCallCar = carTools.carToRemember()
 
     fun toolsRan(): List<String> = tools.value.toList()
 

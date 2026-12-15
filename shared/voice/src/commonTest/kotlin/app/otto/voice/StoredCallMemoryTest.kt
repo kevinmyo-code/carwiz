@@ -20,7 +20,7 @@ class StoredCallMemoryTest {
     private val book = MemoryBook(file, { today }, log)
     private val history = CallHistory(pastCalls, FakeUnreadableCallsCopy(), { today }, log)
     private val shake = aCall(today - 1.hours).copy(
-        carId = gtiId,
+        garageCar = PastCallCar.Own(gtiId),
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes above 60 on the highway", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),
     )
     private val learnsTheShake = CallDistiller { _, _ -> Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway"))) }

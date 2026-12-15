@@ -17,7 +17,7 @@ class DistillJobTest {
     private var onACall = false
 
     private fun talk(started: kotlin.time.Instant, said: String) = aCall(started).copy(
-        carId = gtiId,
+        garageCar = PastCallCar.Own(gtiId),
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),
     )
 

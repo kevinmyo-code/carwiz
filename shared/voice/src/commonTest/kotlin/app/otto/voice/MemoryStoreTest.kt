@@ -10,7 +10,7 @@ import kotlin.time.Instant
 
 class MemoryStoreTest {
     private fun talk(started: Instant, userLines: Int = 2) = aCall(started).copy(
-        carId = gtiId,
+        garageCar = PastCallCar.Own(gtiId),
         lines = (1..userLines).map { PastLine.Said(Who.User, "Line $it", it.seconds) },
     )
 
@@ -23,6 +23,18 @@ class MemoryStoreTest {
         val store = pending(short, long)
         assertTrue(store.ledger.getValue(short.started) is DistillState.Skipped)
         assertEquals(listOf(long.started), store.pending)
+    }
+
+    @Test
+    fun aGuestCarCallIsNeverDistilledSoAFriendsCarNeverBecomesAUserFact() {
+        val guest = talk(today).copy(garageCar = PastCallCar.Guest)
+        assertEquals(DistillState.Skipped(MemoryStore.GUEST_CAR), pending(guest).ledger[guest.started])
+    }
+
+    @Test
+    fun aCallWhoseGarageCarChangedIsNeverDistilled() {
+        val changed = talk(today).copy(garageCar = PastCallCar.Changed)
+        assertEquals(DistillState.Skipped(MemoryStore.CAR_CHANGED), pending(changed).ledger[changed.started])
     }
 
     @Test
