@@ -1,8 +1,8 @@
 # Proposal: team workflow
 
-Status: decided on 2026-12-11. Kevin approved it on 2026-12-11, then changed the method to checkpoint sprints the same day. The decision is recorded in [the open decisions](../open-decisions.md). The steps under "What changes after approval" that are not done yet are listed there.
+Status: decided on 2026-12-11. Kevin approved it on 2026-12-11, then changed the method to checkpoint sprints the same day. The decision is recorded in [the open decisions](../open-decisions.md).
 
-This page answers the first row of the open decisions. It recommends the method, the branching model, the review rules, the definition of done, and the tracker. Kevin gave four constraints, and the proposal keeps all of them:
+Kevin gave four constraints, and the workflow keeps all of them:
 
 - pstack already covers the lead developer and the junior developers, so the team adds no other orchestrator.
 - Kevin is the product manager. He settles open decisions and owns priorities.
@@ -50,14 +50,12 @@ The team uses no estimates and no velocity. The checkpoint says when a sprint is
 Use two long-lived branches. Kevin changed the branching to this model on 2026-12-11.
 
 - `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
-- `master` is the release branch. It takes only a pull request from `dev`. Kevin approves that merge, and the deploy pipeline releases from `master`.
-- Nobody pushes to `dev` or `master` directly, and nobody force-pushes them.
+- `master` is the release branch. Kevin approves the merge from `dev`, and the deploy pipeline releases from `master`.
 - When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
 - Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
-- GitHub holds at most 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised the cap from 3 on 2026-12-12. GitHub deletes a branch when its pull request merges. A session deletes its own branch when its pull request is abandoned. No finished branch stays on GitHub.
-- The repository setting **Automatically delete head branches** removes a branch when its pull request merges. A cloud session cannot delete a branch itself, so it asks Kevin to delete an abandoned one.
+- The branch cap is 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised it from 3 on 2026-12-12. `CLAUDE.md` holds the push and branch rules.
 
-The `protect-dev-master` ruleset requires a pull request and a passing `checks` workflow on `dev` and `master`, and blocks force-pushes and deletion. GitHub does not enforce it while the private repository is on GitHub Free. Until then, the `direct-push` workflow fails on any commit on `dev` or `master` that did not come through a merged pull request.
+The `protect-dev-master` ruleset requires a pull request and a passing `repo-check` job on `dev` and `master`, and blocks force-pushes and deletion. The `direct-push` workflow also fails on any commit on `dev` or `master` that did not come through a merged pull request.
 
 ## Review rules
 
@@ -70,24 +68,7 @@ Kevin ruled on 2026-12-11 that a CI pass is enough to merge into `dev`.
 
 ### The QA round
 
-Kevin starts a fresh cloud session with a fixed QA prompt and the pull request number. After approval, the prompt goes in `docs/qa-review.md`, so every round uses the same words.
-
-The QA session reads these:
-
-- The pull request title, body, and diff.
-- The CI results.
-- The ticket that the pull request links, for the acceptance criteria.
-- The repository at the head commit, including `CLAUDE.md` and the rules it names.
-
-The QA session does not read the lead developer's transcript, subagent reports, or `.scratch/` notes other than the linked spec. Nobody briefs it.
-
-The QA session does these checks:
-
-1. It checks out the head commit and runs the tests and `python tools/checks/repo_check.py` itself. It does not trust the CI summary alone.
-2. It checks each acceptance criterion against a test or a manual step that it runs.
-3. It tries the cases the diff does not test, such as empty input, a lost adapter connection, or a denied permission.
-4. It checks the `CLAUDE.md` rules, such as no comments in code and no keys in the diff.
-5. It posts one pull request review with the `COMMENT` event. The first line is `QA: pass` or `QA: fail`, then the head commit, then each finding with a file and a line.
+Kevin starts a fresh cloud session with [the QA prompt](../qa-review.md) and the pull request number, so every round uses the same words and nobody briefs the reviewer.
 
 A QA session cannot approve the pull request on GitHub. Every session acts as Kevin's GitHub account, and GitHub does not let an author approve their own pull request. The review comment is the record.
 
@@ -105,8 +86,7 @@ Two levers can follow once the loop works:
 A ticket is done when every item holds:
 
 - Each acceptance criterion has a test, and the test passes. A test that needs a device ran on the laptop, and the pull request says so.
-- `python tools/checks/repo_check.py` passes.
-- The code has no comments, checked with `/no-comments`. `/deslop` ran before the commit.
+- `/deslop` ran before the commit, and `/no-comments` ran before review.
 - A durable fact or decision that the ticket made is written in `docs/`.
 - The QA verdict at the head commit is a pass.
 - The lead developer merged the pull request into `dev` once QA passed and CI was green, and the ticket is closed.
@@ -123,18 +103,9 @@ Use GitHub Issues for tickets. Keep wayfinder maps and specs in `.scratch/`.
 | A cloud session reads and writes tickets | Yes, with `gh api`. | Yes. |
 | Wayfinder works without changes | No. | Yes. |
 
-The issues are private, like the code. A ticket still holds no personal data, no device logs, and no keys.
-
-After approval, `.claude/skills/issue-tracker.md` changes to say that tickets are GitHub Issues and that maps and specs stay in `.scratch/`.
+The issues are public, like the code, so a ticket holds no personal data, no device logs, and no keys.
 
 ## What this proposal does not decide
 
 - Where decisions are recorded. That is its own row in the open decisions.
 - Whether `@claude` runs in issues and pull requests. That is its own row, and the QA round does not need it.
-
-## What changes after approval
-
-1. Done on 2026-12-11. Record the decision under "Decided" in the open decisions, and remove the first row and the tracker row.
-2. Done on 2026-12-11, but not enforced on GitHub Free for a private repository. The `direct-push` workflow stands in. See issue #2.
-3. Done. `docs/qa-review.md` holds the QA prompt.
-4. Update `.claude/skills/issue-tracker.md` and the "How we build" section of `CLAUDE.md`. Both are done.

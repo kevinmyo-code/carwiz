@@ -5,33 +5,22 @@ Run it before you push. CI runs the same command.
 
 	python tools/checks/repo_check.py
 
-It checks tracked files only (`git ls-files`):
-1. No secret file is tracked, such as `local.properties` or a keystore.
-2. No tracked text file holds a key, a private key block, or a path into a user's home folder.
-3. Every JSON file under `.claude/`, and `.mcp.json`, parses.
-4. Every `tools/...` or `scripts/...` path named in a hook command exists.
-5. Every `mcp__<server>__` tool named in `.claude/` has that server in `.mcp.json`.
-6. Every skill folder has a `SKILL.md` whose `name` matches the folder.
-7. Every relative link in the skills and in `docs/` points at a file that exists.
-8. No source file is longer than the hard cap in `.claude/rules/code-structure.md`.
-9. Shared common code imports no Android or vendor SDK, and each shared module imports only the modules it may use.
-10. Every Gemini model that the app's Gemini adapters name is on the backend relay's allowlist.
-11. Kotlin and Ruby source carries no comment, except one that starts with the kept-comment marker,
-    or a shebang or magic comment that Ruby itself reads.
-    Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
-12. No Kotlin or Ruby class, object, interface, module, or file name uses a catch-all word such as `Manager`.
-13. No string literal in `shared/voice` common code names Otto in the third person, except the phrases in
-    `THIRD_PERSON_ALLOWED` in `third_person.py`.
+It checks tracked files only (`git ls-files`). Each `check_` call in `main` is one rule, and each failure
+message names the fix. Ruby source is read by Ruby's own parser, so `ruby` must be on PATH.
 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+from agent_models import check_agent_models
+from master_base import check_master_base
+from recordings import check_recordings
 from source_reading import read_sources
 from third_person import check_third_person
 
@@ -275,9 +264,9 @@ def check_shared_imports(files, fail):
 				continue
 			name = found.group(1)
 			if source_set.startswith("common") and name.startswith(PLATFORM_IMPORTS):
-				fail(path, number, f"imports `{name}`. Shared common code takes no Android or vendor SDK import.")
+				fail(path, number, f"imports `{name}`. Shared common code takes no Android or vendor SDK import. Put the vendor behind a port that shared code owns.")
 			elif name.startswith("app.otto.") and name.split(".")[2] not in allowed:
-				fail(path, number, f"imports `{name}`. shared/{module} may import only {', '.join(allowed)}.")
+				fail(path, number, f"imports `{name}`. shared/{module} may import only {', '.join(allowed)}. To widen that, edit SHARED_MAY_IMPORT in this pull request and say why.")
 
 
 def check_shared_packages(files, fail):
@@ -351,11 +340,14 @@ def main():
 		failures.append(f"{path}:{line}: {message}" if line else f"{path}: {message}")
 
 	check_secret_files(files, fail)
+	check_recordings(files, fail)
+	check_master_base(os.environ, fail)
 	check_content(files, fail)
 	check_json(files, fail)
 	check_hook_paths(fail)
 	check_mcp_tools(files, fail)
 	check_skills(files, fail)
+	check_agent_models(ROOT, files, fail)
 	check_links(files, fail)
 	check_source_size(files, fail)
 	check_shared_packages(files, fail)
