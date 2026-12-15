@@ -27,7 +27,7 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 for look in dark light; do
   xcrun simctl ui "$device" appearance "$look"
-  for screen in home call; do
+  for screen in home call gauge; do
     xcrun simctl launch --terminate-running-process "$device" app.otto -OttoScreen "$screen"
     sleep 4
     xcrun simctl io "$device" screenshot "$out/$screen-$look.png"
