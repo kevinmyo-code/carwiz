@@ -57,18 +57,14 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private suspend fun readCodes(ready: ReadyAdapter, rules: DriveRules): Duration {
-        val found = mutableMapOf<CodeKind, List<DtcCode>>()
-        for (kind in CodeRule.KINDS) {
-            when (val reading = ready.codes(kind)) {
-                is Reading.Read -> found[kind] = reading.value
-                is Reading.NotRead -> {
-                    log("$kind codes not read for the drive: $reading")
-                    return WatchIntervals.SILENT_CAR_EVERY
-                }
-            }
-        }
-        hear(rules, DriveReading.Codes(found))
+        val found = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
+        if (found.isNotEmpty()) hear(rules, DriveReading.Codes(found))
         return WatchIntervals.CODES_EVERY
+    }
+
+    private suspend fun codesOf(ready: ReadyAdapter, kind: CodeKind): List<DtcCode>? = when (val reading = ready.codes(kind)) {
+        is Reading.Read -> reading.value
+        is Reading.NotRead -> null.also { log("$kind codes not read for the drive: $reading") }
     }
 
     private suspend fun readLive(ready: ReadyAdapter, rules: DriveRules) {

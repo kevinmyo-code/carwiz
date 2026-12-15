@@ -86,6 +86,16 @@ class DriveWatchTest {
     }
 
     @Test
+    fun aCarThatNeverAnswersForPendingCodesStillRaisesANewStoredCode() = runTest {
+        carSays("07" to "NO DATA")
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(misfireStored)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
     fun everyListenerHearsEachAlert() = runTest {
         val watch = connectedWatch()
         val heardToo = mutableListOf<DriveAlert>()

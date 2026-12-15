@@ -20,6 +20,9 @@ class DriveRulesTest {
     private fun codes(stored: List<String> = emptyList(), pending: List<String> = emptyList()) =
         rules.hear(DriveReading.Codes(mapOf(CodeKind.Stored to stored.map(::code), CodeKind.Pending to pending.map(::code))), clock.markNow())
 
+    private fun codesRead(vararg found: Pair<CodeKind, List<String>>) =
+        rules.hear(DriveReading.Codes(found.associate { (kind, texts) -> kind to texts.map(::code) }), clock.markNow())
+
     private fun live(vararg values: Pair<LivePid, Double>) = rules.hear(DriveReading.Live(values.toMap()), clock.markNow())
 
     private fun coolant(celsius: Double) = live(LivePid.CoolantTemperature to celsius)
@@ -81,6 +84,28 @@ class DriveRulesTest {
             newCodes("P0301" to CodeKind.Stored, "P0302" to CodeKind.Pending),
             codes(stored = listOf("P0301"), pending = listOf("P0302", "P0301")),
         )
+    }
+
+    @Test
+    fun aNewStoredCodeRaisesAnAlertWhenThePendingCodesAreNeverRead() {
+        codesRead(CodeKind.Stored to listOf("P0420"))
+        assertEquals(newCodes("P0301" to CodeKind.Stored), codesRead(CodeKind.Stored to listOf("P0420", "P0301")))
+    }
+
+    @Test
+    fun theFirstReadOfOneKindIsWhatTheCarHadOfThatKindAndTheOtherKindStillAlerts() {
+        codesRead(CodeKind.Stored to emptyList())
+        assertEquals(none, codesRead(CodeKind.Stored to emptyList(), CodeKind.Pending to listOf("P0171")))
+        assertEquals(newCodes("P0300" to CodeKind.Pending), codesRead(CodeKind.Pending to listOf("P0171", "P0300")))
+        after(2.minutes)
+        assertEquals(newCodes("P0301" to CodeKind.Stored), codesRead(CodeKind.Stored to listOf("P0301")))
+    }
+
+    @Test
+    fun aKindThatIsNotReadNeitherAlertsNorForgetsItsCodes() {
+        codes(stored = listOf("P0420"), pending = listOf("P0171"))
+        assertEquals(none, codesRead(CodeKind.Stored to listOf("P0420")))
+        assertEquals(none, codes(stored = listOf("P0420"), pending = listOf("P0171")))
     }
 
     @Test
