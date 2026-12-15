@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
@@ -8,18 +9,24 @@ import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
+import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
+import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.DistillJob
 import app.otto.voice.LoudnessVoiceActivity
+import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
-import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import kotlin.coroutines.cancellation.CancellationException
@@ -50,9 +57,16 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val screen = MainScope()
     private val clips = ClipPicker(PlaceholderClips, Random.Default)
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
-    private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = {}, now = Clock.System::now)
+    private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
+    private val remembering = DefaultsRemembers()
+    private val memory: CallMemory = storedMemory() ?: NoCallMemory
+    private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) }, now = Clock.System::now)
 
     val demoVoice: Boolean = route == null
+
+    init {
+        memory.start()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
@@ -103,7 +117,17 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoAdapterCarTools.noGuestReads, NoVehicleKnowledge, NothingRemembered, log, TimeZone::currentSystemDefault, start = car)
+        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoAdapterCarTools.noGuestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car)
+    }
+
+    private fun storedMemory(): CallMemory? {
+        val via = route ?: return null
+        val token = install ?: return null
+        val folder = PhoneFolder.unbackedUp(MEMORY)
+        val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
+        val distiller = GeminiCallDistiller(FoundationGeminiStream(http, via, token, log), log)
+        val distil = DistillJob(book, history, distiller, NoGarageCars, { current.onACall }, log)
+        return StoredCallMemory(book, distil, NoGarageCars, remembering.on, calls, log)
     }
 
     private fun vendors(): VoiceVendors {
@@ -117,5 +141,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+    }
+
+    private companion object {
+        const val PAST_CALLS = "past-calls"
+        const val MEMORY = "memory"
+        const val UNREADABLE = "unreadable.json"
     }
 }
