@@ -32,9 +32,9 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 | Leg | Model | Transport | Before Rails forwards it |
 | --- | --- | --- | --- |
-| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule. A turn already counted passes free within the [repeat rules](#repeated-turn-ids), so each tool round of a turn costs nothing. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
-| `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | A turn in `X-Otto-Turn` that was never counted is counted by the `POST /usage/turns` rule, so the greeting need not wait for the phone's count. Over the limit: `429`. A turn counted before must have been counted or repeated in the last 10 minutes, or `403`. No `X-Otto-Turn`: `400`. |
-| `live` | `gemini-transcribe-live-1`, and `gemini-3.5-transcribe-live` until every phone runs the new app | WebSocket | Today's turns must be under the limit, or `429`. The install holds at most 2 sockets at once. A third socket closes the install's oldest one. The first frame must be a `setup` for one of these models, or Rails closes the socket with `1008`. |
+| `model` | `gemini-3.5-flash-lite` | `POST`, server-sent events | Counts the turn named in `X-Otto-Turn` by the `POST /usage/turns` rule, against the cap that `X-Otto-Turn-Kind` names. See [alert turns](#alert-turns). A turn already counted passes free within the [repeat rules](#repeated-turn-ids), so each tool round of a turn costs nothing. Over the limit: `429`. No `X-Otto-Turn`: `400`. |
+| `speech` | `gemini-3.8-flash-tts` | `POST`, server-sent events | A turn in `X-Otto-Turn` that was never counted is counted by the `POST /usage/turns` rule, against the cap that `X-Otto-Turn-Kind` names, so the greeting need not wait for the phone's count. Over the limit: `429`. A turn counted before must have been counted or repeated in the last 10 minutes, or `403`. No `X-Otto-Turn`: `400`. |
+| `live` | `gemini-transcribe-live-1`, and `gemini-3.5-transcribe-live` until every phone runs the new app | WebSocket | Today's voice turns must be under the limit, or `429`. Alert turns do not count. The install holds at most 2 sockets at once. A third socket closes the install's oldest one. The first frame must be a `setup` for one of these models, or Rails closes the socket with `1008`. |
 
 - Rails reads a `POST` body whole, up to 20,000,000 bytes even when it is chunked, then streams Gemini's answer to the phone chunk by chunk. Puma corks the socket of a streamed answer on Linux, which holds a small chunk for up to 200 ms, so the relay uncorks it and each chunk leaves at once. A WebSocket is relayed frame by frame in both directions.
 - Rails relays Gemini's status and body. A Gemini that does not answer gets `504`. A stream that Gemini cuts short is cut short to the phone too, so the phone sees an error and never a clean empty answer. A WebSocket that Gemini refuses gets `502`.
@@ -154,6 +154,16 @@ A repeat past either limit is charged as a new turn. It counts against today's l
 The phone can reuse an id for a real question. It sends its guess under the next id before the final transcript, and if speech to text then fails, the next question reuses that id, perhaps much later. Charging the repeat answers that question. An app that resends one id still spends a daily turn for every 8 requests or every 10 minutes.
 
 A turn's row keeps the day of its latest charge and the number of charges on that day, and today's usage is the sum of today's charges. A charge on a new UTC day moves the row to that day. A free repeat does not, so a turn that starts just before midnight finishes its tool rounds after it.
+
+## Alert turns
+
+Kevin ruled on 2026-12-15, in #53, that the turns in which Otto speaks a driving alert have their own daily cap of 30 and do not count toward the user's voice turn limit.
+
+- The phone sends `X-Otto-Turn-Kind: alert` on the model and speech requests of an alert turn. A voice turn sends no `X-Otto-Turn-Kind`. Any value other than exactly `alert`, a missing header included, is a voice turn. So the header moves a turn from one cap to the other and never past both.
+- `TurnCap`, in `app/models/turn_cap.rb`, holds the two caps. `TurnCap::ALERT_DAILY_LIMIT` is the alert cap. It is a constant, not a setting like `DAILY_TURN_LIMIT`.
+- Each row of `usage_turns` keeps the `kind` its turn was first counted as, `user` or `alert`. A repeat or a charge again stays with that kind, whatever kind the later request names.
+- An alert turn past its cap gets `429` with `alert_turns_today` and `daily_alert_turn_limit`. That body does not hold `daily_turn_limit`, so the phone does not end the call with the limit line.
+- `POST /usage/turns` and `GET /install` count and report voice turns only.
 
 ## Turn records
 
