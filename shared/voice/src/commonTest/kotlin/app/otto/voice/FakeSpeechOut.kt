@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -27,7 +28,13 @@ class FakeSpeechOut(
 
     private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
 
-    override val playing: Boolean get() = clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
+    var broken = false
+
+    override val playing: Boolean
+        get() {
+            check(!broken) { "the speaker failed" }
+            return clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
+        }
 
     override fun ring() = Unit
 
@@ -48,7 +55,8 @@ class FakeSpeechOut(
         reply.collect {
             spoken += it.words
             tones += it.tone
-            onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.words.length, now, now + sentenceAudio) })
+            val queuedFor = if (replyAudioPlays) maxOf(0L, replyPlaysUntilMs - clock.nowMs).milliseconds else Duration.ZERO
+            onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.words.length, now + queuedFor, now + queuedFor + sentenceAudio) })
             if (replyAudioPlays) replyPlaysUntilMs = maxOf(replyPlaysUntilMs, clock.nowMs) + sentenceAudio.inWholeMilliseconds
             onAudio()
         }

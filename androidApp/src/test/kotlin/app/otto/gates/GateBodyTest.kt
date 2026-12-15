@@ -319,6 +319,12 @@ class GateBodyTest {
     }
 
     @Test
+    fun overheatingRaisedEarlierIsToldAsEarlier() {
+        val last = texts(contents(GateBody.of(noticed("[]", """[{"overheating_earlier": 117.0}]"""))).last())
+        assertTrue(last.any { "Earlier on this drive, coolant hit 243 °F" in it }, last.toString())
+    }
+
+    @Test
     fun overheatingIsNoticedWithoutTheWatchButOtherAlertsNeedIt() {
         noticed("[]", """[{"overheating": 117.0}]""")
         val refused = assertFailsWith<IllegalArgumentException> { noticed("[]", """[{"car_silent": true}]""") }
@@ -351,6 +357,17 @@ class GateBodyTest {
         val all = turns.flatMap(::texts)
         assertEquals(2, all.count { it.startsWith("The app's drive watch raised this") }, all.toString())
         assertTrue(all.none { "Your coolant just hit" in it }, all.toString())
+    }
+
+    @Test
+    fun aNoticedTurnHeardInPartKeepsOnlyTheHeardWords() {
+        val history = """[
+            {"noticed": [{"overheating": 117.0}], "heard": 34},
+            {"otto": "Your coolant just hit 243 degrees. Pull over when it's safe."}
+        ]"""
+        val all = contents(GateBody.of(noticed(history, """[{"overheating": 117.0}]"""))).flatMap(::texts)
+        assertTrue(all.any { it.trim() == "Your coolant just hit 243 degrees." }, all.toString())
+        assertTrue(all.none { "Pull over" in it }, all.toString())
     }
 
     @Test

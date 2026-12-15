@@ -35,7 +35,7 @@ class CallCoordinator(
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines, timer)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
-    private val holds = Channel<TurnEvent>(Channel.UNLIMITED)
+    private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
@@ -44,8 +44,8 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var openingOwed = false
     private var userTalking = false
-    private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.trySend(TurnEvent.NoticeDue) }
-    private val drives = DriveTurnCheck(textOnly) { holds.trySend(it) }
+    private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
+    private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
 
     suspend fun call() {
@@ -58,11 +58,12 @@ class CallCoordinator(
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
-            drives.cutOff(reply) { speechOut.playing }
+            val checked = runCatching { drives.cutOff(reply) { speechOut.playing } }
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
-            callState.value = end
+            callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
+            checked.getOrThrow()
         }
     }
 
@@ -72,7 +73,7 @@ class CallCoordinator(
 
     fun inject(words: String) {
         require(words.isNotBlank()) { "an injected turn needs words" }
-        holds.trySend(TurnEvent.Injected(words))
+        holds.send(TurnEvent.Injected(words))
     }
 
     fun show(photo: Photo) {
@@ -80,17 +81,17 @@ class CallCoordinator(
     }
 
     fun notice(turn: ModelMessage.AppNoticed.BluetoothAllowed) {
-        holds.trySend(TurnEvent.Noticed(turn))
+        holds.send(TurnEvent.Noticed(turn))
     }
 
-    fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.trySend(TurnEvent.Alerted(raised, promised)).isSuccess
+    fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.send(TurnEvent.Alerted(raised, promised))
 
     fun hold() {
-        holds.trySend(TurnEvent.Held)
+        holds.send(TurnEvent.Held)
     }
 
     fun resume() {
-        holds.trySend(TurnEvent.Resumed)
+        holds.send(TurnEvent.Resumed)
     }
 
     private suspend fun route() = coroutineScope {
@@ -102,6 +103,7 @@ class CallCoordinator(
         val saying = launch { speechToText.heardSoFar.collect(::heardSoFar) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
+            holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> {
                     answerer.interrupted()
@@ -192,8 +194,7 @@ class CallCoordinator(
     }
 
     private fun reportUnsaid() {
-        holds.close()
-        generateSequence { holds.tryReceive().getOrNull() }.forEach { event ->
+        holds.close().forEach { event ->
             when (event) {
                 is TurnEvent.Alerted -> notices.alerted(event.raised, event.promised)
                 is TurnEvent.Unsaid -> notices.unsaid(event.taken, event.failed)
@@ -270,7 +271,7 @@ class CallCoordinator(
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
         val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
-        val holding = launch { holds.receiveAsFlow().collect { send(it) } }
+        val holding = launch { holds.relay(::send) }
         heard.collect { send(it) }
         sending.cancel()
         holding.cancel()

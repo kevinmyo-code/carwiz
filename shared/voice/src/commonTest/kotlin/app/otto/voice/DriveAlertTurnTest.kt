@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runTest
 
 internal class DriveAlertTurnTest : CoordinatedCallTest() {
@@ -222,6 +223,21 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aHoldMidAlertTellsTheModelOnlyTheWordsTheUserHeard() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(13_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertEquals(listOf("You have ".length), call.answerer.heard, "heard ${call.answerer.heard}")
+    }
+
+    @Test
     fun aHoldAfterTheAlertWasHeardSpeaksItOnce() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
         call.raise(10_000, heat)
@@ -241,6 +257,28 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         call.raise(10_000, heat)
         call.coordinator.call()
         assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+    }
+
+    @Test
+    fun aSpeakerThatFailsAtHangUpStillReportsTheAlertAndEndsTheCall() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        var ended: Throwable? = null
+        val calling = launch {
+            try {
+                call.coordinator.call()
+            } catch (e: Throwable) {
+                ended = e
+            }
+        }
+        delay(11_000)
+        call.speechOut.broken = true
+        calling.cancel()
+        calling.join()
+        assertEquals("the speaker failed", ended?.message)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+        assertEquals(CallState.Dropped, call.coordinator.state.value)
+        assertEquals(1, call.speechToText.closes)
     }
 
     @Test
@@ -285,6 +323,18 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         }
 
         override fun joined(newer: AlertNotice): AlertNotice = CodesNotice(codes + (newer as CodesNotice).codes, reposted)
+    }
+
+    @Test
+    fun anAlertTakenInJustAsTheCallHangsUpIsReportedUnsaid() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut))
+        val calling = launch { call.coordinator.call() }
+        delay(10_000)
+        assertTrue(call.coordinator.alerted(raised(heat), promised = true))
+        yield()
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
     }
 
     @Test

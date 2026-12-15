@@ -68,6 +68,18 @@ class CurrentCallTest {
     }
 
     @Test
+    fun anAlertRightAfterTheCallStartsIsSpoken() = runTest {
+        val calls = calls(replies = listOf(listOf(ModelEvent.Text("Your engine's running hot."))))
+        calls.start(AudioMode.Speaker)
+        assertEquals(AlertInCall.Spoken, calls.alerted(RaisedAlert(CarAlert.HotEngine(117, 115, TemperatureUnit.Celsius)) {}))
+        delay(10_000)
+        val lines = checkNotNull(calls.call.value).transcript.value
+        assertTrue(lines.any { it.who == Who.Otto && it.text == "Your engine's running hot." }, "lines $lines")
+        assertTrue(lines.none { it.who == Who.User }, "lines $lines")
+        calls.end()
+    }
+
+    @Test
     fun anEndedCallIsKeptWithItsStartItsCarItsLengthAndItsLines() = runTest {
         val calls = calls()
         calls.start(AudioMode.ChatOnly)
