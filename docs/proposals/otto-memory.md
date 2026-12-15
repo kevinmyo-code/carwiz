@@ -1,6 +1,6 @@
 # Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Nothing after it is built.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built on `feat/memory-step-2`, without the clickable prototype. Nothing after it is built.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 
@@ -290,11 +290,12 @@ What each delete removes:
 | Delete | Memories | Call notes | Set-aside memory copy | Ledger |
 | --- | --- | --- | --- | --- |
 | One call | Those learned only from it | Its note | | Its entry becomes `Skipped` |
-| All calls | Every memory | Every note | | Every entry becomes `Skipped` |
+| All calls | Every memory | Every note | Deleted | Every entry becomes `Skipped` |
 | "Forget everything" on the memory screen | Every memory | Every note | Deleted | Kept |
 | A car | That car's | That car's | | Kept |
 | Delete my data | Every memory | Every note | Deleted | Deleted |
 
+- [KEVIN] Step 2 picks: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each `Pending` call `Skipped`, so a distil that has not run yet cannot bring a memory back.
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
 - Delete my data cancels a running distil and waits for it to stop, as it already waits for a scan. `SavedPhoneData` gains a memory step that fails loudly, as the others do.
 - Decided, Kevin 2026-12-14: deleting a call removes what was learned only from it, and deleting all calls removes all memory, because a user who deletes a call expects Otto to forget it.
@@ -312,7 +313,7 @@ Decided, Kevin 2026-12-15, on #290: memory runs in debug builds only until step 
 
 A debug build with no Gemini route, the demo build, also takes `NoCallMemory`, because it could never distil.
 
-Not done yet, and left for step 2: deleting a call that was already distilled leaves its notes and the memories learned only from it in `memory.json`. Step 1 only marks the call `Skipped`, so a call deleted before its distil is never sent.
+Step 2 replaced the `REMEMBERS_CALLS` field and removed the delete gap that step 1 left.
 
 The step 1 pull request:
 
@@ -330,6 +331,16 @@ Release builds wire `MemoryRecall` when these land:
 
 1. The "What Otto remembers" screen, with the unread calls, and the "Remember between calls" switch. Both need an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
 2. The deletes, the `KnownCars` port, the backup rules in both XML files, and the policy changes.
+
+As built:
+
+- Every build with a Gemini route takes `StoredCallMemory`. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
+- With the switch off, recall is `Off` without reading the file, no distil starts, and the store is not written. Turning it off cancels a running distil and marks each `Pending` call `Skipped`. It deletes nothing, as the switch ruling says. A change that alters nothing writes no file. `MemorySwitchChecks` pins both switch states in `MemoryWiringTest` and in `ReleaseMemoryTest`.
+- Source tracking needs no new format. Since step 1, each memory's `sources` holds the start time of every call that learned, replaced, mentioned, or resolved it, kept as `sourcesMs`. Deleting a call removes that time from each memory, and a memory with no source left goes. A memory that a later call reworded keeps the newer words while an earlier source remains. A resolved issue stays resolved when its resolving call is deleted, because the earlier call still holds it. `MemoryStepOneFileTest` reads a literal step-1 file and deletes through it.
+- `KnownCars` is a port in `shared/voice` that `OttoApplication.kt` builds over the garage. `MemoryBook` checks it under its lock before it saves a distil, so a distil for a car deleted meanwhile saves nothing and marks the call `Skipped`. Deleting a car calls `CallMemory.forgetCar`.
+- A memory file that does not parse is set aside through `UnreadableCopy` at the next write, as the call history does, and the copy is dropped after 30 days. A file that cannot be read is read again, never set aside.
+- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/cluster.md), marked [KEVIN].
+- [KEVIN] The plan asks for a clickable prototype before any code. None was made. The screen follows the spec's existing rows and sheets.
 
 ### Later slices
 
