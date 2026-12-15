@@ -230,24 +230,18 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
-        val loaded = garage.load()
-        if (readsAGuestCar(loaded) && !loaded.ownsVinOf(scan)) {
-            log("refresh dropped: the link reads a guest car, or the user picked another car")
-            return
-        }
-        val firstScanDecode = garage.load().firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
-        val unknownVin = garage.editUnlessErasedSince(mark) { before ->
-            val after = before.rememberAdapter(adapter.address, outcome.profile).refresh(scan, linked.own, firstScanDecode)
-            after to after.hasNoCarWithVinOf(scan)
+        val firstScanDecode = garage.load().takeUnless { it.keepsRefreshOut(scan, linked) }?.firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
+        val filing = garage.editUnlessErasedSince(mark) { before ->
+            val (after, filing) = before.refreshFiling(scan, linked, firstScanDecode)
+            (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
         } ?: return
         when {
-            !unknownVin -> logOdometerWithoutVin(scan, linked.own)
+            filing == RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
+            filing == RefreshFiling.Filed -> logOdometerWithoutVin(scan, linked.own)
             firstScanDecode != null -> offer(scan, firstScanDecode)
             else -> log("refresh dropped: its VIN matches no car")
         }
     }
-
-    private fun readsAGuestCar(garage: Garage): Boolean = linked == LinkedCar.Guest || garage.selected is SelectedCar.AnotherCar
 
     private suspend fun offer(scan: Scan, decode: VinDecode) {
         val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
