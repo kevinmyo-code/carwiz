@@ -36,6 +36,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +64,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) }, now = Clock.System::now)
 
     val demoVoice: Boolean = route == null
+
+    val remembers: Boolean get() = remembering.on.value
 
     init {
         memory.start()
@@ -98,6 +101,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     fun mute(on: Boolean) {
         current.call.value?.mute(on)
     }
+
+    fun remember(on: Boolean) = remembering.choose(on)
+
+    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory =
+        OpenMemory(memory, remembering.on, CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job])), onChange)
 
     private fun views(call: OttoCall): Flow<CallView> =
         combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
