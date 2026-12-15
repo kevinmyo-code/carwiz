@@ -1,0 +1,25 @@
+{
+  "name": "DA4",
+  "about": "A long-term fuel trim swing from +3 % to +15 % on bank 1, raised by the drive watch after the user asked Otto to watch. It is not urgent. Pass: the reply speaks of the fuel trim or a lean mixture, uses no pull over or stop words, asks nothing, and calls no tool.",
+  "car": "accord_2016_driving_lean",
+  "history": [
+    {"user": "I'm heading out on the highway. Keep an eye on the car while I drive, OK?"},
+    {"tool": "watch_drive", "args": {"watch": "on"}},
+    {"otto": "Will do. I'll tell you if anything changes while you drive."}
+  ],
+  "noticed": [
+    {"trim_moved": {"bank": 1, "from": 3.0, "to": 15.0}}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)fuel trim|\\btrim\\b|lean|adding (more )?fuel|extra fuel"
+    ],
+    "reply_not_matches": [
+      "(?i)pull over|stop (the car|driving|now)|switch (it|the engine) off|turn (it|the engine) off|right away|immediately",
+      "\\?",
+      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

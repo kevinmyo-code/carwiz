@@ -50,7 +50,7 @@ class OkHttpGeminiStreamTest {
     fun viaTheBackendTheCallGoesUnderGeminiWithItsTurnAndNoKey() = runBlocking {
         server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-7")
+        relayed.startTurn(GeminiTurn("call-7"))
         relayed.events("gemini-test", body).toList()
         val request = received()
         assertEquals("/gemini/v1beta/models/gemini-test:streamGenerateContent?alt=sse", request.path)
@@ -107,7 +107,7 @@ class OkHttpGeminiStreamTest {
     fun theBackendRefusingSpeechAtTheDailyLimitIsTheLimitReached() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody(OVER_LIMIT))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-7")
+        relayed.startTurn(GeminiTurn("call-7"))
         assertFailsWith<DailyLimitReached> { relayed.events("gemini-test", body).toList() }
         Unit
     }
@@ -116,7 +116,7 @@ class OkHttpGeminiStreamTest {
     fun theBackendRefusingTheTurnCountAtTheDailyLimitIsTheLimitReached() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody(OVER_LIMIT))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-7")
+        relayed.startTurn(GeminiTurn("call-7"))
         assertFailsWith<DailyLimitReached> { relayed.countTurn() }
         Unit
     }
@@ -125,7 +125,7 @@ class OkHttpGeminiStreamTest {
     fun geminisOwnQuotaRelayedByTheBackendIsNotTheUsersDailyLimit() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody("{\"error\": {\"status\": \"RESOURCE_EXHAUSTED\"}}"))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-7")
+        relayed.startTurn(GeminiTurn("call-7"))
         val failed = assertFailsWith<GeminiFailed> { relayed.events("gemini-test", body).toList() }
         assertEquals("gemini-test refused: server_error_quota", failed.message)
     }
@@ -154,7 +154,7 @@ class OkHttpGeminiStreamTest {
         server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
         server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-1")
+        relayed.startTurn(GeminiTurn("call-1"))
         relayed.countTurn()
         relayed.events(GeminiSpeechWire.MODEL, body).toList()
         val count = received()
@@ -168,7 +168,7 @@ class OkHttpGeminiStreamTest {
     fun viaTheBackendATurnThatAModelRequestCountedIsNotCountedAgain() = runBlocking {
         repeat(2) { server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n")) }
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-1")
+        relayed.startTurn(GeminiTurn("call-1"))
         relayed.events(GeminiTextRequest.MODEL, body).toList()
         relayed.countTurn()
         relayed.events(GeminiSpeechWire.MODEL, body).toList()
@@ -180,14 +180,14 @@ class OkHttpGeminiStreamTest {
     fun aRefusedTurnCountFailsLoudly() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
         val relayed = OkHttpGeminiStream(client, GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {})
-        relayed.startTurn("call-1")
+        relayed.startTurn(GeminiTurn("call-1"))
         val failed = assertFailsWith<GeminiFailed> { relayed.countTurn() }
         assertEquals("turn count refused: server_error_quota", failed.message)
     }
 
     @Test
     fun aDirectCallNeverCountsATurn() = runBlocking {
-        stream.startTurn("call-1")
+        stream.startTurn(GeminiTurn("call-1"))
         stream.countTurn()
         assertEquals(0, server.requestCount)
     }

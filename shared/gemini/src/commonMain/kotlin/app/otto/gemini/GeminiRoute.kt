@@ -10,7 +10,7 @@ sealed interface GeminiRoute {
 
     fun streamUrl(model: String): String
 
-    fun headers(turn: String?): Map<String, String>
+    fun headers(turn: GeminiTurn?): Map<String, String>
 
     class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LIVE_HOST) : GeminiRoute {
         override val warmUpUrl = host
@@ -19,7 +19,7 @@ sealed interface GeminiRoute {
 
         override fun streamUrl(model: String) = "$host${streamPath(model)}"
 
-        override fun headers(turn: String?): Map<String, String> = mapOf("x-goog-api-key" to key)
+        override fun headers(turn: GeminiTurn?): Map<String, String> = mapOf("x-goog-api-key" to key)
     }
 
     class ViaBackend(val backend: String) : GeminiRoute {
@@ -30,11 +30,13 @@ sealed interface GeminiRoute {
 
         override fun streamUrl(model: String) = "$root${streamPath(model)}"
 
-        override fun headers(turn: String?): Map<String, String> = turn?.let { mapOf(TURN_HEADER to it) }.orEmpty()
+        override fun headers(turn: GeminiTurn?): Map<String, String> = turn?.let { mapOf(TURN_HEADER to it.id) + kindHeader(it.kind) }.orEmpty()
     }
 
     companion object {
         const val TURN_HEADER = "X-Otto-Turn"
+        const val TURN_KIND_HEADER = "X-Otto-Turn-Kind"
+        private const val ALERT_KIND = "alert"
         private const val HOST = "https://generativelanguage.googleapis.com/"
         private const val LIVE_HOST = "wss://generativelanguage.googleapis.com/"
 
@@ -44,6 +46,11 @@ sealed interface GeminiRoute {
             backend.isNotBlank() -> ViaBackend(backend)
             key.isNotBlank() -> Direct(key)
             else -> null
+        }
+
+        private fun kindHeader(kind: GeminiTurn.Kind): Map<String, String> = when (kind) {
+            GeminiTurn.Kind.User -> emptyMap()
+            GeminiTurn.Kind.Alert -> mapOf(TURN_KIND_HEADER to ALERT_KIND)
         }
 
         private fun streamPath(model: String) = "v1beta/models/$model:streamGenerateContent?alt=sse"

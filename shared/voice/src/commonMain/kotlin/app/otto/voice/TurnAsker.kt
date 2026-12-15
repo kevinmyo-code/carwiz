@@ -1,6 +1,15 @@
 package app.otto.voice
 
-enum class TurnAsker(val apology: ClipKind) {
-    User(ClipKind.Apology),
-    App(ClipKind.AppTurnApology),
+enum class TurnAsker(val apology: ClipKind?, val filler: Boolean) {
+    User(ClipKind.Apology, filler = true),
+    App(ClipKind.AppTurnApology, filler = true),
+    Drive(apology = null, filler = false),
+    ;
+
+    companion object {
+        fun of(turn: ModelMessage.AppNoticed): TurnAsker = when (turn) {
+            ModelMessage.AppNoticed.BluetoothAllowed -> App
+            is ModelMessage.AppNoticed.Drive -> Drive
+        }
+    }
 }

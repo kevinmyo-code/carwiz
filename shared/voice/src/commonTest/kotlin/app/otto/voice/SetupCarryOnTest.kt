@@ -14,7 +14,7 @@ import kotlinx.datetime.TimeZone
 class SetupCarryOnTest {
     private val missing = SetupResult.Stopped(SetupStop.PermissionMissing)
     private val connected = SetupResult.Connected("OBDLink CX", emptyList())
-    private val allowed = ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED)
+    private val allowed = ModelMessage.AppNoticed.BluetoothAllowed
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
