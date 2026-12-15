@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -26,7 +27,7 @@ class GuestCardsTest {
     @Test
     fun aCodeFromTheGuestCarsScanShowsItsCard() {
         val cards = CallCards()
-        cards.ottoSaid("Your friend's Pacifica has P0300 stored.", CarSnapshot.Guest(pacifica), CardOwner.Guest(1))
+        cards.ottoSaid("Your friend's Pacifica has P0300 stored.", CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
         assertEquals(CallCard.TroubleCode("P0300", misfire.meaning), cards.deck.value.shown)
     }
 
@@ -50,10 +51,20 @@ class GuestCardsTest {
     }
 
     @Test
+    fun theCarAndTheOwnerOnACallAlwaysAgree() = runTest {
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), noGuestReads, { TimeZone.UTC })
+        assertEquals(CarOnCall(gtiWithACatalystCode, CardOwner.Own(CarId("GTI"))), tools.onCall())
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        val guest = tools.onCall()
+        assertIs<CarSnapshot.Guest>(guest.car)
+        assertEquals(CardOwner.Guest(1), guest.owner)
+    }
+
+    @Test
     fun movingToAnotherGuestDropsTheFirstGuestsCodeCards() {
         val cards = CallCards()
-        cards.ottoSaid("It has P0300.", CarSnapshot.Guest(pacifica), CardOwner.Guest(1))
-        cards.ottoSaid("Now the Focus.", CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(2))
+        cards.ottoSaid("It has P0300.", CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
+        cards.ottoSaid("Now the Focus.", CarOnCall(CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(2)))
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 }

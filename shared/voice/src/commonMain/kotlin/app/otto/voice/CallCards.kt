@@ -11,8 +11,8 @@ class CallCards {
     private val held = MutableStateFlow(CardDeck.Empty)
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
-    fun ottoSaid(words: String, car: CarSnapshot, owner: CardOwner) = held.update { deck ->
-        CodeMention.named(words, car).fold(deck.ownedBy(owner)) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
+    fun ottoSaid(words: String, on: CarOnCall) = held.update { deck ->
+        CodeMention.named(words, on.car).fold(deck.ownedBy(on.owner)) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
     }
 
     fun toolRan(call: ModelEvent.ToolCall, live: LiveWindow, words: String) {

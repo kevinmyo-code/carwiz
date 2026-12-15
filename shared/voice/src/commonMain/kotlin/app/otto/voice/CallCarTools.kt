@@ -36,12 +36,21 @@ class CallCarTools(
         }
     }
 
-    override fun car(): CarSnapshot = when (val car = chosen) {
+    override fun car(): CarSnapshot = carOf(chosen)
+
+    override fun cardOwner(): CardOwner = ownerOf(chosen)
+
+    override fun onCall(): CarOnCall = when (val car = chosen) {
+        CallCar.Garage -> garage.onCall()
+        is CallCar.Guest -> CarOnCall(carOf(car), ownerOf(car))
+    }
+
+    private fun carOf(car: CallCar): CarSnapshot = when (car) {
         CallCar.Garage -> garage.car()
         is CallCar.Guest -> CarSnapshot.Guest(car.car)
     }
 
-    override fun cardOwner(): CardOwner = when (chosen) {
+    private fun ownerOf(car: CallCar): CardOwner = when (car) {
         CallCar.Garage -> garage.cardOwner()
         is CallCar.Guest -> CardOwner.Guest(guestNumber)
     }
