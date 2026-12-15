@@ -7,6 +7,10 @@ interface CarTools {
 
     fun live(): LiveWindow
 
+    fun cardOwner(): CardOwner = CardOwner.of(car())
+
+    fun onCall(): CarOnCall = car().let { CarOnCall(it, CardOwner.of(it)) }
+
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 
     suspend fun quickCheckOffered()

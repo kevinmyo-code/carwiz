@@ -66,9 +66,20 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("COOLANT TEMPERATURE").assertDoesNotExist()
         state = state.copy(deck = twoCards.copy(cards = listOf(catalyst, coolant.copy(reading = GaugeReading.Read("93", "°C", "88", "96", 0.6)))))
         compose.onNodeWithText("P0420").assertExists()
-        state = state.copy(deck = state.deck.showing(coolant))
+        state = state.copy(deck = state.deck.showing(CallCard.TroubleCode("P0171", "System too lean, bank 1")))
+        compose.onNodeWithText("P0171").assertExists()
+        compose.onNodeWithText("P0420").assertDoesNotExist()
+    }
+
+    @Test
+    fun ottoNamingACodeAlreadyInTheDeckKeepsTheTappedSquare() {
+        var state by mutableStateOf(pickedUp.copy(deck = twoCards.showing(CallCard.TroubleCode("P0171", "System too lean, bank 1"))))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
+        compose.onNodeWithContentDescription("Live coolant temperature").performClick()
+        state = state.copy(deck = state.deck.showing(catalyst))
         compose.onNodeWithText("COOLANT TEMPERATURE").assertExists()
         compose.onNodeWithText("P0420").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
     }
 
     @Test

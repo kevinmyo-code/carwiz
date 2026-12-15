@@ -22,6 +22,7 @@ class CallCarTools(
             CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
         }
     private var adapterAfterGuest = AdapterAfterGuest.Free
+    private var guestNumber = if (start is CallCar.Guest) 1 else 0
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
 
@@ -35,9 +36,23 @@ class CallCarTools(
         }
     }
 
-    override fun car(): CarSnapshot = when (val car = chosen) {
+    override fun car(): CarSnapshot = carOf(chosen)
+
+    override fun cardOwner(): CardOwner = ownerOf(chosen)
+
+    override fun onCall(): CarOnCall = when (val car = chosen) {
+        CallCar.Garage -> garage.onCall()
+        is CallCar.Guest -> CarOnCall(carOf(car), ownerOf(car))
+    }
+
+    private fun carOf(car: CallCar): CarSnapshot = when (car) {
         CallCar.Garage -> garage.car()
         is CallCar.Guest -> CarSnapshot.Guest(car.car)
+    }
+
+    private fun ownerOf(car: CallCar): CardOwner = when (car) {
+        CallCar.Garage -> garage.cardOwner()
+        is CallCar.Guest -> CardOwner.Guest(guestNumber)
     }
 
     override fun adapter(): AdapterSeen = garage.adapter()
@@ -76,6 +91,7 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> {
                 if (chosen == CallCar.Garage) guestReads.movedToGuest()
+                if (!heard.sameCar) guestNumber++
                 lastGuest = heard.guest
                 choice.choose(CarPick.AnotherCar)
                 "This call is now about the guest car, ${heard.guest.spoken ?: "with no make, model, or year yet"}, ${heard.guest.reason.said}. " +
@@ -115,6 +131,7 @@ class CallCarTools(
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
             val scanned = guest.scanned(read.scan)
+            if (guest.scan != null) guestNumber++
             guestReads.movedToGuest()
             lastGuest = scanned
             choice.choose(CarPick.AnotherCar)
