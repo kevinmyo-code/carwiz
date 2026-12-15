@@ -74,8 +74,9 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
     }
 
     private suspend fun readCodes(ready: ReadyAdapter): Duration {
+        val at = time.markNow()
         val found = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
-        if (found.isNotEmpty()) hear(DriveReading.Codes(found))
+        if (found.isNotEmpty()) hear(DriveReading.Codes(found), at)
         return WatchIntervals.CODES_EVERY
     }
 
@@ -92,20 +93,22 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
 
     private suspend fun watchedBy(ready: ReadyAdapter): Set<LivePid>? {
         while (true) {
+            val at = time.markNow()
             when (val found = ready.supportedLive()) {
                 is Reading.Read -> return DriveRules.WATCHED intersect found.value.pids
                 is Reading.NotRead -> {
                     log("car did not say which values it supports for the drive: $found")
-                    delay(nextReadAfter(hear(DriveReading.NoAnswer) ?: return null))
+                    delay(nextReadAfter(hear(DriveReading.NoAnswer, at) ?: return null))
                 }
             }
         }
     }
 
     private suspend fun sweep(ready: ReadyAdapter, pids: Set<LivePid>): Duration? {
+        val at = time.markNow()
         val values = pids.mapNotNull { pid -> (ready.live(pid) as? Reading.Read<Double>)?.let { pid to it.value } }.toMap()
         if (values.isEmpty()) log("the car answered none of ${pids.size} values for the drive")
-        val silentFor = hear(if (values.isEmpty()) DriveReading.NoAnswer else DriveReading.Live(values))
+        val silentFor = hear(if (values.isEmpty()) DriveReading.NoAnswer else DriveReading.Live(values), at)
         return silentFor?.let(::nextReadAfter)
     }
 

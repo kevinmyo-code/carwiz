@@ -7,7 +7,7 @@ class SilenceRule : DriveRule {
     override val alwaysSays = false
     override val watches = setOf(LivePid.VehicleSpeed)
     private var lastAnswer: ComparableTimeMark? = null
-    private var lastMoving: ComparableTimeMark? = null
+    private var lastAtSpeed: ComparableTimeMark? = null
     private var silentSince: ComparableTimeMark? = null
     private var said = false
 
@@ -18,7 +18,7 @@ class SilenceRule : DriveRule {
     }
 
     private fun answered(reading: DriveReading.Live, at: ComparableTimeMark): DriveAlert? {
-        reading.values[LivePid.VehicleSpeed]?.let { kmh -> lastMoving = at.takeIf { kmh >= DriveLimits.MOVING_FROM_KMH } }
+        reading.values[LivePid.VehicleSpeed]?.let { kmh -> lastAtSpeed = at.takeIf { kmh >= DriveLimits.SILENCE_ALERTS_FROM_KMH } }
         lastAnswer = at
         silentSince = null
         return null
@@ -26,9 +26,9 @@ class SilenceRule : DriveRule {
 
     private fun silent(at: ComparableTimeMark, mayAlert: Boolean): DriveAlert? {
         val began = silentSince ?: at.also { silentSince = it }
-        val wentSilentWhileMoving = lastMoving?.let { began - it <= DriveLimits.SILENT_WITHIN_OF_MOVING } ?: false
+        val wentSilentAtSpeed = lastAtSpeed?.let { began - it <= DriveLimits.SILENT_WITHIN_OF_SPEED } ?: false
         val lastedTwoSweeps = lastAnswer?.let { at - it >= DriveLimits.SILENT_FOR } ?: false
-        if (said || !wentSilentWhileMoving || !lastedTwoSweeps || !mayAlert) return null
+        if (said || !wentSilentAtSpeed || !lastedTwoSweeps || !mayAlert) return null
         said = true
         return DriveAlert.CarWentSilent
     }

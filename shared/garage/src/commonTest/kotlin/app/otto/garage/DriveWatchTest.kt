@@ -246,6 +246,16 @@ class DriveWatchTest {
     }
 
     @Test
+    fun aQuickParkFromASlowSpeedRaisesNothing() = runTest {
+        carSays("010D" to "410D14")
+        connectedWatch()
+        testScheduler.advanceTimeBy(28.seconds)
+        carSays(*carOff)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
     fun aLinkThatDropsWhileMovingRaisesOneAlert() = runTest {
         carSays(movingAt60)
         connectedWatch()
