@@ -32,10 +32,13 @@ class DistillJob(
         val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, CALL_DELETED)
         val known = book.kept()?.knownFor(call.carId) ?: return false
         return when (val distilled = ask(call, known)) {
-            is Distilled.Changes -> book.distilled(call, distilled)?.let { gated ->
-                log.write("distil done call=${started.toEpochMilliseconds()} kept=${gated.kept.size} refused=${gated.refused.joinToString(";").ifEmpty { "none" }}")
-                true
-            } ?: false
+            is Distilled.Changes -> when (val saved = book.distilled(call, distilled)) {
+                is DistilSave.Kept -> true.also {
+                    log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
+                }
+                DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
+                DistilSave.NotSaved -> false
+            }
             is Distilled.Retry -> false.also { log.write("distil retry later call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
             is Distilled.Skipped -> book.skipped(started, distilled.reason).also { log.write("distil skipped call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
             is Distilled.Failed -> book.failed(started, distilled.reason).also { log.write("distil failed call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }

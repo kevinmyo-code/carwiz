@@ -136,4 +136,17 @@ class DistillJobTest {
         job.run()
         assertEquals(listOf(shake, brakes), distiller.asked.map { it.first })
     }
+
+    @Test
+    fun aCallDeletedWhileItsDistilRanIsDroppedAndNotLoggedAsKept() = runTest {
+        val distiller = CallDistiller { call, _ ->
+            book.skipped(call.started, DistillJob.CALL_DELETED)
+            Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway")))
+        }
+        job(distiller).run()
+        assertEquals(DistillState.Skipped(DistillJob.CALL_DELETED), ledger()[shake.started])
+        assertEquals(emptyList(), book.kept()!!.memories)
+        assertTrue(log.any { "distil dropped call=${shake.started.toEpochMilliseconds()}" in it }, log.toString())
+        assertTrue(log.none { "distil done" in it }, log.toString())
+    }
 }

@@ -54,14 +54,15 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
 
     suspend fun failed(call: Instant, reason: String): Boolean = change("failed distil not saved") { it.failed(call, reason) }
 
-    suspend fun distilled(call: PastCall, changes: Distilled.Changes): MemoryGate.Gated? {
-        var gated: MemoryGate.Gated? = null
+    suspend fun distilled(call: PastCall, changes: Distilled.Changes): DistilSave {
+        var outcome: DistilSave = DistilSave.NoLongerPending
         val saved = change("distil not saved") { store ->
+            if (store.ledger[call.started] !is DistillState.Pending) return@change store
             val checked = MemoryGate.check(changes, store.knownFor(call.carId), call.carId)
-            gated = checked
+            outcome = DistilSave.Kept(checked)
             store.distilled(call, checked.kept, checked.note)
         }
-        return gated.takeIf { saved }
+        return if (saved) outcome else DistilSave.NotSaved
     }
 
     private suspend fun change(failure: String, edit: (MemoryStore) -> MemoryStore): Boolean = lock.withLock {
