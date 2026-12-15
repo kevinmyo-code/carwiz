@@ -1,4 +1,4 @@
-package app.otto.car
+package app.otto.cartools
 
 import app.otto.garage.SavedGarage
 import app.otto.garage.SelectedCar

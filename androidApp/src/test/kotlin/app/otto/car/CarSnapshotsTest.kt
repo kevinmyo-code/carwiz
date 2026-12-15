@@ -1,5 +1,6 @@
 package app.otto.car
 
+import app.otto.cartools.carSnapshot
 import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.SelectedCar
