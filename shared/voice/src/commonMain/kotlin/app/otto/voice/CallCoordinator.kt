@@ -265,9 +265,11 @@ class CallCoordinator(
         val firstLine = lines.nextLine
         return { reason, shownChars, spokenChars ->
             mark(reason, shownChars, spokenChars)
-            lines.ottoCut(firstLine, spokenChars)
+            lines.ottoCut(firstLine, seen(shownChars, spokenChars))
         }
     }
+
+    private fun seen(shownChars: Int, spokenChars: Int): Int = if (textOnly()) shownChars else spokenChars
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
         val sending = launch { sent.receiveAsFlow().collect { send(TurnEvent.Sent(it)) } }
@@ -285,13 +287,13 @@ class CallCoordinator(
     ): OttoTalk {
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         var answered: ModelMessage.FromUser? = null
-        val tellHeard: (Int) -> Unit = { chars -> answered?.let { answerer.heard(it, chars) } }
+        val count = TalkCount()
+        val tellHeard: (Int) -> Unit = { chars -> answered?.let { answerer.heard(it, seen(count.shownChars, chars)) } }
         val answering = recovery.answerOnceWarm(this, asker, turn) { asked ->
             asking()
             answered = asked
             answerer.answer(asked, early)
         }
-        val count = TalkCount()
         val onCut = trimOnCut { reason, shownChars, spokenChars ->
             timer.replyCut(reason, shownChars, spokenChars)
             tellHeard(spokenChars)
