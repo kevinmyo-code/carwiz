@@ -27,6 +27,8 @@ class DriveWatchTest {
     private val movingAt60 = "010D" to "410D3C"
     private val parked = "010D" to "410D00"
     private val carOff = arrayOf("0105" to "NO DATA", "010D" to "NO DATA")
+    private val bothBanksSupported = "0100" to "4100BFBFA813"
+    private val liveSilent = listOf("0105", "0106", "0107", "0108", "0109", "010D").map { it to "NO DATA" }.toTypedArray()
     private val carCommands = healthyCar.keys.filter { it.first().isDigit() } + listOf("0105", "0106", "0107", "010D")
     private val carAsleep = carCommands.map { it to "NO DATA" }.toTypedArray()
     private val carAwake = healthyCar.filterKeys { it in carCommands }.toList().toTypedArray()
@@ -150,7 +152,7 @@ class DriveWatchTest {
     }
 
     @Test
-    fun aPauseLongerThanFiveMinutesStartsANewDrive() = runTest {
+    fun aCodeSetDuringAPauseLongerThanFiveMinutesAlertsInTheNextTrip() = runTest {
         connectedWatch()
         testScheduler.advanceTimeBy(1.minutes + 1.seconds)
         foreground.value = false
@@ -158,7 +160,63 @@ class DriveWatchTest {
         carSays(misfireStored)
         foreground.value = true
         testScheduler.advanceTimeBy(5.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeThatClearsAndComesBackInALaterTripRaisesAnAlert() = runTest {
+        carSays(misfireStored)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays("03" to "4300")
+        testScheduler.advanceTimeBy(1.minutes)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(misfireStored)
+        foreground.value = true
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun aCodeThePaceHeldBackAtTheEndOfATripRaisesAnAlertInTheNext() = runTest {
+        carSays(coolantAt116)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(coolantAt95, misfireStored)
+        testScheduler.advanceTimeBy(1.minutes)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        foreground.value = true
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals<List<DriveAlert>>(listOf(overheating, storedCode("P0301")), alerts)
+    }
+
+    @Test
+    fun anAdapterBackAfterMoreThanAMinuteAwayIsReadAsAnotherCar() = runTest {
+        val watch = connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        radio.refuse = ScanProblem.CouldNotConnect
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(90.seconds)
+        carSays(misfireStored)
+        radio.refuse = null
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aRefreshThatFindsTheCarDuringTheSweepThatEndsTheTripWakesTheReads() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(bothBanksSupported, *liveSilent, "03" to "NO DATA", "07" to "NO DATA")
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("0101" to 4.seconds, "010D" to 2.seconds))
+        foreground.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        assertTrue(radio.links.last().sent.count { it == "0105" } >= 2)
     }
 
     @Test
