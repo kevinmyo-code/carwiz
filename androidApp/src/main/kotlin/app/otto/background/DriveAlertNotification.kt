@@ -35,6 +35,11 @@ fun Context.createDriveAlertChannel() {
 
 fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
     val manager = NotificationManagerCompat.from(this)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) {
+        return log.write(LogTopic.Live, "alert not shown: notifications are not allowed: $alert")
+    }
     hiddenBecause(manager)?.let { return log.write(LogTopic.Live, "alert not shown: $it: $alert") }
     val (title, text) = wordsFor(alert, units)
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -51,12 +56,9 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog) {
     log.write(LogTopic.Live, "alert shown: $alert")
 }
 
-private fun Context.hiddenBecause(manager: NotificationManagerCompat): String? {
+private fun hiddenBecause(manager: NotificationManagerCompat): String? {
     val channel = manager.getNotificationChannelCompat(CHANNEL_ID)
     return when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
-            "notifications are not allowed"
         !manager.areNotificationsEnabled() -> "notifications are off"
         channel == null -> "the car alerts channel does not exist"
         channel.importance == NotificationManagerCompat.IMPORTANCE_NONE -> "the car alerts channel is blocked"
