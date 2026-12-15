@@ -12,8 +12,8 @@ class PlaybackTest {
 
     @Test
     fun aSecondOfAudioPlaysInItsLengthOverTheSpeed() {
-        assertEquals(869, Playback.lasts(ReplyAudio.SAMPLE_RATE_HZ).inWholeMilliseconds)
-        assertEquals(434, Playback.lasts(ReplyAudio.SAMPLE_RATE_HZ / 2).inWholeMilliseconds)
+        assertEquals(952, Playback.lasts(ReplyAudio.SAMPLE_RATE_HZ).inWholeMilliseconds)
+        assertEquals(476, Playback.lasts(ReplyAudio.SAMPLE_RATE_HZ / 2).inWholeMilliseconds)
         assertEquals(Duration.ZERO, Playback.lasts(0))
     }
 }

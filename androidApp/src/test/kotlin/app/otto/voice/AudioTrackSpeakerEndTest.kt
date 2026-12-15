@@ -57,7 +57,7 @@ class AudioTrackSpeakerEndTest {
     @Test
     fun theTrackCountsPresentedFramesOfTheAudioNotOfTheSpedUpPlayback() {
         speaker.play(ReplyAudio(halfASecond))
-        nowMs = 434
+        nowMs = 476
         tracks.single().presented = (frames / Playback.SPEED).toLong()
         assertTrue(speaker.playing)
         tracks.single().presented = frames
@@ -79,9 +79,9 @@ class AudioTrackSpeakerEndTest {
     fun beforeTheTrackOpensTheEstimateTellsWhenOttoStops() {
         val waiting = AudioTrackSpeaker({ halfASecond }, { log += it }, now = { nowMs }, writer = Executor {}, openTrack = { PresentingTrack() })
         waiting.play(ReplyAudio(halfASecond))
-        nowMs = 433
+        nowMs = 475
         assertTrue(waiting.playing)
-        nowMs = 434
+        nowMs = 476
         assertFalse(waiting.playing)
         assertEquals(listOf("playback_end source=estimate"), ends)
     }
@@ -90,9 +90,9 @@ class AudioTrackSpeakerEndTest {
     fun aTrackThatNeverReportsHisLastFrameStopsCountingAsPlayingASecondAfterTheEstimate() {
         speaker.play(ReplyAudio(halfASecond))
         tracks.single().presented = frames - 1
-        nowMs = 1_433
+        nowMs = 1_475
         assertTrue(speaker.playing)
-        nowMs = 1_434
+        nowMs = 1_476
         assertFalse(speaker.playing)
         assertEquals(listOf("playback_end source=late_limit"), ends)
     }
@@ -130,10 +130,10 @@ class AudioTrackSpeakerEndTest {
     @Test
     fun aTrackThatPresentedEverythingEarlyStillPlaysUntilTheEstimate() {
         speaker.play(ReplyAudio(halfASecond))
-        nowMs = 433
+        nowMs = 475
         tracks.single().presented = frames
         assertTrue(speaker.playing)
-        nowMs = 434
+        nowMs = 476
         assertFalse(speaker.playing)
         assertEquals(listOf("playback_end source=timestamp"), ends)
     }
