@@ -4,6 +4,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 internal sealed interface HeardService {
@@ -51,7 +52,7 @@ internal object ServiceArguments {
         val item = read(ITEM, "send one of ${ServiceWords.arguments.joinToString()}", ServiceWords::itemArgued)
         if (item == null && ITEM !in given) notUnderstood += "no $ITEM (send one of ${ServiceWords.arguments.joinToString()})"
         val notKnown = read(NOT_KNOWN, "send true or false") { it.toBooleanStrictOrNull() } ?: false
-        val day = read(DONE_ON, "send a past date as YYYY-MM-DD") { text -> dayOf(text)?.takeIf { CalendarDay.given(it) <= CalendarDay.onPhone(now, zone) } }
+        val day = read(DONE_ON, "send a past date as YYYY-MM-DD") { text -> dayOf(text)?.takeIf { it <= CalendarDay.onPhone(now, zone) } }
         val months = read(MONTHS_AGO, "send ${MONTHS.first} to ${MONTHS.last}") { text -> wholeNumber(text)?.takeIf { it in MONTHS } }
         val said = read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
         val confirmed = read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
@@ -61,8 +62,8 @@ internal object ServiceArguments {
         return HeardService.Done(item, done, said?.let { SaidDistance(it, units.distance) }, confirmed)
     }
 
-    private fun dayOf(text: String): Instant? =
-        if (DAY.matches(text)) runCatching { Instant.parse("${text}T00:00:00Z") }.getOrNull() else null
+    private fun dayOf(text: String): LocalDate? =
+        if (DAY.matches(text)) runCatching { LocalDate.parse(text) }.getOrNull() else null
 
     private fun wholeNumber(text: String): Int? = text.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 && it <= Int.MAX_VALUE }?.toInt()
 }

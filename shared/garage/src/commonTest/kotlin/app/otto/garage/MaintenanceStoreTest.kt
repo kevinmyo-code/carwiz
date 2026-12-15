@@ -8,7 +8,10 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class MaintenanceStoreTest {
     private val file = MemoryFile()
@@ -28,6 +31,8 @@ class MaintenanceStoreTest {
         "adapters":{"00:11":{"identity":"ELM327 v2.1","stnIdentity":null,"replies":{"EchoOff":"Accepted"}}}}
     """.trimIndent()
 
+    private val fileFromBeforeDaysWereWrittenAsDays = """{"cars":[{"id":"civic","name":"Civic","maintenance":{"entries":[{"item":"OilChange","source":"Call","doneOn":1788220800000,"miles":61500},{"item":"BrakePads","source":"Call","doneOn":1767139200000},{"item":"TireRotation","source":"App","monthsAgo":4,"toldAt":1796965200000}]}}],"selected":"civic"}"""
+
     @Test
     fun aGarageFileSavedBeforeTheLogLoadsWithNoProblemAndAnEmptyLog() = runTest {
         file.text = fileFromBeforeTheLog
@@ -41,12 +46,46 @@ class MaintenanceStoreTest {
     @Test
     fun theLogAndTheSkippedItemsComeBackAfterARestart() = runTest {
         val garage = Garage().add(civic, "Civic")
-            .logService(civic, ServiceEntry(ServiceItem.OilChange, DoneWhen.On(at(1_790_000_000)), Miles(61_500), EntrySource.Call))
+            .logService(civic, ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 21)), Miles(61_500), EntrySource.Call))
             .logService(civic, ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(4, at(1_800_000_000)), mileage = null, EntrySource.App))
             .serviceNotKnown(civic, ServiceItem.BrakePads, at(1_800_000_000))
             .quickCheckOffered(civic, at(1_800_000_100))
         store.save(garage)
         assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun aGivenDayIsWrittenAsThatDay() = runTest {
+        store.save(Garage().add(civic, "Civic").logService(civic, ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.Call)))
+        assertTrue(""""doneOn":"2026-09-01"""" in file.text.orEmpty(), file.text)
+    }
+
+    @Test
+    fun aFileFromBeforeDaysWereWrittenAsDaysReadsEachGivenDayAsTheSameDay() = runTest {
+        file.text = fileFromBeforeDaysWereWrittenAsDays
+        val load = store.load()
+        assertEquals(emptyList(), load.problems)
+        assertEquals(
+            listOf(
+                ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call),
+                ServiceEntry(ServiceItem.BrakePads, DoneWhen.On(LocalDate(2025, 12, 31)), null, EntrySource.Call),
+                ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(4, Instant.parse("2026-12-11T05:00:00Z")), null, EntrySource.App),
+            ),
+            load.garage.cars.single().maintenance.entries,
+        )
+        assertEquals(emptyList(), kept.texts)
+    }
+
+    @Test
+    fun aDayThatIsNoDayIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Civic","maintenance":{"entries":[{"item":"OilChange","doneOn":"2026-02-30","source":"Call"}]}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(
+            listOf(GarageProblem.DetailsNotRead("Civic", """{"entries":[{"item":"OilChange","doneOn":"2026-02-30","source":"Call"}]}""")),
+            load.problems,
+        )
+        assertEquals(listOf(text), kept.texts)
     }
 
     @Test

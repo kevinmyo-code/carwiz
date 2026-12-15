@@ -30,12 +30,12 @@ internal object ServiceWords {
         "${spoken(item)} $done" + mileage?.let { ", at $it" }.orEmpty()
 
     fun toldNow(done: DoneWhen): String = when (done) {
-        is DoneWhen.On -> "on ${CalendarDay.given(done.day)}"
+        is DoneWhen.On -> "on ${done.day}"
         is DoneWhen.About -> if (done.monthsAgo == 0) "this month" else "about ${months(done.monthsAgo)} ago"
     }
 
     private fun logged(done: DoneWhen, zone: TimeZone): String = when (done) {
-        is DoneWhen.On -> "on ${CalendarDay.given(done.day)}"
+        is DoneWhen.On -> "on ${done.day}"
         is DoneWhen.About -> {
             val told = CalendarDay.onPhone(done.toldAt, zone)
             if (done.monthsAgo == 0) "in the month up to $told" else "about ${months(done.monthsAgo)} before $told"

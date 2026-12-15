@@ -17,12 +17,12 @@ import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
+import kotlinx.datetime.toJavaLocalDate
 
 @Composable
 fun MaintenanceSection(log: MaintenanceLog, units: Units, modifier: Modifier = Modifier) {
@@ -53,7 +53,7 @@ private fun EntryRow(entry: ServiceEntry, units: Units) {
 
 @Composable
 private fun doneText(done: DoneWhen): String = when (done) {
-    is DoneWhen.On -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(givenDate(done.day))
+    is DoneWhen.On -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(done.day.toJavaLocalDate())
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
 
@@ -61,8 +61,6 @@ private fun monthText(at: Instant): String {
     val locale = Locale.getDefault()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(phoneDate(at))
 }
-
-private fun givenDate(midnightUtc: Instant) = midnightUtc.toJavaInstant().atZone(ZoneOffset.UTC).toLocalDate()
 
 private fun phoneDate(at: Instant) = at.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
 
