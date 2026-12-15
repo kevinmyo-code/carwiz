@@ -50,6 +50,10 @@ final class CallModel: ObservableObject {
         phone.switchTo(mode: mode.audioMode)
     }
 
+    func mute(_ on: Bool) {
+        phone.mute(on: on)
+    }
+
     func type(_ text: String) {
         phone.type(text: text)
     }

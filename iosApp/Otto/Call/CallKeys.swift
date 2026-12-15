@@ -1,18 +1,18 @@
 import SwiftUI
 
 struct CallKeys: View {
-    let mode: CallMode
-    let over: Bool
+    let shown: CallShown
     let onSwitch: (CallMode) -> Void
+    let onMute: (Bool) -> Void
     let onHangUp: () -> Void
     let onApp: () -> Void
 
     var body: some View {
         VStack(spacing: OttoSpace.gutter) {
             HStack(alignment: .top, spacing: 0) {
-                modeKey("Speaker", .speaker, .speaker)
-                modeKey("Earpiece", .earpiece, .earpiece)
-                modeKey("Chat only", .chat, .chatOnly)
+                toggleKey("Mute", .mute, on: shown.showsMuted, enabled: shown.mode.spoken && !over) { onMute(!shown.muted) }
+                toggleKey("Speaker", .speaker, on: shown.mode == .speaker, enabled: !over) { onSwitch(shown.speakerTap) }
+                toggleKey("Chat only", .chat, on: shown.mode == .chatOnly, enabled: !over) { onSwitch(shown.chatTap) }
             }
             HStack(alignment: .top, spacing: 0) {
                 Group {
@@ -39,11 +39,13 @@ struct CallKeys: View {
         }
     }
 
-    private func modeKey(_ label: String, _ icon: OttoIcon, _ key: CallMode) -> some View {
-        CallKey(label: label, icon: icon, look: mode == key ? .selected : .plain, enabled: !over) {
-            onSwitch(key)
-        }
-        .accessibilityAddTraits(mode == key ? .isSelected : [])
+    private var over: Bool {
+        shown.over
+    }
+
+    private func toggleKey(_ label: String, _ icon: OttoIcon, on: Bool, enabled: Bool, action: @escaping () -> Void) -> some View {
+        CallKey(label: label, icon: icon, look: on ? .selected : .plain, enabled: enabled, action: action)
+            .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private static let alignedToHangUp = (OttoSize.hangUpKey - OttoSize.callKey) / 2

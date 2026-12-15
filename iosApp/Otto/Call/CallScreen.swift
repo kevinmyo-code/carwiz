@@ -8,6 +8,7 @@ struct CallScreen: View {
     let onLeave: () -> Void
     let onHangUp: () -> Void
     let onSwitch: (CallMode) -> Void
+    let onMute: (Bool) -> Void
     let onType: (String) -> Void
 
     var body: some View {
@@ -27,12 +28,12 @@ struct CallScreen: View {
             .padding(.horizontal, OttoSpace.gutter)
             .padding(.vertical, OttoSpace.section)
             CallTranscript(lines: shown.lines)
-            if shown.mode == .chatOnly {
+            if shown.typing {
                 MessageField(onSend: onType)
                     .padding(.horizontal, OttoSpace.gutter)
                     .padding(.vertical, OttoSpace.near)
             }
-            CallKeys(mode: shown.mode, over: shown.over, onSwitch: onSwitch, onHangUp: onHangUp, onApp: onLeave)
+            CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onHangUp: onHangUp, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
                 .padding(.bottom, OttoSpace.section)
         }

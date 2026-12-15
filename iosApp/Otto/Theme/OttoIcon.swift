@@ -5,7 +5,7 @@ enum OttoIcon: String {
     case back = "ic_back"
     case chat = "ic_chat"
     case dial = "ic_otto_dial"
-    case earpiece = "ic_earpiece"
+    case mute = "ic_mute"
     case hangUp = "ic_hang_up"
     case photo = "ic_photo"
     case send = "ic_send"

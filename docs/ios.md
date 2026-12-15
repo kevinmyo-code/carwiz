@@ -17,7 +17,9 @@ Home and the call screen use the Operator brand, as Android does: the drawn word
 | The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
 
-Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, takes typed text, and reports the call state and the transcript on the main thread.
+Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the mute, and the voice route on the main thread.
+
+The call keys match Android's (#220): Mute, Speaker, and Chat only, then Photo, Hang up, and App. Mute calls `OttoCall.mute` in `shared/voice`, the same entry point Android uses, so the mic stops and the open turn closes and gets its answer. Speaker toggles between the loudspeaker and the earpiece. The iPhone does not show a call on hold, so Speaker never turns into Resume.
 
 Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
 
@@ -80,5 +82,5 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - Past calls. The iPhone does not keep a transcript after a call ends.
 - Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
 - Photos and Settings. The Photo key shows but cannot be tapped.
-- Mute and the single Speaker toggle from #220. The iPhone keeps the Speaker, Earpiece, and Chat only keys, because `OttoPhone` has no mute.
+- The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
