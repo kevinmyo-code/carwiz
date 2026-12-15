@@ -8,6 +8,8 @@ object MemoryGate {
 
     private val longNumber = Regex("""\d(?:[ .()\-]{0,2}\d){6,}""")
     private val vin = Regex("""\b(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b""", RegexOption.IGNORE_CASE)
+    private val spacedVin = Regex("""\b(?:[A-HJ-NPR-Z0-9][ -]?){16}[A-HJ-NPR-Z0-9]\b""")
+    private const val LEAST_VIN_DIGITS = 5
     private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
 
     data class Gated(val kept: List<MemoryChange>, val note: String?, val refused: List<String>)
@@ -57,7 +59,7 @@ object MemoryGate {
         text.isBlank() -> "blank text"
         text.length > MOST_CHARS -> "text over $MOST_CHARS characters"
         longNumber.containsMatchIn(text) -> "a long number"
-        vin.containsMatchIn(text) -> "a VIN"
+        vin.containsMatchIn(text) || spacedVin.findAll(text).any(::looksLikeAVin) -> "a VIN"
         mac.containsMatchIn(text) -> "a MAC address"
         else -> null
     }
@@ -75,6 +77,9 @@ object MemoryGate {
         is MemoryChange.Mentioned -> change.id
         is MemoryChange.Resolve -> change.id
     }
+
+    private fun looksLikeAVin(match: MatchResult): Boolean =
+        match.value.any { it == ' ' || it == '-' } && match.value.count(Char::isDigit) >= LEAST_VIN_DIGITS
 
     private fun String.key() = trim().lowercase()
 }

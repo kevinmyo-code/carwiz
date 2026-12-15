@@ -60,6 +60,18 @@ class MemoryGateTest {
     }
 
     @Test
+    fun aVinWrittenWithSpacesOrDashesIsRefused() {
+        val vins = listOf("VIN 1HGCM 82633 A004352", "VIN 1HG-CM8-2633A-004352", "VIN 1 H G C M 8 2 6 3 3 A 0 0 4 3 5 2").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(List(3) { "a VIN" }, refused(*vins.toTypedArray()))
+    }
+
+    @Test
+    fun spacedLowercaseWordsBeforeAMileageAreNotAVin() {
+        val facts = listOf("Replaced the brakes at 100000 miles", "Has a 12 V AGM battery from 2024 and 5W-30 oil").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
+        assertEquals(facts, kept(*facts.toTypedArray()))
+    }
+
+    @Test
     fun aMacAddressInAnyShapeIsRefused() {
         val macs = listOf("Adapter is 00:1A:7D:DA:71:13", "Adapter is 00-1a-7d-da-71-13", "Adapter is 001A7DDA7113").map { MemoryChange.Learn(MemoryKind.AboutCar, it) }
         assertEquals(List(3) { "a MAC address" }, refused(*macs.toTypedArray()))
