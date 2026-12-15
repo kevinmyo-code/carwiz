@@ -67,4 +67,29 @@ class BackgroundReadTest {
         assertEquals((1..5).map(::MonitorId).toSet(), results.results.keys)
         assertTrue(results.results.values.all { it is Reading.Read })
     }
+
+    @Test
+    fun aCodeReadOutsideAScanGivesTheStoredAndThePendingCodes() = runTest {
+        val adapter = FakeAdapter(backgroundScope, scanned + mapOf("03" to "43010133", "07" to "47010300"))
+        val (stored, pending) = adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            ready.codes(CodeKind.Stored) to ready.codes(CodeKind.Pending)
+        }
+        assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), stored)
+        assertEquals(Reading.Read(listOf(DtcCode.parse("P0300")!!)), pending)
+    }
+
+    @Test
+    fun aCodeReadWaitsForARunningScanToFinish() = runTest {
+        val adapter = FakeAdapter(backgroundScope, slowCar, delays = mapOf("0101" to 1.seconds))
+        adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            coroutineScope {
+                val scanning = async { ready.scan() }
+                delay(500.milliseconds)
+                assertIs<Reading.Read<*>>(ready.codes(CodeKind.Stored))
+                assertTrue(scanning.isCompleted, "the code read ran in the middle of a scan")
+            }
+        }
+    }
 }
