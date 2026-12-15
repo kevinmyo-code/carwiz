@@ -17,7 +17,7 @@ internal class AppTurnFailureTest : CoordinatedCallTest() {
         launch {
             delay(10_000)
             call.answerer.owesAppTurn = true
-            call.coordinator.notice(ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED))
+            call.coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
         }
         call.coordinator.call()
         assertEquals(1, call.answerer.turns.size)
@@ -37,7 +37,7 @@ internal class AppTurnFailureTest : CoordinatedCallTest() {
         val call = heldAndFailedOnResay(noUserTurn, holdAtMs = 10_700) {
             delay(10_000)
             it.answerer.owesAppTurn = true
-            it.coordinator.notice(ModelMessage.AppNoticed(SetupReport.PERMISSION_ALLOWED))
+            it.coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
         }
         call.coordinator.call()
         assertEquals(2, call.speechOut.speakStartedAtMs.size)

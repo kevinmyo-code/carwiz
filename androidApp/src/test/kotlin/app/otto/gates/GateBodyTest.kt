@@ -277,7 +277,7 @@ class GateBodyTest {
     @Test
     fun anAllowedCaseEndsOnWhatTheAppNoticedAndRanNotOnUserWords() {
         val last = texts(contents(GateBody.of(carried(connectedNoCodes, ask = "\"allowed\": true"))).last())
-        assertEquals(ModelMessage.AppNoticed.bluetoothAllowed.text, last.first())
+        assertEquals(ModelMessage.AppNoticed.BluetoothAllowed.text, last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
         assertTrue(last.none { "plugged in" in it || "Nothing popped up" in it }, last.toString())
     }

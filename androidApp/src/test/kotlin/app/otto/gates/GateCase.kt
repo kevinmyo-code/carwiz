@@ -39,7 +39,7 @@ sealed interface GateAsk {
     }
 
     data object Allowed : GateAsk {
-        override val message get() = ModelMessage.AppNoticed.bluetoothAllowed
+        override val message get() = ModelMessage.AppNoticed.BluetoothAllowed
 
         override val text get() = message.text
     }
