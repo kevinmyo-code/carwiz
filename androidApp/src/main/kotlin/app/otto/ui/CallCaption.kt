@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,7 @@ fun CallCaption(line: TranscriptLine?, modifier: Modifier = Modifier) {
         label = "caption",
     )
     Row(
-        modifier.fillMaxWidth().heightIn(min = captionFloor).graphicsLayer { this.alpha = alpha.value },
+        modifier.fillMaxWidth().heightIn(min = captionFloor).graphicsLayer { this.alpha = alpha.value }.then(if (showing) Modifier else Modifier.clearAndSetSemantics {}),
         horizontalArrangement = Arrangement.spacedBy(OttoSpace.near, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.Top,
     ) {

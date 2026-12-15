@@ -3,6 +3,9 @@ package app.otto.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -92,5 +95,33 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("P0420").assertDoesNotExist()
         compose.onNodeWithText("COOLANT TEMPERATURE").assertDoesNotExist()
         compose.onNodeWithContentDescription("Trouble code P0420").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHiddenCaptionIsNotReadByTalkBack() {
+        show(pickedUp.copy(transcript = listOf(TranscriptLine(Who.Otto, "Your car has one code stored."))))
+        compose.onNodeWithText("Your car has one code stored.").assertExists()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("Your car has one code stored.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSquaresScrollToKeepTheShownCardInView() {
+        val many = (1..12).fold(CardDeck.Empty) { deck, n -> deck.showing(CallCard.TroubleCode("P03%02d".format(n), "Cylinder $n misfire detected")) }
+        show(pickedUp.copy(deck = many))
+        compose.onNodeWithContentDescription("Trouble code P0312").assertIsDisplayed().assertIsSelected()
+    }
+
+    @Test
+    fun theSquaresAreOneSelectableGroup() {
+        show(pickedUp.copy(deck = twoCards))
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).assertExists()
+    }
+
+    @Test
+    fun aGaugeAfterHangUpSaysTheCallEnded() {
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(coolant.copy(reading = GaugeReading.CallEnded))))
+        compose.onNodeWithText("Call ended").assertExists()
+        compose.onNodeWithText("From the car, each second").assertDoesNotExist()
     }
 }

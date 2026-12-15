@@ -60,12 +60,14 @@ private fun TroubleCodeCard(card: CallCard.TroubleCode, modifier: Modifier) {
 
 @Composable
 private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
-    CardFrame(stringResource(R.string.card_live_label), stringResource(R.string.card_each_second), modifier) {
-        val reading = card.reading
+    val reading = card.reading
+    val source = if (reading == GaugeReading.CallEnded) R.string.card_from_the_car else R.string.card_each_second
+    CardFrame(stringResource(R.string.card_live_label), stringResource(source), modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Text(card.name.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted, modifier = Modifier.weight(1f))
             when (reading) {
                 GaugeReading.NotRead -> Text(stringResource(R.string.card_not_read), style = OttoTheme.type.heading, color = OttoTheme.colors.muted)
+                GaugeReading.CallEnded -> Text(stringResource(R.string.call_ended), style = OttoTheme.type.heading, color = OttoTheme.colors.muted)
                 is GaugeReading.Read -> Figure(reading)
             }
         }

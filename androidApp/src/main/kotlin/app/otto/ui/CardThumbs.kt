@@ -4,13 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,8 +35,17 @@ private val squareGlyph = 22.dp
 
 @Composable
 fun CardThumbs(cards: List<CallCard>, shown: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().heightIn(min = OttoSize.touch), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        cards.forEachIndexed { index, card -> Thumb(card, picked = index == shown) { onPick(index) } }
+    val row = rememberLazyListState()
+    LaunchedEffect(shown) {
+        if (shown >= 0) row.animateScrollToItem(shown)
+    }
+    LazyRow(
+        modifier.fillMaxWidth().heightIn(min = OttoSize.touch).selectableGroup(),
+        state = row,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        itemsIndexed(cards) { index, card -> Thumb(card, picked = index == shown) { onPick(index) } }
     }
 }
 
