@@ -29,7 +29,7 @@ class DistillJob(
             is PastCalls.Kept -> calls.calls
             PastCalls.Unreadable, PastCalls.Loading -> return false.also { log.write("distil waits: past calls are unreadable") }
         }
-        val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, "the call was deleted")
+        val call = kept.firstOrNull { it.started == started } ?: return book.skipped(started, CALL_DELETED)
         val known = book.kept()?.knownFor(call.carId) ?: return false
         return when (val distilled = ask(call, known)) {
             is Distilled.Changes -> book.distilled(call, distilled)?.let { gated ->
@@ -37,6 +37,7 @@ class DistillJob(
                 true
             } ?: false
             is Distilled.Retry -> false.also { log.write("distil retry later call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
+            is Distilled.Skipped -> book.skipped(started, distilled.reason).also { log.write("distil skipped call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
             is Distilled.Failed -> book.failed(started, distilled.reason).also { log.write("distil failed call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
         }
     }
@@ -47,5 +48,9 @@ class DistillJob(
         throw e
     } catch (e: Exception) {
         Distilled.Failed("distiller threw ${e::class.simpleName}")
+    }
+
+    companion object {
+        const val CALL_DELETED = "the call was deleted"
     }
 }

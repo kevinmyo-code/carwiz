@@ -117,4 +117,23 @@ class DistillJobTest {
         DistillJob(MemoryBook(memoryFile, { today }, VoiceLog { log += it }), history(), distiller, { onACall }, VoiceLog { log += it }).run()
         assertEquals(listOf(shake, brakes), distiller.asked.map { it.first })
     }
+
+    @Test
+    fun aCallPastTheDailyDistilCapIsSkippedQuietlyAndLoggedAndTheNextCallIsStillTried() = runTest {
+        val distiller = FakeCallDistiller(Distilled.Skipped("the daily distil cap is reached"), Distilled.Skipped("the daily distil cap is reached"))
+        job(distiller).run()
+        assertEquals(listOf(shake, brakes), distiller.asked.map { it.first })
+        assertEquals(DistillState.Skipped("the daily distil cap is reached"), ledger()[shake.started])
+        assertEquals(emptyList(), (book.recall() as Recall.Known).unread)
+        assertTrue(log.any { "distil skipped call=${shake.started.toEpochMilliseconds()} reason=the daily distil cap is reached" in it }, log.toString())
+    }
+
+    @Test
+    fun aCallSkippedAtTheCapIsNeverSentAgain() = runTest {
+        val distiller = FakeCallDistiller(Distilled.Skipped("the daily distil cap is reached"), Distilled.Changes("Asked about brakes", emptyList()))
+        val job = job(distiller)
+        job.run()
+        job.run()
+        assertEquals(listOf(shake, brakes), distiller.asked.map { it.first })
+    }
 }

@@ -9,6 +9,8 @@ sealed interface Distilled {
 
     data class Retry(val reason: String) : Distilled
 
+    data class Skipped(val reason: String) : Distilled
+
     data class Failed(val reason: String) : Distilled
 }
 
