@@ -17,8 +17,11 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun skipped(call: Instant, reason: String): MemoryStore = copy(ledger = ledger + (call to DistillState.Skipped(reason)))
 
+    fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
+
     fun failed(call: Instant, reason: String): MemoryStore {
-        val attempts = ((ledger[call] as? DistillState.Pending)?.attempts ?: 0) + 1
+        val pending = ledger[call] as? DistillState.Pending ?: return this
+        val attempts = pending.attempts + 1
         val state = if (attempts >= MOST_ATTEMPTS) DistillState.GaveUp(reason) else DistillState.Pending(attempts)
         return copy(ledger = ledger + (call to state))
     }

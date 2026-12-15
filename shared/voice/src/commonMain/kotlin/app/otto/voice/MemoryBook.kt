@@ -37,6 +37,21 @@ class MemoryBook(private val file: MemoryFile, private val now: () -> Instant, p
 
     suspend fun skipped(call: Instant, reason: String): Boolean = change("skip not saved") { it.skipped(call, reason) }
 
+    suspend fun skippedAll(reason: String): Boolean = change("skip of every call not saved") { it.skippedAll(reason) }
+
+    suspend fun wipe(): Boolean = lock.withLock {
+        try {
+            file.delete()
+            shelf.value = Shelf.Kept(MemoryStore.Empty)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.write("memory not wiped: $e")
+            false
+        }
+    }
+
     suspend fun failed(call: Instant, reason: String): Boolean = change("failed distil not saved") { it.failed(call, reason) }
 
     suspend fun distilled(call: PastCall, changes: Distilled.Changes): MemoryGate.Gated? {

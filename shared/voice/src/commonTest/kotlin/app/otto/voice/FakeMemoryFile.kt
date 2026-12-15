@@ -1,6 +1,6 @@
 package app.otto.voice
 
-class FakeMemoryFile(var text: String? = null, var readFails: Boolean = false, var writeFails: Boolean = false) : MemoryFile {
+class FakeMemoryFile(var text: String? = null, var readFails: Boolean = false, var writeFails: Boolean = false, var deleteFails: Boolean = false) : MemoryFile {
     override suspend fun read(): String? {
         if (readFails) throw IllegalStateException("disk read failed")
         return text
@@ -9,5 +9,10 @@ class FakeMemoryFile(var text: String? = null, var readFails: Boolean = false, v
     override suspend fun write(text: String) {
         if (writeFails) throw IllegalStateException("disk full")
         this.text = text
+    }
+
+    override suspend fun delete() {
+        if (deleteFails) throw IllegalStateException("disk delete failed")
+        text = null
     }
 }
