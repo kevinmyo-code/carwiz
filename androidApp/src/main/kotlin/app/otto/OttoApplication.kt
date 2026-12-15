@@ -169,7 +169,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
         val knownCars = KnownCars { garage.load().car(it) != null }
         val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log)
-        return StoredCallMemory(book, distil, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
+        return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 
     val transcriptUploader: TranscriptUploader by lazy {

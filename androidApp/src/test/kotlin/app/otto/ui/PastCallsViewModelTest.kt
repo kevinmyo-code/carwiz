@@ -89,7 +89,7 @@ class PastCallsViewModelTest {
     }
     private val book = MemoryBook(memoryFile, Disk(), { now }, VoiceLog {})
 
-    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}), MutableStateFlow(true), backgroundScope, VoiceLog {})
+    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}), { true }, MutableStateFlow(true), backgroundScope, VoiceLog {})
 
     private fun TestScope.viewModel() = PastCallsViewModel(history, uploader, memory())
 

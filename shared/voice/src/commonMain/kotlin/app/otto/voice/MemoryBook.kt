@@ -77,7 +77,13 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         }
     }
 
-    suspend fun restore(item: Forgotten): Boolean = change("forgotten memory not put back") { it.restored(item) }
+    suspend fun restore(item: Forgotten, carKnown: suspend (CarId) -> Boolean): Boolean = change("forgotten memory not put back") { store ->
+        val car = when (item) {
+            is Forgotten.Learned -> item.memory.car
+            is Forgotten.Note -> item.note.car
+        }
+        if (car != null && !carKnown(car)) store else store.restored(item)
+    }
 
     suspend fun forgetEverything(): Boolean = change("memory not forgotten") { it.forgotEverything() } && dropCopy()
 

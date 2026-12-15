@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 class StoredCallMemory(
     private val book: MemoryBook,
     private val job: DistillJob,
+    private val cars: KnownCars,
     private val remembers: StateFlow<Boolean>,
     scope: CoroutineScope,
     log: VoiceLog,
@@ -49,7 +50,7 @@ class StoredCallMemory(
 
     override suspend fun forget(item: MemoryItem): Forgetting = book.forget(item)
 
-    override suspend fun restore(item: Forgotten): Boolean = book.restore(item)
+    override suspend fun restore(item: Forgotten): Boolean = book.restore(item, cars::has)
 
     override suspend fun forgetEverything(): Boolean = book.forgetEverything()
 

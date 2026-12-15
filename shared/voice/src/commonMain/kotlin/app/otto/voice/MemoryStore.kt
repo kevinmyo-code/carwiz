@@ -48,13 +48,13 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun restored(item: Forgotten): MemoryStore = when (item) {
         is Forgotten.Learned -> {
-            val kept = item.memory.sources.filter(::deleted).fold<Instant, Remembered?>(item.memory) { memory, call -> memory?.let { MemoryHistory.withoutCall(it, call) } }
+            val kept = item.memory.sources.filter(::gone).fold<Instant, Remembered?>(item.memory) { memory, call -> memory?.let { MemoryHistory.withoutCall(it, call) } }
             if (kept == null || memories.any { it.id == kept.id }) this else copy(memories = memories.inserted(item.at, kept))
         }
-        is Forgotten.Note -> if (deleted(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
+        is Forgotten.Note -> if (gone(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
     }
 
-    private fun deleted(call: Instant): Boolean = ledger[call] == DistillState.Skipped(CALL_DELETED)
+    private fun gone(call: Instant): Boolean = ledger[call].let { it == null || it == DistillState.Skipped(CALL_DELETED) }
 
     private fun <T> List<T>.inserted(at: Int, item: T): List<T> = toMutableList().apply { add(at.coerceIn(0, size), item) }
 

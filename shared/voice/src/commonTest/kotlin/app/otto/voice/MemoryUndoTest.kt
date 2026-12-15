@@ -36,7 +36,7 @@ class MemoryUndoTest {
         heardTwoCalls()
         val before = kept()
         val forgot = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Learned(before.memories.first().id)))
-        assertTrue(book.restore(forgot.undo))
+        assertTrue(book.restore(forgot.undo) { true })
         assertEquals(before, kept())
         book.forgetCall(tuesday.started)
         assertEquals("Shakes above 60 mph", kept().memories.first().text)
@@ -47,7 +47,7 @@ class MemoryUndoTest {
         heardTwoCalls()
         val before = kept()
         val forgot = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Note(monday.started)))
-        assertTrue(book.restore(forgot.undo))
+        assertTrue(book.restore(forgot.undo) { true })
         assertEquals(before, kept())
     }
 
@@ -58,10 +58,31 @@ class MemoryUndoTest {
         val forgot = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Learned(shake)))
         val note = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Note(tuesday.started)))
         book.forgetCall(tuesday.started)
-        assertTrue(book.restore(forgot.undo))
-        assertTrue(book.restore(note.undo))
+        assertTrue(book.restore(forgot.undo) { true })
+        assertTrue(book.restore(note.undo) { true })
         assertEquals("Shakes above 60 mph", kept().memories.single { it.id == shake }.text)
         assertEquals(listOf(monday.started), kept().notes.map { it.call })
+    }
+
+    @Test
+    fun undoBringsNothingBackFromACallTheLedgerNoLongerHolds() = runTest {
+        heardTwoCalls()
+        val shake = kept().memories.first()
+        val note = kept().notes.first()
+        val empty = MemoryStore(emptyList(), emptyList(), emptyMap())
+        assertEquals(empty, empty.restored(Forgotten.Learned(shake, 0)))
+        assertEquals(empty, empty.restored(Forgotten.Note(note, 0)))
+    }
+
+    @Test
+    fun undoBringsNothingBackForACarThatWasDeleted() = runTest {
+        heardTwoCalls()
+        val shake = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Learned(kept().memories.first().id)))
+        val note = assertIs<Forgetting.Forgot>(book.forget(MemoryItem.Note(monday.started)))
+        val after = kept()
+        assertTrue(book.restore(shake.undo) { it != gtiId })
+        assertTrue(book.restore(note.undo) { it != gtiId })
+        assertEquals(after, kept())
     }
 
     @Test

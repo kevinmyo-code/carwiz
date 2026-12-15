@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +20,7 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
@@ -56,14 +58,18 @@ class MemoryUndoTest {
 
         override suspend fun forget(item: MemoryItem): Forgetting = book.forget(item)
 
-        override suspend fun restore(item: Forgotten): Boolean = book.restore(item)
+        override suspend fun restore(item: Forgotten): Boolean = book.restore(item) { true }
     }
+
+    private val onScreen = mutableStateOf(true)
 
     private fun show(): MemoryViewModel {
         runBlocking { book.load() }
         val viewModel = MemoryViewModel(memory)
         compose.setContent {
-            OttoTheme { MemoryRoute(viewModel, remembers = true, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {}) }
+            OttoTheme {
+                if (onScreen.value) MemoryRoute(viewModel, remembers = true, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
+            }
         }
         return viewModel
     }
@@ -93,6 +99,20 @@ class MemoryUndoTest {
         compose.onNodeWithText("Note forgotten").assertExists()
         compose.mainClock.advanceTimeBy(6_000)
         compose.onNodeWithText("Note forgotten").assertDoesNotExist()
+    }
+
+    @Test
+    fun leavingTheScreenEndsTheUndo() {
+        val viewModel = show()
+        compose.onNodeWithContentDescription("Forget Runs winter tyres").performClick()
+        compose.onNodeWithText("Note forgotten").assertExists()
+        onScreen.value = false
+        compose.waitForIdle()
+        assertNull(viewModel.undo.value)
+        onScreen.value = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Note forgotten").assertDoesNotExist()
+        compose.onNodeWithText("Runs winter tyres").assertDoesNotExist()
     }
 
     private companion object {

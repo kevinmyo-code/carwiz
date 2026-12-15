@@ -30,7 +30,7 @@ class StoredCallMemoryTest {
 
     private val remembers = MutableStateFlow(true)
 
-    private fun memory(scope: CoroutineScope, distiller: CallDistiller) = StoredCallMemory(book, DistillJob(book, history, distiller, { true }, { false }, log), remembers, scope, log)
+    private fun memory(scope: CoroutineScope, distiller: CallDistiller) = StoredCallMemory(book, DistillJob(book, history, distiller, { true }, { false }, log), { true }, remembers, scope, log)
 
     @Test
     fun aCallKeptWhenItEndsIsDistilledAndRecalledInTheNextCall() = runTest {

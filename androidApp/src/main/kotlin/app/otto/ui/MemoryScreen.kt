@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +50,7 @@ fun MemoryRoute(memory: MemoryViewModel, remembers: Boolean, carNames: Map<CarId
     Box(modifier) {
         MemoryScreen(shelf, remembers, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
         undo?.let { shown ->
+            DisposableEffect(shown) { onDispose { memory.undoGone(shown) } }
             UndoToast(
                 stringResource(R.string.memory_forgotten),
                 stringResource(R.string.undo),
