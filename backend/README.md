@@ -157,7 +157,7 @@ A turn's row keeps the day of its latest charge and the number of charges on tha
 
 ## Alert turns
 
-Kevin ruled on 2026-12-15, in #53, that the turns in which Otto speaks a driving alert have their own daily cap of 30 and do not count toward the user's voice turn limit.
+Kevin ruled on 2026-12-14, in #53, that the turns in which Otto speaks a driving alert have their own daily cap of 30 and do not count toward the user's voice turn limit.
 
 - The phone sends `X-Otto-Turn-Kind: alert` on the model and speech requests of an alert turn. A voice turn sends no `X-Otto-Turn-Kind`. Any value other than exactly `alert`, a missing header included, is a voice turn. So the header moves a turn from one cap to the other and never past both.
 - `TurnCap`, in `app/models/turn_cap.rb`, holds the two caps. `TurnCap::ALERT_DAILY_LIMIT` is the alert cap. It is a constant, not a setting like `DAILY_TURN_LIMIT`.
