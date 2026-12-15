@@ -2,7 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Instant
 
-interface UnreadableCallsCopy {
+interface UnreadableCopy {
     suspend fun keep(text: String)
 
     suspend fun keptAt(): Instant?

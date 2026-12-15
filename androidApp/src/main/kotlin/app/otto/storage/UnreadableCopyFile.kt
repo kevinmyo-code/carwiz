@@ -1,6 +1,6 @@
 package app.otto.storage
 
-import app.otto.voice.UnreadableCallsCopy
+import app.otto.voice.UnreadableCopy
 import java.io.File
 import java.nio.file.Files
 import kotlin.time.Instant
@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class UnreadableCallsFile(private val file: File, private val work: CoroutineDispatcher = Dispatchers.IO) : UnreadableCallsCopy {
+class UnreadableCopyFile(private val file: File, private val work: CoroutineDispatcher = Dispatchers.IO) : UnreadableCopy {
     override suspend fun keep(text: String) {
         withContext(work) {
             Files.createDirectories(file.parentFile.toPath())

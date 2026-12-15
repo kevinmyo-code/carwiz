@@ -48,6 +48,14 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
+fun Note(text: String, line: String? = null) {
+    Column(Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+        Text(text, style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+        line?.let { Muted(it) }
+    }
+}
+
+@Composable
 fun Lamp(color: Color, modifier: Modifier = Modifier) {
     Box(modifier.size(OttoSize.lamp).background(color))
 }

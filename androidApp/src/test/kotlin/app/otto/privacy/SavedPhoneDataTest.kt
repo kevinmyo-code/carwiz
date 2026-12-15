@@ -46,6 +46,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -65,8 +66,9 @@ class SavedPhoneDataTest {
     private val hold = SavedHold(FileText(holdFile))
     private val pastCalls = PastCallsFolder(folder, Dispatchers.IO)
     private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
-    private val memoryBook = MemoryBook(MemoryFolder(folder, Dispatchers.IO).memory, { now }, VoiceLog {})
-    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _ -> error("these tests never distil") }, { true }, VoiceLog {}), CoroutineScope(SupervisorJob()), VoiceLog {})
+    private val memoryFolder = MemoryFolder(folder, Dispatchers.IO)
+    private val memoryBook = MemoryBook(memoryFolder.memory, memoryFolder.unreadable, { now }, VoiceLog {})
+    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}), { true }, MutableStateFlow(true), CoroutineScope(SupervisorJob()), VoiceLog {})
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")

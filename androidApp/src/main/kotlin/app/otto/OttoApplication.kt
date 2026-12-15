@@ -38,6 +38,7 @@ import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
+import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
@@ -60,6 +61,7 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
+import app.otto.voice.KnownCars
 import app.otto.voice.GarageGuestReads
 import app.otto.voice.GaragePortLocations
 import app.otto.voice.RaisedAlert
@@ -96,6 +98,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
@@ -157,13 +161,15 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val reachesGemini: Boolean get() = geminiRoute != null
 
-    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS && reachesGemini) storedCallMemory() else NoCallMemory }
+    val callMemory: CallMemory by lazy { if (reachesGemini) storedCallMemory() else NoCallMemory }
 
     private fun storedCallMemory(): CallMemory {
         val log = voiceLog(debugLog)
-        val book = MemoryBook(MemoryFolder(filesDir, memoryWork).memory, Clock.System::now, log)
-        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), { currentCall.onACall }, log)
-        return StoredCallMemory(book, distil, CoroutineScope(scope.coroutineContext + memoryWork), log)
+        val folder = MemoryFolder(filesDir, memoryWork)
+        val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
+        val knownCars = KnownCars { garage.load().car(it) != null }
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log)
+        return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 
     val transcriptUploader: TranscriptUploader by lazy {

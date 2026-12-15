@@ -66,6 +66,9 @@ class DeleteDataSheetTest {
                     onChoose = {},
                     helpImprove = true,
                     onHelpImprove = {},
+                    remembers = true,
+                    onRemembers = {},
+                    onOpenMemory = {},
                     deleteData = state,
                     deleteDataActions = DeleteDataActions(viewModel::ask, viewModel::delete, viewModel::close),
                     deleteUploads = DeleteUploads.Closed,
@@ -88,9 +91,9 @@ class DeleteDataSheetTest {
         show()
         compose.onNodeWithText("Delete my data").performScrollTo().performClick()
         compose.onNodeWithText(
-            "Otto deletes your cars, scans, adapters, past calls and debug log from this phone. " +
+            "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. " +
                 "It also deletes this phone's install, voice turn records and uploaded call transcripts from Otto's server. " +
-                "Your appearance and Help improve Otto settings stay.",
+                "Your appearance, Help improve Otto and Remember between calls settings stay.",
         ).assertExists()
         assertEquals(0, phoneDeletions)
     }

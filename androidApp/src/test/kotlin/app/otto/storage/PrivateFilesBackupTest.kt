@@ -6,6 +6,8 @@ import app.otto.OttoApplication
 import app.otto.R
 import app.otto.ui.pastCall
 import app.otto.voice.CallHistory
+import app.otto.voice.MemoryBook
+import app.otto.voice.PastCallCar
 import app.otto.voice.VoiceLog
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -53,6 +55,18 @@ class PrivateFilesBackupTest {
     }
 
     @Test
+    fun everyFileTheMemoryWritesStaysInsideItsFolder() = runTest {
+        val folder = MemoryFolder(filesDir, Dispatchers.IO)
+        val call = pastCall(started = now - 1.hours).copy(garageCar = PastCallCar.NoCar)
+        MemoryBook(folder.memory, folder.unreadable, { now }, VoiceLog {}).track(call)
+        assertOnly(MemoryFolder.NAME)
+        folder.memory.write("{ not json")
+        MemoryBook(folder.memory, folder.unreadable, { now }, VoiceLog {}).apply { load() }.track(pastCall(started = now))
+        assertEquals(2, File(filesDir, MemoryFolder.NAME).list()?.size)
+        assertOnly(MemoryFolder.NAME)
+    }
+
+    @Test
     fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryAndTheDebugLog() {
         assertEquals(leftOut("cloud-backup") + leftOut("device-transfer"), rules(R.xml.data_extraction_rules))
     }
@@ -83,8 +97,10 @@ class PrivateFilesBackupTest {
 
     private fun filesIn(folder: File): Set<String> = folder.walk().filter(File::isFile).map { it.relativeTo(folder).path }.toSet()
 
-    private fun assertOnlyThePastCallsFolder() {
-        assertEquals(listOf(PastCallsFolder.NAME), filesDir.list()?.toList())
+    private fun assertOnlyThePastCallsFolder() = assertOnly(PastCallsFolder.NAME)
+
+    private fun assertOnly(folder: String) {
+        assertEquals(listOf(folder), filesDir.list()?.toList())
     }
 
     private fun rules(xml: Int): List<Rule> = app.resources.getXml(xml).use { parser -> parser.rules() }

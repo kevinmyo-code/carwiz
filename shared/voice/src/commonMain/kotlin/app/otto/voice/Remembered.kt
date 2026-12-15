@@ -8,12 +8,26 @@ sealed interface Remembered {
     val text: String
     val learned: Instant
     val sources: Set<Instant>
+    val wordings: List<CallWording>
 
     val lastMentioned: Instant get() = sources.max()
 
-    data class AboutUser(override val id: MemoryId, override val text: String, override val learned: Instant, override val sources: Set<Instant>) : Remembered
+    data class AboutUser(
+        override val id: MemoryId,
+        override val text: String,
+        override val learned: Instant,
+        override val sources: Set<Instant>,
+        override val wordings: List<CallWording> = emptyList(),
+    ) : Remembered
 
-    data class AboutCar(override val id: MemoryId, override val text: String, override val learned: Instant, override val sources: Set<Instant>, val car: CarId) : Remembered
+    data class AboutCar(
+        override val id: MemoryId,
+        override val text: String,
+        override val learned: Instant,
+        override val sources: Set<Instant>,
+        val car: CarId,
+        override val wordings: List<CallWording> = emptyList(),
+    ) : Remembered
 
     data class OpenIssue(
         override val id: MemoryId,
@@ -22,6 +36,7 @@ sealed interface Remembered {
         override val sources: Set<Instant>,
         val car: CarId,
         val state: IssueState,
+        override val wordings: List<CallWording> = emptyList(),
     ) : Remembered
 }
 

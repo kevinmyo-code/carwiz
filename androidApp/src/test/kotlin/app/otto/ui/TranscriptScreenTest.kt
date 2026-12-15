@@ -74,7 +74,7 @@ class TranscriptScreenTest {
         show()
         compose.onNodeWithContentDescription("Delete this call").performClick()
         assertEquals(emptyList(), taps)
-        compose.onNodeWithText("Otto deletes its transcript from this phone and any copy sent to Otto's server.").assertExists()
+        compose.onNodeWithText("Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call.").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf("delete"), taps)
     }

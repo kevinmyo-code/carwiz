@@ -20,7 +20,7 @@ val UNREADABLE_COPY_KEPT_FOR = 30.days
 
 class CallHistory(
     private val file: PastCallsFile,
-    private val unreadable: UnreadableCallsCopy,
+    private val unreadable: UnreadableCopy,
     private val now: () -> Instant,
     private val log: VoiceLog,
 ) {

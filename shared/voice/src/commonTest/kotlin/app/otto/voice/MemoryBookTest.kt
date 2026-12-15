@@ -17,7 +17,7 @@ class MemoryBookTest {
 
     private var now = today
 
-    private fun book() = MemoryBook(file, { now }, VoiceLog { log += it })
+    private fun book() = MemoryBook(file, FakeUnreadableCopy(), { now }, VoiceLog { log += it })
 
     private fun said(started: Instant, words: String) = aCall(started).copy(
         garageCar = PastCallCar.Own(gtiId),
@@ -29,7 +29,7 @@ class MemoryBookTest {
     private suspend fun MemoryBook.heard(call: PastCall, vararg changes: MemoryChange) {
         now = call.started + 1.hours
         track(call)
-        distilled(call, Distilled.Changes("Talked about the shake", changes.toList()))
+        distilled(call, Distilled.Changes("Talked about the shake", changes.toList())) { true }
     }
 
     @Test
@@ -43,7 +43,7 @@ class MemoryBookTest {
         book().apply {
             load()
             track(call)
-            distilled(call, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph"))))
+            distilled(call, Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph")))) { true }
         }
         val recall = book().apply { load() }.recall() as Recall.Known
         val gti = recall.cars.getValue(gtiId)
@@ -77,7 +77,6 @@ class MemoryBookTest {
         val book = book().apply { load() }
         assertEquals(Recall.Unreadable, book.recall())
         assertNull(book.kept())
-        assertFalse(book.track(call))
         assertEquals("{not json", file.text)
     }
 

@@ -13,21 +13,27 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.model.CarId
 import app.otto.model.Vin
+import app.otto.voice.CallMemory
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch) : ViewModel() {
+class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch, private val memory: CallMemory) : ViewModel() {
     private val scanning = watch.scanning
     private var scanWork: Job? = null
+    private val carNotForgotten = MutableStateFlow<Long?>(null)
+    private var forgetsFailed = 0L
 
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
     val link: StateFlow<LinkState> = watch.state
     val held: StateFlow<NearbyAdapter?> = watch.held.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
+    val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
 
     init {
         viewModelScope.launch { saved.load() }
@@ -37,7 +43,16 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 
-    fun delete(id: CarId) = edit { it.delete(id) }
+    fun delete(id: CarId) {
+        viewModelScope.launch {
+            saved.update { it.delete(id) }
+            if (!memory.forgetCar(id)) carNotForgotten.value = ++forgetsFailed
+        }
+    }
+
+    fun memoryNoticeGone(shown: Long) {
+        carNotForgotten.compareAndSet(shown, null)
+    }
 
     fun select(id: CarId) = edit { it.select(id) }
 

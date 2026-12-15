@@ -15,7 +15,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class QueuedServerDeleteTest {
     private val file = FakePastCallsFile()
-    private val copy = FakeUnreadableCallsCopy()
+    private val copy = FakeUnreadableCopy()
     private val server = FakeTranscriptUploads()
     private val allowed = MutableStateFlow(true)
     private val history = history()

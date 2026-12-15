@@ -8,13 +8,13 @@ import app.otto.R
 import app.otto.theme.OttoTheme
 
 @Composable
-fun DeleteSheet(title: String, body: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteSheet(title: String, body: String, onDelete: () -> Unit, onDismiss: () -> Unit, action: String = stringResource(R.string.delete)) {
     Sheet(
         title = title,
         onDismiss = onDismiss,
         buttons = {
             SecondButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
-            MainButton(stringResource(R.string.delete), onDelete, Modifier.weight(1f))
+            MainButton(action, onDelete, Modifier.weight(1f))
         },
     ) {
         Text(body, style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
