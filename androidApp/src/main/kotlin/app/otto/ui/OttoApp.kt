@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
-import app.otto.car.anotherCarCall
+import app.otto.car.callCar
 import app.otto.car.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
@@ -79,7 +79,7 @@ fun OttoApp(
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val startCallOn = rememberCallStart(calls)
-    val startCall = { startCallOn(CallCar.Garage) }
+    val startCall = { startCallOn(garage.callCar()) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
 
@@ -100,7 +100,7 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
-    val selected = garage.ownCar?.let(garage::car)
+    val home = garage.homeCar()
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -108,7 +108,7 @@ fun OttoApp(
                 if (refused) BackgroundRefusedNotice()
                 if (callScreen != null && callLive && !callShown) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
                 when {
-                    callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = selected?.name)
+                    callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = home.name())
                     transcript != null -> TranscriptScreen(
                         call = transcript,
                         callLive = callLive,
@@ -157,6 +157,10 @@ fun OttoApp(
                             viewModel.select(it)
                             route = Route.Car(it)
                         },
+                        onAnotherCar = {
+                            viewModel.selectAnotherCar()
+                            route = Route.Home
+                        },
                         onDelete = viewModel::delete,
                         onAdd = { route = Route.AddCar },
                         onShareLog = onShareLog,
@@ -179,12 +183,12 @@ fun OttoApp(
                                 calls.showLiveCall()
                             } else {
                                 viewModel.select(car.id)
-                                startCall()
+                                startCallOn(CallCar.Garage)
                             }
                         },
                         modifier = screen,
                     )
-                    garage.cars.isEmpty() -> FirstRunScreen(
+                    garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onChat = { if (callLive) calls.showLiveCall() else calls.start(AudioMode.ChatOnly) },
                         onGarage = { route = Route.Garage },
@@ -192,14 +196,13 @@ fun OttoApp(
                         modifier = screen,
                     )
                     else -> HomeScreen(
-                        car = selected,
+                        car = home,
                         link = link,
                         callLive = callLive,
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onGarage = { route = Route.Garage },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },
-                        onAnotherCar = { startCallOn(anotherCarCall) },
                         pastCalls = pastCalls,
                         onPastCalls = { route = Route.PastCalls },
                         onShown = onHomeShown,

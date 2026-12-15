@@ -304,6 +304,7 @@
     <string name="first_run_garage">Open the garage</string>
     <string name="home_no_car">No car yet</string>
     <string name="another_car">Another car</string>
+    <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>

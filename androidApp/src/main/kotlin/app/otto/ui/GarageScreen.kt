@@ -35,6 +35,7 @@ fun GarageScreen(
     scan: ScanState,
     scanActions: ScanActions,
     onOpen: (CarId) -> Unit,
+    onAnotherCar: () -> Unit,
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
@@ -71,6 +72,7 @@ fun GarageScreen(
                 )
             }
             if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
+            item { AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, onPick = onAnotherCar) }
             if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
             item { ScanPanel(scan, scanActions, below) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog, below) }
@@ -100,6 +102,7 @@ private fun GaragePreview() {
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
             onOpen = {},
+            onAnotherCar = {},
             onDelete = {},
             onAdd = {},
             onShareLog = {},

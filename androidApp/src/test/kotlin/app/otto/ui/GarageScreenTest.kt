@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -29,6 +30,7 @@ import app.otto.model.OdometerSource
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -57,9 +59,10 @@ class GarageScreenTest {
     private val opened = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
+    private var pickedAnother = 0
     private var disconnected = 0
 
-    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -68,6 +71,7 @@ class GarageScreenTest {
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
                 onOpen = { opened += it },
+                onAnotherCar = { pickedAnother++ },
                 onDelete = { deleted += it },
                 onAdd = {},
                 onShareLog = { shared++ },
@@ -96,6 +100,27 @@ class GarageScreenTest {
         show()
         compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
         compose.onNodeWithContentDescription("Open Daily driver").assert(hasText("SELECTED"))
+    }
+
+    @Test
+    fun anotherCarIsListedAfterTheGarageCarsAndPicksAnotherCar() {
+        show()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        val lastCar = compose.onNodeWithContentDescription("Open Weekend truck").getUnclippedBoundsInRoot()
+        val another = compose.onNodeWithText("Another car").getUnclippedBoundsInRoot()
+        assertTrue(another.top >= lastCar.bottom)
+        compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
+        compose.onNodeWithText("Another car").performClick()
+        assertEquals(1, pickedAnother)
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun withAnotherCarPickedOnlyAnotherCarCarriesTheSelectedTag() {
+        show(garage = garage.selectAnotherCar())
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
+        compose.onNodeWithText("Another car").assert(hasText("SELECTED"))
     }
 
     @Test

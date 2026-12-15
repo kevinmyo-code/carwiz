@@ -47,14 +47,13 @@ class ClusterScreensTest {
 
     @Composable
     private fun Home() = HomeScreen(
-        car = car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)),
+        car = HomeCar.Own(car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true))),
         link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
         callLive = false,
         onCall = {},
         onGarage = {},
         onSettings = {},
         onOpenCar = {},
-        onAnotherCar = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
         onShown = {},
@@ -105,6 +104,7 @@ class ClusterScreensTest {
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
         onOpen = {},
+        onAnotherCar = {},
         onDelete = {},
         onAdd = {},
         onShareLog = {},
