@@ -185,6 +185,7 @@ open class OttoApplication : Application(), BackgroundHost {
             carWatch.reads::monitorTests,
             Clock.System::now,
             TimeZone::currentSystemDefault,
+            ownCar = { garage.garage.value?.ownCar },
         )
     }
 

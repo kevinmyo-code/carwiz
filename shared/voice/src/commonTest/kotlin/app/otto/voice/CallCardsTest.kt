@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallCardsTest {
@@ -129,5 +130,21 @@ class CallCardsTest {
         cards.toolRan(summarize, sampling, "coolant temperature")
         cards.ended()
         assertEquals(listOf(catalyst, CallCard.Gauge("coolant temperature", GaugeReading.CallEnded)), cards.deck.value.cards)
+    }
+
+    @Test
+    fun theRefreshReadsOnlyTheCarsOwnerNeverItsSnapshot() = runTest {
+        val garage = object : CarTools by FakeCarTools(snapshot = gtiWithACatalystCode) {
+            var snapshots = 0
+
+            override fun car(): CarSnapshot = gtiWithACatalystCode.also { snapshots++ }
+
+            override fun cardOwner(): CardOwner = CardOwner.Own(CarId("GTI"))
+        }
+        val tools = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
+        val before = garage.snapshots
+        backgroundScope.launch { CallCards().keepFresh(tools::live, tools::cardOwner) }
+        advanceTimeBy(5_001)
+        assertEquals(before, garage.snapshots)
     }
 }
