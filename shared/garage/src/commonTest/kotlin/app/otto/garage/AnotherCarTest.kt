@@ -5,6 +5,7 @@ import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.obd.ScanOutcome
+import app.otto.obd.SinceClearedAsk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -99,6 +100,27 @@ class AnotherCarTest {
         val before = saved.load().selectAnotherCar()
         scanning(whileDecoding = { saved.update(Garage::selectAnotherCar) }).refresh(obdLink)
         assertEquals(before, saved.load())
+    }
+
+    @Test
+    fun withAnotherCarSelectedAGuestReadOfAGarageCarsExactVinFilesOnItAndKeepsAnotherCarSelected() = runTest {
+        saved.update { it.add(civic, "Civic", civicVin).add(corolla, "Corolla").selectAnotherCar() }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
+        scanning().read(obdLink, ScanUse.Guest(SinceClearedAsk.Skip))
+        assertEquals(1, saved.load().car(civic)!!.scans.size)
+        assertEquals(SelectedCar.AnotherCar(returnsTo = corolla), saved.load().selected)
+    }
+
+    @Test
+    fun notMineOnTheNewCarSheetPicksAnotherCar() = runTest {
+        saved.update { it.add(civic, "Civic", civicVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        val before = file.text
+        scanning.notMine()
+        assertEquals(SelectedCar.AnotherCar(returnsTo = civic), saved.load().selected)
+        assertEquals(before, file.text)
     }
 
     @Test

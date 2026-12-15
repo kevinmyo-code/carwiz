@@ -188,6 +188,7 @@ class Scanning(
     suspend fun notMine(): ReadEnd.Looked? {
         val offer = turn.withLock { (current.value as? ScanState.NewCar)?.also { current.value = ScanState.Idle } } ?: return null
         linked = LinkedCar.Guest
+        garage.update(Garage::selectAnotherCar)
         log("new car offer kept out of the garage for a guest call")
         return looked(offer.scan)
     }

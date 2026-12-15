@@ -90,12 +90,14 @@ data class Garage(
 
     fun selectAnotherCar(): Garage = copy(selected = SelectedCar.AnotherCar(selected.kept))
 
+    fun returnToOwnCar(): Garage = copy(selected = selected.kept?.let(SelectedCar::Own))
+
     fun receive(scan: Scan, target: FilingTarget?): Received {
         val vin = (scan.reads.vin as? Reading.Read)?.value
         val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val owner = filing.car.id
         val garage = change(owner) { filing.filed(scan, vin) }
-        return Received.Saved(garage.copy(selected = SelectedCar.Own(owner)), owner)
+        return Received.Saved(garage.copy(selected = selected as? SelectedCar.AnotherCar ?: SelectedCar.Own(owner)), owner)
     }
 
     fun refresh(scan: Scan, lastRead: CarId?, firstScanDecode: VinDecode? = null): Garage {
