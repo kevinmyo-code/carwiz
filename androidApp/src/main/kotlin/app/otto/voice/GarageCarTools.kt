@@ -34,8 +34,9 @@ class GarageCarTools(
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
     driveAlerts: Flow<DriveAlert> = emptyFlow(),
+    repost: (DriveAlert, AlertUnsaid) -> Unit = { alert, _ -> error("no repost for the unsaid alert $alert") },
 ) : CarTools, CarReadings {
-    override val alerts: Flow<CarAlert> = driveAlerts.map { it.toCarAlert(units) }
+    override val alerts: Flow<RaisedAlert> = driveAlerts.map { alert -> RaisedAlert(alert.toCarAlert(units)) { why -> repost(alert, why) } }
 
     override fun car(): CarSnapshot = snapshot()
 

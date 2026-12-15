@@ -21,6 +21,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 class CarAlertsTest {
+    private val reposted = mutableListOf<Pair<DriveAlert, AlertUnsaid>>()
+
     @Test
     fun overheatingIsInThePhonesUnitsBesideTheLimit() {
         assertEquals(CarAlert.HotEngine(241, 239, TemperatureUnit.Fahrenheit), DriveAlert.Overheating(116.0).toCarAlert(Units.UsCustomary))
@@ -49,12 +51,16 @@ class CarAlertsTest {
     }
 
     @Test
-    fun theGaragesToolsGiveTheDriveWatchsAlertsToTheCall() = runTest {
+    fun theGaragesToolsGiveTheDriveWatchsAlertsToTheCallAndRepostOnesOttoDidNotSay() = runTest {
         val tools = GarageCarTools(
             { CarSnapshot.NoCar }, { AdapterSeen.Never }, MutableStateFlow(CallLive.Off), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations,
             Units.UsCustomary, TestTimeSource(), frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC },
             flowOf(DriveAlert.Overheating(116.0)),
+            repost = { alert, why -> reposted += alert to why },
         )
-        assertEquals(CarAlert.HotEngine(241, 239, TemperatureUnit.Fahrenheit), tools.alerts.first())
+        val raised = tools.alerts.first()
+        assertEquals(CarAlert.HotEngine(241, 239, TemperatureUnit.Fahrenheit), raised.alert)
+        raised.unsaid(AlertUnsaid.CallEnded)
+        assertEquals(listOf<Pair<DriveAlert, AlertUnsaid>>(DriveAlert.Overheating(116.0) to AlertUnsaid.CallEnded), reposted)
     }
 }

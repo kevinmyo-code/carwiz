@@ -34,7 +34,7 @@ class CallCarTools(
 
     val onGarageCar: Boolean get() = chosen == CallCar.Garage
 
-    override val alerts: Flow<CarAlert> get() = garage.alerts.filter { onGarageCar }
+    override val alerts: Flow<RaisedAlert> get() = garage.alerts.filter { onGarageCar }
 
     override fun live(): LiveWindow = garage.live().let { live ->
         val car = chosen

@@ -5,33 +5,77 @@ import kotlin.time.TimeMark
 internal class NoticeQueue(private val now: () -> TimeMark) {
     private var bluetooth = false
     private val alerts = mutableMapOf<AlertSlot, Waiting>()
+    private var taken: Taken? = null
 
     val isEmpty: Boolean get() = !bluetooth && alerts.isEmpty()
 
-    fun add(turn: ModelMessage.AppNoticed) {
-        when (turn) {
-            ModelMessage.AppNoticed.BluetoothAllowed -> bluetooth = true
-            is ModelMessage.AppNoticed.Drive -> turn.alerts.forEach { alert -> alerts[alert.slot] = Waiting(joined(alerts[alert.slot]?.alert, alert), now()) }
+    fun allowed() {
+        bluetooth = true
+    }
+
+    fun alerted(raised: RaisedAlert, promised: Boolean) {
+        put(Waiting(raised.alert, listOfNotNull(raised.takeIf { promised }), now(), failures = 0), isNewer = true)
+    }
+
+    fun unsaid(turn: ModelMessage.AppNoticed.Drive, failed: Boolean) {
+        val back = taken?.takeIf { it.turn == turn } ?: return
+        taken = null
+        back.waiting.forEach { waiting ->
+            val again = if (failed) waiting.copy(failures = waiting.failures + 1) else waiting
+            if (again.failures >= TRIES) again.report(AlertUnsaid.Failed) else put(again, isNewer = false)
         }
     }
 
     fun keepOnlyDue(answers: (ModelMessage.AppNoticed) -> Boolean) {
-        alerts.entries.removeAll { (slot, waiting) -> slot.kind.staleAfter?.let { waiting.at.elapsedNow() > it } ?: false }
+        val stale = alerts.filter { (slot, waiting) -> slot.kind.staleAfter?.let { waiting.at.elapsedNow() > it } ?: false }
+        stale.forEach { (slot, waiting) ->
+            alerts.remove(slot)
+            waiting.report(AlertUnsaid.Stale)
+        }
         if (bluetooth && !answers(ModelMessage.AppNoticed.BluetoothAllowed)) bluetooth = false
     }
 
     fun take(): ModelMessage.AppNoticed? {
-        if (alerts.isNotEmpty()) return ModelMessage.AppNoticed.Drive(alerts.entries.sortedBy { it.key }.map { it.value.alert }).also { alerts.clear() }
+        if (alerts.isNotEmpty()) {
+            val waiting = alerts.entries.sortedBy { it.key }.map { it.value }
+            alerts.clear()
+            return ModelMessage.AppNoticed.Drive(waiting.map { it.alert }).also { taken = Taken(it, waiting) }
+        }
         if (!bluetooth) return null
         bluetooth = false
         return ModelMessage.AppNoticed.BluetoothAllowed
     }
 
-    private fun joined(older: CarAlert?, newer: CarAlert): CarAlert {
-        if (older !is CarAlert.NewCodes || newer !is CarAlert.NewCodes) return newer
-        val renewed = newer.codes.map { it.code.code }.toSet()
-        return CarAlert.NewCodes(older.codes.filterNot { it.code.code in renewed } + newer.codes)
+    fun ended() {
+        alerts.values.forEach { it.report(AlertUnsaid.CallEnded) }
+        alerts.clear()
+        bluetooth = false
     }
 
-    private class Waiting(val alert: CarAlert, val at: TimeMark)
+    private fun put(incoming: Waiting, isNewer: Boolean) {
+        val slot = incoming.alert.slot
+        val there = alerts[slot]
+        alerts[slot] = when {
+            there == null -> incoming
+            isNewer -> joined(older = there, newer = incoming)
+            else -> joined(older = incoming, newer = there)
+        }
+    }
+
+    private fun joined(older: Waiting, newer: Waiting): Waiting {
+        if (older.alert !is CarAlert.NewCodes || newer.alert !is CarAlert.NewCodes) return newer
+        val renewed = newer.alert.codes.map { it.code.code }.toSet()
+        val codes = CarAlert.NewCodes(older.alert.codes.filterNot { it.code.code in renewed } + newer.alert.codes)
+        return newer.copy(alert = codes, owed = older.owed + newer.owed)
+    }
+
+    private data class Waiting(val alert: CarAlert, val owed: List<RaisedAlert>, val at: TimeMark, val failures: Int) {
+        fun report(why: AlertUnsaid) = owed.forEach { it.unsaid(why) }
+    }
+
+    private class Taken(val turn: ModelMessage.AppNoticed.Drive, val waiting: List<Waiting>)
+
+    private companion object {
+        const val TRIES = 2
+    }
 }

@@ -57,6 +57,7 @@ class CallCoordinator(
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
+            reportUnsaid()
             speechOut.stop()
             speechToText.close()
             callState.value = end
@@ -76,8 +77,12 @@ class CallCoordinator(
         sent.trySend(ModelMessage.UserShowed(photo))
     }
 
-    fun notice(turn: ModelMessage.AppNoticed) {
+    fun notice(turn: ModelMessage.AppNoticed.BluetoothAllowed) {
         holds.trySend(TurnEvent.Noticed(turn))
+    }
+
+    fun alerted(raised: RaisedAlert, promised: Boolean) {
+        holds.trySend(TurnEvent.Alerted(raised, promised))
     }
 
     fun hold() {
@@ -146,7 +151,15 @@ class CallCoordinator(
                     reply = answer(TurnAsker.User, { event.turn })
                 }
                 is TurnEvent.Noticed -> {
-                    notices.add(event.turn)
+                    notices.allowed()
+                    noticed()
+                }
+                is TurnEvent.Alerted -> {
+                    notices.alerted(event.raised, event.promised)
+                    noticed()
+                }
+                is TurnEvent.Unsaid -> {
+                    notices.unsaid(event.turn, event.failed)
                     noticed()
                 }
                 TurnEvent.NoticeDue -> noticed()
@@ -174,7 +187,24 @@ class CallCoordinator(
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
         val turn = notices.due(this, userBusy, reply) ?: return
         timer.appTurnStarted()
-        reply = answer(TurnAsker.of(turn), { turn })
+        reply = answer(TurnAsker.of(turn), { turn }).also { talk -> if (turn is ModelMessage.AppNoticed.Drive) requeueIfUnsaid(turn, talk) }
+    }
+
+    private fun requeueIfUnsaid(turn: ModelMessage.AppNoticed.Drive, talk: OttoTalk) = talk.onEnd { cause ->
+        val finished = cause == null
+        val said = (textOnly() && talk.count.shownChars > 0) || (if (finished) talk.count.handedChars else talk.count.spokenChars) > 0
+        if (!said) holds.trySend(TurnEvent.Unsaid(turn, failed = finished))
+    }
+
+    private fun reportUnsaid() {
+        generateSequence { holds.tryReceive().getOrNull() }.forEach { event ->
+            when (event) {
+                is TurnEvent.Alerted -> notices.alerted(event.raised, event.promised)
+                is TurnEvent.Unsaid -> notices.unsaid(event.turn, event.failed)
+                else -> Unit
+            }
+        }
+        notices.ended()
     }
 
     private fun userStarted(reason: CutReason) {
@@ -195,7 +225,7 @@ class CallCoordinator(
 
     private fun pauseOrCut() {
         val talk = reply
-        if (talk == null || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
+        if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
         if (!talk.active) talk.tellHeard(talk.spokenChars)

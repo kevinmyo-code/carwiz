@@ -10,7 +10,7 @@ interface CarTools {
 
     fun live(): LiveWindow
 
-    val alerts: Flow<CarAlert> get() = emptyFlow()
+    val alerts: Flow<RaisedAlert> get() = emptyFlow()
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 

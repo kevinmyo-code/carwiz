@@ -27,9 +27,9 @@ class CallCarToolsTest {
         val guest = CallCarTools(car, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(GuestCar.NoDetails))
         val own = CallCarTools(car, noGuestReads, { TimeZone.UTC })
         val heard = mutableListOf<Pair<String, CarAlert>>()
-        val listening = listOf(launch { guest.alerts.collect { heard += "guest" to it } }, launch { own.alerts.collect { heard += "own" to it } })
+        val listening = listOf(launch { guest.alerts.collect { heard += "guest" to it.alert } }, launch { own.alerts.collect { heard += "own" to it.alert } })
         delay(1)
-        car.raised.emit(heat)
+        car.raise(heat)
         delay(1)
         listening.forEach { it.cancel() }
         assertEquals(listOf<Pair<String, CarAlert>>("own" to heat), heard)

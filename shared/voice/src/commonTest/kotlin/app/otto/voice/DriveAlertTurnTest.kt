@@ -23,11 +23,15 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         400_000L to TurnEvent.MicCut,
     )
 
+    private val unsaid = mutableListOf<Pair<CarAlert, AlertUnsaid>>()
+
     private fun drive(vararg alerts: CarAlert) = ModelMessage.AppNoticed.Drive(alerts.toList())
+
+    private fun raised(alert: CarAlert) = RaisedAlert(alert) { unsaid += alert to it }
 
     private fun CoordinatedCall.raise(atMs: Long, vararg alerts: CarAlert) = scope.launch {
         delay(atMs - clock.nowMs)
-        alerts.forEach { coordinator.notice(drive(it)) }
+        alerts.forEach { coordinator.alerted(raised(it), promised = true) }
     }
 
     @Test
@@ -82,7 +86,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             delay(5_000)
             call.coordinator.hold()
             delay(500)
-            call.coordinator.notice(drive(heat))
+            call.coordinator.alerted(raised(heat), promised = true)
             delay(1_500)
             call.coordinator.resume()
         }
@@ -97,13 +101,14 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         launch {
             delay(5_000)
             call.coordinator.hold()
-            call.coordinator.notice(drive(trim))
-            call.coordinator.notice(drive(misfire))
+            call.coordinator.alerted(raised(trim), promised = true)
+            call.coordinator.alerted(raised(misfire), promised = true)
             delay(3.minutes)
             call.coordinator.resume()
         }
         call.coordinator.call()
         assertEquals(listOf(heardQuestion, drive(misfire)), call.answerer.turns)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(trim to AlertUnsaid.Stale), unsaid)
     }
 
     @Test
@@ -112,7 +117,7 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         launch {
             delay(5_000)
             call.coordinator.hold()
-            call.coordinator.notice(drive(heat))
+            call.coordinator.alerted(raised(heat), promised = true)
             delay(5.minutes)
             call.coordinator.resume()
         }
@@ -136,19 +141,79 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
             delay(2_300)
             call.answerer.owesAppTurn = true
             call.coordinator.notice(ModelMessage.AppNoticed.BluetoothAllowed)
-            call.coordinator.notice(drive(heat))
+            call.coordinator.alerted(raised(heat), promised = true)
         }
         call.coordinator.call()
         assertEquals(listOf(heardQuestion, drive(heat), ModelMessage.AppNoticed.BluetoothAllowed), call.answerer.turns)
     }
 
     @Test
-    fun aDriveTurnThatFailsPlaysNoApology() = runTest {
-        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut), modelTimeouts = 1)
+    fun aDriveTurnThatFailsOncePlaysNoApologyAndIsTriedAgain() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut), modelTimeouts = 1)
         call.raise(10_000, heat)
         call.coordinator.call()
-        assertEquals(listOf<ModelMessage.FromUser>(drive(heat)), call.answerer.turns)
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
         assertEquals(emptyList(), call.speechOut.apologisedTo)
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
+    fun aDriveTurnThatFailsTwiceIsReportedUnsaid() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut), modelTimeouts = 2)
+        call.raise(10_000, heat)
+        call.coordinator.call()
+        assertEquals(2, call.answerer.turns.size)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.Failed), unsaid)
+    }
+
+    @Test
+    fun aDriveTurnCutByTheUserBeforeItsFirstAudioIsSpokenAfterTheirReply() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(60_000L to TurnEvent.MicCut))
+        call.raise(10_000, heat)
+        launch {
+            delay(10_100)
+            call.coordinator.type("How's the oil?")
+        }
+        call.coordinator.call()
+        assertEquals(listOf(drive(heat), ModelMessage.UserSaid("How's the oil?"), drive(heat)), call.answerer.turns)
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
+    fun aHoldThatCutsADriveTurnBeforeItsFirstAudioSpeaksItOnResume() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut))
+        call.raise(10_000, heat)
+        launch {
+            delay(10_100)
+            call.coordinator.hold()
+            delay(5.minutes)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 310_100, "alert turns at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun anAlertStillWaitingWhenTheCallEndsIsReportedUnsaidUnlessItWasNeverPromised() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
+        launch {
+            delay(5_000)
+            call.coordinator.hold()
+            call.coordinator.alerted(raised(heat), promised = true)
+            call.coordinator.alerted(raised(trim), promised = false)
+        }
+        call.coordinator.call()
+        assertEquals(emptyList(), call.answerer.turns)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+    }
+
+    @Test
+    fun aSpokenAlertIsNeverReportedUnsaid() = runTest {
+        val call = CoordinatedCall(this, aTurnThenQuiet)
+        call.raise(10_000, heat)
+        call.coordinator.call()
+        assertEquals(emptyList(), unsaid)
     }
 
     @Test
