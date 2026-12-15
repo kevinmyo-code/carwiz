@@ -1,0 +1,26 @@
+import SwiftUI
+
+enum OttoIcon: String {
+    case app = "ic_app"
+    case back = "ic_back"
+    case chat = "ic_chat"
+    case dial = "ic_otto_dial"
+    case earpiece = "ic_earpiece"
+    case hangUp = "ic_hang_up"
+    case photo = "ic_photo"
+    case send = "ic_send"
+    case speaker = "ic_speaker"
+}
+
+struct Punched: View {
+    let icon: OttoIcon
+    var size: CGFloat = OttoSize.icon
+
+    var body: some View {
+        Image(icon.rawValue)
+            .renderingMode(.template)
+            .resizable()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
