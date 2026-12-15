@@ -103,12 +103,12 @@ class AnotherCarTest {
     }
 
     @Test
-    fun withAnotherCarSelectedAGuestReadOfAGarageCarsExactVinFilesOnItAndKeepsAnotherCarSelected() = runTest {
+    fun withAnotherCarSelectedAGuestReadOfAGarageCarsExactVinFilesOnItAndKeepsAnotherCarReturningToThatCar() = runTest {
         saved.update { it.add(civic, "Civic", civicVin).add(corolla, "Corolla").selectAnotherCar() }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0300")))
         scanning().read(obdLink, ScanUse.Guest(SinceClearedAsk.Skip))
         assertEquals(1, saved.load().car(civic)!!.scans.size)
-        assertEquals(SelectedCar.AnotherCar(returnsTo = corolla), saved.load().selected)
+        assertEquals(SelectedCar.AnotherCar(returnsTo = civic), saved.load().selected)
     }
 
     @Test

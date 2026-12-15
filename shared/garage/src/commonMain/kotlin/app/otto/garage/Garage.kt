@@ -97,7 +97,7 @@ data class Garage(
         val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
         val owner = filing.car.id
         val garage = change(owner) { filing.filed(scan, vin) }
-        return Received.Saved(garage.copy(selected = selected as? SelectedCar.AnotherCar ?: SelectedCar.Own(owner)), owner)
+        return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)
     }
 
     fun refresh(scan: Scan, lastRead: CarId?, firstScanDecode: VinDecode? = null): Garage {
@@ -140,6 +140,9 @@ data class Garage(
         val vin = (scan.reads.vin as? Reading.Read)?.value ?: return false
         return scan.reads.stored is Reading.Read && carWith(vin) == null
     }
+
+    private fun scannedSelection(car: CarId): SelectedCar =
+        if (selected is SelectedCar.AnotherCar) SelectedCar.AnotherCar(returnsTo = car) else SelectedCar.Own(car)
 
     private fun SavedCar.couldTake(read: Vin?): Boolean = vin == null || read == null
 
