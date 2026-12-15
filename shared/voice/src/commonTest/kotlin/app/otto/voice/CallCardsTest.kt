@@ -87,6 +87,18 @@ class CallCardsTest {
     }
 
     @Test
+    fun aRepeatedGaugeIsANewShowButARepeatedCodeIsNot() {
+        val cards = CallCards()
+        val gti = CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
+        cards.ottoSaid("You have P0420.", gti)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        assertEquals(3, cards.deck.value.shows)
+        cards.ottoSaid("Back to P0420.", gti)
+        assertEquals(3, cards.deck.value.shows)
+    }
+
+    @Test
     fun aMoveToAnotherCarClearsTheCodeCardsButKeepsTheGauges() {
         val cards = CallCards()
         cards.ottoSaid("You have P0420.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
