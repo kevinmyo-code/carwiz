@@ -21,7 +21,6 @@ import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import app.otto.voice.CallCard
 import app.otto.voice.GaugeReading
-import kotlin.math.roundToInt
 
 private val codeGlyph = 28.dp
 
@@ -72,7 +71,7 @@ private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
             }
         }
         if (reading is GaugeReading.Read) {
-            TickBar(TickRow.Checklist, lights(reading.fill))
+            TickBar(TickRow.Checklist, lights(reading))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.card_low, "${reading.low} ${reading.unit}"), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
                 Text(stringResource(R.string.card_high, "${reading.high} ${reading.unit}"), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
@@ -89,7 +88,7 @@ private fun Figure(reading: GaugeReading.Read) {
     }
 }
 
-private fun lights(fill: Double): List<TickLight> {
-    val lit = (fill.coerceIn(0.0, 1.0) * TickRow.Checklist.count).roundToInt()
+private fun lights(reading: GaugeReading.Read): List<TickLight> {
+    val lit = reading.lit(TickRow.Checklist.count)
     return List(TickRow.Checklist.count) { if (it < lit) TickLight.Lit else TickLight.Unlit }
 }
