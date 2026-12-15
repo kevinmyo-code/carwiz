@@ -58,11 +58,12 @@ class CallCoordinator(
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
-            drives.cutOff(reply) { speechOut.playing }
+            val checked = runCatching { drives.cutOff(reply) { speechOut.playing } }
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
-            callState.value = end
+            callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
+            checked.getOrThrow()
         }
     }
 

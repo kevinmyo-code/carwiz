@@ -244,6 +244,28 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aSpeakerThatFailsAtHangUpStillReportsTheAlertAndEndsTheCall() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        var ended: Throwable? = null
+        val calling = launch {
+            try {
+                call.coordinator.call()
+            } catch (e: Throwable) {
+                ended = e
+            }
+        }
+        delay(11_000)
+        call.speechOut.broken = true
+        calling.cancel()
+        calling.join()
+        assertEquals("the speaker failed", ended?.message)
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+        assertEquals(CallState.Dropped, call.coordinator.state.value)
+        assertEquals(1, call.speechToText.closes)
+    }
+
+    @Test
     fun anAlertStillWaitingWhenTheCallEndsIsReportedUnsaidUnlessItWasNeverPromised() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
         launch {

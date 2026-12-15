@@ -27,7 +27,13 @@ class FakeSpeechOut(
 
     private val audioEndsAtMs: Long get() = maxOf(pickedUpAtMs?.let { it + PICKUP_CLIP_MS } ?: 0L, replyPlaysUntilMs)
 
-    override val playing: Boolean get() = clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
+    var broken = false
+
+    override val playing: Boolean
+        get() {
+            check(!broken) { "the speaker failed" }
+            return clock.nowMs < audioEndsAtMs + (if (audioEndsAtMs > 0) playingAfterFinishMs else 0)
+        }
 
     override fun ring() = Unit
 
