@@ -219,7 +219,7 @@ fun OttoApp(
                 }
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
-            memoryNotForgotten?.let { Toast(stringResource(R.string.memory_not_changed), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
+            memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)

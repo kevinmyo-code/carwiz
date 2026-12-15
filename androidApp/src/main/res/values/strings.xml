@@ -345,6 +345,7 @@
     <string name="forget_everything_body">Otto forgets every note on this screen. Your past calls stay, and Otto does not take notes from them again.</string>
     <string name="forget">Forget</string>
     <string name="memory_forgotten">Note forgotten</string>
+    <string name="car_notes_not_cleared">Otto deleted the car but couldn\'t clear its notes.</string>
     <string name="undo">Undo</string>
     <string name="past_calls_none">No calls yet.</string>
     <string name="past_calls_none_line">Call Otto and the call lands here.</string>
