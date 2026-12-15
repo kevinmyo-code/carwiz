@@ -219,19 +219,14 @@ class Scanning(
         }
     }
 
-    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark): CarAnswered {
+    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark): CarAnswered =
         when (val connection = readOpenLink(adapter, frameWantedFor(linked.own?.let(FilingTarget::LastRead)))) {
-            is Connection.Failed -> log("refresh failed: ${connection.problem}")
+            is Connection.Failed -> CarAnswered.No.also { log("refresh failed: ${connection.problem}") }
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> {
-                    refreshed(adapter, outcome, mark)
-                    return CarAnswered.Yes
-                }
-                else -> log("refresh got ${outcome::class.simpleName}")
+                is ScanOutcome.Scanned -> CarAnswered.Yes.also { refreshed(adapter, outcome, mark) }
+                else -> CarAnswered.No.also { log("refresh got ${outcome::class.simpleName}") }
             }
         }
-        return CarAnswered.No
-    }
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
