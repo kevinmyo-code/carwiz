@@ -39,4 +39,29 @@ class CodeMentionTest {
         val car = gtiWithACatalystCode.copy(codes = listOf(catalyst, misfire))
         assertEquals(listOf(misfire, catalyst), CodeMention.named("P0300 first, then P0420, and P0300 again.", car))
     }
+
+    @Test
+    fun aCodeSaidWithTensIsTheSameCode() {
+        assertEquals(listOf(catalyst), CodeMention.named("That's P zero four twenty.", gtiWithACatalystCode))
+        val lean = CarCode("P0171", "System too lean, bank 1")
+        assertEquals(listOf(lean), CodeMention.named("You have P zero one seventy one.", gtiWithACatalystCode.copy(codes = listOf(lean))))
+    }
+
+    @Test
+    fun theLetterOIsReadAsZero() {
+        assertEquals(listOf(catalyst), CodeMention.named("Look for P-O-4-2-0.", gtiWithACatalystCode))
+    }
+
+    @Test
+    fun aPluralCodeIsTheSameCode() {
+        assertEquals(listOf(catalyst), CodeMention.named("P0420s are common on older cars.", gtiWithACatalystCode))
+    }
+
+    @Test
+    fun spokenNumbersThatDoNotMakeAFiveCharacterCodeNameNothing() {
+        assertEquals(emptyList(), CodeMention.named("P four twenty is not a code.", gtiWithACatalystCode))
+        assertEquals(emptyList(), CodeMention.named("P zero four twenty one is a different code.", gtiWithACatalystCode))
+        assertEquals(emptyList(), CodeMention.named("P04200 is too long.", gtiWithACatalystCode))
+        assertEquals(emptyList(), CodeMention.named("P four twenty, as I said.", gtiWithACatalystCode.copy(codes = listOf(CarCode("P420A", "Made up for the test")))))
+    }
 }
