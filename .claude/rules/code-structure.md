@@ -17,8 +17,9 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 | `shared/obd` | The OBD and ELM327 protocol. It reaches the adapter only through `ByteLink`. |
 | `shared/garage` | The user's cars, their scans, and what the scans say about each car's health. It imports `shared/obd`, because a scan holds the codes and readiness that `shared/obd` reads. |
 | `shared/voice` | Calling Otto: the call coordinator and its one-job parts. See [the voice module layout](../../docs/architecture.md#voice-module-layout-checkpoint-2). It reaches the car's data only through its own `CarTools` port. |
+| `shared/cartools` | The code that turns the garage into the car tools that `shared/voice` asks for, such as `GarageCarTools`, `GarageAdapterSetup`, and `GarageGuestReads`. It imports `shared/garage`, `shared/obd`, and `shared/voice`, because it implements the voice ports from the garage's types. |
 | `shared/gemini` | The Gemini adapters for the `shared/voice` ports. It reaches the network only through `GeminiStream` and `LiveSockets`, which each app implements. |
-| `shared/ios` | iOS platform glue and the `OttoShared` framework. iOS targets only. |
+| `shared/ios` | iOS platform glue and the `OttoShared` framework. iOS targets only. It may import `shared/cartools`, `shared/garage`, and `shared/obd`, to reach the car. |
 | `androidApp` | UI and Android platform glue. No protocol or domain logic. |
 
 ## Ports and adapters

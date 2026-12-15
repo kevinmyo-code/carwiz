@@ -12,7 +12,11 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresPermission
 import app.otto.garage.Connection
+import app.otto.garage.GattCharacteristic
 import app.otto.garage.ScanProblem
+import app.otto.garage.maxWriteFor
+import app.otto.garage.serialEnds
+import app.otto.garage.writeChunks
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
@@ -21,6 +25,8 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.toKotlinUuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
@@ -100,6 +106,7 @@ internal class BleLink private constructor(
             return opened
         }
 
+        @OptIn(ExperimentalUuidApi::class)
         @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         private suspend fun setUp(gatt: BluetoothGatt, events: GattEvents, log: DebugLog): Connection<BleLink> {
             if (withTimeoutOrNull(CONNECT) { events.connected.await() } != true) return Connection.Failed(ScanProblem.CouldNotConnect)
@@ -109,9 +116,9 @@ internal class BleLink private constructor(
             }
             val characteristics = gatt.services.flatMap { it.characteristics }
             characteristics.forEach { log.write(LogTopic.Ble, "gatt ${it.service.uuid} ${it.uuid} properties=${it.properties}") }
-            val ends = serialEnds(characteristics.map { GattCharacteristic(it.service.uuid, it.uuid, it.properties) })
+            val ends = serialEnds(characteristics.map { GattCharacteristic(it.service.uuid.toKotlinUuid(), it.uuid.toKotlinUuid(), it.properties) })
                 ?: return Connection.Failed(ScanProblem.NotAnAdapter)
-            fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid == end.service && it.uuid == end.uuid }
+            fun real(end: GattCharacteristic) = characteristics.first { it.service.uuid.toKotlinUuid() == end.service && it.uuid.toKotlinUuid() == end.uuid }
             val notifyEnd = real(ends.notify)
             log.write(LogTopic.Ble, "serial notify=${ends.notify.uuid} write=${ends.write.uuid} mtu=$mtu")
             enableNotifications(gatt, notifyEnd, events, log)
