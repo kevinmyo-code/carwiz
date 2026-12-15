@@ -5,6 +5,8 @@ import kotlin.time.Duration.Companion.seconds
 internal object GaugeLook {
     private val STALE = 5.seconds
     private const val NO_RANGE = 0.5
+    private const val SHORTEST_WORD = 3
+    private val WORD = Regex("[a-z]+")
 
     fun series(live: LiveWindow, name: String): LiveSeries? = live.series.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
 
@@ -20,9 +22,15 @@ internal object GaugeLook {
     }
 
     fun named(live: LiveWindow, words: String): LiveSeries? {
-        val read = live.series.filter { it.points.any { point -> point is LivePoint.Value } }
-        return read.filter { words.contains(it.name, ignoreCase = true) }.minByOrNull { words.indexOf(it.name, ignoreCase = true) } ?: read.firstOrNull()
+        val said = wordsIn(words)
+        val scored = live.series.filter { series -> series.points.any { it is LivePoint.Value } }
+            .map { series -> series to wordsIn(series.name).count { name -> said.any { it.startsWith(name) || name.startsWith(it) } } }
+            .filter { (_, score) -> score > 0 }
+        val best = scored.maxOfOrNull { (_, score) -> score } ?: return null
+        return scored.filter { (_, score) -> score == best }.singleOrNull()?.first
     }
+
+    private fun wordsIn(text: String): List<String> = WORD.findAll(text.lowercase()).map { it.value }.filter { it.length >= SHORTEST_WORD }.toList()
 
     private fun LiveSeries.figure(value: Double): String = value.rounded(decimals, signed)
 }

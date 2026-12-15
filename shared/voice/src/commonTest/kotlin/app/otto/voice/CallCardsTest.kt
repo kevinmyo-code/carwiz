@@ -37,10 +37,10 @@ class CallCardsTest {
     }
 
     @Test
-    fun aLiveToolResultWithNoValueNamedShowsTheFirstValueRead() {
+    fun aLiveToolResultWithNoValueNamedShowsNoGauge() {
         val cards = CallCards()
         cards.toolRan(summarize, sampling, "How did that feel?")
-        assertEquals("engine speed", cards.deck.value.shown?.subject)
+        assertEquals(CardDeck.Empty, cards.deck.value)
     }
 
     @Test
