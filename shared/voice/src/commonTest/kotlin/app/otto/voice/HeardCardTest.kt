@@ -17,9 +17,9 @@ class HeardCardTest {
     private val named = "Your GTI has P0420 stored."
     private val why = ModelMessage.UserSaid("Why is my check engine light on?")
 
-    private fun TestScope.answerer(vararg rounds: List<ModelEvent>) = ModelAndTools(
+    private fun TestScope.answerer(vararg rounds: List<ModelEvent>, tools: CarTools = FakeCarTools(snapshot = gtiWithACatalystCode)) = ModelAndTools(
         FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList()),
-        FakeCarTools(snapshot = gtiWithACatalystCode),
+        tools,
         KnownIssues(FakeVehicleKnowledge()),
         TurnTimer(testScheduler.timeSource, RecordedMarks()),
         unusedConsultant,
@@ -94,6 +94,18 @@ class HeardCardTest {
         otto.answer(why).words()
         otto.answer(ModelMessage.UserSaid("And the light?")).words()
         otto.heard(why, 0)
+        assertEquals(catalyst, cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCodeCutMidwayInTheSecondRoundShowsNoCard() = runTest {
+        val freezeFrame = ModelEvent.ToolCall(OttoTool.ReadFreezeFrame.toolName, emptyMap())
+        val tools = FakeCarTools(mapOf(freezeFrame.name to "No freeze frame."), snapshot = gtiWithACatalystCode)
+        val otto = answerer(listOf(ModelEvent.Text("Let me check."), freezeFrame), texts(named), tools = tools)
+        otto.answer(why).words()
+        otto.heard(why, "Let me check.\nYour GTI has P04".length)
+        assertEquals(emptyList(), cards.deck.value.cards)
+        otto.heard(why, "Let me check.\n$named".length)
         assertEquals(catalyst, cards.deck.value.shown)
     }
 }
