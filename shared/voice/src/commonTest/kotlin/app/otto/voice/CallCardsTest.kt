@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CallCardsTest {
@@ -17,7 +18,7 @@ class CallCardsTest {
     @Test
     fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420. It means the engine is about to explode.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420. It means the engine is about to explode.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
         assertEquals(catalyst, cards.deck.value.shown)
     }
@@ -25,7 +26,7 @@ class CallCardsTest {
     @Test
     fun aReplyWithNoStoredCodeShowsNoCard() {
         val cards = CallCards()
-        cards.ottoSaid("Glad to help. P0300 is not on your car.", gtiWithACatalystCode)
+        cards.ottoSaid("Glad to help. P0300 is not on your car.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 
@@ -37,10 +38,10 @@ class CallCardsTest {
     }
 
     @Test
-    fun aLiveToolResultWithNoValueNamedShowsTheFirstValueRead() {
+    fun aLiveToolResultWithNoValueNamedShowsNoGauge() {
         val cards = CallCards()
         cards.toolRan(summarize, sampling, "How did that feel?")
-        assertEquals("engine speed", cards.deck.value.shown?.subject)
+        assertEquals(CardDeck.Empty, cards.deck.value)
     }
 
     @Test
@@ -74,23 +75,35 @@ class CallCardsTest {
     }
 
     @Test
-    fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopy() {
+    fun aNewCardGoesToTheFrontAndAnEarlierCodeComesBackWithoutACopyOrANewShow() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         cards.toolRan(summarize, sampling, "coolant temperature")
         assertEquals(1, cards.deck.value.front)
-        cards.ottoSaid("Back to P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("Back to P0420.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         assertEquals(listOf("P0420", "coolant temperature"), cards.deck.value.cards.map { it.subject })
         assertEquals(catalyst, cards.deck.value.shown)
+        assertEquals(2, cards.deck.value.shows)
+    }
+
+    @Test
+    fun aRepeatedGaugeIsANewShowButARepeatedCodeIsNot() {
+        val cards = CallCards()
+        val gti = CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
+        cards.ottoSaid("You have P0420.", gti)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        assertEquals(3, cards.deck.value.shows)
+        cards.ottoSaid("Back to P0420.", gti)
         assertEquals(3, cards.deck.value.shows)
     }
 
     @Test
     fun aMoveToAnotherCarClearsTheCodeCardsButKeepsTheGauges() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         cards.toolRan(summarize, sampling, "coolant temperature")
-        cards.ottoSaid("Sure, let's look at your friend's car.", CarSnapshot.Guest(GuestCar.NoDetails))
+        cards.ottoSaid("Sure, let's look at your friend's car.", CarOnCall(CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(1)))
         assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
         assertEquals(0, cards.deck.value.front)
     }
@@ -99,8 +112,8 @@ class CallCardsTest {
     fun aCarPickedMidCallClearsTheCodeCardsWithinASecond() = runTest {
         var car: CarSnapshot = gtiWithACatalystCode
         val cards = CallCards()
-        backgroundScope.launch { cards.keepFresh({ sampling }, { car }) }
-        cards.ottoSaid("You have P0420.", car)
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.ottoSaid("You have P0420.", CarOnCall(car, CardOwner.of(car)))
         car = civicWithTwoCodes.copy(id = CarId("Civic"))
         advanceTimeBy(999)
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
@@ -113,7 +126,7 @@ class CallCardsTest {
     fun aGaugeCardFollowsTheLiveDataEachSecond() = runTest {
         var live = sampling
         val cards = CallCards()
-        backgroundScope.launch { cards.keepFresh({ live }, { gtiWithACatalystCode }) }
+        backgroundScope.launch { cards.keepFresh({ live }, { CardOwner.of(gtiWithACatalystCode) }) }
         cards.toolRan(summarize, live, "coolant temperature")
         live = LiveWindow(secondsIn(11), live.state, listOf(coolant(2 to 88.0, 6 to 96.0, 9 to 92.0, 10 to 100.0)))
         advanceTimeBy(999)
@@ -125,9 +138,25 @@ class CallCardsTest {
     @Test
     fun anEndedCallMarksItsGaugesEndedAndKeepsItsCodes() {
         val cards = CallCards()
-        cards.ottoSaid("You have P0420.", gtiWithACatalystCode)
+        cards.ottoSaid("You have P0420.", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         cards.toolRan(summarize, sampling, "coolant temperature")
         cards.ended()
         assertEquals(listOf(catalyst, CallCard.Gauge("coolant temperature", GaugeReading.CallEnded)), cards.deck.value.cards)
+    }
+
+    @Test
+    fun theRefreshReadsOnlyTheCarsOwnerNeverItsSnapshot() = runTest {
+        val garage = object : CarTools by FakeCarTools(snapshot = gtiWithACatalystCode) {
+            var snapshots = 0
+
+            override fun car(): CarSnapshot = gtiWithACatalystCode.also { snapshots++ }
+
+            override fun cardOwner(): CardOwner = CardOwner.Own(CarId("GTI"))
+        }
+        val tools = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
+        val before = garage.snapshots
+        backgroundScope.launch { CallCards().keepFresh(tools::live, tools::cardOwner) }
+        advanceTimeBy(5_001)
+        assertEquals(before, garage.snapshots)
     }
 }

@@ -51,6 +51,7 @@ class AskedCarToolsTest {
         tests = { within -> tests.also { asked += within } },
         now = { Instant.DISTANT_PAST },
         { TimeZone.UTC },
+        ownCar = { null },
     )
 
     private val frame = FreezeFrame.Stored(

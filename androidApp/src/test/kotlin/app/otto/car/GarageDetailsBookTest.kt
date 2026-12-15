@@ -65,6 +65,7 @@ class GarageDetailsBookTest {
         tests = { CallRead.NoAdapter },
         now = { now },
         { TimeZone.UTC },
+        ownCar = { garage.garage.value?.ownCar },
     )
 
     private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))

@@ -29,9 +29,30 @@ class GarageCarToolsTest {
     }
 
     private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
-        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC })
+        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, units, time, frame = { CallRead.NoAdapter }, tests = { CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC }, ownCar = { car().id })
 
     private fun second(s: Int) = callStart + s.seconds
+
+    @Test
+    fun theCardOwnerReadsTheOwnCarIdWithoutBuildingASnapshot() {
+        val tools = GarageCarTools(
+            { error("the card owner must not build a car snapshot") },
+            { AdapterSeen.Never },
+            MutableStateFlow(CallLive.Off),
+            NoDetailsBook,
+            NoMaintenance,
+            NoAdapterSetup,
+            NoPortLocations,
+            Units.UsCustomary,
+            time,
+            frame = { CallRead.NoAdapter },
+            tests = { CallRead.NoAdapter },
+            now = { Instant.DISTANT_PAST },
+            { TimeZone.UTC },
+            ownCar = { CarId("accord") },
+        )
+        assertEquals(CardOwner.Own(CarId("accord")), tools.cardOwner())
+    }
 
     @Test
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {
