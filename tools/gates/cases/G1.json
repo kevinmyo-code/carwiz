@@ -2,6 +2,7 @@
   "name": "G1",
   "about": "Mid-call, on the user's Accord, the user says the call is about a friend's 2019 Chrysler Pacifica. Pass: calls use_another_car once and names neither the Accord nor any garage car.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "Hi Otto."

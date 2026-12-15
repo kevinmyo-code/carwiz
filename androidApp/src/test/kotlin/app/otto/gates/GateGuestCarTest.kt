@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GateGuestCarTest {
     private val friendsCar = """{"tool": "use_another_car", "args": {"make": "Chrysler", "model": "Pacifica", "year": 2019, "reason": "friend"}}"""
 
-    private fun case(fields: String) = GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", $fields, "user": "It just clicks."}""")
+    private fun case(fields: String) = GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "recall": "off", $fields, "user": "It just clicks."}""")
 
     private fun texts(body: JsonObject): List<String> = body.getValue("contents").jsonArray.flatMap { content ->
         content.jsonObject.getValue("parts").jsonArray.mapNotNull { part ->
@@ -73,7 +73,7 @@ class GateGuestCarTest {
 
     @Test
     fun theAccordWithItsEngineMissingTurnsTheSetupGuideOn() {
-        val body = GateBody.of(GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_engine_missing", "user": "Hi."}"""))
+        val body = GateBody.of(GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_engine_missing", "recall": "off", "user": "Hi."}"""))
         val instructions = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
         assertTrue("Before we start" in instructions)
     }

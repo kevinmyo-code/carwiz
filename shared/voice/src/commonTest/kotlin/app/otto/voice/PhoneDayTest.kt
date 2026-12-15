@@ -26,7 +26,7 @@ class PhoneDayTest {
     private val tokyo = TimeZone.of("Asia/Tokyo")
     private val nineAtNightInCalifornia = Instant.parse("2026-12-11T05:00:00Z")
     private val oneInTheMorningInTokyo = Instant.parse("2026-12-10T16:00:00Z")
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
     private val readings = listOf("read_freeze_frame", "read_monitor_tests", "summarize_live_data").associateWith { "Not read in this test." }
 
     private fun carSeenAt(at: Instant, asOf: Instant = at + 1.hours, log: List<ServiceEntry> = emptyList()) = gtiWithACatalystCode.copy(

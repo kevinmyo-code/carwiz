@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -204,7 +205,7 @@ class ConsultToolTest {
     @Test
     fun aDoubtfulDecodeReachesTheConsultWithItsCaveatAndNoSettledEngine() = runTest {
         val prius = CarDetails("TOYOTA", "Prius", 2012, Engine.Combustion(1.8, 4, code = "2ZR-FXE", induction = null), Fuel.Hybrid)
-        val car = CarSnapshot.NotScanned("Prius", CarSetup(prius, null, emptyList(), decodeWarnings = setOf(DecodeWarning.CheckDigitWrong)))
+        val car = CarSnapshot.NotScanned("Prius", CarSetup(prius, null, emptyList(), decodeWarnings = setOf(DecodeWarning.CheckDigitWrong)), id = CarId("Prius"))
         val consultant = FakeConsultant()
         tool(consultant, car = car).run(call, ConsultWhy.UserAsked)
         val facts = consultant.asked.single().facts

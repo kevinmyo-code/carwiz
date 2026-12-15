@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import app.otto.voice.TranscriptLine.Who
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -11,7 +12,10 @@ data class PastCall(
     val lines: List<PastLine>,
     val tools: List<String> = emptyList(),
     val training: TrainingCopy = TrainingCopy.Withheld,
+    val garageCar: PastCallCar = PastCallCar.NoCar,
 ) {
+    val carId: CarId? get() = (garageCar as? PastCallCar.Own)?.id
+
     val gist: String?
         get() {
             val said = lines.filterIsInstance<PastLine.Said>()
@@ -26,6 +30,7 @@ data class PastCall(
             lines = call.transcript.value.map(PastLine::of),
             tools = call.toolsRan(),
             training = training,
+            garageCar = call.carToRemember(),
         )
     }
 }

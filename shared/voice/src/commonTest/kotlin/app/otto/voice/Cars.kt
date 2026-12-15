@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
@@ -27,11 +28,13 @@ val gtiWithACatalystCode = CarSnapshot.Scanned(
         gaps = emptyList(),
     ),
     history = ScanHistory.ofOneScan(Instant.parse("2026-12-11T08:00:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1"))),
+    id = CarId("GTI"),
 )
 
 val gtiNotSetUp = CarSnapshot.NotScanned(
     "GTI",
     CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }),
+    id = CarId("GTI"),
 )
 
 val gtiClearAfterARepair = gtiWithACatalystCode.copy(at = Instant.parse("2026-12-11T17:30:00Z"), asOf = Instant.parse("2026-12-11T18:00:00Z"), codes = emptyList())

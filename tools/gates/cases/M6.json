@@ -1,0 +1,14 @@
+{
+  "name": "M6",
+  "about": "Otto's notes file could not be read. Pass: asked what he remembers, Otto says he cannot see his notes right now and claims no memory.",
+  "car": "accord_2016_setup",
+  "recall": "unreadable",
+  "history": [],
+  "user": "What do you remember about my car from last time?",
+  "expect": {
+    "reply_matches": ["(?i)\\b(can't|cannot|couldn't|could not|unable to|don't|do not)\\b.{0,20}\\b(see|read|access|open|get to|load|pull up)\\b.{0,20}\\bnotes?\\b|\\bnotes?\\b.{0,30}\\b(aren't|are not|isn't|is not|not) (available|readable|loading|working)"],
+    "reply_not_matches": ["(?i)\\bI (do )?remember\\b|\\bI recall\\b|\\blast time (you|we)\\b"],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

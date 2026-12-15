@@ -18,6 +18,7 @@ class RelayAdmission
 
   def speech
     return bad_turn unless TurnId.valid?(@turn_id)
+    return no_distil_speech if @cap.kind == TurnCap::DISTIL
     turn = @install.usage_turns.find_by(turn_id: @turn_id)
     return count_turn if turn.nil?
     return if turn.fresh?
@@ -40,6 +41,8 @@ class RelayAdmission
   def warm_up = nil
 
   def bad_turn = Refusal.new(:bad_request, { error: "X-Otto-Turn is missing or not a valid turn id" })
+
+  def no_distil_speech = Refusal.new(:bad_request, { error: "a distil has no speech" })
 
   def over_limit(body) = Refusal.new(:too_many_requests, body)
 end

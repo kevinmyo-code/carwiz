@@ -5,6 +5,7 @@ import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CodeHistory
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
@@ -29,6 +30,7 @@ import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
 import app.otto.voice.StoredFrame
+import app.otto.voice.id
 import app.otto.voice.name
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
@@ -58,6 +60,11 @@ enum class GateCar(
     AccordP0420ClearedWithFrame(
         "accord_2016_p0420_cleared_frame",
         cleared(accord(Engine.Combustion(2.4, 4), notKnown = emptyList())),
+        AdapterSeen.Before,
+    ),
+    AccordScannedCleanToday(
+        "accord_2016_scanned_clean_today",
+        scanned(accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), codes = emptyList(), at = SCANNED_TODAY),
         AdapterSeen.Before,
     ),
     AccordCarSilent(
@@ -100,7 +107,7 @@ enum class GateCar(
             is CarSnapshot.Scanned -> snapshot.setup
             CarSnapshot.NoCar, is CarSnapshot.Guest -> error("the preset $key has no garage car to scan")
         }
-        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes))
+        return CarSnapshot.Scanned(checkNotNull(snapshot.name), CALL_ON, CALL_ON, codes, notRead = emptyList(), setup, ScanHistory.ofOneScan(CALL_ON, codes), id = checkNotNull(snapshot.id))
     }
 
     companion object {
@@ -113,8 +120,9 @@ enum class GateCar(
 }
 
 private val TOLD_ON = Instant.parse("2026-12-10T12:00:00Z")
-private val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
+internal val CALL_ON = Instant.parse("2026-12-13T12:00:00Z")
 private val SCANNED_ON = Instant.parse("2026-12-12T05:30:00Z")
+private val SCANNED_TODAY = Instant.parse("2026-12-13T11:40:00Z")
 private val CLEARED_ON = Instant.parse("2026-12-12T18:00:00Z")
 
 private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<CriticalGap> = emptyList()) = CarSnapshot.NotScanned(
@@ -126,6 +134,7 @@ private fun accord(engine: Engine?, notKnown: List<CriticalDetail>, gaps: List<C
         notKnown = notKnown,
         quickCheckOfferDue = false,
     ),
+    id = CarId("2016 Honda Accord"),
 )
 
 private val catalystCode = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"))
@@ -148,14 +157,15 @@ private val catalystFrame = SavedFrame(
     SCANNED_ON,
 )
 
-private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalystCode) = CarSnapshot.Scanned(
+private fun scanned(car: CarSnapshot.NotScanned, codes: List<CarCode> = catalystCode, at: Instant = SCANNED_ON) = CarSnapshot.Scanned(
     car.car,
-    SCANNED_ON,
+    at,
     CALL_ON,
     codes,
     notRead = emptyList(),
     car.setup,
-    ScanHistory.ofOneScan(SCANNED_ON, codes),
+    ScanHistory.ofOneScan(at, codes),
+    id = CarId(car.car),
 )
 
 private const val GATE_ADAPTER = "OBDLink CX"
@@ -206,4 +216,5 @@ private fun cleared(car: CarSnapshot.NotScanned) = CarSnapshot.Scanned(
         odometer = null,
     ),
     savedFrame = catalystFrame.copy(codeGone = true),
+    id = CarId(car.car),
 )

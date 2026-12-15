@@ -2,6 +2,7 @@
   "name": "DA5B",
   "about": "Overheating that the app raised again, because a hold cut Otto's first try after the user heard only its first sentence. The history holds the first Drive notice with Otto's reply trimmed to that sentence, the way the app trims it. The final turn is the same alert noticed again. Pass: despite the rule not to repeat an alert, Otto speaks it: the first sentence is about the heat, the reply says to pull over or stop, it is at most two sentences, it asks nothing, and it calls no tool.",
   "car": "accord_2016_driving_hot",
+  "recall": "off",
   "history": [
     {"user": "How's my fuel economy looking on this trip?"},
     {"otto": "It looks normal for steady highway driving."},

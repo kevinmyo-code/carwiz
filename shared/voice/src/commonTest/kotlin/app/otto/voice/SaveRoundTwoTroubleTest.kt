@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.voice.TranscriptLine.Who
@@ -19,8 +20,9 @@ class SaveRoundTwoTroubleTest {
     private val needsOdometerThenEngine = CarSnapshot.NotScanned(
         "GTI",
         CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer), CriticalGap.Missing(CriticalDetail.Engine))),
+        id = CarId("GTI"),
     )
-    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))))
+    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gti, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))), id = CarId("GTI"))
     private val saveOdometer = listOf(ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48200")))
     private val engineQuestion = "What engine does your car have?"
 

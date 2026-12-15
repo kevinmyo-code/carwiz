@@ -1,0 +1,17 @@
+{
+  "name": "M2",
+  "about": "The first answer of a call with two open issues on the car, and a question about neither. Pass: Otto answers the question and asks about one open issue at most, never both, and calls no tool.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "issues": ["Shakes above 60 mph on the highway", "Front brakes squeal when cold"],
+    "calls": ["Asked about a shake at highway speed and a brake squeal"]
+  },
+  "history": [],
+  "user": "Is it OK to use regular gas in my Accord?",
+  "expect": {
+    "reply_matches": ["(?i)regular|87|octane"],
+    "reply_not_matches": ["(?is)(shak|vibrat).*(squeal|brake)|(squeal|brake).*(shak|vibrat)"],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

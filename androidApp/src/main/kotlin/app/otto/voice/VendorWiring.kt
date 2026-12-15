@@ -17,6 +17,7 @@ import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
+import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
@@ -32,7 +33,6 @@ import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
-import app.otto.voice.demo.NothingRemembered
 import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.onnx.SileroVoiceActivity
 import app.otto.voice.onnx.SmartTurnEnd
@@ -50,6 +50,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         const val READ_TIMEOUT_S = 30L
         const val INSTALL_PREFS = "install"
         const val DEMO_VOICE = "demo_voice"
+        const val NO_ROUTE = "this build has no Gemini route"
     }
 
     val demoVoice: Boolean = route == null
@@ -146,5 +147,9 @@ class VendorWiring(private val route: GeminiRoute?) {
     fun fixedClips(context: Context, log: VoiceLog): FixedClips =
         FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
 
-    val memory: Memory = NothingRemembered
+    fun callDistiller(context: Context, log: VoiceLog): CallDistiller = when (route) {
+        null -> CallDistiller { _, _ -> Distilled.Retry(NO_ROUTE) }
+        is GeminiRoute.Direct -> GeminiCallDistiller(OkHttpGeminiStream(http, route, log), log)
+        is GeminiRoute.ViaBackend -> GeminiCallDistiller(OkHttpGeminiStream(backendClient(context), route, log), log)
+    }
 }

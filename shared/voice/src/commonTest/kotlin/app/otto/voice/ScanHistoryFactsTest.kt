@@ -17,7 +17,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 class ScanHistoryFactsTest {
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
     private val first = Instant.parse("2026-11-01T08:00:00Z")
     private val last = Instant.parse("2026-12-11T08:00:00Z")
     private val catalyst = CarCode("P0420", "Catalyst efficiency below threshold, bank 1")

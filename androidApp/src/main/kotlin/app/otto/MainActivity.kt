@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.callHistory, app.transcriptUploader)
+                PastCallsViewModel(app.callHistory, app.transcriptUploader, app.callMemory)
             }
         }
     }

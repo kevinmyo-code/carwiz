@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import app.otto.voice.TranscriptLine.Who
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -33,8 +34,10 @@ internal data class PastCallRecord(
     val lines: List<PastLineRecord>,
     val tools: List<String> = emptyList(),
     val training: TrainingCopy = TrainingCopy.Withheld,
+    val carId: String? = null,
+    val carKind: CarKindRecord? = null,
 ) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training)
+    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar())
 
     companion object {
         fun of(call: PastCall) = PastCallRecord(
@@ -44,8 +47,18 @@ internal data class PastCallRecord(
             call.lines.map(PastLineRecord::of),
             call.tools,
             call.training,
+            call.carId?.value,
+            CarKindRecord.entries.firstOrNull { it.car == call.garageCar },
         )
     }
+
+    private fun garageCar(): PastCallCar = carKind?.car ?: carId?.let { PastCallCar.Own(CarId(it)) } ?: PastCallCar.NoCar
+}
+
+@Serializable
+internal enum class CarKindRecord(val car: PastCallCar) {
+    Guest(PastCallCar.Guest),
+    Changed(PastCallCar.Changed),
 }
 
 @Serializable

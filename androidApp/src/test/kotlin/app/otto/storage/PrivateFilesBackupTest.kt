@@ -53,12 +53,12 @@ class PrivateFilesBackupTest {
     }
 
     @Test
-    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsAndTheDebugLog() {
+    fun cloudBackupAndDeviceTransferLeaveOutOnlyThePastCallsTheMemoryAndTheDebugLog() {
         assertEquals(leftOut("cloud-backup") + leftOut("device-transfer"), rules(R.xml.data_extraction_rules))
     }
 
     @Test
-    fun olderAndroidBackupLeavesOutOnlyThePastCallsAndTheDebugLog() {
+    fun olderAndroidBackupLeavesOutOnlyThePastCallsTheMemoryAndTheDebugLog() {
         assertEquals(leftOut("full-backup-content"), rules(R.xml.full_backup_content))
     }
 
@@ -73,7 +73,7 @@ class PrivateFilesBackupTest {
     }
 
     private fun leftOut(section: String): List<Rule> =
-        listOf(PastCallsFolder.NAME, debugLogFolder).map { Rule(section, "exclude", "file", it) }
+        listOf(PastCallsFolder.NAME, MemoryFolder.NAME, debugLogFolder).map { Rule(section, "exclude", "file", it) }
 
     private val debugLogFolder: String by lazy {
         val before = filesIn(app.filesDir)

@@ -40,9 +40,14 @@ import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.unitsFor
 import app.otto.storage.FileText
+import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
+import app.otto.voice.CallSave
+import app.otto.voice.DistillJob
+import app.otto.voice.MemoryBook
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
@@ -52,6 +57,7 @@ import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
 import app.otto.voice.GarageAdapterSetup
 import app.otto.voice.SetupRetry
+import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.GarageCarTools
 import app.otto.voice.GarageGuestReads
@@ -59,6 +65,7 @@ import app.otto.voice.GaragePortLocations
 import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
+import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.onnx.TurnModels
 import app.otto.voice.onnx.onnxSession
 import app.otto.voice.phoneCall
@@ -146,6 +153,19 @@ open class OttoApplication : Application(), BackgroundHost {
         CallHistory(folder.calls, folder.unreadable, Clock.System::now, voiceLog(debugLog))
     }
 
+    protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
+
+    protected open val reachesGemini: Boolean get() = geminiRoute != null
+
+    val callMemory: CallMemory by lazy { if (BuildConfig.REMEMBERS_CALLS && reachesGemini) storedCallMemory() else NoCallMemory }
+
+    private fun storedCallMemory(): CallMemory {
+        val log = voiceLog(debugLog)
+        val book = MemoryBook(MemoryFolder(filesDir, memoryWork).memory, Clock.System::now, log)
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), { currentCall.onACall }, log)
+        return StoredCallMemory(book, distil, CoroutineScope(scope.coroutineContext + memoryWork), log)
+    }
+
     val transcriptUploader: TranscriptUploader by lazy {
         TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
     }
@@ -173,11 +193,11 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, debugLog, mode, car, GarageCarChoice(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,
-            keep = { callHistory.keep(it) },
+            keep = { if (callHistory.keep(it) == CallSave.Saved) callMemory.kept(it) },
             now = Clock.System::now,
             training = { savedHelpImprove.on.value },
         )
@@ -192,7 +212,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, debugLog, sharedDebugLog(this), cameraShot(this).file),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
             uploadsHeld = transcriptUploader::held,
@@ -226,6 +246,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         scope.launch { carWatch.alerts.collect(::routeDriveAlert) }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
+        callMemory.start()
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

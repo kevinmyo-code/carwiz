@@ -1,3 +1,18 @@
 package app.otto.voice
 
-data class Recall(val facts: List<String>, val openIssues: List<String>)
+import app.otto.model.CarId
+import kotlin.time.Instant
+
+sealed interface Recall {
+    data object Off : Recall
+
+    data object Unreadable : Recall
+
+    data class Known(val user: List<Remembered.AboutUser>, val cars: Map<CarId, CarRecall>, val unread: List<Instant>) : Recall {
+        companion object {
+            val Nothing = Known(emptyList(), emptyMap(), emptyList())
+        }
+    }
+}
+
+data class CarRecall(val facts: List<Remembered.AboutCar>, val issues: List<Remembered.OpenIssue>, val lastCalls: List<CallNote>)

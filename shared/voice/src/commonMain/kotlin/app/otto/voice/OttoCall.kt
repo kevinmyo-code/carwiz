@@ -100,6 +100,8 @@ class OttoCall(
 
     fun length(): Duration = lasted ?: started.elapsedNow()
 
+    fun carToRemember(): PastCallCar = carTools.carToRemember()
+
     fun toolsRan(): List<String> = tools.value.toList()
 
     fun type(text: String) = coordinator.type(text)

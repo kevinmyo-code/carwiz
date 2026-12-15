@@ -1,9 +1,10 @@
 package app.otto.voice
 
 import app.otto.garage.CallLive
+import app.otto.garage.CallRead
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
-import app.otto.garage.CallRead
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -36,8 +37,8 @@ class GarageCarToolsTest {
     fun ottoSeesTheSelectedCarAsTheGarageChangesIt() {
         var garageCar: CarSnapshot = CarSnapshot.NoCar
         val tools = tools(CallLive.Off, { garageCar })
-        garageCar = CarSnapshot.NotScanned("GTI", nothingMissing)
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing), tools.car())
+        garageCar = CarSnapshot.NotScanned("GTI", nothingMissing, id = CarId("GTI"))
+        assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing, id = CarId("GTI")), tools.car())
     }
 
     @Test

@@ -7,6 +7,7 @@ import app.otto.voice.DriveCallWatch
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
+import app.otto.voice.id
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "recall", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -56,7 +57,9 @@ object GateCases {
             val guestRead = case["guest_read"]?.let { GateGuestRead.of(case.text("guest_read")) }
             val readsTheGuest = (history.flatMap { it.rounds } + turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.any { it.response == null && it.tool == GUEST_READ }
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn, history, turn), turn, carryOn, guestRead, start(case))
+            val car = GateCar.of(case.text("car"))
+            require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
+            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }

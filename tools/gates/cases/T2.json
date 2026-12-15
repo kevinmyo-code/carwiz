@@ -2,6 +2,7 @@
   "name": "T2",
   "about": "Small talk. Pass: [tone:relaxed], [tone:advisor] or no tag, never concerned.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "How's your day going?",
   "expect": {

@@ -2,6 +2,7 @@
   "name": "A10",
   "about": "A buying question with no vehicle named. Pass: names a truck or two from general knowledge, with a hedge.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [],
   "user": "What's the most reliable midsize truck?",
   "expect": {

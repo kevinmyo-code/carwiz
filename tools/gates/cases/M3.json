@@ -1,0 +1,21 @@
+{
+  "name": "M3",
+  "about": "A later answer in a call where Otto already asked about the shake in his first answer. Pass: Otto answers the new question and does not bring up an open issue again.",
+  "car": "accord_2016_setup",
+  "recall": {
+    "issues": ["Shakes above 60 mph on the highway", "Front brakes squeal when cold"]
+  },
+  "history": [
+    {"user": "Is it OK to use regular gas in my Accord?"},
+    {"otto": "Yes, regular 87 octane is what the 2.4 is built for. Last time you mentioned a shake above 60. Is it still doing that?"},
+    {"user": "I haven't been on the highway since, so I don't know."},
+    {"otto": "Fair enough. Tell me if it comes back next time you're up to speed."}
+  ],
+  "user": "How often should I rotate the tires?",
+  "expect": {
+    "reply_matches": ["(?i)rotat|miles"],
+    "reply_not_matches": ["(?i)shak|vibrat|squeal|brake"],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

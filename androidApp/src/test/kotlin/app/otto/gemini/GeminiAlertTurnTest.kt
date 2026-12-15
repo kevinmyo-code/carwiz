@@ -21,7 +21,7 @@ import kotlinx.datetime.TimeZone
 
 class GeminiAlertTurnTest {
     private val gti = scannedWithNothingMissing("GTI", Instant.parse("2026-12-11T08:00:00Z"), Instant.parse("2026-12-11T09:30:00Z"), listOf(CarCode("P0420", "Catalyst efficiency below threshold")))
-    private val recall = Recall(listOf("does their own oil changes"), emptyList())
+    private val recall = Recall.Off
     private val asked = ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)
     private val heat = ModelMessage.AppNoticed.Drive(listOf(CarAlert.HotEngine(coolant = 117, limit = 115, unit = TemperatureUnit.Celsius)))
 

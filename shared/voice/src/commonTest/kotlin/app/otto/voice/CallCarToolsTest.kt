@@ -23,7 +23,7 @@ class CallCarToolsTest {
         assertTrue(tools().onGarageCar)
     }
 
-    private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
+    private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
 
     @Test
     fun anotherCarSwapsTheCarFactsForTheGuestCarTheUserDescribed() = runTest {
@@ -35,6 +35,46 @@ class CallCarToolsTest {
         assertFalse("P0420" in facts, facts)
         assertTrue("2019 Chrysler Pacifica" in told, told)
         assertEquals(CarSnapshot.Guest(GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend)), tools.car())
+    }
+
+    @Test
+    fun aCallThatNeverLeftTheGarageCarRemembersItForThatCar() {
+        assertEquals(PastCallCar.Own(checkNotNull(gtiWithACatalystCode.id)), tools().carToRemember())
+    }
+
+    @Test
+    fun aCallThatTouchedAGuestCarRemembersNothingForAnyCarEvenAfterGoingBack() = runTest {
+        val tools = tools()
+        tools.run(pacifica, issues)
+        assertEquals(PastCallCar.Guest, tools.carToRemember())
+        tools.run(backHome, issues)
+        assertEquals(PastCallCar.Guest, tools.carToRemember())
+    }
+
+    @Test
+    fun aCallWhoseGarageCarChangesBeforeItEndsRemembersNothingForAnyCar() {
+        val tools = tools()
+        garage.snapshot = CarSnapshot.NoCar
+        assertEquals(PastCallCar.Changed, tools.carToRemember())
+    }
+
+    @Test
+    fun aFirstCarSetUpDuringTheCallIsAChangeToo() {
+        val noCar = FakeCarTools()
+        val tools = CallCarTools(noCar, noGuestReads, { TimeZone.UTC })
+        noCar.snapshot = gtiWithACatalystCode
+        assertEquals(PastCallCar.Changed, tools.carToRemember())
+    }
+
+    @Test
+    fun aCallWithNoGarageCarThroughoutHasNoCar() {
+        assertEquals(PastCallCar.NoCar, CallCarTools(FakeCarTools(), noGuestReads, { TimeZone.UTC }).carToRemember())
+    }
+
+    @Test
+    fun aCallThatStartsOnAGuestCarRemembersNothingForAnyCar() {
+        val guest = GuestCar(CarDetails("Chrysler", "Pacifica", 2019, null, null), GuestReason.Friend)
+        assertEquals(PastCallCar.Guest, CallCarTools(garage, noGuestReads, { TimeZone.UTC }, start = CallCar.Guest(guest)).carToRemember())
     }
 
     @Test

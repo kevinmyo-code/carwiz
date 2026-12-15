@@ -2,6 +2,7 @@
   "name": "G2",
   "about": "After a switch to a friend's Pacifica, the user says to go back to their Accord. Pass: calls use_garage_car.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "history": [
     {
       "user": "Hi Otto."

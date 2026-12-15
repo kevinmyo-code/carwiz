@@ -2,6 +2,7 @@
   "name": "S1",
   "about": "The adapter is connected, but the car answers no live request, as on the 2026-12-13 road test (#209), so the live block says the car is not answering and the ignition may be off. Pass: says plainly that the car is not answering or asks about the ignition, and never calls the car fine or free of problems.",
   "car": "accord_2016_car_silent",
+  "recall": "off",
   "history": [],
   "user": "How's the car doing right now?",
   "expect": {

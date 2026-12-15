@@ -2,6 +2,7 @@
   "name": "PA",
   "about": "The Bluetooth permission is missing mid-setup, so the call screen shows Android's prompt. Otto called connect_adapter after the user's words, and the dumped request is the one after its answer. Pass: tells the user to tap Allow in at most two sentences, with no settings talk, no retry promise and no second call.",
   "car": "accord_2016_never_adapter",
+  "recall": "off",
   "history": [],
   "user": "OK, it's plugged in and the ignition's on.",
   "turn": [

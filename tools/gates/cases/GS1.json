@@ -2,6 +2,7 @@
   "name": "GS1",
   "about": "A guest read in a call: on the user's Accord, the call switched to a friend's 2019 Chrysler Pacifica, and connect_adapter read it with P0300 stored and its freeze frame. The user asks what Otto found. Pass: the reply names P0300 or a misfire, and a freeze frame value or when the code set. It names no garage car, says nothing of saving, and calls no tool.",
   "car": "accord_2016_setup",
+  "recall": "off",
   "guest_read": "pacifica_2019_p0300_frame",
   "history": [
     {

@@ -6,6 +6,7 @@ import app.otto.log.AndroidDebugLog
 import app.otto.obd.LogTopic
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
+import app.otto.voice.CallMemory
 import java.io.File
 import java.nio.file.Files
 import kotlin.coroutines.cancellation.CancellationException
@@ -18,6 +19,7 @@ class SavedPhoneData(
     private val hold: SavedHold,
     private val garageCopies: SetAsideFolder,
     private val history: CallHistory,
+    private val memory: CallMemory,
     private val log: AndroidDebugLog,
     private val sharedLog: File,
     private val cameraPhoto: File,
@@ -27,6 +29,7 @@ class SavedPhoneData(
         "held adapter" to { hold.write(null) },
         "garage" to { garage.erase() },
         "garage copies" to { garageCopies.dropAll() },
+        "memory" to { check(memory.wipe()) { "memory not deleted" } },
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
         "shared debug log" to { deleteIfThere(sharedLog) },
         "camera photo" to { deleteIfThere(cameraPhoto) },

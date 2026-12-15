@@ -23,7 +23,7 @@ class OldServiceDaysTest {
     private suspend fun logLine(zone: TimeZone): String {
         val garage = GarageStore(fileFromBeforeDaysWereWrittenAsDays, setAside = {}).load().garage
         val car = carSnapshot(garage, nineAtNightInCalifornia, Units.UsCustomary)
-        return OttoBrief.facts(car, AdapterSeen.Never, "", Recall(emptyList(), emptyList()), Units.UsCustomary, zone)
+        return OttoBrief.facts(car, AdapterSeen.Never, "", Recall.Off, Units.UsCustomary, zone)
             .lines().single { it.startsWith("- Maintenance log") }
     }
 

@@ -20,7 +20,7 @@ import kotlinx.datetime.TimeZone
 
 class FirstPersonTest {
     private val nameAlone = Regex("\\bOtto\\b")
-    private val nothingRemembered = Recall(facts = emptyList(), openIssues = emptyList())
+    private val nothingRemembered = Recall.Known.Nothing
     private val adapters = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before, AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.ConnectedNow(null))
     private val now = Instant.parse("2026-12-13T09:00:00Z")
     private val loggedServices = listOf(

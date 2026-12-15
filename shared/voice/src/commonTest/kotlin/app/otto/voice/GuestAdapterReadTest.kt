@@ -41,7 +41,7 @@ class GuestAdapterReadTest {
 
     private fun tools() = CallCarTools(garage, reads, { TimeZone.UTC })
 
-    private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
+    private fun facts(tools: CarTools) = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
 
     private suspend fun readGuest(): CallCarTools = tools().also {
         it.run(friendsCar, issues)

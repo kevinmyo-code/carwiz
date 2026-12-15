@@ -122,7 +122,7 @@ class GarageGuestReadsTest {
         val buying = reads.copy(readiness = Reading.Read(readiness), sinceCleared = sinceCleared, odometer = Reading.Read(CarOdometer.Kilometres(98_548.0)))
         val scan = looked(buying, GuestChecklist.PrePurchase)
         val guest = CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Buying).scanned(scan))
-        val facts = OttoBrief.facts(guest, AdapterSeen.ConnectedNow("OBDLink CX"), "", Recall(emptyList(), emptyList()), Units.UsCustomary, TimeZone.UTC)
+        val facts = OttoBrief.facts(guest, AdapterSeen.ConnectedNow("OBDLink CX"), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
         assertTrue("Lead with this" in facts, facts)
         assertFalse(vin in facts || vin in scan.toString(), facts)
     }

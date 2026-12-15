@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Miles
@@ -23,8 +24,9 @@ class FixedSaveConfirmationTest {
     private val needsOdometerThenEngine = CarSnapshot.NotScanned(
         "GTI",
         CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer), CriticalGap.Missing(CriticalDetail.Engine))),
+        id = CarId("GTI"),
     )
-    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))))
+    private val needsEngine = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Engine))), id = CarId("GTI"))
     private val saveOdometer = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48200"))
     private val nothingToAdd = emptyList<ModelEvent>()
     private val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe.")
@@ -75,8 +77,8 @@ class FixedSaveConfirmationTest {
 
     @Test
     fun anEmptySecondRoundAtTheLastGapClosesSetUp() = runTest {
-        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
-        val setUp = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = emptyList()))
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))), id = CarId("GTI"))
+        val setUp = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = emptyList()), id = CarId("GTI"))
         val parts = OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometer, tools = SavingCarTools(needsOdometer, setUp, now), rounds = listOf(listOf(saveOdometer), nothingToAdd))
         val calling = launch { parts.call.run() }
         parts.typed("48,200")
@@ -154,7 +156,7 @@ class FixedSaveConfirmationTest {
 
     @Test
     fun twoCleanSavesInOneRoundGiveOneLineAndOneQuestion() = runTest {
-        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
+        val needsOdometer = CarSnapshot.NotScanned("GTI", CarSetup(gtiDetails, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))), id = CarId("GTI"))
         val saveEngine = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
         val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "3"))
         val parts = setUpCall(listOf(listOf(saveEngine, logOil), nothingToAdd), after = needsOdometer)

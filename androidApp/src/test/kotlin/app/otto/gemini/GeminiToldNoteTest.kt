@@ -27,7 +27,7 @@ class GeminiToldNoteTest {
 
     private fun response(answered: ModelMessage.ToolAnswered): JsonObject {
         val conversation = listOf(ModelMessage.UserSaid("It's at 48,200."), ModelMessage.ToolCalled(save), answered)
-        val body = GeminiTextRequest.body(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, "", conversation, live, TimeZone.UTC), Recall(emptyList(), emptyList()), emptyMap(), Units.UsCustomary)
+        val body = GeminiTextRequest.body(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, "", conversation, live, TimeZone.UTC), Recall.Known.Nothing, emptyMap(), Units.UsCustomary)
         val parts = body.getValue("contents").jsonArray.flatMap { it.jsonObject.getValue("parts").jsonArray }.map { it.jsonObject }
         return parts.single { "functionResponse" in it }.getValue("functionResponse").jsonObject.getValue("response").jsonObject
     }
