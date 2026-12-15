@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.runTest
 
 internal class DriveAlertTurnTest : CoordinatedCallTest() {
@@ -322,6 +323,18 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         }
 
         override fun joined(newer: AlertNotice): AlertNotice = CodesNotice(codes + (newer as CodesNotice).codes, reposted)
+    }
+
+    @Test
+    fun anAlertTakenInJustAsTheCallHangsUpIsReportedUnsaid() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut))
+        val calling = launch { call.coordinator.call() }
+        delay(10_000)
+        assertTrue(call.coordinator.alerted(raised(heat), promised = true))
+        yield()
+        calling.cancel()
+        calling.join()
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
     }
 
     @Test
