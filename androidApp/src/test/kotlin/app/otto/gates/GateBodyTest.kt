@@ -354,6 +354,17 @@ class GateBodyTest {
     }
 
     @Test
+    fun aNoticedTurnHeardInPartKeepsOnlyTheHeardWords() {
+        val history = """[
+            {"noticed": [{"overheating": 117.0}], "heard": 34},
+            {"otto": "Your coolant just hit 243 degrees. Pull over when it's safe."}
+        ]"""
+        val all = contents(GateBody.of(noticed(history, """[{"overheating": 117.0}]"""))).flatMap(::texts)
+        assertTrue(all.any { it.trim() == "Your coolant just hit 243 degrees." }, all.toString())
+        assertTrue(all.none { "Pull over" in it }, all.toString())
+    }
+
+    @Test
     fun aNoticedTurnInTheHistoryTheDumperCannotBuildIsRefused() {
         listOf(
             """[{"noticed": [{"overheating": 117.0}], "heard": -1}, {"otto": "Hot."}]""",

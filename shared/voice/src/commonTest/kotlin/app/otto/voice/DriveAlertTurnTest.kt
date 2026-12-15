@@ -222,6 +222,21 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aHoldMidAlertTellsTheModelOnlyTheWordsTheUserHeard() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(13_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertEquals(listOf("You have ".length), call.answerer.heard, "heard ${call.answerer.heard}")
+    }
+
+    @Test
     fun aHoldAfterTheAlertWasHeardSpeaksItOnce() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
         call.raise(10_000, heat)
