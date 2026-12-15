@@ -83,9 +83,7 @@ class CallCoordinator(
         holds.trySend(TurnEvent.Noticed(turn))
     }
 
-    fun alerted(raised: RaisedAlert, promised: Boolean) {
-        holds.trySend(TurnEvent.Alerted(raised, promised))
-    }
+    fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.trySend(TurnEvent.Alerted(raised, promised)).isSuccess
 
     fun hold() {
         holds.trySend(TurnEvent.Held)
@@ -194,6 +192,7 @@ class CallCoordinator(
     }
 
     private fun reportUnsaid() {
+        holds.close()
         generateSequence { holds.tryReceive().getOrNull() }.forEach { event ->
             when (event) {
                 is TurnEvent.Alerted -> notices.alerted(event.raised, event.promised)

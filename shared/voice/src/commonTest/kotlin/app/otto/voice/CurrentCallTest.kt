@@ -56,15 +56,15 @@ class CurrentCallTest {
 
     @Test
     fun noCallAndAnEndedCallSpeakNoAlert() = runTest {
-        val heat = CarAlert.HotEngine(117, 115, TemperatureUnit.Celsius)
+        val heat = RaisedAlert(CarAlert.HotEngine(117, 115, TemperatureUnit.Celsius)) {}
         val calls = calls()
-        assertFalse(calls.speaks(heat))
+        assertEquals(AlertInCall.NotSpoken, calls.alerted(heat))
         calls.start(AudioMode.Speaker)
         delay(1_000)
-        assertTrue(calls.speaks(heat))
+        assertEquals(AlertInCall.Spoken, calls.alerted(heat))
         calls.end()
         delay(1)
-        assertFalse(calls.speaks(heat))
+        assertEquals(AlertInCall.NotSpoken, calls.alerted(heat))
     }
 
     @Test

@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.TemperatureUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -254,6 +255,14 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
         call.coordinator.call()
         assertEquals(emptyList(), call.answerer.turns)
         assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+    }
+
+    @Test
+    fun anAlertAfterTheCallEndedIsRefused() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
+        call.coordinator.call()
+        assertFalse(call.coordinator.alerted(raised(heat), promised = true))
+        assertEquals(emptyList(), unsaid)
     }
 
     @Test
