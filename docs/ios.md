@@ -17,13 +17,15 @@ Home and the call screen use the Operator brand, as Android does: the drawn word
 | The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
 
-Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the call's cards, the mute, and the voice route on the main thread.
+Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the call's cards, the mute, and the voice route on the main thread. It also reads and sets the "Remember between calls" switch, and opens the memory screen as an `OpenMemory`, which reports what Otto keeps and takes the forgets until Swift closes it.
 
 The call keys match Android's (#220): Mute, Speaker, and Chat only, then Photo, Hang up, and App. Mute calls `OttoCall.mute` in `shared/voice`, the same entry point Android uses, so the mic stops and the open turn closes and gets its answer. Speaker toggles between the loudspeaker and the earpiece. The iPhone does not show a call on hold, so Speaker never turns into Resume.
 
 Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
 
 The call screen uses the Focus layout from #318, as Android does. In a voice call, the newest sentence shows as a caption under the meter, and the card stage shows the code and live gauge cards with their row of squares. Chat only shows the transcript. The cards come from `OttoCall.deck` in `shared/voice`, through `DeckView` in `shared/ios`. The iPhone has no car and no live data, so no card shows in a real call yet.
+
+Otto remembers between calls on the iPhone, as on Android (#327). Home has a Settings icon. Settings has the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" button. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call files are kept out of iCloud backup. Settings has no Appearance, Help improve Otto, Delete my data, or Delete my uploaded transcripts yet, and the iPhone has no Past calls screen, so no call can be deleted. See Not built yet.
 
 A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does, and the call screen shows a "Demo voice" tag. The app never holds a Gemini key.
 
@@ -35,7 +37,7 @@ The `ios-simulator` workflow does these steps.
 
 1. Installs XcodeGen, then generates `iosApp/Otto.xcodeproj` from `iosApp/project.yml`. The project and `Info.plist` are generated, never committed.
 2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
-3. Starts a simulator and saves screenshots of Home and two call screens, in dark and light. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`.
+3. Starts a simulator and saves screenshots of Home, two call screens, Settings, and two memory screens, in dark and light. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast.
 
 The workflow runs on a push to `dev` or to a `feat/ios-*` branch that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
@@ -59,7 +61,7 @@ Kevin does this once, in the Codemagic web app.
 1. Sign in with the GitHub account that owns `kevinmyo-code/carwiz`, and add the repository as an application.
 2. When Codemagic asks for the project type, choose the `codemagic.yaml` option. Codemagic reads the workflows from the file on the branch you build.
 3. Click **Start new build**. Pick the branch `feat/ios-slice` until it merges, then `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
-4. When the build ends, open its **Artifacts** to see the six screenshots.
+4. When the build ends, open its **Artifacts** to see the twelve screenshots.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
 
@@ -81,8 +83,10 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - Live data during a call. With no adapter and no car, a real iPhone call shows no code card or gauge card.
 - Background calls. A call stops when the app leaves the screen.
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
-- Past calls. The iPhone does not keep a transcript after a call ends.
-- Recorded clips and memory. iOS uses the same placeholder stand-ins as Android.
-- Photos and Settings. The Photo key shows but cannot be tapped.
+- Past calls. The iPhone keeps each call's transcript for memory, but has no Past calls screen, so a call cannot be seen or deleted, and no call delete forgets its notes.
+- Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
+- Car memories. With no garage, every iPhone call is a `NoCar` call, so the distil keeps only facts about the user and call notes, and the memory screen shows no car group.
+- Recorded clips. iOS uses the same placeholder stand-ins as Android.
+- Photos. The Photo key shows but cannot be tapped.
 - The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
