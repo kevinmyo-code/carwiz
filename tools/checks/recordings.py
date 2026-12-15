@@ -9,7 +9,7 @@ RECORDING = re.compile(
 )
 RECORDINGS_ALLOWED = {
 	"androidApp/src/main/assets/fixed_clips/": "Otto's own lines, rendered by `tools/fixed_clips/render_fixed_clips.py`.",
-	"androidApp/src/test/resources/turn/": "Smart Turn test goldens, added in #72. Their source is not recorded.",
+	"androidApp/src/test/resources/turn/": "Smart Turn test goldens, added in #72. Their source is not recorded. Kevin heard them on 2026-12-14: not his voice.",
 }
 
 
