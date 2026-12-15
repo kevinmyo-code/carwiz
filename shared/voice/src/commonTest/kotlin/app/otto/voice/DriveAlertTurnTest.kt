@@ -206,6 +206,43 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aHoldOneSecondIntoTheAlertsAudioSpeaksItAgainOnResume() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(11_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat), drive(heat)), call.answerer.turns)
+        assertTrue(call.answerer.turnsAtMs[1] >= 16_000, "alert turns at ${call.answerer.turnsAtMs}")
+    }
+
+    @Test
+    fun aHoldAfterTheAlertWasHeardSpeaksItOnce() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        launch {
+            delay(20_000)
+            call.coordinator.hold()
+            delay(5_000)
+            call.coordinator.resume()
+        }
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat)), call.answerer.turns)
+    }
+
+    @Test
+    fun aHangUpDuringTheAlertsAudioReportsItUnsaid() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns(11_000L to TurnEvent.MicCut), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(10_000, heat)
+        call.coordinator.call()
+        assertEquals(listOf<Pair<CarAlert, AlertUnsaid>>(heat to AlertUnsaid.CallEnded), unsaid)
+    }
+
+    @Test
     fun anAlertStillWaitingWhenTheCallEndsIsReportedUnsaidUnlessItWasNeverPromised() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(30_000L to TurnEvent.MicCut))
         launch {
