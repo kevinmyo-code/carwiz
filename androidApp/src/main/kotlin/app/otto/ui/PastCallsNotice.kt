@@ -13,6 +13,8 @@ enum class PastCallsNotice(@StringRes val text: Int, val shownFor: Duration) {
     NotSaved(R.string.call_not_saved, FAILURE_SHOWN_FOR),
     CallNotDeleted(R.string.call_not_deleted, FAILURE_SHOWN_FOR),
     CallsNotDeleted(R.string.calls_not_deleted, FAILURE_SHOWN_FOR),
+    CallNotesNotCleared(R.string.call_notes_not_cleared, FAILURE_SHOWN_FOR),
+    CallsNotesNotCleared(R.string.calls_notes_not_cleared, FAILURE_SHOWN_FOR),
 }
 
 data class PastCallsToast(val id: Long, val notice: PastCallsNotice)

@@ -221,7 +221,7 @@ class PastCallsViewModelTest {
         memoryFile.full = true
         viewModel.delete(talked)
         runCurrent()
-        assertEquals(PastCallsNotice.CallNotDeleted, viewModel.toast.value?.notice)
+        assertEquals(PastCallsNotice.CallNotesNotCleared, viewModel.toast.value?.notice)
         assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
     }
 
@@ -233,7 +233,7 @@ class PastCallsViewModelTest {
         memoryFile.full = true
         viewModel.deleteAll()
         runCurrent()
-        assertEquals(PastCallsNotice.CallsNotDeleted, viewModel.toast.value?.notice)
+        assertEquals(PastCallsNotice.CallsNotesNotCleared, viewModel.toast.value?.notice)
         assertEquals(PastCalls.Kept(emptyList()), viewModel.calls.value)
     }
 

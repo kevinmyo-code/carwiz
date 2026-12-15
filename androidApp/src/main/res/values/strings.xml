@@ -346,6 +346,8 @@
     <string name="forget">Forget</string>
     <string name="memory_forgotten">Note forgotten</string>
     <string name="car_notes_not_cleared">Otto deleted the car but couldn\'t clear its notes.</string>
+    <string name="call_notes_not_cleared">Otto deleted the call but couldn\'t clear its notes.</string>
+    <string name="calls_notes_not_cleared">Otto deleted your calls but couldn\'t clear their notes.</string>
     <string name="undo">Undo</string>
     <string name="past_calls_none">No calls yet.</string>
     <string name="past_calls_none_line">Call Otto and the call lands here.</string>
