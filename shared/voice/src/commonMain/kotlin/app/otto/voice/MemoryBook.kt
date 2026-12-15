@@ -53,6 +53,11 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
 
     suspend fun skipped(call: Instant, reason: String): Boolean = change("skip not saved") { it.skipped(call, reason) }
 
+    suspend fun skippedPending(reason: String): Boolean = lock.withLock {
+        val store = (loaded() as? Shelf.Kept)?.store ?: return@withLock false.also { log.write("pending calls not skipped: the memory file is unreadable") }
+        attempt("skip of pending calls not saved") { save(store, store.skippedPending(reason), replacing = false) }
+    }
+
     suspend fun forgetCall(call: Instant): Boolean = change("deleted call not forgotten") { it.forgotCall(call) }
 
     suspend fun forgetAllCalls(): Boolean = change("deleted calls not forgotten") { it.forgotAllCalls() } && dropCopy()
@@ -94,11 +99,13 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     private suspend fun change(failure: String, edit: suspend (MemoryStore) -> MemoryStore): Boolean = lock.withLock {
         val before = writable(failure) ?: return@withLock false
         val replacing = shelf.value !is Shelf.Kept
-        attempt(failure) {
-            val next = MemoryAge.aged(edit(before), now())
-            if (replacing || next != before) file.write(json.encodeToString(MemoryRecord.of(next)))
-            shelf.value = Shelf.Kept(next)
-        }
+        attempt(failure) { save(before, edit(before), replacing) }
+    }
+
+    private suspend fun save(before: MemoryStore, edited: MemoryStore, replacing: Boolean) {
+        val next = MemoryAge.aged(edited, now())
+        if (replacing || next != before) file.write(json.encodeToString(MemoryRecord.of(next)))
+        shelf.value = Shelf.Kept(next)
     }
 
     private suspend fun writable(failure: String): MemoryStore? {

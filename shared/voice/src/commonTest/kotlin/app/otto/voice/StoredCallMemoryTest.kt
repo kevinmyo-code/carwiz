@@ -92,7 +92,7 @@ class StoredCallMemoryTest {
     }
 
     @Test
-    fun turningTheSwitchOffStopsTheRunningDistilAndTurningItOnSendsTheCallAgain() = runTest {
+    fun turningTheSwitchOffStopsTheRunningDistilAndTheCallIsNeverSentAgain() = runTest {
         var asked = 0
         var stopped = false
         val memory = memory(backgroundScope) { _, _ ->
@@ -111,24 +111,24 @@ class StoredCallMemoryTest {
         remembers.value = false
         runCurrent()
         assertTrue(stopped)
-        assertEquals(DistillState.Pending(0), book.kept()!!.ledger[shake.started])
+        assertEquals(DistillState.Skipped(MemoryStore.SWITCHED_OFF), book.kept()!!.ledger[shake.started])
         remembers.value = true
         runCurrent()
-        assertEquals(2, asked)
+        assertEquals(1, asked)
     }
 
     @Test
-    fun turningTheSwitchOffWritesNothingEvenWithACallWaitingForItsDistil() = runTest {
+    fun turningTheSwitchOffDiscardsACallWaitingForItsDistilAndKeepsThatOnDisk() = runTest {
         val memory = memory(backgroundScope) { _, _ -> awaitCancellation() }
         history.keep(shake)
         memory.start()
         runCurrent()
         memory.kept(shake)
         runCurrent()
-        val before = file.text
         remembers.value = false
         runCurrent()
-        assertEquals(before, file.text)
+        val reread = MemoryBook(file, FakeUnreadableCopy(), { today }, log).apply { load() }
+        assertEquals(DistillState.Skipped(MemoryStore.SWITCHED_OFF), reread.kept()!!.ledger[shake.started])
     }
 
     @Test

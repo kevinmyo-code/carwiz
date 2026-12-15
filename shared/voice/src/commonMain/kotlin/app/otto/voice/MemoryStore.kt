@@ -22,6 +22,8 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun skipped(call: Instant, reason: String): MemoryStore = copy(ledger = ledger + (call to DistillState.Skipped(reason)))
 
+    fun skippedPending(reason: String): MemoryStore = copy(ledger = ledger.mapValues { (_, state) -> if (state is DistillState.Pending) DistillState.Skipped(reason) else state })
+
     fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
 
     fun forgotCall(call: Instant): MemoryStore = copy(
@@ -94,6 +96,7 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         const val CAR_CHANGED = "the garage car changed during the call"
         const val CALL_DELETED = "the call was deleted"
         const val CAR_DELETED = "the car was deleted"
+        const val SWITCHED_OFF = "remembering between calls was turned off"
         const val FORGOTTEN = "the user chose to forget everything"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())

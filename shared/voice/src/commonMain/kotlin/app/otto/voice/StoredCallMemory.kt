@@ -32,7 +32,7 @@ class StoredCallMemory(
     override fun start() {
         work.launch {
             book.load()
-            remembers.collect { on -> if (on) distil() else switching.withLock { stopDistils() } }
+            remembers.collect { on -> if (on) distil() else stopRemembering() }
         }
     }
 
@@ -58,6 +58,13 @@ class StoredCallMemory(
 
     private fun distil() {
         distils.launch { job.run() }
+    }
+
+    private suspend fun stopRemembering() {
+        switching.withLock {
+            stopDistils()
+            book.skippedPending(MemoryStore.SWITCHED_OFF)
+        }
     }
 
     private suspend fun stopDistils() {

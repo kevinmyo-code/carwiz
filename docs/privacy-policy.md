@@ -181,7 +181,7 @@ Feedback you ask Otto to send is separate from this switch. See [feedback you as
 Otto's memory is on your phone only. It is not backed up and does not move to a new phone. See [backup and a new phone](#backup-and-a-new-phone).
 
 - **What Otto remembers**, in **Settings**, lists every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
-- **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet waits, and Otto takes its notes only if you turn the switch back on.
+- **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet is dropped: Otto never takes notes from it, even if you turn the switch back on.
 - Otto remembers only calls made after the update that added memory. It never takes notes from older calls.
 
 ## How long Otto keeps your data
