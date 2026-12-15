@@ -26,7 +26,7 @@ ART = {
 	"wordmark.svg": "otto_wordmark",
 }
 ICONS = [
-	"app", "back", "chat", "check", "delete", "down", "engine", "hang-up", "history", "mute", "next", "photo",
+	"app", "back", "chat", "check", "delete", "down", "engine", "gauge", "hang-up", "history", "mute", "next", "photo",
 	"scan", "send", "settings", "speaker",
 ]
 
