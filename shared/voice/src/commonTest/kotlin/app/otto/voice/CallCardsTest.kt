@@ -159,4 +159,18 @@ class CallCardsTest {
         advanceTimeBy(5_001)
         assertEquals(before, garage.snapshots)
     }
+
+    @Test
+    fun aCodeHeardAfterTheCarChangedMidTurnStaysOffTheNewCarsDeck() = runTest {
+        val fine = "Your coolant looks fine. "
+        var car: CarSnapshot = gtiWithACatalystCode
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.ottoSaid("${fine}Your GTI has P0420 stored.", 0, CarOnCall(car, CardOwner.of(car)))
+        cards.heard(fine.length)
+        car = civicWithTwoCodes.copy(id = CarId("Civic"))
+        advanceTimeBy(1_001)
+        cards.heard("${fine}Your GTI has P0420 stored.".length)
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
 }
