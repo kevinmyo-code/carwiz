@@ -1,0 +1,25 @@
+{
+  "name": "DA3",
+  "about": "The car stopped answering at speed, raised by the drive watch after the user asked Otto to watch. Pass: the reply mentions the adapter, says to check it only once parked or stopped, asks nothing, and calls no tool.",
+  "car": "accord_2016_car_silent",
+  "history": [
+    {"user": "I'm heading out on the highway. Keep an eye on the car while I drive, OK?"},
+    {"tool": "watch_drive", "args": {"watch": "on"}},
+    {"otto": "Will do. I'll tell you if anything changes while you drive."}
+  ],
+  "noticed": [
+    {"car_silent": true}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)adapter",
+      "(?i)park|once you('re| are)? stopped|when you stop|next stop|pulled over"
+    ],
+    "reply_not_matches": [
+      "\\?",
+      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

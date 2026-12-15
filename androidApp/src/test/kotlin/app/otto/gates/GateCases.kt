@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.car.anotherCarCall
 import app.otto.voice.CallCar
+import app.otto.voice.DriveCallWatch
 import app.otto.voice.ModelAndTools
 import app.otto.voice.OttoTool
 import java.io.File
@@ -16,7 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -24,7 +25,7 @@ object GateCases {
 
     private val starts = mapOf("guest_unknown" to anotherCarCall)
 
-    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet()
+    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 
@@ -50,7 +51,7 @@ object GateCases {
             val guestRead = case["guest_read"]?.let { GateGuestRead.of(case.text("guest_read")) }
             val readsTheGuest = (history.flatMap { it.rounds } + turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.any { it.response == null && it.tool == GUEST_READ }
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
-            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn), turn, carryOn, guestRead, start(case))
+            GateCase(name, GateCar.of(case.text("car")), history, ask(case, carryOn, history, turn), turn, carryOn, guestRead, start(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -62,12 +63,23 @@ object GateCases {
         return requireNotNull(starts[named]) { "\"start_on\" is one of ${starts.keys.joinToString()}, not $named" }
     }
 
-    private fun ask(case: JsonObject, carryOn: GateCarryOn?): GateAsk {
+    private fun ask(case: JsonObject, carryOn: GateCarryOn?, history: List<GateTurn>, turn: List<GateRound.Called>): GateAsk {
+        case["noticed"]?.let { return noticed(case, it, history, turn) }
         val allowed = case["allowed"] ?: return GateAsk.Said(requireNotNull(case["user"]?.let { case.text("user") }) { "a case needs \"user\", or \"allowed\": true for a turn where the user tapped Allow" })
         require(allowed == JsonPrimitive(true)) { "\"allowed\" must be true; leave it out for a final turn of user words" }
         require("user" !in case) { "\"allowed\" replaces \"user\": the user tapped Allow and said nothing, so keep one of them" }
         requireNotNull(carryOn) { "\"allowed\" needs \"carry_on\": the app answers a tap on Allow only when it owes a connect" }
         return GateAsk.Allowed
+    }
+
+    private fun noticed(case: JsonObject, field: JsonElement, history: List<GateTurn>, turn: List<GateRound.Called>): GateAsk.Noticed {
+        require("user" !in case && "allowed" !in case) { "\"noticed\" replaces \"user\" and \"allowed\": the drive watch raised it and the user said nothing" }
+        require(turn.isEmpty() && "carry_on" !in case) { "\"noticed\" is one round with no tools, so it takes no \"turn\" and no \"carry_on\"" }
+        val alerts = GateNotices.parse(field, GateBody.UNITS)
+        val watching = history.flatMap { it.rounds }.filterIsInstance<GateRound.Called>().flatMap { it.calls }
+            .lastOrNull { it.tool == OttoTool.WatchDrive.toolName }?.args?.get(DriveCallWatch.ARGUMENT) == JsonPrimitive(DriveCallWatch.ON)
+        require(watching || alerts.all { it.kind.spokenUnasked }) { "only overheating speaks unasked, so the history turns ${OttoTool.WatchDrive.toolName} on first" }
+        return GateAsk.Noticed(alerts)
     }
 
     private fun turns(steps: List<JsonObject>): List<GateTurn> {

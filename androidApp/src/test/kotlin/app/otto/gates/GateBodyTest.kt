@@ -298,6 +298,48 @@ class GateBodyTest {
         }
     }
 
+    private val watchOn = """[
+        {"user": "Keep an eye on the car while I drive."},
+        {"tool": "watch_drive", "args": {"watch": "on"}},
+        {"otto": "Will do."}
+    ]"""
+
+    private fun noticed(history: String, alerts: String, extra: String = "") =
+        GateCases.parse("X4", """{"name": "X4", "car": "accord_2016_driving", "history": $history, "noticed": $alerts$extra}""")
+
+    @Test
+    fun aNoticedCaseEndsOnTheAppsDriveTextWithNoToolsAndTheWatchAnsweredByTheApp() {
+        val body = GateBody.of(noticed(watchOn, """[{"new_codes": [{"code": "P0301", "kind": "pending"}]}]"""))
+        val turns = contents(body)
+        val last = texts(turns.last())
+        assertTrue(last.first().startsWith("The app's drive watch raised this"), last.first())
+        assertTrue("New pending code P0301 on this drive: Cylinder 1 Misfire Detected." in last.first(), last.first())
+        assertTrue(answerTexts(turns[2]).single().startsWith("Watching the drive"), turns[2].toString())
+        assertEquals("NONE", body.getValue("toolConfig").jsonObject.getValue("functionCallingConfig").jsonObject.getValue("mode").jsonPrimitive.content)
+    }
+
+    @Test
+    fun overheatingIsNoticedWithoutTheWatchButOtherAlertsNeedIt() {
+        noticed("[]", """[{"overheating": 117.0}]""")
+        val refused = assertFailsWith<IllegalArgumentException> { noticed("[]", """[{"car_silent": true}]""") }
+        assertTrue("watch_drive" in refused.message.orEmpty(), refused.message)
+    }
+
+    @Test
+    fun aNoticedCaseTheDumperCannotBuildIsRefused() {
+        listOf(
+            """[{"car_silent": true}]""" to """, "user": "Hi."""",
+            """[{"car_silent": false}]""" to "",
+            """[{"flat_tyre": true}]""" to "",
+            """[]""" to "",
+            """[{"new_codes": [{"code": "P0301"}]}]""" to "",
+            """[{"trim_moved": {"bank": 3, "from": 1, "to": 15}}]""" to "",
+        ).forEach { (alerts, extra) ->
+            val refused = assertFailsWith<IllegalArgumentException>(alerts + extra) { noticed(watchOn, alerts, extra) }
+            assertTrue("noticed" in refused.message.orEmpty() || "car_silent" in refused.message.orEmpty() || "code" in refused.message.orEmpty() || "bank" in refused.message.orEmpty(), refused.message)
+        }
+    }
+
     @Test
     fun aCaseFieldTheDumperDoesNotKnowIsRefused() {
         val refused = assertFailsWith<IllegalArgumentException> { GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "user": "Hi.", "carryon": {}}""") }

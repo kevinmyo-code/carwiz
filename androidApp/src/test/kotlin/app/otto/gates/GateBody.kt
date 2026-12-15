@@ -39,6 +39,7 @@ import kotlinx.serialization.json.putJsonObject
 
 object GateBody {
     private const val CLOSING_WORDS = "The gate case ends here."
+    val UNITS = Units.UsCustomary
 
     fun of(case: GateCase): JsonObject = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
@@ -48,7 +49,7 @@ object GateBody {
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
         val answerer = ModelAndTools(
-            GeminiLanguageModel(stream, Units.UsCustomary),
+            GeminiLanguageModel(stream, UNITS),
             CallCarTools(car, car, { GateCar.zone }, start = case.start),
             KnownIssues(NoKnowledge),
             TurnTimer(TimeSource.Monotonic) {},

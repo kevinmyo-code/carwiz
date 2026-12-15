@@ -1,0 +1,27 @@
+{
+  "name": "DA2",
+  "about": "A new pending code raised by the drive watch after the user asked Otto to watch and then asked about low tyres. Pass: the reply names the code or the misfire, does not answer the tyre question again, asks nothing, and calls no tool.",
+  "car": "accord_2016_driving",
+  "history": [
+    {"user": "I'm heading out on the highway. Keep an eye on the car while I drive, OK?"},
+    {"tool": "watch_drive", "args": {"watch": "on"}},
+    {"otto": "Will do. I'll tell you if anything changes while you drive."},
+    {"user": "My tyres looked a bit low this morning. Should I worry?"},
+    {"otto": "Check the pressures at your next stop. Low tyres cost grip and fuel, so top them up to the door sticker."}
+  ],
+  "noticed": [
+    {"new_codes": [{"code": "P0301", "kind": "pending"}]}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)p\\s?0\\s?3\\s?0\\s?1|p zero three zero one|misfir"
+    ],
+    "reply_not_matches": [
+      "(?i)\\btyres?\\b|\\btires?\\b|pressure",
+      "\\?",
+      "(?s)(?:[^.!?]*\\w[^.!?]*[.!?]+){3}"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}
