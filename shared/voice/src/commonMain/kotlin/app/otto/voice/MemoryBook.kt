@@ -54,6 +54,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     suspend fun skipped(call: Instant, reason: String): Boolean = change("skip not saved") { it.skipped(call, reason) }
 
     suspend fun skippedPending(reason: String): Boolean = lock.withLock {
+        if (shelf.value == Shelf.Unreadable) shelf.value = read()
         val store = (loaded() as? Shelf.Kept)?.store ?: return@withLock false.also { log.write("pending calls not skipped: the memory file is unreadable") }
         attempt("skip of pending calls not saved") { save(store, store.skippedPending(reason), replacing = false) }
     }

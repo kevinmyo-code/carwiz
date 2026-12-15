@@ -144,6 +144,34 @@ class StoredCallMemoryTest {
     }
 
     @Test
+    fun turningTheSwitchOffReadsAFileThatFailedToLoadAndThenSkipsItsWaitingCalls() = runTest {
+        book.track(shake)
+        file.readFails = true
+        val memory = memory(backgroundScope, learnsTheShake)
+        memory.start()
+        runCurrent()
+        assertEquals(MemoryShelf.Unreadable, memory.shelf.first())
+        file.readFails = false
+        remembers.value = false
+        runCurrent()
+        assertEquals(DistillState.Skipped(MemoryStore.SWITCHED_OFF), book.kept()!!.ledger[shake.started])
+    }
+
+    @Test
+    fun turningTheSwitchOffWritesNothingWhileTheFileStillCannotBeRead() = runTest {
+        book.track(shake)
+        val waiting = file.text
+        file.readFails = true
+        val memory = memory(backgroundScope, learnsTheShake)
+        memory.start()
+        runCurrent()
+        remembers.value = false
+        runCurrent()
+        assertEquals(waiting, file.text)
+        assertNull(copy.text)
+    }
+
+    @Test
     fun turningTheSwitchOffForgetsNothingAndTurningItOnRecallsItAgain() = runTest {
         val memory = memory(backgroundScope, learnsTheShake)
         memory.start()
