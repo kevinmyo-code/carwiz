@@ -362,7 +362,7 @@ As built:
 1. Call-window digests. Each call's 5 minutes of samples become a digest at hang-up, so Otto can answer "what was the voltage last time we talked?" No background work.
 2. The background sampler, with #53, then drive digests, `driveTrends`, and `read_drive_history`. That is an eleventh tool, so measure prompt tokens.
 3. "Remember that" and "forget that" in a call, read off the user's words in code, as LEGION's `RememberAsk` does.
-4. The iPhone app: done in the iPhone memory slice. `OttoPhone.kt` wires `StoredCallMemory` with file ports in `shared/ios`, and the SwiftUI app has the switch and the memory screen. The call delete, the car delete, and Delete my data wait for the iPhone's Past calls, garage, and Delete my data. See [the iOS build](../ios.md#not-built-yet).
+4. The iPhone app: done in the iPhone memory slice. `OttoPhone.kt` wires `StoredCallMemory` with file ports in `shared/ios`, and the SwiftUI app has the switch and the memory screen. The iPhone's Past calls forgets a deleted call's notes, as on Android. The car delete and Delete my data wait for the iPhone's garage and Delete my data. See [the iOS build](../ios.md#not-built-yet).
 5. Checkpoint 3: sync memory and drive history. Deletes need tombstones then, which LEGION's hard delete did not have (ADR 0075, "Consequences").
 
 ## Risks

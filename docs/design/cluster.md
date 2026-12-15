@@ -407,6 +407,8 @@ Every screen has a back button at the left of the top bar unless noted. Back goe
 
 Past calls, Transcript, the toast "Call saved to Past calls", and the Home row with the last call read the call history store. The store is `CallHistory` in `shared/voice`. Kevin ruled on transcript consent and retention on 2026-12-12. See [the open decisions](../open-decisions.md) and [call history in the architecture](../architecture.md#call-history-on-the-phone).
 
+The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. The iPhone has no garage, so its calls carry no car name and every Transcript is titled "Call with Otto". It has no Help improve Otto and no Delete my data yet.
+
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
 - "Otto could not save this call" in the toast when a save fails.
