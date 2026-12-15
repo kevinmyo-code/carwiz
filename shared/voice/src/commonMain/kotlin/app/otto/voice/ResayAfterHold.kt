@@ -38,10 +38,10 @@ internal class ResayAfterHold(
                 }
             }
             val saidItAll = !again.isFrozen && again.handedChars >= again.text.trimEnd().length
-            talk.tellHeard(if (saidItAll) again.shownChars else maxOf(floor, again.spokenChars))
+            if (saidItAll) talk.tellHeard(again.shownChars, again.shownChars) else talk.tellHeard(maxOf(floor, again.spokenChars), again.heardChars)
         }
         saying.invokeOnCompletion { if (it != null) talk.stop() }
         talk.handOver()
-        return OttoTalk(saying, again, talk.asker, { reason, _, spoken -> talk.cutAt(reason, spoken) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
+        return OttoTalk(saying, again, talk.asker, { reason, _, spoken, heard -> talk.cutAt(reason, spoken, heard) }, canResume = true, silence = { speaking?.cancel() }, floor = floor, tellHeard = talk.tellHeard)
     }
 }

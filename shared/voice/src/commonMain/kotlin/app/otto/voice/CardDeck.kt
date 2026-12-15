@@ -16,6 +16,11 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
         return copy(cards = kept, front = if (gone) kept.lastIndex else front, shows = if (gone) shows + 1 else shows, owner = car)
     }
 
+    fun without(code: String): CardDeck {
+        val kept = cards.filterNot { it is CallCard.TroubleCode && it.subject == code }
+        return if (kept.size == cards.size) this else copy(cards = kept, front = kept.lastIndex, shows = shows + 1)
+    }
+
     fun refreshed(live: LiveWindow): CardDeck = gauges { GaugeLook.of(live, it.name) }
 
     fun ended(): CardDeck = gauges { GaugeReading.CallEnded }
