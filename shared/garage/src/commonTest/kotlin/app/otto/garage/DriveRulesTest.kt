@@ -154,6 +154,44 @@ class DriveRulesTest {
     }
 
     @Test
+    fun aLongTermTrimMoveOnBankTwoRaisesAnAlertForBankTwo() {
+        live(LivePid.LongTermFuelTrimBank1 to 1.0, LivePid.LongTermFuelTrimBank2 to -2.0)
+        assertEquals(
+            listOf(DriveAlert.LongTrimMoved(FuelBank.Two, from = -2.0, to = 9.0)),
+            live(LivePid.LongTermFuelTrimBank1 to 1.0, LivePid.LongTermFuelTrimBank2 to 9.0),
+        )
+    }
+
+    @Test
+    fun aTotalTrimOnBankTwoBeyondTwentyFivePercentForTenSecondsRaisesAnAlertForBankTwo() {
+        val bankTwoLean = arrayOf(LivePid.ShortTermFuelTrimBank2 to 18.0, LivePid.LongTermFuelTrimBank2 to 9.0)
+        live(LivePid.ShortTermFuelTrimBank1 to 0.0, LivePid.LongTermFuelTrimBank1 to 0.0, *bankTwoLean)
+        after(10.seconds)
+        assertEquals(
+            listOf(DriveAlert.TrimTotalBeyond(FuelBank.Two, total = 27.0)),
+            live(LivePid.ShortTermFuelTrimBank1 to 0.0, LivePid.LongTermFuelTrimBank1 to 0.0, *bankTwoLean),
+        )
+    }
+
+    @Test
+    fun aMissingShortTermTrimStartsTheTenSecondsAgainAndLeavesTheLongTermMoveWatched() {
+        trims(short = 20.0, long = 6.0)
+        after(5.seconds)
+        assertEquals(none, live(LivePid.LongTermFuelTrimBank1 to 6.0))
+        after(5.seconds)
+        assertEquals(none, trims(short = 20.0, long = 6.0))
+        after(5.seconds)
+        assertEquals(listOf(DriveAlert.LongTrimMoved(FuelBank.One, from = 6.0, to = 17.0)), live(LivePid.LongTermFuelTrimBank1 to 17.0))
+    }
+
+    @Test
+    fun aMissingLongTermTrimRaisesNothing() {
+        live(LivePid.ShortTermFuelTrimBank1 to 30.0)
+        after(20.seconds)
+        assertEquals(none, live(LivePid.ShortTermFuelTrimBank1 to 30.0))
+    }
+
+    @Test
     fun aFuelTrimSwingRaisesAgainOnlyAfterTenMinutes() {
         trims(short = 0.0, long = 0.0)
         trims(short = 0.0, long = 11.0)
