@@ -77,5 +77,5 @@ private fun cardLabel(card: CallCard): String = when (card) {
 @Composable
 private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.TroubleCode -> OttoIcons.Engine
-    is CallCard.Gauge -> OttoIcons.Scan
+    is CallCard.Gauge -> OttoIcons.Gauge
 }
