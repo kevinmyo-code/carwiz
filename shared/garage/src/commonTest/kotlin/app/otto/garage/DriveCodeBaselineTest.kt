@@ -108,6 +108,18 @@ internal class DriveCodeBaselineTest : WatchedDriveTest() {
     }
 
     @Test
+    fun anotherCarSwitchedOnAfterTheAdapterIsPluggedInRaisesNothingForItsCodes() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(*carAsleep)
+        testScheduler.advanceTimeBy(1.minutes)
+        carSays(*carAwake, vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
     fun anotherCarsCodesDoNotBecomeTheCodesTheFirstCarHad() = runTest {
         carSays(vinReply(corollaVin))
         connectedWatch()
