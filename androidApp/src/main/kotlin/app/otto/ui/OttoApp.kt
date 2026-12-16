@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -107,6 +108,7 @@ fun OttoApp(
     }
     val car = openCar?.let(garage::car)
     val home = garage.homeCar()
+    val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -130,7 +132,7 @@ fun OttoApp(
                         pastCalls,
                         onOpen = { route = Route.Transcript(it.started) },
                         onDeleteAll = history::deleteAll,
-                        onBack = { route = Route.Home },
+                        onBack = { route = Route.Settings },
                         modifier = screen,
                     )
                     route == Route.Settings -> SettingsScreen(
@@ -141,6 +143,8 @@ fun OttoApp(
                         remembers,
                         onRemembers,
                         onOpenMemory = { route = Route.Memory },
+                        pastCalls,
+                        onPastCalls = { route = Route.PastCalls },
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
@@ -205,15 +209,14 @@ fun OttoApp(
                         modifier = screen,
                     )
                     else -> HomeScreen(
+                        cars = garage.cars,
                         car = home,
-                        link = link,
                         callLive = callLive,
+                        look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
+                        picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
-                        onGarage = { route = Route.Garage },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },
-                        pastCalls = pastCalls,
-                        onPastCalls = { route = Route.PastCalls },
                         onShown = onHomeShown,
                         modifier = screen,
                     )
