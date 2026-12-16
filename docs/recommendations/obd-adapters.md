@@ -27,11 +27,11 @@ The Android app connects over BLE only. Kevin ruled on 2026-12-15 on #336 that t
 | --- | --- |
 | The app builds one radio, `BleRadio`, and hands it to `CarWatch`. | `androidApp/src/main/kotlin/app/otto/OttoApplication.kt:85` |
 | `BleRadio` finds adapters with the BLE scanner only. | `androidApp/src/main/kotlin/app/otto/ble/BleRadio.kt:37`, `:54` |
-| `BleLink` opens GATT with `TRANSPORT_LE`. | `androidApp/src/main/kotlin/app/otto/ble/BleLink.kt:87` |
+| `BluetoothGattPeer` opens GATT with `TRANSPORT_LE`. | `androidApp/src/main/kotlin/app/otto/ble/BluetoothGattPeer.kt` |
 | Known GATT layouts: `FFE0` with `FFE1`, `FFF0` with `FFF1` and `FFF2`, and the Nordic UART service. | `shared/garage/src/commonMain/kotlin/app/otto/garage/SerialEnds.kt:28` to `:36` |
 | With no known layout, the link uses the first notify characteristic and the first write characteristic. | `SerialEnds.kt:45` to `:47` |
-| A write characteristic with the write property gets write with response: each chunk waits up to 5 s for its acknowledgement, and a missing or failed one closes the link. Any other write characteristic gets write without response, with a 10 ms pause after each chunk. | `BleLink.kt:42` to `:60`, `:79` |
-| A notify setup that is acknowledged with an error, or not at all, is logged, and the link opens anyway. An adapter that then stays silent fails the ATZ check as `AdapterSilent`. | `BleLink.kt:117`, `:131` |
+| A write characteristic with the write property gets write with response: each chunk waits up to 5 s for its acknowledgement, and a missing or failed one closes the link. Any other write characteristic gets write without response, with a 10 ms pause after each chunk. | `shared/garage/src/commonMain/kotlin/app/otto/garage/GattLink.kt` |
+| A notify setup that is acknowledged with an error, or not at all, is logged, and the link opens anyway. An adapter that then stays silent fails the ATZ check as `AdapterSilent`. | `GattLink.kt` |
 | The name list (`OBD`, `ELM`, `VLINK`, `VGATE`, `VEEPEAK`, `ICAR`, `V020`) only ranks sightings. It filters nothing out. | `shared/garage/src/commonMain/kotlin/app/otto/garage/AdapterRadio.kt:25`, `Scanning.kt:150` to `:151` |
 | `ByteLink` is a suspend `write` and a `Flow` of incoming bytes. It names no transport. | `shared/obd/src/commonMain/kotlin/app/otto/obd/ByteLink.kt:5` to `:9` |
 | `AdapterRadio` is the only port to the radio. A classic radio would be a second implementation of it. | `AdapterRadio.kt:17` to `:23` |
