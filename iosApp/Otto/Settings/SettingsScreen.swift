@@ -10,7 +10,7 @@ struct SettingsScreen: View {
         VStack(spacing: 0) {
             TopBar(title: "Settings", onBack: onBack)
             ScrollView {
-                SettingsSection(title: "Your data") {
+                TitledSection(title: "Your data") {
                     SwitchRow(
                         title: "Remember between calls",
                         help: "Otto keeps short notes from your calls on this phone and uses them in your next calls.",
