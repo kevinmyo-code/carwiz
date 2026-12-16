@@ -48,10 +48,18 @@ class OttoBriefTest {
     }
 
     @Test
-    fun aCleanScanSaysNoCodesAndWhatItCouldNotRead() {
-        val facts = OttoBrief.facts(gtiClearAfterARepair.copy(notRead = listOf("readiness monitors")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
-        assertTrue("- Trouble codes: none." in facts)
-        assertTrue("- Not read in that scan: readiness monitors." in facts)
+    fun aCleanScanWithTheAdapterConnectedSaysNoCodesAndWhatItCouldNotRead() {
+        val facts = OttoBrief.facts(gtiClearAfterARepair.copy(notRead = listOf("readiness monitors")), AdapterSeen.ConnectedNow("OBDLink CX"), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Trouble codes: none." in facts, facts)
+        assertTrue("- Not read in that scan: readiness monitors." in facts, facts)
+    }
+
+    @Test
+    fun aCleanScanWithNoAdapterConnectedSaysTheLastScanShowedNone() {
+        val facts = OttoBrief.facts(gtiClearAfterARepair, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Trouble codes in the last scan: none. No adapter is connected" in facts, facts)
+        assertTrue("\"your last scan showed none\"" in facts, facts)
+        assertFalse("- Trouble codes: none." in facts, facts)
     }
 
     @Test

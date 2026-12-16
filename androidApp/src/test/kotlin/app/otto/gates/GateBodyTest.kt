@@ -107,7 +107,7 @@ class GateBodyTest {
     fun theScannedAccordDatesItsLastScanOnThePhonesDay() {
         val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_scanned_p0420"))).first()).first()
         assertTrue("- Last scan: 2026-12-11, 2 days ago." in facts, facts)
-        assertTrue("- Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in facts, facts)
+        assertTrue("- Trouble codes in the last scan: P0420 (Catalyst System Efficiency Below Threshold Bank 1). No adapter is connected" in facts, facts)
     }
 
     @Test
