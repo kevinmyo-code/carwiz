@@ -23,6 +23,11 @@ class FixedLinesTest {
     }
 
     @Test
+    fun theSpokenIntroductionIsTheIntroductionLine() {
+        assertEquals(listOf(SpokenGreetings.INTRODUCTION), lines.words(ClipKind.Intro))
+    }
+
+    @Test
     fun everyPlaceholderSaysALineOfItsKind() {
         for (kind in ClipKind.entries) {
             for (clip in PlaceholderClips.variants(kind)) assertTrue(clip.words in lines.words(kind), "$kind placeholder \"${clip.words}\" is not in lines.json")
@@ -41,8 +46,8 @@ class FixedLinesTest {
     }
 
     @Test
-    fun pickupsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
-        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+    fun theGreetingsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
+        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Intro to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
         assertEquals(tones, lines.tones)
     }
 

@@ -13,8 +13,10 @@ class ClipPicker(private val library: ClipLibrary, val random: Random) {
         return Greeting(pickup, followUp(followUps))
     }
 
-    fun introduction(opening: Opening): Greeting =
-        Greeting(OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Advisor), followUp(SpokenGreetings.followUps(opening)))
+    fun introduction(opening: Opening): Greeting {
+        val intro = library.variants(ClipKind.Intro).firstOrNull()?.let(OttoLine::Recorded) ?: OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Advisor)
+        return Greeting(intro, followUp(SpokenGreetings.followUps(opening)))
+    }
 
     private fun followUp(followUps: List<String>): OttoLine.Spoken? = followUps.randomOrNull(random)?.let { OttoLine.Spoken(it, Tone.Advisor) }
 

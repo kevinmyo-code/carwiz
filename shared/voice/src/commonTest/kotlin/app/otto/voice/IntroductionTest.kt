@@ -106,11 +106,53 @@ class IntroductionTest {
         assertEquals(CallState.Ended, call.coordinator.state.value)
     }
 
+    @Test
+    fun aRecordedIntroductionPlaysAfterTheRingInPlaceOfTheSpokenOne() = runTest {
+        val call = Call(this, Install(), clips = recordedIntro)
+        call.coordinator.call()
+        assertEquals(listOf(0L to "ring_1", RING_MS to "intro_1"), call.speaker.played.take(2).map { it.heardAtMs to it.what })
+        assertEquals(listOf(introClip.words, SETUP_QUESTION, REPLY), call.said)
+        assertTrue(introClip.words !in call.textToSpeech.spoken, "spoke ${call.textToSpeech.spoken}")
+    }
+
+    @Test
+    fun hangingUpWhileTheRecordedIntroductionWaitsBehindTheRingLeavesItDue() = runTest {
+        val install = Install()
+        val first = Call(this, install, clips = recordedIntro)
+        val calling = launch { first.coordinator.call() }
+        delay(RING_MS - 100)
+        assertEquals("intro_1", first.speaker.played.last().what)
+        calling.cancel()
+        calling.join()
+        assertFalse(install.introduced)
+        assertEquals(emptyList(), first.marks.all<TurnMark.Introduced>())
+        val second = Call(this, install, clips = recordedIntro)
+        second.coordinator.call()
+        assertEquals(introClip.words, second.said.first())
+        assertTrue(install.introduced)
+    }
+
+    @Test
+    fun hangingUpOnceTheIntroductionIsHeardDoesNotPlayItAgain() = runTest {
+        val install = Install()
+        val first = Call(this, install, clips = recordedIntro)
+        val calling = launch { first.coordinator.call() }
+        delay(RING_MS + 100)
+        calling.cancel()
+        calling.join()
+        assertTrue(install.introduced)
+        val second = Call(this, install, clips = recordedIntro)
+        second.coordinator.call()
+        assertTrue(second.said.first() in SpokenGreetings.pickups, "greeted with ${second.said.first()}")
+    }
+
     private companion object {
         const val RING_MS = 800L
         const val SETUP_QUESTION = "Let's set up your car. What do you drive?"
         const val ANSWER = "A Golf GTI."
         const val REPLY = "Got it, what year is it?"
         val ringOnly = FakeClipLibrary(mapOf(ClipKind.Ring to listOf(clip("ring_1"))))
+        val introClip = Clip("intro_1", SpokenGreetings.INTRODUCTION)
+        val recordedIntro = FakeClipLibrary(mapOf(ClipKind.Ring to listOf(clip("ring_1")), ClipKind.Intro to listOf(introClip)))
     }
 }
