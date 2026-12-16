@@ -18,11 +18,12 @@ class LoggedKnowledgeTest {
     }
 
     @Test
-    fun aFoundAndANotMatchedLookupLogTheirOutcome() = runTest {
+    fun foundNotMatchedAndLoadingLookupsLogTheirOutcome() = runTest {
         val lines = mutableListOf<String>()
         logged(KnowledgeLookup.Found(m3Pack), 400, lines, testScheduler.timeSource)
         logged(KnowledgeLookup.NotMatched, 200, lines, testScheduler.timeSource)
-        assertEquals(listOf("known_issues lookup=found ms=400", "known_issues lookup=not_matched ms=200"), lines)
+        logged(KnowledgeLookup.Loading, 3_000, lines, testScheduler.timeSource)
+        assertEquals(listOf("known_issues lookup=found ms=400", "known_issues lookup=not_matched ms=200", "known_issues lookup=loading ms=3000"), lines)
     }
 
     @Test
@@ -33,8 +34,8 @@ class LoggedKnowledgeTest {
     @Test
     fun aLookupCutShortByTheToolsWaitLogsATimeout() = runTest {
         val lines = mutableListOf<String>()
-        val knowledge = LoggedKnowledge(FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 8_000), lines::add, testScheduler.timeSource)
+        val knowledge = LoggedKnowledge(FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = 20_000), lines::add, testScheduler.timeSource)
         assertEquals(null, withTimeoutOrNull(KnownIssues.WAIT_FOR_LOOKUP) { knowledge.lookUp(m3) })
-        assertEquals(listOf("known_issues lookup=timeout ms=5000"), lines)
+        assertEquals(listOf("known_issues lookup=timeout ms=${KnownIssues.WAIT_FOR_LOOKUP.inWholeMilliseconds}"), lines)
     }
 }

@@ -25,6 +25,7 @@ class LoggedKnowledge(private val knowledge: VehicleKnowledge, private val log: 
     private fun outcome(lookup: KnowledgeLookup): String = when (lookup) {
         is KnowledgeLookup.Found -> "found"
         KnowledgeLookup.NotMatched -> "not_matched"
+        KnowledgeLookup.Loading -> "loading"
         is KnowledgeLookup.Unavailable -> "unavailable"
     }
 }

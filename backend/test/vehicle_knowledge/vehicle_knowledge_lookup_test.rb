@@ -49,7 +49,7 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     sleep 0.02 until VehicleKnowledgePack.uncached { VehicleKnowledgePack.exists? } || Time.current > give_up
   end
 
-  test "a second lookup of a car that is being fetched answers at once, and NHTSA is asked once" do
+  test "a second lookup of a car that is being fetched answers at once that it is loading, and NHTSA is asked once" do
     nhtsa = GatedNhtsa.new
     fetching = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
     wait_until_asked(nhtsa)
@@ -57,7 +57,7 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     waiting = Thread.new { look_up(nhtsa.api, answer_wait_s: 60) }
 
     assert waiting.join(5), "the lookup waited for the fetch"
-    assert_equal VehicleKnowledgeLookup::Unavailable.new("another lookup of this car is fetching it from NHTSA"), waiting.value
+    assert_equal VehicleKnowledgeLookup::Loading.new("another lookup of this car is fetching it from NHTSA"), waiting.value
     nhtsa.open
     assert_kind_of VehicleKnowledgeLookup::Found, fetching.value
     assert_equal 1, VehicleKnowledgePack.count
@@ -108,14 +108,14 @@ class VehicleKnowledgeLookupTest < ActiveSupport::TestCase
     travel_back
   end
 
-  test "a lookup stops waiting after its answer time, and the fetch goes on to fill the cache" do
+  test "a lookup stops waiting after its answer time and says it is loading, and the fetch goes on to fill the cache" do
     nhtsa = GatedNhtsa.new
 
     answer = look_up(nhtsa.api, answer_wait_s: 0.05)
     nhtsa.open
     wait_for_pack
 
-    assert_kind_of VehicleKnowledgeLookup::Unavailable, answer
+    assert_kind_of VehicleKnowledgeLookup::Loading, answer
     assert_match "did not answer within 0.05 s", answer.reason
     assert_equal M3_PATHS, nhtsa.request_paths.sort
     assert_kind_of VehicleKnowledgeLookup::Found, look_up(nhtsa.api)

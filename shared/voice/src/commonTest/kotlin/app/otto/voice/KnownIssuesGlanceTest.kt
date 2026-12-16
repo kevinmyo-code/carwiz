@@ -56,6 +56,14 @@ class KnownIssuesGlanceTest {
     }
 
     @Test
+    fun recordsTheBackendIsStillFetchingReadAsStillLoading() = runTest {
+        assertEquals(
+            "- Recalls and owner reports for the 2011 BMW M3: still loading. Do not say the car has no recalls.",
+            lookedUp(KnowledgeLookup.Loading).glance(m3Car),
+        )
+    }
+
+    @Test
     fun recordsThatCouldNotLoadSaySoAndSendOttoToTryAgain() = runTest {
         assertEquals(
             "- Recalls and owner reports for the 2011 BMW M3: could not be loaded yet. Call look_up_known_issues to try again. " +
