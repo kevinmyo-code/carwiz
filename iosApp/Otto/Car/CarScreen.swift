@@ -28,6 +28,12 @@ struct CarScreen: View {
                         }
                         CodesSection(codes: car.codes)
                             .padding(.top, OttoSpace.section)
+                        if !car.history.isEmpty {
+                            HistorySection(history: car.history)
+                                .padding(.top, OttoSpace.section)
+                        }
+                        MaintenanceSection(log: car.maintenance)
+                            .padding(.top, OttoSpace.section)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                                 .padding(.top, OttoSpace.section)

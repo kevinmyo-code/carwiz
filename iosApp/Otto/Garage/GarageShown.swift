@@ -12,6 +12,8 @@ struct GarageShown {
         let about: AboutCar
         let codes: CarCodes?
         let lastScan: LastScan?
+        let history: [CodeSighting]
+        let maintenance: [LoggedService]
         let source: GarageCarView?
     }
 
@@ -106,7 +108,7 @@ extension GarageShown {
     }
 
     private static func car(_ car: GarageCarView) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), source: car)
+        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: LoggedService.all(car.maintenance), source: car)
     }
 
     private static func home(_ home: HomeCarView) -> Home {
