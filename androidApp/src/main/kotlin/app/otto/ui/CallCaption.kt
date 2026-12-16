@@ -26,14 +26,12 @@ import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.Caption
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 private val captionFloor = 60.dp
-private val ottoHolds = 3_600.milliseconds
-private val userHolds = 2_400.milliseconds
 private const val FADE_IN_MS = 250
 private const val FADE_OUT_MS = 600
 private const val CAPTION_LINES = 2
@@ -43,7 +41,7 @@ fun CallCaption(line: TranscriptLine?, modifier: Modifier = Modifier) {
     var showing by remember { mutableStateOf(false) }
     LaunchedEffect(line) {
         showing = line != null
-        delay(if (line?.who == Who.User) userHolds else ottoHolds)
+        line?.let { delay(Caption.holds(it.who)) }
         showing = false
     }
     val still = LocalReducedMotion.current
@@ -63,7 +61,7 @@ fun CallCaption(line: TranscriptLine?, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Words(line: TranscriptLine) {
-    val text = if (line.photo != null) stringResource(R.string.call_photo_sent) else newestSentence(line.text)
+    val text = if (line.photo != null) stringResource(R.string.call_photo_sent) else Caption.newestSentence(line.text)
     if (line.who == Who.User) {
         Text(stringResource(R.string.call_you).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
         Text(text, style = OttoTheme.type.lead.copy(lineHeight = 30.sp), color = OttoTheme.colors.muted, maxLines = CAPTION_LINES, overflow = TextOverflow.Ellipsis)
@@ -71,7 +69,3 @@ private fun Words(line: TranscriptLine) {
         Text(text, style = OttoTheme.type.speech, color = OttoTheme.colors.ink, textAlign = TextAlign.Center, maxLines = CAPTION_LINES, overflow = TextOverflow.Ellipsis)
     }
 }
-
-private val sentenceEnd = Regex("(?<=[.!?])\\s+")
-
-internal fun newestSentence(text: String): String = text.trim().split(sentenceEnd).lastOrNull { it.isNotBlank() }.orEmpty()

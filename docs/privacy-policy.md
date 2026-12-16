@@ -89,7 +89,7 @@ What Google does with what the app sends here is set by the Gemini API Additiona
 
 > For Paid Services, Google logs prompts and responses for a limited period of time, solely for detecting and preventing violations of the Prohibited Use Policy to maintain the safety and security of the Services, and any required legal or regulatory disclosures. This data may be stored transiently or cached in any country in which Google or its agents maintain facilities.
 
-So Google does not use the call text, the car's name, or the notes sent here to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. [KEVIN: confirm that the server's Gemini key belongs to a Cloud project with active billing. The paid terms above apply only then. Under Google's unpaid terms, Google may use what is sent to improve its products, and people at Google may read it.]
+So Google does not use the call text, the car's name, or the notes sent here to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. Kevin confirmed billing is on, 2026-12-15: the server's Gemini key belongs to a Cloud project with an active billing account, so the paid terms above apply.
 
 ### A deeper look, through our server to Google Gemini
 

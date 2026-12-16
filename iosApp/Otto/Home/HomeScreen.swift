@@ -3,11 +3,22 @@ import SwiftUI
 struct HomeScreen: View {
     let callLive: Bool
     let onCall: () -> Void
+    let onSettings: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Color.clear.frame(height: OttoSize.topBar)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Button(action: onSettings) {
+                        Punched(icon: .settings)
+                            .foregroundStyle(OttoColors.ink)
+                            .frame(width: OttoSize.touch, height: OttoSize.touch)
+                    }
+                    .accessibilityLabel("Settings")
+                }
+                .padding(.horizontal, OttoSpace.gutter)
+                .frame(minHeight: OttoSize.topBar)
                 VStack(spacing: 0) {
                     Wordmark()
                         .padding(.bottom, OttoSpace.near)
