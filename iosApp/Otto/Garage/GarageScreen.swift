@@ -3,7 +3,7 @@ import SwiftUI
 struct GarageScreen: View {
     let shown: GarageShown
     let scanActions: ScanActions
-    let onSelect: (GarageShown.Car) -> Void
+    let onOpen: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
     let onDelete: (GarageShown.Car) -> Void
     let onAdd: () -> Void
@@ -28,7 +28,7 @@ struct GarageScreen: View {
                                 .padding(.bottom, OttoSpace.gutter)
                         }
                         ForEach(shown.cars) { car in
-                            GarageCarRow(car: car, onOpen: { onSelect(car) }, onDelete: { deleting = car })
+                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: { deleting = car })
                         }
                         if shown.cars.isEmpty {
                             EmptyGarage()

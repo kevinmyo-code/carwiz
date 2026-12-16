@@ -4,6 +4,7 @@ enum OttoIcon: String {
     case app = "ic_app"
     case back = "ic_back"
     case chat = "ic_chat"
+    case check = "ic_check"
     case delete = "ic_delete"
     case dial = "ic_otto_dial"
     case engine = "ic_engine"

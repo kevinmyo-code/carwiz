@@ -28,6 +28,11 @@ final class GarageModel: ObservableObject {
         garage.select(car: source)
     }
 
+    func rename(_ car: GarageShown.Car, to name: String) {
+        guard let source = car.source else { return }
+        garage.rename(car: source, name: name)
+    }
+
     func selectAnotherCar() {
         garage.selectAnotherCar()
     }

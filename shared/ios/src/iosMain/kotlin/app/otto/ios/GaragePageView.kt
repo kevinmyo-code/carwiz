@@ -12,6 +12,7 @@ import app.otto.garage.criticalGaps
 import app.otto.garage.health
 import app.otto.model.CarId
 import app.otto.model.CriticalGap
+import app.otto.model.Units
 import kotlin.time.Instant
 
 class GaragePageView internal constructor(
@@ -27,7 +28,19 @@ class GaragePageView internal constructor(
     val notesNotCleared: Long?,
 )
 
-class GarageCarView internal constructor(internal val id: CarId, val name: String, val vin: String?, val selected: Boolean, val health: HealthView, val missing: List<String>) {
+class GarageCarView internal constructor(
+    internal val id: CarId,
+    val name: String,
+    val vin: String?,
+    val selected: Boolean,
+    val health: HealthView,
+    val missing: List<String>,
+    val about: AboutCarView,
+    val codes: CodesView?,
+    val lastScan: LastScanView?,
+    val history: List<CodeSightingView>,
+    val maintenance: List<ServiceEntryView>,
+) {
     val key: String get() = id.value
 }
 
@@ -94,8 +107,8 @@ class DetailsNotReadView internal constructor(val carName: String, val savedText
 
 internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
 
-internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, now: Instant): GaragePageView {
-    val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), now) }
+internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, now: Instant, units: Units): GaragePageView {
+    val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), now, units) }
     return GaragePageView(
         cars = cars,
         home = homeCar(inputs.garage, cars),
@@ -110,8 +123,8 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared
     )
 }
 
-private fun carView(car: SavedCar, selected: Boolean, now: Instant): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey))
+private fun carView(car: SavedCar, selected: Boolean, now: Instant, units: Units): GarageCarView =
+    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units), codesView(car), lastScanView(car), historyView(car), maintenanceView(car, units))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView

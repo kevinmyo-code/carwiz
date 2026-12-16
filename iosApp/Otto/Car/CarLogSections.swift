@@ -1,0 +1,89 @@
+import SwiftUI
+
+struct HistorySection: View {
+    let history: [CodeSighting]
+
+    var body: some View {
+        TitledSection(title: "History") {
+            ForEach(history) { sighting in
+                LogRow {
+                    OttoText(sighting.code, .code)
+                    OttoText("First seen \(CarLogWords.ago(sighting.firstSeen)), last seen \(CarLogWords.ago(sighting.lastSeen))", .small, color: OttoColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+struct MaintenanceSection: View {
+    let log: [LoggedService]
+
+    var body: some View {
+        TitledSection(title: "Maintenance") {
+            if log.isEmpty {
+                OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(log) { entry in
+                LogRow {
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
+                        OttoText(CarLogWords.item(entry.item), .heading)
+                    }
+                    Spacer(minLength: OttoSpace.near)
+                    if let distance = entry.distance {
+                        OttoText("\(distance.formatted(.number.grouping(.automatic))) \(entry.symbol)", .code)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct LogRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            HStack(spacing: OttoSpace.row) {
+                content
+            }
+            .padding(.vertical, OttoSpace.row)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+enum CarLogWords {
+    static func ago(_ date: Date) -> String {
+        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
+    }
+
+    static func done(_ done: LoggedService.Done) -> String {
+        switch done {
+        case let .on(day):
+            guard let date = Calendar.current.date(from: day) else {
+                preconditionFailure("no date for \(day)")
+            }
+            return date.formatted(date: .abbreviated, time: .omitted)
+        case let .about(roughly):
+            return "About \(roughly.formatted(.dateTime.month(.abbreviated).year()))"
+        }
+    }
+
+    static func item(_ key: String) -> String {
+        guard let name = items[key] else {
+            preconditionFailure("no words for the service \(key)")
+        }
+        return name
+    }
+
+    private static let items = [
+        "OilChange": "Oil change",
+        "TireRotation": "Tire rotation",
+        "BrakePads": "Brake pads",
+    ]
+}

@@ -30,6 +30,7 @@ import app.otto.R
 import app.otto.garage.Health
 import app.otto.garage.Scan
 import app.otto.garage.activeCodes
+import app.otto.garage.litTicks
 import app.otto.garage.monitorCount
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
@@ -96,7 +97,7 @@ private fun MonitorsGauge(reads: CarScan, modifier: Modifier) {
         val spoken = stringResource(R.string.monitors_ready, count.complete, count.supported)
         Figure(stringResource(R.string.monitors_figure, count.complete, count.supported), OttoTheme.colors.ink, Modifier.semantics { contentDescription = spoken })
         val row = TickRow.Monitors
-        val lit = litTicks(count.complete, count.supported, row.count)
+        val lit = count.litTicks(row.count)
         Box(Modifier.height(OttoSize.tickSlot), contentAlignment = Alignment.Center) {
             TickBar(row, List(row.count) { if (it < lit) TickLight.Lit else TickLight.Unlit })
         }
@@ -137,10 +138,4 @@ private fun age(at: Instant, now: Instant): Age {
         elapsed < 1.days -> Age(elapsed.inWholeHours, R.plurals.age_hours)
         else -> Age(elapsed.inWholeDays, R.plurals.age_days)
     }
-}
-
-internal fun litTicks(complete: Int, supported: Int, ticks: Int): Int = when {
-    supported == 0 || complete == 0 -> 0
-    complete >= supported -> ticks
-    else -> (complete * ticks / supported).coerceIn(1, ticks - 1)
 }
