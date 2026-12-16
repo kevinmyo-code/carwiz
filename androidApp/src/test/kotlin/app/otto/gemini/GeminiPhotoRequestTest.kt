@@ -5,6 +5,7 @@ import app.otto.model.Units
 import app.otto.voice.CarCode
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
+import app.otto.voice.BriefState
 import app.otto.voice.OttoBrief
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
@@ -49,7 +50,7 @@ class GeminiPhotoRequestTest {
         received()
         val body = Fixtures.parse(received().body.readUtf8())
         val brief = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
-        assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), brief)
+        assertEquals(OttoBrief.compose(BriefState(gti, AdapterSeen.Before, Units.UsCustomary)).text, brief)
         assertTrue("say what you see, how sure you are, and what to do next" in brief)
         val turn = body.getValue("contents").jsonArray.single().jsonObject
         assertEquals("user", turn.getValue("role").jsonPrimitive.content)

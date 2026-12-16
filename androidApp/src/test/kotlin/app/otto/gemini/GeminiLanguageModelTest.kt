@@ -10,6 +10,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
+import app.otto.voice.BriefState
 import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.MemoryId
@@ -78,7 +79,7 @@ class GeminiLanguageModelTest {
         model.stream(asked).toList()
         val (id, body) = stream.asked.single()
         assertEquals("gemini-3.5-flash-lite", id)
-        assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), texts(body.getValue("systemInstruction").jsonObject).single())
+        assertEquals(OttoBrief.compose(BriefState(gti, AdapterSeen.Before, Units.UsCustomary)).text, texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
         assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary, TimeZone.UTC), "Any codes?", noLiveData.text), first.texts)
@@ -101,7 +102,7 @@ class GeminiLanguageModelTest {
             val stream = FakeGeminiStream("text/reply.sse")
             GeminiLanguageModel(stream, units).apply { warmUp { recall } }.stream(asked).toList()
             val brief = texts(stream.asked.single().second.getValue("systemInstruction").jsonObject).single()
-            assertEquals(OttoBrief.instructions(units, gti), brief)
+            assertEquals(OttoBrief.compose(BriefState(gti, AdapterSeen.Before, units)).text, brief)
             assertTrue(units.speed.spoken in brief, brief)
         }
     }

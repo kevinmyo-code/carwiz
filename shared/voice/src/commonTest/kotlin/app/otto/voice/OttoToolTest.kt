@@ -106,7 +106,7 @@ class OttoToolTest {
     @Test
     fun ottoHasNoToolToReadLiveValuesBecauseEachTurnCarriesThem() {
         assertTrue(OttoTool.entries.none { it.toolName == "read_live_data" })
-        Units.entries.forEach { assertFalse("read_live_data" in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
+        Units.entries.forEach { assertFalse("read_live_data" in OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, it)).text) }
     }
 
     @Test

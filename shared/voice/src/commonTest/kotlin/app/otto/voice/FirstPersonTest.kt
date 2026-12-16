@@ -94,7 +94,7 @@ class FirstPersonTest {
     @Test
     fun theInstructionsNameHimOnlyToSayWhoHeIs() {
         for (units in Units.entries) {
-            val instructions = OttoBrief.instructions(units, CarSnapshot.NoCar)
+            val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, units)).text
             assertTrue(instructions.startsWith("You are Otto,"), instructions)
             assertEquals(1, nameAlone.findAll(instructions).count(), instructions)
         }
@@ -102,6 +102,6 @@ class FirstPersonTest {
 
     @Test
     fun theInstructionsTellHimToSpeakOfHimselfAsIAndMe() {
-        assertTrue("Speak of yourself as I and me" in OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar))
+        assertTrue("Speak of yourself as I and me" in OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text)
     }
 }
