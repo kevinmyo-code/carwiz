@@ -1,5 +1,7 @@
 package app.otto.backend
 
+import app.otto.voice.ConsultRequest
+import app.otto.voice.ConsultWhy
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackSent
 import java.io.IOException
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -102,5 +105,23 @@ class OkHttpCallsTest {
     fun feedbackAnsweredCreatedIsSentWhenItsBodyIsCutOff() = runTest {
         cutOffBody(201)
         assertEquals(FeedbackSent.Sent, BackendFeedbackBox(http, root, "0.4.1", Platform.Android).send(Feedback.Suggestion("Show fuel economy.", "show my fuel economy")))
+    }
+
+    @Test
+    fun aConsultWhoseBodyIsCutOffFailsAsAnIoErrorInsteadOfHanging() = runBlocking<Unit> {
+        cutOffBody(201)
+        val request = ConsultRequest(ConsultWhy.OfferAfterCodes, "Why does it shake?", "Civic", listOf("P0301"), "Car: Civic.")
+        withTimeout(5_000) { assertFailsWith<IOException> { BackendConsultant(http, root).consult(request) } }
+    }
+
+    @Test
+    fun registrationOnItsOwnDispatcherFinishesWhileTheCallsWaitingForItHoldEverySlot() = runBlocking {
+        val shared = OkHttpClient.Builder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 1 }).build()
+        val token = InstallToken(MemoryTokenStore()) { BackendRegistration(OkHttpCalls.onOwnDispatcher(shared), root).register() }
+        val bearing = OkHttpCalls(shared.newBuilder().addInterceptor(InstallBearer(token)).build())
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"token":"fresh-token"}"""))
+        server.enqueue(MockResponse().setResponseCode(404))
+        val answer = withTimeout(5_000) { bearing.send(HttpRequest(HttpMethod.Get, "${root}vehicle_knowledge")) }
+        assertEquals(404, answer.status)
     }
 }

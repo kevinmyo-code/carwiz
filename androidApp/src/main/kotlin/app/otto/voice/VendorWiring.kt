@@ -43,7 +43,6 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
 class VendorWiring(private val route: GeminiRoute?) {
@@ -63,16 +62,13 @@ class VendorWiring(private val route: GeminiRoute?) {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
     }
 
-    // CONSTRAINT: InstallBearer registers from inside a backend call that holds one of the shared dispatcher's per-host slots, so registration gets its own dispatcher, or calls waiting on it could take every slot and deadlock.
-    private val registering by lazy { http.newBuilder().dispatcher(Dispatcher()).build() }
-
     @Volatile
     private var install: InstallToken? = null
 
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
-            if (route is GeminiRoute.ViaBackend) BackendRegistration(OkHttpCalls(registering), route.backend) else Registration { throw noBackend() },
+            if (route is GeminiRoute.ViaBackend) BackendRegistration(OkHttpCalls.onOwnDispatcher(http), route.backend) else Registration { throw noBackend() },
         ).also { install = it }
     }
 

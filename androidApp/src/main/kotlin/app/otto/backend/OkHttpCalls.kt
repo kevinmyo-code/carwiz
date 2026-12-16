@@ -7,6 +7,7 @@ import kotlin.time.toJavaDuration
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -53,7 +54,10 @@ class OkHttpCalls(private val client: OkHttpClient) : Http {
 
     private fun body(json: String?): RequestBody = json?.toRequestBody(JSON) ?: ByteArray(0).toRequestBody()
 
-    private companion object {
-        val JSON = "application/json".toMediaType()
+    companion object {
+        private val JSON = "application/json".toMediaType()
+
+        // CONSTRAINT: InstallBearer registers from inside a backend call that holds one of the shared dispatcher's per-host slots, so registration gets its own dispatcher, or calls waiting on it could take every slot and deadlock.
+        fun onOwnDispatcher(client: OkHttpClient) = OkHttpCalls(client.newBuilder().dispatcher(Dispatcher()).build())
     }
 }
