@@ -118,8 +118,11 @@ extension PastCallsShown {
             return "Otto could not delete your calls"
         case is CallNotesNotClearedNoticeView:
             return "Otto deleted the call but couldn't clear its notes."
-        default:
+        case is CallsNotesNotClearedNoticeView:
             return "Otto deleted your calls but couldn't clear their notes."
+        default:
+            assertionFailure("no words for the past calls notice \(notice)")
+            return "Otto could not delete your calls"
         }
     }
 }
