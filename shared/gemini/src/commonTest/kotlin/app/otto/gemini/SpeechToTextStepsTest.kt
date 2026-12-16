@@ -5,10 +5,12 @@ import app.otto.voice.SpeechToTextStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.TimeSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SpeechToTextStepsTest {
     private val sockets = FakeLiveSockets()
     private val steps = mutableListOf<SpeechToTextStep>()

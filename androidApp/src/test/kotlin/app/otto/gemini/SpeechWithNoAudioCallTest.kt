@@ -24,6 +24,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonObject
 
 class SpeechWithNoAudioCallTest {
     private val log = mutableListOf<String>()
@@ -55,7 +57,7 @@ class SpeechWithNoAudioCallTest {
 
     private fun TestScope.startCall(): OttoCall {
         val fakes = fakeVendors()
-        val voice = GeminiTextToSpeech(FakeGeminiStream("tts/no-audio.sse"), backgroundScope) {}
+        val voice = GeminiTextToSpeech(SendsNoAudio, backgroundScope) {}
         val call = OttoCall(
             AudioMode.Speaker,
             CallAudio(Microphone { emptyFlow() }, speaker, RecordingRouting()),
@@ -79,7 +81,18 @@ class SpeechWithNoAudioCallTest {
         override fun stream(request: ModelRequest): Flow<ModelEvent> = flowOf(ModelEvent.Text("Your car has no codes."))
     }
 
+    private object SendsNoAudio : GeminiStream {
+        override suspend fun warmUp(): Int = NO_CONTENT
+
+        override fun startTurn(turn: GeminiTurn) = Unit
+
+        override suspend fun countTurn() = Unit
+
+        override fun events(model: String, body: JsonObject): Flow<JsonObject> = Fixtures.text("tts/no-audio.sse").lines().mapNotNull(SseEvents::event).asFlow()
+    }
+
     private companion object {
+        const val NO_CONTENT = 204
         const val SETTLE_MS = 10_000L
         val spokenGreetingClips = ClipPicker({ kind -> if (kind == ClipKind.Pickup) emptyList() else listOf(Clip("${kind.name.lowercase()}_1", kind.name)) }, Random(1))
     }

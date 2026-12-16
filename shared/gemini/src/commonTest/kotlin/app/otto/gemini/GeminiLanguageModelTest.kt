@@ -13,9 +13,6 @@ import app.otto.voice.MemoryId
 import app.otto.voice.Recall
 import app.otto.voice.Remembered
 import app.otto.voice.UserCue
-import app.otto.voice.askedAbout
-import app.otto.voice.scannedWithNothingMissing
-import app.otto.voice.noLiveData
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -8,6 +8,7 @@ import app.otto.voice.eachWithin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GeminiTextToSpeechTest {
     @Test
     fun audioStreamsAsWholeLittleEndianSamplesWithASplitSampleJoined() = runTest {

@@ -5,18 +5,19 @@ import app.otto.voice.AdapterSeen
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
+import app.otto.voice.KnowledgeLookup
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
-import app.otto.voice.NoKnowledge
 import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
+import app.otto.voice.VehicleKnowledge
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,7 +45,7 @@ class GeminiToolRoundTest {
     fun twoToolCallsInOneResponseGoBackAsOneModelTurnOfCallsAndOneUserTurnOfAnswers() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/reply.sse")
         val model = GeminiLanguageModel(stream)
-        val answerer = ModelAndTools(model, twoReads, KnownIssues(NoKnowledge), { Recall.Known.Nothing }, TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, { TimeZone.UTC })
+        val answerer = ModelAndTools(model, twoReads, KnownIssues(VehicleKnowledge { KnowledgeLookup.Unavailable("this test looks up no vehicle knowledge") }), { Recall.Known.Nothing }, TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, { TimeZone.UTC })
         answerer.warmUp()
         answerer.answer(ModelMessage.UserSaid("What is my idle?")).toList()
         val toolTurns = stream.asked.last().second.getValue("contents").jsonArray.map { it.jsonObject }.drop(1)

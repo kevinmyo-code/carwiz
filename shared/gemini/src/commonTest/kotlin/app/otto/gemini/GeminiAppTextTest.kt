@@ -7,7 +7,6 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelMessage
 import app.otto.voice.Recall
-import app.otto.voice.askedAbout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.TimeSource

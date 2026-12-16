@@ -1,7 +1,7 @@
 package app.otto.gemini
 
 import app.otto.voice.AudioWindow
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -236,7 +236,7 @@ class GeminiSpeechToTextTest {
 
     private fun audioBytes(message: JsonObject): ByteArray {
         val data = message.getValue("realtimeInput").jsonObject.getValue("audio").jsonObject.getValue("data").jsonPrimitive.content
-        return Base64.getDecoder().decode(data)
+        return Base64.decode(data)
     }
 
     private companion object {
