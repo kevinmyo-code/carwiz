@@ -14,6 +14,7 @@ import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
+import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
@@ -90,7 +91,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         if (route is GeminiRoute.ViaBackend) {
             BackendVehicleKnowledge(OkHttpCalls(backendClient(context)), route.backend)
         } else {
-            VehicleKnowledge { KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls") }
+            NoBackendKnowledge
         }
 
     fun speechPreconnect(context: Context, log: VoiceLog): SpeechPreconnect = when (route) {

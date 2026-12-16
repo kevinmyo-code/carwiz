@@ -1,0 +1,30 @@
+package app.otto.ble
+
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal class GattQueue(private val log: DebugLog) {
+    private val turn = Mutex()
+    private var inFlight: Deferred<*>? = null
+
+    suspend fun <R : Deferred<*>> start(expect: () -> R, operation: () -> Boolean): R? = turn.withLock {
+        inFlight?.let { previous ->
+            if (withTimeoutOrNull(LOST_REPLY) { previous.join() } == null) {
+                log.write(LogTopic.Ble, "previous GATT operation unanswered after $LOST_REPLY, going ahead")
+            }
+        }
+        val reply = expect()
+        val started = operation()
+        inFlight = if (started) reply else null
+        if (started) reply else null
+    }
+
+    private companion object {
+        val LOST_REPLY = 2.seconds
+    }
+}

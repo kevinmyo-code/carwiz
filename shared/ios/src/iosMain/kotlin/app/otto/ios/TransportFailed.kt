@@ -1,3 +1,5 @@
 package app.otto.ios
 
-class TransportFailed(what: String) : Exception(what)
+import app.otto.backend.TransportException
+
+class TransportFailed(what: String) : TransportException(what, null)
