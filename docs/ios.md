@@ -43,7 +43,7 @@ The `ios-simulator` workflow does these steps.
 2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
 3. Starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
 
-The workflow runs on a push to `dev` or to a `feat/ios-*` branch that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
+The workflow runs on a push to `dev`, or to a `feat/`, `fix/`, `refactor/`, `docs/`, `ci/`, `test/`, `chore/` or `claude/` branch, that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. The merge rule needs this build on every pull request that changes `shared/`, so a new branch prefix goes into the list in `codemagic.yaml`. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
 Not checked: whether Codemagic skips a build started by hand when the push changed none of those paths. If the first manual build is skipped, remove the `when` block from `codemagic.yaml`, start the build, and put the block back.
 
@@ -64,7 +64,7 @@ Kevin does this once, in the Codemagic web app.
 
 1. Sign in with the GitHub account that owns `kevinmyo-code/carwiz`, and add the repository as an application.
 2. When Codemagic asks for the project type, choose the `codemagic.yaml` option. Codemagic reads the workflows from the file on the branch you build.
-3. Click **Start new build**. Pick the branch `feat/ios-slice` until it merges, then `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
+3. Click **Start new build**. Pick the branch to build, such as `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
 4. When the build ends, open its **Artifacts** to see the 34 screenshots.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
