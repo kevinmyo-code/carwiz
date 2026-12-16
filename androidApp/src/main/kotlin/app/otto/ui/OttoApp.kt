@@ -30,8 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
-import app.otto.car.callCar
-import app.otto.car.guestCall
+import app.otto.cartools.callCar
+import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.model.CarId

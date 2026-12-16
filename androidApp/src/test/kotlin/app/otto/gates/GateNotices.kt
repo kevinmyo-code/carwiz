@@ -1,5 +1,6 @@
 package app.otto.gates
 
+import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
 import app.otto.garage.FuelBank
 import app.otto.garage.NewCode
@@ -7,7 +8,6 @@ import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.voice.CarAlert
-import app.otto.voice.toCarAlert
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject

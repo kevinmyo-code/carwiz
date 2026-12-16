@@ -1,12 +1,15 @@
-package app.otto.voice
+package app.otto.cartools
 
-import app.otto.car.carCode
-import app.otto.car.guestScan
 import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
 import app.otto.model.Units
 import app.otto.obd.SinceClearedAsk
+import app.otto.voice.AdapterAfterGuest
+import app.otto.voice.GuestChecklist
+import app.otto.voice.GuestRead
+import app.otto.voice.GuestReads
+import app.otto.voice.SetupResult
 import kotlin.time.Duration
 
 class GarageGuestReads(

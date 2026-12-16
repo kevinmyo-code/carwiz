@@ -63,6 +63,16 @@ CASES = [
 		"package app.otto.ios\nimport app.otto.gemini.GeminiRoute\nimport app.otto.voice.AudioMode\n",
 		set(),
 	),
+	(
+		"shared/cartools/src/commonMain/kotlin/app/otto/cartools/Glue.kt",
+		"package app.otto.cartools\nimport app.otto.garage.Garage\nimport app.otto.obd.DtcCode\nimport app.otto.voice.CarTools\nimport app.otto.gemini.GeminiRoute\n",
+		{"shared/cartools/src/commonMain/kotlin/app/otto/cartools/Glue.kt:5"},
+	),
+	(
+		"shared/ios/src/iosMain/kotlin/app/otto/ios/Car.kt",
+		"package app.otto.ios\nimport app.otto.cartools.GarageCarTools\nimport app.otto.garage.CarWatch\nimport app.otto.obd.ByteLink\n",
+		set(),
+	),
 	("shared/voice/src/commonMain/kotlin/app/otto/voice/demo/Demo.kt", "package app.otto.voice.demo\n", set()),
 	(f"{GEMINI}/Misplaced.kt", "package app.otto.voice.gemini\n", {f"{GEMINI}/Misplaced.kt:1"}),
 	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),

@@ -1,5 +1,8 @@
 package app.otto.car
 
+import app.otto.cartools.GarageCarTools
+import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.carSnapshot
 import app.otto.model.CarId
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoMaintenance
@@ -22,7 +25,6 @@ import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
-import app.otto.voice.GarageCarTools
 import app.otto.voice.ModelEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
