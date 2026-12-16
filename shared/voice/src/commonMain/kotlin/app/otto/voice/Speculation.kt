@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 
-class Speculation private constructor(private val guessed: ModelRequest, private val timer: TurnTimer) {
+class Speculation private constructor(val live: LiveBlock, private val timer: TurnTimer) {
+    private val guessed = CompletableDeferred<ModelRequest?>()
     private val events = Channel<ModelEvent>(Channel.UNLIMITED)
     private val firstEvent = CompletableDeferred<TimeMark>()
     private val failed = CompletableDeferred<Unit>()
@@ -19,12 +20,12 @@ class Speculation private constructor(private val guessed: ModelRequest, private
     private var settled = false
     private lateinit var streaming: Job
 
-    val live: LiveBlock get() = guessed.live
-
     suspend fun take(asked: ModelRequest): Flow<ModelEvent>? {
         settled = true
+        val guess = guessed.await()
         val loss = when {
-            !asksTheSame(asked) -> SpeculationLoss.Changed
+            guess == null -> SpeculationLoss.Failed
+            !asksTheSame(guess, asked) -> SpeculationLoss.Changed
             failed.isCompleted -> SpeculationLoss.Failed
             else -> null
         }
@@ -44,9 +45,9 @@ class Speculation private constructor(private val guessed: ModelRequest, private
         timer.speculationDiscarded(SpeculationLoss.Unused)
     }
 
-    private suspend fun stream(model: LanguageModel) {
+    private suspend fun stream(model: LanguageModel, request: suspend () -> ModelRequest) {
         try {
-            model.stream(guessed).collect {
+            model.stream(request().also { guessed.complete(it) }).collect {
                 firstEvent.complete(timer.stopwatch())
                 events.send(it)
             }
@@ -66,21 +67,23 @@ class Speculation private constructor(private val guessed: ModelRequest, private
         return ahead - firstEvent.await().elapsedNow()
     }
 
-    private fun asksTheSame(asked: ModelRequest): Boolean =
-        withoutTheQuestion(asked.copy(live = guessed.live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
+    private fun asksTheSame(guessed: ModelRequest, asked: ModelRequest): Boolean =
+        withoutTheQuestion(asked.copy(live = live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
 
     companion object {
-        fun start(scope: CoroutineScope, model: LanguageModel, guessed: ModelRequest, timer: TurnTimer): Speculation {
-            val speculation = Speculation(guessed, timer)
-            timer.speculationStarted(wordsOf(guessed)?.length ?: 0)
-            speculation.streaming = scope.launch { speculation.stream(model) }
+        fun start(scope: CoroutineScope, model: LanguageModel, guess: ModelMessage.UserSaid, live: LiveBlock, timer: TurnTimer, request: suspend () -> ModelRequest): Speculation {
+            val speculation = Speculation(live, timer)
+            timer.speculationStarted(wordsOf(guess).length)
+            speculation.streaming = scope.launch { speculation.stream(model, request) }
+            speculation.streaming.invokeOnCompletion { speculation.guessed.complete(null) }
             return speculation
         }
 
         private fun withoutTheQuestion(request: ModelRequest) = request.copy(conversation = request.conversation.dropLast(1))
 
-        private fun wordsOf(request: ModelRequest): String? {
-            val said = request.conversation.lastOrNull() as? ModelMessage.UserSaid ?: return null
+        private fun wordsOf(request: ModelRequest): String? = (request.conversation.lastOrNull() as? ModelMessage.UserSaid)?.let(::wordsOf)
+
+        private fun wordsOf(said: ModelMessage.UserSaid): String {
             val text = said.text.lowercase().replace(MINUS_SIGN, '-')
             return text.indices
                 .map { if (text[it].isLetterOrDigit() || isMinusSign(text, it)) text[it] else ' ' }

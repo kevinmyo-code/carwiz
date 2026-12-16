@@ -3,10 +3,8 @@ package app.otto.gemini
 import app.otto.model.Units
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
-import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.ParameterType
-import app.otto.voice.Recall
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -25,11 +23,11 @@ object GeminiTextRequest {
     private const val USER = "user"
     private const val OTTO = "model"
 
-    fun body(request: ModelRequest, recall: Recall, signatures: Map<Int, String>, units: Units): JsonObject = buildJsonObject {
-        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", OttoBrief.instructions(units, request.car)) } } }
-        putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it, units)) } } } }
+    fun body(request: ModelRequest, signatures: Map<Int, String>): JsonObject = buildJsonObject {
+        putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", request.brief.text) } } }
+        putJsonArray("tools") { addJsonObject { putJsonArray("functionDeclarations") { OttoTool.entries.forEach { add(declaration(it, request.units)) } } } }
         if (!request.toolsAllowed) putJsonObject("toolConfig") { putJsonObject("functionCallingConfig") { put("mode", "NONE") } }
-        val turns = listOf(USER to text(OttoBrief.facts(request.car, request.adapter, request.knownIssues, recall, units, request.zone))) + conversationTurns(request.conversation, signatures)
+        val turns = listOf(USER to text(request.facts)) + conversationTurns(request.conversation, signatures)
         put("contents", JsonArray(merged(withTurnNotes(turns, request))))
         putJsonObject("generationConfig") {
             put("maxOutputTokens", MAX_OUTPUT_TOKENS)
@@ -101,7 +99,7 @@ object GeminiTextRequest {
                 put("name", message.tool)
                 putJsonObject("response") {
                     put("result", message.result)
-                    message.told?.let { put("note", OttoBrief.alreadyTold(it)) }
+                    message.note?.let { put("note", it) }
                 }
             }
         }

@@ -52,7 +52,7 @@ private const val DEFAULT_MAX_WRITE = 20
 private const val SHORT_UUID = 4
 private const val MEDIUM_UUID = 8
 
-fun maxWriteFor(mtu: Int): Int = maxOf(mtu - ATT_HEADER, DEFAULT_MAX_WRITE)
+fun writeLimitForMtu(mtu: Int): Int = mtu - ATT_HEADER
 
 fun maxWriteForLimit(limit: Int): Int = maxOf(limit, DEFAULT_MAX_WRITE)
 

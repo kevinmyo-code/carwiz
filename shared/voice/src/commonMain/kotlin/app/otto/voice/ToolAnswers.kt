@@ -23,11 +23,11 @@ class ToolAnswers(
 
     fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering {
         timer.toolCalled(call)
-        return when (call.name) {
-            OttoTool.Consult.toolName -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
-            OttoTool.SendFeedback.toolName -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
-            OttoTool.WatchDrive.toolName -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
-            else -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
+        return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
+            ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
+            ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
+            ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
+            is ToolRoute.OnCar, null -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
         }
     }
 

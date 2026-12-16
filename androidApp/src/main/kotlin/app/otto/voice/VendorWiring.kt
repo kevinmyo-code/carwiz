@@ -28,7 +28,6 @@ import app.otto.gemini.GeminiTextToSpeech
 import app.otto.gemini.LiveTranscribeWire
 import app.otto.gemini.OkHttpGeminiStream
 import app.otto.gemini.OkHttpLiveSockets
-import app.otto.model.Units
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
@@ -101,7 +100,7 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>, units: Units): VoiceVendors {
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         val gemini = when (route) {
             null -> {
@@ -124,7 +123,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
         val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(gemini.newBuilder().readTimeout(CONSULT_TIMEOUT_MS, TimeUnit.MILLISECONDS).build(), route.backend) else NoConsultant
         val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(gemini, route.backend, BuildConfig.VERSION_NAME) else NoFeedbackBox
-        return voices(speechToText, GeminiLanguageModel(stream, units), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
+        return voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 
     private fun voices(

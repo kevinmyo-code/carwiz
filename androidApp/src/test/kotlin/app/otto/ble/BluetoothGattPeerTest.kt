@@ -7,12 +7,14 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import app.otto.garage.Connection
+import app.otto.garage.GattLink
 import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,7 +25,7 @@ import org.robolectric.shadow.api.Shadow
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [AckingGatt::class])
-class BleLinkAckTest {
+class BluetoothGattPeerTest {
     private val address = "00:11:22:33:44:55"
     private val serial = BluetoothGattCharacteristic(
         bleUuid("FFE1"),
@@ -51,9 +53,10 @@ class BleLinkAckTest {
         return device
     }
 
-    private suspend fun open() = BleLink.open(RuntimeEnvironment.getApplication(), adapter(), log)
-
-    private suspend fun openLink(): BleLink = assertIs<Connection.Open<BleLink>>(open()).value
+    private suspend fun openLink(): GattLink {
+        val peer = assertNotNull(BluetoothGattPeer.connectGatt(RuntimeEnvironment.getApplication(), adapter(), log))
+        return assertIs<Connection.Open<GattLink>>(GattLink.open(peer, log)).value
+    }
 
     @Test
     fun acknowledgedWriteGoesThrough() = runTest {

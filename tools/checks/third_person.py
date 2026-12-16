@@ -14,7 +14,7 @@ NAME_ALONE = re.compile(r"\bOtto\b")
 VOICE = SPOKEN_SOURCE + "kotlin/app/otto/voice/"
 GREETING = "A greeting introduces him by name, which the first-person rule allows."
 THIRD_PERSON_ALLOWED = {
-	VOICE + "OttoBrief.kt": {
+	VOICE + "BriefSections.kt": {
 		"You are Otto,": "The instructions tell the model who it is. The model reads this line and never says it.",
 	},
 	VOICE + "SpokenGreetings.kt": {"this is Otto": GREETING, "Otto here": GREETING, "Otto speaking": GREETING, "I'm Otto": GREETING},

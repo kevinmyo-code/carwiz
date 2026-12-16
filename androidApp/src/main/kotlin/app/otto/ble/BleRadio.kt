@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.location.LocationManagerCompat
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
+import app.otto.garage.GattLink
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
 import app.otto.garage.ScanProblem
@@ -67,15 +68,15 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
         val device = bluetooth?.getRemoteDevice(adapter.address) ?: return Connection.Failed(ScanProblem.BluetoothOff)
         if (!context.grants(permissionsFor(BluetoothUse.Connect))) return Connection.Failed(ScanProblem.NotAllowed)
         @SuppressLint("MissingPermission")
-        val opened = BleLink.open(context, device, log)
-        return when (opened) {
-            is Connection.Failed -> opened
-            is Connection.Open -> try {
-                Connection.Open(use(opened.value))
-            } finally {
-                @SuppressLint("MissingPermission")
-                opened.value.close()
+        val peer = BluetoothGattPeer.connectGatt(context, device, log) ?: return Connection.Failed(ScanProblem.CouldNotConnect)
+        return try {
+            when (val opened = GattLink.open(peer, log)) {
+                is Connection.Failed -> opened
+                is Connection.Open -> Connection.Open(use(opened.value))
             }
+        } finally {
+            @SuppressLint("MissingPermission")
+            peer.close()
         }
     }
 

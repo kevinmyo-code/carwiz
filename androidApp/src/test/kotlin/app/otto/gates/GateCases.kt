@@ -7,6 +7,7 @@ import app.otto.voice.DriveCallWatch
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
+import app.otto.voice.ToolRoute
 import app.otto.voice.id
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -31,7 +32,7 @@ object GateCases {
 
     private val starts = mapOf("guest_unknown" to anotherCarCall)
 
-    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
+    private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 

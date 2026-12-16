@@ -27,7 +27,7 @@ class OttoBriefTest {
     }
 
     private val nothingRemembered = Recall.Known.Nothing
-    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
+    private val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
 
     @Test
     fun aScannedCarListsEachCodeWithItsMeaning() {
@@ -200,7 +200,7 @@ class OttoBriefTest {
 
     @Test
     fun aCarWithNoMissingDetailsGetsNoSetupQuestionsInTheInstructions() {
-        val settled = OttoBrief.instructions(Units.UsCustomary, gtiWithACatalystCode)
+        val settled = OttoBrief.compose(BriefState(gtiWithACatalystCode, AdapterSeen.Never, Units.UsCustomary)).text
         assertTrue("Before we start" !in settled, settled)
         assertTrue("That's all I need" !in settled, settled)
         assertTrue("details you still need" !in settled, settled)
@@ -210,7 +210,7 @@ class OttoBriefTest {
     fun aCarWithOnlyAnOdometerGapGetsTheSetupQuestionsWithTheSafetyException() {
         val oneGap = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer))))
         listOf(oneGap, gtiNotSetUp, CarSnapshot.NoCar).forEach { car ->
-            val asking = OttoBrief.instructions(Units.UsCustomary, car)
+            val asking = OttoBrief.compose(BriefState(car, AdapterSeen.Never, Units.UsCustomary)).text
             assertTrue("\"Before we start\"" in asking, "$car")
             assertTrue("\"That's all I need\"" in asking, "$car")
             assertTrue(LEAD_WITH_SAFETY in asking, "$car")
@@ -253,8 +253,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNeverCarryTheCarSoTheyStayTheSameForEveryCall() {
         Units.entries.forEach { units ->
-            assertTrue("GTI" !in OttoBrief.instructions(units, CarSnapshot.NoCar))
-            assertTrue(OttoBrief.instructions(units, CarSnapshot.NoCar).isNotBlank())
+            assertTrue("GTI" !in OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, units)).text)
+            assertTrue(OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, units)).text.isNotBlank())
         }
     }
 
@@ -308,7 +308,7 @@ class OttoBriefTest {
     fun theInstructionsSetNoTopicLimitAndNoSteerBack() {
         Units.entries.forEach { units ->
             listOf(CarSnapshot.NoCar, gtiWithACatalystCode).forEach { car ->
-                val brief = OttoBrief.instructions(units, car).lowercase()
+                val brief = OttoBrief.compose(BriefState(car, AdapterSeen.Never, units)).text.lowercase()
                 listOf("talk only about", "talk about anything", "stick to cars", "steer back", "in scope", "outside my lane").forEach {
                     assertTrue(it !in brief, it)
                 }
@@ -458,6 +458,7 @@ class OttoBriefTest {
     fun theInstructionsMentionCheapClonesAsWorkingWithLimitsButNotRecommended() {
         assertTrue(AdapterPicks.CLONES in instructions, instructions)
         assertTrue("skip the very cheap" !in instructions, instructions)
+        assertTrue(AdapterPicks.LISTING_WORDS !in instructions, instructions)
         assertEquals(listOf("OBDLink CX", "Veepeak OBDCheck BLE Plus"), AdapterPicks.proposed.map { it.name })
     }
 
@@ -495,7 +496,7 @@ class OttoBriefTest {
 
     @Test
     fun aPhoneElsewhereTellsOttoToUseKilometresKilometresPerHourAndCelsius() {
-        val metric = OttoBrief.instructions(Units.Metric, CarSnapshot.NoCar)
+        val metric = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.Metric)).text
         assertTrue("Give distances in kilometres, speeds in kilometres per hour, and temperatures in degrees Celsius." in metric, metric)
         assertTrue("miles" !in metric, metric)
         assertTrue("Fahrenheit" !in metric, metric)
@@ -503,7 +504,7 @@ class OttoBriefTest {
 
     @Test
     fun ottoDoesNotSayTheTranscriptNoticeAloud() {
-        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
+        Units.entries.forEach { assertTrue("transcript" !in OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, it)).text) }
     }
 
     @Test
@@ -528,6 +529,6 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsNoLongerAssumeTheUserIsInTheUs() {
-        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.instructions(it, CarSnapshot.NoCar)) }
+        Units.entries.forEach { assertTrue("in the US" !in OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, it)).text) }
     }
 }

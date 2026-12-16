@@ -10,7 +10,7 @@ A model gate checks how the text model answers a question under the current brie
    ./gradlew :androidApp:dumpGates
    ```
 
-   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's stream URL and the request body. `ModelAndTools` builds the body over `GeminiLanguageModel` with a scripted stream, so the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
+   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's stream URL, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `GeminiLanguageModel` with a scripted stream, so the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
 
 2. Run them on a laptop with a key.
 
@@ -80,7 +80,7 @@ A change to `expect` or `min_passes` needs no new dump. A change to anything els
 
 ### Refresh a tool answer
 
-A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. PB2 and PD copy the `PermissionMissing` answer into their history, and PC2 copies the `PermissionInSettings` one. `GateBodyTest` fails when any of these copies differs from the app's text. When it changes, join the entry's strings into each copy, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
+A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. PB2 and PD copy the `PermissionMissing` answer into their history, and PC2 copies the `PermissionInSettings` one. NF1 and NF2 copy the `NoAdapterFound` answer into their history. `GateBodyTest` fails when any of these copies differs from the app's text. When it changes, join the entry's strings into each copy, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
 
 K1 copies the `look_up_known_issues` answer for records that are still loading, the `KnowledgeLookup.Loading` branch of `KnownIssuesReport.of` for the 2016 HONDA Accord. No test checks this copy, so copy the text again by hand when that branch changes, and dump again.
 

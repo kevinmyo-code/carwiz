@@ -25,12 +25,8 @@ class FakeAnswerer(
     val asked get() = turns.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
     var askedAtMs: Long? = null
         private set
-    var recalled: Recall? = null
-        private set
-
-    override suspend fun warmUp(memory: Memory) {
+    override suspend fun warmUp() {
         delay(warmUpMs)
-        recalled = memory.recall()
     }
 
     override fun opening(): Opening = Opening.UserLeads(car = null)

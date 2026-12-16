@@ -12,6 +12,7 @@ enum GarageShot {
         "reading": .garage(with(scan: .reading(adapter: "OBDLink CX"))),
         "bluetoothoff": .garage(with(scan: .failed(problem: "BluetoothOff"))),
         "notallowed": .garage(with(scan: .failed(problem: "NotAllowed"))),
+        "noadapter": .garage(with(scan: .failed(problem: "NoAdapterFound"))),
         "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
         "addcar": .addCar,
         "homecar": .home(connected),

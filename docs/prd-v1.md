@@ -9,7 +9,7 @@ This page narrows [the product brief](product-brief.md) to a first release. The 
 v1 is for consumers who own a car and are not mechanics.
 
 - They own an Android phone.
-- They own an OBD2 adapter, or buy one. The app recommends OBDLink adapters. It also works with a cheap ELM327 clone from Amazon, and most of those now use Bluetooth Low Energy.
+- They own an OBD2 adapter, or buy one. Otto works with Bluetooth Low Energy adapters only, of any brand (#336). A cheap ELM327 clone works too, if its listing says "Bluetooth 4.0" or "BLE", or "works with iPhone". A classic clone that pairs with a PIN like 1234 does not work.
 - They want to know what a warning light means, whether the car is safe to drive, and what to tell a mechanic.
 
 Fleets and iPhone users come after v1.

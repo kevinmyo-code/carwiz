@@ -270,11 +270,11 @@ CASES = [
 		{f"{VOICE}/LiveReport.kt:4"},
 	),
 	(
-		f"{VOICE}/OttoBrief.kt",
+		f"{VOICE}/BriefSections.kt",
 		"package app.otto.voice\n"
 		'const val WHO = "You are Otto, a mechanic the user calls."\n'
 		'const val TWICE = "You are Otto, and Otto knows cars."\n',
-		{f"{VOICE}/OttoBrief.kt:3"},
+		{f"{VOICE}/BriefSections.kt:3"},
 	),
 	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hi, this is Otto.", "Otto here.", "Hi, Otto speaking.")\n', set()),
 	(f"{VOICE}/demo/Greeting.kt", 'val hi = "Hi, this is Otto."\n', {f"{VOICE}/demo/Greeting.kt:1"}),
