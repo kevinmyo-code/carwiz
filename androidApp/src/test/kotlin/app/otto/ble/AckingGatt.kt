@@ -3,6 +3,7 @@ package app.otto.ble
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
 import android.os.Build
 import org.robolectric.annotation.Implementation
@@ -34,6 +35,8 @@ class AckingGatt : ShadowBluetoothGatt() {
     private val busy get() = heldAnswer != null
 
     fun drop() = notifyDisconnection(real.device.address)
+
+    fun refuseConnection(status: Int) = gattCallback.onConnectionStateChange(real, status, BluetoothProfile.STATE_DISCONNECTED)
 
     fun answerHeld() {
         val answer = checkNotNull(heldAnswer) { "no held reply" }

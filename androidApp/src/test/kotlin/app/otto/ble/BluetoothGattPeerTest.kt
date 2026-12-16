@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList
@@ -42,6 +43,8 @@ class BluetoothGattPeerTest {
     private var discoveryReply: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
     private var writeAck: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
     private var descriptorAck: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
+    private var connectStatuses = listOf(BluetoothGatt.GATT_SUCCESS)
+    private val dials = mutableListOf<AckingGatt>()
     private lateinit var gatt: AckingGatt
 
     private fun bleUuid(short: String): UUID = UUID.fromString("0000$short-0000-1000-8000-00805F9B34FB")
@@ -59,7 +62,11 @@ class BluetoothGattPeerTest {
             gatt.descriptorAck = descriptorAck
             gatt.addDiscoverableService(service)
             gatt.allowCharacteristicNotification(serial)
-            gatt.notifyConnection(address)
+            dials += gatt
+            when (val status = connectStatuses.getOrElse(dials.lastIndex) { BluetoothGatt.GATT_SUCCESS }) {
+                BluetoothGatt.GATT_SUCCESS -> gatt.notifyConnection(address)
+                else -> gatt.refuseConnection(status)
+            }
         }
         return device
     }
@@ -182,6 +189,28 @@ class BluetoothGattPeerTest {
     }
 
     @Test
+    fun aConnectThatFailsWithStatus133IsRetriedOnAFreshGatt() = runTest {
+        connectStatuses = listOf(GATT_ERROR)
+        openLink().write(command)
+        assertEquals(2, dials.size)
+        assertTrue(dials.first().isClosed)
+    }
+
+    @Test
+    fun aConnectThatKeepsFailingWithStatus133CouldNotConnectAfterThreeTries() = runTest {
+        connectStatuses = List(5) { GATT_ERROR }
+        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+        assertEquals(3, dials.size)
+    }
+
+    @Test
+    fun aConnectRefusedForAnotherReasonIsNotRetried() = runTest {
+        connectStatuses = listOf(BluetoothGatt.GATT_FAILURE)
+        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+        assertEquals(1, dials.size)
+    }
+
+    @Test
     fun aChunkWaitsForTheCallbackOfTheChunkBeforeIt() = runTest {
         serialProperties = BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE
         writeAck = GattReply.Held(BluetoothGatt.GATT_SUCCESS)
@@ -204,5 +233,9 @@ class BluetoothGattPeerTest {
         gatt.answerHeld()
         writing.await()
         assertEquals(1, gatt.writes.size)
+    }
+
+    private companion object {
+        const val GATT_ERROR = 133
     }
 }
