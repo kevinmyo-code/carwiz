@@ -110,11 +110,6 @@ internal object BriefSections {
             "they say it is right. Say \"That's all I need\" only in the reply right after the last detail the car facts " +
             "list is saved, never to open a reply about something else. Then help with what the user called about."
 
-    private val USER_NAME =
-        "When the car facts give the user's name, use it at most once or twice in a call, such as in a greeting. Never ask " +
-            "for the user's name yourself: the app asks for it, and you save the answer with ${OttoTool.SaveUserName.toolName} " +
-            "as the car facts say."
-
     private val CONSULT =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
             "for a deeper look or a second opinion, when the user pushes back on your answer, when the car facts say one may be offered, " +
@@ -189,7 +184,6 @@ internal object BriefSections {
         BriefSection.always("limits", LIMITS),
         BriefSection.always("known-issues", KnownIssuesGuide.TEXT),
         BriefSection.always("save-reply", SAVE_REPLY),
-        BriefSection.always("user-name", USER_NAME),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),

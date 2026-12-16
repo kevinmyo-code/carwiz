@@ -38,13 +38,13 @@ class UserNameTool(private val book: NameBook, private val log: VoiceLog) {
         const val DECLINED = "declined"
 
         fun line(name: UserName?): String? = when (name) {
-            is UserName.Known -> "- The user's name: ${name.text}."
+            is UserName.Known -> "- The user's name: ${name.text}. Use it at most once or twice in a call, such as in a greeting."
             UserName.NotAsked -> NOT_SAVED_YET
             UserName.Declined, null -> null
         }
 
         private val NOT_SAVED_YET =
-            "- The user's name: not saved yet. The app asks for it at the start of the call. When the user gives a name or " +
+            "- The user's name: not saved yet. The app asks for it at the start of the call, so never ask for it yourself. When the user gives a name or " +
                 "says they would rather not, call ${OttoTool.SaveUserName.toolName} first, in that same reply, even when they " +
                 "also ask about the car or you still need a car detail."
 

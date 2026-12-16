@@ -10,6 +10,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
+import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -281,11 +282,6 @@ class OttoBriefTest {
     }
 
     @Test
-    fun ottoLeavesTheNameQuestionToTheApp() {
-        assertTrue("Never ask for the user's name yourself: the app asks for it, and you save the answer with save_user_name" in instructions, instructions)
-    }
-
-    @Test
     fun theInstructionsKeepASteadyCheckEngineLightFromBeingAPullOverEmergency() {
         assertTrue(
             "A steady check engine light is not an emergency: say to get it checked soon, and that the user can keep driving " +
@@ -402,8 +398,9 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsNameEveryToolOttoIsGiven() {
-        OttoTool.entries.forEach { assertTrue(it.toolName in instructions, it.toolName) }
+    fun theInstructionsNameEveryToolOttoIsGivenButTheNameToolWhichOnlyTheUnsavedNamesFactNames() {
+        (OttoTool.entries - OttoTool.SaveUserName).forEach { assertTrue(it.toolName in instructions, it.toolName) }
+        assertTrue(OttoTool.SaveUserName.toolName in UserNameTool.line(UserName.NotAsked)!!)
     }
 
     @Test
