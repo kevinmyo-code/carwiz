@@ -14,7 +14,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it d
 
 - You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call to our server, which keeps it for 1 year. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
-- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup. On an iPhone, Otto keeps your call transcripts and its notes from your calls out of iCloud backup.
+- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup. On an iPhone, Otto marks your call transcripts and its notes from your calls so that iCloud backup and a backup to a computer leave them out.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
 - Otto keeps no recordings of your voice.
@@ -187,7 +187,7 @@ Feedback you ask Otto to send is separate from this switch. See [feedback you as
 
 ## Otto's memory
 
-Otto's memory is on your phone only. It is not backed up and does not move to a new phone. See [backup and a new phone](#backup-and-a-new-phone).
+Otto's memory is on your phone only. It is not backed up. On Android it does not move to a new phone. See [backup and a new phone](#backup-and-a-new-phone), and for an iPhone, [the iPhone app](#the-iphone-app).
 
 - **What Otto remembers**, in **Settings**, lists every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
 - **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet is dropped: Otto never takes notes from it, even if you turn the switch back on.
@@ -245,11 +245,11 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 | Otto's notes from your calls | Short facts about you, and a one-line note for each call, with the calls each note came from, as on Android. The iPhone app has no garage, so it keeps no facts or open issues about a car. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
 
-Otto marks the folders that hold your past calls and its notes so that iCloud backup and a backup to a computer leave them out. A call or a note that you deleted, or that expired, never comes back from a backup. [KEVIN: not checked whether moving to a new iPhone directly from the old one also leaves them out.]
+Otto marks the folders that hold your past calls and its notes so that iCloud backup and a backup to a computer, encrypted or not, leave them out. So restoring an iPhone from a backup does not bring back a call or a note that you deleted, or that expired. Apple describes this mark as guidance to iOS, not a guarantee. Apple does not say whether moving straight from your old iPhone to a new one, with Quick Start's transfer from iPhone, also leaves them out. Until we check it, assume that a direct transfer may copy your past calls and Otto's notes to the new iPhone. See [our notes on iPhone backup and transfer](notes/ios-backup-and-transfer.md).
 
 Otto keeps your **Remember between calls** choice in the app's settings on the iPhone. Like other app settings, it is part of your iPhone backup.
 
-Otto keeps its install token in the iPhone's keychain, marked to stay on this device. It is not restored to another iPhone, so a new iPhone registers as a new install. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
+Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
 
 The iPhone app keeps no garage, no adapters, no debug log file, and no photos.
 
