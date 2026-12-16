@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.voice.demo.NoIntro
+import app.otto.voice.demo.NoNameBook
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -30,6 +31,7 @@ class OttoCall(
     start: CallCar = CallCar.Garage,
     choice: CarChoice = HeldCarChoice(start.pick),
     intro: IntroBook = NoIntro,
+    names: NameBook = NoNameBook,
 ) {
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
     private val started = clock.markNow()
@@ -56,6 +58,7 @@ class OttoCall(
             zone,
             watch,
             cards,
+            names,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
         timer,

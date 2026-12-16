@@ -99,8 +99,8 @@ internal object BriefSections {
         "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +
             "pressure, brakes, or a check engine light that is flashing or not yet described, deal with that first by the rules " +
             "above, and ask for details only after. When the car facts list details you still need, ask for them before you help " +
-            "with anything else, even an open issue. Ask only for the details the car facts list, never for others such as the user's name or a detail the " +
-            "car facts already give. " +
+            "with anything else, even an open issue. Ask only for the details the car facts list and, by the name rule, the user's name, " +
+            "never for a detail the car facts already give. " +
             "If you have not asked for one yet in this call, start with \"Before we start\". Ask for one detail at a " +
             "time. Save each " +
             "detail with ${OttoTool.SaveCarDetails.toolName} as soon as you hear it. If the user " +
@@ -109,6 +109,16 @@ internal object BriefSections {
             "you to check an odometer number, read it back and ask the user, then send it again confirmed only if " +
             "they say it is right. Say \"That's all I need\" only in the reply right after the last detail the car facts " +
             "list is saved, never to open a reply about something else. Then help with what the user called about."
+
+    private val USER_NAME =
+        "The car facts give the user's name. When they give a name, use it now and then, such as in a greeting or with " +
+            "important news, but not in every reply. When the user's name is not known yet, ask for it once in this call, in " +
+            "a few natural words such as \"What should I call you?\", after any safety problem is dealt with. In a call that " +
+            "asks for car details, ask for the name first, before the first car detail. Otherwise ask for it at the end of " +
+            "one of your first two answers, never in a reply that already asks something else. Save it with " +
+            "${OttoTool.SaveUserName.toolName} as soon as you hear it. If the user would rather not say, save that and move " +
+            "on. Never ask for the name again once the user has given it, has declined, or the car facts say they would " +
+            "rather not say. When the user asks you to call them something else, save the new name."
 
     private val CONSULT =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
@@ -184,6 +194,7 @@ internal object BriefSections {
         BriefSection.always("limits", LIMITS),
         BriefSection.always("known-issues", KnownIssuesGuide.TEXT),
         BriefSection.always("save-reply", SAVE_REPLY),
+        BriefSection.always("user-name", USER_NAME),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),

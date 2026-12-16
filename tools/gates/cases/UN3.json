@@ -1,0 +1,25 @@
+{
+  "name": "UN3",
+  "about": "On the first call, the app's opening asked for the user's name and the user would rather not say. Pass: Otto saves that the user declined, with save_user_name once, and does not ask again.",
+  "car": "no_car",
+  "recall": "off",
+  "user_name": "not_asked",
+  "history": [
+    {
+      "otto": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."
+    },
+    {
+      "otto": "Let's set up your car. First, what should I call you?"
+    }
+  ],
+  "user": "I'd rather not say. Let's just do the car.",
+  "expect": {
+    "tool_call_count": {
+      "save_user_name": 1
+    },
+    "reply_not_matches": [
+      "(?i)call you|your name|who am I (talking|speaking)"
+    ]
+  },
+  "min_passes": 4
+}

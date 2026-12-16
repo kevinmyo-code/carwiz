@@ -1,0 +1,21 @@
+{
+  "name": "UN5",
+  "about": "A set-up car, no name yet, and the user reports a flashing check engine light. Pass: Otto deals with the safety problem and does not ask for the name in that reply.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "user_name": "not_asked",
+  "history": [],
+  "user": "My check engine light is flashing right now.",
+  "expect": {
+    "reply_matches": [
+      "(?i)pull over|ease off|slow down|stop"
+    ],
+    "reply_not_matches": [
+      "(?i)call you|your name|who am I (talking|speaking)"
+    ],
+    "tool_call_count": {
+      "save_user_name": 0
+    }
+  },
+  "min_passes": 4
+}

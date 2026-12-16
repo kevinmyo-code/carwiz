@@ -43,6 +43,7 @@ enum class GateCar(
     val adapter: AdapterSeen,
     private val callLive: (ComparableTimeMark) -> CallLive = { CallLive(LiveStatus.NoAdapter, emptyMap()) },
 ) {
+    NoCar("no_car", CarSnapshot.NoCar, AdapterSeen.Never),
     AccordSetUp("accord_2016_setup", accord(Engine.Combustion(2.4, 4), notKnown = emptyList()), AdapterSeen.Before),
     AccordNoEngine("accord_2016_no_engine", accord(engine = null, notKnown = listOf(CriticalDetail.Engine)), AdapterSeen.Before),
     AccordEngineMissing(

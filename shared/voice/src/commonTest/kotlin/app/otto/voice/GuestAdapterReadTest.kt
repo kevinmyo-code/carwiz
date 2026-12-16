@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Units
+import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -141,7 +142,7 @@ class GuestAdapterReadTest {
         val tools = CallCarTools(garage, reads, { TimeZone.UTC }, start = CallCar.Guest(guest))
         val facts = facts(tools)
         assertTrue("- Guest car (another car, not in the garage): 2019 Chrysler Pacifica 3.6 L, decoded from its VIN; scanned just now, in this call only." in facts, facts)
-        assertEquals(Opening.UserLeads(car = null), OpeningQuestion.opening(tools.car()))
+        assertEquals(Opening.UserLeads(car = null), OpeningQuestion.opening(tools.car(), UserName.NotAsked))
         assertEquals("2019 Chrysler Pacifica (guest car)", tools.recorded())
         assertEquals(0, reads.reads)
     }
