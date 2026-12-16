@@ -1,5 +1,11 @@
 package app.otto.ios
 
+import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BearerCalls
+import app.otto.backend.InstallToken
+import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.TokenStore
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiRoute
@@ -25,6 +31,7 @@ import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.PhoneOnlyCallDeletes
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
@@ -53,11 +60,13 @@ import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 
-class OttoPhone(backendUrl: String, tokens: TokenStore) {
+class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
+    private val backendCalls = FoundationCalls(http)
     private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
-    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, http, it) }
+    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
+    private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
@@ -144,7 +153,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro)
+        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro)
     }
 
     private fun storedMemory(): CallMemory? {
@@ -167,7 +176,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         }
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
-        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
+        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 

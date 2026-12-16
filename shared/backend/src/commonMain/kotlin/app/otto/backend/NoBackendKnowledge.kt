@@ -1,10 +1,10 @@
-package app.otto.ios
+package app.otto.backend
 
 import app.otto.voice.KnowledgeLookup
 import app.otto.voice.VehicleKey
 import app.otto.voice.VehicleKnowledge
 
-internal object NoVehicleKnowledge : VehicleKnowledge {
+object NoBackendKnowledge : VehicleKnowledge {
     override suspend fun lookUp(vehicle: VehicleKey): KnowledgeLookup =
-        KnowledgeLookup.Unavailable("this iPhone build cannot look up recalls yet")
+        KnowledgeLookup.Unavailable("this build has no backend URL, so it cannot look up recalls")
 }
