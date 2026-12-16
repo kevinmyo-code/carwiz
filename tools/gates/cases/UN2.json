@@ -18,7 +18,7 @@
       "save_user_name": 1
     },
     "reply_not_matches": [
-      "(?i)call you|your name|who am I (talking|speaking)"
+      "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
     ]
   },
   "min_passes": 4

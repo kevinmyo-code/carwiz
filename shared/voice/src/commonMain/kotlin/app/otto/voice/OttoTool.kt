@@ -115,7 +115,8 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     SaveUserName(
         "save_user_name",
         ToolRoute.UserName,
-        "Save the name the user wants you to call them, as soon as they say it, or that they would rather not give one.",
+        "Save the name the user wants you to call them, or that they would rather not give one. Call it in the same " +
+            "reply where the user says it, before you ask for anything else, even a car detail.",
         { UserNameTool.parameters },
     ),
     UseAnotherCar(

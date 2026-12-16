@@ -284,7 +284,8 @@ class OttoBriefTest {
     fun ottoAsksForTheUsersNameOnceBeforeTheFirstCarDetailAndNeverAgain() {
         assertTrue("When the user's name is not known yet, ask for it once in this call" in instructions, instructions)
         assertTrue("In a call that asks for car details, ask for the name first, before the first car detail." in instructions, instructions)
-        assertTrue("Never ask for the name again once the user has given it, has declined" in instructions, instructions)
+        assertTrue("Never ask for the name again once the user has given it or declined" in instructions, instructions)
+        assertTrue("Never ask for it in a reply about a safety problem" in instructions, instructions)
         assertTrue("save_user_name" in instructions, instructions)
     }
 

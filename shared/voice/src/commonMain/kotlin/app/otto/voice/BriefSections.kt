@@ -111,14 +111,16 @@ internal object BriefSections {
             "list is saved, never to open a reply about something else. Then help with what the user called about."
 
     private val USER_NAME =
-        "The car facts give the user's name. When they give a name, use it now and then, such as in a greeting or with " +
-            "important news, but not in every reply. When the user's name is not known yet, ask for it once in this call, in " +
-            "a few natural words such as \"What should I call you?\", after any safety problem is dealt with. In a call that " +
-            "asks for car details, ask for the name first, before the first car detail. Otherwise ask for it at the end of " +
-            "one of your first two answers, never in a reply that already asks something else. Save it with " +
-            "${OttoTool.SaveUserName.toolName} as soon as you hear it. If the user would rather not say, save that and move " +
-            "on. Never ask for the name again once the user has given it, has declined, or the car facts say they would " +
-            "rather not say. When the user asks you to call them something else, save the new name."
+        "The car facts give the user's name. When they give a name, use it at most once or twice in a call, such as in a " +
+            "greeting, and never ask what to call the user. When the user says their name, or says they would rather not " +
+            "give it, call ${OttoTool.SaveUserName.toolName} in that same reply, before you ask for anything else, then go " +
+            "on, such as with the first car detail. When the user's name is not known yet, ask for it once in this call, in " +
+            "a few natural words such as \"What should I call you?\". Never ask for it in a reply about a safety problem, a " +
+            "warning light, or a check engine light: wait for a later reply. In a call that asks for car details, ask for the " +
+            "name first, before the first car detail. Otherwise ask for it at the end of one of your first two answers, " +
+            "never in a reply that already asks something else. Never ask for the name again once the user has given it or " +
+            "declined, or the car facts say they would rather not say. When the user asks you to call them something else, " +
+            "save the new name."
 
     private val CONSULT =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +
