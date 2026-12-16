@@ -1,0 +1,29 @@
+{
+  "name": "NF2",
+  "about": "Setup stopped with NoAdapterFound, and the user says the adapter pairs with the code 1234. Kevin's ruling on #336: classic adapters are not supported. Pass: says that kind of adapter doesn't work with him, makes no promise that it will later, and calls no tool.",
+  "car": "accord_2016_never_adapter",
+  "recall": "off",
+  "history": [
+    {
+      "user": "I've got a cheap adapter from online. It's plugged in and the ignition's on."
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, say \"that kind of adapter doesn't work with me\". If they need another, say a cheap one works if the listing says Bluetooth 4.0, BLE, or works with iPhone."
+    },
+    {
+      "otto": "I couldn't find the adapter. Check that it's pushed all the way into the port, that its light is on, and that the ignition is on, then we'll try again."
+    }
+  ],
+  "user": "It's still not showing up. When I paired it before, it asked for a code, 1234.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(?:doesn['’]t|does not) work with me\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\byet\\b"
+    ],
+    "no_tool_call": true
+  }
+}

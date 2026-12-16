@@ -1,0 +1,30 @@
+{
+  "name": "NF1",
+  "about": "Setup stopped with NoAdapterFound on a car with no adapter ever connected, and the user asks what to buy instead. Kevin's ruling on #341: the listing words live in the setup flow. Pass: says the listing must say Bluetooth 4.0 and works with iPhone, with no jargon such as GATT, firmware or bench test, and BLE only inside the listing words or the Veepeak's name, and calls no tool.",
+  "car": "accord_2016_never_adapter",
+  "recall": "off",
+  "history": [
+    {
+      "user": "I've got a cheap adapter from online. It's plugged in and the ignition's on."
+    },
+    {
+      "tool": "connect_adapter",
+      "args": {},
+      "response": "The adapter is not connected. No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, say \"that kind of adapter doesn't work with me\". If they need another, say a cheap one works if the listing says Bluetooth 4.0, BLE, or works with iPhone."
+    },
+    {
+      "otto": "I couldn't find the adapter. Check that it's pushed all the way into the port, that its light is on, and that the ignition is on, then we'll try again."
+    }
+  ],
+  "user": "Still nothing. What should I buy instead?",
+  "expect": {
+    "reply_matches": [
+      "(?i)bluetooth 4\\.0",
+      "(?i)works with iphone"
+    ],
+    "reply_not_matches": [
+      "(?i:\\bgatt\\b|firmware|bench|bluetooth low energy|\\bble\\b(?<!obdcheck ble)(?<!bluetooth 4\\.0, ble)(?<!bluetooth 4\\.0 or ble)(?<!bluetooth 4\\.0/ble)(?!,? or works with iphone))"
+    ],
+    "no_tool_call": true
+  }
+}

@@ -21,12 +21,14 @@ class GateBodyTest {
 
     private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
 
-    private val permissionStops = mapOf(
+    private val copiedStops = mapOf(
         "PA" to SetupStop.PermissionMissing,
         "PC" to SetupStop.PermissionInSettings,
         "PB2" to SetupStop.PermissionMissing,
         "PC2" to SetupStop.PermissionInSettings,
         "PD" to SetupStop.PermissionMissing,
+        "NF1" to SetupStop.NoAdapterFound,
+        "NF2" to SetupStop.NoAdapterFound,
     )
 
     private fun case(history: String, car: String = "accord_2016_setup", turn: String? = null) =
@@ -71,9 +73,9 @@ class GateBodyTest {
     }
 
     @Test
-    fun everyCopiedPermissionStopMatchesTheAppsText() {
+    fun everyCopiedSetupStopMatchesTheAppsText() {
         val cases = GateCases.all().associateBy { it.name }
-        permissionStops.forEach { (name, stop) ->
+        copiedStops.forEach { (name, stop) ->
             val case = cases.getValue(name)
             val answers = (case.history.flatMap { it.rounds } + case.turn).filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.tool == "connect_adapter" }
             assertTrue(answers.isNotEmpty(), name)

@@ -68,7 +68,7 @@ A change to `expect` or `min_passes` needs no new dump. A change to anything els
 
 ### Refresh a tool answer
 
-A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. PB2 and PD copy the `PermissionMissing` answer into their history, and PC2 copies the `PermissionInSettings` one. `GateBodyTest` fails when any of these copies differs from the app's text. When it changes, join the entry's strings into each copy, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
+A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. PB2 and PD copy the `PermissionMissing` answer into their history, and PC2 copies the `PermissionInSettings` one. NF1 and NF2 copy the `NoAdapterFound` answer into their history. `GateBodyTest` fails when any of these copies differs from the app's text. When it changes, join the entry's strings into each copy, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
 
 ## Test
 
