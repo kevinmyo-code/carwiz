@@ -1,4 +1,4 @@
-package app.otto.car
+package app.otto.garage
 
 private val brandSpelling = mapOf(
     "AMC" to "AMC",

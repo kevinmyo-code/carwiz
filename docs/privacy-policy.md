@@ -6,7 +6,7 @@ Effective date: [KEVIN: effective date]
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
-Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, does not look up a VIN, has no screen for the maintenance log, and has no **Help improve Otto** or **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, has no screen for the maintenance log, and has no **Help improve Otto** or **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
 
 "We" means [KEVIN: company or legal name], the maker of Otto. "You" means the person who uses the app.
 
@@ -263,7 +263,7 @@ The iPhone app keeps no debug log file and no photos.
 - During a call, the sound from your microphone, your words and Otto's earlier replies, and Otto's replies to be spoken go through our server to Google Gemini, as in [during a call](#during-a-call-through-our-server-to-google-gemini). The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. It sends no photos.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Gemini once more to pick notes, as in [after a call](#after-a-call-to-remember-it-through-our-server-to-google-gemini). Those notes can name the car the call was about.
 
-The iPhone app does not send call transcripts for training, deeper looks, recall lookups, VIN decoding requests, feedback, or the request when the home screen opens. For an iPhone install, our server keeps the install id and token fingerprint, the voice turn counts, the counts of calls sent to be remembered, and its request logs, as [what our server keeps](#what-our-server-keeps) describes.
+The iPhone app does not send call transcripts for training, deeper looks, recall lookups, feedback, or the request when the home screen opens. For an iPhone install, our server keeps the install id and token fingerprint, the voice turn counts, the counts of calls sent to be remembered, and its request logs, as [what our server keeps](#what-our-server-keeps) describes. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
 ### What you can do on an iPhone
 
