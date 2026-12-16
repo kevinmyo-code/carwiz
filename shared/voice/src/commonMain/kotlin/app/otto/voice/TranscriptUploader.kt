@@ -18,7 +18,7 @@ class TranscriptUploader(
     private val log: VoiceLog,
     private val firstWait: Duration = FIRST_WAIT,
     private val longestWait: Duration = LONGEST_WAIT,
-) {
+) : CallDeletes {
     private enum class Step { Sent, Idle, Retry }
 
     private val sending = Mutex()
@@ -30,9 +30,9 @@ class TranscriptUploader(
 
     suspend fun deleteUploaded(): DeleteOutcome = deleting { history.deleteUploaded() }
 
-    suspend fun deleteCall(started: Instant): DeleteOutcome = deleting { history.delete(started) }
+    override suspend fun deleteCall(started: Instant): DeleteOutcome = deleting { history.delete(started) }
 
-    suspend fun deleteAllCalls(): DeleteOutcome = deleting { history.deleteAll() }
+    override suspend fun deleteAllCalls(): DeleteOutcome = deleting { history.deleteAll() }
 
     suspend fun <T> held(work: suspend () -> T): T = sending.withLock { work() }
 

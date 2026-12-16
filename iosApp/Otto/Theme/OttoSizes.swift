@@ -37,6 +37,7 @@ enum OttoSize {
     static let sendKey: CGFloat = 56
     static let field: CGFloat = 56
     static let listRow: CGFloat = 76
+    static let wideCall: CGFloat = 64
     static let switchRow: CGFloat = 56
     static let button: CGFloat = 52
     static let buttonPadding: CGFloat = 20

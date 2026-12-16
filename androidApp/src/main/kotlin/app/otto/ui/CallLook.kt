@@ -3,7 +3,6 @@ package app.otto.ui
 import androidx.annotation.StringRes
 import app.otto.R
 import app.otto.voice.CallState
-import kotlin.time.Duration
 
 enum class MeterMotion { Ringing, Talking, Listening, Thinking, Still }
 
@@ -26,5 +25,3 @@ fun callLook(state: CallState): CallLook = when (state) {
     CallState.Ended -> CallLook(R.string.call_ended, MeterMotion.Still)
     CallState.Dropped -> CallLook(R.string.call_dropped, MeterMotion.Still)
 }
-
-fun callTime(elapsed: Duration): String = "%d:%02d".format(elapsed.inWholeMinutes, elapsed.inWholeSeconds % 60)

@@ -219,7 +219,7 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
-- A call with fewer than 2 lines from the user is `Skipped`.
+- Decided, Kevin 2026-12-15, on #196: a call is `Skipped` unless the user said at least one line of 4 or more words. A word is a run of characters between spaces that holds a letter or a digit. One real sentence, such as "the passenger side heat doesn't work", is enough. Pocket dials and a bare "hello?" are still skipped. This replaces the rule that skipped a call with fewer than 2 lines from the user.
 - A call that touched a guest car is `Skipped`, so a friend's car never becomes a fact about the user. So is a call whose garage car changed between its start and its end, such as a car deleted mid-call or a first car set up in the call. `PastCall.garageCar` holds `Own`, `NoCar`, `Guest`, or `Changed`, read at the start of the call and checked at its end.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Decided, Kevin 2026-12-15, on #327: turning the switch off discards the calls still waiting. It stops a running distil and marks every `Pending` call `Skipped`, so a call saved before that is never distilled. If the memory file cannot be read, it marks nothing and sets nothing aside, so turning the switch off never replaces a damaged file.
@@ -362,7 +362,7 @@ As built:
 1. Call-window digests. Each call's 5 minutes of samples become a digest at hang-up, so Otto can answer "what was the voltage last time we talked?" No background work.
 2. The background sampler, with #53, then drive digests, `driveTrends`, and `read_drive_history`. That is an eleventh tool, so measure prompt tokens.
 3. "Remember that" and "forget that" in a call, read off the user's words in code, as LEGION's `RememberAsk` does.
-4. The iPhone app: done in the iPhone memory slice. `OttoPhone.kt` wires `StoredCallMemory` with file ports in `shared/ios`, and the SwiftUI app has the switch and the memory screen. The call delete, the car delete, and Delete my data wait for the iPhone's Past calls, garage, and Delete my data. See [the iOS build](../ios.md#not-built-yet).
+4. The iPhone app: done in the iPhone memory slice. `OttoPhone.kt` wires `StoredCallMemory` with file ports in `shared/ios`, and the SwiftUI app has the switch and the memory screen. The iPhone's Past calls forgets a deleted call's notes, as on Android. The car delete and Delete my data wait for the iPhone's garage and Delete my data. See [the iOS build](../ios.md#not-built-yet).
 5. Checkpoint 3: sync memory and drive history. Deletes need tombstones then, which LEGION's hard delete did not have (ADR 0075, "Consequences").
 
 ## Risks

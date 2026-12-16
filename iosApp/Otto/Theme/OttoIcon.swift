@@ -10,6 +10,8 @@ enum OttoIcon: String {
     case gauge = "ic_gauge"
     case mute = "ic_mute"
     case hangUp = "ic_hang_up"
+    case history = "ic_history"
+    case next = "ic_next"
     case photo = "ic_photo"
     case send = "ic_send"
     case settings = "ic_settings"
