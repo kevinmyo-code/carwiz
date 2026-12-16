@@ -83,7 +83,7 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 
 ## Recorded clips and the introduction
 
-The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `DefaultsIntroBook` keeps the introduction mark in `NSUserDefaults`. The iPhone has no garage yet, so it has no cars, and Kevin's rule on #355 that a garage with a car counts as introduced does not apply. Once the garage lands on iOS (#347), the iPhone should use `GarageIntroBook` instead, so the car rule and data deletion work as on Android.
+The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
 ## Not built yet
 

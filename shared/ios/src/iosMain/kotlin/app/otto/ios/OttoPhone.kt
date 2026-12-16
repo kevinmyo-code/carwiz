@@ -62,7 +62,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
     private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
-    private val intro = DefaultsIntroBook()
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
@@ -145,7 +144,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = intro)
+        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro)
     }
 
     private fun storedMemory(): CallMemory? {
