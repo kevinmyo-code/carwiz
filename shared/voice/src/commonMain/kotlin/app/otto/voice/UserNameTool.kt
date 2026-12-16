@@ -4,7 +4,7 @@ import app.otto.model.UserName
 import kotlin.coroutines.cancellation.CancellationException
 
 class UserNameTool(private val book: NameBook, private val log: VoiceLog) {
-    suspend fun facts(): String = line(read())
+    suspend fun facts(): String? = line(read())
 
     suspend fun answer(arguments: Map<String, String>): String {
         val name = heard(arguments) ?: return NOT_UNDERSTOOD
@@ -37,12 +37,7 @@ class UserNameTool(private val book: NameBook, private val log: VoiceLog) {
         const val NAME = "name"
         const val DECLINED = "declined"
 
-        fun line(name: UserName?): String = "- The user's name: " + when (name) {
-            null -> "it could not be read right now. Do not ask for it."
-            UserName.NotAsked -> "not known yet."
-            UserName.Declined -> "they would rather not say."
-            is UserName.Known -> "${name.text}."
-        }
+        fun line(name: UserName?): String? = (name as? UserName.Known)?.let { "- The user's name: ${it.text}." }
 
         val parameters = listOf(
             ToolParameter(NAME, ParameterType.Text, "The name the user wants you to call them, as they said it.", required = false),

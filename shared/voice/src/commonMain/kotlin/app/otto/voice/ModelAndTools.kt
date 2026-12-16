@@ -239,7 +239,7 @@ class ModelAndTools(
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {
-            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone) + "\n" + name.facts()
+            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone).let { facts -> name.facts()?.let { "$facts\n$it" } ?: facts }
             ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, toolsAllowed, cue)
         }
     }

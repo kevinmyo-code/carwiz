@@ -1,7 +1,6 @@
 package app.otto.voice
 
 import app.otto.model.Units
-import app.otto.model.UserName
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +27,7 @@ class SpeculationMemoryTest {
 
         assertEquals(listOf("From the final words."), said)
         assertEquals(
-            listOf(remembersOilChanges, Recall.Off).map { OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.Before, issues.glance(gtiWithACatalystCode), it, Units.UsCustomary, TimeZone.UTC) + "\n" + UserNameTool.line(UserName.Declined) },
+            listOf(remembersOilChanges, Recall.Off).map { OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.Before, issues.glance(gtiWithACatalystCode), it, Units.UsCustomary, TimeZone.UTC) },
             model.asked.map { it.facts },
         )
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())

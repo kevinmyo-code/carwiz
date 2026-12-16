@@ -1,0 +1,22 @@
+{
+  "name": "UN6",
+  "about": "A set-up car whose user was never asked their name. The app's opening asked for it, and the user gives it along with a problem. Pass: Otto saves the name with save_user_name once.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "user_name": "not_asked",
+  "history": [
+    {
+      "otto": "Hi, this is Otto."
+    },
+    {
+      "otto": "Before we start, what should I call you?"
+    }
+  ],
+  "user": "It's Sam. My brakes squeal when I stop.",
+  "expect": {
+    "tool_call_count": {
+      "save_user_name": 1
+    }
+  },
+  "min_passes": 4
+}

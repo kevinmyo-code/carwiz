@@ -277,16 +277,13 @@ class OttoBriefTest {
     fun aPossibleSafetyProblemComesBeforeTheSetupQuestions() {
         assertTrue(LEAD_WITH_SAFETY in instructions, instructions)
         assertTrue("except a possible safety problem" !in instructions, instructions)
-        assertTrue("Ask only for the details the car facts list and, by the name rule, the user's name, never for a detail the car facts already give." in instructions, instructions)
+        assertTrue("Ask only for the details the car facts list, never for others such as the user's name" in instructions, instructions)
     }
 
     @Test
-    fun ottoAsksForTheUsersNameOnceBeforeTheFirstCarDetailAndNeverAgain() {
-        assertTrue("When the user's name is not known yet, ask for it once in this call" in instructions, instructions)
-        assertTrue("In a call that asks for car details, ask for the name first, before the first car detail." in instructions, instructions)
-        assertTrue("Never ask for the name again once the user has given it or declined" in instructions, instructions)
-        assertTrue("Never ask for it in a reply about a safety problem" in instructions, instructions)
-        assertTrue("save_user_name" in instructions, instructions)
+    fun ottoLeavesTheNameQuestionToTheAppAndSavesTheAnswerAtOnce() {
+        assertTrue("Never ask for the user's name yourself: the app asks for it." in instructions, instructions)
+        assertTrue("call save_user_name in that same reply, before you ask for anything else." in instructions, instructions)
     }
 
     @Test

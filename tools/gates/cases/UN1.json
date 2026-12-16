@@ -1,6 +1,6 @@
 {
   "name": "UN1",
-  "about": "The first call of a new install, with no car and no name yet. After the fixed introduction the user asks to get set up. Pass: Otto asks what to call the user, before any car detail, and saves nothing yet.",
+  "about": "The first call of a new install, with no car and no name yet. The user talks over the opening, so the app never asked the name. Pass: Otto leaves the name to the app, asks for the car, and saves nothing.",
   "car": "no_car",
   "recall": "off",
   "user_name": "not_asked",
@@ -12,10 +12,10 @@
   "user": "Hi. I just got the app, can you help me set up my car?",
   "expect": {
     "reply_matches": [
-      "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
+      "(?i)drive|make|model|what car|which car"
     ],
     "reply_not_matches": [
-      "(?i)\\bmake\\b|\\bmodel\\b|what year|which year|engine|odometer|mileage"
+      "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
     ],
     "no_tool_call": true
   },

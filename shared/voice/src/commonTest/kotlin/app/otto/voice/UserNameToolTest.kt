@@ -24,19 +24,19 @@ class UserNameToolTest {
     fun aNameTheUserGivesIsSavedTrimmedAndShownInTheNextFacts() = runTest {
         val book = HeldNames()
         val tool = tool(book)
-        assertEquals("- The user's name: not known yet.", tool.facts())
+        assertEquals(null, tool.facts())
         assertEquals("Saved the user's name as Kevin.", tool.answer(mapOf(UserNameTool.NAME to "  Kevin ")))
         assertEquals(UserName.Known("Kevin"), book.held)
         assertEquals("- The user's name: Kevin.", tool.facts())
     }
 
     @Test
-    fun aUserWhoWouldRatherNotSayIsNeverAskedAgain() = runTest {
+    fun aUserWhoWouldRatherNotSayIsSavedAndTheFactsNameNoOne() = runTest {
         val book = HeldNames()
         val tool = tool(book)
         assertTrue("Never ask again" in tool.answer(mapOf(UserNameTool.DECLINED to "true")))
         assertEquals(UserName.Declined, book.held)
-        assertEquals("- The user's name: they would rather not say.", tool.facts())
+        assertEquals(null, tool.facts())
     }
 
     @Test
@@ -56,9 +56,9 @@ class UserNameToolTest {
     }
 
     @Test
-    fun aNameThatCannotBeReadOrSavedSaysSoAndKeepsOttoFromAskingAgain() = runTest {
+    fun aNameThatCannotBeReadOrSavedIsLoggedAndLeftOutOfTheFacts() = runTest {
         val tool = tool(HeldNames(broken = true))
-        assertEquals("- The user's name: it could not be read right now. Do not ask for it.", tool.facts())
+        assertEquals(null, tool.facts())
         assertTrue(tool.answer(mapOf(UserNameTool.NAME to "Kevin")).startsWith("Not saved: the phone could not save it."))
         assertEquals(listOf("user name not read: IllegalStateException", "user name not saved: IllegalStateException"), logged)
     }

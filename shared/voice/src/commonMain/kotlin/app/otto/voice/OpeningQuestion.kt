@@ -11,8 +11,9 @@ internal object OpeningQuestion {
     fun opening(car: CarSnapshot, name: UserName?): Opening =
         of(car, name == UserName.NotAsked)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.takeUnless { it is CarSnapshot.Guest }?.name)
 
-    private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when (car) {
-        CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR
-        else -> GapQuestion.first(car)?.let { "$BEFORE_WE_START ${if (nameFirst) NAME else GapQuestion.of(it)}" }
+    private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when {
+        car == CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR
+        nameFirst && car !is CarSnapshot.Guest -> "$BEFORE_WE_START $NAME"
+        else -> GapQuestion.first(car)?.let { "$BEFORE_WE_START ${GapQuestion.of(it)}" }
     }
 }
