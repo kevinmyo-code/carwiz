@@ -16,6 +16,13 @@ object OttoBrief {
         "The app already told the user: $line Do not repeat it. Add only safety advice or an answer to anything else the user " +
             "asked. If there is nothing to add, reply with no words."
 
+    private val FIRST_CAR_LINES = listOf(
+        "- The user has no car in the app yet. This call sets up their first car.",
+        "- The app has already opened the setup, so never say \"Before we start\". If you have not yet asked what car they drive, ask \"What do you drive?\"",
+        "- Speech recognition can mishear a car's name. If an answer to a setup question does not sound like a real make or model, " +
+            "it was misheard: do not treat it as a warning light or any other problem, and do not save it. Say you did not catch it and ask again.",
+    )
+
     private val firstCar = CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) })
 
     const val PHOTO_SHOWN_EARLIER = "(the user showed a photo here)"
@@ -50,7 +57,7 @@ object OttoBrief {
     }.joinToString("\n")
 
     private fun carLines(car: CarSnapshot, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = when (car) {
-        CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
+        CarSnapshot.NoCar -> FIRST_CAR_LINES + CarSetupFacts.lines(firstCar, units, zone)
         is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, adapter, units, zone)
