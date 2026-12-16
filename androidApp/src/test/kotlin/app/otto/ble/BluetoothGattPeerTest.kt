@@ -8,13 +8,17 @@ import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import app.otto.garage.Connection
 import app.otto.garage.GattLink
+import app.otto.garage.ScanProblem
 import app.otto.obd.DebugLog
 import app.otto.obd.LinkClosedException
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,23 +31,27 @@ import org.robolectric.shadow.api.Shadow
 @Config(shadows = [AckingGatt::class])
 class BluetoothGattPeerTest {
     private val address = "00:11:22:33:44:55"
-    private val serial = BluetoothGattCharacteristic(
-        bleUuid("FFE1"),
-        BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE,
-        BluetoothGattCharacteristic.PERMISSION_WRITE,
-    ).apply { addDescriptor(BluetoothGattDescriptor(bleUuid("2902"), BluetoothGattDescriptor.PERMISSION_WRITE)) }
-    private val service = BluetoothGattService(bleUuid("FFE0"), BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(serial) }
     private val log = DebugLog { _, _ -> }
+    private val command = "ATZ\r".encodeToByteArray()
 
-    private var writeAck: GattAck = GattAck.With(BluetoothGatt.GATT_SUCCESS)
-    private var descriptorAck: GattAck = GattAck.With(BluetoothGatt.GATT_SUCCESS)
+    private var serialProperties = BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE
+    private var mtuReply: GattReply = GattReply.With(517)
+    private var discoveryReply: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
+    private var writeAck: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
+    private var descriptorAck: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
+    private lateinit var gatt: AckingGatt
 
     private fun bleUuid(short: String): UUID = UUID.fromString("0000$short-0000-1000-8000-00805F9B34FB")
 
     private fun adapter(): BluetoothDevice {
+        val serial = BluetoothGattCharacteristic(bleUuid("FFE1"), serialProperties, BluetoothGattCharacteristic.PERMISSION_WRITE)
+            .apply { addDescriptor(BluetoothGattDescriptor(bleUuid("2902"), BluetoothGattDescriptor.PERMISSION_WRITE)) }
+        val service = BluetoothGattService(bleUuid("FFE0"), BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(serial) }
         val device = RuntimeEnvironment.getApplication().getSystemService(BluetoothManager::class.java).adapter.getRemoteDevice(address)
         shadowOf(device).setGattConnectionInterceptor { real ->
-            val gatt = Shadow.extract<AckingGatt>(real)
+            gatt = Shadow.extract<AckingGatt>(real)
+            gatt.mtuReply = mtuReply
+            gatt.discoveryReply = discoveryReply
             gatt.writeAck = writeAck
             gatt.descriptorAck = descriptorAck
             gatt.addDiscoverableService(service)
@@ -53,39 +61,97 @@ class BluetoothGattPeerTest {
         return device
     }
 
-    private suspend fun openLink(): GattLink {
+    private suspend fun open(): Connection<GattLink> {
         val peer = assertNotNull(BluetoothGattPeer.connectGatt(RuntimeEnvironment.getApplication(), adapter(), log))
-        return assertIs<Connection.Open<GattLink>>(GattLink.open(peer, log)).value
+        return GattLink.open(peer, log)
     }
+
+    private suspend fun openLink(): GattLink = assertIs<Connection.Open<GattLink>>(open()).value
 
     @Test
     fun acknowledgedWriteGoesThrough() = runTest {
-        openLink().write("ATZ\r".encodeToByteArray())
+        openLink().write(command)
     }
 
     @Test
     fun writeThatIsNeverAcknowledgedLosesTheLink() = runTest {
-        writeAck = GattAck.Never
+        writeAck = GattReply.Never
         val link = openLink()
-        assertFailsWith<LinkClosedException> { link.write("ATZ\r".encodeToByteArray()) }
+        assertFailsWith<LinkClosedException> { link.write(command) }
     }
 
     @Test
     fun writeAcknowledgedWithAnErrorLosesTheLink() = runTest {
-        writeAck = GattAck.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
+        writeAck = GattReply.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
         val link = openLink()
-        assertFailsWith<LinkClosedException> { link.write("ATZ\r".encodeToByteArray()) }
+        assertFailsWith<LinkClosedException> { link.write(command) }
     }
 
     @Test
     fun notifySetupAcknowledgedWithAnErrorStillOpens() = runTest {
-        descriptorAck = GattAck.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
-        openLink().write("ATZ\r".encodeToByteArray())
+        descriptorAck = GattReply.With(BluetoothGatt.GATT_WRITE_NOT_PERMITTED)
+        openLink().write(command)
     }
 
     @Test
     fun notifySetupThatIsNeverAcknowledgedStillOpens() = runTest {
-        descriptorAck = GattAck.Never
-        openLink().write("ATZ\r".encodeToByteArray())
+        descriptorAck = GattReply.Never
+        openLink().write(command)
+    }
+
+    @Test
+    fun writesAreCutToTheNegotiatedMtu() = runTest {
+        mtuReply = GattReply.With(185)
+        openLink().write(ByteArray(300))
+        assertEquals(listOf(182, 118), gatt.writes.map { it.bytes.size })
+    }
+
+    @Test
+    fun anMtuThatIsNeverNegotiatedWritesTheBleDefault() = runTest {
+        mtuReply = GattReply.Never
+        openLink().write(ByteArray(50))
+        assertEquals(listOf(20, 20, 10), gatt.writes.map { it.bytes.size })
+    }
+
+    @Test
+    fun aRefusedDiscoveryCouldNotConnect() = runTest {
+        discoveryReply = GattReply.With(BluetoothGatt.GATT_FAILURE)
+        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+    }
+
+    @Test
+    fun aNotifyEndIsListenedToWithNotifications() = runTest {
+        openLink()
+        assertContentEquals(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE, gatt.descriptorValues.single())
+    }
+
+    @Test
+    fun aNotifyEndThatOnlyIndicatesIsListenedToWithIndications() = runTest {
+        serialProperties = BluetoothGattCharacteristic.PROPERTY_INDICATE or BluetoothGattCharacteristic.PROPERTY_WRITE
+        openLink()
+        assertContentEquals(BluetoothGattDescriptor.ENABLE_INDICATION_VALUE, gatt.descriptorValues.single())
+    }
+
+    @Test
+    fun aWriteEndWithoutResponsesWritesWithoutWaitingForAnAcknowledgement() = runTest {
+        serialProperties = BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE
+        writeAck = GattReply.Never
+        openLink().write(command)
+        assertEquals(listOf(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE), gatt.writes.map { it.type })
+    }
+
+    @Test
+    fun aDisconnectEndsTheIncomingBytes() = runTest {
+        val link = openLink()
+        gatt.drop()
+        assertEquals(emptyList(), link.incoming.toList())
+    }
+
+    @Test
+    fun aWriteAfterADisconnectLosesTheLinkWithoutSending() = runTest {
+        val link = openLink()
+        gatt.drop()
+        assertFailsWith<LinkClosedException> { link.write(command) }
+        assertEquals(emptyList(), gatt.writes)
     }
 }
