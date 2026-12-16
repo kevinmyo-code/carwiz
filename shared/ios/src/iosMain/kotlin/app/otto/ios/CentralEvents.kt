@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.PeerRoutes
 import app.otto.garage.RadioPower
 import app.otto.garage.RadioSignals
 import app.otto.obd.DebugLog
@@ -21,18 +22,14 @@ import platform.darwin.NSObject
 
 internal class CentralEvents(private val signals: RadioSignals, private val log: DebugLog) : NSObject(), CBCentralManagerDelegateProtocol {
     private val seen = mutableMapOf<String, CBPeripheral>()
-    private val peers = mutableMapOf<String, PeerEvents>()
+    private val peers = PeerRoutes<PeerEvents>(PeerEvents::connected, PeerEvents::dropped)
     private var sightings: SendChannel<NearbyAdapter>? = null
 
     fun known(address: String): CBPeripheral? = seen[address]
 
-    fun attach(address: String, peer: PeerEvents) {
-        peers[address] = peer
-    }
+    fun attach(address: String, peer: PeerEvents) = peers.attach(address, peer)
 
-    fun detach(address: String, peer: PeerEvents) {
-        if (peers[address] === peer) peers.remove(address)
-    }
+    fun detach(address: String, peer: PeerEvents) = peers.detach(address, peer)
 
     fun watch(into: SendChannel<NearbyAdapter>) {
         sightings = into
@@ -52,7 +49,7 @@ internal class CentralEvents(private val signals: RadioSignals, private val log:
         }
         log.write(LogTopic.Ble, "radio state=${central.state} power=$power")
         signals.powered(power)
-        if (power != RadioPower.On) peers.values.toList().forEach(PeerEvents::dropped)
+        if (power != RadioPower.On) peers.dropAll()
     }
 
     override fun centralManager(central: CBCentralManager, didDiscoverPeripheral: CBPeripheral, advertisementData: Map<Any?, *>, RSSI: NSNumber) {
@@ -64,18 +61,18 @@ internal class CentralEvents(private val signals: RadioSignals, private val log:
 
     override fun centralManager(central: CBCentralManager, didConnectPeripheral: CBPeripheral) {
         log.write(LogTopic.Ble, "connected ${didConnectPeripheral.identifier.UUIDString}")
-        peers[didConnectPeripheral.identifier.UUIDString]?.connected(true)
+        peers.connected(didConnectPeripheral.identifier.UUIDString)
     }
 
     @ObjCSignatureOverride
     override fun centralManager(central: CBCentralManager, didFailToConnectPeripheral: CBPeripheral, error: NSError?) {
         log.write(LogTopic.Ble, "connect refused ${didFailToConnectPeripheral.identifier.UUIDString}: ${error?.localizedDescription}")
-        peers[didFailToConnectPeripheral.identifier.UUIDString]?.connected(false)
+        peers.refused(didFailToConnectPeripheral.identifier.UUIDString)
     }
 
     @ObjCSignatureOverride
     override fun centralManager(central: CBCentralManager, didDisconnectPeripheral: CBPeripheral, error: NSError?) {
         log.write(LogTopic.Ble, "disconnected ${didDisconnectPeripheral.identifier.UUIDString}: ${error?.localizedDescription}")
-        peers[didDisconnectPeripheral.identifier.UUIDString]?.dropped()
+        peers.disconnected(didDisconnectPeripheral.identifier.UUIDString)
     }
 }
