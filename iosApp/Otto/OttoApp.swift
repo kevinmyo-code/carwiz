@@ -55,6 +55,8 @@ struct RootView: View {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @State private var screen = AppScreen.home
+    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.followSystem.rawValue
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -63,6 +65,15 @@ struct RootView: View {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
             }
         }
+        .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
+    }
+
+    private var appearance: Appearance {
+        Appearance(rawValue: appearanceKey) ?? .followSystem
+    }
+
+    private func choose(_ chosen: Appearance) {
+        appearanceKey = chosen.rawValue
     }
 
     @ViewBuilder
@@ -74,7 +85,7 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -113,12 +124,20 @@ struct RootView: View {
             HomeScreen(
                 garage: garage.shown,
                 callLive: call.live,
-                lastCall: pastCalls.shown.homeLine,
+                dark: scheme == .dark,
+                onToggleDark: { choose(scheme == .dark ? .light : .dark) },
                 onCall: call.call,
+                onPick: { car in
+                    guard !call.live else { return }
+                    garage.select(car)
+                },
+                onAnotherCar: {
+                    guard !call.live else { return }
+                    garage.selectAnotherCar()
+                },
                 onGarage: { screen = .garage },
                 onOpenCar: { screen = .car($0.id) },
-                onSettings: { screen = .settings },
-                onPastCalls: { screen = .pastCalls }
+                onSettings: { screen = .settings }
             )
         case .garage:
             garageScreen
@@ -153,6 +172,10 @@ struct RootView: View {
             )
         case .settings:
             SettingsScreen(
+                appearance: appearance,
+                onChoose: choose,
+                lastCall: pastCalls.shown.lastLine,
+                onPastCalls: { screen = .pastCalls },
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { screen = .memory },
@@ -222,7 +245,7 @@ struct RootView: View {
             calls: pastCalls.shown.calls,
             onOpen: { screen = .transcript($0.id) },
             onDeleteAll: pastCalls.deleteAll,
-            onBack: { screen = .home }
+            onBack: { screen = .settings }
         )
     }
 }
