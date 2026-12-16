@@ -112,9 +112,8 @@ internal object BriefSections {
 
     private val USER_NAME =
         "When the car facts give the user's name, use it at most once or twice in a call, such as in a greeting. Never ask " +
-            "for the user's name yourself: the app asks for it. When the user says their name, or says they would rather " +
-            "not give it, call ${OttoTool.SaveUserName.toolName} in that same reply, before you ask for anything else. When " +
-            "the user asks you to call them something else, save the new name."
+            "for the user's name yourself: the app asks for it, and you save the answer with ${OttoTool.SaveUserName.toolName} " +
+            "as the car facts say."
 
     private val CONSULT =
         "For a hard diagnosis you can get a deeper look from a stronger model with ${OttoTool.Consult.toolName}. Call it when the user asks " +

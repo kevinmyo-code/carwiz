@@ -44,8 +44,9 @@ class UserNameTool(private val book: NameBook, private val log: VoiceLog) {
         }
 
         private val NOT_SAVED_YET =
-            "- The user's name: not saved yet. The app asked for it. If the user gives it, call ${OttoTool.SaveUserName.toolName} " +
-                "in the same reply, even when they also ask about the car."
+            "- The user's name: not saved yet. The app asks for it at the start of the call. When the user gives a name or " +
+                "says they would rather not, call ${OttoTool.SaveUserName.toolName} first, in that same reply, even when they " +
+                "also ask about the car or you still need a car detail."
 
         val parameters = listOf(
             ToolParameter(NAME, ParameterType.Text, "The name the user wants you to call them, as they said it.", required = false),

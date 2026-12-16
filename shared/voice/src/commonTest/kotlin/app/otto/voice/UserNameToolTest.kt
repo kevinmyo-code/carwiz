@@ -24,7 +24,7 @@ class UserNameToolTest {
     fun aNameTheUserGivesIsSavedTrimmedAndShownInTheNextFacts() = runTest {
         val book = HeldNames()
         val tool = tool(book)
-        assertTrue(tool.facts()!!.startsWith("- The user's name: not saved yet. The app asked for it."))
+        assertTrue(tool.facts()!!.startsWith("- The user's name: not saved yet. The app asks for it at the start of the call."))
         assertEquals("Saved the user's name as Kevin.", tool.answer(mapOf(UserNameTool.NAME to "  Kevin ")))
         assertEquals(UserName.Known("Kevin"), book.held)
         assertEquals("- The user's name: Kevin.", tool.facts())

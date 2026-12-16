@@ -281,9 +281,8 @@ class OttoBriefTest {
     }
 
     @Test
-    fun ottoLeavesTheNameQuestionToTheAppAndSavesTheAnswerAtOnce() {
-        assertTrue("Never ask for the user's name yourself: the app asks for it." in instructions, instructions)
-        assertTrue("call save_user_name in that same reply, before you ask for anything else." in instructions, instructions)
+    fun ottoLeavesTheNameQuestionToTheApp() {
+        assertTrue("Never ask for the user's name yourself: the app asks for it, and you save the answer with save_user_name" in instructions, instructions)
     }
 
     @Test
