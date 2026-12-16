@@ -10,11 +10,10 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
 
     fun tracked(call: PastCall): MemoryStore {
         if (call.started in ledger) return this
-        val said = call.lines.count { it is PastLine.Said && it.who == TranscriptLine.Who.User }
         val state = when {
             call.garageCar == PastCallCar.Guest -> DistillState.Skipped(GUEST_CAR)
             call.garageCar == PastCallCar.Changed -> DistillState.Skipped(CAR_CHANGED)
-            said < LEAST_USER_LINES -> DistillState.Skipped("fewer than $LEAST_USER_LINES lines from the user")
+            !saidASentence(call) -> DistillState.Skipped(NO_SENTENCE)
             else -> DistillState.Pending(attempts = 0)
         }
         return copy(ledger = ledger + (call.started to state))
@@ -95,8 +94,9 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     }
 
     companion object {
-        const val LEAST_USER_LINES = 2
+        const val LEAST_WORDS = 4
         const val MOST_ATTEMPTS = 3
+        const val NO_SENTENCE = "the user said no line of $LEAST_WORDS or more words"
         const val GUEST_CAR = "the call was about a guest car"
         const val CAR_CHANGED = "the garage car changed during the call"
         const val CALL_DELETED = "the call was deleted"
@@ -105,5 +105,11 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         const val FORGOTTEN = "the user chose to forget everything"
 
         val Empty = MemoryStore(emptyList(), emptyList(), emptyMap())
+
+        private val spaces = Regex("\\s+")
+
+        private fun saidASentence(call: PastCall): Boolean = call.lines.any { line ->
+            line is PastLine.Said && line.who == TranscriptLine.Who.User && line.text.split(spaces).count { word -> word.any(Char::isLetterOrDigit) } >= LEAST_WORDS
+        }
     }
 }

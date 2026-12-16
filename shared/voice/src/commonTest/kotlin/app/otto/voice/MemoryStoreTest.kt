@@ -9,20 +9,35 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class MemoryStoreTest {
-    private fun talk(started: Instant, userLines: Int = 2) = aCall(started).copy(
+    private fun talk(started: Instant, vararg said: String = arrayOf("My car shakes above 60", "Only on the highway")) = aCall(started).copy(
         garageCar = PastCallCar.Own(gtiId),
-        lines = (1..userLines).map { PastLine.Said(Who.User, "Line $it", it.seconds) },
+        lines = said.mapIndexed { at, words -> PastLine.Said(Who.User, words, at.seconds) },
     )
 
     private fun pending(vararg calls: PastCall) = calls.fold(MemoryStore.Empty) { store, call -> store.tracked(call) }
 
     @Test
-    fun aCallWithFewerThanTwoUserLinesIsSkippedAndALongerOneWaits() {
-        val short = talk(today, userLines = 1)
-        val long = talk(today + 1.days)
-        val store = pending(short, long)
-        assertTrue(store.ledger.getValue(short.started) is DistillState.Skipped)
-        assertEquals(listOf(long.started), store.pending)
+    fun oneLineOfThreeWordsIsSkipped() {
+        val call = talk(today, "Hello, anyone there?")
+        assertEquals(DistillState.Skipped(MemoryStore.NO_SENTENCE), pending(call).ledger[call.started])
+    }
+
+    @Test
+    fun oneLineOfFourWordsIsDistilled() {
+        val call = talk(today, "The heat doesn't work")
+        assertEquals(listOf(call.started), pending(call).pending)
+    }
+
+    @Test
+    fun manyShortLinesWithNoSentenceAreSkipped() {
+        val call = talk(today, "Hello?", "Hello?", "Is this on?", "Okay - bye")
+        assertEquals(DistillState.Skipped(MemoryStore.NO_SENTENCE), pending(call).ledger[call.started])
+    }
+
+    @Test
+    fun aSentenceAmongShortLinesIsDistilled() {
+        val call = talk(today, "Hi", "The passenger side heat doesn't work", "Thanks")
+        assertEquals(listOf(call.started), pending(call).pending)
     }
 
     @Test
