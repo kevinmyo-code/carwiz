@@ -1,6 +1,7 @@
 package app.otto.gemini
 
 import app.otto.model.CarId
+import app.otto.model.UserName
 import app.otto.voice.Distilled
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryChange
@@ -98,5 +99,18 @@ class GeminiDistilRequestTest {
     fun anAnswerWithNoChangesListIsUnreadable() {
         assertNull(GeminiDistilAnswer.of("""{"note": "n"}"""))
         assertNull(GeminiDistilAnswer.of("""[]"""))
+    }
+
+    @Test
+    fun aNameOrADeclineInTheAnswerBecomesTheUsersName() {
+        assertEquals(UserName.Known("Sam"), GeminiDistilAnswer.of("""{"note": "n", "changes": [], "user_name": " Sam "}""")?.name)
+        assertEquals(UserName.Declined, GeminiDistilAnswer.of("""{"note": "n", "changes": [], "name_declined": true}""")?.name)
+        assertNull(GeminiDistilAnswer.of("""{"note": "n", "changes": []}""")?.name)
+        assertNull(GeminiDistilAnswer.of("""{"note": "n", "changes": [], "user_name": "${"x".repeat(UserName.MOST_CHARS + 1)}"}""")?.name)
+    }
+
+    @Test
+    fun theDistilAsksForTheNameOnlyWhenOttoAskedOrTheUserChangedIt() {
+        assertTrue("\"user_name\" is only for when Otto asked what to call the user" in GeminiDistilRequest.INSTRUCTIONS)
     }
 }

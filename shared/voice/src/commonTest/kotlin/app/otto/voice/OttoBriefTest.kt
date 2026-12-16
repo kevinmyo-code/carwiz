@@ -83,6 +83,26 @@ class OttoBriefTest {
     }
 
     @Test
+    fun theFirstCarIsAskedForWithTheSpecLineNotBeforeWeStart() {
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("never say \"Before we start\"" in facts, facts)
+        assertTrue("ask \"What do you drive?\"" in facts, facts)
+    }
+
+    @Test
+    fun theFirstCarSetupAsksAgainWhenAnAnswerIsNoMake() {
+        val facts = OttoBrief.facts(CarSnapshot.NoCar, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("does not sound like a real make or model" in facts, facts)
+    }
+
+    @Test
+    fun aGarageCarKeepsTheBeforeWeStartFacts() {
+        val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("Before we start" !in facts, facts)
+        assertTrue("real make or model" !in facts, facts)
+    }
+
+    @Test
     fun aCarWithNoDetailsListsEveryDetailOttoStillNeeds() {
         val facts = OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
         assertTrue("- Details you still need, after any safety problem: make, model, year, engine, fuel, odometer." in facts, facts)

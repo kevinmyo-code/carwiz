@@ -6,6 +6,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.UserName
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
 import app.otto.obd.AdapterSetting
@@ -35,12 +36,41 @@ internal data class GarageRecord(
     val selected: String? = null,
     val adapters: Map<String, AdapterRecord> = emptyMap(),
     val introduced: Boolean,
+    val user: UserNameRecord? = null,
 ) {
-    fun garage() = Garage(cars.map(CarRecord::car), selected?.let { SelectedCar.Own(CarId(it)) }, adapters.mapValues { it.value.profile() }, introduced)
+    fun garage() = Garage(
+        cars.map(CarRecord::car),
+        selected?.let { SelectedCar.Own(CarId(it)) },
+        adapters.mapValues { it.value.profile() },
+        introduced,
+        user?.name() ?: UserName.NotAsked,
+    )
 
     companion object {
-        fun of(garage: Garage) =
-            GarageRecord(garage.cars.map(CarRecord::of), garage.selected.kept?.value, garage.adapters.mapValues { AdapterRecord.of(it.value) }, garage.introduced)
+        fun of(garage: Garage) = GarageRecord(
+            garage.cars.map(CarRecord::of),
+            garage.selected.kept?.value,
+            garage.adapters.mapValues { AdapterRecord.of(it.value) },
+            garage.introduced,
+            UserNameRecord.of(garage.userName),
+        )
+    }
+}
+
+@Serializable
+internal data class UserNameRecord(val name: String? = null, val declined: Boolean = false) {
+    fun name(): UserName = when {
+        name != null -> UserName.Known(name)
+        declined -> UserName.Declined
+        else -> UserName.NotAsked
+    }
+
+    companion object {
+        fun of(name: UserName): UserNameRecord? = when (name) {
+            UserName.NotAsked -> null
+            UserName.Declined -> UserNameRecord(declined = true)
+            is UserName.Known -> UserNameRecord(name = name.text)
+        }
     }
 }
 
@@ -54,6 +84,7 @@ private class LooseGarageRecord(
     val selected: JsonElement = JsonNull,
     val adapters: JsonElement = JsonObject(emptyMap()),
     val introduced: JsonElement = JsonNull,
+    val user: JsonElement = JsonNull,
 )
 
 internal fun Json.decodeGarage(text: String): DecodedGarage {
@@ -71,8 +102,9 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
         .mapNotNull { (address, element) -> optional("adapter $address", element, AdapterRecord.serializer())?.let { address to it } }
         .toMap()
     val introduced = optional("introduction", loose.introduced, Boolean.serializer().nullable) ?: loose.cars.isNotEmpty()
+    val user = optional("user name", loose.user, UserNameRecord.serializer().nullable)
     dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
-    return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced), dropped)
+    return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced, user), dropped)
 }
 
 @Serializable

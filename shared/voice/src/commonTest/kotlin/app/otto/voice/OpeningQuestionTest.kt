@@ -1,0 +1,31 @@
+package app.otto.voice
+
+import app.otto.model.UserName
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class OpeningQuestionTest {
+    @Test
+    fun aNewUserIsAskedTheirNameBeforeTheFirstCar() {
+        assertEquals(Opening.OttoAsks("Let's set up your car. First, what should I call you?"), OpeningQuestion.opening(CarSnapshot.NoCar, UserName.NotAsked))
+    }
+
+    @Test
+    fun aCarMissingADetailAsksTheNameBeforeTheDetailWhenTheNameIsNotAskedYet() {
+        assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiNotSetUp, UserName.NotAsked))
+    }
+
+    @Test
+    fun aKnownDeclinedOrUnreadableNameLeavesTheCarQuestionFirst() {
+        listOf(UserName.Known("Sam"), UserName.Declined, null).forEach { name ->
+            assertEquals(Opening.OttoAsks("Let's set up your car. What do you drive?"), OpeningQuestion.opening(CarSnapshot.NoCar, name))
+            assertEquals(OpeningQuestion.opening(gtiNotSetUp, UserName.Declined), OpeningQuestion.opening(gtiNotSetUp, name))
+        }
+    }
+
+    @Test
+    fun aSetUpCarIsAskedTheNameUntilItIsAnsweredThenTheUserLeads() {
+        assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked))
+        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name), OpeningQuestion.opening(gtiWithACatalystCode, UserName.Known("Sam")))
+    }
+}

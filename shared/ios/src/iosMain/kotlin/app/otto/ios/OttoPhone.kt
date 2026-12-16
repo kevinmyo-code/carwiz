@@ -153,7 +153,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro)
+        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
     }
 
     private fun storedMemory(): CallMemory? {
@@ -163,7 +163,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
         val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
         val distiller = GeminiCallDistiller(FoundationGeminiStream(http, via, token, log), log)
         val knownCars = KnownCars { garage.knownCars.has(it) }
-        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log)
+        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.names)
         return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
     }
 

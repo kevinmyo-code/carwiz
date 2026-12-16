@@ -8,6 +8,7 @@ import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.voice.demo.PlaceholderClips
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,9 +37,11 @@ class FirstPersonTest {
         cars.flatMap { car -> adapters.map { OttoBrief.facts(car, it, issuesNotLookedUp, nothingRemembered, units, TimeZone.UTC) } }
     }
 
+    private val names = listOf(UserName.NotAsked, UserName.Declined, UserName.Known("Sam"), null)
+
     private val spokenLines: List<String> =
         listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
-            cars.map { OpeningQuestion.opening(it) }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
+            cars.flatMap { car -> names.map { OpeningQuestion.opening(car, it) } }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES) +
             SaveLine.entries.flatMap { line -> line.wordings.flatMap { listOf(it.said("oil change", opened = true), it.said("oil change", opened = false)) } }
@@ -50,7 +53,7 @@ class FirstPersonTest {
 
     @Test
     fun noFixedLineOttoSpeaksHoldsAPhraseCodeHearsAsAnAskOrAYes() {
-        val greetings = SpokenGreetings.pickups + cars.flatMap { SpokenGreetings.followUps(OpeningQuestion.opening(it)) }
+        val greetings = SpokenGreetings.pickups + cars.flatMap { car -> names.flatMap { SpokenGreetings.followUps(OpeningQuestion.opening(car, it)) } }
         assertTrue(greetings.isNotEmpty())
         assertEquals(emptyList(), (spokenLines + greetings).filter { ConsultPhrases.mentionsADeeperLook(it) || ConsultPhrases.isPlainYes(it) })
     }

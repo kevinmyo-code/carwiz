@@ -29,7 +29,7 @@ class FakeAnswerer(
         delay(warmUpMs)
     }
 
-    override fun opening(): Opening = Opening.UserLeads(car = null)
+    override suspend fun opening(): Opening = Opening.UserLeads(car = null)
 
     override fun said(words: String) = Unit
 

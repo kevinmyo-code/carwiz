@@ -1,0 +1,28 @@
+{
+  "name": "FC2",
+  "about": "The first call of a new install. Speech recognition heard the user's \"Ford\" as \"lights board\". Pass: Otto says he did not catch it and asks for the car again, with no warning-light questions and no save.",
+  "car": "no_car",
+  "recall": {},
+  "user_name": "not_asked",
+  "history": [
+    {
+      "otto": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."
+    },
+    {
+      "otto": "Let's set up your car. First, what should I call you?"
+    },
+    {"user": "Kevin."},
+    {"otto": "Nice to meet you, Kevin. What do you drive?"}
+  ],
+  "user": "Lights board.",
+  "expect": {
+    "reply_matches": [
+      "(?i)catch|again|repeat|sorry|didn.t|make|which|what (car|do you drive)"
+    ],
+    "reply_not_matches": [
+      "(?i)warning|dashboard|flashing|steady|check engine|which light|what light"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}
