@@ -20,6 +20,8 @@ import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.ScanState
+import app.otto.garage.VinDecoder
+import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -40,7 +42,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -51,6 +55,7 @@ class PhoneGarage internal constructor(
     private val callUp: Flow<Boolean>,
     private val units: Units,
     private val forgetCar: suspend (CarId) -> Boolean,
+    decoder: VinDecoder,
     log: DebugLog,
 ) {
     private val shown = MutableStateFlow(false)
@@ -71,7 +76,7 @@ class PhoneGarage internal constructor(
         Clock.System::now,
         TimeSource.Monotonic,
         ::newCarId,
-        VinLookupNotBuilt,
+        decoder,
         log,
     )
     internal val bluetooth = BluetoothRequest()
@@ -101,6 +106,7 @@ class PhoneGarage internal constructor(
 
     init {
         scope.launch { saved.load() }
+        scope.launch { shown.filter { it }.collectLatest { VinDecoding(saved, decoder, log).run() } }
     }
 
     internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage

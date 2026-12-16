@@ -95,7 +95,6 @@ The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_cli
 
 - The Car screen. A car row selects the car and goes to Home.
 - Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
-- VIN lookup. The iPhone does not ask NHTSA for the make, model, and year, so a car added on the iPhone shows its details as missing.
 - Drive alerts, part 3 of #335. Kevin ruled that they come later, in the foreground or during a call only.
 - Background calls and a background link. Kevin ruled them out of #335. A call stops when the app leaves the screen, and so does the link.
 - The debug log share, and the in-call notice when Bluetooth is off or not allowed.
