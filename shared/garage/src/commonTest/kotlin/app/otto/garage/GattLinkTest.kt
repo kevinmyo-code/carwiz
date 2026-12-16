@@ -51,6 +51,13 @@ class GattLinkTest {
     }
 
     @Test
+    fun aDiscoveryThatNeverAnswersCouldNotBeReached() = runTest {
+        val opened = GattLink.open(FakeGattPeer(discoveryTakes = 1.minutes), DebugLog.Off)
+        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), opened)
+        assertEquals(GattLink.DISCOVERY.inWholeMilliseconds, testScheduler.currentTime)
+    }
+
+    @Test
     fun aDeviceWithoutASerialPairIsNotAnAdapter() = runTest {
         assertEquals(Connection.Failed(ScanProblem.NotAnAdapter), GattLink.open(FakeGattPeer(characteristics = listOf(batteryLevel)), DebugLog.Off))
     }
@@ -107,5 +114,27 @@ class GattLinkTest {
         peer.writes = null
         assertFailsWith<LinkClosedException> { link.write("ATZ\r".encodeToByteArray()) }
         assertEquals(GattLink.WRITE_ACK.inWholeMilliseconds, testScheduler.currentTime)
+    }
+
+    @Test
+    fun aDropInTheMiddleOfAReplyEndsTheIncomingBytes() = runTest {
+        val peer = FakeGattPeer(notificationSize = 3)
+        val link = assertIs<Connection.Open<GattLink>>(GattLink.open(peer, DebugLog.Off)).value
+        link.write("ATZ\r".encodeToByteArray())
+        val pieces = mutableListOf<String>()
+        link.incoming.collect { piece ->
+            pieces += piece.decodeToString()
+            peer.drop()
+        }
+        assertEquals(listOf("ELM"), pieces)
+    }
+
+    @Test
+    fun aWriteAfterADropClosesTheLink() = runTest {
+        val peer = FakeGattPeer()
+        val link = assertIs<Connection.Open<GattLink>>(GattLink.open(peer, DebugLog.Off)).value
+        peer.drop()
+        assertFailsWith<LinkClosedException> { link.write("ATZ\r".encodeToByteArray()) }
+        assertEquals(emptyList(), peer.chunks)
     }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.takeWhile
 
 val hm10Serial = GattCharacteristic(gattUuid("FFE0"), gattUuid("FFE1"), GattProperty.NOTIFY or GattProperty.WRITE_NO_RESPONSE)
 
@@ -17,6 +18,7 @@ class FakeGattPeer(
     var characteristics: List<GattCharacteristic>? = listOf(hm10Serial),
     var connects: Boolean = true,
     var connectTakes: Duration = Duration.ZERO,
+    var discoveryTakes: Duration = Duration.ZERO,
     var listens: Boolean? = true,
     var limit: Int = 182,
     var writes: Boolean? = true,
@@ -24,18 +26,29 @@ class FakeGattPeer(
     private val elm: FakeElmLink = FakeElmLink(),
 ) : GattPeer {
     private var pending = ByteArray(0)
+    private var dropped = false
     val chunks = mutableListOf<ByteArray>()
     val acknowledged = mutableListOf<Boolean>()
     val listenedTo = mutableListOf<GattCharacteristic>()
 
-    override val received: Flow<ByteArray> = elm.incoming.flatMapConcat { reply -> reply.writeChunks(notificationSize).asFlow() }
+    override val received: Flow<ByteArray> = elm.incoming
+        .flatMapConcat { reply -> reply.writeChunks(notificationSize).asFlow() }
+        .takeWhile { !dropped }
+
+    fun drop() {
+        dropped = true
+        elm.drop()
+    }
 
     override suspend fun connect(): Boolean {
         delay(connectTakes)
         return connects
     }
 
-    override suspend fun characteristics(): List<GattCharacteristic>? = characteristics
+    override suspend fun characteristics(): List<GattCharacteristic>? {
+        delay(discoveryTakes)
+        return characteristics
+    }
 
     override suspend fun listen(to: GattCharacteristic): Boolean {
         listenedTo += to
@@ -45,6 +58,7 @@ class FakeGattPeer(
     override suspend fun writeLimit(): Int = limit
 
     override suspend fun write(to: GattCharacteristic, chunk: ByteArray, acknowledged: Boolean): Boolean {
+        if (dropped) return false
         chunks += chunk
         this.acknowledged += acknowledged
         val answer = writes ?: awaitCancellation()

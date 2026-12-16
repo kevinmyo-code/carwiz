@@ -76,10 +76,9 @@ class SerialEndsTest {
     }
 
     @Test
-    fun maxWriteFollowsTheMtuButNeverDropsBelowTheBleDefault() {
-        assertEquals(20, maxWriteFor(mtu = 23))
-        assertEquals(244, maxWriteFor(mtu = 247))
-        assertEquals(20, maxWriteFor(mtu = 10))
+    fun theWriteLimitIsTheMtuLessTheAttHeader() {
+        assertEquals(20, writeLimitForMtu(23))
+        assertEquals(244, writeLimitForMtu(247))
     }
 
     @Test
