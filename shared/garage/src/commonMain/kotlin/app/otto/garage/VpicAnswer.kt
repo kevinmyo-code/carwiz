@@ -1,7 +1,5 @@
-package app.otto.car
+package app.otto.garage
 
-import app.otto.garage.LookupProblem
-import app.otto.garage.VinDecode
 import app.otto.model.BodyStyle
 import app.otto.model.Build
 import app.otto.model.CarDetails
@@ -12,6 +10,7 @@ import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
 import app.otto.model.Transmission
+import app.otto.model.Vin
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +18,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+
+const val VPIC_DECODE_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"
+
+private val OK = 200..299
 
 private val warningByErrorCode = mapOf(
     "1" to DecodeWarning.CheckDigitWrong,
@@ -89,7 +92,11 @@ private val inductionByCharger = mapOf(
     (true to true) to Induction.Twincharged,
 )
 
-internal fun vpicDecode(body: String): VinDecode {
+fun vpicDecodeUrl(vin: Vin, base: String = VPIC_DECODE_URL): String = "$base${vin.value}?format=json"
+
+fun vpicAnswer(status: Int, body: String): VinDecode = if (status in OK) vpicDecode(body) else VinDecode.Failed(LookupProblem.BadAnswer)
+
+private fun vpicDecode(body: String): VinDecode {
     val result = try {
         Json.parseToJsonElement(body).jsonObject["Results"]?.jsonArray?.singleOrNull()?.jsonObject
     } catch (_: IllegalArgumentException) {
