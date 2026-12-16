@@ -48,6 +48,7 @@ data class Garage(
     val cars: List<SavedCar> = emptyList(),
     val selected: SelectedCar? = null,
     val adapters: Map<String, AdapterProfile> = emptyMap(),
+    val introduced: Boolean = false,
 ) {
     val ownCar: CarId? get() = (selected as? SelectedCar.Own)?.car
 
@@ -88,6 +89,8 @@ data class Garage(
     fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
 
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
+
+    fun introduce(): Garage = copy(introduced = true)
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = SelectedCar.Own(id))
 

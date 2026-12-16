@@ -10,6 +10,8 @@ interface SpeechOut {
 
     fun greeting(opening: Opening): Greeting
 
+    fun introduction(opening: Opening): Greeting
+
     suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit = {}, onStart: (heardIn: Duration) -> Unit)
 
     suspend fun warmUp()

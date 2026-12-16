@@ -20,6 +20,7 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
+import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
@@ -200,7 +201,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,
