@@ -16,7 +16,7 @@ Web pages were read on 2026-12-13 unless a line says otherwise. Code facts are f
 - Name the Veepeak OBDCheck BLE+ as the cheaper choice. It runs BLE on both phones and lists every OBD-II protocol, J1850 included. It draws up to 15 mA on standby, and Veepeak tells owners to unplug it if the car sits for more than a week.
 - Do not name the Vgate iCar Pro BLE4.0 until a bench test passes. Its GATT layout is not in Otto's list of known layouts, so it depends on the fallback path.
 - Do not name any classic-only adapter. Kevin ruled on 2026-12-15 on #336 that Otto supports and recommends Bluetooth LE adapters only, of any brand, on both phones. Classic Bluetooth is not supported, so the OBDLink MX+, the OBDLink LX, the BAFX 34t5, and classic clones do not connect on either phone.
-- Do not name a generic "ELM327 v1.5" or "v2.1" mini adapter. Kevin ruled on 2026-12-13 on #137 that Otto mentions cheap ELM327 clones when he recommends adapters: they are not recommended, but they work, with limits. They are slower and less reliable, and they may miss some data. By the #336 ruling, a cheap one must say "Bluetooth 4.0" or "BLE", or "works with iPhone", on its listing, and one that pairs with a PIN like 1234 does not connect. The note is `AdapterPicks.CLONES`, beside the picks. The listing words are `AdapterPicks.LISTING_WORDS`, which the adapter guide states once, right after the clone note. The PIN rule is in `SetupStop.NoAdapterFound` only, so it stays out of the brief of every call.
+- Do not name a generic "ELM327 v1.5" or "v2.1" mini adapter. Kevin ruled on 2026-12-13 on #137 that Otto mentions cheap ELM327 clones when he recommends adapters: they are not recommended, but they work, with limits. They are slower and less reliable, and they may miss some data. The note is `AdapterPicks.CLONES`, beside the picks. By the #336 ruling, a cheap one must say "Bluetooth 4.0" or "BLE", or "works with iPhone", on its listing, and one that pairs with a PIN like 1234 does not connect. Kevin ruled on 2026-12-16 on #341 that Otto states the listing words and the PIN rule only in the setup flow, in `SetupStop.NoAdapterFound`, with the words from `AdapterPicks.LISTING_WORDS`. Otto's always-on brief stays free of them, because gate runs on #341 showed that even one listing sentence there cost freeze-frame detail and hedges in unrelated answers.
 - `[KEVIN: which adapters Otto names. Proposed: OBDLink CX first, Veepeak OBDCheck BLE+ second, Vgate iCar Pro BLE4.0 only after a bench test.]`
 
 ## What the app supports today
@@ -183,13 +183,13 @@ The connector shape comes from the SAE J1962 standard. SAE J1962 was not read fo
 
 ### The guided steps
 
-1. Otto checks the adapter type first. If the user owns a classic-only adapter, such as one that pairs with a PIN like 1234, Otto says, in the first person, that it does not work with him. This holds on both phones.
+1. Otto checks the adapter type first. If the user owns a classic-only adapter, such as one that pairs with a PIN like 1234, Otto says, in the first person, that it does not work with him, and that a cheap one works if the listing says Bluetooth 4.0, BLE, or works with iPhone. This holds on both phones.
 2. The user plugs the adapter in. Otto asks them to turn the ignition on with the engine off. On a push-button car, the user presses the start button without the brake pedal (OBDLink MX+ quick start guide).
 3. Otto runs `connect_adapter`. A BLE adapter needs no pairing in system settings. Veepeak tells iPhone users not to pair in Settings, and Vgate says the same for iOS. If the phone asks to pair, as the OBDLink CX makes it do, Otto tells the user to tap **Pair**.
 4. Android asks for the Nearby devices permission on Android 12 and later. On Android 11 and earlier, location must be on (`BleRadio.kt:32`). Without the permission, `connect_adapter` stops with `PermissionMissing` and the call screen shows Android's prompt. Otto says "Tap Allow on your screen." Once the user allows it, the app connects by itself and Otto gives the result, with no need for the user to say they did. If the user refused before and Android will not ask again, the call screen shows an App settings button instead, the stop is `PermissionInSettings`, and Otto says the setting is in the app settings. When the user comes back with it allowed, the app connects by itself. The app waits for Otto's last words to finish playing and never cuts the user off. If the user's turn hears nothing, or the call is on hold, the app connects once the call is quiet again. If the user is talking, or speaks first, their turn connects once before Otto answers. If the user refuses, the next turn does not connect, so the prompt does not come back until Otto runs `connect_adapter` again.
 5. The tool answers with the first read from the existing scan. Otto says what it found: "You're connected. Your car has no trouble codes stored", or each code. If the search or the read is still running after 8 s, the tool says so, and Otto tells the user and calls it again.
 6. On a `SetupStop`, Otto gives the next step that `SetupStop.kt` holds for it. For example:
-	- `NoAdapterFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE.
+	- `NoAdapterFound`: check that the adapter is lit, that the ignition is on, and that the adapter is BLE. A PIN-paired adapter does not work, and a cheap one works if the listing says Bluetooth 4.0, BLE, or works with iPhone.
 	- `CarSilent`: turn the ignition on.
 	- `BluetoothOff` or `LocationOff`: fix the phone setting.
 	- `PermissionMissing`: tap Allow on the call screen. `PermissionInSettings`: allow it in the app settings.
@@ -199,12 +199,12 @@ Without an adapter, Otto still diagnoses from what the user describes, and says 
 
 ### What Otto says about cost and where to buy
 
-Otto names two adapters, one price each, and where to buy them, in at most three short sentences. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase. It uses no technical terms such as GATT, firmware, or bench test, other than an adapter's own name. It may say BLE only as a word a listing shows. A road test in #137 heard Otto take four sentences and say "pending a bench test", so the guide now carries this limit.
+Otto names two adapters, one price each, and where to buy them, in at most three short sentences. Then it stops. Otto does not praise a brand, compare features unasked, or push a purchase. It uses no technical terms such as BLE, GATT, firmware, or bench test, other than an adapter's own name. A road test in #137 heard Otto take four sentences and say "pending a bench test", so the guide now carries this limit.
 
 > "Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them."
 
 - Otto gives how the two differ only when the user asks. The CX can stay plugged in for weeks, and the Veepeak is better unplugged if the car sits for a week. Each note lives once, in `AdapterPicks.kt`, and stays out of the default line.
-- Otto mentions the cheap clones once, as not recommended but working, with limits, and says what the listing must say.
+- Otto mentions the cheap clones once, as not recommended but working, with limits. A buying answer in a call leaves out the listing words. The setup flow states them (#341).
 
 - Otto says "about", because prices drift. The picks table holds the date each price was read.
 - Otto says why it names these two: they work with him on both phones. He says it in the first person, such as "these work with me", by Kevin's rulings of 2026-12-13 on #151 and on #137. That is a fact about Otto, not an advert.
