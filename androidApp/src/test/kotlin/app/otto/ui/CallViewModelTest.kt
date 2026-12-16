@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.otto.ble.BluetoothAccess
-import app.otto.ble.BluetoothRequest
+import app.otto.cartools.BluetoothAccess
+import app.otto.cartools.BluetoothRequest
 import app.otto.model.CarDetails
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode

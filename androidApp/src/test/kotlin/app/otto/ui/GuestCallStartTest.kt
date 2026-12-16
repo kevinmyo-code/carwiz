@@ -12,9 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import app.otto.ble.BluetoothRequest
-import app.otto.car.callCar
-import app.otto.car.guestCall
+import app.otto.cartools.BluetoothRequest
+import app.otto.cartools.callCar
+import app.otto.cartools.guestCall
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.Garage

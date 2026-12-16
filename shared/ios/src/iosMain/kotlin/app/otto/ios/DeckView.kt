@@ -1,0 +1,41 @@
+package app.otto.ios
+
+import app.otto.voice.CallCard
+import app.otto.voice.CardDeck
+import app.otto.voice.GaugeReading
+
+class DeckView internal constructor(val cards: List<CardView>, val front: Int, val shows: Int) {
+    internal constructor(deck: CardDeck) : this(deck.cards.map(::cardView), deck.front, deck.shows)
+}
+
+sealed class CardView
+
+class CodeCardView internal constructor(val code: String, val meaning: String) : CardView()
+
+class GaugeCardView internal constructor(val name: String, val reading: GaugeView) : CardView()
+
+sealed class GaugeView
+
+class GaugeReadView internal constructor(private val reading: GaugeReading.Read) : GaugeView() {
+    val value: String get() = reading.value
+    val unit: String get() = reading.unit
+    val low: String get() = reading.low
+    val high: String get() = reading.high
+
+    fun lit(ticks: Int): Int = reading.lit(ticks)
+}
+
+object GaugeNotReadView : GaugeView()
+
+object GaugeEndedView : GaugeView()
+
+private fun cardView(card: CallCard): CardView = when (card) {
+    is CallCard.TroubleCode -> CodeCardView(card.code, card.meaning)
+    is CallCard.Gauge -> GaugeCardView(card.name, gaugeView(card.reading))
+}
+
+private fun gaugeView(reading: GaugeReading): GaugeView = when (reading) {
+    GaugeReading.NotRead -> GaugeNotReadView
+    GaugeReading.CallEnded -> GaugeEndedView
+    is GaugeReading.Read -> GaugeReadView(reading)
+}

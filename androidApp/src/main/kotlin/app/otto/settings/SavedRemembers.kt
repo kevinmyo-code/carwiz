@@ -1,12 +1,13 @@
 package app.otto.settings
 
 import android.content.SharedPreferences
+import app.otto.voice.StoredCallMemory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class SavedRemembers(private val prefs: SharedPreferences) {
-    private val chosen = MutableStateFlow(prefs.getBoolean(KEY, NEW_INSTALL))
+    private val chosen = MutableStateFlow(prefs.getBoolean(KEY, StoredCallMemory.ON_FOR_A_NEW_INSTALL))
 
     val on: StateFlow<Boolean> = chosen.asStateFlow()
 
@@ -16,7 +17,6 @@ class SavedRemembers(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        const val NEW_INSTALL = true
         private const val KEY = "remember_calls"
     }
 }

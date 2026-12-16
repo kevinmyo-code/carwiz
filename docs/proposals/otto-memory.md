@@ -77,7 +77,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 ## What carwiz already stores
 
 - `SavedCar.scans` keeps every scan of each car: the codes, the readiness monitors, the odometer the car reported, and a freeze frame (`shared/garage/.../Garage.kt:17` and `:21`, `CarScan` in `shared/obd`, the frame since #267).
-- `SavedCar.scanHistory()` turns the scans into a `ScanHistory`, a `shared/model` type: each code's first and last sighting, when it came back, and the odometer span (`CarScanHistory.kt`). `carSnapshot` passes it to Otto (`androidApp/.../car/CarSnapshots.kt:35`), and the brief lists at most 3 codes in 700 characters (`OttoBrief.kt:190`, `ScanHistoryFacts.kt:15-16`).
+- `SavedCar.scanHistory()` turns the scans into a `ScanHistory`, a `shared/model` type: each code's first and last sighting, when it came back, and the odometer span (`CarScanHistory.kt`). `carSnapshot` passes it to Otto (`shared/cartools/.../CarSnapshots.kt:35`), and the brief lists at most 3 codes in 700 characters (`OttoBrief.kt:190`, `ScanHistoryFacts.kt:15-16`).
 - `SavedCar.maintenance` is the maintenance log. Otto writes to it during a call with the `log_service` tool.
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.
@@ -130,7 +130,7 @@ data class CarRecall(val facts: List<AboutCar>, val issues: List<OpenIssue>, val
 - `Recall` replaces today's `Recall(facts, openIssues)`. A file that cannot be read is `Unreadable`, never an empty list, so Otto can say he cannot see his notes. This is the LEGION failure above. With "Remember between calls" off, `recall()` returns `Off` without reading the file, and the brief sends no memory lines.
 - `MemoryBook` holds the memories, the call notes, and a ledger of calls, `Map<Instant, DistillState>`, where the state is `Pending(attempts)`, `Done`, `Skipped(reason)` for a call too short to read or deleted, or `GaveUp(reason)` after 3 failures. It reads and writes one file through a `MemoryFile` port, the same shape as `PastCallsFile`.
 - `Known.unread` lists the calls that are `Pending` or `GaveUp`. A failed distil must not read as "nothing to remember". The brief then says the last call's notes are not ready, and the screen says Otto couldn't take notes from the call on that date.
-- `MemoryRecall` implements `Memory` and replaces `NothingRemembered` in `VendorWiring.kt:137`. The iPhone build keeps `NothingRemembered` in `OttoPhone.kt` until a slice wires it.
+- `MemoryRecall` implements `Memory` and replaces `NothingRemembered` in `VendorWiring.kt:137`. The iPhone build kept `NothingRemembered` in `OttoPhone.kt` until the iPhone memory slice wired `StoredCallMemory` there.
 
 ### The summariser, behind a port
 
@@ -219,7 +219,7 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
-- A call with fewer than 2 lines from the user is `Skipped`.
+- Decided, Kevin 2026-12-15, on #196: a call is `Skipped` unless the user said at least one line of 4 or more words. A word is a run of characters between spaces that holds a letter or a digit. One real sentence, such as "the passenger side heat doesn't work", is enough. Pocket dials and a bare "hello?" are still skipped. This replaces the rule that skipped a call with fewer than 2 lines from the user.
 - A call that touched a guest car is `Skipped`, so a friend's car never becomes a fact about the user. So is a call whose garage car changed between its start and its end, such as a car deleted mid-call or a first car set up in the call. `PastCall.garageCar` holds `Own`, `NoCar`, `Guest`, or `Changed`, read at the start of the call and checked at its end.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Decided, Kevin 2026-12-15, on #327: turning the switch off discards the calls still waiting. It stops a running distil and marks every `Pending` call `Skipped`, so a call saved before that is never distilled. If the memory file cannot be read, it marks nothing and sets nothing aside, so turning the switch off never replaces a damaged file.
@@ -362,7 +362,7 @@ As built:
 1. Call-window digests. Each call's 5 minutes of samples become a digest at hang-up, so Otto can answer "what was the voltage last time we talked?" No background work.
 2. The background sampler, with #53, then drive digests, `driveTrends`, and `read_drive_history`. That is an eleventh tool, so measure prompt tokens.
 3. "Remember that" and "forget that" in a call, read off the user's words in code, as LEGION's `RememberAsk` does.
-4. The iPhone app: wire `MemoryRecall` in `OttoPhone.kt`, with a file port in `shared/ios`.
+4. The iPhone app: done in the iPhone memory slice. `OttoPhone.kt` wires `StoredCallMemory` with file ports in `shared/ios`, and the SwiftUI app has the switch and the memory screen. The iPhone's Past calls forgets a deleted call's notes, as on Android. The car delete and Delete my data wait for the iPhone's garage and Delete my data. See [the iOS build](../ios.md#not-built-yet).
 5. Checkpoint 3: sync memory and drive history. Deletes need tombstones then, which LEGION's hard delete did not have (ADR 0075, "Consequences").
 
 ## Risks

@@ -30,8 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
-import app.otto.car.callCar
-import app.otto.car.guestCall
+import app.otto.cartools.callCar
+import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.model.CarId
@@ -40,6 +40,7 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
+import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.callPermissions
@@ -147,7 +148,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
-                    route == Route.Memory -> MemoryRoute(memory, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                    route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
                         onSave = { name, vin ->
                             viewModel.addCar(name, vin)

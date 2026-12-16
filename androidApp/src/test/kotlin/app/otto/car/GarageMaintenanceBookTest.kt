@@ -1,5 +1,8 @@
 package app.otto.car
 
+import app.otto.cartools.GarageCarTools
+import app.otto.cartools.GarageMaintenanceBook
+import app.otto.cartools.carSnapshot
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.GarageStore
@@ -13,7 +16,6 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.voice.AdapterSeen
-import app.otto.voice.GarageCarTools
 import app.otto.voice.KnownIssues
 import app.otto.voice.ModelEvent
 import app.otto.voice.NoAdapterSetup

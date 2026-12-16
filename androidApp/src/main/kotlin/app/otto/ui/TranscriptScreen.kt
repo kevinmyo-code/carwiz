@@ -26,6 +26,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.PastCall
 import app.otto.voice.PastLine
 import app.otto.voice.TranscriptLine.Who
+import app.otto.voice.callTime
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 

@@ -4,11 +4,17 @@ enum OttoIcon: String {
     case app = "ic_app"
     case back = "ic_back"
     case chat = "ic_chat"
+    case delete = "ic_delete"
     case dial = "ic_otto_dial"
+    case engine = "ic_engine"
+    case gauge = "ic_gauge"
     case mute = "ic_mute"
     case hangUp = "ic_hang_up"
+    case history = "ic_history"
+    case next = "ic_next"
     case photo = "ic_photo"
     case send = "ic_send"
+    case settings = "ic_settings"
     case speaker = "ic_speaker"
 }
 

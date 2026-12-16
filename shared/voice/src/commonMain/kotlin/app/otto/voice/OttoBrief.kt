@@ -165,7 +165,7 @@ object OttoBrief {
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
         add("Car facts for this call:")
-        addAll(carLines(car, units, zone))
+        addAll(carLines(car, adapter, units, zone))
         add(adapterLine(adapter))
         (car as? CarSnapshot.Scanned)?.let { SavedFrameFacts.line(it.savedFrame, it.asOf, zone) }?.let(::add)
         add(knownIssues)
@@ -174,11 +174,11 @@ object OttoBrief {
         addAll(MemoryFacts.lines(recall, car.id, zone))
     }.joinToString("\n")
 
-    private fun carLines(car: CarSnapshot, units: Units, zone: TimeZone): List<String> = when (car) {
+    private fun carLines(car: CarSnapshot, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> listOf("- The user has no car in the app yet. This call sets up their first car.") + CarSetupFacts.lines(firstCar, units, zone)
         is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
-        is CarSnapshot.Scanned -> scannedLines(car, units, zone)
+        is CarSnapshot.Scanned -> scannedLines(car, adapter, units, zone)
     }
 
     private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
@@ -194,11 +194,11 @@ object OttoBrief {
         is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now."
     }
 
-    private fun scannedLines(car: CarSnapshot.Scanned, units: Units, zone: TimeZone): List<String> = buildList {
+    private fun scannedLines(car: CarSnapshot.Scanned, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = buildList {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
-        addAll(ScanFacts.lines(car.codes, car.notRead))
+        addAll(ScanFacts.lastScanLines(car.codes, car.notRead, live = adapter is AdapterSeen.ConnectedNow))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }
