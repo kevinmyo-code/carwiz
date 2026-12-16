@@ -37,21 +37,21 @@ A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does,
 
 ## How it builds
 
-There is no Mac. iOS builds run on [Codemagic](https://codemagic.io), from `codemagic.yaml` at the root of the repository. GitHub Actions does not build iOS, because its macOS minutes cost ten times its Linux minutes against the private repository's allowance.
+There is no Mac. The iPhone app builds on GitHub Actions, in the `ios` workflow in `.github/workflows/ios.yml`, on a hosted macOS runner. The repository is public, so those minutes are free. Codemagic ran this build until 2026-12-16, when the personal account used up its free macOS minutes (494 of 250). `codemagic.yaml` still holds the same build, for the day billing is turned on.
 
-The `ios-simulator` workflow does these steps.
+Both run `iosApp/scripts/build_simulator.sh`, which does these steps.
 
 1. Installs XcodeGen, then generates `iosApp/Otto.xcodeproj` from `iosApp/project.yml`. The project and `Info.plist` are generated, never committed.
-2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
-3. Starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
+2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The script saves the whole `xcodebuild` output as `xcodebuild.log`. When the build fails, it prints each error and deprecation warning from that log, with the three lines after it.
+3. Checks that every recorded clip is in the app bundle.
 
-The workflow runs on a push to `dev`, or to a `feat/`, `fix/`, `refactor/`, `docs/`, `ci/`, `test/`, `chore/` or `claude/` branch, that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. The merge rule needs this build on every pull request that changes `shared/`, so a new branch prefix goes into the list in `codemagic.yaml`. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
+Then `iosApp/scripts/screenshots.sh` starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open. A failed screenshot step does not fail the build.
 
-Not checked: whether Codemagic skips a build started by hand when the push changed none of those paths. If the first manual build is skipped, remove the `when` block from `codemagic.yaml`, start the build, and put the block back.
+The `ios` workflow runs on every pull request and every push to `dev` that changes `iosApp/`, `shared/`, the Gradle build, or the workflow. The log and the screenshots are the `ios-simulator` artifact of the run. To build any branch by hand, run the workflow from the Actions tab, or with `gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/ios.yml/dispatches -f ref=dev -f inputs[ref]=<branch>`. The Linux `checks` workflow still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
 ## Codemagic minutes
 
-Codemagic's free plan for a personal account gives 500 build minutes a month on an M2 Mac mini (from general knowledge, not checked for this account). Estimated cost per build, not measured yet:
+Codemagic's free plan for a personal account gives 250 build minutes a month on an M2 Mac mini, as the account's billing page showed on 2026-12-16. Estimated cost per build, not measured yet:
 
 | Build | Minutes |
 | --- | --- |
@@ -87,7 +87,7 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 
 The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
-The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
 
 - On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
 - The next call plays a recorded pickup, not a chime or a spoken line.
