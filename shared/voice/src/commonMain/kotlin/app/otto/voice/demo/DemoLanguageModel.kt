@@ -2,7 +2,6 @@ package app.otto.voice.demo
 
 import app.otto.voice.CarSnapshot
 import app.otto.voice.LanguageModel
-import app.otto.voice.Memory
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
@@ -11,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 class DemoLanguageModel : LanguageModel {
-    override suspend fun warmUp(memory: Memory) = Unit
+    override suspend fun warmUp() = Unit
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
         answerFor(request).split(" ").forEachIndexed { index, word ->

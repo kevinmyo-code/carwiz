@@ -19,7 +19,7 @@ class DriveAlertAnswerTest {
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools(), watch: DriveCallWatch = DriveCallWatch()) =
-        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }, watch)
+        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }, watch)
 
     @Test
     fun aDriveTurnIsOneRoundWithNoToolsThatStartsWithTheDriveRule() = runTest {

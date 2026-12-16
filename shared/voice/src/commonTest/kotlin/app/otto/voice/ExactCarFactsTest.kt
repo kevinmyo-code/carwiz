@@ -122,7 +122,7 @@ class ExactCarFactsTest {
 
     @Test
     fun theInstructionsSayAWeakPointOfAnyCarIsCommonlyReportedNeverADiagnosisAndNameItsSource() {
-        val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
+        val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
         listOf(
             "You may mention a well-known weak point of an engine or chassis, on the user's car or any car the user names",
             "say it as commonly reported on that engine or chassis, never as a diagnosis of a car",

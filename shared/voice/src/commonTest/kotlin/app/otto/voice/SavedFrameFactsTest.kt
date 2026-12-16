@@ -85,7 +85,7 @@ class SavedFrameFactsTest {
 
     @Test
     fun theBriefAnswersWhatTheCarWasDoingFromTheSavedFrameWithNoAdapter() {
-        val brief = OttoBrief.instructions(Units.UsCustomary, gtiWithACatalystCode)
+        val brief = OttoBrief.compose(BriefState(gtiWithACatalystCode, AdapterSeen.Never, Units.UsCustomary)).text
         assertTrue("When no adapter is connected and the car facts give a saved freeze frame" in brief, brief)
         assertTrue("do not say that live data is missing or offer to connect" in brief, brief)
     }

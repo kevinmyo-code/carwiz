@@ -16,7 +16,14 @@ workflows:
         - push
       branch_patterns:
         - pattern: dev
-        - pattern: feat/ios-*
+        - pattern: feat/*
+        - pattern: fix/*
+        - pattern: refactor/*
+        - pattern: docs/*
+        - pattern: ci/*
+        - pattern: test/*
+        - pattern: chore/*
+        - pattern: claude/*
       cancel_previous_builds: true
     when:
       changeset:
@@ -51,6 +58,8 @@ workflows:
             grep -E "error:|warning: .*deprecated" -A3 "$log" || true
           fi
           exit "$status"
+      - name: Check every recorded clip is in the app bundle
+        script: python3 iosApp/scripts/check_bundled_clips.py iosApp/build/Build/Products/Debug-iphonesimulator/Otto.app
       - name: Take screenshots in dark and light
         script: bash iosApp/scripts/screenshots.sh "$CM_EXPORT_DIR/screenshots"
         ignore_failure: true

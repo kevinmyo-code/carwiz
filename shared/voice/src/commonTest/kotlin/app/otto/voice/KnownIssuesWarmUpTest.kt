@@ -80,7 +80,7 @@ class KnownIssuesWarmUpTest {
         issues.want(gtiNotSetUp)
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(saveM3), listOf(saveM3), listOf(ModelEvent.Text("Saved."))))
         val tools = FakeCarTools(mapOf("save_car_details" to "Saved make BMW, model M3, year 2011."), snapshot = gtiNotSetUp, carAfter = mapOf("save_car_details" to m3Car))
-        ModelAndTools(model, tools, issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).words()
+        ModelAndTools(model, tools, issues, FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("A 2011 BMW M3.")).words()
         runCurrent()
         assertEquals(listOf(m3), knowledge.asked)
     }
@@ -97,8 +97,8 @@ class KnownIssuesWarmUpTest {
         val issues = looking(FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = KnownIssues.WAIT_FOR_LOOKUP.inWholeMilliseconds + 1_000))
         issues.want(m3Car)
         assertEquals(
-            "Still loading: the records for the 2011 BMW M3 are not here yet. This does not mean the car has no recalls. Say you " +
-                "are checking, and call this again in a moment.",
+            "Still loading: the records for the 2011 BMW M3 are not here yet. This does not mean the car has no recalls. For now, " +
+                "say you are still checking them, and call this again in a moment.",
             answer(issues),
         )
     }

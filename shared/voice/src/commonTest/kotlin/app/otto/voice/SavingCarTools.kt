@@ -15,6 +15,8 @@ class SavingCarTools(
 
     override fun adapter() = AdapterSeen.Never
 
+    override fun units() = Units.UsCustomary
+
     override fun live() = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues) =

@@ -23,7 +23,6 @@ class OttosEchoTailTest {
             speechToText,
             answerer,
             SentenceSpeech(FakeTextToSpeech(clock), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
-            FakeMemory(),
             timer,
         )
 

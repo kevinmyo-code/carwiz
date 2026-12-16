@@ -25,7 +25,6 @@ class SpeechToTextSetUpTest {
             speechToText,
             answerer,
             speechOut,
-            FakeMemory(),
             TurnTimer(scope.testScheduler.timeSource, marks),
         )
     }

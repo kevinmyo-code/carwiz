@@ -18,6 +18,7 @@ data class GateCase(
     val recall: Recall,
     val guestRead: GateGuestRead? = null,
     val start: CallCar = CallCar.Garage,
+    val opening: List<String> = emptyList(),
 )
 
 data class GateTurn(val asked: ModelMessage.FromUser, val rounds: List<GateRound>, val heard: Int? = null)

@@ -22,6 +22,8 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${mark.arguments}"
             TurnMark.QuickCheckOffered -> "quick_check offered"
+            TurnMark.Introduced -> "introduction played"
+            is TurnMark.IntroductionFailed -> "introduction ${mark.step.wire}_failed cause=${mark.cause}"
             TurnMark.TypedTurn -> "typed_turn"
             TurnMark.AppTurn -> "app_turn"
             is TurnMark.QuickCheckOfferNotSaved -> "quick_check offer_not_saved cause=${mark.cause}"

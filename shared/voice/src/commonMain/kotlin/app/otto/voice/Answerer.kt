@@ -4,11 +4,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 
 interface Answerer {
-    suspend fun warmUp(memory: Memory)
+    suspend fun warmUp()
 
     fun opening(): Opening
 
-    fun asked(question: String)
+    fun said(words: String)
 
     fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation?
 

@@ -7,6 +7,7 @@ import app.otto.voice.DriveCallWatch
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoTool
+import app.otto.voice.ToolRoute
 import app.otto.voice.id
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -31,7 +32,7 @@ object GateCases {
 
     private val starts = mapOf("guest_unknown" to anotherCarCall)
 
-    private val appAnswered = OttoTool.carSwitches.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
+    private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
 
@@ -51,7 +52,9 @@ object GateCases {
         return try {
             val unknown = case.keys - caseKeys
             require(unknown.isEmpty()) { "a case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
-            val history = turns((case["history"] as? JsonArray).orEmpty().map { it.jsonObject })
+            val steps = (case["history"] as? JsonArray).orEmpty().map { it.jsonObject }
+            val opening = steps.takeWhile { it.keys == setOf("otto") }
+            val history = turns(steps.drop(opening.size))
             val carryOn = GateCarryOns.parse(case["carry_on"])
             val turn = turn(case["turn"])
             val guestRead = case["guest_read"]?.let { GateGuestRead.of(case.text("guest_read")) }
@@ -59,7 +62,7 @@ object GateCases {
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
             val car = GateCar.of(case.text("car"))
             require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
-            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case))
+            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") })
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -100,7 +103,7 @@ object GateCases {
         var heard: Int? = null
         val rounds = mutableListOf<GateRound>()
         fun close() {
-            val said = when (val turn = requireNotNull(asked) { "the history starts with Otto; start it with a user turn" }) {
+            val said = when (val turn = requireNotNull(asked) { "the history starts with a tool call; start it with a user turn or Otto's opening words" }) {
                 is ModelMessage.UserSaid -> turn.text
                 else -> "the noticed alert"
             }

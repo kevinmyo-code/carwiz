@@ -31,6 +31,8 @@ class SentenceSpeech(
 
     override fun greeting(opening: Opening): Greeting = clips.greeting(opening)
 
+    override fun introduction(opening: Opening): Greeting = clips.introduction(opening)
+
     override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) = when (line) {
         is OttoLine.Recorded -> {
             val heardIn = speaker.untilQuiet

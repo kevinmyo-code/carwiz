@@ -1,6 +1,5 @@
 package app.otto.gemini
 
-import app.otto.model.Units
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CarSnapshot
 import app.otto.voice.LiveBlock
@@ -8,14 +7,13 @@ import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
-import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.Recall
+import app.otto.voice.askedAbout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -27,7 +25,7 @@ class GeminiToldNoteTest {
 
     private fun response(answered: ModelMessage.ToolAnswered): JsonObject {
         val conversation = listOf(ModelMessage.UserSaid("It's at 48,200."), ModelMessage.ToolCalled(save), answered)
-        val body = GeminiTextRequest.body(ModelRequest(CarSnapshot.NoCar, AdapterSeen.Never, "", conversation, live, TimeZone.UTC), Recall.Known.Nothing, emptyMap(), Units.UsCustomary)
+        val body = GeminiTextRequest.body(askedAbout(CarSnapshot.NoCar, AdapterSeen.Never, conversation, live, Recall.Known.Nothing, knownIssues = ""), emptyMap())
         val parts = body.getValue("contents").jsonArray.flatMap { it.jsonObject.getValue("parts").jsonArray }.map { it.jsonObject }
         return parts.single { "functionResponse" in it }.getValue("functionResponse").jsonObject.getValue("response").jsonObject
     }

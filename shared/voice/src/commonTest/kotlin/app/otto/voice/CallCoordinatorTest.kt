@@ -20,7 +20,6 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         call.coordinator.call()
         assertEquals(0L, call.speechOut.pickedUpAtMs)
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
-        assertEquals(FakeMemory().recall(), call.answerer.recalled)
         assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
         assertTrue(call.speechToText.sent.isNotEmpty())
         assertEquals(CallState.Ended, call.coordinator.state.value)
@@ -251,9 +250,8 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             ScriptedVoice(quiet(12_000)),
             turns,
             FakeSpeechToText(clock, heard = listOf("")),
-            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }),
+            ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }),
             FakeSpeechOut(clock),
-            FakeMemory(),
             timer,
         )
         launch {

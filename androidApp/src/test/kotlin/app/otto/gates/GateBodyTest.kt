@@ -145,6 +145,20 @@ class GateBodyTest {
     }
 
     @Test
+    fun ottosOpeningWordsBeforeTheFirstUserTurnAreReplayedAsTheAppSaysThem() {
+        val history = """[
+            {"otto": "Hi, I'm Otto."},
+            {"otto": "What do you drive?"},
+            {"user": "A Civic."},
+            {"otto": "Got it."}
+        ]"""
+        val turns = contents(GateBody.of(case(history))).drop(1)
+        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertEquals(listOf("Hi, I'm Otto.", "What do you drive?"), texts(turns[0]))
+        assertEquals("A Civic.", texts(turns[1]).first())
+    }
+
+    @Test
     fun aParallelStepIsReplayedAsOneModelContentOfCallsThenOneUserContentOfAnswersInCallOrder() {
         val history = """[
             {"user": "Is my catalytic converter bad?"},
