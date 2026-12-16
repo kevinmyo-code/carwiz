@@ -81,6 +81,16 @@ The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. 
 
 Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
 
+## Recorded clips and the introduction
+
+The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
+
+The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+
+- On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
+- The next call plays a recorded pickup, not a chime or a spoken line.
+- A slow answer plays a recorded filler, such as "One sec."
+
 ## Not built yet
 
 - The Car screen. A car row selects the car and goes to Home.
@@ -93,7 +103,6 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
-- Recorded clips. iOS uses the same placeholder stand-ins as Android.
 - Photos. The Photo key shows but cannot be tapped.
 - The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.

@@ -17,6 +17,7 @@ import app.otto.voice.CardDeck
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.DistillJob
+import app.otto.voice.FixedClips
 import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
@@ -31,7 +32,6 @@ import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
-import app.otto.voice.demo.PlaceholderClips
 import app.otto.voice.demo.SilentTextToSpeech
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
@@ -60,7 +60,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, http, it) }
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screen = MainScope()
-    private val clips = ClipPicker(PlaceholderClips, Random.Default)
+    private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
+    private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
@@ -142,8 +143,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
 
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
-        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice)
+        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
+        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro)
     }
 
     private fun storedMemory(): CallMemory? {
