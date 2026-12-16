@@ -9,7 +9,7 @@ internal object KnownIssuesGlance {
     fun notLookedUp(details: CarDetails): String = "$LABEL: not looked up, because ${VehicleKey.notKnownYet(details)}."
 
     fun of(vehicle: VehicleKey, lookup: KnowledgeLookup?): String = when (lookup) {
-        null -> "$LABEL for the ${vehicle.spoken}: still loading. $NOT_NONE"
+        null, KnowledgeLookup.Loading -> "$LABEL for the ${vehicle.spoken}: still loading. $NOT_NONE"
         is KnowledgeLookup.Found -> found(vehicle, lookup.pack)
         KnowledgeLookup.NotMatched -> "$LABEL: NHTSA lists no ${vehicle.spoken}, so there are no records to check."
         is KnowledgeLookup.Unavailable ->
