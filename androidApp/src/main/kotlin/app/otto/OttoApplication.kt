@@ -170,7 +170,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val folder = MemoryFolder(filesDir, memoryWork)
         val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
         val knownCars = KnownCars { garage.load().car(it) != null }
-        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log)
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageNameBook(garage))
         return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 

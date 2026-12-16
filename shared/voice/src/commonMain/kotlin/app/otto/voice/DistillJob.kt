@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.UserName
+import app.otto.voice.demo.NoNameBook
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
@@ -12,6 +14,7 @@ class DistillJob(
     private val cars: KnownCars,
     private val onACall: () -> Boolean,
     private val log: VoiceLog,
+    private val names: NameBook = NoNameBook,
 ) {
     private val lock = Mutex()
 
@@ -38,6 +41,7 @@ class DistillJob(
         return when (val distilled = ask(call, known)) {
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
+                    distilled.name?.let { keepName(it) }
                     log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
                 }
                 DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
@@ -48,6 +52,15 @@ class DistillJob(
             is Distilled.Skipped -> book.skipped(started, distilled.reason).also { log.write("distil skipped call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
             is Distilled.Failed -> book.failed(started, distilled.reason).also { log.write("distil failed call=${started.toEpochMilliseconds()} reason=${distilled.reason}") }
         }
+    }
+
+    private suspend fun keepName(name: UserName) = try {
+        names.save(name)
+        log.write("user name saved from distil: ${if (name is UserName.Known) "known" else "declined"}")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write("user name not saved from distil: ${e::class.simpleName}")
     }
 
     private suspend fun ask(call: PastCall, known: List<Remembered>): Distilled = try {

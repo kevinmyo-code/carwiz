@@ -10,7 +10,6 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
-import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -398,9 +397,8 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsNameEveryToolOttoIsGivenButTheNameToolWhichOnlyTheUnsavedNamesFactNames() {
-        (OttoTool.entries - OttoTool.SaveUserName).forEach { assertTrue(it.toolName in instructions, it.toolName) }
-        assertTrue(OttoTool.SaveUserName.toolName in UserNameTool.line(UserName.NotAsked)!!)
+    fun theInstructionsNameEveryToolOttoIsGiven() {
+        OttoTool.entries.forEach { assertTrue(it.toolName in instructions, it.toolName) }
     }
 
     @Test

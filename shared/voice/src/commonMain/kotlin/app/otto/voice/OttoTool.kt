@@ -112,13 +112,6 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
             )
         },
     ),
-    SaveUserName(
-        "save_user_name",
-        ToolRoute.UserName,
-        "Save the name the user wants you to call them, or that they would rather not give one. Also save a new name when " +
-            "the user asks you to call them something else.",
-        { UserNameTool.parameters },
-    ),
     UseAnotherCar(
         "use_another_car",
         ToolRoute.Switch(CarSwitch.AnotherCar),

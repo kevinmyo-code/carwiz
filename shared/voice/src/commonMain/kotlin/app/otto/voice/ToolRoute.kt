@@ -12,8 +12,6 @@ sealed interface ToolRoute {
     data object Feedback : ToolRoute
 
     data object WatchDrive : ToolRoute
-
-    data object UserName : ToolRoute
 }
 
 enum class CarTask { SummarizeLiveData, SaveCarDetails, LogService, ReadFreezeFrame, ReadMonitorTests, ConnectAdapter, FindObdPort, LookUpKnownIssues }
