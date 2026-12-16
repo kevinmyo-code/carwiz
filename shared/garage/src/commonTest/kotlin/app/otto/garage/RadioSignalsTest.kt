@@ -54,10 +54,17 @@ class RadioSignalsTest {
     fun answeredWaitsForThePromptAndReadsThePermissionAfterIt() = runTest {
         var permission = RadioPermission.NotAsked
         val signals = RadioSignals { permission }
-        val answer = async { signals.answered() }
+        val answer = async { signals.answered(within = 60.seconds) }
         delay(30.seconds)
         permission = RadioPermission.Refused
         signals.powered(RadioPower.Off)
-        assertEquals(RadioPermission.Refused, answer.await())
+        assertEquals(RadioAnswer.Given(RadioPermission.Refused), answer.await())
+    }
+
+    @Test
+    fun answeredReportsAnUnansweredPromptWhenItsTimeRunsOut() = runTest {
+        val signals = RadioSignals { RadioPermission.NotAsked }
+        assertEquals(RadioAnswer.Unanswered(60.seconds), signals.answered(within = 60.seconds))
+        assertEquals(60.seconds.inWholeMilliseconds, testScheduler.currentTime)
     }
 }

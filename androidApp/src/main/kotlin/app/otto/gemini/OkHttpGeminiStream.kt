@@ -12,8 +12,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +50,18 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         counted = asked.id
     }
 
-    override fun events(model: String, body: JsonObject): Flow<JsonObject> = flow {
+    override fun events(model: String, body: JsonObject): Flow<JsonObject> = answer(model, body)
+        .map<JsonObject, Delivery> { Delivery.Event(it) }
+        .catch { emit(Delivery.Failed(it)) }
+        .flowOn(Dispatchers.IO)
+        .map { delivery ->
+            when (delivery) {
+                is Delivery.Event -> delivery.event
+                is Delivery.Failed -> throw delivery.cause
+            }
+        }
+
+    private fun answer(model: String, body: JsonObject): Flow<JsonObject> = flow {
         val asked = turn
         val call = client.newCall(request(model, body, asked))
         coroutineScope {
@@ -62,7 +75,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
                 cancelOnStop.cancel()
             }
         }
-    }.flowOn(Dispatchers.IO)
+    }
 
     private suspend fun send(request: Request): Answer {
         val call = client.newCall(request)
@@ -114,6 +127,12 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         .build()
 
     private class Answer(val status: Int, val body: String)
+
+    private sealed interface Delivery {
+        class Event(val event: JsonObject) : Delivery
+
+        class Failed(val cause: Throwable) : Delivery
+    }
 
     private companion object {
         val JSON = "application/json".toMediaType()
