@@ -43,15 +43,33 @@ class GarageIntroBookTest {
     }
 
     @Test
-    fun aGarageFileFromBeforeTheIntroductionIsDueIt() = runTest {
-        file.text = """{"cars":[{"id":"civic","name":"Civic"}],"selected":"civic"}"""
+    fun aNewInstallThatAddsACarBeforeItsFirstCallIsStillDueAfterARestart() = runTest {
+        SavedGarage(GarageStore(file, setAside = {})).update { it.add(CarId("civic"), "Civic") }
         assertTrue(book().due())
     }
 
     @Test
-    fun anUnreadableIntroductionMarkIsDueAgainAndTheCarsStillLoad() = runTest {
-        file.text = """{"cars":[{"id":"civic","name":"Civic"}],"introduced":"yes"}"""
+    fun aGarageFileFromBeforeTheIntroductionWithACarIsAnExistingUserAndIsNotDueIt() = runTest {
+        file.text = """{"cars":[{"id":"civic","name":"Civic"}],"selected":"civic"}"""
+        assertFalse(book().due())
+    }
+
+    @Test
+    fun aGarageFileFromBeforeTheIntroductionWithNoCarIsDueIt() = runTest {
+        file.text = """{"cars":[]}"""
         assertTrue(book().due())
+    }
+
+    @Test
+    fun anUnreadableIntroductionMarkCountsAsIntroducedWhenTheGarageHoldsACarAndTheCarsStillLoad() = runTest {
+        file.text = """{"cars":[{"id":"civic","name":"Civic"}],"introduced":"yes"}"""
+        assertFalse(book().due())
         assertEquals(listOf("Civic"), SavedGarage(GarageStore(file, setAside = {})).load().cars.map { it.name })
+    }
+
+    @Test
+    fun anUnreadableIntroductionMarkWithNoCarLeavesTheIntroductionDue() = runTest {
+        file.text = """{"cars":[],"introduced":"yes"}"""
+        assertTrue(book().due())
     }
 }

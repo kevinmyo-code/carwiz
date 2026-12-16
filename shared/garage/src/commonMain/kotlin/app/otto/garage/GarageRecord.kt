@@ -28,14 +28,13 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 internal data class GarageRecord(
     val cars: List<CarRecord>,
     val selected: String? = null,
     val adapters: Map<String, AdapterRecord> = emptyMap(),
-    val introduced: Boolean = false,
+    val introduced: Boolean,
 ) {
     fun garage() = Garage(cars.map(CarRecord::car), selected?.let { SelectedCar.Own(CarId(it)) }, adapters.mapValues { it.value.profile() }, introduced)
 
@@ -54,7 +53,7 @@ private class LooseGarageRecord(
     val cars: List<CarRecord>,
     val selected: JsonElement = JsonNull,
     val adapters: JsonElement = JsonObject(emptyMap()),
-    val introduced: JsonElement = JsonPrimitive(false),
+    val introduced: JsonElement = JsonNull,
 )
 
 internal fun Json.decodeGarage(text: String): DecodedGarage {
@@ -71,7 +70,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
         .orEmpty()
         .mapNotNull { (address, element) -> optional("adapter $address", element, AdapterRecord.serializer())?.let { address to it } }
         .toMap()
-    val introduced = optional("introduction", loose.introduced, Boolean.serializer()) ?: false
+    val introduced = optional("introduction", loose.introduced, Boolean.serializer().nullable) ?: loose.cars.isNotEmpty()
     dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
     return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced), dropped)
 }
