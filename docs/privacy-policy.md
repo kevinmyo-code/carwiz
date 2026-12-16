@@ -226,7 +226,7 @@ It does not delete:
 
 Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, with your cars and their scans, your adapters, and your settings. Otto keeps your call transcripts, its notes from your calls, and the debug log out of both the backup and the transfer to a new phone. A call or a note that you deleted, or that expired, never comes back. So a new phone starts with no notes, even when you restore your garage. The debug log, which can hold your adapter's Bluetooth address, never leaves the phone this way.
 
-The iPhone keeps your garage, your adapters, your call transcripts, and Otto's notes out of iCloud backup. [KEVIN: Android backs up the garage. Say if the iPhone should too.]
+The iPhone does the same in its iCloud backup and its backup to a computer. It backs up your garage, with your cars and their scans, your adapters, and your settings, and keeps your call transcripts and Otto's notes out.
 
 Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
 

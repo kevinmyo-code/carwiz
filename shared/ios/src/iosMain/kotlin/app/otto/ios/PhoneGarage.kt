@@ -55,7 +55,7 @@ class PhoneGarage internal constructor(
     private val notesNotCleared = MutableStateFlow<Long?>(null)
     private var forgetsFailed = 0L
     private var scanWork: Job? = null
-    private val folder = PhoneFolder.unbackedUp(GARAGE)
+    private val folder = PhoneFolder.backedUp(GARAGE)
     private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
