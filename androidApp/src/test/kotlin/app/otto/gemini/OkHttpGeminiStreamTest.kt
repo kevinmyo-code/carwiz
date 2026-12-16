@@ -2,6 +2,8 @@ package app.otto.gemini
 
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.VoiceLog
+import java.io.IOException
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -11,6 +13,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -141,6 +145,27 @@ class OkHttpGeminiStreamTest {
     }
 
     @Test
+    fun aStreamCutAfterTheFirstEventDeliversThatEventBeforeTheFailure() = runBlocking {
+        val first = "data: {\"n\": 1}\n\n"
+        server.enqueue(
+            MockResponse().setBody(first).setHeader("Content-Length", first.length * 2)
+                .setBodyDelay(BODY_DELAY_MS, TimeUnit.MILLISECONDS).setSocketPolicy(SocketPolicy.DISCONNECT_AT_END),
+        )
+        val collector = Executors.newSingleThreadExecutor()
+        try {
+            val got = mutableListOf<JsonObject>()
+            val collecting = async(collector.asCoroutineDispatcher()) { runCatching { stream.events("gemini-test", body).collect { got += it } } }
+            received()
+            collector.execute { Thread.sleep(BUSY_MS) }
+            val ended = collecting.await()
+            assertEquals(listOf("1"), got.map { it.getValue("n").jsonPrimitive.content })
+            assertTrue(ended.exceptionOrNull() is IOException, ended.toString())
+        } finally {
+            collector.shutdownNow()
+        }
+    }
+
+    @Test
     fun aWarmUpThatGetsNoAnswerStopsWhenItsCallerStops() = runBlocking {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val warming = launch(Dispatchers.Default) { stream.warmUp() }
@@ -200,6 +225,8 @@ class OkHttpGeminiStreamTest {
         const val QUICK_MS = 3_000L
         const val WARM_START_MS = 300L
         const val TAIL_BYTES = 400
+        const val BODY_DELAY_MS = 300L
+        const val BUSY_MS = 1_500L
         const val OVER_LIMIT = "{\"turns_today\": 40, \"daily_turn_limit\": 40}"
     }
 }
