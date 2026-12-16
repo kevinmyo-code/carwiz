@@ -85,6 +85,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets.getByName("test").resources.directories += "../shared/gemini/src/commonTest/fixtures"
 }
 
 kotlin {
