@@ -14,7 +14,7 @@ import kotlinx.coroutines.channels.Channel
 internal class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
     val received = Channel<ByteArray>(Channel.UNLIMITED)
     val connected = CompletableDeferred<Boolean>()
-    val mtu = CompletableDeferred<Int>()
+    val mtu = CompletableDeferred<Int?>()
     val discovered = CompletableDeferred<Boolean>()
     val notifying = CompletableDeferred<Int>()
 
@@ -24,18 +24,29 @@ internal class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
 
     private val writeAck = AtomicReference(CompletableDeferred<Int>())
 
-    fun expectWrite(): CompletableDeferred<Int> = CompletableDeferred<Int>().also(writeAck::set)
+    fun expectWrite(): CompletableDeferred<Int> = CompletableDeferred<Int>().also {
+        writeAck.set(it)
+        if (disconnected) it.complete(BluetoothGatt.GATT_FAILURE)
+    }
 
     override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
         log.write(LogTopic.Ble, "state status=$status newState=$newState")
         if (newState == BluetoothProfile.STATE_CONNECTED) {
             connected.complete(status == BluetoothGatt.GATT_SUCCESS)
         } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-            disconnected = true
-            connected.complete(false)
-            discovered.complete(false)
-            received.close()
+            failEverythingPending()
         }
+    }
+
+    private fun failEverythingPending() {
+        disconnected = true
+        log.write(LogTopic.Ble, "disconnected, failing every pending operation")
+        connected.complete(false)
+        mtu.complete(null)
+        discovered.complete(false)
+        notifying.complete(BluetoothGatt.GATT_FAILURE)
+        writeAck.get().complete(BluetoothGatt.GATT_FAILURE)
+        received.close()
     }
 
     override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {

@@ -154,4 +154,27 @@ class BluetoothGattPeerTest {
         assertFailsWith<LinkClosedException> { link.write(command) }
         assertEquals(emptyList(), gatt.writes)
     }
+
+    @Test
+    fun aDisconnectFailsAWriteWaitingForItsAcknowledgementAtOnce() = runTest {
+        writeAck = GattReply.Drop
+        val link = openLink()
+        assertFailsWith<LinkClosedException> { link.write(command) }
+        assertEquals(0L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun aDisconnectFailsANotifySetupAtOnce() = runTest {
+        descriptorAck = GattReply.Drop
+        val link = openLink()
+        assertEquals(0L, testScheduler.currentTime)
+        assertFailsWith<LinkClosedException> { link.write(command) }
+    }
+
+    @Test
+    fun aDisconnectDuringTheMtuExchangeCouldNotConnectAtOnce() = runTest {
+        mtuReply = GattReply.Drop
+        assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
+        assertEquals(0L, testScheduler.currentTime)
+    }
 }
