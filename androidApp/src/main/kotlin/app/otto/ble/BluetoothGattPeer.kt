@@ -38,7 +38,7 @@ internal class BluetoothGattPeer private constructor(
     override suspend fun characteristics(): List<GattCharacteristic>? {
         mtu = exchangeMtu()
         if (!gatt.discoverServices() || !events.discovered.await()) return null
-        return gatt.services.flatMap { it.characteristics }.map { end -> end.toGatt().also { ends[it] = end } }
+        return gatt.services.flatMap { it.characteristics }.map { end -> end.toGatt().also { ends.getOrPut(it) { end } } }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
