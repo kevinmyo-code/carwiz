@@ -397,9 +397,8 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsNameEveryToolOttoIsGivenOnACallThatCanUseIt() {
-        val onAFriendsCar = OttoBrief.compose(BriefState(CarSnapshot.Guest(GuestCar.NoDetails), AdapterSeen.Never, Units.UsCustomary)).text
-        OttoTool.entries.forEach { assertTrue(it.toolName in instructions + onAFriendsCar, it.toolName) }
+    fun theInstructionsNameEveryToolOttoIsGiven() {
+        OttoTool.entries.forEach { assertTrue(it.toolName in instructions, it.toolName) }
     }
 
     @Test
@@ -414,6 +413,7 @@ class OttoBriefTest {
     fun theInstructionsOfferTheAdapterGuideOnlyWhenNoAdapterHasEverConnected() {
         assertTrue("If the car facts say no OBD adapter has ever connected, offer once to help" in instructions)
         assertTrue("first ask whether they already have one" in instructions)
+        assertTrue("When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the user asks" in instructions)
         assertTrue("Without an adapter, still help from what the user describes" in instructions)
     }
 
@@ -484,7 +484,7 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsFindThePortFromTheCarAndHedgeWhenItIsNotChecked() {
-        assertTrue("To help the user find the port, call find_obd_port" in instructions)
+        assertTrue("To help them find the port, call find_obd_port" in instructions)
         assertTrue("say you are not sure of the exact spot" in instructions)
     }
 

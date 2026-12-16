@@ -34,13 +34,6 @@ sealed interface CarSnapshot {
     ) : CarSnapshot
 }
 
-internal val CarSnapshot.ownSetup: CarSetup?
-    get() = when (this) {
-        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
-        is CarSnapshot.NotScanned -> setup
-        is CarSnapshot.Scanned -> setup
-    }
-
 internal val CarSnapshot.Scanned.codesSaid: String
     get() = ScanFacts.codesSaid(codes)
 

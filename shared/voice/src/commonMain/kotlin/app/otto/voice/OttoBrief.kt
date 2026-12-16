@@ -44,7 +44,7 @@ object OttoBrief {
         add(adapterLine(adapter))
         (car as? CarSnapshot.Scanned)?.let { SavedFrameFacts.line(it.savedFrame, it.asOf, zone) }?.let(::add)
         add(knownIssues)
-        car.ownSetup?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
+        setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
         addAll(MemoryFacts.lines(recall, car.id, zone))
     }.joinToString("\n")
@@ -54,6 +54,12 @@ object OttoBrief {
         is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
         is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, adapter, units, zone)
+    }
+
+    private fun setupOf(car: CarSnapshot): CarSetup? = when (car) {
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
+        is CarSnapshot.NotScanned -> car.setup
+        is CarSnapshot.Scanned -> car.setup
     }
 
     private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
