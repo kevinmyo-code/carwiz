@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SettingsSection<Content: View>: View {
+struct TitledSection<Content: View>: View {
     let title: String
     @ViewBuilder let content: Content
 
