@@ -8,7 +8,7 @@ The iPhone app keeps its past calls and Otto's notes in folders under Applicatio
 | --- | --- | --- | --- | --- |
 | iCloud backup, restored to a new iPhone | Left out of the backup | In the backup, so restored | Not present on the new iPhone | [1], [2], [3], [4] |
 | Computer backup, not encrypted, restored to a new iPhone | Left out of the backup | In the backup, so restored | Not present. No keychain item moves without a backup password. | [1], [2], [3], [5] |
-| Computer backup, encrypted, restored to a new iPhone | Left out of the backup. Apple names no exception for encrypted backups. | In the backup, so restored | Not present. The item stays wrapped with a key that only the old iPhone has. | [1], [2], [3], [5] |
+| Computer backup, encrypted, restored to a new iPhone | Not stated by Apple. The archived guide [2] says the key excludes files from iTunes backups, and names neither encrypted nor unencrypted ones. | In the backup, so restored | Not present. The item stays wrapped with a key that only the old iPhone has. | [1], [2], [3], [5] |
 | Any backup, restored to the same iPhone | Left out of the backup | Restored | Restored | [1], [3], [5] |
 | Quick Start, "transfer directly from your previous device" | Apple's documentation does not say | Apple's documentation does not say | Apple's documentation does not say. An Apple DTS engineer says keychain items do move and that `ThisDeviceOnly` is "less strict than the name might imply", but he has not tested it. | [6], [7] |
 
