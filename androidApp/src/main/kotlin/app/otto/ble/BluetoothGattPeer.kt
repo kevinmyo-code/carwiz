@@ -27,6 +27,7 @@ internal class BluetoothGattPeer private constructor(
     private val events: GattEvents,
     private val log: DebugLog,
 ) : GattPeer {
+    private val queue = GattQueue(log)
     private val ends = mutableMapOf<GattCharacteristic, BluetoothGattCharacteristic>()
     private var mtu = DEFAULT_MTU
 
@@ -37,7 +38,8 @@ internal class BluetoothGattPeer private constructor(
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     override suspend fun characteristics(): List<GattCharacteristic>? {
         mtu = exchangeMtu()
-        if (!gatt.discoverServices() || !events.discovered.await()) return null
+        val discovered = queue.start({ events.discovered }) { gatt.discoverServices() } ?: return null
+        if (!discovered.await()) return null
         return gatt.services.flatMap { it.characteristics }.map { end -> end.toGatt().also { ends.getOrPut(it) { end } } }
     }
 
@@ -51,7 +53,8 @@ internal class BluetoothGattPeer private constructor(
         } else {
             BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
         }
-        return gatt.send(cccd, value) && events.notifying.await() == BluetoothGatt.GATT_SUCCESS
+        val notifying = queue.start({ events.notifying }) { gatt.send(cccd, value) } ?: return false
+        return notifying.await() == BluetoothGatt.GATT_SUCCESS
     }
 
     override suspend fun writeLimit(): Int = writeLimitForMtu(mtu)
@@ -60,8 +63,7 @@ internal class BluetoothGattPeer private constructor(
     override suspend fun write(to: GattCharacteristic, chunk: ByteArray, acknowledged: Boolean): Boolean {
         if (events.disconnected) return false
         val type = if (acknowledged) BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT else BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-        val ack = events.expectWrite()
-        if (!gatt.send(ends.getValue(to), chunk, type)) return false
+        val ack = queue.start(events::expectWrite) { gatt.send(ends.getValue(to), chunk, type) } ?: return false
         if (!acknowledged) return true
         val status = ack.await()
         if (status != BluetoothGatt.GATT_SUCCESS) log.write(LogTopic.Ble, "write not acknowledged: status=$status")
@@ -77,8 +79,10 @@ internal class BluetoothGattPeer private constructor(
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
-    private suspend fun exchangeMtu(): Int =
-        if (gatt.requestMtu(LARGEST_MTU)) withTimeoutOrNull(MTU_REPLY) { events.mtu.await() } ?: DEFAULT_MTU else DEFAULT_MTU
+    private suspend fun exchangeMtu(): Int {
+        val reply = queue.start({ events.mtu }) { gatt.requestMtu(LARGEST_MTU) } ?: return DEFAULT_MTU
+        return withTimeoutOrNull(MTU_REPLY) { reply.await() } ?: DEFAULT_MTU
+    }
 
     companion object {
         private const val LARGEST_MTU = 517

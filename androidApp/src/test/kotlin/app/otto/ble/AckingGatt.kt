@@ -14,6 +14,7 @@ sealed interface GattReply {
     data object Never : GattReply
     data object Drop : GattReply
     data class With(val value: Int) : GattReply
+    data class Held(val value: Int) : GattReply
 }
 
 data class SentWrite(val bytes: ByteArray, val type: Int)
@@ -29,17 +30,27 @@ class AckingGatt : ShadowBluetoothGatt() {
     var descriptorAck: GattReply = GattReply.With(BluetoothGatt.GATT_SUCCESS)
     val writes = mutableListOf<SentWrite>()
     val descriptorValues = mutableListOf<ByteArray>()
+    private var heldAnswer: (() -> Unit)? = null
+    private val busy get() = heldAnswer != null
 
     fun drop() = notifyDisconnection(real.device.address)
 
+    fun answerHeld() {
+        val answer = checkNotNull(heldAnswer) { "no held reply" }
+        heldAnswer = null
+        answer()
+    }
+
     @Implementation
     override fun requestMtu(mtu: Int): Boolean {
+        if (busy) return false
         reply(mtuReply) { gattCallback.onMtuChanged(real, it, BluetoothGatt.GATT_SUCCESS) }
         return true
     }
 
     @Implementation
     override fun discoverServices(): Boolean {
+        if (busy) return false
         val reply = discoveryReply
         if (reply == GattReply.With(BluetoothGatt.GATT_SUCCESS)) return super.discoverServices()
         reply(reply) { gattCallback.onServicesDiscovered(real, it) }
@@ -48,6 +59,7 @@ class AckingGatt : ShadowBluetoothGatt() {
 
     @Implementation(minSdk = Build.VERSION_CODES.TIRAMISU)
     override fun writeCharacteristic(characteristic: BluetoothGattCharacteristic, value: ByteArray, writeType: Int): Int {
+        if (busy) return BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY
         writes += SentWrite(value.copyOf(), writeType)
         reply(writeAck) { gattCallback.onCharacteristicWrite(real, characteristic, it) }
         return BluetoothStatusCodes.SUCCESS
@@ -55,6 +67,7 @@ class AckingGatt : ShadowBluetoothGatt() {
 
     @Implementation(minSdk = Build.VERSION_CODES.TIRAMISU)
     override fun writeDescriptor(descriptor: BluetoothGattDescriptor, value: ByteArray): Int {
+        if (busy) return BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY
         descriptorValues += value.copyOf()
         reply(descriptorAck) { gattCallback.onDescriptorWrite(real, descriptor, it) }
         return BluetoothStatusCodes.SUCCESS
@@ -64,5 +77,6 @@ class AckingGatt : ShadowBluetoothGatt() {
         GattReply.Never -> Unit
         GattReply.Drop -> drop()
         is GattReply.With -> answer(reply.value)
+        is GattReply.Held -> heldAnswer = { answer(reply.value) }
     }
 }

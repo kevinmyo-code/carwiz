@@ -51,7 +51,7 @@ internal class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
 
     override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
         log.write(LogTopic.Ble, "mtu $mtu status=$status")
-        if (status == BluetoothGatt.GATT_SUCCESS) this.mtu.complete(mtu)
+        this.mtu.complete(if (status == BluetoothGatt.GATT_SUCCESS) mtu else null)
     }
 
     override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {

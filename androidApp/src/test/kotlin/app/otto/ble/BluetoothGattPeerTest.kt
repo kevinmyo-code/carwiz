@@ -18,7 +18,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -176,5 +179,30 @@ class BluetoothGattPeerTest {
         mtuReply = GattReply.Drop
         assertEquals(Connection.Failed(ScanProblem.CouldNotConnect), open())
         assertEquals(0L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun aChunkWaitsForTheCallbackOfTheChunkBeforeIt() = runTest {
+        serialProperties = BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE
+        writeAck = GattReply.Held(BluetoothGatt.GATT_SUCCESS)
+        val link = openLink()
+        val writing = async { link.write(ByteArray(600)) }
+        advanceTimeBy(1.seconds)
+        assertEquals(1, gatt.writes.size)
+        gatt.answerHeld()
+        writing.await()
+        assertEquals(listOf(514, 86), gatt.writes.map { it.bytes.size })
+    }
+
+    @Test
+    fun aWriteWaitsForANotifySetupThatIsStillUnanswered() = runTest {
+        descriptorAck = GattReply.Held(BluetoothGatt.GATT_SUCCESS)
+        val link = openLink()
+        val writing = async { link.write(command) }
+        advanceTimeBy(1.seconds)
+        assertEquals(emptyList(), gatt.writes)
+        gatt.answerHeld()
+        writing.await()
+        assertEquals(1, gatt.writes.size)
     }
 }
