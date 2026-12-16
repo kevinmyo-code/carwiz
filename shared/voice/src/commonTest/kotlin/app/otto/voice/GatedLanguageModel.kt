@@ -8,7 +8,7 @@ class GatedLanguageModel(private val rounds: List<List<ModelEvent>>, private val
     val asked = mutableListOf<ModelRequest>()
     val gate = CompletableDeferred<Unit>()
 
-    override suspend fun warmUp(memory: Memory) = Unit
+    override suspend fun warmUp() = Unit
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
         val round = asked.size

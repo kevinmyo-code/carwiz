@@ -97,6 +97,16 @@ class ClipPickerTest {
     }
 
     @Test
+    fun theIntroductionIsTheRecordedIntroClipAndItsSpokenLineWhenNoneIsRecorded() {
+        val intro = Clip("intro_1", SpokenGreetings.INTRODUCTION)
+        val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
+        val recorded = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Intro to listOf(intro))), Random(1)).introduction(setup)
+        assertEquals(Greeting(OttoLine.Recorded(intro), OttoLine.Spoken(setup.question, Tone.Advisor)), recorded)
+        val spoken = ClipPicker(FakeClipLibrary(emptyMap()), Random(1)).introduction(Opening.UserLeads(car = null))
+        assertEquals(Greeting(OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Advisor), followUp = null), spoken)
+    }
+
+    @Test
     fun withOnlyQuestionPickupsRecordedTheSetupOpensWithASpokenHello() {
         val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Pickup to listOf(Clip("pickup_offer", "Otto here. How can I help?")))), Random(1))
         val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")

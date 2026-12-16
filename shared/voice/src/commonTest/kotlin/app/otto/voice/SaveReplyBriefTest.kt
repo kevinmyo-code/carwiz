@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SaveReplyBriefTest {
-    private val briefs = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode).map { OttoBrief.instructions(Units.UsCustomary, it) }
+    private val briefs = listOf(CarSnapshot.NoCar, gtiNotSetUp, gtiWithACatalystCode).map { OttoBrief.compose(BriefState(it, AdapterSeen.Never, Units.UsCustomary)).text }
 
     @Test
     fun everyBriefSaysNotToReadASaveBackAndNoLongerSaysTheSaveEndsTheTurn() {

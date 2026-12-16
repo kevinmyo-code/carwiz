@@ -126,8 +126,30 @@ class GarageStoreTest {
     fun optionalPartsOfTheWrongShapeAreDroppedAndLoggedAndTheCarsStillLoad() = runTest {
         file.text = """{"cars":[{"id":"civic","name":"Daily driver"}],"selected":5,"adapters":[]}"""
         val civic = SavedCar(CarId("civic"), "Daily driver", vin = null, scans = emptyList())
-        assertEquals(LoadedGarage(Garage(listOf(civic)), problems = emptyList()), store.load())
+        assertEquals(LoadedGarage(Garage(listOf(civic), introduced = true), problems = emptyList()), store.load())
         assertEquals(2, lines.size)
+    }
+
+    @Test
+    fun theIntroductionMarkIsWrittenEvenWhenOttoHasNotIntroducedHimselfYet() = runTest {
+        store.save(Garage().add(CarId("civic"), "Civic"))
+        assertTrue(""""introduced":false""" in file.text.orEmpty(), file.text)
+        assertEquals(false, GarageStore(file, kept).load().garage.introduced)
+    }
+
+    @Test
+    fun aFileFromBeforeTheIntroductionMarkIsIntroducedExactlyWhenItHoldsACar() = runTest {
+        file.text = """{"cars":[{"id":"civic","name":"Daily driver"}]}"""
+        assertEquals(true, store.load().garage.introduced)
+        file.text = """{"cars":[]}"""
+        assertEquals(false, store.load().garage.introduced)
+    }
+
+    @Test
+    fun anUnreadableIntroductionMarkIsDroppedAndLoggedAndACarCountsAsIntroduced() = runTest {
+        file.text = """{"cars":[{"id":"civic","name":"Daily driver"}],"introduced":"yes"}"""
+        assertEquals(true, store.load().garage.introduced)
+        assertEquals(listOf("Otto/Garage dropped unreadable introduction"), lines)
     }
 
     @Test
@@ -166,7 +188,7 @@ class GarageStoreTest {
 
     @Test
     fun aSavedGarageFileWritesBackByteForByte() = runTest {
-        val text = """{"cars":[{"id":"corolla","name":"Corolla"},{"id":"civic","name":"Civic"}],"selected":"civic"}"""
+        val text = """{"cars":[{"id":"corolla","name":"Corolla"},{"id":"civic","name":"Civic"}],"selected":"civic","introduced":true}"""
         file.text = text
         store.save(store.load().garage)
         assertEquals(text, file.text)

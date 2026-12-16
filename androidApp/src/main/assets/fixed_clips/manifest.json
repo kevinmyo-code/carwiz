@@ -132,6 +132,16 @@
       "file": "limit_reached_sorry_you_ve_reached_today_s_0.wav",
       "ms": 2620,
       "sha256": "c2a0271bcef478816fb25a18713db413b3653c56dc8a7c5c2648a1377000bb01"
+    },
+    {
+      "id": "intro_hi_i_m_otto_your_mechanic_0",
+      "kind": "Intro",
+      "words": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "intro_hi_i_m_otto_your_mechanic_0.wav",
+      "ms": 9077,
+      "sha256": "3168c85fd1df565603ea46c5b426b6b571087ea399fec1a3dc8d152549a7e9a4"
     }
   ]
 }

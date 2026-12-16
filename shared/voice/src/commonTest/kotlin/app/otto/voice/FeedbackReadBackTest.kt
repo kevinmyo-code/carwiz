@@ -32,7 +32,7 @@ class FeedbackReadBackTest {
 
     private fun TestScope.answerer(model: LanguageModel, box: FeedbackBox, marks: RecentTurnMarks = RecentTurnMarks(), tools: CarTools = FakeCarTools()) =
         ModelAndTools(
-            model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, log::add,
+            model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, log::add,
             SaveConfirmations(Random(1)), FeedbackTool(box, marks, log::add),
             { TimeZone.UTC },
         )

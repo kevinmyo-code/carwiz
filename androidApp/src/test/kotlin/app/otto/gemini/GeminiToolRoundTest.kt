@@ -34,6 +34,7 @@ class GeminiToolRoundTest {
         private val readings = ArrayDeque(listOf("first read", "second read"))
         override fun car() = CarSnapshot.NoCar
         override fun adapter() = AdapterSeen.Never
+        override fun units() = Units.UsCustomary
         override fun live() = LiveWindow(TimeSource.Monotonic.markNow(), LiveState.NoAdapter, emptyList())
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer = ToolAnswer.Told(readings.removeFirst())
         override suspend fun quickCheckOffered() = error("this test makes no quick check offer")
@@ -42,9 +43,9 @@ class GeminiToolRoundTest {
     @Test
     fun twoToolCallsInOneResponseGoBackAsOneModelTurnOfCallsAndOneUserTurnOfAnswers() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        val answerer = ModelAndTools(model, twoReads, KnownIssues(NoKnowledge), TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, { TimeZone.UTC })
-        answerer.warmUp { Recall.Known.Nothing }
+        val model = GeminiLanguageModel(stream)
+        val answerer = ModelAndTools(model, twoReads, KnownIssues(NoKnowledge), { Recall.Known.Nothing }, TurnTimer(testScheduler.timeSource) {}, { error("this test runs no consult") }, {}, SaveConfirmations(Random(1)), FeedbackTool({ error("this test sends no feedback") }, RecentTurnMarks()) {}, { TimeZone.UTC })
+        answerer.warmUp()
         answerer.answer(ModelMessage.UserSaid("What is my idle?")).toList()
         val toolTurns = stream.asked.last().second.getValue("contents").jsonArray.map { it.jsonObject }.drop(1)
         assertEquals(listOf("model", "user"), toolTurns.map { it.getValue("role").jsonPrimitive.content })

@@ -12,10 +12,12 @@ import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownIssues
+import app.otto.voice.LanguageModel
 import app.otto.voice.LiveState
 import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
+import app.otto.voice.ModelRequest
 import app.otto.voice.NoKnowledge
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
@@ -26,6 +28,7 @@ import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
 import kotlin.random.Random
 import kotlin.time.TimeSource
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
@@ -39,17 +42,23 @@ object GateBody {
     private const val CLOSING_WORDS = "The gate case ends here."
     val UNITS = Units.UsCustomary
 
-    fun of(case: GateCase): JsonObject = runBlocking {
+    class Asked(val body: JsonObject, val topics: List<String>)
+
+    fun of(case: GateCase): JsonObject = asked(case).body
+
+    fun asked(case: GateCase): Asked = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
         val stream = ScriptedGeminiStream(rounds.map(::reply))
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
+        val model = SeenRequests(GeminiLanguageModel(stream))
         val answerer = ModelAndTools(
-            GeminiLanguageModel(stream, UNITS),
+            model,
             CallCarTools(car, car, { GateCar.zone }, start = case.start),
             KnownIssues(NoKnowledge),
+            { case.recall },
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
             {},
@@ -57,7 +66,8 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
         )
-        answerer.warmUp { case.recall }
+        answerer.warmUp()
+        case.opening.forEach(answerer::said)
         case.history.forEach { turn ->
             answerer.answer(turn.asked).toList()
             turn.heard?.let { answerer.heard(turn.asked, it) }
@@ -67,7 +77,13 @@ object GateBody {
         answerer.answer(case.ask.message).toList()
         check(stream.unused == 0 && answers.isEmpty()) { "case ${case.name}: Otto took fewer rounds than the case scripts" }
         check(setup == null || setup.unused == 0) { "case ${case.name}: the app did not run the owed connect" }
-        stream.asked.last()
+        Asked(stream.asked.last(), checkNotNull(model.last) { "case ${case.name}: Otto asked the model nothing" }.brief.topics)
+    }
+
+    private class SeenRequests(private val model: LanguageModel) : LanguageModel by model {
+        var last: ModelRequest? = null
+
+        override fun stream(request: ModelRequest): Flow<ModelEvent> = model.stream(request).also { last = request }
     }
 
     private fun reply(round: GateRound): JsonObject = buildJsonObject {
@@ -107,6 +123,8 @@ object GateBody {
 
         override fun adapter(): AdapterSeen =
             connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: AdapterSeen.ConnectedNow(GateGuestRead.ADAPTER).takeIf { guestLinked } ?: car.adapter
+
+        override fun units(): Units = UNITS
 
         override fun live(): LiveWindow {
             val now = TimeSource.Monotonic.markNow()

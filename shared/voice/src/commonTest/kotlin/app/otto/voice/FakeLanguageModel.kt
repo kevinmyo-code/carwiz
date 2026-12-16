@@ -18,7 +18,7 @@ class FakeLanguageModel(
     var readyAtMs: Long? = null
         private set
 
-    override suspend fun warmUp(memory: Memory) {
+    override suspend fun warmUp() {
         warmUps++
         delay(warmUpMs)
         readyAtMs = clock.nowMs

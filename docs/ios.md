@@ -43,7 +43,7 @@ The `ios-simulator` workflow does these steps.
 2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
 3. Starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
 
-The workflow runs on a push to `dev` or to a `feat/ios-*` branch that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
+The workflow runs on a push to `dev`, or to a `feat/`, `fix/`, `refactor/`, `docs/`, `ci/`, `test/`, `chore/` or `claude/` branch, that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. The merge rule needs this build on every pull request that changes `shared/`, so a new branch prefix goes into the list in `codemagic.yaml`. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
 Not checked: whether Codemagic skips a build started by hand when the push changed none of those paths. If the first manual build is skipped, remove the `when` block from `codemagic.yaml`, start the build, and put the block back.
 
@@ -64,7 +64,7 @@ Kevin does this once, in the Codemagic web app.
 
 1. Sign in with the GitHub account that owns `kevinmyo-code/carwiz`, and add the repository as an application.
 2. When Codemagic asks for the project type, choose the `codemagic.yaml` option. Codemagic reads the workflows from the file on the branch you build.
-3. Click **Start new build**. Pick the branch `feat/ios-slice` until it merges, then `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
+3. Click **Start new build**. Pick the branch to build, such as `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
 4. When the build ends, open its **Artifacts** to see the 34 screenshots.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
@@ -81,6 +81,16 @@ The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. 
 
 Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
 
+## Recorded clips and the introduction
+
+The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
+
+The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+
+- On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
+- The next call plays a recorded pickup, not a chime or a spoken line.
+- A slow answer plays a recorded filler, such as "One sec."
+
 ## Not built yet
 
 - The Car screen. A car row selects the car and goes to Home.
@@ -93,7 +103,6 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
-- Recorded clips. iOS uses the same placeholder stand-ins as Android.
 - Photos. The Photo key shows but cannot be tapped.
 - The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.

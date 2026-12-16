@@ -12,7 +12,6 @@ import app.otto.voice.Clip
 import app.otto.voice.ClipKind
 import app.otto.voice.ClipPicker
 import app.otto.voice.LanguageModel
-import app.otto.voice.Memory
 import app.otto.voice.Microphone
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelRequest
@@ -75,7 +74,7 @@ class SpeechWithNoAudioCallTest {
     }
 
     private object AnswersInOneSentence : LanguageModel {
-        override suspend fun warmUp(memory: Memory) = Unit
+        override suspend fun warmUp() = Unit
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> = flowOf(ModelEvent.Text("Your car has no codes."))
     }

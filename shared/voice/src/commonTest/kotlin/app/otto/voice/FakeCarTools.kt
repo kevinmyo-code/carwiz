@@ -1,11 +1,13 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlinx.coroutines.delay
 
 class FakeCarTools(
     private val results: Map<String, String> = emptyMap(),
     var snapshot: CarSnapshot = CarSnapshot.NoCar,
     var adapter: AdapterSeen = AdapterSeen.Never,
+    private val units: Units = Units.UsCustomary,
     var window: LiveWindow = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList()),
     private val takesMs: Long = 12,
     private val takesMsFor: Map<String, Long> = emptyMap(),
@@ -24,6 +26,8 @@ class FakeCarTools(
     override fun car() = snapshot
 
     override fun adapter() = adapter
+
+    override fun units() = units
 
     override fun live() = window
 

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoIntro
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -28,6 +29,7 @@ class OttoCall(
     clock: TimeSource = TimeSource.Monotonic,
     start: CallCar = CallCar.Garage,
     choice: CarChoice = HeldCarChoice(start.pick),
+    intro: IntroBook = NoIntro,
 ) {
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
     private val started = clock.markNow()
@@ -42,23 +44,23 @@ class OttoCall(
     }
     private val watch = DriveCallWatch()
     private val cards = CallCards()
-    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
+    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,
         TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
         vendors.speechToText,
         ModelAndTools(
-            vendors.model, carTools, issues, timer, vendors.consultant, log, SaveConfirmations(clips.random),
+            vendors.model, carTools, issues, memory, timer, vendors.consultant, log, SaveConfirmations(clips.random),
             FeedbackTool(vendors.feedback, recentMarks, log),
             zone,
             watch,
             cards,
         ),
         SentenceSpeech(modes.textToSpeech, modes.speaker, clips, timer),
-        memory,
         timer,
         textOnly = { !modes.mode.value.spoken },
+        intro = intro,
     )
 
     val car: String? get() = carTools.recorded()

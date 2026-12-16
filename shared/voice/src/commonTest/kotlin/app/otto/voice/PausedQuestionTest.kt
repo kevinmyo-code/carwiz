@@ -19,7 +19,6 @@ class PausedQuestionTest {
             speechToText,
             answerer,
             speechOut,
-            FakeMemory(),
             TurnTimer(scope.testScheduler.timeSource, RecordedMarks()),
         )
 

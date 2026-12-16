@@ -5,15 +5,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class OtherVehicleWordingTest {
-    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
+    private val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
 
     @Test
     fun theRecordsDisclaimerIsForTheUsersOwnCarOnly() {
         listOf(
             "When the records do not cover a question about the user's own car, you may answer from it, but say so first, " +
                 "in words like \"I don't have a record on this for your car, but in general\".",
-            "If the records for the user's car are not available or still loading when the user asks about their own car, " +
-                "say you cannot check them right now",
+            "If recalls or complaints are not here yet or not available when the user asks about their own car, follow what " +
+                "the lookup result says, and never say the car has no recalls.",
         ).forEach { assertTrue(it in instructions, it) }
         assertTrue("When the records do not cover a question or the car" !in instructions, instructions)
     }
