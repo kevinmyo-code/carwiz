@@ -34,7 +34,6 @@ internal class CoordinatedCall(
         speechToText,
         answerer,
         speechOut,
-        FakeMemory(),
         timer,
     )
 }

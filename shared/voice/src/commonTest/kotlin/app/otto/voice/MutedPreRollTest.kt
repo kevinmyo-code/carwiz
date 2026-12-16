@@ -42,7 +42,6 @@ class MutedPreRollTest {
             speechToText,
             FakeAnswerer(clock, listOf("You have one code.")),
             FakeSpeechOut(clock),
-            FakeMemory(),
             TurnTimer(testScheduler.timeSource, RecordedMarks()),
         ).call()
         val sentBeforeMute = speechToText.sent.filter { window -> beforeMute.any { it === window } }

@@ -47,9 +47,10 @@ object GateBody {
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
         val answerer = ModelAndTools(
-            GeminiLanguageModel(stream, UNITS),
+            GeminiLanguageModel(stream),
             CallCarTools(car, car, { GateCar.zone }, start = case.start),
             KnownIssues(NoKnowledge),
+            { case.recall },
             TurnTimer(TimeSource.Monotonic) {},
             { error("the dumper replays no consult") },
             {},
@@ -57,7 +58,7 @@ object GateBody {
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
         )
-        answerer.warmUp { case.recall }
+        answerer.warmUp()
         case.history.forEach { turn ->
             answerer.answer(turn.asked).toList()
             turn.heard?.let { answerer.heard(turn.asked, it) }
@@ -107,6 +108,8 @@ object GateBody {
 
         override fun adapter(): AdapterSeen =
             connected?.let { AdapterSeen.ConnectedNow(it.adapter) } ?: AdapterSeen.ConnectedNow(GateGuestRead.ADAPTER).takeIf { guestLinked } ?: car.adapter
+
+        override fun units(): Units = UNITS
 
         override fun live(): LiveWindow {
             val now = TimeSource.Monotonic.markNow()

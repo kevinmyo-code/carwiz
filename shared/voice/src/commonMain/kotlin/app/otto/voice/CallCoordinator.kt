@@ -25,7 +25,6 @@ class CallCoordinator(
     private val speechToText: SpeechToText,
     private val answerer: Answerer,
     private val speechOut: SpeechOut,
-    private val memory: Memory,
     private val timer: TurnTimer,
     private val textOnly: () -> Boolean = { false },
 ) {
@@ -369,7 +368,7 @@ class CallCoordinator(
         coroutineScope {
             launch { speechToText.warmUp() }
             launch { speechOut.warmUp() }
-            launch { answerer.warmUp(memory) }
+            launch { answerer.warmUp() }
         }
     }
 

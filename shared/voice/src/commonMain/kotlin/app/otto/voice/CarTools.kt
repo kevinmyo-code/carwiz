@@ -1,9 +1,13 @@
 package app.otto.voice
 
+import app.otto.model.Units
+
 interface CarTools {
     fun car(): CarSnapshot
 
     fun adapter(): AdapterSeen
+
+    fun units(): Units
 
     fun live(): LiveWindow
 

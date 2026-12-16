@@ -27,7 +27,6 @@ internal class CallMarksTest : CoordinatedCallTest() {
             speechToText,
             FakeAnswerer(clock, listOf("You have ", "one code."), perPieceMs = perPieceMs),
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = firstAudioMs), FakeSpeaker(clock), ClipPicker(clips, Random(1)), timer),
-            FakeMemory(),
             timer,
         )
 

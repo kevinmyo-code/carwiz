@@ -24,7 +24,6 @@ internal class InjectedTurnTest : CoordinatedCallTest() {
             FakeSpeechToText(clock, heard = listOf(QUESTION)),
             answerer,
             SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(250)), FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer),
-            FakeMemory(),
             timer,
         )
 

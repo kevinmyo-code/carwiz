@@ -11,6 +11,8 @@ class LiveCarTools(private val readings: CarReadings, private val car: CarSnapsh
 
     override fun adapter() = AdapterSeen.ConnectedNow("OBDLink CX")
 
+    override fun units() = Units.UsCustomary
+
     override fun live() = readings.live()
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =

@@ -14,6 +14,7 @@ class ModelAndTools(
     private val model: LanguageModel,
     private val tools: CarTools,
     private val issues: KnownIssues,
+    private val memory: Memory,
     private val timer: TurnTimer,
     consultant: Consultant,
     log: VoiceLog,
@@ -42,7 +43,7 @@ class ModelAndTools(
     private var wordlessTag: ToneRead? = null
     private var cue: CueRead? = null
 
-    override suspend fun warmUp(memory: Memory) = model.warmUp(memory)
+    override suspend fun warmUp() = model.warmUp()
 
     override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 
@@ -54,7 +55,7 @@ class ModelAndTools(
         tidyConversation()
         val heard = heardConversation()
         val live = LiveBlock.of(tools.live())
-        return Speculation.start(scope, model, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue), timer)
+        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue))
     }
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
@@ -130,7 +131,7 @@ class ModelAndTools(
         val saidFrom = emitted
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = request(heardConversation(), live, toolsAllowed, cue?.cue)
+        val request = request(heardConversation(), live, toolsAllowed, cue?.cue)()
         val tag = ToneTag()
         var modelSpoke = false
         try {
@@ -229,9 +230,15 @@ class ModelAndTools(
 
     private class SaidAt(val index: Int, val from: Int)
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
-        return ModelRequest(car, tools.adapter(), issues.glance(car), conversation, live, zone(), toolsAllowed, cue)
+        val state = BriefState(car, tools.adapter(), tools.units())
+        val knownIssues = issues.glance(car)
+        val zone = zone()
+        return {
+            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone)
+            ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, toolsAllowed, cue)
+        }
     }
 
     private fun tidyConversation() {

@@ -16,7 +16,7 @@ class GuestSwitchStepTest {
         val garage = FakeCarTools(mapOf("save_car_details" to "Saved."), snapshot = gtiWithACatalystCode)
         val tools = CallCarTools(garage, noGuestReads, { TimeZone.UTC })
         val answerer = ModelAndTools(
-            model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {},
+            model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {},
             SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
         )
         answerer.answer(ModelMessage.UserSaid("It's my friend's Pacifica.")).toList()

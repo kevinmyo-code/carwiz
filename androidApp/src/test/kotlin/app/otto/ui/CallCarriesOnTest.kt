@@ -16,7 +16,6 @@ import app.otto.voice.CallAudio
 import app.otto.voice.CurrentCall
 import app.otto.voice.LanguageModel
 import app.otto.voice.MIC_PERMISSION
-import app.otto.voice.Memory
 import app.otto.voice.Microphone
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
@@ -161,7 +160,7 @@ class CallCarriesOnTest {
     private class RecordedModel : LanguageModel {
         val asked = mutableListOf<ModelRequest>()
 
-        override suspend fun warmUp(memory: Memory) = Unit
+        override suspend fun warmUp() = Unit
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> {
             asked += request

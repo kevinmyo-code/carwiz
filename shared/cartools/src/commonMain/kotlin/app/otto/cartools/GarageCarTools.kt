@@ -55,6 +55,8 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
+    override fun units(): Units = units
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now(), zone())
 

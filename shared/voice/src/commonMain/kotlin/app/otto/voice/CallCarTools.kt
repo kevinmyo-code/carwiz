@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.Units
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -56,6 +57,8 @@ class CallCarTools(
     }
 
     override fun adapter(): AdapterSeen = garage.adapter()
+
+    override fun units(): Units = garage.units()
 
     val onGarageCar: Boolean get() = chosen == CallCar.Garage
 

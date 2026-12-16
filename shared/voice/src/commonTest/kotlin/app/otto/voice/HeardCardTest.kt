@@ -21,6 +21,7 @@ class HeardCardTest {
         FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList()),
         tools,
         KnownIssues(FakeVehicleKnowledge()),
+        FakeMemory(),
         TurnTimer(testScheduler.timeSource, RecordedMarks()),
         unusedConsultant,
         {},
