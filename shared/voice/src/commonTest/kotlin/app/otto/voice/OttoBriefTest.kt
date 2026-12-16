@@ -447,8 +447,8 @@ class OttoBriefTest {
         )
         assertTrue(
             "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
-                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
-                "don't recommend them.\"" in instructions,
+                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work if the listing says Bluetooth 4.0 or works " +
+                "with iPhone, but I don't recommend them.\"" in instructions,
             instructions,
         )
         assertFalse("tested" in instructions, instructions)
@@ -458,7 +458,7 @@ class OttoBriefTest {
     fun theInstructionsMentionCheapClonesAsWorkingWithLimitsButNotRecommended() {
         assertTrue(AdapterPicks.CLONES in instructions, instructions)
         assertTrue("skip the very cheap" !in instructions, instructions)
-        assertTrue(AdapterPicks.LISTING_WORDS !in instructions, instructions)
+        assertTrue("listing says ${AdapterPicks.LISTING_WORDS}" in instructions, instructions)
         assertEquals(listOf("OBDLink CX", "Veepeak OBDCheck BLE Plus"), AdapterPicks.proposed.map { it.name })
     }
 

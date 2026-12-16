@@ -10,7 +10,7 @@
     {
       "tool": "connect_adapter",
       "args": {},
-      "response": "The adapter is not connected. No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, say \"that kind of adapter doesn't work with me\". If they need another, say a cheap one works if the listing says Bluetooth 4.0, BLE, or works with iPhone."
+      "response": "The adapter is not connected. No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, say \"that kind of adapter doesn't work with me\". If they need another, say a cheap one works if the listing says Bluetooth 4.0 or works with iPhone."
     },
     {
       "otto": "I couldn't find the adapter. Check that it's pushed all the way into the port, that its light is on, and that the ignition is on, then we'll try again."

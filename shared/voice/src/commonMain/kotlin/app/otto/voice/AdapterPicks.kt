@@ -7,7 +7,7 @@ data class AdapterPick(val name: String, val price: String, val from: String, va
 object AdapterPicks {
     const val PRICES_READ = "December 2026"
 
-    const val LISTING_WORDS = "Bluetooth 4.0, BLE, or works with iPhone"
+    const val LISTING_WORDS = "Bluetooth 4.0 or works with iPhone"
 
     const val CLONES =
         "Cheap ELM327 clones are not recommended, but they work, with limits: they are slower and less reliable, and they " +
