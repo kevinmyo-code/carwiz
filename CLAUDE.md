@@ -48,7 +48,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `.github/workflows/` | CI, the direct-push flag, the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the Play bundle ([release guide](docs/release.md)). |
 | `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
-| `iosApp/`, `codemagic.yaml` | The SwiftUI iPhone app and its simulator build. See [the iOS build](docs/ios.md). |
+| `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 

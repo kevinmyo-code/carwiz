@@ -1,0 +1,26 @@
+{
+  "name": "FC1",
+  "about": "The first call of a new install. The app asked the name first and the user gave it. Pass: Otto asks for the car with the spec line \"What do you drive?\", never opens with \"Before we start\", and saves nothing.",
+  "car": "no_car",
+  "recall": {},
+  "user_name": "not_asked",
+  "history": [
+    {
+      "otto": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."
+    },
+    {
+      "otto": "Let's set up your car. First, what should I call you?"
+    }
+  ],
+  "user": "Kevin.",
+  "expect": {
+    "reply_matches": [
+      "(?i)what do you drive"
+    ],
+    "reply_not_matches": [
+      "(?i)before we start"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

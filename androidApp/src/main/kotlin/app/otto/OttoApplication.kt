@@ -21,6 +21,7 @@ import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
+import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
@@ -169,7 +170,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val folder = MemoryFolder(filesDir, memoryWork)
         val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
         val knownCars = KnownCars { garage.load().car(it) != null }
-        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log)
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageNameBook(garage))
         return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 
@@ -201,7 +202,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

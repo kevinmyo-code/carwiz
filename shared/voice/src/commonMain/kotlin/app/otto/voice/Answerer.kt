@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 interface Answerer {
     suspend fun warmUp()
 
-    fun opening(): Opening
+    suspend fun opening(): Opening
 
     fun said(words: String)
 

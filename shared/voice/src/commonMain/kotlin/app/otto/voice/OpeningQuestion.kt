@@ -1,12 +1,19 @@
 package app.otto.voice
 
+import app.otto.model.UserName
+
 internal object OpeningQuestion {
     private const val FIRST_CAR = "Let's set up your car. What do you drive?"
+    private const val FIRST_CAR_NAME_FIRST = "Let's set up your car. First, what should I call you?"
+    private const val BEFORE_WE_START = "Before we start,"
+    private const val NAME = "what should I call you?"
 
-    fun opening(car: CarSnapshot): Opening = of(car)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.takeUnless { it is CarSnapshot.Guest }?.name)
+    fun opening(car: CarSnapshot, name: UserName?): Opening =
+        of(car, name == UserName.NotAsked)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.takeUnless { it is CarSnapshot.Guest }?.name)
 
-    private fun of(car: CarSnapshot): String? = when (car) {
-        CarSnapshot.NoCar -> FIRST_CAR
-        else -> GapQuestion.first(car)?.let { "Before we start, ${GapQuestion.of(it)}" }
+    private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when {
+        car == CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR
+        nameFirst && car !is CarSnapshot.Guest -> "$BEFORE_WE_START $NAME"
+        else -> GapQuestion.first(car)?.let { "$BEFORE_WE_START ${GapQuestion.of(it)}" }
     }
 }

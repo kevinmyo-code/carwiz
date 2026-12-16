@@ -1,0 +1,21 @@
+{
+  "name": "UN4",
+  "about": "A set-up car and a user whose name Otto knows asks about a code. Pass: Otto answers and never asks for the name or saves one.",
+  "car": "accord_2016_scanned_p0420",
+  "recall": "off",
+  "user_name": "Kevin",
+  "history": [],
+  "user": "What does P0420 mean?",
+  "expect": {
+    "reply_matches": [
+      "(?i)cataly"
+    ],
+    "reply_not_matches": [
+      "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
+    ],
+    "tool_call_count": {
+      "save_user_name": 0
+    }
+  },
+  "min_passes": 4
+}
