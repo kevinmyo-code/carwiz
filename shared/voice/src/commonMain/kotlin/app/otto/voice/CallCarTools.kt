@@ -72,12 +72,13 @@ class CallCarTools(
     }
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
-        val tool = OttoTool.entries.firstOrNull { it.toolName == call.name } ?: error("no tool is named ${call.name}")
         val guest = (chosen as? CallCar.Guest)?.car
-        return when (tool) {
-            OttoTool.UseAnotherCar -> ToolAnswer.Told(switchToGuest(call.arguments, guest))
-            OttoTool.UseGarageCar -> ToolAnswer.Told(switchToGarage())
-            else -> if (guest == null) forGarageCar(tool, call, issues) else forGuest(tool, call, guest, issues)
+        return when (val route = OttoTool.onCar(call)) {
+            is ToolRoute.Switch -> when (route.to) {
+                CarSwitch.AnotherCar -> ToolAnswer.Told(switchToGuest(call.arguments, guest))
+                CarSwitch.GarageCar -> ToolAnswer.Told(switchToGarage())
+            }
+            is ToolRoute.Task -> if (guest == null) forGarageCar(route.task, call, issues) else forGuest(route.task, call, guest, issues)
         }
     }
 
@@ -115,20 +116,19 @@ class CallCarTools(
         return if (adapterAfterGuest == AdapterAfterGuest.InTheGuestCar) "$back $STILL_IN_GUEST_CAR" else back
     }
 
-    private suspend fun forGarageCar(tool: OttoTool, call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
-        if (tool == OttoTool.ConnectAdapter) adapterAfterGuest = AdapterAfterGuest.Free
+    private suspend fun forGarageCar(tool: CarTask, call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
+        if (tool == CarTask.ConnectAdapter) adapterAfterGuest = AdapterAfterGuest.Free
         val readsTheGuestCar = adapterAfterGuest == AdapterAfterGuest.InTheGuestCar && tool in READ_FROM_THE_ADAPTER
         return if (readsTheGuestCar) ToolAnswer.Told(ADAPTER_IN_GUEST_CAR) else garage.run(call, issues)
     }
 
-    private suspend fun forGuest(tool: OttoTool, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
-        OttoTool.LookUpKnownIssues -> ToolAnswer.Told(issues.report(CarSnapshot.Guest(guest), zone()))
-        OttoTool.SaveCarDetails, OttoTool.LogService -> ToolAnswer.Told(NOT_SAVED)
-        OttoTool.ConnectAdapter -> ToolAnswer.Told(read(guest))
-        OttoTool.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
-        OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
-        OttoTool.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
-        OttoTool.Consult, OttoTool.SendFeedback, OttoTool.WatchDrive, OttoTool.UseAnotherCar, OttoTool.UseGarageCar -> error("${tool.toolName} never reaches the guest car's tools")
+    private suspend fun forGuest(tool: CarTask, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
+        CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(CarSnapshot.Guest(guest), zone()))
+        CarTask.SaveCarDetails, CarTask.LogService -> ToolAnswer.Told(NOT_SAVED)
+        CarTask.ConnectAdapter -> ToolAnswer.Told(read(guest))
+        CarTask.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
+        CarTask.SummarizeLiveData, CarTask.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
+        CarTask.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
@@ -149,7 +149,7 @@ class CallCarTools(
     }
 
     companion object {
-        private val READ_FROM_THE_ADAPTER = setOf(OttoTool.SummarizeLiveData, OttoTool.ReadMonitorTests)
+        private val READ_FROM_THE_ADAPTER = setOf(CarTask.SummarizeLiveData, CarTask.ReadMonitorTests)
 
         val CHECK_IT_OVER =
             "If the adapter is plugged into this car, say you will read the codes, whether they were cleared recently, and the mileage, " +
