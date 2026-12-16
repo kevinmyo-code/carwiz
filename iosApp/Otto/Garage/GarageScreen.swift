@@ -6,10 +6,12 @@ struct GarageScreen: View {
     let onSelect: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
     let onDelete: (GarageShown.Car) -> Void
+    let onRename: (GarageShown.Car, String) -> Void
     let onAdd: () -> Void
     let onDisconnect: () -> Void
     let onBack: () -> Void
     @State private var deleting: GarageShown.Car?
+    @State private var renaming: GarageShown.Car?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -34,6 +36,10 @@ struct GarageScreen: View {
                             EmptyGarage()
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
+                        if case let .own(car) = shown.home {
+                            CarDetailsSection(about: car.about, onRename: { renaming = car })
+                                .padding(.top, OttoSpace.section)
+                        }
                         if let link = shown.link {
                             LinkStatus(link: link, held: shown.held, onDisconnect: onDisconnect)
                                 .padding(.top, OttoSpace.section)
@@ -44,6 +50,16 @@ struct GarageScreen: View {
                     .padding(.horizontal, OttoSpace.gutter)
                     .padding(.bottom, OttoSpace.section)
                 }
+            }
+            if let car = renaming {
+                RenameSheet(
+                    current: car.name,
+                    onRename: { name in
+                        renaming = nil
+                        onRename(car, name)
+                    },
+                    onDismiss: { renaming = nil }
+                )
             }
             if let car = deleting {
                 ConfirmSheet(

@@ -9,6 +9,7 @@ struct GarageShown {
         let selected: Bool
         let health: Health
         let missing: [String]
+        let about: AboutCar
         let source: GarageCarView?
     }
 
@@ -103,7 +104,7 @@ extension GarageShown {
     }
 
     private static func car(_ car: GarageCarView) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, source: car)
+        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), source: car)
     }
 
     private static func home(_ home: HomeCarView) -> Home {

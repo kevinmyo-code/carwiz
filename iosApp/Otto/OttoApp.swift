@@ -130,6 +130,7 @@ struct RootView: View {
                     screen = .home
                 },
                 onDelete: garage.delete,
+                onRename: garage.rename,
                 onAdd: { screen = .addCar },
                 onDisconnect: garage.disconnect,
                 onBack: { screen = .home }
