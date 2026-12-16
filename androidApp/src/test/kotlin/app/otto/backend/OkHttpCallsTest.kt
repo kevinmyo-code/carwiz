@@ -77,6 +77,21 @@ class OkHttpCallsTest {
     }
 
     @Test
+    fun aStatusOnlyAnswerIsTheStatusEvenWhenTheBodyWouldNotRead() = runTest {
+        server.enqueue(halfABody(201))
+        val answer = http.send(HttpRequest(HttpMethod.Post, "${root}feedback", json = "{}", answer = AnswerUse.StatusOnly))
+        assertEquals(201, answer.status)
+    }
+
+    @Test
+    fun aBodyThatCannotBeReadFailsAsAnIoError() = runTest {
+        server.enqueue(halfABody(201))
+        assertFailsWith<IOException> { http.send(HttpRequest(HttpMethod.Post, "${root}installs")) }
+    }
+
+    private fun halfABody(status: Int) = MockResponse().setResponseCode(status).setBody("x".repeat(BIG_BODY)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+
+    @Test
     fun cancellingASendCancelsTheRequest() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(201).setHeadersDelay(4, TimeUnit.SECONDS))
         val sending = launch(Dispatchers.IO) { http.send(HttpRequest(HttpMethod.Post, "${root}consults", json = "{}", readTimeout = 40_000.milliseconds)) }
@@ -84,5 +99,9 @@ class OkHttpCallsTest {
         assertEquals(1, client.dispatcher.runningCallsCount())
         sending.cancelAndJoin()
         withTimeout(1_000) { while (client.dispatcher.runningCallsCount() > 0) delay(20) }
+    }
+
+    private companion object {
+        const val BIG_BODY = 64 * 1024
     }
 }

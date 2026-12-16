@@ -72,6 +72,13 @@ class BackendFeedbackBoxTest {
     }
 
     @Test
+    fun aFeedbackPostAsksOnlyForTheStatus() = runTest {
+        http.answer(201)
+        box.send(Feedback.Suggestion("Show fuel economy.", said))
+        assertEquals(AnswerUse.StatusOnly, http.sent.single().answer)
+    }
+
+    @Test
     fun aDroppedConnectionIsAFailureNotAnException() = runTest {
         http.unreachable = true
         assertEquals(FeedbackSent.Failed("network"), box.send(Feedback.Suggestion("Show fuel economy.", said)))

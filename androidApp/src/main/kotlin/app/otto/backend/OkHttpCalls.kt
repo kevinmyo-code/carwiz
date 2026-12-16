@@ -24,7 +24,7 @@ class OkHttpCalls(private val client: OkHttpClient) : Http {
                 object : Callback {
                     override fun onResponse(call: Call, response: Response) {
                         val answer = try {
-                            response.use { HttpAnswer(it.code, it.body?.string().orEmpty()) }
+                            response.use { answerOf(request, it) }
                         } catch (unread: IOException) {
                             return answered.resumeWithException(unread)
                         }
@@ -35,6 +35,11 @@ class OkHttpCalls(private val client: OkHttpClient) : Http {
                 },
             )
         }
+    }
+
+    private fun answerOf(request: HttpRequest, response: Response): HttpAnswer = when (request.answer) {
+        AnswerUse.ReadBody -> HttpAnswer(response.code, response.body?.string().orEmpty())
+        AnswerUse.StatusOnly -> HttpAnswer(response.code, "")
     }
 
     private fun clientFor(request: HttpRequest): OkHttpClient =

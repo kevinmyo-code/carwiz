@@ -14,7 +14,7 @@ class BackendFeedbackBox(private val http: Http, backend: String, private val ap
 
     override suspend fun send(feedback: Feedback): FeedbackSent {
         val answer = try {
-            http.send(HttpRequest(HttpMethod.Post, this.feedback, json = body(feedback).toString()))
+            http.send(HttpRequest(HttpMethod.Post, this.feedback, json = body(feedback).toString(), answer = AnswerUse.StatusOnly))
         } catch (_: TransportException) {
             return FeedbackSent.Failed(UNREACHABLE)
         }

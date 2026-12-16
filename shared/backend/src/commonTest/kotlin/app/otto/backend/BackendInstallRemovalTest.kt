@@ -37,4 +37,11 @@ class BackendInstallRemovalTest {
         http.unreachable = true
         assertFailsWith<TransportException> { removal.remove("old-token") }
     }
+
+    @Test
+    fun aRemovalAsksOnlyForTheStatus() = runTest {
+        http.answer(204)
+        removal.remove("old-token")
+        assertEquals(AnswerUse.StatusOnly, http.sent.single().answer)
+    }
 }
