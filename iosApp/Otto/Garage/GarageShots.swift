@@ -36,9 +36,27 @@ enum GarageShot {
         failures: []
     )
 
+    private static let troubleScan = LastScan(
+        scanned: scanned,
+        activeCodes: 2,
+        codesRead: true,
+        monitors: LastScan.Monitors(
+            complete: 4,
+            supported: 5,
+            lit: 5,
+            rows: [
+                LastScan.MonitorRow(monitor: "Misfire", ready: true),
+                LastScan.MonitorRow(monitor: "FuelSystem", ready: true),
+                LastScan.MonitorRow(monitor: "Components", ready: true),
+                LastScan.MonitorRow(monitor: "Catalyst", ready: false),
+                LastScan.MonitorRow(monitor: "OxygenSensor", ready: true),
+            ]
+        )
+    )
+
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, source: nil),
     ]
 
     private static let adapters = [
