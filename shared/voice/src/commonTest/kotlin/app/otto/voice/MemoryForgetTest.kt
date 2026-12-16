@@ -16,7 +16,7 @@ class MemoryForgetTest {
 
     private fun said(started: Instant, car: CarId? = gtiId) = aCall(started).copy(
         garageCar = car?.let(PastCallCar::Own) ?: PastCallCar.NoCar,
-        lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 9.seconds)),
+        lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes above 60", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 9.seconds)),
     )
 
     private val monday = said(today - 3.days)

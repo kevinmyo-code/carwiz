@@ -219,7 +219,7 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 Triggers and failures:
 
 - The job runs after each saved call and when the app starts, for any call still `Pending`. It never runs during a call, as LEGION's consolidator checked `ConversationState.isBusy` (`headunit/app/src/main/java/com/kevin/midnightai/ai/MemoryConsolidator.kt:47`).
-- A call with fewer than 2 lines from the user is `Skipped`.
+- Decided, Kevin 2026-12-15, on #196: a call is `Skipped` unless the user said at least one line of 4 or more words. A word is a run of characters between spaces that holds a letter or a digit. One real sentence, such as "the passenger side heat doesn't work", is enough. Pocket dials and a bare "hello?" are still skipped. This replaces the rule that skipped a call with fewer than 2 lines from the user.
 - A call that touched a guest car is `Skipped`, so a friend's car never becomes a fact about the user. So is a call whose garage car changed between its start and its end, such as a car deleted mid-call or a first car set up in the call. `PastCall.garageCar` holds `Own`, `NoCar`, `Guest`, or `Changed`, read at the start of the call and checked at its end.
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Decided, Kevin 2026-12-15, on #327: turning the switch off discards the calls still waiting. It stops a running distil and marks every `Pending` call `Skipped`, so a call saved before that is never distilled. If the memory file cannot be read, it marks nothing and sets nothing aside, so turning the switch off never replaces a damaged file.
