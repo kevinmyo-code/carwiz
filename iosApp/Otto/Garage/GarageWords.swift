@@ -1,4 +1,5 @@
 import Foundation
+import OttoShared
 
 struct ProblemText {
     let what: String
@@ -54,6 +55,8 @@ enum GarageWords {
         let words = keys.map { gaps[$0] ?? $0 }.joined(separator: ", ")
         return words.prefix(1).uppercased() + words.dropFirst()
     }
+
+    static let listingCheck = "Buying a cheap one? Check the listing says \(AdapterPicks.shared.LISTING_WORDS)."
 
     static func problem(_ key: String) -> ProblemText {
         guard let text = problems[key] else {

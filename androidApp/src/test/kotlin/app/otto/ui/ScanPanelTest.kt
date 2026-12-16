@@ -41,6 +41,18 @@ class ScanPanelTest {
     }
 
     @Test
+    fun noAdapterFoundSaysWhatACheapOnesListingMustSay() {
+        show(ScanState.Failed(ScanProblem.NoAdapterFound, target = null))
+        compose.onNodeWithText("Buying a cheap one? Check the listing says Bluetooth 4.0 or works with iPhone.").assertExists()
+    }
+
+    @Test
+    fun otherProblemsLeaveOutTheListingCheck() {
+        show(ScanState.Failed(ScanProblem.NoCar, target = null))
+        compose.onNodeWithText("Buying a cheap one?", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun carOfTheNewStandardOffersNoRetry() {
         show(ScanState.Failed(ScanProblem.NewStandard, target = null))
         compose.onNodeWithText("This car uses the newer OBD standard, OBD on UDS. Otto cannot read it yet.").assertExists()

@@ -22,6 +22,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.AdapterPicks
 
 data class ScanActions(
     val onStart: () -> Unit,
@@ -97,4 +98,5 @@ private fun Failed(problem: ScanProblem, actions: ScanActions) {
         }
         QuietButton(stringResource(R.string.close), actions.onDismiss)
     }
+    if (problem == ScanProblem.NoAdapterFound) Muted(stringResource(R.string.problem_no_adapter_listing, AdapterPicks.LISTING_WORDS))
 }

@@ -30,6 +30,10 @@ struct ScanPanel: View {
                 CallMeter(motion: .thinking)
             case let .failed(problem):
                 Failed(problem: problem, actions: actions)
+                if problem == "NoAdapterFound" {
+                    OttoText(GarageWords.listingCheck, .small, color: OttoColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
