@@ -47,8 +47,8 @@ class ModelAndTools(
 
     override fun opening(): Opening = OpeningQuestion.opening(tools.car())
 
-    override fun asked(question: String) {
-        conversation += ModelMessage.OttoSaid(question)
+    override fun said(words: String) {
+        conversation += ModelMessage.OttoSaid(words)
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {

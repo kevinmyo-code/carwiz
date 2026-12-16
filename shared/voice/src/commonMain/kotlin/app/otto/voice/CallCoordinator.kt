@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoIntro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -27,6 +28,7 @@ class CallCoordinator(
     private val speechOut: SpeechOut,
     private val timer: TurnTimer,
     private val textOnly: () -> Boolean = { false },
+    intro: IntroBook = NoIntro,
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -45,6 +47,7 @@ class CallCoordinator(
     private var userTalking = false
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
+    private val intro = IntroCall(intro, answerer, timer)
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
 
     suspend fun call() {
@@ -314,8 +317,8 @@ class CallCoordinator(
     private suspend fun open(count: TalkCount) {
         speechOut.ring()
         recovery.skipOpeningWhenVendorFails {
-            val opening = answerer.opening()
-            val greeting = speechOut.greeting(opening)
+            val introducing = intro.due()
+            val greeting = answerer.opening().let { if (introducing) speechOut.introduction(it) else speechOut.greeting(it) }
             lateinit var pickupHeard: TimeMark
             speechOut.say(greeting.pickup, count::spoken) { heardIn ->
                 pickupHeard = timer.stopwatch() + heardIn
@@ -324,6 +327,7 @@ class CallCoordinator(
                 timer.pickupHanded(heardIn)
                 callState.value = CallState.Speaking
             }
+            if (introducing) intro.heard(greeting.pickup, from = pickupHeard)
             greeting.followUp?.let { sayFollowUp(it, pickupHeard + FOLLOW_UP_WINDOW, count) }
         }
         callState.value = CallState.Listening
@@ -333,7 +337,7 @@ class CallCoordinator(
         var ready = false
         var asked = false
         val ask = {
-            if (!asked) answerer.asked(line.words)
+            if (!asked) answerer.said(line.words)
             asked = true
         }
         val saying = launch {

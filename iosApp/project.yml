@@ -36,6 +36,9 @@ targets:
         buildPhase: resources
       - path: ../androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt
         buildPhase: resources
+      - path: ../androidApp/src/main/assets/fixed_clips
+        type: folder
+        buildPhase: resources
     info:
       path: Otto/Info.plist
       properties:

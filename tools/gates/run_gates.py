@@ -3,6 +3,7 @@
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json from tools/gates/cases
     python tools/gates/run_gates.py                        # every dumped case, 5 runs each
     python tools/gates/run_gates.py --case A9 --case T1 --runs 10
+    python tools/gates/run_gates.py --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # same cases, two dumps, interleaved
 
 The request bodies come from the dump, which builds them with the app's own brief, car facts and tools. The
 expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The key is the
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import os
 import re
 import sys
@@ -36,6 +38,7 @@ TIMEOUT_S = 60
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 FATAL_STATUS = {400, 401, 403, 404}
 SHOWN_CHARS = 80
+Z_CLEAR = 1.96
 
 # Google's thought signature guide (ai.google.dev/gemini-api/docs/generate-content/thought-signatures) gives this
 # value for function calls the model did not make in this request, such as replayed history: it skips validation.
@@ -173,29 +176,37 @@ def passes_needed(min_passes: int | None, runs: int) -> int:
     return min_passes if runs > min_passes else max(1, runs - 1)
 
 
+def one_run(gate: dict, key: str, send) -> tuple[str | None, str, str, list[str]]:
+    """One request: why it failed or None, the reply's words, its tone and the tools it called."""
+    try:
+        reply, calls = send(gate["url"], key, gate["body"])
+    except urllib.error.HTTPError as e:
+        if e.code in FATAL_STATUS:
+            raise GateError(f"Gemini refused {gate['name']} with HTTP {e.code}") from None
+        reply, calls, why = "", [], f"HTTP {e.code}"
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+        reply, calls, why = "", [], f"{type(e).__name__}: {e}"[:SHOWN_CHARS]
+    else:
+        why = None
+    tone, words = tone_of(reply)
+    return why or failed(gate["expect"], words, tone, calls), words, tone, calls
+
+
+def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone: str, calls: list[str]) -> str:
+    called = f" calls={','.join(calls)}" if calls else ""
+    return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={len(words.split())} "
+            f"closers={len(CLOSERS.findall(words))} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
+
+
 def run_case(gate: dict, runs: int, key: str, send) -> bool:
     passes, closers, lengths, tones = 0, 0, [], Counter()
     for run in range(1, runs + 1):
-        try:
-            reply, calls = send(gate["url"], key, gate["body"])
-        except urllib.error.HTTPError as e:
-            if e.code in FATAL_STATUS:
-                raise GateError(f"Gemini refused {gate['name']} with HTTP {e.code}") from None
-            reply, calls, why = "", [], f"HTTP {e.code}"
-        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-            reply, calls, why = "", [], f"{type(e).__name__}: {e}"[:SHOWN_CHARS]
-        else:
-            why = None
-        tone, words = tone_of(reply)
-        why = why or failed(gate["expect"], words, tone, calls)
+        why, words, tone, calls = one_run(gate, key, send)
         passes += why is None
-        count, stock = len(words.split()), len(CLOSERS.findall(words))
-        closers += stock
-        lengths.append(count)
+        closers += len(CLOSERS.findall(words))
+        lengths.append(len(words.split()))
         tones[tone] += 1
-        called = f" calls={','.join(calls)}" if calls else ""
-        print(f"{gate['name']} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={count} "
-              f"closers={stock} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
+        print(run_line(gate["name"], run, runs, why, words, tone, calls))
     needed = passes_needed(gate["min_passes"], runs)
     shown_tones = ", ".join(f"{t} {n}" for t, n in sorted(tones.items()))
     print(f"{gate['name']}: {passes}/{runs} passed (needs {needed}); closers {closers}; "
@@ -203,10 +214,50 @@ def run_case(gate: dict, runs: int, key: str, send) -> bool:
     return passes >= needed
 
 
+def two_proportion_z(old_passes: int, new_passes: int, runs: int) -> float:
+    """The pooled two-proportion z of new against old over the same number of runs; 0 when both are all or none."""
+    pooled = (old_passes + new_passes) / (2 * runs)
+    spread = math.sqrt(pooled * (1 - pooled) * 2 / runs)
+    return 0.0 if spread == 0 else (new_passes - old_passes) / runs / spread
+
+
+def ab_case(old: dict, new: dict, runs: int, key: str, send) -> float:
+    """Runs old and new in turn, swapping which goes first each run, and prints both pass rates and their z."""
+    passed = {"old": 0, "new": 0}
+    for run in range(1, runs + 1):
+        order = (("old", old), ("new", new)) if run % 2 else (("new", new), ("old", old))
+        for label, gate in order:
+            why, words, tone, calls = one_run(gate, key, send)
+            passed[label] += why is None
+            print(run_line(f"{gate['name']} {label}", run, runs, why, words, tone, calls))
+    z = two_proportion_z(passed["old"], passed["new"], runs)
+    verdict = "new worse" if z <= -Z_CLEAR else "new better" if z >= Z_CLEAR else "no clear difference"
+    print(f"{old['name']}: old {passed['old']}/{runs}, new {passed['new']}/{runs}, "
+          f"difference {(passed['new'] - passed['old']) / runs:+.0%}, z {z:+.2f}, {verdict}")
+    return z
+
+
+def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str]) -> list[tuple[dict, dict]]:
+    """The cases dumped in both folders, or the --case ones, which must be in both."""
+    if wanted:
+        names = wanted
+    else:
+        old_names, new_names = ({p.stem for p in d.glob("*.json")} for d in (old_dir, new_dir))
+        for side, only in (("old", old_names - new_names), ("new", new_names - old_names)):
+            if only:
+                print(f"only in {side}, not compared: {', '.join(sorted(only))}")
+        names = sorted(old_names & new_names)
+        if not names:
+            raise GateError(f"no case is dumped in both {old_dir} and {new_dir}")
+    return list(zip(load(old_dir, cases, names), load(new_dir, cases, names)))
+
+
 def arguments(argv: list[str]) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
     ap.add_argument("--runs", type=int, default=5, help="runs per case (default 5)")
+    ap.add_argument("--ab", nargs=2, type=Path, metavar=("OLD_DIR", "NEW_DIR"),
+                    help="run each case's request from both dump folders in turn and compare their pass rates")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
                     help=f"the local.properties that holds GEMINI_API_KEY (default ${PROPERTIES_ENV} or the repository's)")
     args = ap.parse_args(argv)
@@ -215,9 +266,22 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return args
 
 
+def main_ab(args: argparse.Namespace, cases: Path, send) -> int:
+    pairs = load_pair(args.ab[0], args.ab[1], cases, args.case)
+    key = gemini_speech.read_key(args.properties)
+    print(f"{len(pairs)} cases, {args.runs} runs each of old {args.ab[0]} and new {args.ab[1]}; "
+          f"key read from {args.properties}")
+    worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send) <= -Z_CLEAR]
+    print(f"ab: {len(pairs)} cases compared" + (f"; new clearly worse on: {', '.join(worse)}" if worse else
+                                                "; new is clearly worse on none"))
+    return 1 if worse else 0
+
+
 def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) -> int:
     args = arguments(argv)
     try:
+        if args.ab:
+            return main_ab(args, cases, send)
         gates = load(bodies, cases, args.case)
         key = gemini_speech.read_key(args.properties)
         print(f"{len(gates)} cases, {args.runs} runs each; key read from {args.properties}")

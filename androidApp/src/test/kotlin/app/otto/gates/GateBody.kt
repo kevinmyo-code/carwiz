@@ -67,6 +67,7 @@ object GateBody {
             { GateCar.zone },
         )
         answerer.warmUp()
+        case.opening.forEach(answerer::said)
         case.history.forEach { turn ->
             answerer.answer(turn.asked).toList()
             turn.heard?.let { answerer.heard(turn.asked, it) }

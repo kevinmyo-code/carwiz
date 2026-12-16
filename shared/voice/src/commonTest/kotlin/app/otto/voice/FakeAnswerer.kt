@@ -31,7 +31,7 @@ class FakeAnswerer(
 
     override fun opening(): Opening = Opening.UserLeads(car = null)
 
-    override fun asked(question: String) = Unit
+    override fun said(words: String) = Unit
 
     override fun interrupted() = Unit
 

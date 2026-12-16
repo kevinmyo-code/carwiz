@@ -399,7 +399,7 @@ Each screen below has a status.
 - **New** means the screen is not in `androidApp` today. Build it from this page.
 - **Restyle** means the screen exists in `androidApp` today and gets the new style. Today that is Garage (`GarageScreen`), Car (`CarDashboard`), and Call (`CallScreen` and `CallRoute`). `AddCarScreen` also exists, and the #93 add car screens grow from it.
 - **#93** means the screen belongs to [issue #93](https://github.com/kevinmyo-code/carwiz/issues/93), first run and missing details. It is not part of Checkpoint 3.
-- **CP3** means Checkpoint 3 work. That is maintenance, logbook, and share.
+- **CP3** means Checkpoint 3, Logbook. That is maintenance, the logbook, and sharing the logbook.
 
 Every screen has a back button at the left of the top bar unless noted. Back goes to the screen named in the last column.
 
