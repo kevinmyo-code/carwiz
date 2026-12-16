@@ -29,7 +29,7 @@ class InstallTokenTest {
     @Test
     fun aForgottenTokenIsReplacedByANewRegistration() = runTest {
         token.value()
-        token.forget()
+        token.forget("token-1")
         assertNull(token.stored())
         assertEquals("token-2", token.value())
     }
@@ -42,6 +42,29 @@ class InstallTokenTest {
         }
         assertEquals(listOf("token-1", "token-1"), List(2) { async { slow.value() } }.awaitAll())
         assertEquals(1, registered)
+    }
+
+    @Test
+    fun forgettingARefusedTokenKeepsADifferentStoredToken() = runTest {
+        store.token = "fresh-token"
+        token.forget("stale-token")
+        assertEquals("fresh-token", store.token)
+        token.forget("fresh-token")
+        assertNull(store.token)
+    }
+
+    @Test
+    fun aLate401OnTheStaleTokenDuringARegistrationKeepsTheFreshToken() = runTest {
+        val answer = CompletableDeferred<String>()
+        val registering = InstallToken(store) { answer.await() }
+        val fresh = async { registering.value() }
+        runCurrent()
+        val late = async { registering.forget("stale-token") }
+        runCurrent()
+        answer.complete("fresh-token")
+        late.await()
+        assertEquals("fresh-token", fresh.await())
+        assertEquals("fresh-token", store.token)
     }
 
     @Test

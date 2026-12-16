@@ -42,7 +42,7 @@ class DataDeletion(
             withholdUnsent()
             return DeletionEnd.NotDone.PhoneNotCleared(server)
         }
-        val forgotten = attempt("old install token not cleared") { token.forget() } != null
+        val forgotten = attempt("old install token not cleared") { if (stored != null) token.forget(stored) } != null
         if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
         return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted)
     }

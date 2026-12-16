@@ -14,5 +14,5 @@ class InstallToken(private val store: TokenStore, private val registration: Regi
 
     suspend fun stored(): String? = registering.withLock { store.read() }
 
-    fun forget() = store.clear()
+    suspend fun forget(refused: String) = registering.withLock { if (store.read() == refused) store.clear() }
 }
