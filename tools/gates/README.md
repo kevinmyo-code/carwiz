@@ -23,6 +23,18 @@ A model gate checks how the text model answers a question under the current brie
 
 The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
 
+## Compare two dumps
+
+To judge a brief edit, dump the gates before and after the change into two folders, then compare them on the same day:
+
+```
+cp -r build/gates /tmp/gates-old                       # dumped before the edit
+./gradlew :androidApp:dumpGates                        # dumps the edit into build/gates
+python tools/gates/run_gates.py --ab /tmp/gates-old build/gates --case GS1 --case A4 --runs 10
+```
+
+For each run, the runner sends the old request and the new one, and swaps which goes first every run, so drift in the model over the session hits both sides alike. Both sides use the same expectations from `tools/gates/cases`. After each case it prints both pass rates, the difference, and the pooled two-proportion z, and it calls the new side clearly worse or better when z is past 1.96 either way. At 10 runs a side, that takes a gap of 4 passes near the top or bottom, such as 6 against 10, and 5 in the middle, such as 3 against 8. A smaller gap is noise unless more runs confirm it. Without `--case`, it compares every case dumped in both folders and names the ones dumped in only one. It exits 1 when the new side is clearly worse on any case.
+
 A replayed function call has no thought signature of its own. The runner adds `skip_thought_signature_validator` to the first function call of each model step that has none. Google documents this value for function calls that the model did not make, in the [thought signatures guide](https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures). The guide says only the current turn is validated, and that the value can lower answer quality.
 
 ## Add a case
