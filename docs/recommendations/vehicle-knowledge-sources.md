@@ -65,7 +65,7 @@ The issue asks for structured facts per make, model, year, and engine, plus owne
 
 ### vPIC
 
-`VpicVinDecoder` already calls `DecodeVinValues`. The vPIC FAQ says no licence or registration is needed and that the API has no daily limit. It asks that large batch jobs run at night US Eastern time or on weekends, and says the servers handle 1,000 to 2,000 calls a minute (checked). This corrects [the architecture](../architecture.md#what-otto-knows-about-each-car), which says vPIC has unpublished quotas. The vPIC API page also offers standalone databases for download (checked). Search snippets say the vPIC portal FAQ shows version 4.06, updated 2026-06-13 (unconfirmed: search snippets only).
+Both phones already call `DecodeVinValues` (see `VpicAnswer.kt`). The vPIC FAQ says no licence or registration is needed and that the API has no daily limit. It asks that large batch jobs run at night US Eastern time or on weekends, and says the servers handle 1,000 to 2,000 calls a minute (checked). This corrects [the architecture](../architecture.md#what-otto-knows-about-each-car), which says vPIC has unpublished quotas. The vPIC API page also offers standalone databases for download (checked). Search snippets say the vPIC portal FAQ shows version 4.06, updated 2026-06-13 (unconfirmed: search snippets only).
 
 ### EPA fuel economy data
 

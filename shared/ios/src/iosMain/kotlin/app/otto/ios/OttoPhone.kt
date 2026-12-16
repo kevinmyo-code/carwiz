@@ -69,7 +69,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val pastCalls = PastCallEdits(history, PhoneOnlyCallDeletes(history), memory, screen)
     private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) }, now = Clock.System::now)
 
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, DebugLog { topic, message -> println("${topic.tag} $message") })
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), DebugLog { topic, message -> println("${topic.tag} $message") })
 
     private val callBluetooth = CallBluetooth(garage.radio, garage.bluetooth, garage.setupRetry, current, log)
 
