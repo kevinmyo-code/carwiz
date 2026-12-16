@@ -6,6 +6,7 @@ struct HomeScreen: View {
     let lastCall: String?
     let onCall: () -> Void
     let onGarage: () -> Void
+    let onOpenCar: (GarageShown.Car) -> Void
     let onSettings: () -> Void
     let onPastCalls: () -> Void
 
@@ -39,11 +40,19 @@ struct HomeScreen: View {
                 .padding(.top, OttoSpace.section)
                 .padding(.horizontal, OttoSpace.gutter)
                 Color.clear.frame(height: OttoSpace.section)
-                HomeCarRow(home: garage.home, onGarage: onGarage)
+                HomeCarRow(home: garage.home, onOpen: openHomeCar)
                 PastCallsRow(last: lastCall, onOpen: onPastCalls)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+    }
+
+    private func openHomeCar() {
+        if case let .own(car) = garage.home {
+            onOpenCar(car)
+        } else {
+            onGarage()
+        }
     }
 
     private var switcherName: String {
@@ -99,12 +108,12 @@ private struct HomeCallKey: View {
 
 private struct HomeCarRow: View {
     let home: GarageShown.Home
-    let onGarage: () -> Void
+    let onOpen: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
-            Button(action: onGarage) {
+            Button(action: onOpen) {
                 HStack(spacing: OttoSpace.row) {
                     if case let .own(car) = home, case .trouble = car.health {
                         Punched(icon: .engine)

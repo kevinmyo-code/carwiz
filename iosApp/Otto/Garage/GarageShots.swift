@@ -4,6 +4,7 @@ import SwiftUI
 enum GarageShot {
     case garage(GarageShown)
     case home(GarageShown)
+    case car(GarageShown.Car)
     case addCar
 
     static let all: [String: GarageShot] = [
@@ -16,7 +17,7 @@ enum GarageShot {
         "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
         "addcar": .addCar,
         "homecar": .home(connected),
-        "details": .garage(GarageShown(loaded: true, cars: [cars[0]], home: .own(cars[0]), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "car": .car(cars[0]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
@@ -51,13 +52,15 @@ struct GarageShotView: View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onSelect: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onRename: { _, _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
+                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, lastCall: "Yesterday · Daily driver · 4 min", onCall: {}, onGarage: {}, onSettings: {}, onPastCalls: {})
+            HomeScreen(garage: shown, callLive: false, lastCall: "Yesterday · Daily driver · 4 min", onCall: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {}, onPastCalls: {})
+        case let .car(car):
+            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
             AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
         }

@@ -40,6 +40,7 @@ struct OttoApp: App {
 enum AppScreen {
     case home
     case garage
+    case car(String)
     case addCar
     case settings
     case memory
@@ -97,7 +98,9 @@ struct RootView: View {
             }
             .onChange(of: garage.shown.found) { _, found in
                 guard found else { return }
-                screen = .home
+                if case .car = screen {} else {
+                    screen = .home
+                }
                 garage.dismissScan()
             }
         }
@@ -113,28 +116,32 @@ struct RootView: View {
                 lastCall: pastCalls.shown.homeLine,
                 onCall: call.call,
                 onGarage: { screen = .garage },
+                onOpenCar: { screen = .car($0.id) },
                 onSettings: { screen = .settings },
                 onPastCalls: { screen = .pastCalls }
             )
         case .garage:
-            GarageScreen(
-                shown: garage.shown,
-                scanActions: ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
-                onSelect: { car in
-                    guard !garage.shown.callLive else { return }
-                    garage.select(car)
-                    screen = .home
-                },
-                onAnotherCar: {
-                    garage.selectAnotherCar()
-                    screen = .home
-                },
-                onDelete: garage.delete,
-                onRename: garage.rename,
-                onAdd: { screen = .addCar },
-                onDisconnect: garage.disconnect,
-                onBack: { screen = .home }
-            )
+            garageScreen
+        case let .car(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                CarScreen(
+                    car: car,
+                    scan: garage.shown.scan,
+                    scanActions: scanActions,
+                    callLive: call.live,
+                    onRename: { garage.rename(car, to: $0) },
+                    onCall: {
+                        if !call.live {
+                            garage.select(car)
+                        }
+                        call.call()
+                    },
+                    onSwitch: { screen = .garage },
+                    onBack: { screen = .home }
+                )
+            } else {
+                garageScreen
+            }
         case .addCar:
             AddCarScreen(
                 vinReadable: garage.vinReadable,
@@ -183,6 +190,31 @@ struct RootView: View {
                 pastCallsScreen
             }
         }
+    }
+
+    private var garageScreen: some View {
+        GarageScreen(
+            shown: garage.shown,
+            scanActions: scanActions,
+            onOpen: { car in
+                if !garage.shown.callLive {
+                    garage.select(car)
+                }
+                screen = .car(car.id)
+            },
+            onAnotherCar: {
+                garage.selectAnotherCar()
+                screen = .home
+            },
+            onDelete: garage.delete,
+            onAdd: { screen = .addCar },
+            onDisconnect: garage.disconnect,
+            onBack: { screen = .home }
+        )
+    }
+
+    private var scanActions: ScanActions {
+        ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
     }
 
     private var pastCallsScreen: some View {
