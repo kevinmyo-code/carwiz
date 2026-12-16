@@ -226,6 +226,8 @@ It does not delete:
 
 Android can back up app data to your Google account and copy it to a new phone. Otto lets Android back up your garage, with your cars and their scans, your adapters, and your settings. Otto keeps your call transcripts, its notes from your calls, and the debug log out of both the backup and the transfer to a new phone. A call or a note that you deleted, or that expired, never comes back. So a new phone starts with no notes, even when you restore your garage. The debug log, which can hold your adapter's Bluetooth address, never leaves the phone this way.
 
+The iPhone keeps your garage, your adapters, your call transcripts, and Otto's notes out of iCloud backup. [KEVIN: Android backs up the garage. Say if the iPhone should too.]
+
 Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
 
 ## Permissions
@@ -233,6 +235,7 @@ Your install token is backed up only in encrypted form. The key stays on the old
 | Permission | Why Otto asks |
 | --- | --- |
 | Nearby devices (Bluetooth scan and connect), Android 12 and later | To find and connect to your OBD2 adapter. Otto declares that it never uses the Bluetooth scan to find your location. |
+| Bluetooth, iPhone | To find and connect to your OBD2 adapter. iOS asks at your first scan. On the iPhone, Otto knows your adapter by the identifier iOS gives it, not its Bluetooth address. Otto never uses Bluetooth to find your location. |
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car. |
