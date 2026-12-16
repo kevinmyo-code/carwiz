@@ -7,8 +7,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
-import app.otto.ble.BluetoothRequest
 import app.otto.ble.bluetoothPermissions
+import app.otto.cartools.BluetoothRequest
 import app.otto.theme.OttoTheme
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode

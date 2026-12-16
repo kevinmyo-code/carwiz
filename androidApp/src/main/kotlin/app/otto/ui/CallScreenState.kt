@@ -1,6 +1,6 @@
 package app.otto.ui
 
-import app.otto.ble.BluetoothAsk
+import app.otto.cartools.BluetoothAsk
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.CardDeck

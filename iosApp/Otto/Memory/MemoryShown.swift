@@ -98,7 +98,7 @@ extension MemoryShown {
 extension MemoryShown {
     static let screenshots: [String: MemoryShown] = [
         "memory": MemoryShown(shelf: .kept(fixedKept), remembers: true, failed: false, undo: nil),
-        "forgotten": MemoryShown(shelf: .kept(fixedKept), remembers: true, failed: false, undo: Undo(id: 1, shownFor: 3600, source: nil)),
+        "forgotten": MemoryShown(shelf: .kept(fixedKeptAfterForget), remembers: true, failed: false, undo: Undo(id: 1, shownFor: 3600, source: nil)),
     ]
 
     private static let fixedCall: Double = 1_796_893_200
@@ -116,5 +116,13 @@ extension MemoryShown {
         unread: [
             Unread(id: "r1", words: unreadWords(fixedCall + 86400, waiting: true)),
         ]
+    )
+
+    private static let fixedKeptAfterForget = Kept(
+        empty: false,
+        aboutYou: fixedKept.aboutYou.filter { $0.id != "u2" },
+        cars: fixedKept.cars,
+        notes: fixedKept.notes,
+        unread: fixedKept.unread
     )
 }

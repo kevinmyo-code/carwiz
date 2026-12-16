@@ -1,10 +1,11 @@
-package app.otto.voice
+package app.otto.cartools
 
-import app.otto.car.carCode
 import app.otto.garage.DriveAlert
 import app.otto.garage.DriveLimits
 import app.otto.model.Units
 import app.otto.obd.CodeKind
+import app.otto.voice.CarAlert
+import app.otto.voice.NewCarCode
 import kotlin.math.roundToInt
 
 fun DriveAlert.toCarAlert(units: Units): CarAlert = when (this) {

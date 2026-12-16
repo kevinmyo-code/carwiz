@@ -101,7 +101,7 @@ struct MemoryScreen: View {
 
     private var forgetEverythingButton: some View {
         QuietButton(text: "Forget everything") { asking = true }
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.gutter - OttoSpace.row)
             .padding(.vertical, OttoSpace.row)
     }
 }

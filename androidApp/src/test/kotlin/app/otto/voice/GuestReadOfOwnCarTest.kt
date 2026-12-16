@@ -1,10 +1,13 @@
 package app.otto.voice
 
-import app.otto.ble.BluetoothRequest
-import app.otto.car.GarageCarChoice
-import app.otto.car.GarageDetailsBook
-import app.otto.car.anotherCarCall
-import app.otto.car.carSnapshot
+import app.otto.cartools.BluetoothRequest
+import app.otto.cartools.GarageAdapterSetup
+import app.otto.cartools.GarageCarChoice
+import app.otto.cartools.GarageCarTools
+import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageGuestReads
+import app.otto.cartools.anotherCarCall
+import app.otto.cartools.carSnapshot
 import app.otto.garage.AdapterPlace
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead

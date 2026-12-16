@@ -77,7 +77,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 ## What carwiz already stores
 
 - `SavedCar.scans` keeps every scan of each car: the codes, the readiness monitors, the odometer the car reported, and a freeze frame (`shared/garage/.../Garage.kt:17` and `:21`, `CarScan` in `shared/obd`, the frame since #267).
-- `SavedCar.scanHistory()` turns the scans into a `ScanHistory`, a `shared/model` type: each code's first and last sighting, when it came back, and the odometer span (`CarScanHistory.kt`). `carSnapshot` passes it to Otto (`androidApp/.../car/CarSnapshots.kt:35`), and the brief lists at most 3 codes in 700 characters (`OttoBrief.kt:190`, `ScanHistoryFacts.kt:15-16`).
+- `SavedCar.scanHistory()` turns the scans into a `ScanHistory`, a `shared/model` type: each code's first and last sighting, when it came back, and the odometer span (`CarScanHistory.kt`). `carSnapshot` passes it to Otto (`shared/cartools/.../CarSnapshots.kt:35`), and the brief lists at most 3 codes in 700 characters (`OttoBrief.kt:190`, `ScanHistoryFacts.kt:15-16`).
 - `SavedCar.maintenance` is the maintenance log. Otto writes to it during a call with the `log_service` tool.
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.

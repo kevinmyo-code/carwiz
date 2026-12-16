@@ -81,6 +81,15 @@ Two levers can follow once the loop works:
 - A scheduled task that starts the QA session when a pull request opens, so Kevin does not start it by hand.
 - A CI job that reads the latest QA review and fails when it is not `QA: pass` at the head commit. The ruleset can then require that job, and the merge rule no longer depends on Kevin reading the comment.
 
+## Android and iPhone parity
+
+Kevin ruled on 2026-12-15, in [#336](https://github.com/kevinmyo-code/carwiz/issues/336), that Otto ships on Android and iPhone with the same features at the same time.
+
+- A user-facing feature lands on both apps before a release to users. Shared logic lives in the Kotlin Multiplatform modules, and each app adds only its UI and platform glue.
+- A pull request that adds a user-facing feature to only one app names its partner pull request or issue for the other app.
+- A release to users waits until both apps have the feature.
+- The parity audit on #336 lists the gaps that exist today.
+
 ## Definition of done
 
 A ticket is done when every item holds:
@@ -88,6 +97,7 @@ A ticket is done when every item holds:
 - Each acceptance criterion has a test, and the test passes. A test that needs a device ran on the laptop, and the pull request says so.
 - `/deslop` ran before the commit, and `/no-comments` ran before review.
 - A durable fact or decision that the ticket made is written in `docs/`.
+- A user-facing feature works on both apps, or the pull request names its partner pull request or issue for the other app.
 - The QA verdict at the head commit is a pass.
 - The lead developer merged the pull request into `dev` once QA passed and CI was green, and the ticket is closed.
 

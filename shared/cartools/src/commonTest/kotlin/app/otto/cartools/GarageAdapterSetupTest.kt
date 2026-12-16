@@ -1,8 +1,5 @@
-package app.otto.voice
+package app.otto.cartools
 
-import app.otto.ble.BluetoothAccess
-import app.otto.ble.BluetoothAsk
-import app.otto.ble.BluetoothRequest
 import app.otto.garage.ActiveCode
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
@@ -12,6 +9,11 @@ import app.otto.garage.SearchCut
 import app.otto.model.CarId
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
+import app.otto.voice.CarCode
+import app.otto.voice.SetupResult
+import app.otto.voice.SetupStage
+import app.otto.voice.SetupStop
+import app.otto.voice.TOOL_TIMEOUT_MS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
