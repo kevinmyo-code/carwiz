@@ -1,5 +1,7 @@
 package app.otto.backend
 
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackSent
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -84,5 +86,21 @@ class OkHttpCallsTest {
         assertEquals(1, client.dispatcher.runningCallsCount())
         sending.cancelAndJoin()
         withTimeout(1_000) { while (client.dispatcher.runningCallsCount() > 0) delay(20) }
+    }
+
+    private fun cutOffBody(status: Int) = server.enqueue(MockResponse().setResponseCode(status).setBody("x".repeat(64 * 1024)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+
+    @Test
+    fun aBodyCutOffAfterTheStatusKeepsTheStatusAndFailsOnlyTheBodyRead() = runTest {
+        cutOffBody(201)
+        val answer = http.send(HttpRequest(HttpMethod.Post, "${root}feedback", json = "{}"))
+        assertEquals(201, answer.status)
+        assertFailsWith<IOException> { answer.body }
+    }
+
+    @Test
+    fun feedbackAnsweredCreatedIsSentWhenItsBodyIsCutOff() = runTest {
+        cutOffBody(201)
+        assertEquals(FeedbackSent.Sent, BackendFeedbackBox(http, root, "0.4.1", Platform.Android).send(Feedback.Suggestion("Show fuel economy.", "show my fuel economy")))
     }
 }

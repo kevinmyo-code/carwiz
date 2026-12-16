@@ -52,4 +52,10 @@ class BackendVehicleKnowledgeTest {
         http.unreachable = true
         assertEquals(KnowledgeLookup.Unavailable("the backend could not be reached"), knowledge.lookUp(m3))
     }
+
+    @Test
+    fun anAnswerWhoseBodyCannotBeReadIsUnreachable() = runTest {
+        http.answerWithUnreadBody(200)
+        assertEquals(KnowledgeLookup.Unavailable("the backend could not be reached"), knowledge.lookUp(m3))
+    }
 }

@@ -9,11 +9,10 @@ class BackendVehicleKnowledge(private val http: Http, backend: String) : Vehicle
 
     override suspend fun lookUp(vehicle: VehicleKey): KnowledgeLookup {
         val query = listOf("make" to vehicle.make, "model" to vehicle.model, "model_year" to vehicle.year.toString())
-        val answer = try {
-            http.send(HttpRequest(HttpMethod.Get, knowledge, query))
+        return try {
+            http.send(HttpRequest(HttpMethod.Get, knowledge, query)).let { knowledgeLookup(it.status, it.body) }
         } catch (_: TransportException) {
-            return KnowledgeLookup.Unavailable("the backend could not be reached")
+            KnowledgeLookup.Unavailable("the backend could not be reached")
         }
-        return knowledgeLookup(answer.status, answer.body)
     }
 }

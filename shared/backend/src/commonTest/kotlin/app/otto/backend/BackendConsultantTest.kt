@@ -77,4 +77,10 @@ class BackendConsultantTest {
         http.unreachable = true
         assertFailsWith<TransportException> { consultant.consult(request) }
     }
+
+    @Test
+    fun anAnswerWhoseBodyCannotBeReadFailsAsATransportError() = runTest {
+        http.answerWithUnreadBody(201)
+        assertFailsWith<TransportException> { consultant.consult(request) }
+    }
 }

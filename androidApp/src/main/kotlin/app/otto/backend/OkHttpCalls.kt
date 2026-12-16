@@ -22,19 +22,18 @@ class OkHttpCalls(private val client: OkHttpClient) : Http {
             answered.invokeOnCancellation { call.cancel() }
             call.enqueue(
                 object : Callback {
-                    override fun onResponse(call: Call, response: Response) {
-                        val answer = try {
-                            response.use { HttpAnswer(it.code, it.body?.string().orEmpty()) }
-                        } catch (unread: IOException) {
-                            return answered.resumeWithException(unread)
-                        }
-                        answered.resume(answer)
-                    }
+                    override fun onResponse(call: Call, response: Response) = answered.resume(response.use(::answer))
 
                     override fun onFailure(call: Call, e: IOException) = answered.resumeWithException(e)
                 },
             )
         }
+    }
+
+    private fun answer(response: Response): HttpAnswer = try {
+        HttpAnswer(response.code, response.body?.string().orEmpty())
+    } catch (unread: IOException) {
+        HttpAnswer.bodyUnread(response.code, unread)
     }
 
     private fun clientFor(request: HttpRequest): OkHttpClient =

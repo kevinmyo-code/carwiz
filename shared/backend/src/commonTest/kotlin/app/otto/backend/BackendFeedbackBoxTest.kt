@@ -76,4 +76,10 @@ class BackendFeedbackBoxTest {
         http.unreachable = true
         assertEquals(FeedbackSent.Failed("network"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
     }
+
+    @Test
+    fun aCreatedAnswerIsSentEvenWhenItsBodyCannotBeRead() = runTest {
+        http.answerWithUnreadBody(201)
+        assertEquals(FeedbackSent.Sent, box.send(Feedback.Suggestion("Show fuel economy.", said)))
+    }
 }

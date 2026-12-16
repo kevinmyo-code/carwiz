@@ -33,4 +33,10 @@ class BackendRegistrationTest {
         http.unreachable = true
         assertFailsWith<TransportException> { registration.register() }
     }
+
+    @Test
+    fun aCreatedAnswerWhoseBodyCannotBeReadFailsAsATransportError() = runTest {
+        http.answerWithUnreadBody(201)
+        assertFailsWith<TransportException> { registration.register() }
+    }
 }

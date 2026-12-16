@@ -37,4 +37,10 @@ class BackendInstallRemovalTest {
         http.unreachable = true
         assertFailsWith<TransportException> { removal.remove("old-token") }
     }
+
+    @Test
+    fun aRemovalAnsweredNoContentSucceedsEvenWhenItsBodyCannotBeRead() = runTest {
+        http.answerWithUnreadBody(204)
+        removal.remove("old-token")
+    }
 }
