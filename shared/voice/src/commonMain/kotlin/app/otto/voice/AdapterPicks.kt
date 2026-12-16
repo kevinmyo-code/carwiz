@@ -11,8 +11,7 @@ object AdapterPicks {
 
     const val CLONES =
         "Cheap ELM327 clones are not recommended, but they work, with limits: they are slower and less reliable, and they " +
-            "may miss some data. A cheap one's listing must say $LISTING_WORDS, and one that pairs with a PIN like 1234 " +
-            "won't work."
+            "may miss some data."
 
     val proposed = listOf(
         AdapterPick("OBDLink CX", "about 80 US dollars", "obdlink.com", "can stay plugged in for weeks"),
