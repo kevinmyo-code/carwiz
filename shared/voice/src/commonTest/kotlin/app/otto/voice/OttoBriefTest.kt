@@ -458,6 +458,7 @@ class OttoBriefTest {
     fun theInstructionsMentionCheapClonesAsWorkingWithLimitsButNotRecommended() {
         assertTrue(AdapterPicks.CLONES in instructions, instructions)
         assertTrue("skip the very cheap" !in instructions, instructions)
+        assertTrue(AdapterPicks.LISTING_WORDS !in instructions, instructions)
         assertEquals(listOf("OBDLink CX", "Veepeak OBDCheck BLE Plus"), AdapterPicks.proposed.map { it.name })
     }
 

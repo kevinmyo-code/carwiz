@@ -136,6 +136,7 @@
     <string name="problem_location_off_tip">This Android version finds Bluetooth devices only with location on. Turn it on, then try again.</string>
     <string name="problem_no_adapter">No adapter found.</string>
     <string name="problem_no_adapter_tip">Plug the adapter into the port under the dashboard, turn the ignition on, and try again.</string>
+    <string name="problem_no_adapter_listing">Buying a cheap one? Check the listing says %1$s.</string>
     <string name="problem_could_not_connect">Could not connect to the adapter.</string>
     <string name="problem_could_not_connect_tip">Unplug it and plug it back in. Close other apps that use it, then try again.</string>
     <string name="problem_not_an_adapter">That device is not an OBD adapter.</string>

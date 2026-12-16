@@ -25,7 +25,7 @@ A protocol or format is called **documented** only when its maker's own specific
 
 ## Standalone and aftermarket ECUs
 
-"iPhone" says whether an iPhone can reach the path without a vendor programme. Classic Bluetooth serial is Android only, as [the transport recommendation](../recommendations/obd-adapter-transport.md) found. The legal and warranty risk is the same for every row of this table, and [Legal and warranty risk](#legal-and-warranty-risk) gives it.
+"iPhone" says whether an iPhone can reach the path without a vendor programme. Classic Bluetooth serial is Android only, as [the transport recommendation](../recommendations/obd-adapter-transport.md) found, and Otto does not support it on either phone (#336). The legal and warranty risk is the same for every row of this table, and [Legal and warranty risk](#legal-and-warranty-risk) gives it.
 
 | ECU family | Data paths | Open, documented, licensed, or reverse engineered | What a phone needs | iPhone | What Otto could offer |
 | --- | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ A protocol or format is called **documented** only when its maker's own specific
 ## CAN bus and manufacturer data
 
 - **DBC files.** A DBC file names the signals inside CAN frames. The format is Vector's (general knowledge), and open parsers exist, such as `cantools` under MIT (API). `opendbc` holds reverse engineered DBC files for production cars under MIT (API) [19]. A DBC for a production car is a third party's guess, not the carmaker's data.
-- **Adapters.** The OBDLink MX+ shows raw frames in its monitor mode (search, forum) [20], over classic Bluetooth, which Otto can use on Android only (inferred from the transport recommendation). WiCAN is an open adapter with BLE and Wi-Fi at $42, or $89 for the Pro (search) [17]. Its firmware is GPL-3.0 (API). CANable is a USB adapter, so it needs Android's USB host mode, and its original firmware was last changed in 2023 (API) [18].
+- **Adapters.** The OBDLink MX+ shows raw frames in its monitor mode (search, forum) [20], over classic Bluetooth, which Otto does not support on either phone (#336). WiCAN is an open adapter with BLE and Wi-Fi at $42, or $89 for the Pro (search) [17]. Its firmware is GPL-3.0 (API). CANable is a USB adapter, so it needs Android's USB host mode, and its original firmware was last changed in 2023 (API) [18].
 - **ISO-TP and UDS.** These are the transport and the diagnostic service layer for manufacturer data. The standards are ISO 15765-2 and ISO 14229, which ISO sells (not checked). LEGION has both as plain Kotlin in `IsoTp.kt` and `Uds.kt`, per [the LEGION reuse notes](../legion-reuse.md). What each carmaker puts behind them is not published. The community project OBDb documents parameters for many models under CC-BY-SA-4.0 (API) [19].
 - **Standalone ECUs are off the OBD port.** A Haltech or a Link sends its stream on a CAN bus that the builder wired. The user must connect the bridge to that bus, often with a pigtail (inferred).
 
