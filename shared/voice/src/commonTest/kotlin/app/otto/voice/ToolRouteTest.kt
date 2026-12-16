@@ -18,7 +18,6 @@ class ToolRouteTest {
         "consult" to ToolRoute.Consult,
         "send_feedback" to ToolRoute.Feedback,
         "watch_drive" to ToolRoute.WatchDrive,
-        "save_user_name" to ToolRoute.UserName,
         "use_another_car" to ToolRoute.Switch(CarSwitch.AnotherCar),
         "use_garage_car" to ToolRoute.Switch(CarSwitch.GarageCar),
     )
@@ -38,7 +37,7 @@ class ToolRouteTest {
 
     @Test
     fun onCarRefusesTheToolsThatRunThroughTheirOwnPartOfTheCall() {
-        listOf("consult", "send_feedback", "watch_drive", "save_user_name").forEach { name ->
+        listOf("consult", "send_feedback", "watch_drive").forEach { name ->
             assertFailsWith<IllegalStateException> { OttoTool.onCar(call(name)) }
         }
     }

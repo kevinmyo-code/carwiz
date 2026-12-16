@@ -5,7 +5,7 @@ Kevin chose on 2026-12-16 to build Google and Apple sign-in now, instead of at C
 ## What exists on 2026-12-16
 
 - The backend knows each phone only as an anonymous install, with a token. The `installs` table holds no name, email, or provider id.
-- The phone keeps the user's name in the garage file, through `GarageNameBook`. Otto asks for it once, in the opening of a call that sets up a car, or in one of his first two answers otherwise. The user can decline, and Otto then never asks again. **Delete my data** erases it with the garage.
+- The phone keeps the user's name in the garage file, through `GarageNameBook`. The app asks for it in the opening of each call until the user answers, with a fixed line, while Remember between calls is on. The after-call notes step reads the answer from the transcript and saves it. The user can decline, and Otto then never asks again. **Delete my data** erases it with the garage.
 - Otto's memory keeps short "About you" facts, which are separate from the name.
 
 ## The plan

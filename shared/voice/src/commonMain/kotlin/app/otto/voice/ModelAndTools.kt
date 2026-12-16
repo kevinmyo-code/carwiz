@@ -26,10 +26,10 @@ class ModelAndTools(
     private val cards: CallCards = CallCards(),
     names: NameBook = NoNameBook,
 ) : Answerer {
-    private val name = UserNameTool(names, log)
+    private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, name)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -48,7 +48,7 @@ class ModelAndTools(
 
     override suspend fun warmUp() = model.warmUp()
 
-    override suspend fun opening(): Opening = OpeningQuestion.opening(tools.car(), name.read())
+    override suspend fun opening(): Opening = OpeningQuestion.opening(tools.car(), name.read().takeIf { memory.recall() != Recall.Off })
 
     override fun said(words: String) {
         conversation += ModelMessage.OttoSaid(words)
@@ -239,7 +239,7 @@ class ModelAndTools(
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {
-            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone) + "\n" + name.facts()
+            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone).let { facts -> name.facts()?.let { "$facts\n$it" } ?: facts }
             ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, toolsAllowed, cue)
         }
     }

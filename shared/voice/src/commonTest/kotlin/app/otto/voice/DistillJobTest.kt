@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.UserName
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,12 +26,35 @@ class DistillJobTest {
 
     private fun history() = CallHistory(pastCalls, FakeUnreadableCopy(), { today }, VoiceLog { log += it })
 
+    private val names = object : NameBook {
+        var held: UserName = UserName.NotAsked
+
+        override suspend fun name(): UserName = held
+
+        override suspend fun save(name: UserName) {
+            held = name
+        }
+    }
+
     private suspend fun job(distiller: CallDistiller, onPhone: List<PastCall> = listOf(shake, brakes)): DistillJob {
         history().apply { onPhone.forEach { keep(it) } }
         book.load()
         book.track(shake)
         book.track(brakes)
-        return DistillJob(book, history(), distiller, { it in carsInGarage }, { onACall }, VoiceLog { log += it })
+        return DistillJob(book, history(), distiller, { it in carsInGarage }, { onACall }, VoiceLog { log += it }, names)
+    }
+
+    @Test
+    fun aNameTheDistilHeardIsSavedAndADistilWithNoNameLeavesItAlone() = runTest {
+        job(FakeCallDistiller(Distilled.Changes("Gave their name", emptyList(), UserName.Known("Sam")), Distilled.Changes("Asked about brakes", emptyList()))).run()
+        assertEquals(UserName.Known("Sam"), names.held)
+        assertTrue("user name saved from distil: known" in log, log.toString())
+    }
+
+    @Test
+    fun aDeclineTheDistilHeardIsSaved() = runTest {
+        job(FakeCallDistiller(Distilled.Changes("Would rather not say", emptyList(), UserName.Declined), Distilled.Changes("Asked about brakes", emptyList()))).run()
+        assertEquals(UserName.Declined, names.held)
     }
 
     private suspend fun ledger() = book.kept()!!.ledger

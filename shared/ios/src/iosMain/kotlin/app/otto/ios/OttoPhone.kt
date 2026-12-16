@@ -163,7 +163,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
         val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
         val distiller = GeminiCallDistiller(FoundationGeminiStream(http, via, token, log), log)
         val knownCars = KnownCars { garage.knownCars.has(it) }
-        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log)
+        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.names)
         return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
     }
 

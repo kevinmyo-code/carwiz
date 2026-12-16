@@ -24,7 +24,8 @@ class OpeningQuestionTest {
     }
 
     @Test
-    fun aSetUpCarLetsTheUserLeadEvenWhenTheNameIsNotAskedYet() {
-        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked))
+    fun aSetUpCarIsAskedTheNameUntilItIsAnsweredThenTheUserLeads() {
+        assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked))
+        assertEquals(Opening.UserLeads(gtiWithACatalystCode.name), OpeningQuestion.opening(gtiWithACatalystCode, UserName.Known("Sam")))
     }
 }

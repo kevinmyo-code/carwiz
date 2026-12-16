@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.model.UserName
 import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryId
@@ -8,12 +9,16 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 object GeminiDistilAnswer {
     private const val LEARN = "learn"
     private const val REPLACE = "replace"
     private const val MENTIONED = "mentioned"
     private const val RESOLVE = "resolve"
+    const val USER_NAME = "user_name"
+    const val NAME_DECLINED = "name_declined"
 
     val ACTIONS = listOf(LEARN, REPLACE, MENTIONED, RESOLVE)
     val KINDS = MemoryKind.entries.map { it.wire }
@@ -26,7 +31,12 @@ object GeminiDistilAnswer {
         } ?: return null
         val note = answer.text("note").orEmpty()
         val changes = (answer["changes"] as? JsonArray ?: return null).map { (it as? JsonObject)?.let(::change) ?: return null }
-        return Distilled.Changes(note, changes)
+        return Distilled.Changes(note, changes, name(answer))
+    }
+
+    private fun name(answer: JsonObject): UserName? = when {
+        (answer[NAME_DECLINED] as? JsonPrimitive)?.booleanOrNull == true -> UserName.Declined
+        else -> answer.text(USER_NAME)?.let(UserName::heard)
     }
 
     private fun change(change: JsonObject): MemoryChange? {
