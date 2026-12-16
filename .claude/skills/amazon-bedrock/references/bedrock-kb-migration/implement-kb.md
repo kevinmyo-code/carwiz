@@ -28,11 +28,11 @@ Region. It does **not** ingest, retrieve, validate, cut over, or decommission �
 handoff steps performed after provisioning completes (see the Handoff phase). The source
 self-managed KB (`VECTOR`; the host skill calls this a Customer-managed KB) is never touched.
 
-Read [mapping](references/bedrock-kb-migration/mapping.md) for the substitutions,
-[managed KB API](references/bedrock-kb-migration/managed-kb-api.md) for request shapes, error→fix,
-connector auth and batching, and [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md)
+Read [mapping](mapping.md) for the substitutions,
+[managed KB API](managed-kb-api.md) for request shapes, error→fix,
+connector auth and batching, and [safety-and-iam](safety-and-iam.md)
 for the owned-resource ledger, IAM policies and the public-docs reading rule. Honor the
-explanation style chosen in Phase 0 of the [guide](references/migrate-knowledge-base-to-managed.md)
+explanation style chosen in Phase 0 of the [guide](../migrate-knowledge-base-to-managed.md)
 (technical = exact calls/fields; plain = what each step builds and why, worded as Phase 0 item 2
 defines plain); it is presentation only — the script and every real run are still shown in full
 and run only on explicit per-run approval.
@@ -91,7 +91,7 @@ Checked before any mutation. If unmet, the phase returns `NEEDS_INPUT` or `BLOCK
   example `aclEnabled`) is undecided.
 - **Credential posture — build profile.** Credentials allow the creates on the needed types, with every
   action except the configuration reads denied on each source KB ARN (policy B in
-  [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md)); never admin/full-access. Confirm it
+  [safety-and-iam](safety-and-iam.md)); never admin/full-access. Confirm it
   with the read-only `simulate-principal-policy` deny check in safety-and-iam before showing the `--execute`
   command. On credentials, only two things make the build `BLOCKED`:
   1. **The deny check shows an original KB is not protected** (an Admin-only session included). On an
@@ -145,13 +145,13 @@ Checked before any mutation. If unmet, the phase returns `NEEDS_INPUT` or `BLOCK
 Verify — do not hallucinate.
 
 - **Apply the validated Managed-KB substitutions** from
-  [mapping](references/bedrock-kb-migration/mapping.md) **inside the values written into the script**
+  [mapping](mapping.md) **inside the values written into the script**
   (e.g. `SEMANTIC` / `HIERARCHICAL` chunking → managed default; top-level `CUSTOM` type → `CUSTOM`
   connector). Read it before generating; never re-derive a rule from memory. On a run-time rejection, use
-  the [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) error→fix index rather than
+  the [managed KB API](managed-kb-api.md) error→fix index rather than
   guessing.
 - **Confirm every `create-*` shape** against public docs (read per
-  [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md)) and/or
+  [safety-and-iam](safety-and-iam.md)) and/or
   `aws bedrock-agent <command> --generate-cli-skeleton` before writing it into the script — the template
   bodies are sketches. Do not invent parameter names.
 - **Embedding model.** The default `MANAGED` needs no model (omit `embeddingModelArn`; keeps the managed
@@ -159,8 +159,8 @@ Verify — do not hallucinate.
   supported set from the managed-KB docs (do not hardcode a stale list) and confirm Region. A `CUSTOM`
   text model must use the managed **dimension and data type** from the create page (else rejected), **disables
   the managed reranker**, and cannot change
-  after creation. Exact shape: [managed KB API](references/bedrock-kb-migration/managed-kb-api.md).
-- **Data-source shapes** come from [managed KB API](references/bedrock-kb-migration/managed-kb-api.md)
+  after creation. Exact shape: [managed KB API](managed-kb-api.md).
+- **Data-source shapes** come from [managed KB API](managed-kb-api.md)
   (S3, the auth connectors + secret-key table, CUSTOM direct-ingestion). Do not re-derive them from memory;
   reconcile once with `create-data-source --generate-cli-skeleton` for the customer's Region before a real run.
 - **Managed-connector gotchas** (the top causes of `FAILED`): the managed shape differs from self-managed —
@@ -178,7 +178,7 @@ sources per KB** (quota `L-F02D918A`, read live; one past it → `ServiceQuotaEx
 back-to-back invites `ThrottlingException`, which is why a batched script is used instead of one-by-one CLI.
 The script's constants (`CONTROL_PLANE_RPS`, `DATA_SOURCE_BATCH_SIZE`, `INTER_BATCH_PAUSE_SECONDS`) are
 **conservative defaults** — read the per-KB and per-account quotas from Service Quotas in the customer's
-account (codes and the read in [mapping](references/bedrock-kb-migration/mapping.md) §4) before
+account (codes and the read in [mapping](mapping.md) §4) before
 execution, lower the rate if throttling
 appears, and never hardcode an unverified quota as fixed truth.
 
@@ -195,7 +195,7 @@ The script reads data, not prose. Write two JSON files to `output_dir` before ge
   never on it (Step 1).
 
 Parse both files as JSON each time you write them, before the customer sees them or the script reads them, as
-Discover does for its templates ([discovery](references/bedrock-kb-migration/discovery.md), KB path step 8). A
+Discover does for its templates ([discovery](discovery.md), KB path step 8). A
 local parse needs no credentials. Fix any parse error and parse again. A file that does not parse is `invalid`,
 never `unverified`, which covers only checks that could not run; the script is not run on an `invalid` file,
 and an `invalid` file is not given to the customer.
@@ -249,10 +249,10 @@ script MUST:
   the customer, and fill it in (for a role, its ARN from that name, the account ID and the path the handoff's
   create uses, if any). Then write the script, and list
   creating it under that name as a prerequisite in the handoff
-  ([safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Build-profile handoff"). The
+  ([safety-and-iam](safety-and-iam.md) → "Build-profile handoff"). The
   DRY_RUN preview does not need the role to exist. This rule is for the script: a customer command in the
   handoff may carry a named profile placeholder such as `<YOUR_PROFILE>` while you ask for the name
-  ([handoff](references/bedrock-kb-migration/handoff.md) → "How to write the handoff").
+  ([handoff](handoff.md) → "How to write the handoff").
 - **Degrade gracefully.** On missing tools or credentials, state the runtime requirements plainly rather
   than failing obscurely; the DRY_RUN preview must work without a filled profile.
 
@@ -369,13 +369,13 @@ Build → review → DRY_RUN preview → approve that run → execute → confir
 ### Step 1 — Give the customer the prerequisites they create (as needed)
 
 The execution role for the new KB and the build profile are the customer's to create: give the files and steps in
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Build-profile handoff". These
+[safety-and-iam](safety-and-iam.md) → "Build-profile handoff". These
 prerequisites must exist before the `--execute` run, not before the script: write the script and run its
 DRY_RUN preview (Steps 2-3) while the customer creates them ("Fill every placeholder"). Roles and
 profiles the customer creates are prerequisites, not owned resources: never add them to `owned_resources`
 and never include them in an owned-only teardown, even though they carry this migration's tag. The customer
 removes them when done with them (the build role and profile:
-[handoff](references/bedrock-kb-migration/handoff.md) block 5). Never reuse the source's resources for
+[handoff](handoff.md) block 5). Never reuse the source's resources for
 writes.
 
 ### Step 1b — Provision connector authentication (auth connectors only)
@@ -390,7 +390,7 @@ the role):
 - **The KB role needs** `secretsmanager:GetSecretValue` on the ARN (+ `kms:Decrypt` for a CMK; +
   `s3:GetObject` / `s3:ListBucket` on the `.p12` for certificate methods). These go in the execution role's
   permissions policy, which the customer puts on the role
-  ([safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Build-profile handoff", items 1
+  ([safety-and-iam](safety-and-iam.md) → "Build-profile handoff", items 1
   and 4); you never grant them yourself.
 - **Precondition gate — do not put speculative auth in the script, do not loop.** Confirm the secret exists
   (right ARN/Region/keys), the role can read it (and the certificate for Entra/App-ID methods), and
@@ -427,7 +427,7 @@ python3 <output_dir>/provision_managed_kb.py --execute     # creates KB + data s
 
 It creates all KBs, waits for every one `ACTIVE`, then all data sources in rate-limited batches and waits
 for every one `AVAILABLE`. On a throttling/validation error, consult the
-[managed KB API](references/bedrock-kb-migration/managed-kb-api.md) error→fix index. For a `FAILED` data
+[managed KB API](managed-kb-api.md) error→fix index. For a `FAILED` data
 source, do **one** diagnosis pass (secret/keys/Region/ARN, role perms, `siteUrls` array), report the
 specific missing item, and stop. Do not loop on `FAILED`.
 
@@ -451,7 +451,7 @@ Verify each KB `ACTIVE` and **every** data source `AVAILABLE` (or report the err
 
 Hand off **only after all planned KBs are `ACTIVE` and every data source `AVAILABLE`**. The handoff is not
 given in this step: after Step 7's report, in the same reply, the guide's Phase 5 gives it. Read
-[handoff](references/bedrock-kb-migration/handoff.md) again then, even if you read it earlier, and give its
+[handoff](handoff.md) again then, even if you read it earlier, and give its
 six items. Ingestion (per data source, to `COMPLETE`), retrieval validation, cut-over and decommission are
 **customer-run** steps in its item 2. Never run them here (invariant 3).
 
@@ -459,7 +459,7 @@ six items. Ingestion (per data source, to `COMPLETE`), retrieval validation, cut
 
 Report every owned resource and its readiness, the script path, the naming convention applied, resources
 reused from a prior run, and the substitutions applied. On `COMPLETE`, after the report and in the same
-reply, read [handoff](references/bedrock-kb-migration/handoff.md) and give its six blocks (the guide's
+reply, read [handoff](handoff.md) and give its six blocks (the guide's
 Phase 5). A `BLOCKED` or `FAILED` outcome gets no six-block handoff (Step 6); it ends as "Phase outcome"
 says, and an Admin-only `BLOCKED` stop still gives the build-profile setup (safety-and-iam, "Build-profile
 handoff").

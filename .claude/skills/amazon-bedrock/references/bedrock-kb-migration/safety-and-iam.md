@@ -59,7 +59,7 @@ Region-specific.
 ## Non-negotiable guardrails
 
 1. **The entry reference is the entry point.** The entry reference
-   ([migrate KB to Managed](references/migrate-knowledge-base-to-managed.md)) is the entry point;
+   ([migrate KB to Managed](../migrate-knowledge-base-to-managed.md)) is the entry point;
    every mutating step runs inside its Implement phase, never on its own.
 2. **Owned-resources-only mutation.** Track every resource the agent creates. Mutating commands
    (`create-*`, `update-*`, `put-*`, `tag-*`) may target only an owned resource — never the customer's
@@ -94,7 +94,7 @@ Region-specific.
    preferring the customer's Region. For an uncertain managed-KB setting, name the concrete path:
    **"validate via skeleton"** (confirm the shape, no AWS change) or **"validate via creation"** (the
    gated `--execute` create either succeeds = validated, or returns a precise error mapped via the
-   [managed KB API](references/bedrock-kb-migration/managed-kb-api.md)). Never resolve uncertainty
+   [managed KB API](managed-kb-api.md)). Never resolve uncertainty
    with a speculative throwaway call.
 9. **Stay inside the customer's environment.** Work only with the customer's files, account and the public AWS
    docs; never look for, read, run or cite test or evaluation material of this guide during a migration.
@@ -156,7 +156,7 @@ must ask the yes in the same breath ("do you want me to run it and show the text
 only supplies a query does not answer it. Configuration reads (`get-*` / `list-*` on the KB and its
 data sources, object listings with sizes) return no document text and stay pre-approved (S3 sizing done
 for cost is an account cost read and waits for the cost yes,
-[cost analysis](references/bedrock-kb-migration/cost-analysis.md) Step 0). Policy A grants no
+[cost analysis](cost-analysis.md) Step 0). Policy A grants no
 `bedrock:Retrieve`, so an approved retrieve also needs credentials that allow it; say so rather than
 broadening the profile yourself.
 
@@ -297,7 +297,7 @@ Replace every placeholder before use. Include only the statement for the supplie
 action name is `cloudformation:DescribeStackResources`, not the CLI spelling `describe-stack-resources`.
 
 > The `DiscoveryCostAnalysisReadOnly` statement powers the optional cost-analysis gate (procedure in
-> [cost analysis](references/bedrock-kb-migration/cost-analysis.md)). **This whole statement is
+> [cost analysis](cost-analysis.md)). **This whole statement is
 > optional** — omit it when the customer declines the cost-analysis gate. Every action is read-only.
 > `VectorStoreConfigRead` is **not** optional: discovery reads the store's configuration (its encryption
 > key, for the cost path its collection group's capacity limits, and for an S3 Vectors store its index
@@ -440,7 +440,7 @@ Notes on the policy, all from the verified SAR:
   values is not a missing permission.** A conditioned allow simulated without the values its condition
   tests returns `implicitDeny`, which does not show that the build would be refused; never report it as a
   missing permission (the two `BLOCKED` causes are in
-  [implement KB](references/bedrock-kb-migration/implement-kb.md#preconditions)). This rule is for
+  [implement KB](implement-kb.md#preconditions)). This rule is for
   simulations on the resources the build uses; it never applies to the deny check above, where only
   `explicitDeny` on an original KB passes. Simulating the allows is optional: the pre-execute check above
   is about the denies on the originals. If you also simulate an action the build needs, read the condition
@@ -522,7 +522,7 @@ A KB-path build runs under a build profile, and the new KB's execution role must
 customer creates both roles and the profile. **The customer runs these. The agent never runs IAM writes.**
 Give the setup in one reply whenever the build profile or the execution role does not exist yet: at
 the Admin-only `BLOCKED` stop, at the pre-implement gate, and at Step 1 of
-[implement KB](references/bedrock-kb-migration/implement-kb.md). Give only the parts not yet set up. If
+[implement KB](implement-kb.md). Give only the parts not yet set up. If
 one role already exists, leave its create out of item 4's block (creating a role that exists fails with
 `EntityAlreadyExists`, [CreateRole](https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateRole.html))
 and give that role's check from item 6 instead. A role that exists counts as set up only when its check
@@ -530,7 +530,7 @@ shows the trust policy and permissions from items 1-3; otherwise say what differ
 own file under `output_dir/iam/`, with every placeholder filled from discovery and the plan, and name each
 file in the reply. A value that items 2, 4 or 5 say to ask for stays a named placeholder in the file or
 command, and you ask for it in the same reply. Parse each policy file as JSON before the customer sees it, as
-Discover does for its templates ([discovery](references/bedrock-kb-migration/discovery.md), KB path step 8).
+Discover does for its templates ([discovery](discovery.md), KB path step 8).
 A local parse needs no credentials. Keep a placeholder that stays in a policy file inside a JSON string, as
 the templates here do, so the file still parses. Fix any parse error and parse again. A file that does not parse
 is `invalid`, never `unverified`, which covers only checks that could not run; an `invalid` file is not given
@@ -573,7 +573,7 @@ to the customer. The reply gives:
    policy behind
    ([Managed policies and inline policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-vs-inline.html)).
    Write the block at run time from the current AWS CLI reference, as
-   [handoff](references/bedrock-kb-migration/handoff.md) → "How to write the handoff" says for every
+   [handoff](handoff.md) → "How to write the handoff" says for every
    customer command; this file stores no command lines for this block. Fill every value from discovery and
    the plan except the customer's own profile, which runs the block: ask for its name and never guess it.
    Until you have it, put `<YOUR_PROFILE>` in each command and ask for the name in the same reply.
@@ -593,7 +593,7 @@ Pages for the two roles:
 (the build role) and
 [Create a role to delegate permissions to an AWS service](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-service.html)
 (the execution role). Done: both checks pass. Removing the build role and the profile once the migration is
-done is a security follow-up in [handoff](references/bedrock-kb-migration/handoff.md) block 5.
+done is a security follow-up in [handoff](handoff.md) block 5.
 
 The build role's trust policy template:
 
@@ -617,10 +617,10 @@ ARN is the `<BUILD_PRINCIPAL_ROLE_ARN>` in policy B.
 
 | Need | Source |
 |------|--------|
-| Read-only discovery calls | [discovery](references/bedrock-kb-migration/discovery.md) |
-| Owned-only build (KB-path Implement) | [implement KB](references/bedrock-kb-migration/implement-kb.md) |
-| IaC emission (provisions nothing) | [implement IaC](references/bedrock-kb-migration/implement-iac.md) |
-| Cost analysis (measurement, provenance) | [cost analysis](references/bedrock-kb-migration/cost-analysis.md) |
-| API request shapes, error→cause→fix, connector auth | [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) |
-| self-managed ↔ Managed capability map | [mapping](references/bedrock-kb-migration/mapping.md) |
-| IaC schema (CloudFormation + Terraform) | [iac schema](references/bedrock-kb-migration/iac-schema.md) |
+| Read-only discovery calls | [discovery](discovery.md) |
+| Owned-only build (KB-path Implement) | [implement KB](implement-kb.md) |
+| IaC emission (provisions nothing) | [implement IaC](implement-iac.md) |
+| Cost analysis (measurement, provenance) | [cost analysis](cost-analysis.md) |
+| API request shapes, error→cause→fix, connector auth | [managed KB API](managed-kb-api.md) |
+| self-managed ↔ Managed capability map | [mapping](mapping.md) |
+| IaC schema (CloudFormation + Terraform) | [iac schema](iac-schema.md) |

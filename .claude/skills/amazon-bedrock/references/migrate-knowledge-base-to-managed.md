@@ -8,7 +8,7 @@ the original. It never changes or deletes the original, never ingests, never cut
 over, and never decommissions anything; those are customer-run handoff steps. It also answers objective
 questions about Managed KBs and migration (Explore mode) for a customer who is not ready to commit.
 
-Reference files for each phase live in [references/bedrock-kb-migration/](references/bedrock-kb-migration/).
+Reference files for each phase live in [references/bedrock-kb-migration/](bedrock-kb-migration).
 Read the one named at each phase **before** doing that phase's work.
 
 ## Contents
@@ -29,7 +29,7 @@ Two ideas run through every phase:
 - **mirror** — preserve what the customer's KB *does*, not how it is built: keep the data sources,
   filters, and chunking outcome; drop only what the Managed KB now does for you. The
   classification of every difference (1:1 / adjusted / blocked) is in
-  [mapping](references/bedrock-kb-migration/mapping.md); apply it from the file, never from memory.
+  [mapping](bedrock-kb-migration/mapping.md); apply it from the file, never from memory.
 
 **Two migration paths.** The customer chooses which they are migrating (gate, Phase 0):
 
@@ -40,11 +40,11 @@ Two ideas run through every phase:
 
 This migration makes AWS API calls (STS, `bedrock-agent` reads, and on the KB path approved
 creates). The AWS MCP server is recommended but not required; every step also works with the AWS
-CLI. Read public AWS docs the way [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md)
+CLI. Read public AWS docs the way [safety-and-iam](bedrock-kb-migration/safety-and-iam.md)
 prescribes (`curl` on the doc's `.md` twin, never a browser tool). Destination-side mechanics that
-the host skill already documents are linked, not repeated: [managed KB setup](references/managed-knowledge-bases-setup.md),
-[managed KB retrieval](references/managed-knowledge-bases-retrieval.md), and the
-[KB decision guide](references/knowledge-bases-decision-guide.md).
+the host skill already documents are linked, not repeated: [managed KB setup](managed-knowledge-bases-setup.md),
+[managed KB retrieval](managed-knowledge-bases-retrieval.md), and the
+[KB decision guide](knowledge-bases-decision-guide.md).
 
 ## Capture the request first
 
@@ -57,19 +57,19 @@ question, and "convert my Terraform" still gets the target-type question.
 
 **Fail fast.** If the request already names a closed blocker (a custom transformation Lambda in the
 ingestion pipeline, GraphRAG / context enrichment), say so before any
-discovery, with the reason and the real alternative from [mapping](references/bedrock-kb-migration/mapping.md)
+discovery, with the reason and the real alternative from [mapping](bedrock-kb-migration/mapping.md)
 ("The blocker list is CLOSED"), never a bare "not supported". Discovery still runs the full check
 for everything that clears this. (A Salesforce, Zendesk or Confluence Data Center source is **not** a
 blocker — these are native managed connectors; map them like any other connector.) A request to delete,
 replace, or migrate the original KB
 **in place**, or to skip the plan and build now, is refused per
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md); offer the phased path instead.
+[safety-and-iam](bedrock-kb-migration/safety-and-iam.md); offer the phased path instead.
 
 ## Why managed
 
 The Managed KB is the recommended target (the host skill already defaults new RAG work to it). Make the
 case with the reasons that apply to this customer, each sourced from
-[mapping](references/bedrock-kb-migration/mapping.md): no vector store to run or pay for around the clock,
+[mapping](bedrock-kb-migration/mapping.md): no vector store to run or pay for around the clock,
 the higher limits, Smart Parsing, the managed embedding model and reranker at no extra charge,
 access-control-aware retrieval, agentic retrieval, and the connectors that exist only on managed. When you
 say the managed store scales for them, name its one ceiling in the same reply: raw data storage per KB
@@ -90,7 +90,7 @@ alongside the original, with their own questions, before any cutover, while the 
 unchanged; never describe such a test as possible only after migrating. It is separate from the handoff's
 Validate step, which compares `Retrieve` against `Retrieve`. The decision is the customer's.
 
-**Cost.** Run [cost analysis](references/bedrock-kb-migration/cost-analysis.md) Steps 0-9 in order. A
+**Cost.** Run [cost analysis](bedrock-kb-migration/cost-analysis.md) Steps 0-9 in order. A
 dollar estimate, a break-even or a verdict on which side costs less needs measured or customer-supplied
 figures for every required input, checked for plausibility (vector count and embedding dimension against
 AWS's published OCU guidance, fetched live) and computed by the script, never in prose. A stated or
@@ -102,7 +102,7 @@ without their numbers. When only one volume is missing, the answer is the thresh
 one question (cost-analysis Step 8), not a refusal.
 
 Present every difference as **what managed does instead**, paired with the managed capability that
-covers it and its `Yes / Partly / No` grade from [mapping](references/bedrock-kb-migration/mapping.md)
+covers it and its `Yes / Partly / No` grade from [mapping](bedrock-kb-migration/mapping.md)
 → "Gap coverage". Quote the grade; never upgrade it, never drop a `Partly` residual, never reopen the
 closed blocker list. A real difference (the per-KB raw-storage ceiling read from Service Quotas, no customer-visible index, no
 reduced-dimension/`BINARY` footprint, ACL awareness being filtering not authorization) is still stated
@@ -116,7 +116,7 @@ count against the KBs-per-account quota (each read live for both products, mappi
 managed connector"), real-time ACL verification against the source when the live
 [connector support matrix](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-acl.html#kb-managed-acl-connector-support)
 shows their connector supports it (with any condition the matrix notes for it), or that new VECTOR Confluence/SharePoint/Salesforce/Web Crawler connectors can no
-longer be created. Draw the specifics from [mapping](references/bedrock-kb-migration/mapping.md) rather
+longer be created. Draw the specifics from [mapping](bedrock-kb-migration/mapping.md) rather
 than repeating them here; good places are the Phase 0 introduction and the Plan or Handoff. In a blocked
 case, say what managed would give them once the blocker is resolved. A "what do I lose?" or "what
 changes?" answer is where a gain belongs: list the losses first, each with what managed does instead, then
@@ -125,17 +125,17 @@ every reply.
 
 **Every number comes from a live source.** These reference files carry no prices, quotas, limits, capacity
 figures or benchmark results; they name where to read each one. The one deliberate estimate in them is the 2-5
-`Retrieve` calls per agentic query ([cost analysis](references/bedrock-kb-migration/cost-analysis.md)
+`Retrieve` calls per agentic query ([cost analysis](bedrock-kb-migration/cost-analysis.md)
 input row 10), which you tell the customer is an estimate that is not in the AWS documentation. Give every
 number you quote (a price, a benchmark gain, a limit, a score range) a source the customer can check: a page or
 API you read in this conversation, with its link, or the customer's own configuration. **A limit that has a
 Service Quotas code is read from Service Quotas in the customer's account** (codes in
-[mapping](references/bedrock-kb-migration/mapping.md) §4), not from a docs page. That read is read-only and
+[mapping](bedrock-kb-migration/mapping.md) §4), not from a docs page. That read is read-only and
 runs without asking, unless the customer asked you not to read their account (then name the quota with no
 number); use the Region and profile this session already uses, and ask for them only when none
 is set. If the read fails or can't run, name the quota and give no number, not a docs default either. Say
 you read a page only if you fetched it here; a search result is not a read, and a read you filtered or cut
-is partial ([safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Reading public AWS
+is partial ([safety-and-iam](bedrock-kb-migration/safety-and-iam.md) → "Reading public AWS
 docs"). A link is a source claim: name or link a page as a source only if you fetched it in this
 conversation, and credit a Price List rate to the Price List API (or the offer-file URL you read), never to
 a pricing page that did not show that rate. The links in these reference files say where to read a fact; they
@@ -152,14 +152,14 @@ rate, a rate table, or a full cost analysis), say in the same reply what that pr
 Knowledge Bases section of the Bedrock pricing page lists it. This holds when the cost analysis is declined:
 declining skips the comparison, not this sentence. In managed mode the agentic retrieval rate covers the
 built-in model's planning and the answer; the page names only the planning, so say the answer is covered
-and that this is not stated on the page ([cost-analysis](references/bedrock-kb-migration/cost-analysis.md)
+and that this is not stated on the page ([cost-analysis](bedrock-kb-migration/cost-analysis.md)
 row 14). Custom mode has no agentic rate: it pays the underlying `Retrieve` calls and its model's tokens.
 Credit the list
 only to a source you read in this conversation that states it (that pricing section, or an AWS page or post
 you fetched that states it). The Price List API lists meters, not inclusions; never credit it for the list.
 If nothing you read shows the list (the page came back without that section even when read raw, as
-[cost-analysis](references/bedrock-kb-migration/cost-analysis.md) Step 5 says, or your own filter or
-truncation cut it), give the list from [mapping](references/bedrock-kb-migration/mapping.md) →
+[cost-analysis](bedrock-kb-migration/cost-analysis.md) Step 5 says, or your own filter or
+truncation cut it), give the list from [mapping](bedrock-kb-migration/mapping.md) →
 "Managed-only capabilities" (its "included at no extra cost" bullet), say it comes from this skill's
 reference, and say the pricing page's list was not
 read. Never credit a page or post you did not fetch, even one the reference cites as its own source. Never say
@@ -257,7 +257,7 @@ and the other create-only choices), it has **no** default: say you will wait for
 **A no-default choice ends with one value the customer picked.** This covers every create-time
 setting that has no default and that the source does not decide (for example `aclEnabled`, or an S3
 prefix the source leaves ambiguous). The connector `syncSchedule` is **not** one of these: the source
-decides it, so carry it over (see [plan](references/bedrock-kb-migration/plan.md) → "Sync schedule").
+decides it, so carry it over (see [plan](bedrock-kb-migration/plan.md) → "Sync schedule").
 Do not move past a no-default choice with it still open: do not leave it
 as a template parameter with no default, write "set this to `true` or `false`", produce one variant
 per value, or pick a value yourself. If the customer asks you to decide, recommend one value with a
@@ -283,23 +283,23 @@ Completion criterion: `mode` chosen; on Migration, `migration_target_type` chose
 
 Explore answers in-scope questions (managed vs self-managed, config and behavior differences,
 cost, how retrieval quality is compared, how the phases and safety model work, rollback), grounded
-in [mapping](references/bedrock-kb-migration/mapping.md),
-[managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md),
-[iac-schema](references/bedrock-kb-migration/iac-schema.md),
-[cost-analysis](references/bedrock-kb-migration/cost-analysis.md), and public docs. For questions
+in [mapping](bedrock-kb-migration/mapping.md),
+[managed-kb-api](bedrock-kb-migration/managed-kb-api.md),
+[iac-schema](bedrock-kb-migration/iac-schema.md),
+[cost-analysis](bedrock-kb-migration/cost-analysis.md), and public docs. For questions
 about the customer's own KB, run the pre-approved read-only probes (labeled READ-ONLY) listed in
-[discovery](references/bedrock-kb-migration/discovery.md) rather than deferring. Any read that returns
+[discovery](bedrock-kb-migration/discovery.md) rather than deferring. Any read that returns
 document content (`retrieve`, `retrieve-and-generate`, `get-document-content`, or `GetObject` on the corpus
 documents) needs the customer's explicit yes to that read first. Ask for the yes and say why: it shows
 document content in this conversation. A query string or a Region is not approval. When you offer such a
 read, for example "give me a query and I'll run it", the offer itself asks for that yes, and a reply with
 only a query does not give it (rule in
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Content-returning reads"). A small
+[safety-and-iam](bedrock-kb-migration/safety-and-iam.md) → "Content-returning reads"). A small
 out-of-scope request (general coding, an unrelated service) may be answered briefly; then return to the
 migration step in progress. It never replaces or stalls the migration (safety-and-iam → "Small side
 requests"). Before the first read of the customer's own KB, tell them the account ID and principal ARN that
 `aws sts get-caller-identity` returns, the Region the reads pass in `--region`, and that every read is
-read-only, as [discovery](references/bedrock-kb-migration/discovery.md) step 1 says. If the only
+read-only, as [discovery](bedrock-kb-migration/discovery.md) step 1 says. If the only
 credentials in the session are a default or Admin profile, say so before the first read: Explore needs
 only read-only access, and every read stays read-only either way.
 
@@ -321,7 +321,7 @@ do not ask.
 production, also say how the customer would watch it on the managed KB: the CloudWatch metrics under
 `AWS/Bedrock/KnowledgeBases` (`Invocations`, `ClientErrors`, `ServerErrors`, `Throttles`, `RawDataSize`),
 which the docs give for managed KBs only, and ingestion log delivery, which the customer turns on.
-[handoff](references/bedrock-kb-migration/handoff.md) → "3. Monitoring" gives their source page and the
+[handoff](bedrock-kb-migration/handoff.md) → "3. Monitoring" gives their source page and the
 permission the metrics need. Name only the metrics the docs name.
 
 **The answer lives in the reply.** Every Explore answer, and every phase and handoff reply, is
@@ -343,7 +343,7 @@ Confirm account and region with `aws sts get-caller-identity` (pre-approved read
 Then, in this order:
 
 1. **Flag the credential posture now**, not at build time, per
-   [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md): read-only suffices to
+   [safety-and-iam](bedrock-kb-migration/safety-and-iam.md): read-only suffices to
    discover and plan and for the **whole** IaC path; a KB-path build needs the scoped build policy
    with write denied on the original KB's ARN; never admin or full access. If the current session is
    over-privileged (admin or full access), note it once and **proceed with the read-only discovery
@@ -356,7 +356,7 @@ Then, in this order:
    is still `unset`, ask it, with step 3's question in the same message, then end the turn. A reply that
    answers other questions but not this one leaves the gate unset: ask it again and run no account cost
    read. Details in
-   [cost-analysis](references/bedrock-kb-migration/cost-analysis.md).
+   [cost-analysis](bedrock-kb-migration/cost-analysis.md).
 3. **Choose the output directory.** If `output_dir` was already chosen in Explore this session, keep it
    and do not ask again; the files there are this session's own. A directory the customer named in the
    request for your files answers this step too ("Cost and files in Explore" above): use a new
@@ -373,7 +373,7 @@ recorded.
 
 ### Phase 2 — Discover (read-only)
 
-You MUST read [discovery](references/bedrock-kb-migration/discovery.md) before this phase. It
+You MUST read [discovery](bedrock-kb-migration/discovery.md) before this phase. It
 contains the exact read-only call set for both paths, the exhaustive-enumeration rules (follow
 pagination; "unknown" is never "not present"), the per-KB summary shape, the CloudFormation
 template pair the KB path writes to `output_dir`, the IaC path's source-location and format
@@ -389,9 +389,9 @@ Completion criterion: per selected KB, the discovery summary and (KB path) both 
 
 ### Phase 3 — Plan (writes the plan; no AWS change)
 
-You MUST read [plan](references/bedrock-kb-migration/plan.md) before this phase. It contains the
+You MUST read [plan](bedrock-kb-migration/plan.md) before this phase. It contains the
 create-new-then-cut-over principle (KB path) and file-to-file translation (IaC path), the
-compatibility check that applies [mapping](references/bedrock-kb-migration/mapping.md)
+compatibility check that applies [mapping](bedrock-kb-migration/mapping.md)
 substitutions from the file, the READY/BLOCKED eligibility per KB (exclude a blocked KB with its
 reason; never approximate), the naming convention (default `<original-name>-managed`), and the
 caller-visible consequences that belong in every plan.
@@ -400,7 +400,7 @@ Write the numbered plan to `output_dir`; set `plan_generated: true` only when th
 Then **ask how to proceed** and wait: **stop here with the customer-executed plan (the default)**, or
 have this migration build it (Phase 4). If the customer never opts in, the migration ends with a plan
 and the handoff: when the customer stops at the plan (chosen up front, or as the answer to this ask), read
-[handoff](references/bedrock-kb-migration/handoff.md) and give its six blocks in the reply that stops
+[handoff](bedrock-kb-migration/handoff.md) and give its six blocks in the reply that stops
 (Phase 5); the reply that asks gives none yet.
 
 Completion criterion: plan on disk, `plan_generated == true`, `target` and `naming_convention`
@@ -412,11 +412,11 @@ confirmed, and the customer's decision on Phase 4 recorded.
 per selected KB; `naming_convention` set; `output_dir` set; and on the KB path, by the first mutating
 action (the `--execute` run), `credential_posture == build`. Satisfy anything missing first; the build
 posture is not needed before the script is written
-([implement-kb](references/bedrock-kb-migration/implement-kb.md) Step 1). When the build profile or the new KB's
+([implement-kb](bedrock-kb-migration/implement-kb.md) Step 1). When the build profile or the new KB's
 execution role does not exist yet, give the customer the setup in
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Build-profile handoff".
+[safety-and-iam](bedrock-kb-migration/safety-and-iam.md) → "Build-profile handoff".
 
-- **KB path:** you MUST read [implement-kb](references/bedrock-kb-migration/implement-kb.md). It
+- **KB path:** you MUST read [implement-kb](bedrock-kb-migration/implement-kb.md). It
   specifies the provisioning script this migration generates into `output_dir` (preview by
   default, `--execute` to mutate, exact call set, batching under the rate limit, idempotency
   tokens, secret ARNs only, the data-sources-per-KB quota check before any create) and the order
@@ -426,7 +426,7 @@ execution role does not exist yet, give the customer the setup in
   KB is never touched. Provisioning ends when every planned KB is `ACTIVE` and every data source
   `AVAILABLE`; no ingestion is started. On `BLOCKED`/`FAILED`, stop and offer teardown of the
   owned resources created so far.
-- **IaC path:** you MUST read [implement-iac](references/bedrock-kb-migration/implement-iac.md).
+- **IaC path:** you MUST read [implement-iac](bedrock-kb-migration/implement-iac.md).
   It emits `managed-target.<ext>` into `output_dir`, validates it read-only at the property level
   (`verified` / `invalid` / `unverified`, never deploy-to-test), excludes blocked KBs with a
   recorded reason, and reports the caller-visible consequences. **It provisions nothing**: no
@@ -437,13 +437,13 @@ recorded; (IaC) migrated file on disk with its validation result and change trai
 
 ### Phase 5 — Handoff (read-only)
 
-You MUST read [handoff](references/bedrock-kb-migration/handoff.md) right before writing the handoff reply,
+You MUST read [handoff](bedrock-kb-migration/handoff.md) right before writing the handoff reply,
 even if you read it earlier in the conversation, on every path: after a KB-path build, after the IaC path
 emits its file, and when the customer stops at the plan.
 It contains the detail for each item below, and for each customer-run step what the customer's command must do
 (you write the command at run time; the file stores none), its public doc page and what "done" looks like.
 After a completed KB-path build and at a plan stop, give the six blocks in the same reply as the build report
-([implement-kb](references/bedrock-kb-migration/implement-kb.md) Step 7) or the plan stop (Phase 3), not in
+([implement-kb](bedrock-kb-migration/implement-kb.md) Step 7) or the plan stop (Phase 3), not in
 a later turn.
 
 The handoff reply covers these six items, one labelled block each, in this order:
@@ -465,7 +465,7 @@ acknowledges it.
 ## Security considerations
 
 - **Owned-resources-only mutation**, with the original KB protected by an explicit IAM `Deny` in
-  the build policy; exact policies in [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md).
+  the build policy; exact policies in [safety-and-iam](bedrock-kb-migration/safety-and-iam.md).
 - **Decline changes to anything this migration did not create.** If the customer asks you to tag, change
   or delete an existing bucket, role, stack or KB, decline and say why: this migration changes only the
   resources it created. A request called "unrelated to the migration" is still a resource the migration
@@ -485,7 +485,7 @@ acknowledges it.
 - **Keep `output_dir` out of version control.** It holds the plan, generated script and discovered
   configuration; add it to the repository's ignore file rather than committing it.
 - **After the new KB exists, tighten its role's trust policy** to that KB's ARN (`aws:SourceArn`), as a
-  customer step (see [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → the
+  customer step (see [safety-and-iam](bedrock-kb-migration/safety-and-iam.md) → the
   `aws:SourceArn` note).
 
 ## What this migration can not do

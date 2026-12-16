@@ -26,7 +26,7 @@ the customer explicitly asks the agent to build.
 - An `output_dir` is on record for persisting the plan (see [Persist the plan](#persist-the-plan)).
 - Public documentation only. Fill and verify every doc link by reading its `.md` twin with `curl`,
   never `web_fetch` — read the doc per
-  [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md).
+  [safety-and-iam](safety-and-iam.md).
 - Terminology: **self-managed KB (`VECTOR`; the host skill calls this a Customer-managed KB)** is
   the source; **Managed KB (`MANAGED`)** is the target. **source** / **original** is the customer's KB
   and is never mutated.
@@ -52,9 +52,9 @@ documented pattern is:
 ### Compatibility check
 
 Apply the validated substitutions from
-[mapping](references/bedrock-kb-migration/mapping.md) — read them **from the file, never from
+[mapping](mapping.md) — read them **from the file, never from
 memory** — and the managed rules a valid target must satisfy from
-[managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md). Call out the publicly
+[managed-kb-api](managed-kb-api.md). Call out the publicly
 documented constraints, for example: embedding output **dimensions** must match the target index;
 changing the **embedding model** forces a full re-embed; the target store has prerequisites
 (index/table/collection, field mappings, permissions).
@@ -128,16 +128,16 @@ whole set to a single Implement run — never a separate plan-and-build cycle pe
   ingestion time grows with corpus size. Per the Managed Knowledge Bases section of
   [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/), the re-embed adds an embedding charge only
   with a `CUSTOM` embedding model. State that charge only if you read that section in this conversation
-  ([cost analysis](references/bedrock-kb-migration/cost-analysis.md) Step 5); otherwise give the link.
+  ([cost analysis](cost-analysis.md) Step 5); otherwise give the link.
 - Create-new-then-cut-over allows near-zero downtime, since both KBs coexist during validation. Both are
   charged while they coexist: the new KB at the rates the Managed Knowledge Bases section of Bedrock pricing
   lists, and the original through its vector store and any models it calls. Deleting the original KB does
   not delete its vector store
   ([Delete a knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-delete.html)): the store
   keeps billing until it is removed itself, in the Decommission step
-  ([handoff](references/bedrock-kb-migration/handoff.md) §2). Keep the overlap short. When the original's
+  ([handoff](handoff.md) §2). Keep the overlap short. When the original's
   collection is shared with other KBs, the self-managed bill may fall little until the last KB on it moves
-  ([cost analysis](references/bedrock-kb-migration/cost-analysis.md) Step 3.1); OpenSearch Serverless
+  ([cost analysis](cost-analysis.md) Step 3.1); OpenSearch Serverless
   scales capacity down to what the remaining data needs, not below the configured minimum
   ([capacity limits](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-scaling.html)),
   so how much it falls depends on what stays.
@@ -146,7 +146,7 @@ whole set to a single Implement run — never a separate plan-and-build cycle pe
 
 ### 5b. Self-managed → Managed specifics
 
-Consult [mapping](references/bedrock-kb-migration/mapping.md) for the authoritative substitutions;
+Consult [mapping](mapping.md) for the authoritative substitutions;
 several managed behaviors are non-obvious and belong in the plan itself:
 
 - **Embedding model & dimensions.** Default `MANAGED` needs no model choice; bring-your-own is
@@ -162,7 +162,7 @@ several managed behaviors are non-obvious and belong in the plan itself:
   already had.
 - **What callers will see (report every applicable row, every time).** Repointing to the new KB id is
   not sufficient. Take the full list from
-  [managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §3 "What changes for existing
+  [managed-kb-api](managed-kb-api.md) §3 "What changes for existing
   `Retrieve` callers" — the wrapper, `overrideSearchType` not existing, score scale and reranking mode,
   the result URI and `documentId`, the metadata keys, the unsupported filter operators, ACL KBs returning
   nothing without a user, and duplicates from overlapping data sources — and put each as an explicit
@@ -186,7 +186,7 @@ several managed behaviors are non-obvious and belong in the plan itself:
     they could switch to.
 
   Record the schedule, or "on demand", and where it came from in the plan
-  ([managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §2).
+  ([managed-kb-api](managed-kb-api.md) §2).
 
 The default naming convention is `<original-name>-managed`. A bulk migration is **one plan**.
 
@@ -199,7 +199,7 @@ agent never deploys. Rollback = keep using the source IaC / the original KB.
 ### Eligibility (READY / BLOCKED per KB)
 
 For each source KB, decide `READY` or `BLOCKED` using its no-managed-path flags and the closed
-blocker list in [mapping](references/bedrock-kb-migration/mapping.md) ("The blocker list is CLOSED"
+blocker list in [mapping](mapping.md) ("The blocker list is CLOSED"
 section, under "Handled differently on managed") — read that section before deciding.
 
 - **BLOCKED (excluded):** a `customTransformationConfiguration` Lambda hook; context enrichment /
@@ -301,7 +301,7 @@ already states the choice ("emit the migrated file", "stop at the plan"), that i
 IaC path proceed to emit `managed-target.<ext>` without re-asking (nothing is provisioned). Otherwise
 ask the customer: stop with the plan (default), or build it (opt in to the Implement phase). When the customer
 stops at the plan (chosen in the request, or as the answer to that question), read
-[handoff](references/bedrock-kb-migration/handoff.md) and give its six blocks in that same reply (the
+[handoff](handoff.md) and give its six blocks in that same reply (the
 guide's Phase 5). A reply that still asks gives no handoff yet.
 
 ## Common mistakes
@@ -312,8 +312,8 @@ guide's Phase 5). A reply that still asks gives no handoff yet.
 - **Approximating a no-managed-path feature** instead of excluding and flagging it — or the
   opposite, excluding a KB an `adjusted` row covers.
 - **Restating the substitution list or schema facts from memory** — read
-  [mapping](references/bedrock-kb-migration/mapping.md) and
-  [iac-schema](references/bedrock-kb-migration/iac-schema.md).
+  [mapping](mapping.md) and
+  [iac-schema](iac-schema.md).
 - **Skipping the naming convention** — every new resource name derives from it and must be unique.
 - **Skipping re-embedding when changing models** — a full re-ingest is required.
 - **Deleting the original KB too early** — keep it until the new KB is validated.

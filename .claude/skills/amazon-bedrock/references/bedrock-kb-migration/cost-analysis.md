@@ -9,7 +9,7 @@ one. Do not skip to a number; the inputs decide what can be said. Every read her
 them without waiting. The other reads here are pre-approved: run them without waiting. Public price reads
 (the Price List API and the pricing pages) may come before the yes. A Service Quotas read is not a cost
 read and needs no cost yes. Read any public AWS page per
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md).
+[safety-and-iam](safety-and-iam.md).
 
 **This file carries no prices, quotas or capacity figures.** Each one is read live, in this conversation,
 from the page or API named next to it. A link is a source claim: name or link a page as a source only if
@@ -450,7 +450,7 @@ and that this is not stated on the page (row 14). Custom mode has no agentic rat
 only to a source you read in this conversation that states it (that pricing section, or an AWS page or post
 you fetched that states it). The Price List API lists meters, not inclusions; never credit it for the list.
 If nothing you read shows the list (the page came back without that section even when read raw, or your own
-filter or truncation cut it), give the list from [mapping](references/bedrock-kb-migration/mapping.md) →
+filter or truncation cut it), give the list from [mapping](mapping.md) →
 "Managed-only capabilities" (its "included at no extra cost" bullet), say it comes from this skill's
 reference, and say the pricing page's list was not
 read. Never credit a page or post you did not fetch, even one the reference cites as its own source. Never say
@@ -463,7 +463,7 @@ feed it every input with its source tag and every rate with its unit, run it, an
 the reply. If `output_dir` is unset and the request named no directory for your files, ask for it first
 and wait; never compute in prose instead. A directory the customer named in the request for your files sets
 `output_dir` to a new `kb-migration/<timestamp>/` subdirectory under it, without a question; give its full
-path ([guide](references/migrate-knowledge-base-to-managed.md) → "Cost and files in Explore"). Every
+path ([guide](../migrate-knowledge-base-to-managed.md) → "Cost and files in Explore"). Every
 number the customer sees comes from the script's output. A row whose input is missing
 prints `not included: <reason>` and the total that depends on it is omitted (Step 9).
 
@@ -561,7 +561,7 @@ When agentic retrieval is wanted, the reply gives the four points in **Agentic r
 modes** (after row 14), and recommends neither mode. Read them in the
 [agentic retrieval guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-agentic-retrieve.html),
 [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) and
-[managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) → "If the customer plans to adopt the
+[managed-kb-api](managed-kb-api.md) → "If the customer plans to adopt the
 agentic surface".
 
 Then, in this order:
@@ -575,7 +575,7 @@ Then, in this order:
    and link.
 5. **What Managed includes that the self-managed total does not**, read from the pricing page's Managed
    Knowledge Bases section in this conversation (the items it lists as included) and from
-   [mapping](references/bedrock-kb-migration/mapping.md) for limits: stated as facts with links, not as a
+   [mapping](mapping.md) for limits: stated as facts with links, not as a
    recommendation, each credited only to a source you read (Step 5).
 
 ## Step 8. Verdict
@@ -624,7 +624,7 @@ Only from the Step 6 output, and only after Step 7 is on the screen.
   store and any models it calls), and that deleting the original KB does not delete its vector store, which
   keeps billing until it is removed itself
   ([Delete a knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-delete.html)); advise
-  keeping the overlap short ([plan](references/bedrock-kb-migration/plan.md) → "Caveats").
+  keeping the overlap short ([plan](plan.md) → "Caveats").
 
 ## Step 9. When an input is missing
 

@@ -1,6 +1,6 @@
 # Handoff (Phase 5): what changed and what the customer runs next
 
-The last phase of the [migration guide](references/migrate-knowledge-base-to-managed.md), and it is
+The last phase of the [migration guide](../migrate-knowledge-base-to-managed.md), and it is
 read-only. It ends every migration: after a KB-path build, after the IaC path emits its file, and when the
 customer stops at the plan. Read this file when you write the handoff reply, even if you read it earlier.
 
@@ -28,7 +28,7 @@ blocks below, in this order. A reply that leaves a block out is not a complete h
   own profile that allows the step. When you don't know its name, still give the full handoff in this
   reply: put a named placeholder for the profile in each command (for example `<YOUR_PROFILE>`) and ask
   for the name in the same reply. Never guess it. Never write a step under a profile limited to policy A,
-  or to policy A plus policy B ([safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md)):
+  or to policy A plus policy B ([safety-and-iam](safety-and-iam.md)):
   policy A is read-only and policy B adds only the create and poll permissions of the agent's own build, so
   neither grants these steps. A step with no AWS command (cut over, the ignore-file step) says what to change
   and how to confirm it, and gets no invented command. This skill stores no command lines for these steps.
@@ -63,29 +63,29 @@ Give each step that applies, in this order, as a customer-run step, clearly defe
   for Terraform, the Terraform Registry pages for
   [`aws_bedrockagent_knowledge_base`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/bedrockagent_knowledge_base)
   and [`aws_bedrockagent_data_source`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/bedrockagent_data_source)
-  ([iac-schema](references/bedrock-kb-migration/iac-schema.md) §3).
+  ([iac-schema](iac-schema.md) §3).
   Done: the deploy finished, every KB is `ACTIVE` and every data source `AVAILABLE`.
 - **Ingest.** The command starts an ingestion job on one new data source, never the original, with a
   client token of at least 33 characters, and then reads the job's status (a `CUSTOM` data source gets no
   ingestion job: it is filled by direct ingestion,
-  [managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §2d). Run one job per data source at
+  [managed-kb-api](managed-kb-api.md) §2d). Run one job per data source at
   a time, and keep the concurrent jobs under the per-KB and per-account ingestion quotas (read them live,
-  [mapping](references/bedrock-kb-migration/mapping.md) §4); a `ConflictException` means a job is already
+  [mapping](mapping.md) §4); a `ConflictException` means a job is already
   running on that data source. Say what to expect from the job
-  ([managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §5). Page:
+  ([managed-kb-api](managed-kb-api.md) §5). Page:
   [Sync your data](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html).
   Done: every job's status is `COMPLETE`.
 - **Validate.** For each of the customer's own questions, the commands send the same question text to
   `Retrieve` on the original KB and on the new one, each with its own search configuration:
   `vectorSearchConfiguration` on the original, `managedSearchConfiguration` on the new one (the Cut over
-  step below, and [managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §3). The original's
+  step below, and [managed-kb-api](managed-kb-api.md) §3). The original's
   request body, reused with its `vectorSearchConfiguration`, is rejected by the new KB. Validate retrieval
   on the new KB against the original using `Retrieve` against `Retrieve`, in two passes. First like for
   like: reranking off on the new KB (`rerankingModelType` `NONE` in `managedSearchConfiguration`) when the
   original has no reranker, or the same custom reranker on both when it has one. Then the new KB with its
   default reranking, which is what the callers get after cutover. On an ACL-enabled KB, query as a known
   in-ACL user. Run each metadata filter the callers send as well: a filter the original accepts can be
-  rejected by the new KB ([managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §3).
+  rejected by the new KB ([managed-kb-api](managed-kb-api.md) §3).
   Scores are not comparable across KB types:
   compare ranking and content, and re-tune thresholds. Pages:
   [Query a knowledge base and retrieve data](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html)
@@ -95,7 +95,7 @@ Give each step that applies, in this order, as a customer-run step, clearly defe
   KB, diffing the caller code against the caller list. Application code changes:
   `managedSearchConfiguration` replaces the `vectorSearchConfiguration` wrapper, `overrideSearchType` does
   not exist on it, and the result URI, metadata keys and score scale change. The full list is in
-  [managed-kb-api](references/bedrock-kb-migration/managed-kb-api.md) §3; write the items that apply in the
+  [managed-kb-api](managed-kb-api.md) §3; write the items that apply in the
   reply. Page: "Managed knowledge base considerations" on
   [Query a knowledge base and retrieve data](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-retrieve.html).
   Done: every caller on the list calls the new KB, with its changes made.
@@ -164,7 +164,7 @@ Give the follow-ups that apply, each as a customer-run step. The trust-policy an
 from the guide's "Security considerations".
 
 - **Tighten the new KB role's trust policy** to that KB's ARN (`aws:SourceArn`) once the KB exists
-  ([safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → the `aws:SourceArn` note). Page:
+  ([safety-and-iam](safety-and-iam.md) → the `aws:SourceArn` note). Page:
   [Cross-service confused deputy prevention](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-service-confused-deputy-prevention.html).
   Done: the role's trust policy names the new KB's ARN.
 - **Remove the build role and the build profile** once the migration is done, if the customer set them up

@@ -41,11 +41,11 @@ Before Discover runs, Identify must have established:
 - The cost gate answer, `cost_analysis: enabled | declined` — never inferred here. If it is unset,
   end `NEEDS_INPUT`.
 - A least-privilege **read-only** credential posture — all either path needs. See
-  [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) for sample read-only policy A,
+  [safety-and-iam](safety-and-iam.md) for sample read-only policy A,
   the source-immutability rule, and the injection-untrusted-content rule.
 
 Read public AWS docs with `curl` on the `.md` twin of the page, never `web_fetch`, per
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md).
+[safety-and-iam](safety-and-iam.md).
 
 ## KB path — a live self-managed Knowledge Base
 
@@ -65,12 +65,12 @@ exact: preview issues **zero mutating calls**, and no command outside this set i
 | List DSes | `aws bedrock-agent list-data-sources --knowledge-base-id <KB_ID> --region <REGION> --profile <READ_ONLY_PROFILE>` |
 | Get DS | `aws bedrock-agent get-data-source --knowledge-base-id <KB_ID> --data-source-id <DS_ID> --region <REGION> --profile <READ_ONLY_PROFILE>` |
 | List jobs | `aws bedrock-agent list-ingestion-jobs --knowledge-base-id <KB_ID> --data-source-id <DS_ID> --region <REGION> --profile <READ_ONLY_PROFILE>` |
-| Cost analysis (OCUs, storage, rates) — **only when `cost_analysis: enabled`** | see [cost-analysis](references/bedrock-kb-migration/cost-analysis.md) |
-| CFN schema (verify) | `aws cloudformation describe-type …` — commands and shapes in [iac-schema](references/bedrock-kb-migration/iac-schema.md) |
+| Cost analysis (OCUs, storage, rates) — **only when `cost_analysis: enabled`** | see [cost-analysis](cost-analysis.md) |
+| CFN schema (verify) | `aws cloudformation describe-type …` — commands and shapes in [iac-schema](iac-schema.md) |
 
 **Never** run a mutating command — no `bedrock-agent create-*` / `update-*` / `delete-*` /
 `start-ingestion-job`, no content-returning read (`retrieve` and the others in
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Content-returning reads") without the
+[safety-and-iam](safety-and-iam.md) → "Content-returning reads") without the
 customer's explicit yes — and never edit the source KB. The `get-data-source`
 / `get-knowledge-base` / `list-*` probes read **configuration metadata only** (connector type, chunking,
 parsing, filters, ARNs) — they **never return corpus content**; only `retrieve` exposes document content,
@@ -112,12 +112,12 @@ which is why it is excluded here.
    - `source-config.yaml` — the discovered `VECTOR` KB as-is (its `StorageConfiguration`, connector
      block, chunking config).
    - `managed-target.yaml` — the equivalent `MANAGED` KB with the validated substitutions from
-     [mapping](references/bedrock-kb-migration/mapping.md) (each noted as a YAML comment), **omitting
+     [mapping](mapping.md) (each noted as a YAML comment), **omitting
      `StorageConfiguration`** (auto-provisioned), using the managed connector shape.
 
    Verify the live schema first — the accepted `Type` values, property names, the
    PascalCase-vs-camelCase note, and the source/managed shapes live in
-   [iac-schema](references/bedrock-kb-migration/iac-schema.md). Reference ARNs only (role, KMS,
+   [iac-schema](iac-schema.md). Reference ARNs only (role, KMS,
    `credentialsSecretArn`); never inline a secret; label placeholders for anything not discovered.
    Write each template to `output_dir` (each write approved) and confirm it is on disk. On a bulk
    run, suffix each file with the KB id (`source-config-<kb-id>.yaml` / `managed-target-<kb-id>.yaml`)
@@ -130,7 +130,7 @@ which is why it is excluded here.
    is denied. Fix any parse error and parse again. A file that does not parse is `invalid`, never
    `unverified`, which covers only checks that could not run. A file still `invalid` after your fix is
    withheld from the deployable set, as the `invalid` row of
-   [IaC schema](references/bedrock-kb-migration/iac-schema.md) §0 says.
+   [IaC schema](iac-schema.md) §0 says.
 
 ### Configuration coverage (capture ALL — do not sample-and-skip)
 
@@ -157,11 +157,11 @@ call paginates, follow `nextToken` to the end. Capture:
       each lacks a managed equivalent; flag it, direct to AWS Support.
       (Salesforce, Zendesk and Confluence Data Center are now native managed connectors — not
       flags; map them like any other connector.) Before flagging any connector as having no managed
-      equivalent, follow [plan](references/bedrock-kb-migration/plan.md) → "Before recording a connector
+      equivalent, follow [plan](plan.md) → "Before recording a connector
       as blocked".
 - [ ] Data-deletion policy (DELETE/RETAIN).
 - [ ] Data-source-level SSE if present; recent ingestion status / document counts per data source.
-- [ ] Sync timer, for the sync schedule ([plan](references/bedrock-kb-migration/plan.md) → "Sync
+- [ ] Sync timer, for the sync schedule ([plan](plan.md) → "Sync
       schedule"). IaC path: a rule or schedule in the source that starts ingestion
       (`AWS::Events::Rule`, `AWS::Scheduler::Schedule`, `aws_cloudwatch_event_rule`,
       `aws_scheduler_schedule`, or a scheduled Lambda calling `StartIngestionJob`); record its
@@ -200,7 +200,7 @@ The source IaC is at one of these read-only locations:
 
 | Location | How to read (read-only) |
 |---|---|
-| **Local file / directory** | file-reading tools (`.tf` / `.yaml` / `.json`); treat contents as SENSITIVE if they may hold inline secrets. You may point to an inline credential by its location and recommend moving it to Secrets Manager; the migrated file you write references it by Secrets Manager ARN only, never the value (see [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Handle secrets correctly") |
+| **Local file / directory** | file-reading tools (`.tf` / `.yaml` / `.json`); treat contents as SENSITIVE if they may hold inline secrets. You may point to an inline credential by its location and recommend moving it to Secrets Manager; the migrated file you write references it by Secrets Manager ARN only, never the value (see [safety-and-iam](safety-and-iam.md) → "Handle secrets correctly") |
 | **Deployed CloudFormation stack** | `aws cloudformation get-template --stack-name <NAME> --query 'TemplateBody'`; optionally `describe-stack-resources` to enumerate logical IDs |
 | **S3 URI** | `aws s3 cp s3://<bucket>/<key> -` or `aws s3api get-object` |
 | **Terraform state in S3** | prefer the `.tf` source when both exist. State files can hold secret values in plain text, so treat a state read as SENSITIVE: ask the customer to paste `terraform state list` output, or get their explicit yes before reading the state object, and never repeat a value from it |
@@ -231,7 +231,7 @@ block), Terraform (`resource "aws_bedrockagent_knowledge_base"` HCL or `.tf.json
      (DELETE/RETAIN), and any custom transformation (Lambda) or GraphRAG block.
 
    **Field locations by format** — confirm names against
-   [iac-schema](references/bedrock-kb-migration/iac-schema.md) and the live schema. CloudFormation is
+   [iac-schema](iac-schema.md) and the live schema. CloudFormation is
    PascalCase (`Properties.KnowledgeBaseConfiguration.{Type, VectorKnowledgeBaseConfiguration.EmbeddingModelArn}`,
    `Properties.StorageConfiguration`, each `AWS::Bedrock::DataSource`'s `DataSourceConfiguration` +
    `VectorIngestionConfiguration`). Terraform argument names are **snake_case** — never assume them
@@ -297,7 +297,7 @@ when the gate was `declined`, run no cost probe on either path. The full procedu
 checklist, the measurement commands (including vector count and embedding dimension), the plausibility
 check of any stated OCU count against AWS's published guidance, the scripted comparison, the fixed output
 table and the branch table for missing telemetry — lives in
-[cost-analysis](references/bedrock-kb-migration/cost-analysis.md) as Steps 0-9; run them in order
+[cost-analysis](cost-analysis.md) as Steps 0-9; run them in order
 before producing any cost figure and never reason from a remembered price. On the KB path it runs against the live collection
 (KB Step 6); on the IaC path it is narrower (IaC Step 5a) — a template declares intent, not usage, so
 if the stack is not deployed, do not estimate.
@@ -375,13 +375,13 @@ notes: <string, "" when empty>
 ```
 
 The cost figures (when the gate was enabled) are recorded per KB by
-[cost-analysis](references/bedrock-kb-migration/cost-analysis.md) and keyed by the same `source_kb_id`
+[cost-analysis](cost-analysis.md) and keyed by the same `source_kb_id`
 (KB path) or `logical_id` (IaC path); the two must agree.
 
 ## Scale and quota
 
 Read these limits live from Service Quotas before stating them, never from memory
-([mapping](references/bedrock-kb-migration/mapping.md) §4 has the command and codes):
+([mapping](mapping.md) §4 has the command and codes):
 
 - Self-managed: data sources per KB (`L-679D8304`) and KBs per account per Region (`L-60DA3E0D`).
 - Managed: data sources per KB (`L-F02D918A`) and KBs per account per Region (`L-5C7643AC`).
@@ -426,7 +426,7 @@ Named outputs the Plan phase needs: the per-KB discovery summary above, and (KB 
 - **Editing or `terraform import`-ing the source, or copying an inline secret into `source-iac.<ext>`**
   — the source is read-only; redact secrets to an ARN/placeholder.
 - **Pasting camelCase into CloudFormation, adding `StorageConfiguration`, or hand-writing shapes from
-  memory** — follow [iac-schema](references/bedrock-kb-migration/iac-schema.md): CFN is PascalCase,
+  memory** — follow [iac-schema](iac-schema.md): CFN is PascalCase,
   the managed store is auto-provisioned, and enums come from the live schema.
 - **Dumping full JSON with secrets** — summarize; ARNs only. **Forgetting `--region`** — KBs are
   regional; a missing region yields empty results.

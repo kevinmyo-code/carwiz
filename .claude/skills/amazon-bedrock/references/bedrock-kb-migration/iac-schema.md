@@ -9,13 +9,13 @@
 > `managed-target.yaml`) and the IaC path's output (the Implement phase emits `managed-target.<ext>`) are
 > built from these facts.
 >
-> Use this file for **schema/shape** facts; use [mapping](references/bedrock-kb-migration/mapping.md) for the
+> Use this file for **schema/shape** facts; use [mapping](mapping.md) for the
 > *substitution* rules (what each setting becomes) and
-> [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) for the camelCase API field names and
+> [managed KB API](managed-kb-api.md) for the camelCase API field names and
 > accepted/rejected values that the IaC properties wrap.
 >
 > **Reading the public docs.** Read every AWS/CloudFormation and Terraform doc read-only, per
-> [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md). AWS/CloudFormation: `curl` the `.md`
+> [safety-and-iam](safety-and-iam.md). AWS/CloudFormation: `curl` the `.md`
 > endpoint. Terraform: the authoritative source of record is the **HashiCorp Terraform Registry** page for
 > the AWS provider (links in §3–§4), but it is JS-rendered, so `curl` its plain-text twin — the provider's
 > raw GitHub Markdown, identical content — instead. Do not download the Terraform provider to check
@@ -54,7 +54,7 @@ heavy for a migration review, and it reads the customer's global Terraform confi
 names from the documented shapes in §3–§4 (the registry's raw GitHub Markdown, per the note above),
 record `schema_valid: unverified` for the Terraform file, show the customer a `diff -u` of the source file
 against the migrated one, and give them, as theirs to run before they deploy, the validation step that
-[implement IaC](references/bedrock-kb-migration/implement-iac.md) Step 4 describes. The diff below is
+[implement IaC](implement-iac.md) Step 4 describes. The diff below is
 only the review artifact, not that validation step:
 
 ```bash
@@ -69,7 +69,7 @@ result of §0 is one of exactly three states, and it is what the Implement phase
 |---|---|---|
 | The check ran and the emitted shapes match | `verified` | Safe to present as deployable |
 | The check ran and found a violation | `invalid` | Report the offending resource/property, withhold from the deployable set |
-| The check **could not run** (tool absent, no credentials, no provider, region unsupported) | `unverified` | Say which command was unavailable and why. The template is **documented-shape only** — present it as needing the customer's own validation before deploy. It is **not** `verified`. Never for a file that failed to parse: that one is `invalid` ([implement IaC](references/bedrock-kb-migration/implement-iac.md) Step 4) |
+| The check **could not run** (tool absent, no credentials, no provider, region unsupported) | `unverified` | Say which command was unavailable and why. The template is **documented-shape only** — present it as needing the customer's own validation before deploy. It is **not** `verified`. Never for a file that failed to parse: that one is `invalid` ([implement IaC](implement-iac.md) Step 4) |
 
 If `terraform` or the AWS CLI is not installed, the honest answer is `unverified`, not `true`. And if either
 live schema disagrees with this file, **trust the live schema**, generate from it, and update this reference
@@ -78,7 +78,7 @@ with the new finding.
 **What the live schema cannot check.** `ConnectorParameters` / `connector_parameters` is declared free-form
 in both formats (proof in §2), so `describe-type`, `cfn-lint`, `terraform validate` and
 `--generate-cli-skeleton` all accept **any** content inside it. That one block is validated only by the
-service at create time, and [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) is its
+service at create time, and [managed KB API](managed-kb-api.md) is its
 authority — §0 verification tells you nothing about it.
 
 ---
@@ -91,7 +91,7 @@ Build a source (`VECTOR`) template with `KnowledgeBaseConfiguration.Type: VECTOR
 `VectorKnowledgeBaseConfiguration`, the discovered `StorageConfiguration` block, the matching
 data-source connector block, and the chunking/parsing config — translating **camelCase API fields to
 PascalCase CFN properties** (the CLI/JSON shapes in
-[managed KB API](references/bedrock-kb-migration/managed-kb-api.md) are camelCase).
+[managed KB API](managed-kb-api.md) are camelCase).
 
 - AWS::Bedrock::KnowledgeBase — https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-bedrock-knowledgebase.html
 - AWS::Bedrock::DataSource — https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-bedrock-datasource.html
@@ -104,7 +104,7 @@ Set `KnowledgeBaseConfiguration.Type: MANAGED` with a `ManagedKnowledgeBaseConfi
 data source's `DataSourceConfiguration.Type: MANAGED_KNOWLEDGE_BASE_CONNECTOR` with a
 `ManagedKnowledgeBaseConnectorConfiguration`. **Omit `StorageConfiguration`** — the managed store is
 auto-provisioned, and there is no `StorageConfiguration` on a Managed KB. Apply
-[mapping](references/bedrock-kb-migration/mapping.md) for the source-type substitutions and the managed
+[mapping](mapping.md) for the source-type substitutions and the managed
 runtime limits a schema-valid template must still satisfy.
 
 ### ⚠️ The one place CloudFormation is NOT PascalCase
@@ -130,7 +130,7 @@ passes the object through to `CreateDataSource` verbatim. Consequences, all veri
 - `Type: S3` / `Version: "1"` / `ConnectionConfiguration` / `BucketName` / `InclusionPrefixes` inside
   this block are **wrong**. The correct keys are `type`, `version`, `connectionConfiguration`,
   `bucketName`, `inclusionPrefixes` — from
-  [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) §2/§2b.
+  [managed KB API](managed-kb-api.md) §2/§2b.
 - **No tool catches the mistake.** `describe-type`, `cfn-lint`, `validate-template` and
   `--generate-cli-skeleton` (which returns `connectorParameters: {}`) all pass a PascalCased blob. It
   fails at deploy, against the live service.
@@ -201,7 +201,7 @@ Resources:
 
 For a source whose original chunking was **SEMANTIC or HIERARCHICAL**, omit the whole
 `ChunkingConfiguration` block — the managed default applies (see
-[mapping](references/bedrock-kb-migration/mapping.md)); do not translate an unsupported strategy.
+[mapping](mapping.md)); do not translate an unsupported strategy.
 The same omission is **required** whenever the KB uses the managed embedding model, whatever the
 source strategy was: a chunking block is accepted only on a custom-embedding KB.
 
@@ -255,7 +255,7 @@ A data source's chunking lives under `vector_ingestion_configuration { chunking_
 { chunking_strategy = "FIXED_SIZE" fixed_size_chunking_configuration { max_tokens overlap_percentage } } }`.
 There is no `parsing_configuration` to emit on managed (Smart Parsing is applied automatically). Emit a
 `chunking_configuration` block **only when the KB uses a custom embedding model**; on a managed-embedding KB omit it entirely (any strategy is rejected —
-see [mapping](references/bedrock-kb-migration/mapping.md)).
+see [mapping](mapping.md)).
 
 **Provider docs — trusted public source (Terraform Registry), plus the `curl`-able twin to fetch it:**
 
@@ -288,7 +288,7 @@ embedding_data_type, audio { … }, video { … } } }`, and
 `storage_configuration`** (auto-provisioned). `embedding_model_type = "MANAGED"` is the service-managed
 model and keeps the managed reranker. Carry the source KB's CMK forward in
 `server_side_encryption_configuration.kms_key_arn` (see
-[managed KB API](references/bedrock-kb-migration/managed-kb-api.md) "Encryption at rest"), and never
+[managed KB API](managed-kb-api.md) "Encryption at rest"), and never
 silently drop a CMK the source KB was using. When the source had no CMK, the customer chose the AWS-owned
 key, or the key could not be read (then also ask whether the source used a CMK, per managed KB API
 "Encryption at rest"), omit
@@ -314,14 +314,14 @@ resource "aws_bedrockagent_knowledge_base" "example" {
 Bring-your-own embedding uses `embedding_model_type = "CUSTOM"` with `embedding_model_arn` and
 `embedding_model_configuration { bedrock_embedding_model_configuration { dimensions = <MANAGED_DIMENSION> } }`
 (the managed dimension / FLOAT32 only, per the create page; `CUSTOM` disables the managed reranker — see
-[mapping](references/bedrock-kb-migration/mapping.md)).
+[mapping](mapping.md)).
 
 **Managed data source** — `type = "MANAGED_KNOWLEDGE_BASE_CONNECTOR"` with a
 `managed_knowledge_base_connector_configuration` block. In the provider schema
 `connector_parameters` is typed **`"string"`**, not a block or a map — so **`jsonencode({...})` is
 mandatory**, not a style choice, and its keys are the API camelCase names (`type`, `version`,
 `connectionConfiguration`, `aclEnabled`, `filterConfiguration`, `secretArn`, `siteUrls`, …) exactly as
-documented in [managed KB API](references/bedrock-kb-migration/managed-kb-api.md), embedded as JSON
+documented in [managed KB API](managed-kb-api.md), embedded as JSON
 inside the snake_case HCL.
 
 The other two members of `managed_knowledge_base_connector_configuration` are **nested HCL blocks,
@@ -371,7 +371,7 @@ resource "aws_bedrockagent_data_source" "example" {
 Auth connectors (SharePoint/Confluence/OneDrive) set their fields inside the same `jsonencode`
 `connectionConfiguration` / `dataEntityConfiguration` objects (`secretArn`, `tenantId`, `authType`,
 `siteUrls` as a list, `certificateS3Path`, …) exactly as in
-[managed KB API](references/bedrock-kb-migration/managed-kb-api.md) §2b — the secret is referenced by
+[managed KB API](managed-kb-api.md) §2b — the secret is referenced by
 **ARN only**. `name` and `knowledge_base_configuration` **force a new resource** (create-only),
 consistent with the CFN create-only note.
 
@@ -381,8 +381,8 @@ consistent with the CFN create-only note.
 
 - **Same resources, two encodings.** The field *names* differ (CFN PascalCase; Terraform snake_case HCL),
   but the *values, enums, and managed rules are identical* and come from
-  [managed KB API](references/bedrock-kb-migration/managed-kb-api.md) +
-  [mapping](references/bedrock-kb-migration/mapping.md). Never hand-write a shape from memory in either
+  [managed KB API](managed-kb-api.md) +
+  [mapping](mapping.md). Never hand-write a shape from memory in either
   format — verify with §0.
 - **The connector body is the one part that is byte-identical in both formats**, because both
   `ConnectorParameters` and `connector_parameters` are free-form pass-throughs carrying the same camelCase
@@ -392,7 +392,7 @@ consistent with the CFN create-only note.
 - **The managed store is never declared.** Omit CFN `StorageConfiguration` / Terraform
   `storage_configuration` on a managed KB.
 - **Scale limits are quotas, not schema.** Data sources per KB and KBs per account per Region differ between
-  self-managed and managed; read both live from Service Quotas ([mapping](references/bedrock-kb-migration/mapping.md)
+  self-managed and managed; read both live from Service Quotas ([mapping](mapping.md)
   §4) before execution. Preserve topology by default; consolidation is an
   optional improvement.
 

@@ -5,12 +5,12 @@
 > recover from errors. Read this whenever a `create-*` or `get-*` call returns a `ValidationException`, a
 > "not supported" error, or behaves unexpectedly. It carries only the migration-specific call shapes; for
 > the destination's general create/retrieve mechanics see
-> [managed KB setup](references/managed-knowledge-bases-setup.md) and
-> [managed KB retrieval](references/managed-knowledge-bases-retrieval.md).
+> [managed KB setup](../managed-knowledge-bases-setup.md) and
+> [managed KB retrieval](../managed-knowledge-bases-retrieval.md).
 >
 > **Public only.** Uses the public `aws bedrock-agent` commands. Always pass `--region <REGION>` and
 > `--profile <PROFILE>`. ARNs are references, not secrets; never print secret values. Read public docs per
-> [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) (curl + the `.md` endpoint, never
+> [safety-and-iam](safety-and-iam.md) (curl + the `.md` endpoint, never
 > `web_fetch`).
 >
 > **Ingestion and retrieval are customer-run steps; the agent never runs them.** The agent provisions only.
@@ -18,7 +18,7 @@
 > the retrieval comparison, which queries both the original and the new KB. §3 and §5 describe those
 > surfaces well enough to explain them, plan around them and report what changes for callers. This file
 > stores no request shapes for either: the
-> [handoff](references/bedrock-kb-migration/handoff.md) gives the customer the command from the current CLI
+> [handoff](handoff.md) gives the customer the command from the current CLI
 > reference, as theirs to run. The shapes in this file are the ones the **agent itself** issues: creates
 > and read-only probes.
 >
@@ -94,7 +94,7 @@ aws bedrock-agent create-knowledge-base --region <REGION> --profile <PROFILE> \
 - **`CUSTOM`:** your own Bedrock model ARN at the managed **dimension and data type** for text models (read
   them from [Create a managed knowledge base](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-create.html);
   any other value is rejected — see table), available in the KB's Region; a multimodal model has its own
-  rules ([mapping](references/bedrock-kb-migration/mapping.md) → Key findings). **Disables the managed reranker.** Text and multimodal models
+  rules ([mapping](mapping.md) → Key findings). **Disables the managed reranker.** Text and multimodal models
   are both eligible.
 
 **Don't hardcode the supported `CUSTOM` model set — it can change; fetch it at create time.** An unlisted
@@ -229,14 +229,14 @@ off-peak time"); `weekly` (requires `dayOfWeek`, a value `SUNDAY`–`SATURDAY`);
 `dayOfMonth`, holding either a `dayNumber` (allowed range: [DayOfMonth](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_agent_DayOfMonth.html)) or an empty `lastDayOfMonth` object). "Omit
 `syncSchedule` to sync on demand only." The schedule is **carried over from the source, not asked**:
 no timer on the source means omit it (on demand, as today); a timer the schedule can express is
-carried; any other timer stays the customer's own (see [plan](references/bedrock-kb-migration/plan.md)
+carried; any other timer stays the customer's own (see [plan](plan.md)
 → "Sync schedule"). In CloudFormation it is `SyncSchedule` on `ManagedKnowledgeBaseConnectorConfiguration`
 of `AWS::Bedrock::DataSource`, with exactly one of `Daily` (JSON `{}`), `Weekly` (`DayOfWeek`) or
 `Monthly` (`DayOfMonth` with `DayNumber` or `LastDayOfMonth`); every one is "Update requires: No
 interruption"
 ([SyncSchedule](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-bedrock-datasource-syncschedule.html)).
 Unlike `ConnectorParameters`, these are PascalCase typed properties. For Terraform, check the provider's
-schema for the attribute (see [iac-schema](references/bedrock-kb-migration/iac-schema.md)); never write
+schema for the attribute (see [iac-schema](iac-schema.md)); never write
 one the schema does not have.
 
 `--vector-ingestion-configuration` is intentionally omitted above. Omitting it is **required** when the KB
@@ -271,7 +271,7 @@ size limits carry over through the managed `filterConfiguration` block (below); 
 | `accessControlConfiguration` / `crawlAcl` (self-managed field) | ❌ **not a managed field** | Use `connectorParameters.aclEnabled` (auth connectors) instead |
 | `credentialsSecretArn` (self-managed field) | ❌ **not a managed field** | The managed secret is `connectionConfiguration.secretArn` |
 | `serverSideEncryptionConfiguration` (DS level) | ❌ **rejected** | Use KB-level CMK instead |
-| `parsingConfiguration` | n/a | Managed forces `SMART_PARSING` — there is no parser to select. It is a per-content-type strategy (bounding-box → FM extraction/captioning/video scene description), with documented per-file size ceilings (read them live; [mapping](references/bedrock-kb-migration/mapping.md) → "Documented ingestion ceilings"). Capability detail: [mapping](references/bedrock-kb-migration/mapping.md) → "Managed-only capabilities" |
+| `parsingConfiguration` | n/a | Managed forces `SMART_PARSING` — there is no parser to select. It is a per-content-type strategy (bounding-box → FM extraction/captioning/video scene description), with documented per-file size ceilings (read them live; [mapping](mapping.md) → "Documented ingestion ceilings"). Capability detail: [mapping](mapping.md) → "Managed-only capabilities" |
 
 **Response:** `dataSource.dataSourceId`, `dataSource.status` (`CREATING` → `AVAILABLE`).
 
@@ -549,7 +549,7 @@ that re-running cannot fix.
 ### §2c — Doc sources
 
 Re-verify these pages before building an auth-connector call; read them per
-[safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md).
+[safety-and-iam](safety-and-iam.md).
 
 - Connect a data source (wrapper fields, S3 example; **its type enum is stale — see the conflict note in §2b**): https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-connect-ds.html
 - Amazon S3 connector (filter + ACL + metadata fields): https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-ds-s3.html
@@ -583,7 +583,7 @@ replacement for a self-managed CUSTOM source: documents are **pushed directly** 
 instead of being staged to S3 for a crawl. There is **no secret and no `connectionConfiguration`** — it is
 a push target, not a crawl. **A self-managed Lambda `customTransformationConfiguration` has no managed
 equivalent — do not present this connector as a substitute for it;** direct the customer to AWS Support (see
-[mapping](references/bedrock-kb-migration/mapping.md)).
+[mapping](mapping.md)).
 
 **Create (the data source reaches `AVAILABLE` directly).** Set `aclEnabled` **explicitly** — it is a
 required customer choice for CUSTOM too, not a silent default:
@@ -639,7 +639,7 @@ customer about the model, without handing them a call:
   updates work here.
 - **Metadata travels with the document** and is what retrieval filters act on later (§3).
 - **Pushes are batched and rate-limited**, so a bulk load is a script with pacing, not a loop of one-off
-  commands ([mapping](references/bedrock-kb-migration/mapping.md) carries the current batch size and rate).
+  commands ([mapping](mapping.md) carries the current batch size and rate).
 - **Listing, fetching and deleting pushed documents is available directly** — no console round-trip needed
   when the customer wants to check or clean up what they sent.
 
@@ -663,14 +663,14 @@ request shapes.
 > the **customer's** step — during their own validation of the new KB, and in their application code. This
 > section exists so the agent can *explain* the surfaces (the Explore mode), reason about **gap coverage**,
 > and report **caller impact** in a plan. It carries no request shapes or parameter tables, and the agent
-> never runs these surfaces: for the validation step, the [handoff](references/bedrock-kb-migration/handoff.md)
+> never runs these surfaces: for the validation step, the [handoff](handoff.md)
 > gives the customer the command from the current CLI reference, as theirs to run; for application code the
 > customer takes the shapes from the API reference linked at the end, or generates a skeleton from their own SDK.
 > For applied *configuration* the agent uses the §4 read-only probes, which return
 > configuration only, never document text.
 >
 > **A content-returning read needs the customer's explicit yes first** — the rule is in
-> [safety-and-iam](references/bedrock-kb-migration/safety-and-iam.md) → "Content-returning reads".
+> [safety-and-iam](safety-and-iam.md) → "Content-returning reads".
 
 A managed KB has **two** query surfaces, and the choice between them is made **per question shape, not per
 knowledge base**.
@@ -693,7 +693,7 @@ It also **routes across several knowledge bases**: register a few, give each a n
 description, and the planner chooses per sub-query, tagging each result with the KB that answered. Those
 descriptions are the routing contract — a specific one-sentence pitch per KB routes well, "internal docs"
 does not. This is what keeps a data-sources-per-KB split invisible to the caller
-([mapping](references/bedrock-kb-migration/mapping.md) → "Gap coverage"). How many
+([mapping](mapping.md) → "Gap coverage"). How many
 knowledge bases one call may route across is stated in the `retrievers` row of the request-field table in
 the [agentic retrieval guide](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-agentic-retrieve.html);
 read it there before quoting it, never from memory.
@@ -730,7 +730,7 @@ It is not: the request body differs, and so does the meaning of a score. Report 
 item's concrete before and after value as written here (the old and new URI form, the old and new key
 names, the zero-result behaviour), not only that something changes. In a plain-style Explore answer, give
 the same items in everyday words and offer the exact names instead
-([guide](references/migrate-knowledge-base-to-managed.md) Phase 0 item 2):
+([guide](../migrate-knowledge-base-to-managed.md) Phase 0 item 2):
 
 - **The new knowledge base id.** Callers must repoint at the owned KB's id; the source id keeps working
   against the untouched source.
@@ -791,7 +791,7 @@ Filter syntax carries over unchanged, and metadata filtering keeps working.
   built-in model's planning and its answer (the pricing page names only the planning); in custom mode, no
   agentic rate, and the customer's own model at its model price.
   An estimate from `Retrieve` volume alone understates it. Read each mode's charges from the pricing page,
-  and fetch current rates ([cost-analysis](references/bedrock-kb-migration/cost-analysis.md) rules apply:
+  and fetch current rates ([cost-analysis](cost-analysis.md) rules apply:
   fetched rates only, never recalled).
 - **The model mode is a trade-off.** The managed model mode (`MANAGED`) gives no model choice and allows no
   guardrail on the agentic call; custom mode
@@ -872,7 +872,7 @@ aws bedrock-agent get-ingestion-job    --region <REGION> --profile <PROFILE> --k
 Ingestion is **not** an agent action; the agent never runs it. Once the agent confirms KB `ACTIVE` and all
 data sources `AVAILABLE`, the **customer** starts ingestion on each new (owned) data source — never the
 original — and waits for `COMPLETE`. The agent's part is to sequence the handoff and say what to expect,
-not to issue the call: the [handoff](references/bedrock-kb-migration/handoff.md) gives the customer the
+not to issue the call: the [handoff](handoff.md) gives the customer the
 command from the current CLI reference, as theirs to run.
 
 Three things worth telling them up front, so a normal result is not read as a failure:
@@ -883,7 +883,7 @@ Three things worth telling them up front, so a normal result is not read as a fa
   configuration problem — re-check access to the source before touching the config the agent created.
 - When they migrate many KBs, they start ingestion in batches that stay below the Managed quota
   "Concurrent ingestion jobs per account" (`L-FE507178`, read live,
-  [mapping](references/bedrock-kb-migration/mapping.md) §4), and start each batch after the previous one
+  [mapping](mapping.md) §4), and start each batch after the previous one
   has finished. The source itself (for example SharePoint) may slow down many crawls running at once, so a
   slower crawl is not by itself a failure. They run these jobs; the agent still doesn't.
 
@@ -935,7 +935,7 @@ the same token with the same parameters.
 > resume safety. Never call it API-required; either way it is an API idempotency input, never a secret.
 
 - **One token per logical operation, derived from the plan, never random at run time** — not one shared
-  across calls. Use the form in [implement-kb](references/bedrock-kb-migration/implement-kb.md) ("Use stable
+  across calls. Use the form in [implement-kb](implement-kb.md) ("Use stable
   idempotency tokens"): `mig-<prefix>-<hash>-<seq>`, minted at plan time from the migration id, resource type
   and planned name, so a re-run sends the same token. A client token must be **at least 33 characters**.
 - **Reuse a token only for a deliberate retry of the same operation** (same params); changed params require
@@ -961,7 +961,7 @@ The build-time control-plane operations used here (`CreateKnowledgeBase`, `Creat
 limits are adjustable. Issuing many creates back-to-back on the CLI is the usual way to hit
 `ThrottlingException`, which is why the Implement phase **generates a Python provisioning script** that
 creates resources in rate-limit-aware batches (spec in
-[implement-kb](references/bedrock-kb-migration/implement-kb.md)).
+[implement-kb](implement-kb.md)).
 
 ### What the script does to stay under the limits
 
@@ -992,5 +992,5 @@ rate if throttling appears. Never assert a quota you have not verified.
 Writing the script is fine; **running it requires explicit approval of that run.** It defaults to
 `DRY_RUN = True` (prints intended calls, mutates nothing); a real run needs `--execute`. It mutates **owned
 resources only**, never the original KB, and **provisions only — it does not ingest**, so it manages no
-ingestion-job concurrency. See [implement-kb](references/bedrock-kb-migration/implement-kb.md) for the
+ingestion-job concurrency. See [implement-kb](implement-kb.md) for the
 build → review → preview → approve → execute → confirm-`AVAILABLE` flow.
