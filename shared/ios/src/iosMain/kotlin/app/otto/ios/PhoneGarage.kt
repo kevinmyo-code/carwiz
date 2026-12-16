@@ -1,0 +1,184 @@
+package app.otto.ios
+
+import app.otto.cartools.BluetoothRequest
+import app.otto.cartools.GarageAdapterSetup
+import app.otto.cartools.GarageCarChoice
+import app.otto.cartools.GarageCarTools
+import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageGuestReads
+import app.otto.cartools.GarageMaintenanceBook
+import app.otto.cartools.GaragePortLocations
+import app.otto.cartools.adapterSeen
+import app.otto.cartools.callCar
+import app.otto.cartools.carSnapshot
+import app.otto.cartools.guestCall
+import app.otto.garage.CarWatch
+import app.otto.garage.Garage
+import app.otto.garage.GarageStore
+import app.otto.garage.RadioPermission
+import app.otto.garage.SavedGarage
+import app.otto.garage.SavedHold
+import app.otto.garage.ScanState
+import app.otto.garage.checkedPorts
+import app.otto.model.CarId
+import app.otto.model.Units
+import app.otto.model.Vin
+import app.otto.obd.DebugLog
+import app.otto.voice.CallCar
+import app.otto.voice.CarChoice
+import app.otto.voice.CarTools
+import app.otto.voice.GuestReads
+import app.otto.voice.KnownCars
+import app.otto.voice.SetupRetry
+import kotlin.time.Clock
+import kotlin.time.TimeSource
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+
+class PhoneGarage internal constructor(
+    private val scope: CoroutineScope,
+    private val callUp: Flow<Boolean>,
+    private val units: Units,
+    private val forgetCar: suspend (CarId) -> Boolean,
+    log: DebugLog,
+) {
+    private val shown = MutableStateFlow(false)
+    private val notesNotCleared = MutableStateFlow<Long?>(null)
+    private var forgetsFailed = 0L
+    private var scanWork: Job? = null
+    private val folder = PhoneFolder.unbackedUp(GARAGE)
+    private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
+    internal val radio = CoreBluetoothRadio(log)
+    private val watch = CarWatch(
+        scope,
+        radio,
+        saved,
+        SavedHold(FoundationTextFile(folder, "held-adapter.json"), log),
+        shown,
+        shown,
+        callUp,
+        Clock.System::now,
+        TimeSource.Monotonic,
+        ::newCarId,
+        VinLookupNotBuilt,
+        log,
+    )
+    internal val bluetooth = BluetoothRequest()
+    private val setup = GarageAdapterSetup(bluetooth, watch.guided::connect)
+    internal val setupRetry = SetupRetry(setup)
+    internal val guestReads: GuestReads = GarageGuestReads(setup, { saved.garage.value }, units, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
+    internal val knownCars = KnownCars { saved.load().car(it) != null }
+    internal val choice: CarChoice = GarageCarChoice(saved)
+    internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
+    internal val carTools: CarTools = GarageCarTools(
+        { carSnapshot(saved.garage.value, Clock.System.now(), units) },
+        { adapterSeen(saved.garage.value, watch.state.value) },
+        watch.live,
+        GarageDetailsBook(saved, Clock.System::now, ::newCarId),
+        GarageMaintenanceBook(saved, Clock.System::now),
+        setupRetry,
+        GaragePortLocations(checkedPorts),
+        units,
+        TimeSource.Monotonic,
+        watch.reads::freezeFrame,
+        watch.reads::monitorTests,
+        Clock.System::now,
+        TimeZone::currentSystemDefault,
+        ownCar = { saved.garage.value?.ownCar },
+    )
+
+    init {
+        scope.launch { saved.load() }
+    }
+
+    internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
+
+    fun shown(on: Boolean) {
+        shown.value = on
+    }
+
+    fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
+        scope.launch {
+            val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
+            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now()) }.collect { onChange(it) }
+        },
+    )
+
+    fun vinReadable(text: String): Boolean = text.isBlank() || vin(text) != null
+
+    fun addCar(name: String, vinText: String) = edit { it.add(newCarId(), name.trim(), vin(vinText)) }
+
+    fun select(car: GarageCarView) = edit { it.select(car.id) }
+
+    fun selectAnotherCar() = edit(Garage::selectAnotherCar)
+
+    fun delete(car: GarageCarView) {
+        scope.launch {
+            saved.update { it.delete(car.id) }
+            if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
+        }
+    }
+
+    fun notesNoticeGone(shown: Long) {
+        notesNotCleared.compareAndSet(shown, null)
+    }
+
+    fun dismissProblems() = saved.dismissProblems()
+
+    fun scan() {
+        scanWork?.cancel()
+        scanWork = scope.launch {
+            if (radio.permission() == RadioPermission.NotAsked) radio.ask()
+            watch.scanning.search(null)
+        }
+    }
+
+    fun pick(adapter: FoundAdapterView) {
+        val searching = watch.scanning.state.value as? ScanState.Searching ?: return
+        scanWork?.cancel()
+        scanWork = scope.launch { watch.scanning.read(adapter.adapter, searching.target) }
+    }
+
+    fun dismissScan() {
+        if (watch.scanning.state.value is ScanState.ReadingCar) return
+        scanWork?.cancel()
+        scope.launch { watch.scanning.dismiss() }
+    }
+
+    fun addScannedCar(name: String) {
+        scope.launch { watch.scanning.addCar(name.trim()) }
+    }
+
+    fun claimScannedCar(car: CouldBeCarView) {
+        scope.launch { watch.scanning.claim(car.id) }
+    }
+
+    fun disconnect() = watch.disconnect()
+
+    internal fun notMine(start: (CallCar) -> Unit) {
+        scope.launch { watch.scanning.notMine()?.let { start(guestCall(it, units)) } }
+    }
+
+    private fun edit(change: (Garage) -> Garage) {
+        scope.launch { saved.update(change) }
+    }
+
+    private fun vin(text: String): Vin? = Vin.parse(text.trim().uppercase())
+
+    private companion object {
+        const val GARAGE = "garage"
+        const val UNREADABLE = "unreadable.json"
+    }
+}
+
+@OptIn(ExperimentalUuidApi::class)
+private fun newCarId(): CarId = CarId(Uuid.random().toString())

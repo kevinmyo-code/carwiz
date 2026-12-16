@@ -75,7 +75,7 @@ struct MemoryScreen: View {
             rows(kept.aboutYou)
         }
         ForEach(kept.cars) { car in
-            MemoryHeading(text: "A car no longer in your garage")
+            MemoryHeading(text: car.name ?? "A car no longer in your garage")
             rows(car.rows)
         }
         if !kept.notes.isEmpty {

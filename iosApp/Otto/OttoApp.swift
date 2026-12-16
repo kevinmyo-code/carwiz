@@ -3,11 +3,14 @@ import SwiftUI
 
 @main
 struct OttoApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
+    private let phone: OttoPhone
 
     init() {
         let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore())
+        self.phone = phone
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
     }
@@ -17,6 +20,9 @@ struct OttoApp: App {
             RootView(screenshot: UserDefaults.standard.string(forKey: "OttoScreen"))
                 .environmentObject(call)
                 .environmentObject(memory)
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            phone.garage.shown(on: phase == .active)
         }
     }
 

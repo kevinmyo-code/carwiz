@@ -6,6 +6,7 @@ import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
 import app.otto.gemini.GeminiTextToSpeech
 import app.otto.model.Units
+import app.otto.obd.DebugLog
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
@@ -17,6 +18,7 @@ import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.DistillJob
 import app.otto.voice.LoudnessVoiceActivity
+import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.StoredCallMemory
@@ -63,12 +65,17 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val memory: CallMemory = storedMemory() ?: NoCallMemory
     private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) }, now = Clock.System::now)
 
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, DebugLog { topic, message -> println("${topic.tag} $message") })
+
+    private val callBluetooth = CallBluetooth(garage.radio, garage.bluetooth, garage.setupRetry, current, log)
+
     val demoVoice: Boolean = route == null
 
     val remembers: Boolean get() = remembering.on.value
 
     init {
         memory.start()
+        screen.launch { callBluetooth.run() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -80,13 +87,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         },
     )
 
-    fun start(mode: AudioMode) {
-        if (current.onACall) return
-        screen.launch {
-            install?.let { registered(it) }
-            current.start(mode)
-        }
-    }
+    fun start(mode: AudioMode) = startOn(mode, garage.callCar())
+
+    fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
 
     fun hangUp() = current.close()
 
@@ -105,7 +108,16 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory =
-        OpenMemory(memory, remembering.on, CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job])), onChange)
+        OpenMemory(memory, remembering.on, garage.carNames, CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job])), onChange)
+
+    private fun startOn(mode: AudioMode, car: CallCar) {
+        if (current.onACall) return
+        callBluetooth.newCall()
+        screen.launch {
+            install?.let { registered(it) }
+            current.start(mode, car)
+        }
+    }
 
     private fun views(call: OttoCall): Flow<CallView> =
         combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
@@ -125,7 +137,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
         val graph = CallAudioGraph(log)
         val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, PlaceholderClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, NoAdapterCarTools(units), NoAdapterCarTools.noGuestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car)
+        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, NoVehicleKnowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice)
     }
 
     private fun storedMemory(): CallMemory? {
@@ -134,8 +146,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         val folder = PhoneFolder.unbackedUp(MEMORY)
         val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
         val distiller = GeminiCallDistiller(FoundationGeminiStream(http, via, token, log), log)
-        val distil = DistillJob(book, history, distiller, NoGarageCars, { current.onACall }, log)
-        return StoredCallMemory(book, distil, NoGarageCars, remembering.on, calls, log)
+        val knownCars = KnownCars { garage.knownCars.has(it) }
+        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log)
+        return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
     }
 
     private fun vendors(): VoiceVendors {

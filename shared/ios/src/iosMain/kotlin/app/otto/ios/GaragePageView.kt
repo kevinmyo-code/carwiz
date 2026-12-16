@@ -1,0 +1,155 @@
+package app.otto.ios
+
+import app.otto.garage.Garage
+import app.otto.garage.GarageProblem
+import app.otto.garage.Health
+import app.otto.garage.LinkState
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
+import app.otto.garage.SelectedCar
+import app.otto.garage.criticalGaps
+import app.otto.garage.health
+import app.otto.model.CarId
+import app.otto.model.CriticalGap
+import kotlin.time.Instant
+
+class GaragePageView internal constructor(
+    val cars: List<GarageCarView>,
+    val home: HomeCarView,
+    val callLive: Boolean,
+    val link: LinkView?,
+    val held: Boolean,
+    val scan: ScanView,
+    val found: Boolean,
+    val newCar: NewCarView?,
+    val problems: List<GarageProblemView>,
+    val notesNotCleared: Long?,
+)
+
+class GarageCarView internal constructor(internal val id: CarId, val name: String, val vin: String?, val selected: Boolean, val health: HealthView, val missing: List<String>) {
+    val key: String get() = id.value
+}
+
+sealed class HomeCarView
+
+class HomeOwnCarView internal constructor(val car: GarageCarView) : HomeCarView()
+
+object HomeAnotherCarView : HomeCarView()
+
+object HomeNoCarView : HomeCarView()
+
+sealed class HealthView
+
+object HealthNotScannedView : HealthView()
+
+class HealthClearView internal constructor(val scannedSeconds: Double) : HealthView()
+
+class HealthIncompleteView internal constructor(val scannedSeconds: Double) : HealthView()
+
+class HealthTroubleView internal constructor(val scannedSeconds: Double, val engineLight: Boolean, val codes: Int) : HealthView()
+
+sealed class LinkView(val adapter: String)
+
+class LinkConnectingView internal constructor(adapter: String) : LinkView(adapter)
+
+class LinkConnectedView internal constructor(adapter: String) : LinkView(adapter)
+
+class LinkWaitingView internal constructor(adapter: String) : LinkView(adapter)
+
+class LinkPausedView internal constructor(adapter: String) : LinkView(adapter)
+
+class LinkAsleepView internal constructor(adapter: String) : LinkView(adapter)
+
+class LinkLostView internal constructor(adapter: String, val problem: String) : LinkView(adapter)
+
+sealed class ScanView
+
+object ScanIdleView : ScanView()
+
+class ScanSearchingView internal constructor(val adapters: List<FoundAdapterView>) : ScanView()
+
+class ScanReadingView internal constructor(val adapter: String) : ScanView()
+
+class ScanFailedView internal constructor(val problem: String) : ScanView()
+
+class FoundAdapterView internal constructor(internal val adapter: NearbyAdapter) {
+    val key: String get() = adapter.address
+    val name: String? get() = adapter.name
+}
+
+class NewCarView internal constructor(val vin: String?, val couldBe: List<CouldBeCarView>)
+
+class CouldBeCarView internal constructor(internal val id: CarId, val name: String) {
+    val key: String get() = id.value
+}
+
+sealed class GarageProblemView
+
+object GarageUnreadableView : GarageProblemView()
+
+class VinNotReadView internal constructor(val carName: String, val savedText: String) : GarageProblemView()
+
+class DetailsNotReadView internal constructor(val carName: String, val savedText: String) : GarageProblemView()
+
+internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
+
+internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, now: Instant): GaragePageView {
+    val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), now) }
+    return GaragePageView(
+        cars = cars,
+        home = homeCar(inputs.garage, cars),
+        callLive = callLive,
+        link = linkView(inputs.link),
+        held = inputs.held != null,
+        scan = scanView(inputs.scan),
+        found = inputs.scan is ScanState.Found,
+        newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name) }) },
+        problems = inputs.problems.map(::problemView),
+        notesNotCleared = notesNotCleared,
+    )
+}
+
+private fun carView(car: SavedCar, selected: Boolean, now: Instant): GarageCarView =
+    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey))
+
+private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
+    is SelectedCar.AnotherCar -> HomeAnotherCarView
+    is SelectedCar.Own -> cars.firstOrNull { it.id == picked.car }?.let(::HomeOwnCarView) ?: HomeNoCarView
+    null -> HomeNoCarView
+}
+
+private fun healthView(health: Health): HealthView = when (health) {
+    Health.NotScanned -> HealthNotScannedView
+    is Health.Clear -> HealthClearView(epochSeconds(health.at))
+    is Health.Incomplete -> HealthIncompleteView(epochSeconds(health.at))
+    is Health.Trouble -> HealthTroubleView(epochSeconds(health.at), health.engineLightOn, health.activeCodes)
+}
+
+private fun gapKey(gap: CriticalGap): String = when (gap) {
+    is CriticalGap.StaleOdometer -> "stale_odometer"
+    is CriticalGap.Missing -> gap.detail.name.lowercase()
+}
+
+private fun linkView(link: LinkState): LinkView? = when (link) {
+    LinkState.Idle -> null
+    is LinkState.Connecting -> LinkConnectingView(link.adapter.label)
+    is LinkState.Connected -> LinkConnectedView(link.adapter.label)
+    is LinkState.Reconnecting -> LinkWaitingView(link.adapter.label)
+    is LinkState.Paused -> LinkPausedView(link.adapter.label)
+    is LinkState.Asleep -> LinkAsleepView(link.adapter.label)
+    is LinkState.Lost -> LinkLostView(link.adapter.label, link.problem.name)
+}
+
+private fun scanView(scan: ScanState): ScanView = when (scan) {
+    ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> ScanIdleView
+    is ScanState.Searching -> ScanSearchingView(scan.adapters.map(::FoundAdapterView))
+    is ScanState.ReadingCar -> ScanReadingView(scan.adapter.label)
+    is ScanState.Failed -> ScanFailedView(scan.problem.name)
+}
+
+private fun problemView(problem: GarageProblem): GarageProblemView = when (problem) {
+    GarageProblem.Unreadable -> GarageUnreadableView
+    is GarageProblem.VinNotRead -> VinNotReadView(problem.carName, problem.savedText)
+    is GarageProblem.DetailsNotRead -> DetailsNotReadView(problem.carName, problem.savedText)
+}
