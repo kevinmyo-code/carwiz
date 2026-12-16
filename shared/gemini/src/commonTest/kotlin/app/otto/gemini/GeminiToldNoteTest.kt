@@ -9,7 +9,6 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.OttoBrief
 import app.otto.voice.Recall
-import app.otto.voice.askedAbout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
