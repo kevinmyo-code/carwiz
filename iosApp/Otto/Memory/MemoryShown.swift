@@ -18,6 +18,7 @@ struct MemoryShown {
 
     struct Car: Identifiable {
         let id: String
+        let name: String?
         let rows: [Row]
     }
 
@@ -64,7 +65,7 @@ extension MemoryShown {
             Kept(
                 empty: kept.empty,
                 aboutYou: kept.aboutYou.map(row),
-                cars: kept.cars.map { Car(id: $0.key, rows: $0.rows.map(row)) },
+                cars: kept.cars.map { Car(id: $0.key, name: $0.name, rows: $0.rows.map(row)) },
                 notes: kept.notes.map(row),
                 unread: kept.unread.map(unreadRow)
             )
@@ -82,7 +83,9 @@ extension MemoryShown {
         if tag is ClosedIssueTagView {
             return "Closed"
         }
-        return (tag as? CallNoteTagView).map { callStart($0.callSeconds) }
+        return (tag as? CallNoteTagView).map { note in
+            [callStart(note.callSeconds), note.carName].compactMap { $0 }.joined(separator: " · ")
+        }
     }
 
     private static func unreadRow(_ call: UnreadCallView) -> Unread {

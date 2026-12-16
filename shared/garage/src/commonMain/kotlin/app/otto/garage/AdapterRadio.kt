@@ -9,6 +9,13 @@ data class NearbyAdapter(val address: String, val name: String?) {
 
 enum class RadioReadiness { Ready, Off, NotAllowed, LocationOff }
 
+fun RadioReadiness.problem(): ScanProblem? = when (this) {
+    RadioReadiness.Off -> ScanProblem.BluetoothOff
+    RadioReadiness.NotAllowed -> ScanProblem.NotAllowed
+    RadioReadiness.LocationOff -> ScanProblem.LocationOff
+    RadioReadiness.Ready -> null
+}
+
 sealed interface Connection<out T> {
     data class Open<out T>(val value: T) : Connection<T>
     data class Failed(val problem: ScanProblem) : Connection<Nothing>

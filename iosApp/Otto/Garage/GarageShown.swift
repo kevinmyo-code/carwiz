@@ -1,0 +1,174 @@
+import Foundation
+import OttoShared
+
+struct GarageShown {
+    struct Car: Identifiable {
+        let id: String
+        let name: String
+        let vin: String?
+        let selected: Bool
+        let health: Health
+        let missing: [String]
+        let source: GarageCarView?
+    }
+
+    enum Health {
+        case notScanned
+        case clear(scanned: Date)
+        case incomplete(scanned: Date)
+        case trouble(scanned: Date, engineLight: Bool, codes: Int)
+    }
+
+    enum Home {
+        case own(Car)
+        case another
+        case none
+    }
+
+    enum LinkStage {
+        case connecting
+        case connected
+        case waiting
+        case paused
+        case asleep
+        case lost(problem: String)
+    }
+
+    struct Link {
+        let stage: LinkStage
+        let adapter: String
+    }
+
+    struct Adapter: Identifiable {
+        let id: String
+        let name: String?
+        let source: FoundAdapterView?
+    }
+
+    enum Scan {
+        case idle
+        case searching([Adapter])
+        case reading(adapter: String)
+        case failed(problem: String)
+    }
+
+    struct CouldBe: Identifiable {
+        let id: String
+        let name: String
+        let source: CouldBeCarView?
+    }
+
+    struct NewCar {
+        let vin: String?
+        let couldBe: [CouldBe]
+    }
+
+    enum Problem {
+        case unreadable
+        case vinNotRead(car: String, saved: String)
+        case detailsNotRead(car: String, saved: String)
+    }
+
+    let loaded: Bool
+    let cars: [Car]
+    let home: Home
+    let callLive: Bool
+    let link: Link?
+    let held: Bool
+    let scan: Scan
+    let found: Bool
+    let newCar: NewCar?
+    let problems: [Problem]
+    let notesNotCleared: Int64?
+
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
+}
+
+extension GarageShown {
+    init(page: GaragePageView) {
+        let cars = page.cars.map(GarageShown.car)
+        loaded = true
+        self.cars = cars
+        home = GarageShown.home(page.home)
+        callLive = page.callLive
+        link = page.link.map(GarageShown.link)
+        held = page.held
+        scan = GarageShown.scan(page.scan)
+        found = page.found
+        newCar = page.newCar.map { offer in
+            NewCar(vin: offer.vin, couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, source: $0) })
+        }
+        problems = page.problems.map(GarageShown.problem)
+        notesNotCleared = page.notesNotCleared?.int64Value
+    }
+
+    private static func car(_ car: GarageCarView) -> Car {
+        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, source: car)
+    }
+
+    private static func home(_ home: HomeCarView) -> Home {
+        if let own = home as? HomeOwnCarView {
+            return .own(car(own.car))
+        }
+        return home is HomeAnotherCarView ? .another : .none
+    }
+
+    private static func health(_ health: HealthView) -> Health {
+        if let clear = health as? HealthClearView {
+            return .clear(scanned: Date(timeIntervalSince1970: clear.scannedSeconds))
+        }
+        if let incomplete = health as? HealthIncompleteView {
+            return .incomplete(scanned: Date(timeIntervalSince1970: incomplete.scannedSeconds))
+        }
+        if let trouble = health as? HealthTroubleView {
+            return .trouble(scanned: Date(timeIntervalSince1970: trouble.scannedSeconds), engineLight: trouble.engineLight, codes: Int(trouble.codes))
+        }
+        return .notScanned
+    }
+
+    private static func link(_ link: LinkView) -> Link {
+        Link(stage: stage(link), adapter: link.adapter)
+    }
+
+    private static func stage(_ link: LinkView) -> LinkStage {
+        if let lost = link as? LinkLostView {
+            return .lost(problem: lost.problem)
+        }
+        if link is LinkConnectedView {
+            return .connected
+        }
+        if link is LinkWaitingView {
+            return .waiting
+        }
+        if link is LinkPausedView {
+            return .paused
+        }
+        if link is LinkAsleepView {
+            return .asleep
+        }
+        return .connecting
+    }
+
+    private static func scan(_ scan: ScanView) -> Scan {
+        if let searching = scan as? ScanSearchingView {
+            return .searching(searching.adapters.map { Adapter(id: $0.key, name: $0.name, source: $0) })
+        }
+        if let reading = scan as? ScanReadingView {
+            return .reading(adapter: reading.adapter)
+        }
+        if let failed = scan as? ScanFailedView {
+            return .failed(problem: failed.problem)
+        }
+        return .idle
+    }
+
+    private static func problem(_ problem: GarageProblemView) -> Problem {
+        if let vin = problem as? VinNotReadView {
+            return .vinNotRead(car: vin.carName, saved: vin.savedText)
+        }
+        if let details = problem as? DetailsNotReadView {
+            return .detailsNotRead(car: details.carName, saved: details.savedText)
+        }
+        return .unreadable
+    }
+}
