@@ -13,7 +13,10 @@ struct OttoType {
     static let speech = OttoType(font: "Newsreader16pt-Regular", size: 21, tracking: 0, line: 30, caps: false)
     static let code = OttoType(font: "BarlowCondensed-Bold", size: 20, tracking: 0.03, line: 24, caps: false)
     static let heading = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 18, tracking: 0, line: 24, caps: false)
+    static let button = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 18, tracking: 0.01, line: 24, caps: false)
     static let lead = OttoType(font: "BarlowSemiCondensed-Regular", size: 18, tracking: 0, line: 26, caps: false)
+    static let body = OttoType(font: "BarlowSemiCondensed-Regular", size: 16, tracking: 0, line: 24, caps: false)
+    static let strong = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 16, tracking: 0, line: 24, caps: false)
     static let small = OttoType(font: "BarlowSemiCondensed-Medium", size: 14, tracking: 0, line: 20, caps: false)
     static let label = OttoType(font: "BarlowCondensed-SemiBold", size: 14, tracking: 0.08, line: 16, caps: true)
 
