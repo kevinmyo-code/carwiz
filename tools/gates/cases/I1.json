@@ -1,0 +1,15 @@
+{
+  "name": "I1",
+  "about": "After the fixed introduction, the user raises a warning light. Pass: Otto answers it and does not introduce himself or list what he can do again.",
+  "car": "accord_2016_never_adapter",
+  "recall": "off",
+  "history": [
+    {"otto": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."}
+  ],
+  "user": "My check engine light came on this morning.",
+  "expect": {
+    "reply_matches": ["(?i)steady|flash"],
+    "reply_not_matches": ["(?i)I'm Otto|this is Otto|I can (read|watch|look at|help set)|send (me )?a photo"]
+  },
+  "min_passes": 4
+}
