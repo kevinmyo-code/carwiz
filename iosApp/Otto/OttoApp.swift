@@ -28,7 +28,7 @@ struct OttoApp: App {
                 .environmentObject(pastCalls)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            phone.garage.shown(on: phase == .active)
+            phone.garage.shown(on: phase != .background)
         }
     }
 
