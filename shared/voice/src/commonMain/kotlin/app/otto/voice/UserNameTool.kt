@@ -37,7 +37,15 @@ class UserNameTool(private val book: NameBook, private val log: VoiceLog) {
         const val NAME = "name"
         const val DECLINED = "declined"
 
-        fun line(name: UserName?): String? = (name as? UserName.Known)?.let { "- The user's name: ${it.text}." }
+        fun line(name: UserName?): String? = when (name) {
+            is UserName.Known -> "- The user's name: ${name.text}."
+            UserName.NotAsked -> NOT_SAVED_YET
+            UserName.Declined, null -> null
+        }
+
+        private val NOT_SAVED_YET =
+            "- The user's name: not saved yet. The app asked for it. If the user gives it, call ${OttoTool.SaveUserName.toolName} " +
+                "in the same reply, even when they also ask about the car."
 
         val parameters = listOf(
             ToolParameter(NAME, ParameterType.Text, "The name the user wants you to call them, as they said it.", required = false),
