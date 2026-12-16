@@ -85,6 +85,12 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 
 The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
+The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+
+- On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
+- The next call plays a recorded pickup, not a chime or a spoken line.
+- A slow answer plays a recorded filler, such as "One sec."
+
 ## Not built yet
 
 - The Car screen. A car row selects the car and goes to Home.
