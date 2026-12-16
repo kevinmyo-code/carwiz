@@ -399,7 +399,7 @@ Each screen below has a status.
 - **New** means the screen is not in `androidApp` today. Build it from this page.
 - **Restyle** means the screen exists in `androidApp` today and gets the new style. Today that is Garage (`GarageScreen`), Car (`CarDashboard`), and Call (`CallScreen` and `CallRoute`). `AddCarScreen` also exists, and the #93 add car screens grow from it.
 - **#93** means the screen belongs to [issue #93](https://github.com/kevinmyo-code/carwiz/issues/93), first run and missing details. It is not part of Checkpoint 3.
-- **CP3** means Checkpoint 3 work. That is maintenance, logbook, and share.
+- **CP3** means Checkpoint 3, Logbook. That is maintenance, the logbook, and sharing the logbook.
 
 Every screen has a back button at the left of the top bar unless noted. Back goes to the screen named in the last column.
 
@@ -407,7 +407,7 @@ Every screen has a back button at the left of the top bar unless noted. Back goe
 
 Past calls, Transcript, the toast "Call saved to Past calls", and the Home row with the last call read the call history store. The store is `CallHistory` in `shared/voice`. Kevin ruled on transcript consent and retention on 2026-12-12. See [the open decisions](../open-decisions.md) and [call history in the architecture](../architecture.md#call-history-on-the-phone).
 
-The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. The iPhone has no garage, so its calls carry no car name and every Transcript is titled "Call with Otto". It has no Help improve Otto and no Delete my data yet.
+The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. A call about a garage car carries its name, and a Transcript of any other call is titled "Call with Otto". It has no Help improve Otto and no Delete my data yet.
 
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
@@ -449,7 +449,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - With the switch off, the screen still lists and forgets what is kept, under "Remember between calls is off." (`memory_off`) and the `muted` line "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings." (`memory_off_line`).
 - A forget that fails shows "Otto could not change the notes. Try again." (`memory_not_changed`) in `strong` at the top of the list, and the items stay.
 - When a car is deleted but its notes cannot be cleared, the app shows the failure toast "Otto deleted the car but couldn't clear its notes." (`car_notes_not_cleared`). Kevin set these words on 2026-12-15, on #327. A call delete whose notes cannot be cleared shows "Otto deleted the call but couldn't clear its notes." (`call_notes_not_cleared`), decided on 2026-12-15, on #327, under Kevin's ruling that accepted every pick. Delete all calls shows "Otto deleted your calls but couldn't clear their notes." (`calls_notes_not_cleared`) in that case. [KEVIN: the plural line is new.] A call that could not be deleted still shows "Otto could not delete this call" or "Otto could not delete your calls".
-- The iPhone builds this screen and the switch with the same words. Its Settings has only the "Your data" section, with the switch and the button, because the rest of Settings is not on the iPhone yet. The Forget everything sheet and the undo toast are drawn in SwiftUI with the same look. With no garage, the iPhone keeps no car memories, so its screen shows no car group.
+- The iPhone builds this screen and the switch with the same words. Its Settings has only the "Your data" section, with the switch and the button, because the rest of Settings is not on the iPhone yet. The Forget everything sheet and the undo toast are drawn in SwiftUI with the same look. The iPhone has a garage, so it keeps car memories and shows the car groups.
 - Step 2 changes three signed-off lines so that they name memory, and Kevin approved them with the prototype on 2026-12-15. `delete_my_data_body` now lists "notes from your calls" and says the Remember between calls setting stays. `delete_call_body` adds "and forgets what Otto learned only from this call". `delete_all_calls_body` adds "and forgets everything Otto learned from your calls".
 
 ### App
@@ -485,6 +485,11 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - The Missing details marker under a car that needs it.
 - An "Another car" row after the cars, with the line "Not in your garage. Otto saves nothing about it." in `muted`, and the Selected tag while it is picked. It has no VIN, no lamp, and no delete button. Picking it selects a car that is not in the garage, the same way a car row selects a garage car, and goes to Home. Picking a car row switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
 - An Adapter section with the link line and a Disconnect button.
+
+The iPhone builds Home and Garage with these words (#335). It has no Car screen yet, so a car row selects the car and goes to Home, and the Home car row opens Garage. Its Garage holds the Scan section, which the Car screen holds on Android, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335.
+
+- When Bluetooth is not allowed, the scan problem's second line is "Allow Bluetooth for Otto in the app settings.", with an "App settings" button. Android asks again instead, because Android can.
+- iOS asks for Bluetooth at the first scan with "Otto uses Bluetooth to find and connect to your OBD2 adapter."
 
 **Car** shows these, top to bottom.
 
@@ -567,7 +572,7 @@ Kevin ruled on #318, on 2026-12-15, that the call screen uses direction A, Focus
 
 Kevin signed off the card copy on #318 on 2026-12-15: "Trouble code" (`card_code_label`), "From the car" (`card_from_the_car`), "Live" (`card_live_label`), "From the car, each second" (`card_each_second`), "Not read" (`card_not_read`), "Low %1$s" (`card_low`), and "High %1$s" (`card_high`).
 
-Android and the iPhone both build the Focus layout, the caption, and both card kinds. The iPhone has no adapter yet, so in a real iPhone call no card shows. Its screenshots show fixed cards.
+Android and the iPhone both build the Focus layout, the caption, and both card kinds. The iPhone's screenshots show fixed cards.
 
 The prototype's scale row shows a normal range, but the app has no normal range for a live value yet, so the card shows the lowest and highest values seen instead. "Stored" and "Pending" tags, "Severity", and "Keep driving" are not built, because no tool result supplies them.
 

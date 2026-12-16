@@ -49,8 +49,18 @@ fun serialEnds(characteristics: List<GattCharacteristic>): SerialEnds? {
 
 private const val ATT_HEADER = 3
 private const val DEFAULT_MAX_WRITE = 20
+private const val SHORT_UUID = 4
+private const val MEDIUM_UUID = 8
 
 fun maxWriteFor(mtu: Int): Int = maxOf(mtu - ATT_HEADER, DEFAULT_MAX_WRITE)
+
+fun maxWriteForLimit(limit: Int): Int = maxOf(limit, DEFAULT_MAX_WRITE)
+
+fun gattUuid(text: String): Uuid = when (text.length) {
+    SHORT_UUID -> bleUuid(text)
+    MEDIUM_UUID -> Uuid.parse("$text-0000-1000-8000-00805F9B34FB")
+    else -> Uuid.parse(text)
+}
 
 fun ByteArray.writeChunks(maxWrite: Int): List<ByteArray> =
     (indices step maxWrite).map { copyOfRange(it, minOf(it + maxWrite, size)) }

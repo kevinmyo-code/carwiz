@@ -219,6 +219,34 @@ def check_the_seed_cases_are_valid(fail, url):
             fail(str(e))
 
 
+def ab_folders(url: str) -> tuple[Path, Path, Path, Path]:
+    worse, cases, props = workspace(url, {"G1": ("Is a Civic reliable?", GATES["G1"][1], None)})
+    better, _, _ = workspace(url, {"G1": GATES["G1"], "G4": GATES["G4"]})
+    return worse, better, cases, props
+
+
+def check_ab_interleaves_and_reports_the_difference(fail, url):
+    Gemini.seen.clear()
+    worse, better, cases, props = ab_folders(url)
+    code, out = run(["--ab", str(worse), str(better), "--runs", "10", "--properties", str(props)], better, cases)
+    if code != 0 or "G1: old 0/10, new 10/10, difference +100%, z +4.47, new better" not in out:
+        fail(f"a better new side gave exit {code}: {out}")
+    if "only in new, not compared: G4" not in out or KEY in out:
+        fail(f"the unmatched case was not named, or the key was printed: {out}")
+    said = [body["contents"][-1]["parts"][0]["text"] for _, _, body in Gemini.seen]
+    if said[:4] != ["Is a Civic reliable?", "Is a RAV4 reliable?", "Is a RAV4 reliable?", "Is a Civic reliable?"]:
+        fail(f"old and new did not take turns going first: {said[:4]}")
+    code, out = run(["--ab", str(better), str(worse), "--case", "G1", "--runs", "10", "--properties", str(props)], better, cases)
+    if code != 1 or "z -4.47, new worse" not in out or "new clearly worse on: G1" not in out:
+        fail(f"a worse new side gave exit {code}: {out}")
+    code, out = run(["--ab", str(worse), str(better), "--case", "G4", "--properties", str(props)], better, cases)
+    if code != 2 or "G4 is not dumped" not in out:
+        fail(f"a --case missing from one side gave exit {code}: {out}")
+    for old, new, runs, want in ((5, 5, 10, 0.0), (10, 10, 10, 0.0), (0, 0, 10, 0.0), (6, 9, 10, 1.55)):
+        if round(run_gates.two_proportion_z(old, new, runs), 2) != want:
+            fail(f"z for {old} and {new} of {runs} is not {want}")
+
+
 def main() -> int:
     server = HTTPServer(("127.0.0.1", 0), Gemini)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -227,7 +255,7 @@ def main() -> int:
     checks = [check_a_run_prints_each_result_and_the_summary, check_the_key_is_never_printed,
               check_replayed_calls_get_the_skip_signature, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
-              check_the_seed_cases_are_valid]
+              check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"), url)
     server.shutdown()

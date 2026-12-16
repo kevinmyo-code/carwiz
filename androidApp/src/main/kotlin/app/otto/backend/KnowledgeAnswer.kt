@@ -20,14 +20,14 @@ import kotlinx.serialization.json.jsonObject
 
 internal fun knowledgeLookup(code: Int, body: String): KnowledgeLookup = when (code) {
     200 -> readPack(body)?.let(KnowledgeLookup::Found) ?: KnowledgeLookup.Unavailable("the backend's answer could not be read")
-    404 -> if (notMatched(body)) KnowledgeLookup.NotMatched else KnowledgeLookup.Unavailable("the backend answered 404 without saying the model is unknown")
+    404 -> if (says(body, "matched_as", "none")) KnowledgeLookup.NotMatched else KnowledgeLookup.Unavailable("the backend answered 404 without saying the model is unknown")
     401 -> KnowledgeLookup.Unavailable("the backend did not accept this install's token")
-    503 -> KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy")
+    503 -> if (says(body, "status", "loading")) KnowledgeLookup.Loading else KnowledgeLookup.Unavailable("NHTSA did not answer and the backend has no copy")
     else -> KnowledgeLookup.Unavailable("the backend answered $code")
 }
 
-private fun notMatched(body: String): Boolean = try {
-    Json.parseToJsonElement(body).jsonObject.text("matched_as") == "none"
+private fun says(body: String, field: String, value: String): Boolean = try {
+    Json.parseToJsonElement(body).jsonObject.text(field) == value
 } catch (_: IllegalArgumentException) {
     false
 }

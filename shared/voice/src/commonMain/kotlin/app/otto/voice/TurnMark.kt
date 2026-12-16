@@ -39,6 +39,10 @@ sealed interface TurnMark {
 
     data object QuickCheckOffered : TurnMark
 
+    data object Introduced : TurnMark
+
+    data class IntroductionFailed(val step: IntroStep, val cause: String) : TurnMark
+
     data object TypedTurn : TurnMark
 
     data object AppTurn : TurnMark

@@ -40,6 +40,8 @@ class FakeSpeechOut(
 
     override fun greeting(opening: Opening): Greeting = Greeting(OttoLine.Recorded(pickup), followUp = null)
 
+    override fun introduction(opening: Opening): Greeting = Greeting(OttoLine.Recorded(intro), followUp = null)
+
     override suspend fun say(line: OttoLine, onSpoken: (SpokenSentence) -> Unit, onStart: (heardIn: Duration) -> Unit) {
         pickedUpAtMs = clock.nowMs
         onSpoken(clock.source.markNow().let { now -> SpokenSentence(line.words.length, now + pickupStartsIn, now + pickupStartsIn) })
@@ -79,6 +81,7 @@ class FakeSpeechOut(
 
     companion object {
         val pickup = Clip("pickup_1", "Otto here!")
+        val intro = Clip("intro_1", SpokenGreetings.INTRODUCTION)
         val limitLine = Clip("limitreached_1", "Sorry, you've reached today's limit.")
         private const val PICKUP_CLIP_MS = 800L
     }

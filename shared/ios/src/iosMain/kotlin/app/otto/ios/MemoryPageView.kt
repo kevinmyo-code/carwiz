@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.model.CarId
 import app.otto.voice.CallNote
 import app.otto.voice.ForgetUndo
 import app.otto.voice.IssueState
@@ -27,7 +28,7 @@ class MemoryKeptView internal constructor(
     val unread: List<UnreadCallView>,
 ) : MemoryShelfView()
 
-class MemoryCarView internal constructor(val key: String, val rows: List<MemoryRowView>)
+class MemoryCarView internal constructor(val key: String, val name: String?, val rows: List<MemoryRowView>)
 
 class MemoryRowView internal constructor(internal val item: MemoryItem, val key: String, val text: String, val tag: MemoryTagView)
 
@@ -39,7 +40,7 @@ object OpenIssueTagView : MemoryTagView()
 
 object ClosedIssueTagView : MemoryTagView()
 
-class CallNoteTagView internal constructor(val callSeconds: Double) : MemoryTagView()
+class CallNoteTagView internal constructor(val callSeconds: Double, val carName: String?) : MemoryTagView()
 
 class UnreadCallView internal constructor(val key: String, val callSeconds: Double, val waiting: Boolean)
 
@@ -48,17 +49,17 @@ class UndoView internal constructor(internal val shown: ForgetUndo) {
     val shownForSeconds: Double get() = MemoryEdits.UNDO_SHOWN_FOR.toDouble(DurationUnit.SECONDS)
 }
 
-internal fun shelfView(shelf: MemoryShelf): MemoryShelfView = when (shelf) {
+internal fun shelfView(shelf: MemoryShelf, carNames: Map<CarId, String>): MemoryShelfView = when (shelf) {
     MemoryShelf.Loading -> MemoryLoadingView
     MemoryShelf.Unreadable -> MemoryUnreadableView
-    is MemoryShelf.Kept -> keptView(MemoryPage.of(shelf.store))
+    is MemoryShelf.Kept -> keptView(MemoryPage.of(shelf.store), carNames)
 }
 
-private fun keptView(page: MemoryPage): MemoryKeptView = MemoryKeptView(
+private fun keptView(page: MemoryPage, carNames: Map<CarId, String>): MemoryKeptView = MemoryKeptView(
     page.empty,
     page.aboutYou.map(::learnedRow),
-    page.cars.map { MemoryCarView(it.car.value, it.memories.map(::learnedRow)) },
-    page.notes.map(::noteRow),
+    page.cars.map { MemoryCarView(it.car.value, carNames[it.car], it.memories.map(::learnedRow)) },
+    page.notes.map { noteRow(it, carNames) },
     page.unread.map(::unreadView),
 )
 
@@ -70,6 +71,7 @@ private fun issueTag(memory: Remembered): MemoryTagView = when ((memory as? Reme
     is IssueState.Resolved -> ClosedIssueTagView
 }
 
-private fun noteRow(note: CallNote): MemoryRowView = MemoryRowView(MemoryItem.Note(note.call), "note-${note.call.toEpochMilliseconds()}", note.text, CallNoteTagView(epochSeconds(note.call)))
+private fun noteRow(note: CallNote, carNames: Map<CarId, String>): MemoryRowView =
+    MemoryRowView(MemoryItem.Note(note.call), "note-${note.call.toEpochMilliseconds()}", note.text, CallNoteTagView(epochSeconds(note.call), note.car?.let(carNames::get)))
 
 private fun unreadView(unread: UnreadCall): UnreadCallView = UnreadCallView("unread-${unread.call.toEpochMilliseconds()}", epochSeconds(unread.call), unread.waiting)

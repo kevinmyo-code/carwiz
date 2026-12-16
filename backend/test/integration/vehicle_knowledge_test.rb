@@ -10,6 +10,14 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
 
   teardown { NhtsaApi.shared = @kept_api }
 
+  def while_nhtsa_fetch_answers(missed)
+    await = NhtsaFetch.method(:await)
+    NhtsaFetch.define_singleton_method(:await) { |*| missed }
+    yield
+  ensure
+    NhtsaFetch.define_singleton_method(:await, await)
+  end
+
   def look_up(make, model, model_year, token: @token)
     get "/vehicle_knowledge", params: { make:, model:, model_year: }, headers: bearer(token)
   end
@@ -111,7 +119,27 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     look_up("BMW", "M3", 2011)
 
     assert_response :service_unavailable
+    assert_equal "unavailable", response.parsed_body["status"]
     assert_nil response.parsed_body["recalls"]
+  end
+
+  test "a car never fetched whose fetch is still under way says it is loading, not unavailable" do
+    while_nhtsa_fetch_answers(NhtsaFetch::Fetching.new("another lookup of this car is fetching it from NHTSA")) do
+      look_up("BMW", "M3", 2011)
+    end
+
+    assert_response :service_unavailable
+    assert_equal "loading", response.parsed_body["status"]
+    assert_nil response.parsed_body["recalls"]
+  end
+
+  test "a car whose fetch could not start for lack of room is unavailable, not loading" do
+    while_nhtsa_fetch_answers(NhtsaFetch::Missed.new("10 NHTSA fetches are already under way")) do
+      look_up("BMW", "M3", 2011)
+    end
+
+    assert_response :service_unavailable
+    assert_equal "unavailable", response.parsed_body["status"]
   end
 
   test "a model NHTSA does not list is not found, which is not a car with no recalls" do

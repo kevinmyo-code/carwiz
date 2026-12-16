@@ -36,6 +36,9 @@ targets:
         buildPhase: resources
       - path: ../androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt
         buildPhase: resources
+      - path: ../androidApp/src/main/assets/fixed_clips
+        type: folder
+        buildPhase: resources
     info:
       path: Otto/Info.plist
       properties:
@@ -45,6 +48,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
+        NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
         UIAppFonts:

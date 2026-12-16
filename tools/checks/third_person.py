@@ -17,7 +17,7 @@ THIRD_PERSON_ALLOWED = {
 	VOICE + "OttoBrief.kt": {
 		"You are Otto,": "The instructions tell the model who it is. The model reads this line and never says it.",
 	},
-	VOICE + "SpokenGreetings.kt": {"this is Otto": GREETING, "Otto here": GREETING, "Otto speaking": GREETING},
+	VOICE + "SpokenGreetings.kt": {"this is Otto": GREETING, "Otto here": GREETING, "Otto speaking": GREETING, "I'm Otto": GREETING},
 }
 
 

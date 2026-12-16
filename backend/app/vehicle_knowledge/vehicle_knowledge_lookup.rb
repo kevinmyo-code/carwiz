@@ -4,6 +4,7 @@ class VehicleKnowledgeLookup
 
   Found = Data.define(:match, :pack)
   NotMatched = Data.define
+  Loading = Data.define(:reason)
   Unavailable = Data.define(:reason)
   Kept = Data.define(:answer, :fresh)
 
@@ -19,6 +20,7 @@ class VehicleKnowledgeLookup
     return kept.answer if kept&.fresh
     lock_name = "vehicle_knowledge/#{make}/#{model_year}/#{ModelName.key(model)}"
     case NhtsaFetch.await(lock_name, @answer_wait_s) { fetch(@api.within(@fetch_budget_s), make, model, model_year) }
+    in NhtsaFetch::Fetching(reason:) then kept&.answer || Loading.new(reason)
     in NhtsaFetch::Missed(reason:) then kept&.answer || Unavailable.new(reason)
     in answer then answer
     end
