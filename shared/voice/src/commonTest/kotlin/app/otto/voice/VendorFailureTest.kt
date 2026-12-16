@@ -65,6 +65,7 @@ class VendorFailureTest {
                 },
                 FakeCarTools(mapOf(readFrame.name to "no frame stored")),
                 KnownIssues(FakeVehicleKnowledge()),
+                FakeMemory(),
                 timer,
                 unusedConsultant,
                 {},
@@ -82,7 +83,6 @@ class VendorFailureTest {
                 ClipPicker(FakeClipLibrary(), Random(1)),
                 timer,
             ),
-            FakeMemory(),
             timer,
         )
 

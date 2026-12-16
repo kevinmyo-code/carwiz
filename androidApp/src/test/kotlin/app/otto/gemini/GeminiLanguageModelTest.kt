@@ -3,23 +3,19 @@ package app.otto.gemini
 import app.otto.voice.AdapterSeen
 import app.otto.model.Units
 import app.otto.voice.CarCode
-import app.otto.voice.CarSnapshot
 import app.otto.voice.LiveBlock
 import app.otto.voice.LiveState
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
-import app.otto.voice.ModelRequest
-import app.otto.voice.OttoBrief
 import app.otto.voice.OttoTool
 import app.otto.voice.MemoryId
 import app.otto.voice.Recall
 import app.otto.voice.Remembered
 import app.otto.voice.UserCue
+import app.otto.voice.askedAbout
 import app.otto.voice.scannedWithNothingMissing
-import app.otto.voice.noIssueRecords
 import app.otto.voice.noLiveData
-import app.otto.voice.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -29,7 +25,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -42,7 +37,7 @@ class GeminiLanguageModelTest {
         emptyMap(),
         emptyList(),
     )
-    private val asked = ModelRequest(gti, AdapterSeen.Before, noIssueRecords, listOf(ModelMessage.UserSaid("Any codes?")), noLiveData, TimeZone.UTC)
+    private val asked = askedAbout(gti, AdapterSeen.Before, listOf(ModelMessage.UserSaid("Any codes?")), recall = recall)
 
     @Test
     fun theReplyStreamsAsTextDeltasWithTheModelsThoughtsLeftOut() = runTest {
@@ -71,24 +66,24 @@ class GeminiLanguageModelTest {
     }
 
     @Test
-    fun theRequestGoesToFlashLiteWithTheFixedBriefFirstAndTheCarFactsInTheFirstTurn() = runTest {
+    fun theRequestGoesToFlashLiteWithTheBriefFirstAndTheCarFactsInTheFirstTurn() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         model.stream(asked).toList()
         val (id, body) = stream.asked.single()
         assertEquals("gemini-3.5-flash-lite", id)
-        assertEquals(OttoBrief.instructions(Units.UsCustomary, gti), texts(body.getValue("systemInstruction").jsonObject).single())
+        assertEquals(asked.brief.text, texts(body.getValue("systemInstruction").jsonObject).single())
         val first = contents(body).first()
         assertEquals("user", first.role)
-        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary, TimeZone.UTC), "Any codes?", noLiveData.text), first.texts)
+        assertEquals(listOf(asked.facts, "Any codes?", noLiveData.text), first.texts)
         assertEquals(setOf("systemInstruction", "tools", "contents", "generationConfig"), body.keys)
     }
 
     @Test
     fun theReplyThinksAtTheMinimalLevelSoThinkingCannotEatTheTokenLimit() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        GeminiLanguageModel(stream, Units.UsCustomary).apply { warmUp { recall } }.stream(asked).toList()
+        GeminiLanguageModel(stream).apply { warmUp() }.stream(asked).toList()
         assertEquals(
             Fixtures.parse("""{"maxOutputTokens": 800, "thinkingConfig": {"thinkingLevel": "minimal"}}"""),
             stream.asked.single().second.getValue("generationConfig"),
@@ -96,12 +91,11 @@ class GeminiLanguageModelTest {
     }
 
     @Test
-    fun theBriefNamesTheUnitsTheModelWasGiven() = runTest {
+    fun theBriefNamesTheUnitsOfTheRequest() = runTest {
         Units.entries.forEach { units ->
             val stream = FakeGeminiStream("text/reply.sse")
-            GeminiLanguageModel(stream, units).apply { warmUp { recall } }.stream(asked).toList()
+            GeminiLanguageModel(stream).apply { warmUp() }.stream(askedAbout(gti, AdapterSeen.Before, asked.conversation, units = units)).toList()
             val brief = texts(stream.asked.single().second.getValue("systemInstruction").jsonObject).single()
-            assertEquals(OttoBrief.instructions(units, gti), brief)
             assertTrue(units.speed.spoken in brief, brief)
         }
     }
@@ -109,8 +103,8 @@ class GeminiLanguageModelTest {
     @Test
     fun toolTurnsGoBackAsFunctionCallsAndResponsesWithTurnsOfOneRoleMerged() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val call = ModelEvent.ToolCall("read_freeze_frame", mapOf("reading" to "coolant_temp"))
         val conversation = asked.conversation + listOf(
             ModelMessage.OttoSaid("Let me look. "),
@@ -133,8 +127,8 @@ class GeminiLanguageModelTest {
     @Test
     fun theLiveBlockRidesOnTheLatestUserMessageOnlySoEarlierTurnsStayCached() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val call = ModelEvent.ToolCall("read_freeze_frame", emptyMap())
         val conversation = asked.conversation + listOf(
             ModelMessage.OttoSaid("One code, P0420."),
@@ -143,10 +137,10 @@ class GeminiLanguageModelTest {
             ModelMessage.ToolAnswered("read_freeze_frame", "no frame stored"),
         )
         val live = LiveBlock("Live values now: coolant temperature 195 °F, 1 s ago.", 1.seconds, LiveState.Sampling(emptyList()))
-        model.stream(ModelRequest(gti, AdapterSeen.Before, noIssueRecords, conversation, live, TimeZone.UTC)).toList()
+        model.stream(asked.copy(conversation = conversation, live = live)).toList()
         val sent = contents(stream.asked.single().second)
         assertEquals(listOf("user", "model", "user", "model", "user"), sent.map { it.role })
-        assertEquals(listOf(OttoBrief.facts(gti, AdapterSeen.Before, noIssueRecords, recall, Units.UsCustomary, TimeZone.UTC), "Any codes?"), sent[0].texts)
+        assertEquals(listOf(asked.facts, "Any codes?"), sent[0].texts)
         assertEquals(listOf("Is it running hot?", live.text), sent[2].texts)
         assertEquals(1, stream.asked.single().second.toString().split("Live values now").size - 1)
     }
@@ -154,8 +148,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aUserCueAddsItsLineAfterTheLiveValuesOnTheLatestUserMessageOnly() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val conversation = asked.conversation + listOf(ModelMessage.OttoSaid("One code, P0420."), ModelMessage.UserSaid("Can you say that again?"))
         model.stream(asked.copy(conversation = conversation, cue = UserCue.Repeat)).toList()
         val sent = contents(stream.asked.single().second)
@@ -168,8 +162,8 @@ class GeminiLanguageModelTest {
     @Test
     fun everyRequestDeclaresOttosToolsWithTheirParameters() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         model.stream(asked).toList()
         val declarations = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
         assertEquals(OttoTool.entries.map { it.toolName }, declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
@@ -186,8 +180,8 @@ class GeminiLanguageModelTest {
     @Test
     fun theSaveDetailsToolDeclaresEachDetailWithItsTypeAndRequiresNone() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         model.stream(asked).toList()
         val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
             .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
@@ -211,7 +205,7 @@ class GeminiLanguageModelTest {
     @Test
     fun aMetricPhoneDeclaresTheOdometerInKilometres() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        GeminiLanguageModel(stream, Units.Metric).apply { warmUp { recall } }.stream(asked).toList()
+        GeminiLanguageModel(stream).apply { warmUp() }.stream(askedAbout(gti, AdapterSeen.Before, asked.conversation, units = Units.Metric)).toList()
         val declared = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
             .single { it.jsonObject.getValue("name").jsonPrimitive.content == "save_car_details" }.jsonObject
         val properties = declared.getValue("parameters").jsonObject.getValue("properties").jsonObject
@@ -221,8 +215,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aRequestThatAllowsNoToolsTellsGeminiToCallNoneButStillDeclaresThem() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         model.stream(asked.copy(toolsAllowed = false)).toList()
         val body = stream.asked.single().second
         assertEquals(Fixtures.parse("""{"functionCallingConfig": {"mode": "NONE"}}"""), body.getValue("toolConfig"))
@@ -232,8 +226,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aToolCallsThoughtSignatureGoesBackWithItInTheNextRound() = runTest {
         val stream = FakeGeminiStream("text/tool-call-signed.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val call = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>().single()
         assertEquals(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), call)
         val toolRound = asked.conversation + listOf(ModelMessage.ToolCalled(call), ModelMessage.ToolAnswered(call.name, "steady"))
@@ -245,8 +239,8 @@ class GeminiLanguageModelTest {
     @Test
     fun twoIdenticalToolCallsInOneRoundKeepTheirOwnSignatures() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val (first, second) = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>()
         assertEquals(first, second)
         val toolRound = asked.conversation + listOf(
@@ -263,8 +257,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aRepeatedToolCallInALaterTurnDoesNotTakeTheEarlierCallsSignature() = runTest {
         val stream = FakeGeminiStream("text/two-tool-calls-signed.sse", "text/tool-call-signed-again.sse", "text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val (first, second) = model.stream(asked).toList().filterIsInstance<ModelEvent.ToolCall>()
         val firstTurn = asked.conversation + listOf(
             ModelMessage.ToolCalled(first),
@@ -284,8 +278,8 @@ class GeminiLanguageModelTest {
     @Test
     fun toolRoundsShareTheirTurnAndTheNextQuestionStartsANewOne() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val toolRound = asked.conversation + listOf(
             ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", mapOf("reading" to "coolant_temp"))),
             ModelMessage.ToolAnswered("read_freeze_frame", "92 C"),
@@ -301,8 +295,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aQuestionAskedAgainAfterAFailedTurnIsANewTurn() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val retried = asked.conversation + ModelMessage.UserSaid("Is that hot?")
         val again = retried + ModelMessage.UserSaid("Is that hot?")
         listOf(retried, again).forEach { model.stream(asked.copy(conversation = it)).toList() }
@@ -312,8 +306,8 @@ class GeminiLanguageModelTest {
     @Test
     fun aGuessedQuestionAndItsFinalWordsShareOneTurnSoTheDailyLimitCountsItOnce() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(stream)
+        model.warmUp()
         val answered = asked.conversation + ModelMessage.OttoSaid("One code, P0420.")
         val guessed = answered + ModelMessage.UserSaid("is it safe")
         val heard = answered + ModelMessage.UserSaid("Is it safe to drive?")
@@ -327,9 +321,9 @@ class GeminiLanguageModelTest {
     @Test
     fun speechBeforeTheFirstQuestionRidesOnThatQuestionsTurnSoTheDailyLimitCountsThemOnce() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        val model = GeminiLanguageModel(stream, Units.UsCustomary)
+        val model = GeminiLanguageModel(stream)
         val opening = stream.turns.single()
-        model.warmUp { recall }
+        model.warmUp()
         model.stream(asked.copy(conversation = listOf(ModelMessage.OttoSaid("What do you drive?")) + asked.conversation)).toList()
         assertEquals(listOf(opening, opening), stream.turns)
     }
@@ -338,7 +332,7 @@ class GeminiLanguageModelTest {
     fun eachCallNamesItsTurnsApart() = runTest {
         val turns = List(2) {
             val stream = FakeGeminiStream("text/reply.sse")
-            GeminiLanguageModel(stream, Units.UsCustomary).apply { warmUp { recall } }.stream(asked).toList()
+            GeminiLanguageModel(stream).apply { warmUp() }.stream(asked).toList()
             stream.turns.last()
         }
         assertNotEquals(turns[0], turns[1])
@@ -347,13 +341,13 @@ class GeminiLanguageModelTest {
     @Test
     fun warmingUpOpensTheConnection() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
-        GeminiLanguageModel(stream, Units.UsCustomary).warmUp { recall }
+        GeminiLanguageModel(stream).warmUp()
         assertEquals(1, stream.warmUps)
     }
 
     private suspend fun answer(fixture: String): List<ModelEvent> {
-        val model = GeminiLanguageModel(FakeGeminiStream(fixture), Units.UsCustomary)
-        model.warmUp { recall }
+        val model = GeminiLanguageModel(FakeGeminiStream(fixture))
+        model.warmUp()
         return model.stream(asked).toList()
     }
 

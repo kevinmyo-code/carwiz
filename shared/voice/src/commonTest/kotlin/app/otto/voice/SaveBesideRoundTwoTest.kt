@@ -36,6 +36,7 @@ class SaveBesideRoundTwoTest {
         model,
         SavingCarTools(needsOdometerThenEngine, needsEngine, now),
         KnownIssues(FakeVehicleKnowledge()),
+        FakeMemory(),
         TurnTimer(testScheduler.timeSource, marks),
         unusedConsultant,
         {},

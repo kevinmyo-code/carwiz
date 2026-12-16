@@ -201,7 +201,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, units, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

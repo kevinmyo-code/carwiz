@@ -16,7 +16,14 @@ workflows:
         - push
       branch_patterns:
         - pattern: dev
-        - pattern: feat/ios-*
+        - pattern: feat/*
+        - pattern: fix/*
+        - pattern: refactor/*
+        - pattern: docs/*
+        - pattern: ci/*
+        - pattern: test/*
+        - pattern: chore/*
+        - pattern: claude/*
       cancel_previous_builds: true
     when:
       changeset:

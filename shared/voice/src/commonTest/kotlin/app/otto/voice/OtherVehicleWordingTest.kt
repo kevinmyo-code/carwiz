@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class OtherVehicleWordingTest {
-    private val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
+    private val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
 
     @Test
     fun theRecordsDisclaimerIsForTheUsersOwnCarOnly() {

@@ -21,7 +21,7 @@ class ModelAndToolsTest {
     private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
-        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
+        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
@@ -39,7 +39,10 @@ class ModelAndToolsTest {
         val obdLink = AdapterSeen.ConnectedNow("OBDLink CX")
         val tools = FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to obdLink))
         answerer(model, tools).answer(ModelMessage.UserSaid("It's plugged in.")).words()
-        assertEquals(listOf(AdapterSeen.Never, obdLink), model.asked.map { it.adapter })
+        assertEquals(
+            listOf("- OBD adapter: none has ever connected to this phone.", "- OBD adapter: OBDLink CX is connected now."),
+            model.asked.map { request -> request.facts.lines().single { it.startsWith("- OBD adapter:") } },
+        )
     }
 
     @Test
@@ -155,7 +158,7 @@ class ModelAndToolsTest {
         val model = model(listOf(ModelEvent.Text("Clearing them."), clearCodes), listOf(ModelEvent.Text("Done.")))
         timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
         delay(440)
-        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("Clear my codes.")).words()
+        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(TurnMark.ModelRequest(440.milliseconds)), marks.all<TurnMark.ModelRequest>())
     }
 
@@ -274,7 +277,7 @@ class ModelAndToolsTest {
         val model = model(listOf(ModelEvent.Text("Noted.")))
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
         val answerer = answerer(model, tools)
-        answerer.warmUp(FakeMemory())
+        answerer.warmUp()
         answerer.answer(ModelMessage.UserSaid("Any codes?")).words()
         tools.snapshot = gtiClearAfterARepair
         answerer.answer(ModelMessage.UserSaid("And now?")).words()

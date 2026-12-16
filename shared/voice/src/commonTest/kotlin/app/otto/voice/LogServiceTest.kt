@@ -164,7 +164,7 @@ class LogServiceTest {
 
     @Test
     fun theInstructionsSaveAServiceAtOnceAndReadBackOnlyWhatTheToolHolds() {
-        val instructions = OttoBrief.instructions(Units.UsCustomary, CarSnapshot.NoCar)
+        val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
         assertTrue("save it with log_service" in instructions)
         assertTrue("If the tool holds an entry, read it back" in instructions)
     }

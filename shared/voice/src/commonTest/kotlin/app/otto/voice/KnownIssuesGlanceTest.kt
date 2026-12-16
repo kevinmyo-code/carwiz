@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -92,8 +93,8 @@ class KnownIssuesGlanceTest {
     fun eachModelRoundCarriesTheGlanceInItsCarFacts() = runTest {
         val issues = lookedUp(KnowledgeLookup.Found(m3Pack))
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), listOf(listOf(ModelEvent.Text("One recall."))))
-        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
+        ModelAndTools(model, FakeCarTools(snapshot = m3Car), issues, FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
             .answer(ModelMessage.UserSaid("Any recalls?")).words()
-        assertEquals(issues.glance(m3Car), model.asked.single().knownIssues)
+        assertTrue(issues.glance(m3Car) in model.asked.single().facts)
     }
 }

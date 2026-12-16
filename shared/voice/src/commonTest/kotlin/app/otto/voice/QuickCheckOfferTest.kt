@@ -21,7 +21,6 @@ class QuickCheckOfferTest {
     private val reply = listOf(ModelEvent.Text("Sure."))
     private val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "2"))
     private val offerLine = "- Maintenance quick check still to ask:"
-    private val nothingRemembered = Recall.Known.Nothing
 
     private inner class LogTools(var setup: CarSetup, private val saveFails: Boolean = false) : CarTools {
         var stamps = 0
@@ -31,6 +30,8 @@ class QuickCheckOfferTest {
         override fun car() = CarSnapshot.NotScanned("GTI", setup, id = CarId("GTI"))
 
         override fun adapter() = AdapterSeen.Before
+
+        override fun units() = Units.UsCustomary
 
         override fun live() = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
 
@@ -57,10 +58,10 @@ class QuickCheckOfferTest {
     ): Pair<ModelAndTools, FakeLanguageModel> {
         val model = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds, failingRounds = failingRounds)
         (tools as? LogTools)?.model = model
-        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }) to model
+        return ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }) to model
     }
 
-    private fun facts(request: ModelRequest) = OttoBrief.facts(request.car, request.adapter, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+    private fun facts(request: ModelRequest) = request.facts
 
     private suspend fun ModelAndTools.say(words: String) = answer(ModelMessage.UserSaid(words)).words()
 

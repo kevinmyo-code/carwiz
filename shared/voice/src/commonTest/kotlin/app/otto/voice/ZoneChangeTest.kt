@@ -21,6 +21,7 @@ class ZoneChangeTest {
         model,
         FakeCarTools(readings, snapshot = scannedLastNightInCalifornia, adapter = obdLinkConnected),
         KnownIssues(FakeVehicleKnowledge()),
+        FakeMemory(),
         TurnTimer(testScheduler.timeSource, RecordedMarks()),
         consultant,
         {},
@@ -38,7 +39,10 @@ class ZoneChangeTest {
         answerer.answer(ModelMessage.UserSaid("What codes do I have?")).words()
         phoneZone = california
         answerer.answer(ModelMessage.UserSaid("When was that scan?")).words()
-        assertEquals(listOf(TimeZone.UTC, california), model.asked.map { it.zone })
+        assertEquals(
+            listOf(TimeZone.UTC, california).map { "- Last scan: ${DayAge.dated(scannedLastNightInCalifornia.at, scannedLastNightInCalifornia.asOf, it)}." },
+            model.asked.map { request -> request.facts.lines().single { it.startsWith("- Last scan:") } },
+        )
     }
 
     @Test

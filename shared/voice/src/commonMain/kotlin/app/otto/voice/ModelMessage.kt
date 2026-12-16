@@ -25,5 +25,7 @@ sealed interface ModelMessage {
 
     data class ToolCalled(val call: ModelEvent.ToolCall) : ModelMessage
 
-    data class ToolAnswered(val tool: String, val result: String, val told: String? = null) : ModelMessage
+    data class ToolAnswered(val tool: String, val result: String, val told: String? = null) : ModelMessage {
+        val note: String? get() = told?.let(OttoBrief::alreadyTold)
+    }
 }
