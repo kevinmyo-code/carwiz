@@ -79,6 +79,10 @@ The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. 
 
 Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
 
+## Recorded clips and the introduction
+
+The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `DefaultsIntroBook` keeps the introduction mark in `NSUserDefaults`. The iPhone has no garage yet, so it has no cars, and Kevin's rule on #355 that a garage with a car counts as introduced does not apply. Once the garage lands on iOS (#347), the iPhone should use `GarageIntroBook` instead, so the car rule and data deletion work as on Android.
+
 ## Not built yet
 
 - Bluetooth OBD on iOS. There is no garage, no scan, and no car screen. `CarTools` tells Otto that no adapter is connected.
@@ -88,7 +92,6 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 - Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
 - Car memories. With no garage, every iPhone call is a `NoCar` call, so the distil keeps only facts about the user and call notes, and the memory screen shows no car group. For the same reason, every iPhone Transcript is titled "Call with Otto" and no Past calls row names a car.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
-- Recorded clips. iOS uses the same placeholder stand-ins as Android.
 - Photos. The Photo key shows but cannot be tapped.
 - The hold states from #195: "On hold" and "Tap Speaker to resume".
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
