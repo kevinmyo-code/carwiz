@@ -124,8 +124,9 @@ internal object BriefSections {
 
     private val GUEST_CAR =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
-            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. When they want their own car again, call " +
-            "${OttoTool.UseGarageCar.toolName}."
+            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it."
+
+    private val OWN_CAR = "When the user wants their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
     private val ADAPTER_BUYING =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -142,7 +143,7 @@ internal object BriefSections {
             "never offer a link or a deal."
 
     private val ADAPTER_SETUP =
-        "To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
+        "To help the user find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
             "not in its table, say you are not sure of the exact spot, then give your best guess for that car with a hedge, " +
             "or the usual spot it describes. Guide the setup in short spoken steps, one step at a time, and wait for the user " +
             "before the next step: plug the adapter into the port, turn the ignition on with the engine off, then call " +
@@ -150,15 +151,13 @@ internal object BriefSections {
             "read found, and never say it is connected unless ${OttoTool.ConnectAdapter.toolName} says the first read worked. " +
             "If it stops, give the next step it names. If it says it is still trying, say so in a few words and call it " +
             "again. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
-            "stopped. When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the " +
-            "user asks. Without an adapter, still help from what the user describes, and say what you cannot see without it."
+            "stopped. Without an adapter, still help from what the user describes, and say what you cannot see without it."
 
-    private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
-        CarSnapshot.NoCar -> true
-        is CarSnapshot.Guest -> false
-        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty()
-        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
-    }
+    private fun detailsMissing(car: CarSnapshot): Boolean = car == CarSnapshot.NoCar || car.ownSetup?.gaps.orEmpty().isNotEmpty()
+
+    private fun listsQuickCheck(state: BriefState): Boolean = state.car.ownSetup?.let { MaintenanceFacts.quickCheckLine(it, state.adapter) } != null
+
+    private val AdapterSeen.connectedNow: Boolean get() = this is AdapterSeen.ConnectedNow
 
     val all: List<BriefSection> = listOf(
         BriefSection.always("persona", PERSONA),
@@ -174,7 +173,7 @@ internal object BriefSections {
         BriefSection.always("modifications", MODIFICATIONS),
         BriefSection.always("live-data", LIVE_DATA),
         BriefSection.always("freeze-frame", FREEZE_FRAME),
-        BriefSection.always("saved-frame", SavedFrameFacts.RULE),
+        BriefSection("saved-frame", { !it.adapter.connectedNow && SavedFrameFacts.given(it.car) }) { SavedFrameFacts.RULE },
         BriefSection("units", { true }) {
             "Give distances in ${it.units.distance.spoken}, speeds in ${it.units.speed.spoken}, and temperatures in ${it.units.temperature.spoken}."
         },
@@ -185,11 +184,13 @@ internal object BriefSections {
         BriefSection.always("known-issues", KnownIssuesGuide.TEXT),
         BriefSection.always("save-reply", SAVE_REPLY),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
-        BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
+        BriefSection.always("service-log", MaintenanceFacts.LOGGING),
+        BriefSection("quick-check", ::listsQuickCheck) { MaintenanceFacts.quickCheckGuide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("guest-car", GUEST_CAR),
-        BriefSection.always("adapter-buying", ADAPTER_BUYING),
-        BriefSection.always("adapter-setup", ADAPTER_SETUP),
+        BriefSection("own-car", { it.car is CarSnapshot.Guest }) { OWN_CAR },
+        BriefSection("adapter-buying", { it.adapter == AdapterSeen.Never }) { ADAPTER_BUYING },
+        BriefSection("adapter-setup", { !it.adapter.connectedNow }) { ADAPTER_SETUP },
     )
 }

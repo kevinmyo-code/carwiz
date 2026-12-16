@@ -12,9 +12,11 @@ internal object SavedFrameFacts {
             "was doing when a code set or the light came on from that frame, as what the car recorded when it stored the " +
             "code. It needs no adapter, so for that question do not say that live data is missing or offer to connect."
 
+    fun given(car: CarSnapshot): Boolean = (car as? CarSnapshot.Scanned)?.savedFrame?.let(::readValues).orEmpty().isNotEmpty()
+
     fun line(saved: SavedFrame?, asOf: Instant, zone: TimeZone): String? {
         val frame = saved?.frame ?: return null
-        val read = frame.values.mapNotNull { it.read() }
+        val read = readValues(saved)
         val day = DayAge.dated(saved.readAt, asOf, zone)
         return (minOf(MOST_VALUES, read.size) downTo 1)
             .map { listed -> line(frame.code, gone(saved), day, read.take(listed)) }
@@ -26,6 +28,8 @@ internal object SavedFrameFacts {
     private fun line(code: String, gone: String, day: String, values: List<String>): String =
         "- Saved freeze frame: when the car stored $code, it recorded ${values.joinToString()}. Read in the scan on $day. " +
             "${gone}It is a snapshot from when the car stored $code, not live data, so never say the car is doing this now."
+
+    private fun readValues(saved: SavedFrame): List<String> = saved.frame.values.mapNotNull { it.read() }
 
     private fun FrameValue.read(): String? = (measured as? Measured.Value)?.let { "$name ${amount(it.value)}" }
 }

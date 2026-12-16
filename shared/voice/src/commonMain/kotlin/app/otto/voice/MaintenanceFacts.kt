@@ -6,7 +6,7 @@ import app.otto.model.newestFirst
 import kotlinx.datetime.TimeZone
 
 internal object MaintenanceFacts {
-    private val LOGGING =
+    val LOGGING =
         "When the user tells you about a service, such as an oil change, save it with ${OttoTool.LogService.toolName} as soon as " +
             "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
             "again confirmed only if they say it is right."
@@ -26,8 +26,8 @@ internal object MaintenanceFacts {
             "have not asked about as not known. If the user says no to the check, save nothing. If the user stops partway, stop " +
             "asking and save nothing more."
 
-    fun guide(detailsMissing: Boolean): String =
-        listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
+    fun quickCheckGuide(detailsMissing: Boolean): String =
+        listOfNotNull(QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()

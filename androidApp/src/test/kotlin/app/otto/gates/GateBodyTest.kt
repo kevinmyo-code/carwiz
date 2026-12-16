@@ -104,6 +104,16 @@ class GateBodyTest {
     }
 
     @Test
+    fun theDumpNamesTheAdapterTopicsThatTheCallsAdapterLeavesIn() {
+        val never = GateBody.asked(case("[]", car = "accord_2016_never_adapter")).topics
+        assertTrue(never.containsAll(listOf("adapter-buying", "adapter-setup")), "$never")
+        val seenBefore = GateBody.asked(case("[]")).topics
+        assertTrue("adapter-buying" !in seenBefore && "adapter-setup" in seenBefore, "$seenBefore")
+        val connected = GateBody.asked(case("[]", car = "accord_2016_car_silent")).topics
+        assertTrue("adapter-buying" !in connected && "adapter-setup" !in connected, "$connected")
+    }
+
+    @Test
     fun theScannedAccordDatesItsLastScanOnThePhonesDay() {
         val facts = texts(contents(GateBody.of(case("[]", car = "accord_2016_scanned_p0420"))).first()).first()
         assertTrue("- Last scan: 2026-12-11, 2 days ago." in facts, facts)
