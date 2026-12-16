@@ -8,7 +8,7 @@ interface Answerer {
 
     fun opening(): Opening
 
-    fun asked(question: String)
+    fun said(words: String)
 
     fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation?
 
