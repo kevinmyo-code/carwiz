@@ -4,6 +4,7 @@ import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
+import app.otto.backend.OkHttpCalls
 import app.otto.obd.DebugLog
 import java.security.GeneralSecurityException
 import java.security.ProviderException
@@ -33,7 +34,7 @@ class DataDeletionTest {
 
     private val deletion = DataDeletion(
         token,
-        BackendInstallRemoval(OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build(), server.url("/").toString()),
+        BackendInstallRemoval(OkHttpCalls(OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build()), server.url("/").toString()),
         phone = {
             phoneDeletions++
             phoneClears
@@ -60,7 +61,7 @@ class DataDeletionTest {
         val steps = mutableListOf<String>()
         val held = DataDeletion(
             token,
-            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
             phone = { true.also { steps += "phone" } },
             callRunning = { false },
             log = DebugLog.Off,
@@ -79,7 +80,7 @@ class DataDeletionTest {
         val steps = mutableListOf<String>()
         val held = DataDeletion(
             token,
-            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
             phone = { false.also { steps += "phone" } },
             callRunning = { false },
             log = DebugLog.Off,

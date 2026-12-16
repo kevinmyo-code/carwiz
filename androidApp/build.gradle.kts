@@ -98,6 +98,7 @@ dependencies {
     implementation(project(":shared:voice"))
     implementation(project(":shared:cartools"))
     implementation(project(":shared:gemini"))
+    implementation(project(":shared:backend"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
