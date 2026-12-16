@@ -2,6 +2,7 @@ package app.otto.gates
 
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
@@ -18,6 +19,7 @@ import app.otto.voice.LiveWindow
 import app.otto.voice.ModelAndTools
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelRequest
+import app.otto.voice.NameBook
 import app.otto.voice.NoKnowledge
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
@@ -65,6 +67,7 @@ object GateBody {
             SaveConfirmations(Random(1)),
             FeedbackTool({ error("the dumper sends no feedback") }, RecentTurnMarks()) {},
             { GateCar.zone },
+            names = HeldName(case.userName),
         )
         answerer.warmUp()
         case.opening.forEach(answerer::said)
@@ -155,5 +158,13 @@ object GateBody {
         override suspend fun movedToGuest() = Unit
 
         override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+    }
+}
+
+private class HeldName(private var held: UserName) : NameBook {
+    override suspend fun name(): UserName = held
+
+    override suspend fun save(name: UserName) {
+        held = name
     }
 }

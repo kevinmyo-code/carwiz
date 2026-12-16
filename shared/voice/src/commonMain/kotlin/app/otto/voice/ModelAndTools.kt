@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoNameBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,10 +24,12 @@ class ModelAndTools(
     private val zone: () -> TimeZone,
     watch: DriveCallWatch = DriveCallWatch(),
     private val cards: CallCards = CallCards(),
+    names: NameBook = NoNameBook,
 ) : Answerer {
+    private val name = UserNameTool(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, name)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -45,7 +48,7 @@ class ModelAndTools(
 
     override suspend fun warmUp() = model.warmUp()
 
-    override fun opening(): Opening = OpeningQuestion.opening(tools.car())
+    override suspend fun opening(): Opening = OpeningQuestion.opening(tools.car(), name.read())
 
     override fun said(words: String) {
         conversation += ModelMessage.OttoSaid(words)
@@ -236,7 +239,7 @@ class ModelAndTools(
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {
-            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone)
+            val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone) + "\n" + name.facts()
             ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, toolsAllowed, cue)
         }
     }

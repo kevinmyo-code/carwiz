@@ -1,5 +1,6 @@
 package app.otto.gates
 
+import app.otto.model.UserName
 import app.otto.voice.CallCar
 import app.otto.voice.CarAlert
 import app.otto.voice.ModelMessage
@@ -19,6 +20,7 @@ data class GateCase(
     val guestRead: GateGuestRead? = null,
     val start: CallCar = CallCar.Garage,
     val opening: List<String> = emptyList(),
+    val userName: UserName = UserName.Declined,
 )
 
 data class GateTurn(val asked: ModelMessage.FromUser, val rounds: List<GateRound>, val heard: Int? = null)

@@ -14,6 +14,7 @@ class ToolAnswers(
     private val feedback: FeedbackTool,
     private val watch: DriveCallWatch,
     private val cards: CallCards,
+    private val name: UserNameTool,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -27,6 +28,7 @@ class ToolAnswers(
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
+            ToolRoute.UserName -> Answering(scope.async { ToolOutcome.Told(name.answer(call.arguments)) })
             is ToolRoute.OnCar, null -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
         }
     }
