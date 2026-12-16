@@ -73,4 +73,8 @@ class StoredCallMemory(
     private suspend fun stopDistils() {
         distils.coroutineContext.job.children.toList().forEach { it.cancelAndJoin() }
     }
+
+    companion object {
+        const val ON_FOR_A_NEW_INSTALL = true
+    }
 }

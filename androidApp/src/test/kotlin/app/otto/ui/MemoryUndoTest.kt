@@ -12,6 +12,7 @@ import app.otto.voice.CallMemory
 import app.otto.voice.Forgetting
 import app.otto.voice.Forgotten
 import app.otto.voice.MemoryBook
+import app.otto.voice.MemoryEdits
 import app.otto.voice.MemoryFile
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
@@ -63,22 +64,22 @@ class MemoryUndoTest {
 
     private val onScreen = mutableStateOf(true)
 
-    private fun show(): MemoryViewModel {
+    private fun show(): MemoryEdits {
         runBlocking { book.load() }
-        val viewModel = MemoryViewModel(memory)
+        val edits = MemoryViewModel(memory).edits
         compose.setContent {
             OttoTheme {
-                if (onScreen.value) MemoryRoute(viewModel, remembers = true, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
+                if (onScreen.value) MemoryRoute(edits, remembers = true, carNames = mapOf(CarId("gti") to "Daily driver"), onBack = {})
             }
         }
-        return viewModel
+        return edits
     }
 
     @Test
     fun forgettingAnItemOffersUndoAndUndoPutsItBackAsItWas() {
-        val viewModel = show()
+        val edits = show()
         compose.waitForIdle()
-        val before = viewModel.shelf.value
+        val before = edits.shelf.value
         compose.onNodeWithContentDescription("Forget Runs winter tyres").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Runs winter tyres").assertDoesNotExist()
@@ -87,7 +88,7 @@ class MemoryUndoTest {
         compose.waitForIdle()
         compose.onNodeWithText("Runs winter tyres").assertExists()
         compose.onNodeWithText("Note forgotten").assertDoesNotExist()
-        assertEquals(before, viewModel.shelf.value)
+        assertEquals(before, edits.shelf.value)
     }
 
     @Test
@@ -103,12 +104,12 @@ class MemoryUndoTest {
 
     @Test
     fun leavingTheScreenEndsTheUndo() {
-        val viewModel = show()
+        val edits = show()
         compose.onNodeWithContentDescription("Forget Runs winter tyres").performClick()
         compose.onNodeWithText("Note forgotten").assertExists()
         onScreen.value = false
         compose.waitForIdle()
-        assertNull(viewModel.undo.value)
+        assertNull(edits.undo.value)
         onScreen.value = true
         compose.waitForIdle()
         compose.onNodeWithText("Note forgotten").assertDoesNotExist()

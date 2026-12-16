@@ -147,7 +147,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
-                    route == Route.Memory -> MemoryRoute(memory, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                    route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
                         onSave = { name, vin ->
                             viewModel.addCar(name, vin)

@@ -31,19 +31,18 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.CallNote
 import app.otto.voice.DistillState
 import app.otto.voice.IssueState
+import app.otto.voice.MemoryEdits
 import app.otto.voice.MemoryId
 import app.otto.voice.MemoryItem
+import app.otto.voice.MemoryPage
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
 import app.otto.voice.Remembered
-import app.otto.voice.car
-import kotlin.time.Duration.Companion.seconds
+import app.otto.voice.UnreadCall
 import kotlin.time.Instant
 
-private val UNDO_SHOWN_FOR = 6.seconds
-
 @Composable
-fun MemoryRoute(memory: MemoryViewModel, remembers: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val shelf by memory.shelf.collectAsStateWithLifecycle()
     val failed by memory.failed.collectAsStateWithLifecycle()
     val undo by memory.undo.collectAsStateWithLifecycle()
@@ -55,7 +54,7 @@ fun MemoryRoute(memory: MemoryViewModel, remembers: Boolean, carNames: Map<CarId
                 stringResource(R.string.memory_forgotten),
                 stringResource(R.string.undo),
                 key = shown.id,
-                shownFor = UNDO_SHOWN_FOR,
+                shownFor = MemoryEdits.UNDO_SHOWN_FOR,
                 onUndo = { memory.undo(shown) },
                 onGone = { memory.undoGone(shown) },
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -108,29 +107,26 @@ fun MemoryScreen(
 }
 
 private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>, onForget: (MemoryItem) -> Unit, onAskForgetEverything: () -> Unit) {
-    val user = store.memories.filterIsInstance<Remembered.AboutUser>().sortedByDescending { it.lastMentioned }
-    val cars = store.memories.mapNotNull { memory -> memory.car?.let { it to memory } }.groupBy({ it.first }, { it.second })
-    val notes = store.notes.sortedByDescending { it.call }
-    val unread = store.ledger.filterValues { it.unread }.toList().sortedByDescending { it.first }
-    if (user.isEmpty() && cars.isEmpty() && notes.isEmpty() && unread.isEmpty()) {
+    val page = MemoryPage.of(store)
+    if (page.empty) {
         item { Note(stringResource(R.string.memory_none), stringResource(R.string.memory_none_line)) }
         return
     }
-    if (user.isNotEmpty()) {
+    if (page.aboutYou.isNotEmpty()) {
         item { Heading(stringResource(R.string.memory_about_you)) }
-        items(user, key = { it.id.value }) { LearnedRow(it, onForget) }
+        items(page.aboutYou, key = { it.id.value }) { LearnedRow(it, onForget) }
     }
-    cars.forEach { (car, kept) ->
+    page.cars.forEach { (car, kept) ->
         item { Heading(carNames[car] ?: stringResource(R.string.memory_other_car)) }
-        items(kept.sortedByDescending { it.lastMentioned }, key = { it.id.value }) { LearnedRow(it, onForget) }
+        items(kept, key = { it.id.value }) { LearnedRow(it, onForget) }
     }
-    if (notes.isNotEmpty()) {
+    if (page.notes.isNotEmpty()) {
         item { Heading(stringResource(R.string.memory_call_notes)) }
-        items(notes, key = { "note-${it.call.toEpochMilliseconds()}" }) { NoteRow(it, carNames, onForget) }
+        items(page.notes, key = { "note-${it.call.toEpochMilliseconds()}" }) { NoteRow(it, carNames, onForget) }
     }
-    if (unread.isNotEmpty()) {
+    if (page.unread.isNotEmpty()) {
         item { Heading(stringResource(R.string.memory_not_taken)) }
-        items(unread, key = { "unread-${it.first.toEpochMilliseconds()}" }) { (call, state) -> UnreadRow(call, state) }
+        items(page.unread, key = { "unread-${it.call.toEpochMilliseconds()}" }) { UnreadRow(it) }
     }
     item { ForgetEverythingButton(onAskForgetEverything) }
 }
@@ -148,10 +144,10 @@ private fun NoteRow(note: CallNote, carNames: Map<CarId, String>, onForget: (Mem
 }
 
 @Composable
-private fun UnreadRow(call: Instant, state: DistillState) {
-    val words = if (state is DistillState.Pending) R.string.memory_unread_waiting else R.string.memory_unread_failed
+private fun UnreadRow(unread: UnreadCall) {
+    val words = if (unread.waiting) R.string.memory_unread_waiting else R.string.memory_unread_failed
     Text(
-        stringResource(words, callStart(call)),
+        stringResource(words, callStart(unread.call)),
         modifier = Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row),
         style = OttoTheme.type.lead,
         color = OttoTheme.colors.ink,
