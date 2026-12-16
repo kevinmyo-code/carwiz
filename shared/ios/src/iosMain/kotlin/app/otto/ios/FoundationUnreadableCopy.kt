@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.garage.SetAside
 import app.otto.voice.UnreadableCopy
 import kotlin.time.Instant
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -12,7 +13,7 @@ import platform.Foundation.NSFileModificationDate
 import platform.Foundation.timeIntervalSince1970
 
 @OptIn(ExperimentalForeignApi::class)
-internal class FoundationUnreadableCopy(private val folder: PhoneFolder, name: String) : UnreadableCopy {
+internal class FoundationUnreadableCopy(private val folder: PhoneFolder, name: String) : UnreadableCopy, SetAside {
     private val path = folder.file(name)
 
     override suspend fun keep(text: String) {

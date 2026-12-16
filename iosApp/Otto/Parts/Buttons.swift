@@ -2,32 +2,40 @@ import SwiftUI
 
 struct MainButton: View {
     let text: String
+    var wide = true
+    var enabled = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             OttoText(text, .button, color: OttoColors.onInk)
                 .padding(.horizontal, OttoSize.buttonPadding)
-                .frame(maxWidth: .infinity, minHeight: OttoSize.button)
+                .frame(maxWidth: wide ? .infinity : nil, minHeight: OttoSize.button)
                 .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.control))
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : OttoButtonLook.offOpacity)
     }
 }
 
 struct SecondButton: View {
     let text: String
+    var wide = true
+    var enabled = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             OttoText(text, .button)
                 .padding(.horizontal, OttoSize.buttonPadding)
-                .frame(maxWidth: .infinity, minHeight: OttoSize.button)
+                .frame(maxWidth: wide ? .infinity : nil, minHeight: OttoSize.button)
                 .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : OttoButtonLook.offOpacity)
     }
 }
 
@@ -62,4 +70,8 @@ struct CallButton: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+private enum OttoButtonLook {
+    static let offOpacity = 0.38
 }

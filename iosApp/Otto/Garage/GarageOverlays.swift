@@ -1,0 +1,23 @@
+import SwiftUI
+
+struct GarageOverlays: View {
+    @ObservedObject var garage: GarageModel
+    let callLive: Bool
+    let onJustCheck: () -> Void
+
+    var body: some View {
+        if let notice = garage.shown.notesNotCleared {
+            Toast(text: "Otto deleted the car but couldn't clear its notes.", key: notice, shownFor: GarageOverlays.failureShownFor) {
+                garage.notesNoticeGone(notice)
+            }
+        }
+        if !garage.shown.problems.isEmpty {
+            GarageProblemsSheet(problems: garage.shown.problems, onDismiss: garage.dismissProblems)
+        }
+        if let offer = garage.shown.newCar {
+            NewCarSheet(offer: offer, onClaim: garage.claim, onAdd: garage.addScanned, onJustCheck: callLive ? nil : onJustCheck, onDismiss: garage.dismissScan)
+        }
+    }
+
+    private static let failureShownFor = 4.0
+}
