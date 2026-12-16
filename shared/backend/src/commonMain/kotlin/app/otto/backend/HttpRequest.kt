@@ -2,7 +2,7 @@ package app.otto.backend
 
 import kotlin.time.Duration
 
-class HttpRequest(
+data class HttpRequest(
     val method: HttpMethod,
     val url: String,
     val query: List<Pair<String, String>> = emptyList(),

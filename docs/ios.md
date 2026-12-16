@@ -14,8 +14,10 @@ Home and the call screen use the Operator brand, as Android does: the drawn word
 | The XcodeGen spec that makes the Xcode project | `iosApp/project.yml` |
 | The `OttoShared` framework that Swift imports | `shared/ios` |
 | The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
-| The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
+| The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
+
+An iPhone call looks up the car's NHTSA recalls through the backend, as an Android call does.
 
 Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the call's cards, the mute, and the voice route on the main thread. It also reads and sets the "Remember between calls" switch, and opens the memory screen as an `OpenMemory`, which reports what Otto keeps and takes the forgets until Swift closes it. It opens the call history as an `OpenPastCalls`, which reports the past calls and the past call toasts and takes the deletes. Swift opens it once, when the app starts, so the "Call saved to Past calls" toast shows after every call.
 
