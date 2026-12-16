@@ -3,6 +3,7 @@ package app.otto.backend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -12,6 +13,11 @@ class InstallTokenTest {
     private var registered = 0
     private val store = MemoryTokenStore()
     private val token = InstallToken(store) { "token-${++registered}" }
+    private val registrationAnswers = CompletableDeferred<Unit>()
+    private val slow = InstallToken(store) {
+        registrationAnswers.await()
+        "token-${++registered}"
+    }
 
     @Test
     fun theFirstAskRegistersAndLaterAsksReuseTheSavedToken() = runTest {
@@ -31,11 +37,50 @@ class InstallTokenTest {
 
     @Test
     fun askingTwiceAtOnceRegistersOnce() = runTest {
-        val slow = InstallToken(store) {
+        val yielding = InstallToken(store) {
             yield()
             "token-${++registered}"
         }
-        assertEquals(listOf("token-1", "token-1"), List(2) { async { slow.value() } }.awaitAll())
+        assertEquals(listOf("token-1", "token-1"), List(2) { async { yielding.value() } }.awaitAll())
         assertEquals(1, registered)
+    }
+
+    @Test
+    fun theStoredTokenWaitsForARegistrationInFlight() = runTest {
+        val registering = async { slow.value() }
+        yield()
+        val stored = async { slow.stored() }
+        yield()
+        registrationAnswers.complete(Unit)
+        assertEquals("token-1", stored.await())
+        registering.await()
+    }
+
+    @Test
+    fun aRefusedTokenIsForgotten() = runTest {
+        token.value()
+        token.forgetRefused("token-1")
+        assertNull(store.token)
+    }
+
+    @Test
+    fun aLateRefusalOfAnOldTokenKeepsTheFreshOne() = runTest {
+        store.token = "old-token"
+        token.forget()
+        assertEquals("token-1", token.value())
+        token.forgetRefused("old-token")
+        assertEquals("token-1", store.token)
+    }
+
+    @Test
+    fun aRefusalOfAnOldTokenDuringARegistrationKeepsTheFreshOne() = runTest {
+        val registering = async { slow.value() }
+        yield()
+        val refused = async { slow.forgetRefused("old-token") }
+        yield()
+        registrationAnswers.complete(Unit)
+        refused.await()
+        assertEquals("token-1", registering.await())
+        assertEquals("token-1", store.token)
     }
 }

@@ -7,9 +7,10 @@ import okhttp3.Response
 
 class InstallBearer(private val token: InstallToken) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val (name, value) = BearerHeader.header(bearer())
+        val sent = bearer()
+        val (name, value) = BearerHeader.header(sent)
         val response = chain.proceed(chain.request().newBuilder().header(name, value).build())
-        if (response.code == BearerHeader.REFUSED) token.forget()
+        if (response.code == BearerHeader.REFUSED) runBlocking { token.forgetRefused(sent) }
         return response
     }
 
