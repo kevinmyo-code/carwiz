@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.model.UserName
 import kotlin.test.Test
@@ -60,10 +61,18 @@ class CallCarToolsTest {
     }
 
     @Test
-    fun aFirstCarSetUpDuringTheCallIsAChangeToo() {
+    fun aFirstCarSetUpDuringTheCallRemembersTheCallForThatCar() {
         val noCar = FakeCarTools()
         val tools = CallCarTools(noCar, noGuestReads, { TimeZone.UTC })
         noCar.snapshot = gtiWithACatalystCode
+        assertEquals(PastCallCar.Own(checkNotNull(gtiWithACatalystCode.id)), tools.carToRemember())
+        assertEquals("GTI", tools.recorded())
+    }
+
+    @Test
+    fun aCallThatMovesFromOneGarageCarToAnotherRemembersNothingForAnyCar() {
+        val tools = tools()
+        garage.snapshot = gtiWithACatalystCode.copy(id = CarId("another"))
         assertEquals(PastCallCar.Changed, tools.carToRemember())
     }
 

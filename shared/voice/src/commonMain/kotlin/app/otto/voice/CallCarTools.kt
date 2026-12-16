@@ -25,15 +25,15 @@ class CallCarTools(
     private var adapterAfterGuest = AdapterAfterGuest.Free
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
 
-    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
+    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn ?: garage.car().name
 
     fun carToRemember(): PastCallCar {
         if (lastGuest != null) return PastCallCar.Guest
         val ended = garage.car().id
         return when {
-            ended != startedOnId -> PastCallCar.Changed
-            ended == null -> PastCallCar.NoCar
-            else -> PastCallCar.Own(ended)
+            ended == null && startedOnId == null -> PastCallCar.NoCar
+            ended != null && (startedOnId == null || ended == startedOnId) -> PastCallCar.Own(ended)
+            else -> PastCallCar.Changed
         }
     }
 
