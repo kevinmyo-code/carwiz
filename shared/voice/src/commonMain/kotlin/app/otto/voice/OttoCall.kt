@@ -44,7 +44,7 @@ class OttoCall(
     }
     private val watch = DriveCallWatch()
     private val cards = CallCards()
-    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock))
+    private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,

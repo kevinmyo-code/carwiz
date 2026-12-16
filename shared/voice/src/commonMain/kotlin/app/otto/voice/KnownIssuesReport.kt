@@ -8,6 +8,8 @@ internal object KnownIssuesReport {
     const val MOST_COMPONENTS = 5
     private const val SOURCE = "NHTSA, the US safety agency"
     private const val NOT_NONE = "This does not mean the car has no recalls."
+    private const val SAY_LOADING = "say you are still checking them"
+    private const val SAY_UNAVAILABLE = "say you cannot check them right now"
 
     fun of(vehicle: VehicleKey, lookup: KnowledgeLookup, zone: TimeZone): String = when (lookup) {
         is KnowledgeLookup.Found -> found(vehicle, lookup.pack, zone)
@@ -15,19 +17,18 @@ internal object KnownIssuesReport {
             "No match: $SOURCE, lists no ${vehicle.spoken}, so there are no records to check. $NOT_NONE NHTSA may name the " +
                 "model differently, or the car may not be sold in the US. Check the make, model, and year with the user, and " +
                 "answer only from ${Evidence.GeneralKnowledge}."
+        KnowledgeLookup.Loading ->
+            "Still loading: the records for the ${vehicle.spoken} are not here yet. $NOT_NONE For now, $SAY_LOADING, and call " +
+                "this again in a moment."
         is KnowledgeLookup.Unavailable ->
             "Not available: the recall and complaint records for the ${vehicle.spoken} could not be loaded just now " +
-                "(${lookup.reason}). $NOT_NONE Call this again in a moment to try again. If it still fails, say you cannot " +
-                "check them right now, and suggest checking the VIN on the NHTSA recall site or with a dealer."
+                "(${lookup.reason}). $NOT_NONE Call this again in a moment to try again. If it still fails, $SAY_UNAVAILABLE, " +
+                "and suggest checking the VIN on the NHTSA recall site or with a dealer."
     }
 
     fun notLookedUp(details: CarDetails): String =
         "Not looked up: ${VehicleKey.notKnownYet(details)}. Ask for it, save it with ${OttoTool.SaveCarDetails.toolName}, " +
             "then call this again."
-
-    fun stillLooking(vehicle: VehicleKey): String =
-        "Still loading: the records for the ${vehicle.spoken} are not here yet. $NOT_NONE Say you are checking, and call " +
-            "this again in a moment."
 
     private fun found(vehicle: VehicleKey, pack: KnowledgePack, zone: TimeZone): String = listOfNotNull(
         "Records for the ${vehicle.spoken} from $SOURCE, read on ${CalendarDay.onPhone(pack.readAt, zone)}.",
