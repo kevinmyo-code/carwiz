@@ -79,7 +79,7 @@ After a call ends, and while no other call is on, the app sends these through ou
 | The car's name that you chose, when the call was about a car in your garage | Gemini keeps facts about that car apart from facts about you. Otto does not send the VIN. |
 | Otto's notes about you and about that car, with a short code for each | Gemini updates or closes a note instead of adding a second copy. |
 
-- The app does not send a call in which you never said a line of 4 or more words, a call about a guest car, or a call whose garage car changed while it ran, such as a car deleted or first added during the call.
+- The app does not send a call in which you never said a line of 4 or more words, a call about a guest car, or a call whose garage car changed while it ran, such as a car deleted during the call. A call in which you add your first car counts as a call about that car.
 - Each install can send at most 20 calls a day this way. A call over that limit is not remembered and is never sent later.
 - If Gemini does not answer, the app tries the same call again, up to 3 times in all. A call that never reached our server is sent again later. A call that you delete before it is sent is never sent.
 - Turning **Remember between calls** off stops a call that is being sent, and the app never sends the calls that were waiting.
