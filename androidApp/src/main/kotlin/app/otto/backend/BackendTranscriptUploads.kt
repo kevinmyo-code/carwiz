@@ -61,7 +61,8 @@ class BackendTranscriptUploads(
         } catch (e: Exception) {
             return ServerAnswer.Failed("install token not read: ${e::class.simpleName}")
         } ?: return ServerAnswer.Done
-        val request = Request.Builder().url(url).delete().header("Authorization", "Bearer $stored").build()
+        val (name, value) = BearerHeader.header(stored)
+        val request = Request.Builder().url(url).delete().header(name, value).build()
         return plain.newCall(request).answer { code -> if (code in GONE) ServerAnswer.Done else ServerAnswer.Failed("http_$code") }
     }
 
@@ -70,7 +71,7 @@ class BackendTranscriptUploads(
         put("started_at", call.started.toString())
         put("length_ms", call.length.inWholeMilliseconds)
         put("app_version", appVersion)
-        put("platform", PLATFORM)
+        put("platform", Platform.Android.wire)
         put("tools", buildJsonArray { call.tools.forEach { add(it) } })
         put("turns", buildJsonArray { call.lines.forEach { add(turn(it)) } })
     }
@@ -98,8 +99,7 @@ class BackendTranscriptUploads(
     private companion object {
         val STORED = setOf(200, 201)
         val REFUSED = setOf(400, 413)
-        val GONE = setOf(204, 401)
-        const val PLATFORM = "android"
+        val GONE = setOf(204, BearerHeader.REFUSED)
         val UPLOAD_TIMEOUT = 20.seconds
         val JSON = "application/json".toMediaType()
     }

@@ -16,11 +16,12 @@ Kevin asked for this rule on 2026-12-11, so that carwiz never grows a file like 
 | `shared/model` | Domain types. |
 | `shared/obd` | The OBD and ELM327 protocol. It reaches the adapter only through `ByteLink`. |
 | `shared/garage` | The user's cars, their scans, and what the scans say about each car's health. It imports `shared/obd`, because a scan holds the codes and readiness that `shared/obd` reads. |
-| `shared/voice` | Calling Otto: the call coordinator and its one-job parts. See [the voice module layout](../../docs/architecture.md#voice-module-layout-checkpoint-2). It reaches the car's data only through its own `CarTools` port. |
-| `shared/cartools` | The code that turns the garage into the car tools that `shared/voice` asks for, such as `GarageCarTools`, `GarageAdapterSetup`, and `GarageGuestReads`. It imports `shared/garage`, `shared/obd`, and `shared/voice`, because it implements the voice ports from the garage's types. |
+| `shared/voice` | Calling Otto: the call coordinator and its one-job parts. See [the voice module layout](../../docs/architecture.md#voice-module-layout-checkpoint-2). It reaches the car's data only through its own ports: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CarChoice`, `IntroBook`, and `KnownCars`. |
+| `shared/cartools` | The code that turns the garage into the car tools that `shared/voice` asks for, such as `GarageCarTools`, `GarageAdapterSetup`, and `GarageGuestReads`. It implements every car port of `shared/voice` except `KnownCars`, which each app builds over its own garage. It imports `shared/garage`, `shared/obd`, and `shared/voice`, because it implements the voice ports from the garage's types. |
 | `shared/gemini` | The Gemini adapters for the `shared/voice` ports. It reaches the network only through `GeminiStream` and `LiveSockets`, which each app implements. |
-| `shared/ios` | iOS platform glue and the `OttoShared` framework. iOS targets only. It may import `shared/cartools`, `shared/garage`, and `shared/obd`, to reach the car. |
-| `androidApp` | UI and Android platform glue. No protocol or domain logic. |
+| `shared/backend` | The clients for Otto's own backend: install registration and its token, recalls, consults, and feedback. It imports `shared/voice`, because it implements the voice ports, as `shared/gemini` does. It reaches the network only through its own `Http` port, which each app implements, and keeps the token through its own `TokenStore` port. |
+| `shared/ios` | iOS platform glue and the `OttoShared` framework. iOS targets only. It may import `shared/model`, `shared/voice`, and `shared/gemini`, to run a call, and `shared/cartools`, `shared/garage`, and `shared/obd`, to reach the car. It does not import `shared/backend`. |
+| `androidApp` | UI and Android platform glue. No protocol or domain logic. It may import every shared module, because it wires them together in `OttoApplication` and `VendorWiring`. |
 
 ## Ports and adapters
 

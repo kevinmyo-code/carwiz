@@ -9,8 +9,10 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 
 class InstallBearerTest {
     private val server = MockWebServer().apply { start() }
@@ -35,6 +37,18 @@ class InstallBearerTest {
         server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(401, call(InstallToken(store) { "new-token" }))
         assertNull(store.token)
+    }
+
+    @Test
+    fun aRefusalThatArrivesAfterANewRegistrationKeepsTheNewToken() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                store.token = "fresh-token"
+                return MockResponse().setResponseCode(401)
+            }
+        }
+        assertEquals(401, call(InstallToken(store) { error("no registration expected") }))
+        assertEquals("fresh-token", store.token)
     }
 
     @Test

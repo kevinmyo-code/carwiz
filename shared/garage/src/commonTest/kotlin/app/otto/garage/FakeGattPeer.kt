@@ -22,6 +22,7 @@ class FakeGattPeer(
     var listens: Boolean? = true,
     var limit: Int = 182,
     var writes: Boolean? = true,
+    var dropsAfterChunks: Int? = null,
     notificationSize: Int = 3,
     private val elm: FakeElmLink = FakeElmLink(),
 ) : GattPeer {
@@ -63,6 +64,7 @@ class FakeGattPeer(
         this.acknowledged += acknowledged
         val answer = writes ?: awaitCancellation()
         if (!answer) return false
+        if (chunks.size == dropsAfterChunks) drop()
         pending += chunk
         if (pending.last() == '\r'.code.toByte()) {
             elm.write(pending)

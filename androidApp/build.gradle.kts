@@ -85,6 +85,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets.getByName("test").resources.directories += "../shared/gemini/src/commonTest/fixtures"
 }
 
 kotlin {
@@ -98,6 +100,7 @@ dependencies {
     implementation(project(":shared:voice"))
     implementation(project(":shared:cartools"))
     implementation(project(":shared:gemini"))
+    implementation(project(":shared:backend"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)

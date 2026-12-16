@@ -3,7 +3,7 @@ package app.otto.gemini
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 
-class GeminiPreconnect(private val gemini: GeminiStream, private val installed: () -> Boolean) : SpeechPreconnect {
+class GeminiPreconnect(private val gemini: GeminiStream, private val installed: suspend () -> Boolean) : SpeechPreconnect {
     override suspend fun preconnect(): Preconnect {
         if (!installed()) return Preconnect.Skipped(NO_INSTALL_TOKEN)
         val status = gemini.warmUp()
