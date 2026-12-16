@@ -3,12 +3,14 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -121,7 +123,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         attempt(failure) { save(before, edit(before), replacing) }
     }
 
-    private suspend fun save(before: MemoryStore, edited: MemoryStore, replacing: Boolean) {
+    private suspend fun save(before: MemoryStore, edited: MemoryStore, replacing: Boolean) = withContext(NonCancellable) {
         val next = MemoryAge.aged(edited, now())
         if (replacing || next != before) file.write(json.encodeToString(MemoryRecord.of(next)))
         shelf.value = Shelf.Kept(next)
