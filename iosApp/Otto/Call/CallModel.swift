@@ -26,12 +26,20 @@ final class CallModel: ObservableObject {
     }
 
     func call() {
+        startCall { [weak self] mode in self?.phone.start(mode: mode) }
+    }
+
+    func justCheck() {
+        startCall { [weak self] mode in self?.phone.checkOnly(mode: mode) }
+    }
+
+    private func startCall(_ start: @escaping (AudioMode) -> Void) {
         onCallScreen = true
         guard !live else { return }
         startedAt = Date()
-        AVAudioApplication.requestRecordPermission { [weak self] allowed in
+        AVAudioApplication.requestRecordPermission { allowed in
             DispatchQueue.main.async {
-                self?.phone.start(mode: allowed ? AudioMode.speaker : AudioMode.chatonly)
+                start(allowed ? AudioMode.speaker : AudioMode.chatonly)
             }
         }
     }

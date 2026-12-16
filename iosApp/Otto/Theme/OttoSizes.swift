@@ -42,4 +42,7 @@ enum OttoSize {
     static let button: CGFloat = 52
     static let buttonPadding: CGFloat = 20
     static let lamp: CGFloat = 10
+    static let switcher: CGFloat = 48
+    static let marker: CGFloat = 56
+    static let menuRow: CGFloat = 52
 }

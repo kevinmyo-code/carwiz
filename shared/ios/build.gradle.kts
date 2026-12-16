@@ -16,6 +16,7 @@ kotlin {
         iosMain.dependencies {
             api(project(":shared:model"))
             api(project(":shared:voice"))
+            implementation(project(":shared:cartools"))
             implementation(project(":shared:gemini"))
             implementation(libs.atomicfu)
         }
