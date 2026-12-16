@@ -22,6 +22,8 @@ struct CarScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         HealthBlock(health: car.health)
+                        CodesSection(codes: car.codes)
+                            .padding(.top, OttoSpace.section)
                         CarDetailsSection(about: car.about, onRename: { renaming = true })
                             .padding(.top, OttoSpace.section)
                         ScanPanel(scan: scan, actions: scanActions)
