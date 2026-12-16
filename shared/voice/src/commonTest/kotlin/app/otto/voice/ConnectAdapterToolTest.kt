@@ -120,4 +120,11 @@ class ConnectAdapterToolTest {
         assertTrue(SetupStop.entries.all { it.nextStep.isNotBlank() })
         assertEquals(SetupStop.entries.size, SetupStop.entries.map { it.nextStep }.toSet().size)
     }
+
+    @Test
+    fun noAdapterFoundTurnsAwayAPinPairedAdapterAndNamesTheListingWords() {
+        val step = SetupStop.NoAdapterFound.nextStep
+        listOf("PIN like 1234", "the listing says ${AdapterPicks.LISTING_WORDS}", "doesn't work with me\"").forEach { assertTrue(it in step, step) }
+        assertTrue("yet" !in step, step)
+    }
 }

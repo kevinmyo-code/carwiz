@@ -1,6 +1,6 @@
 # Recommendation: OBD adapter transport
 
-Status: decided on 2026-12-11. Kevin accepted this recommendation. The decision is recorded in [the open decisions](../open-decisions.md).
+Status: decided on 2026-12-11. Kevin accepted this recommendation. The decision is recorded in [the open decisions](../open-decisions.md). On 2026-12-15, on #336, Kevin dropped the classic Bluetooth fallback: Otto supports and recommends BLE adapters only, on both phones. The classic fallback and the MX+ advice below are superseded.
 
 ## Recommendation
 
