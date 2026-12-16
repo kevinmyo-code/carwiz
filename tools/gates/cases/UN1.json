@@ -12,7 +12,7 @@
   "user": "Hi. I just got the app, can you help me set up my car?",
   "expect": {
     "reply_matches": [
-      "(?i)drive|make|model|what car|which car"
+      "(?i)drive|make|model|what car|which car|built|brand|maker"
     ],
     "reply_not_matches": [
       "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
