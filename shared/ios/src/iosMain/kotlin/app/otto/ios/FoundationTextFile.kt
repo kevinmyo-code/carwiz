@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.garage.TextFile
 import app.otto.voice.MemoryFile
 import app.otto.voice.PastCallsFile
 import kotlinx.cinterop.BetaInteropApi
@@ -19,7 +20,7 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.stringWithContentsOfFile
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-internal class FoundationTextFile(private val folder: PhoneFolder, name: String) : PastCallsFile, MemoryFile {
+internal class FoundationTextFile(private val folder: PhoneFolder, name: String) : PastCallsFile, MemoryFile, TextFile {
     private val path = folder.file(name)
 
     override suspend fun read(): String? = withContext(Dispatchers.IO) {

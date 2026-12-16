@@ -317,13 +317,6 @@ class Scanning(
         return searchFailed(me, radio.readiness().problem() ?: ScanProblem.NoAdapterFound, target)
     }
 
-    private fun RadioReadiness.problem(): ScanProblem? = when (this) {
-        RadioReadiness.Off -> ScanProblem.BluetoothOff
-        RadioReadiness.NotAllowed -> ScanProblem.NotAllowed
-        RadioReadiness.LocationOff -> ScanProblem.LocationOff
-        RadioReadiness.Ready -> null
-    }
-
     private suspend fun searchFailed(me: Job, problem: ScanProblem, target: CarId?): SearchEnd {
         log("failed: $problem")
         writeIfRunning(me, ScanState.Failed(problem, target))

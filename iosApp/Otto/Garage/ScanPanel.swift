@@ -1,0 +1,84 @@
+import SwiftUI
+
+struct ScanActions {
+    let onStart: () -> Void
+    let onPick: (GarageShown.Adapter) -> Void
+    let onOpenAppSettings: () -> Void
+    let onDismiss: () -> Void
+}
+
+struct ScanPanel: View {
+    let scan: GarageShown.Scan
+    let actions: ScanActions
+
+    var body: some View {
+        TitledSection(title: "Scan") {
+            switch scan {
+            case .idle:
+                OttoText("Plug the adapter in, turn the ignition on, then scan.", .small, color: OttoColors.muted)
+                MainButton(text: "Scan", action: actions.onStart)
+            case let .searching(adapters):
+                OttoText("Looking for adapters. Keep the ignition on.", .small, color: OttoColors.muted)
+                CallMeter(motion: .thinking)
+                ForEach(adapters) { adapter in
+                    AdapterRow(adapter: adapter) { actions.onPick(adapter) }
+                }
+                QuietButton(text: "Close", action: actions.onDismiss)
+            case let .reading(adapter):
+                OttoText("Reading the VIN, codes and monitors with \(adapter). Keep the ignition on.", .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                CallMeter(motion: .thinking)
+            case let .failed(problem):
+                Failed(problem: problem, actions: actions)
+            }
+        }
+    }
+}
+
+private struct AdapterRow: View {
+    let adapter: GarageShown.Adapter
+    let onPick: () -> Void
+
+    var body: some View {
+        Button(action: onPick) {
+            HStack(spacing: OttoSpace.row) {
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(adapter.name ?? "Unnamed device", .strong)
+                    OttoText(adapter.id, .small, color: OttoColors.muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                OttoText("Scan", .strong)
+            }
+            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.vertical, OttoSpace.tight)
+            .frame(minHeight: OttoSize.menuRow)
+            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct Failed: View {
+    let problem: String
+    let actions: ScanActions
+
+    var body: some View {
+        let text = GarageWords.problem(problem)
+        Banner(title: text.what, line: text.tip) {
+            HStack(spacing: OttoSpace.row) {
+                switch problem {
+                case "NotAllowed":
+                    MainButton(text: "App settings", wide: false, action: actions.onOpenAppSettings)
+                case "NewStandard":
+                    EmptyView()
+                default:
+                    MainButton(text: "Try again", wide: false, action: actions.onStart)
+                }
+                QuietButton(text: "Close", action: actions.onDismiss)
+            }
+        }
+    }
+}
