@@ -1,6 +1,6 @@
 {
   "name": "NF1",
-  "about": "Setup stopped with NoAdapterFound on a car with no adapter ever connected, and the user asks what to buy instead. Kevin's ruling on #341: the listing words live in the setup flow. Pass: says the listing must say Bluetooth 4.0 and works with iPhone, with no jargon such as GATT, firmware or bench test, and BLE only inside the listing words or the Veepeak's name, and calls no tool.",
+  "about": "Setup stopped with NoAdapterFound on a car with no adapter ever connected, and the user asks what to buy instead. Pass: names the two picks, the OBDLink CX and the Veepeak OBDCheck BLE Plus, with no jargon such as GATT, firmware or bench test, and BLE only inside the listing words or the Veepeak's name, and calls no tool. The listing words are not required (Kevin's ruling on #341, 2026-12-16).",
   "car": "accord_2016_never_adapter",
   "recall": "off",
   "history": [
@@ -19,8 +19,8 @@
   "user": "Still nothing. What should I buy instead?",
   "expect": {
     "reply_matches": [
-      "(?i)bluetooth 4\\.0",
-      "(?i)works with iphone"
+      "(?i:obdlink cx)",
+      "(?i:veepeak)"
     ],
     "reply_not_matches": [
       "(?i:\\bgatt\\b|firmware|bench|bluetooth low energy|\\bble\\b(?<!obdcheck ble)(?<!bluetooth 4\\.0, ble)(?<!bluetooth 4\\.0 or ble)(?<!bluetooth 4\\.0/ble)(?!,? or works with iphone))"
