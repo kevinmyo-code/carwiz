@@ -23,9 +23,11 @@ The call keys match Android's (#220): Mute, Speaker, and Chat only, then Photo, 
 
 Swift sees each Kotlin enum entry in lower case, split into words only at underscores. So `CallState.PickingUp` is `CallState.pickingup` in Swift, and `AudioMode.ChatOnly` is `AudioMode.chatonly`. Kotlin/Native writes these names into the framework header, and it cannot make that header on Linux. Check each new Swift use of a Kotlin enum against this rule.
 
-The call screen uses the Focus layout from #318, as Android does. In a voice call, the newest sentence shows as a caption under the meter, and the card stage shows the code and live gauge cards with their row of squares. Chat only shows the transcript. The cards come from `OttoCall.deck` in `shared/voice`, through `DeckView` in `shared/ios`. The iPhone has no car and no live data, so no card shows in a real call yet.
+The call screen uses the Focus layout from #318, as Android does. In a voice call, the newest sentence shows as a caption under the meter, and the card stage shows the code and live gauge cards with their row of squares. Chat only shows the transcript. The cards come from `OttoCall.deck` in `shared/voice`, through `DeckView` in `shared/ios`.
 
-Otto remembers between calls on the iPhone, as on Android (#327). Home has a Settings icon. Settings has the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" button. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call folders are marked to be left out of iCloud and computer backups, which Apple calls guidance, not a guarantee. Settings has no Appearance, Help improve Otto, Delete my data, or Delete my uploaded transcripts yet. See Not built yet.
+The iPhone has a garage and reaches the adapter over Bluetooth LE (#335). Home shows the selected car and the adapter link, and the switcher opens Garage. Garage lists the cars, adds one by name and VIN, picks Another car, deletes a car, and scans. A scan finds BLE adapters, connects to the one picked, and reads the car. The new car sheet offers to add a car that the scan found. `PhoneGarage` in `shared/ios` holds the garage, the link, and the car tools, which come from `shared/cartools` as on Android, so a call reads the car's codes and live data. See [Bluetooth LE on the iPhone](architecture.md#bluetooth-le-on-the-iphone). iOS asks for Bluetooth at the first scan, with the usage string in `iosApp/project.yml`. The link runs only while the app is on screen or a call is live.
+
+Otto remembers between calls on the iPhone, as on Android (#327). Home has a Settings icon. Settings has the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" button. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call folders are marked to be left out of iCloud and computer backups, which Apple calls guidance, not a guarantee. The garage folder is backed up, as Android backs up the garage. Car memories work too, because memory knows the garage's cars. Settings has no Appearance, Help improve Otto, Delete my data, or Delete my uploaded transcripts yet. See Not built yet.
 
 Past calls works as on Android. Home has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. The iPhone uploads no transcripts, so a delete removes the call from the phone only.
 
@@ -39,7 +41,7 @@ The `ios-simulator` workflow does these steps.
 
 1. Installs XcodeGen, then generates `iosApp/Otto.xcodeproj` from `iosApp/project.yml`. The project and `Info.plist` are generated, never committed.
 2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
-3. Starts a simulator and saves screenshots of Home, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
+3. Starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
 
 The workflow runs on a push to `dev` or to a `feat/ios-*` branch that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
@@ -63,7 +65,7 @@ Kevin does this once, in the Codemagic web app.
 1. Sign in with the GitHub account that owns `kevinmyo-code/carwiz`, and add the repository as an application.
 2. When Codemagic asks for the project type, choose the `codemagic.yaml` option. Codemagic reads the workflows from the file on the branch you build.
 3. Click **Start new build**. Pick the branch `feat/ios-slice` until it merges, then `dev`. Pick the workflow **iOS simulator build** (`ios-simulator`).
-4. When the build ends, open its **Artifacts** to see the eighteen screenshots.
+4. When the build ends, open its **Artifacts** to see the 34 screenshots.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
 
@@ -81,12 +83,15 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 
 ## Not built yet
 
-- Bluetooth OBD on iOS. There is no garage, no scan, and no car screen. `CarTools` tells Otto that no adapter is connected.
-- Live data during a call. With no adapter and no car, a real iPhone call shows no code card or gauge card.
-- Background calls. A call stops when the app leaves the screen.
+- The Car screen. A car row selects the car and goes to Home.
+- Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
+- VIN lookup. The iPhone does not ask NHTSA for the make, model, and year, so a car added on the iPhone shows its details as missing.
+- Drive alerts, part 3 of #335. Kevin ruled that they come later, in the foreground or during a call only.
+- Background calls and a background link. Kevin ruled them out of #335. A call stops when the app leaves the screen, and so does the link.
+- The debug log share, and the in-call notice when Bluetooth is off or not allowed.
+- Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet.
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
 - Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
-- Car memories. With no garage, every iPhone call is a `NoCar` call, so the distil keeps only facts about the user and call notes, and the memory screen shows no car group. For the same reason, every iPhone Transcript is titled "Call with Otto" and no Past calls row names a car.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
 - Recorded clips. iOS uses the same placeholder stand-ins as Android.
 - Photos. The Photo key shows but cannot be tapped.

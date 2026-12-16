@@ -11,18 +11,22 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.numberWithBool
 
 @OptIn(ExperimentalForeignApi::class)
-internal class PhoneFolder(val path: String) {
+internal class PhoneFolder(val path: String, private val backedUp: Boolean) {
     fun file(name: String): String = "$path/$name"
 
     fun ready() {
         tried("creating $path") { NSFileManager.defaultManager.createDirectoryAtPath(path, withIntermediateDirectories = true, attributes = null, error = it) }
-        tried("keeping $path out of backup") { NSURL.fileURLWithPath(path).setResourceValue(NSNumber.numberWithBool(true), forKey = NSURLIsExcludedFromBackupKey, error = it) }
+        tried("setting backup of $path to $backedUp") { NSURL.fileURLWithPath(path).setResourceValue(NSNumber.numberWithBool(!backedUp), forKey = NSURLIsExcludedFromBackupKey, error = it) }
     }
 
     companion object {
-        fun unbackedUp(name: String): PhoneFolder {
+        fun backedUp(name: String): PhoneFolder = PhoneFolder(support(name), backedUp = true)
+
+        fun unbackedUp(name: String): PhoneFolder = PhoneFolder(support(name), backedUp = false)
+
+        private fun support(name: String): String {
             val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String
-            return PhoneFolder("$support/$name")
+            return "$support/$name"
         }
     }
 }

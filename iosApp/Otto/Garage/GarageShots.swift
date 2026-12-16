@@ -1,0 +1,58 @@
+import Foundation
+import SwiftUI
+
+enum GarageShot {
+    case garage(GarageShown)
+    case home(GarageShown)
+    case addCar
+
+    static let all: [String: GarageShot] = [
+        "garage": .garage(connected),
+        "pick": .garage(with(scan: .searching(adapters))),
+        "reading": .garage(with(scan: .reading(adapter: "OBDLink CX"))),
+        "bluetoothoff": .garage(with(scan: .failed(problem: "BluetoothOff"))),
+        "notallowed": .garage(with(scan: .failed(problem: "NotAllowed"))),
+        "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
+        "addcar": .addCar,
+        "homecar": .home(connected),
+    ]
+
+    private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
+
+    private static let cars = [
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], source: nil),
+    ]
+
+    private static let adapters = [
+        GarageShown.Adapter(id: "6F1B2C3D-0000-4E5F-8A9B-0C1D2E3F4A5B", name: "OBDLink CX", source: nil),
+        GarageShown.Adapter(id: "9A8B7C6D-1111-4E5F-8A9B-0C1D2E3F4A5B", name: "VEEPEAK", source: nil),
+        GarageShown.Adapter(id: "1C2D3E4F-2222-4E5F-8A9B-0C1D2E3F4A5B", name: nil, source: nil),
+    ]
+
+    private static let connected = with(scan: .idle, link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))
+
+    private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, newCar: GarageShown.NewCar? = nil) -> GarageShown {
+        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, held: link != nil, scan: scan, found: false, newCar: newCar, problems: [], notesNotCleared: nil)
+    }
+}
+
+struct GarageShotView: View {
+    let shot: GarageShot
+
+    var body: some View {
+        switch shot {
+        case let .garage(shown):
+            ZStack {
+                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onSelect: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
+                if let offer = shown.newCar {
+                    NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
+                }
+            }
+        case let .home(shown):
+            HomeScreen(garage: shown, callLive: false, lastCall: "Yesterday · Daily driver · 4 min", onCall: {}, onGarage: {}, onSettings: {}, onPastCalls: {})
+        case .addCar:
+            AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
+        }
+    }
+}
