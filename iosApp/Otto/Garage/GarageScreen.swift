@@ -14,7 +14,8 @@ struct GarageScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                TopBar(title: "My garage", onBack: onBack) {
+                TopBar(onBack: onBack) {
+                    TopBarTitle(text: "My garage")
                     SecondButton(text: "Add car", wide: false, enabled: !shown.callLive, action: onAdd)
                 }
                 ScrollView {

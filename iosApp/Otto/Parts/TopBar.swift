@@ -1,9 +1,8 @@
 import SwiftUI
 
-struct TopBar<Trailing: View>: View {
-    let title: String
+struct TopBar<Content: View>: View {
     let onBack: () -> Void
-    @ViewBuilder var trailing: Trailing
+    @ViewBuilder let content: Content
 
     var body: some View {
         HStack(spacing: 0) {
@@ -13,10 +12,7 @@ struct TopBar<Trailing: View>: View {
                     .frame(width: OttoSize.touch, height: OttoSize.touch)
             }
             .accessibilityLabel("Back")
-            OttoText(title, .title)
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: OttoSpace.row)
-            trailing
+            content
         }
         .padding(.leading, OttoSpace.gutter - OttoSize.backInset)
         .padding(.trailing, OttoSpace.gutter)
@@ -24,8 +20,22 @@ struct TopBar<Trailing: View>: View {
     }
 }
 
-extension TopBar where Trailing == EmptyView {
+extension TopBar where Content == TopBarTitle {
     init(title: String, onBack: @escaping () -> Void) {
-        self.init(title: title, onBack: onBack) { EmptyView() }
+        self.init(onBack: onBack) {
+            TopBarTitle(text: title)
+        }
+    }
+}
+
+struct TopBarTitle: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            OttoText(text, .title)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+        }
     }
 }

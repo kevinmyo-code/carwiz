@@ -19,7 +19,7 @@ struct MemoryScreen: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if !shown.remembers {
-                            MemoryNote(text: "Remember between calls is off.", line: "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings.")
+                            Note(text: "Remember between calls is off.", line: "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings.")
                         }
                         if shown.failed {
                             OttoText(MemoryScreen.notChanged, .strong)
@@ -56,11 +56,11 @@ struct MemoryScreen: View {
         case .loading:
             EmptyView()
         case .unreadable:
-            MemoryNote(text: "Otto could not read the notes from your calls.", line: nil)
+            Note(text: "Otto could not read the notes from your calls.", line: nil)
             forgetEverythingButton
         case let .kept(kept):
             if kept.empty {
-                MemoryNote(text: "Nothing yet.", line: "After a call, Otto keeps short notes about you and your car here.")
+                Note(text: "Nothing yet.", line: "After a call, Otto keeps short notes about you and your car here.")
             } else {
                 keptList(kept)
                 forgetEverythingButton
@@ -101,7 +101,7 @@ struct MemoryScreen: View {
 
     private var forgetEverythingButton: some View {
         QuietButton(text: "Forget everything") { asking = true }
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.gutter - OttoSpace.row)
             .padding(.vertical, OttoSpace.row)
     }
 }
@@ -115,22 +115,5 @@ private struct MemoryHeading: View {
             .padding(.horizontal, OttoSpace.gutter)
             .padding(.top, OttoSpace.section)
             .padding(.bottom, OttoSpace.near)
-    }
-}
-
-private struct MemoryNote: View {
-    let text: String
-    let line: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: OttoSpace.tight) {
-            OttoText(text, .body)
-            if let line {
-                OttoText(line, .small, color: OttoColors.muted)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, OttoSpace.gutter)
-        .padding(.vertical, OttoSpace.row)
     }
 }

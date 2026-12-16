@@ -7,6 +7,7 @@ struct OttoApp: App {
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
+    @StateObject private var pastCalls: PastCallsModel
     private let phone: OttoPhone
 
     init() {
@@ -15,6 +16,7 @@ struct OttoApp: App {
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
+        _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
     }
 
     var body: some Scene {
@@ -23,6 +25,7 @@ struct OttoApp: App {
                 .environmentObject(call)
                 .environmentObject(memory)
                 .environmentObject(garage)
+                .environmentObject(pastCalls)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase == .active)
@@ -40,6 +43,8 @@ enum AppScreen {
     case addCar
     case settings
     case memory
+    case pastCalls
+    case transcript(String)
 }
 
 struct RootView: View {
@@ -47,9 +52,20 @@ struct RootView: View {
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var pastCalls: PastCallsModel
     @State private var screen = AppScreen.home
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            shownScreen
+            if screenshot == nil, let toast = pastCalls.shown.toast {
+                Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var shownScreen: some View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
@@ -58,6 +74,10 @@ struct RootView: View {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
             SettingsScreen(remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
+        } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
+            PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
+        } else if screenshot == "transcript" || screenshot == "delete-call" {
+            TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
             CallScreen(
                 shown: call.shown ?? CallShown.ringing,
@@ -87,7 +107,15 @@ struct RootView: View {
     private var appScreen: some View {
         switch screen {
         case .home:
-            HomeScreen(garage: garage.shown, callLive: call.live, onCall: call.call, onGarage: { screen = .garage }, onSettings: { screen = .settings })
+            HomeScreen(
+                garage: garage.shown,
+                callLive: call.live,
+                lastCall: pastCalls.shown.homeLine,
+                onCall: call.call,
+                onGarage: { screen = .garage },
+                onSettings: { screen = .settings },
+                onPastCalls: { screen = .pastCalls }
+            )
         case .garage:
             GarageScreen(
                 shown: garage.shown,
@@ -119,10 +147,7 @@ struct RootView: View {
             SettingsScreen(
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
-                onOpenMemory: {
-                    memory.show()
-                    screen = .memory
-                },
+                onOpenMemory: { screen = .memory },
                 onBack: { screen = .home }
             )
         case .memory:
@@ -132,11 +157,39 @@ struct RootView: View {
                 onForgetEverything: memory.forgetEverything,
                 onUndo: memory.undo,
                 onUndoGone: memory.undoGone,
-                onBack: {
-                    memory.leave()
-                    screen = .settings
-                }
+                onBack: { screen = .settings }
             )
+            .onAppear(perform: memory.show)
+            .onDisappear(perform: memory.leave)
+        case .pastCalls:
+            pastCallsScreen
+        case let .transcript(id):
+            if let found = pastCalls.shown.found(id) {
+                TranscriptScreen(
+                    call: found,
+                    callLive: call.live,
+                    onCall: {
+                        screen = .home
+                        call.call()
+                    },
+                    onDelete: {
+                        pastCalls.delete(found)
+                        screen = .pastCalls
+                    },
+                    onBack: { screen = .pastCalls }
+                )
+            } else {
+                pastCallsScreen
+            }
         }
+    }
+
+    private var pastCallsScreen: some View {
+        PastCallsScreen(
+            calls: pastCalls.shown.calls,
+            onOpen: { screen = .transcript($0.id) },
+            onDeleteAll: pastCalls.deleteAll,
+            onBack: { screen = .home }
+        )
     }
 }

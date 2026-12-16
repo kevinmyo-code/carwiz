@@ -21,6 +21,8 @@ import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.PastCallEdits
+import app.otto.voice.PhoneOnlyCallDeletes
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -63,6 +65,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
     private val memory: CallMemory = storedMemory() ?: NoCallMemory
+    private val pastCalls = PastCallEdits(history, PhoneOnlyCallDeletes(history), memory, screen)
     private val current = CurrentCall(calls, ::newCall, log, forgetLeftoverShot = {}, keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) }, now = Clock.System::now)
 
     val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, DebugLog { topic, message -> println("${topic.tag} $message") })
@@ -107,8 +110,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
 
     fun remember(on: Boolean) = remembering.choose(on)
 
-    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory =
-        OpenMemory(memory, remembering.on, garage.carNames, CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job])), onChange)
+    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(memory, remembering.on, garage.carNames, screenChild(), onChange)
+
+    fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
 
     private fun startOn(mode: AudioMode, car: CallCar) {
         if (current.onACall) return
@@ -118,6 +122,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
             current.start(mode, car)
         }
     }
+
+    private fun screenChild(): CoroutineScope = CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job]))
 
     private fun views(call: OttoCall): Flow<CallView> =
         combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->

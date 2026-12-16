@@ -50,7 +50,7 @@ struct GarageShotView: View {
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, onCall: {}, onGarage: {}, onSettings: {})
+            HomeScreen(garage: shown, callLive: false, lastCall: "Yesterday · Daily driver · 4 min", onCall: {}, onGarage: {}, onSettings: {}, onPastCalls: {})
         case .addCar:
             AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
         }
