@@ -64,10 +64,7 @@ struct RootView: View {
                 SettingsScreen(
                     remembers: memory.remembers,
                     onRemembers: memory.remember,
-                    onOpenMemory: {
-                        memory.show()
-                        screen = .memory
-                    },
+                    onOpenMemory: { screen = .memory },
                     onBack: { screen = .home }
                 )
             case .memory:
@@ -77,11 +74,10 @@ struct RootView: View {
                     onForgetEverything: memory.forgetEverything,
                     onUndo: memory.undo,
                     onUndoGone: memory.undoGone,
-                    onBack: {
-                        memory.leave()
-                        screen = .settings
-                    }
+                    onBack: { screen = .settings }
                 )
+                .onAppear(perform: memory.show)
+                .onDisappear(perform: memory.leave)
             }
         }
     }
