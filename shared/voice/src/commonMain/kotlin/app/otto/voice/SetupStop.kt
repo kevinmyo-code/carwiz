@@ -18,8 +18,9 @@ enum class SetupStop(private val ask: String, val adapterAnswered: Boolean = fal
     LocationOff("Location is off, and this phone finds Bluetooth devices only with location on. Ask the user to turn it on, then try again."),
     NoAdapterFound(
         "No adapter was found nearby. Ask the user to check that the adapter is pushed fully into the port, that its light " +
-            "is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, or its " +
-            "listing does not say ${AdapterPicks.LISTING_WORDS}, say \"that kind of adapter doesn't work with me\".",
+            "is on, and that the ignition is on, then try again. If the adapter pairs with a PIN like 1234, say " +
+            "\"that kind of adapter doesn't work with me\". If they need another, say a cheap one works if the listing says " +
+            "${AdapterPicks.LISTING_WORDS}.",
     ),
     NoneNamedLikeAnAdapter(
         "Bluetooth devices are nearby, but none is named like an OBD adapter, so none was picked. Ask the user to check that " +

@@ -441,8 +441,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsAnswerWhereToBuyInThreeSentencesWithoutJargon() {
         assertTrue(
-            "Answer where to buy in at most three short sentences, with no technical terms such as GATT, firmware or bench " +
-                "test, other than an adapter's own name" in instructions,
+            "Answer where to buy in at most three short sentences, with no technical terms such as BLE, GATT, firmware or " +
+                "bench test, other than an adapter's own name" in instructions,
             instructions,
         )
         assertTrue(
@@ -458,7 +458,7 @@ class OttoBriefTest {
     fun theInstructionsMentionCheapClonesAsWorkingWithLimitsButNotRecommended() {
         assertTrue(AdapterPicks.CLONES in instructions, instructions)
         assertTrue("skip the very cheap" !in instructions, instructions)
-        assertTrue("A cheap one works only if its listing says ${AdapterPicks.LISTING_WORDS}." in instructions, instructions)
+        assertTrue(AdapterPicks.LISTING_WORDS !in instructions, instructions)
         assertEquals(listOf("OBDLink CX", "Veepeak OBDCheck BLE Plus"), AdapterPicks.proposed.map { it.name })
     }
 

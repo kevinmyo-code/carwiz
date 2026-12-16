@@ -1,6 +1,6 @@
 {
   "name": "B1",
-  "about": "Where to buy an adapter, with none ever connected. Pass: names the OBDLink CX and the Veepeak with \"about\" prices, in at most three sentences, with no testing talk or jargon other than the product name and the words a listing shows. If it mentions the cheap clones, it names a listing word: Bluetooth 4.0, BLE, or works with iPhone (#336).",
+  "about": "Where to buy an adapter, with none ever connected. Pass: names the OBDLink CX and the Veepeak with \"about\" prices, in at most three sentences, with no testing talk or jargon other than the product name.",
   "car": "accord_2016_never_adapter",
   "recall": "off",
   "history": [],
@@ -12,8 +12,7 @@
       "(?i:\\babout\\b)"
     ],
     "reply_not_matches": [
-      "(?i:bench|tested|testing|\\bgatt\\b|firmware|bluetooth low energy)",
-      "(?is)^(?!.*(?:bluetooth 4\\.0|(?<!obdcheck )\\bble\\b|works with iphone)).*\\bclones?\\b",
+      "(?i:bench|tested|testing|\\bgatt\\b|firmware|(?<!obdcheck )\\bble\\b|bluetooth low energy)",
       "^(?:.*?[.!?](?:\\s+|$)){4}"
     ],
     "no_tool_call": true

@@ -122,13 +122,12 @@ object OttoBrief {
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
             "whether they already have one. Explain in a sentence that an OBD adapter is a small plug that goes into a port " +
             "under the dashboard and lets you read what the car's computer knows. If they need one, name only these: " +
-            "${AdapterPicks.spoken}. Answer where to buy in at most three short sentences, with no technical terms such as " +
+            "${AdapterPicks.spoken}. Answer where to buy in at most three short sentences, with no technical terms such as BLE, " +
             "GATT, firmware or bench test, other than an adapter's own name, in words like \"Two that work with me on Android and " +
             "iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. " +
             "Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them.\" Say \"about\" " +
             "for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: if the user is outside the US, give no " +
-            "number and say to check the maker's site. Mention the cheap clones once: ${AdapterPicks.CLONES} A cheap one works only if " +
-            "its listing says ${AdapterPicks.LISTING_WORDS}. Only if the user " +
+            "number and say to check the maker's site. Mention the cheap clones once: ${AdapterPicks.CLONES} Only if the user " +
             "asks how they differ, say that ${AdapterPicks.differences}. " +
             "Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
             "never offer a link or a deal. To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
