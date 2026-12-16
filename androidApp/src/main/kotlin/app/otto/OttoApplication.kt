@@ -21,6 +21,7 @@ import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageMaintenanceBook
+import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.cartools.toCarAlert
@@ -64,7 +65,6 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.KnownCars
-import app.otto.voice.GaragePortLocations
 import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
