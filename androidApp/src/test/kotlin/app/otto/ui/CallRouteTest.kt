@@ -11,9 +11,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
-import app.otto.ble.BluetoothAsk
-import app.otto.ble.BluetoothRequest
 import app.otto.ble.bluetoothPermissions
+import app.otto.cartools.BluetoothAsk
+import app.otto.cartools.BluetoothRequest
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState

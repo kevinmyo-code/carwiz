@@ -2,8 +2,8 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.ble.BluetoothAccess
-import app.otto.ble.BluetoothRequest
+import app.otto.cartools.BluetoothAccess
+import app.otto.cartools.BluetoothRequest
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CurrentCall
