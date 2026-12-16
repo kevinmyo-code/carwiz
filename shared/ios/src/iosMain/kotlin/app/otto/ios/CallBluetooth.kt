@@ -4,6 +4,7 @@ import app.otto.cartools.BluetoothAccess
 import app.otto.cartools.BluetoothAsk
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.bluetoothAccess
+import app.otto.garage.RadioAnswer
 import app.otto.voice.CurrentCall
 import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
@@ -25,12 +26,22 @@ internal class CallBluetooth(
             if (ask != BluetoothAsk.Prompt) return@collect
             request.prompted()
             log.write("bluetooth permission prompt shown")
-            val access = bluetoothAccess(radio.ask())
+            val permission = when (val answer = radio.ask()) {
+                is RadioAnswer.Given -> answer.permission
+                is RadioAnswer.Unanswered -> return@collect unanswered(answer)
+            }
+            val access = bluetoothAccess(permission)
             log.write("bluetooth permission: $access")
             request.answered(access)
             if (access != BluetoothAccess.Allowed) return@collect setup.refused()
             setup.allowed()
             current.call.value?.bluetoothAllowed()
         }
+    }
+
+    private fun unanswered(answer: RadioAnswer.Unanswered) {
+        log.write("bluetooth permission prompt unanswered after ${answer.waited}")
+        request.unanswered()
+        setup.refused()
     }
 }
