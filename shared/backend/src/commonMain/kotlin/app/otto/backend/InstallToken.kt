@@ -12,7 +12,7 @@ class InstallToken(private val store: TokenStore, private val registration: Regi
 
     suspend fun value(): String = registering.withLock { store.read() ?: registration.register().also(store::write) }
 
-    fun stored(): String? = store.read()
+    suspend fun stored(): String? = registering.withLock { store.read() }
 
     fun forget() = store.clear()
 }

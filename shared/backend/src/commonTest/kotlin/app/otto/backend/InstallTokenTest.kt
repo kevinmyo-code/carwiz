@@ -2,12 +2,17 @@ package app.otto.backend
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class InstallTokenTest {
     private var registered = 0
     private val store = MemoryTokenStore()
@@ -37,5 +42,18 @@ class InstallTokenTest {
         }
         assertEquals(listOf("token-1", "token-1"), List(2) { async { slow.value() } }.awaitAll())
         assertEquals(1, registered)
+    }
+
+    @Test
+    fun readingTheStoredTokenWaitsForARegistrationInFlight() = runTest {
+        val answer = CompletableDeferred<String>()
+        val registering = InstallToken(store) { answer.await() }
+        async { registering.value() }
+        runCurrent()
+        val read = async { registering.stored() }
+        runCurrent()
+        assertFalse(read.isCompleted)
+        answer.complete("fresh-token")
+        assertEquals("fresh-token", read.await())
     }
 }

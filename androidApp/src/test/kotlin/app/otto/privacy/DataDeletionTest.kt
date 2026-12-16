@@ -12,6 +12,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -201,5 +207,31 @@ class DataDeletionTest {
         assertEquals(0, phoneDeletions)
         assertEquals("old-token", store.token)
         assertEquals(0, registrations)
+    }
+
+    @Test
+    fun aDeletionDuringTheFirstRegistrationRemovesTheTokenThatRegistrationWrites() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<String>()
+        val registering = InstallToken(MemoryTokenStore()) {
+            asked.complete(Unit)
+            answer.await()
+        }
+        val racing = DataDeletion(
+            registering,
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
+            phone = { true },
+            callRunning = { false },
+            log = DebugLog.Off,
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        launch(Dispatchers.Default) { registering.value() }
+        asked.await()
+        val deleting = async(Dispatchers.Default) { racing.delete() }
+        delay(300)
+        answer.complete("first-token")
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deleting.await())
+        val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertEquals("DELETE /install Bearer first-token", "${request.method} ${request.path} ${request.getHeader("Authorization")}")
     }
 }
