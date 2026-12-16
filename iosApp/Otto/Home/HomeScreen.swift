@@ -2,8 +2,10 @@ import SwiftUI
 
 struct HomeScreen: View {
     let callLive: Bool
+    let lastCall: String?
     let onCall: () -> Void
     let onSettings: () -> Void
+    let onPastCalls: () -> Void
 
     var body: some View {
         ScrollView {
@@ -33,6 +35,7 @@ struct HomeScreen: View {
                 .padding(.horizontal, OttoSpace.gutter)
                 Color.clear.frame(height: OttoSpace.section)
                 NoCarRow()
+                PastCallsRow(last: lastCall, onOpen: onPastCalls)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
@@ -84,5 +87,26 @@ private struct NoCarRow: View {
             .padding(.vertical, OttoSpace.row)
         }
         .padding(.horizontal, OttoSpace.gutter)
+    }
+}
+
+private struct PastCallsRow: View {
+    let last: String?
+    let onOpen: () -> Void
+
+    var body: some View {
+        ListRow(action: onOpen) {
+            Punched(icon: .history)
+                .foregroundStyle(OttoColors.ink)
+            VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                OttoText("Past calls", .heading)
+                if let last {
+                    OttoText(last, .small, color: OttoColors.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Punched(icon: .next)
+                .foregroundStyle(OttoColors.muted)
+        }
     }
 }
