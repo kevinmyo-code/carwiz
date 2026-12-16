@@ -6,6 +6,7 @@ import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.GattLink
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.RadioAnswer
 import app.otto.garage.RadioPermission
 import app.otto.garage.RadioReadiness
 import app.otto.garage.RadioSignals
@@ -42,9 +43,9 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
         else -> RadioPermission.Refused
     }
 
-    suspend fun ask(): RadioPermission {
+    suspend fun ask(): RadioAnswer {
         central()
-        return signals.answered()
+        return signals.answered(ANSWERS).also { if (it is RadioAnswer.Unanswered) log.write(LogTopic.Ble, "permission prompt unanswered after ${it.waited}") }
     }
 
     override fun sightings(): Flow<NearbyAdapter> = callbackFlow {
@@ -100,5 +101,6 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
 
     private companion object {
         val SETTLES = 5.seconds
+        val ANSWERS = 60.seconds
     }
 }
