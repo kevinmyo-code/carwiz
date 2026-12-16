@@ -70,6 +70,8 @@ A change to `expect` or `min_passes` needs no new dump. A change to anything els
 
 A `response` is a copy of the text the app gives the model for that tool, so it goes stale when the app's text changes. PA and PC copy the `connect_adapter` answer for a stopped setup: the `SetupReport` words "The adapter is not connected." and then the `nextStep` of the `SetupStop` entry, `PermissionMissing` for PA and `PermissionInSettings` for PC, from `SetupReport.kt` and `SetupStop.kt` in `shared/voice/src/commonMain/kotlin/app/otto/voice/`. PB2 and PD copy the `PermissionMissing` answer into their history, and PC2 copies the `PermissionInSettings` one. `GateBodyTest` fails when any of these copies differs from the app's text. When it changes, join the entry's strings into each copy, write `${OttoTool.ConnectAdapter.toolName}` as `connect_adapter`, and dump again.
 
+K1 copies the `look_up_known_issues` answer for records that are still loading, the `KnowledgeLookup.Loading` branch of `KnownIssuesReport.of` for the 2016 HONDA Accord. No test checks this copy, so copy the text again by hand when that branch changes, and dump again.
+
 ## Test
 
 `GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and CI runs it.

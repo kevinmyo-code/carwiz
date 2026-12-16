@@ -10,8 +10,9 @@ internal object KnownIssuesGuide {
             "never preface the answer with the car the user drives. " +
             Evidence.entries.joinToString(" ", transform = ::rule) +
             " If the records for the user's car are out of date, say when they were read. If the records for the user's car " +
-            "are not available or still loading when the user asks about their own car, say you cannot check them right now, " +
-            "and never say the car has no recalls."
+            "are still loading when the user asks about their own car, ${KnownIssuesReport.SAY_LOADING}, not that you cannot " +
+            "check them. If they are not available, ${KnownIssuesReport.SAY_UNAVAILABLE}. Either way, never say the car has no " +
+            "recalls."
 
     private fun rule(kind: Evidence): String = when (kind) {
         Evidence.Recall ->

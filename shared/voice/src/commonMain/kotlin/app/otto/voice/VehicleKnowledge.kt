@@ -9,5 +9,7 @@ sealed interface KnowledgeLookup {
 
     data object NotMatched : KnowledgeLookup
 
+    data object Loading : KnowledgeLookup
+
     data class Unavailable(val reason: String) : KnowledgeLookup
 }

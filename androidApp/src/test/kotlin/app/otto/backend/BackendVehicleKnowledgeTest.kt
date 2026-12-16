@@ -100,8 +100,9 @@ class BackendVehicleKnowledgeTest {
     @Test
     fun aFailureIsUnavailableWithItsReasonNeverAPackWithNoRecalls() = runTest {
         listOf(
-            MockResponse().setResponseCode(503).setBody("""{"error":"NHTSA did not answer and no copy is cached"}""") to
+            MockResponse().setResponseCode(503).setBody("""{"status":"unavailable","error":"NHTSA did not answer and no copy is cached"}""") to
                 "NHTSA did not answer and the backend has no copy",
+            MockResponse().setResponseCode(503) to "NHTSA did not answer and the backend has no copy",
             MockResponse().setResponseCode(401) to "the backend did not accept this install's token",
             MockResponse().setResponseCode(404).setBody("""{"status":404,"error":"Not Found"}""") to
                 "the backend answered 404 without saying the model is unknown",
@@ -112,6 +113,12 @@ class BackendVehicleKnowledgeTest {
             server.enqueue(response)
             assertEquals(KnowledgeLookup.Unavailable(reason), knowledge.lookUp(m3))
         }
+    }
+
+    @Test
+    fun aCarTheBackendIsStillFetchingIsLoadingNotUnavailable() = runTest {
+        answer(503, """{"status":"loading","error":"NHTSA is still sending this car's records. Try again in a few seconds."}""")
+        assertEquals(KnowledgeLookup.Loading, knowledge.lookUp(m3))
     }
 
     @Test

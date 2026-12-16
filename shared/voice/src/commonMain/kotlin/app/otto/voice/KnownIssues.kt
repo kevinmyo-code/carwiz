@@ -30,7 +30,7 @@ class KnownIssues(private val knowledge: VehicleKnowledge) {
         val lookup = withTimeoutOrNull(WAIT_FOR_LOOKUP) {
             if (looked.value[vehicle] is KnowledgeLookup.Unavailable) lookUp(vehicle) else looked.map { it[vehicle] }.filterNotNull().first()
         }
-        return lookup?.let { KnownIssuesReport.of(vehicle, it, zone) } ?: KnownIssuesReport.stillLooking(vehicle)
+        return KnownIssuesReport.of(vehicle, lookup ?: KnowledgeLookup.Loading, zone)
     }
 
     private suspend fun lookUp(vehicle: VehicleKey): KnowledgeLookup =

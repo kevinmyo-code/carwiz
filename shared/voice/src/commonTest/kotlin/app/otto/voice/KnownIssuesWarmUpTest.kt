@@ -97,8 +97,8 @@ class KnownIssuesWarmUpTest {
         val issues = looking(FakeVehicleKnowledge(KnowledgeLookup.Found(m3Pack), takesMs = KnownIssues.WAIT_FOR_LOOKUP.inWholeMilliseconds + 1_000))
         issues.want(m3Car)
         assertEquals(
-            "Still loading: the records for the 2011 BMW M3 are not here yet. This does not mean the car has no recalls. Say you " +
-                "are checking, and call this again in a moment.",
+            "Still loading: the records for the 2011 BMW M3 are not here yet. This does not mean the car has no recalls. For now, " +
+                "say you are still checking them, and call this again in a moment.",
             answer(issues),
         )
     }
