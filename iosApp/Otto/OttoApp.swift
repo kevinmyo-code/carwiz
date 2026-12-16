@@ -22,8 +22,8 @@ struct RootView: View {
     @EnvironmentObject private var call: CallModel
 
     var body: some View {
-        if screenshot == "call" {
-            CallScreen(shown: CallShown.screenshot, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
+        if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
+            CallScreen(shown: fixed, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
         } else if call.onCallScreen {
             CallScreen(
                 shown: call.shown ?? CallShown.ringing,

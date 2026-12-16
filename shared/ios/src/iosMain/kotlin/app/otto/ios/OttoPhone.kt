@@ -8,6 +8,7 @@ import app.otto.model.Units
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
+import app.otto.voice.CardDeck
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
 import app.otto.voice.LoudnessVoiceActivity
@@ -86,8 +87,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
 
     private fun views(call: OttoCall): Flow<CallView> =
         combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
-            CallView(state, lines.map(::CallLine), mode, muted, voiceMode)
-        }
+            { deck: CardDeck -> CallView(state, lines.map(::CallLine), mode, muted, voiceMode, DeckView(deck)) }
+        }.combine(call.deck) { view, deck -> view(deck) }
 
     private suspend fun registered(install: InstallToken) {
         try {

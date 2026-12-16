@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import kotlin.math.roundToInt
+
 sealed interface CallCard {
     val subject: String
 
@@ -17,5 +19,7 @@ sealed interface GaugeReading {
 
     data object CallEnded : GaugeReading
 
-    data class Read(val value: String, val unit: String, val low: String, val high: String, val fill: Double) : GaugeReading
+    data class Read(val value: String, val unit: String, val low: String, val high: String, val fill: Double) : GaugeReading {
+        fun lit(ticks: Int): Int = (fill.coerceIn(0.0, 1.0) * ticks).roundToInt()
+    }
 }

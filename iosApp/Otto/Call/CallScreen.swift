@@ -24,10 +24,17 @@ struct CallScreen: View {
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
                 CallMeter(motion: shown.motion)
+                if shown.focus {
+                    CallCaption(caption: shown.caption)
+                }
             }
             .padding(.horizontal, OttoSpace.gutter)
             .padding(.vertical, OttoSpace.section)
-            CallTranscript(lines: shown.lines)
+            if shown.focus {
+                FocusStage(deck: shown.deck)
+            } else {
+                CallTranscript(lines: shown.lines)
+            }
             if shown.typing {
                 MessageField(onSend: onType)
                     .padding(.horizontal, OttoSpace.gutter)
