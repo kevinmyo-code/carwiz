@@ -55,7 +55,7 @@ class DataDeletion(
         }
     }
 
-    private suspend fun <T : Any> attempt(failure: String, work: () -> T): T? = try {
+    private suspend fun <T : Any> attempt(failure: String, work: suspend () -> T): T? = try {
         withContext(io) { work() }
     } catch (e: CancellationException) {
         throw e

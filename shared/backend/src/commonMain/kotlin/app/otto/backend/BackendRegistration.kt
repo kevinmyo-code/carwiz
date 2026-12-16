@@ -4,19 +4,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 
-class BackendRegistration(private val client: OkHttpClient, backend: String) : Registration {
+class BackendRegistration(private val http: Http, backend: String) : Registration {
     private val installs = "${backend.trimEnd('/')}/installs"
 
-    override fun register(): String {
-        val request = Request.Builder().url(installs).post(ByteArray(0).toRequestBody()).build()
-        return client.newCall(request).execute().use { response ->
-            if (response.code != CREATED) throw BackendRefused("install registration answered ${response.code}")
-            token(response.body?.string().orEmpty())
-        }
+    override suspend fun register(): String {
+        val answer = http.send(HttpRequest(HttpMethod.Post, installs))
+        if (answer.status != CREATED) throw BackendRefused("install registration answered ${answer.status}")
+        return token(answer.body)
     }
 
     private fun token(body: String): String = try {

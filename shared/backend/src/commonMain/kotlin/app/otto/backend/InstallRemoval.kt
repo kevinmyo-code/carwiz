@@ -1,5 +1,5 @@
 package app.otto.backend
 
 fun interface InstallRemoval {
-    fun remove(token: String)
+    suspend fun remove(token: String)
 }

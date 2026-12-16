@@ -4,6 +4,7 @@ import app.otto.backend.BackendRegistration
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
+import app.otto.backend.OkHttpCalls
 import app.otto.voice.VoiceLog
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -19,7 +20,7 @@ import okhttp3.mockwebserver.MockWebServer
 class ViaBackendCallTest {
     private val backend = MockWebServer().apply { start() }
     private val plain = OkHttpClient()
-    private val token = InstallToken(MemoryTokenStore(), BackendRegistration(plain, backend.url("/").toString()))
+    private val token = InstallToken(MemoryTokenStore(), BackendRegistration(OkHttpCalls(plain), backend.url("/").toString()))
     private val stream = OkHttpGeminiStream(
         plain.newBuilder().addInterceptor(InstallBearer(token)).build(),
         GeminiRoute.ViaBackend(backend.url("/").toString()),

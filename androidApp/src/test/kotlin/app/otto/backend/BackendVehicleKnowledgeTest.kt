@@ -26,7 +26,7 @@ import okhttp3.mockwebserver.SocketPolicy
 
 class BackendVehicleKnowledgeTest {
     private val server = MockWebServer().apply { start() }
-    private val knowledge = BackendVehicleKnowledge(OkHttpClient(), server.url("/").toString())
+    private val knowledge = BackendVehicleKnowledge(OkHttpCalls(OkHttpClient()), server.url("/").toString())
     private val m3 = VehicleKey("BMW", "M3", 2011)
 
     @AfterTest
@@ -136,7 +136,7 @@ class BackendVehicleKnowledgeTest {
                 override fun canceled(call: Call) = cancelled.set(true)
             },
         ).build()
-        val looking = launch { BackendVehicleKnowledge(client, server.url("/").toString()).lookUp(m3) }
+        val looking = launch { BackendVehicleKnowledge(OkHttpCalls(client), server.url("/").toString()).lookUp(m3) }
         runCurrent()
         checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
         looking.cancelAndJoin()

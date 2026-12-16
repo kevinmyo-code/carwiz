@@ -2,8 +2,6 @@ package app.otto.backend
 
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackSent
-import java.util.concurrent.TimeUnit
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,31 +13,22 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
 
 class BackendFeedbackBoxTest {
-    private val server = MockWebServer().apply { start() }
-    private val box = BackendFeedbackBox(OkHttpClient(), server.url("/").toString(), appVersion = "0.4.1")
+    private val http = FakeHttp()
+    private val box = BackendFeedbackBox(http, "https://otto.test/", appVersion = "0.4.1", Platform.Android)
     private val said = "I have a suggestion: the app should show my fuel economy."
 
-    @AfterTest
-    fun stop() = server.shutdown()
-
-    private fun answer(code: Int) = server.enqueue(MockResponse().setResponseCode(code))
-
-    private fun sentBody() = Json.parseToJsonElement(checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).body.readUtf8()).jsonObject
+    private fun sentBody() = Json.parseToJsonElement(checkNotNull(http.sent.last().json)).jsonObject
 
     private fun strings(values: List<String>) = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
 
     @Test
     fun aSuggestionPostsItsSummaryWordsVersionAndPlatformAndNoTurnMarks() = runTest {
-        answer(201)
+        http.answer(201)
         assertEquals(FeedbackSent.Sent, box.send(Feedback.Suggestion("Show fuel economy in the app.", said)))
-        val sent = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
-        assertEquals("POST /feedback", "${sent.method} ${sent.path}")
+        val sent = http.sent.single()
+        assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.method to sent.url)
         val expected = buildJsonObject {
             put("type", "suggestion")
             put("summary", "Show fuel economy in the app.")
@@ -47,12 +36,19 @@ class BackendFeedbackBoxTest {
             put("app_version", "0.4.1")
             put("platform", "android")
         }
-        assertEquals(expected, Json.parseToJsonElement(sent.body.readUtf8()))
+        assertEquals(expected, sentBody())
+    }
+
+    @Test
+    fun theIphoneNamesItsOwnPlatform() = runTest {
+        http.answer(201)
+        BackendFeedbackBox(http, "https://otto.test/", appVersion = "0.4.1", Platform.Iphone).send(Feedback.Suggestion("Show fuel economy.", said))
+        assertEquals(JsonPrimitive("ios"), sentBody()["platform"])
     }
 
     @Test
     fun aProblemPostsTheTurnMarks() = runTest {
-        answer(201)
+        http.answer(201)
         val marks = listOf(listOf("turn_start state=listening via=vad", "stt_final ms=180 chars=40"), listOf("typed_turn"))
         box.send(Feedback.Problem("The app keeps disconnecting.", said, marks))
         val body = sentBody()
@@ -62,7 +58,7 @@ class BackendFeedbackBoxTest {
 
     @Test
     fun aSuggestionSendsNoTurnMarksField() = runTest {
-        answer(201)
+        http.answer(201)
         box.send(Feedback.Suggestion("Show fuel economy.", said))
         assertFalse("turn_marks" in sentBody())
     }
@@ -70,14 +66,21 @@ class BackendFeedbackBoxTest {
     @Test
     fun anyAnswerButCreatedIsAFailureNamingOnlyTheStatus() = runTest {
         listOf(400, 401, 413, 429, 500, 200).forEach { code ->
-            answer(code)
+            http.answer(code)
             assertEquals(FeedbackSent.Failed("http_$code"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
         }
     }
 
     @Test
+    fun aFeedbackPostAsksOnlyForTheStatus() = runTest {
+        http.answer(201)
+        box.send(Feedback.Suggestion("Show fuel economy.", said))
+        assertEquals(AnswerUse.StatusOnly, http.sent.single().answer)
+    }
+
+    @Test
     fun aDroppedConnectionIsAFailureNotAnException() = runTest {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        http.unreachable = true
         assertEquals(FeedbackSent.Failed("network"), box.send(Feedback.Suggestion("Show fuel economy.", said)))
     }
 }
