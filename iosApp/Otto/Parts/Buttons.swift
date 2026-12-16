@@ -47,3 +47,19 @@ struct QuietButton: View {
         .buttonStyle(.plain)
     }
 }
+
+struct CallButton: View {
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            OttoText(text, .button, color: OttoColors.onCall)
+                .lineLimit(1)
+                .padding(.horizontal, OttoSize.buttonPadding)
+                .frame(maxWidth: .infinity, minHeight: OttoSize.wideCall)
+                .background(OttoColors.call, in: RoundedRectangle(cornerRadius: OttoRadius.control))
+        }
+        .buttonStyle(.plain)
+    }
+}

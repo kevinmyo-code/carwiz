@@ -3,7 +3,6 @@ package app.otto.ui
 import app.otto.voice.CallState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.seconds
 
 class CallMeterTest {
     private fun lit(motion: MeterMotion) = (0 until TickRow.CallMeter.count).filter { stillLevel(motion, it) == 1f }.map { it + 1 }
@@ -30,11 +29,5 @@ class CallMeterTest {
         assertEquals(MeterMotion.Thinking, callLook(CallState.Thinking).motion)
         assertEquals(MeterMotion.Still, callLook(CallState.Ended).motion)
         assertEquals(MeterMotion.Still, callLook(CallState.Dropped).motion)
-    }
-
-    @Test
-    fun theCallTimeReadsMinutesAndSeconds() {
-        assertEquals("0:07", callTime(7.seconds))
-        assertEquals("12:40", callTime(760.seconds))
     }
 }

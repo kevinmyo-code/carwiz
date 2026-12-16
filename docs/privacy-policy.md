@@ -1,4 +1,4 @@
-> **Draft for Kevin's review.** This draft applies to no one yet. It is not published anywhere, the app does not show it or link to it, and no user has agreed to it. It is not legal advice, and no lawyer has read it. Each `[KEVIN: ...]` marker is a fact that only Kevin can supply or a claim that the code does not confirm. The statements describe the app and the backend as they are on `dev` on 2026-12-14, and Otto's memory as built for step 2 of [the memory plan](proposals/otto-memory.md) on 2026-12-15. The policy must change before sign-in or sync ships. Kevin approved the memory text on 2026-12-15, on #327.
+> **Draft for Kevin's review.** This draft applies to no one yet. It is not published anywhere, the app does not show it or link to it, and no user has agreed to it. It is not legal advice, and no lawyer has read it. Each `[KEVIN: ...]` marker is a fact that only Kevin can supply or a claim that the code does not confirm. The statements describe the app and the backend as they are on `dev` on 2026-12-14, and Otto's memory as built for step 2 of [the memory plan](proposals/otto-memory.md) on 2026-12-15. The iPhone statements describe the iPhone app as built for its Past calls on 2026-12-15. The policy must change before sign-in or sync ships. Kevin approved the memory text on 2026-12-15, on #327.
 
 # Otto privacy policy
 
@@ -6,13 +6,15 @@ Effective date: [KEVIN: effective date]
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it does not connect to an adapter, so it keeps no garage, cars, scans, or adapters, and it has no **Help improve Otto** or **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+
 "We" means [KEVIN: company or legal name], the maker of Otto. "You" means the person who uses the app.
 
 ## The short version
 
 - You do not need an account to use Otto. Otto asks for no name, email address, or phone number.
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call to our server, which keeps it for 1 year. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
-- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup.
+- Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup. On an iPhone, Otto asks iOS to leave your call transcripts and its notes from your calls out of iCloud and computer backups.
 - During a call, your voice, your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go through our server to Google's Gemini service, so that Otto can hear you, answer, and speak. Our server does not keep them today.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
 - Otto keeps no recordings of your voice.
@@ -20,11 +22,11 @@ Otto is an app that turns your phone and an OBD2 adapter into a mechanic that yo
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes through our server to Gemini once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
-- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
+- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone. The iPhone app does not have it yet.
 
 ## What Otto keeps on your phone
 
-Otto stores these files in its private app storage. Other apps cannot read them.
+Otto stores these files in its private app storage. Other apps cannot read them. The iPhone app keeps fewer. See [the iPhone app](#the-iphone-app).
 
 | What | What it holds |
 | --- | --- |
@@ -177,6 +179,7 @@ When the switch is on, Otto sends the text of each call to our server after the 
 - **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays. If the phone is offline, Otto tells you so and deletes the transcripts on our server the next time the phone is online and Otto is running, before it sends any new call.
 - Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If the phone is offline or Otto cannot reach the server, Otto deletes the call on the phone at once and deletes the copy on our server the next time the phone is online and Otto is running. Otto sends that delete before it sends any new call.
 - **Delete my data** deletes them with your install.
+- The iPhone app has no **Help improve Otto** switch and sends no call transcripts to our server.
 
 Feedback you ask Otto to send is separate from this switch. See [feedback you ask Otto to send](#feedback-you-ask-otto-to-send-to-our-server).
 
@@ -184,7 +187,7 @@ Feedback you ask Otto to send is separate from this switch. See [feedback you as
 
 ## Otto's memory
 
-Otto's memory is on your phone only. It is not backed up and does not move to a new phone. See [backup and a new phone](#backup-and-a-new-phone).
+Otto's memory is on your phone only. On Android it is not backed up and does not move to a new phone. On an iPhone, Otto asks iOS to leave it out of iCloud and computer backups. See [backup and a new phone](#backup-and-a-new-phone), and for an iPhone, [the iPhone app](#the-iphone-app).
 
 - **What Otto remembers**, in **Settings**, lists every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
 - **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet is dropped: Otto never takes notes from it, even if you turn the switch back on.
@@ -228,7 +231,49 @@ Android can back up app data to your Google account and copy it to a new phone. 
 
 Your install token is backed up only in encrypted form. The key stays on the old phone, so the new phone registers as a new install.
 
+## The iPhone app
+
+The iPhone app calls Otto through the same server and the same Gemini models as the Android app, and keeps your calls and Otto's notes on your phone in the same way. It does less today, so it keeps and sends less.
+
+### What the iPhone app keeps on your phone
+
+Otto keeps these in its Application Support folder, which other apps cannot read.
+
+| What | What it holds |
+| --- | --- |
+| Past calls | The text of each call: what you said or typed, what Otto said, and when each line was said. Each call also records when it started and how long it lasted. The iPhone app has no garage, so a call names no car. |
+| Otto's notes from your calls | Short facts about you, and a one-line note for each call, with the calls each note came from, as on Android. The iPhone app has no garage, so it keeps no facts or open issues about a car. |
+| Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
+
+Otto asks iOS to leave the folders that hold your past calls and its notes out of iCloud and computer backups, so a restore should not bring back a call or a note that you deleted, or that expired. Apple describes this request as guidance to iOS, not a guarantee. Apple does not say whether moving straight from your old iPhone to a new one, with Quick Start's transfer from iPhone, also leaves them out. Until we check it, assume that a direct transfer may copy your past calls and Otto's notes to the new iPhone. See [our notes on iPhone backup and transfer](notes/ios-backup-and-transfer.md).
+
+Otto keeps your **Remember between calls** choice in the app's settings on the iPhone. Like other app settings, it is part of your iPhone backup.
+
+Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
+
+The iPhone app keeps no garage, no adapters, no debug log file, and no photos.
+
+### What the iPhone app sends
+
+- Before a call, the app registers with our server for an install token, as the Android app does.
+- During a call, the sound from your microphone, your words and Otto's earlier replies, and Otto's replies to be spoken go through our server to Google Gemini, as in [during a call](#during-a-call-through-our-server-to-google-gemini). The iPhone app sends no car facts, scans, live readings, or photos, because it has none.
+- When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Gemini once more to pick notes, as in [after a call](#after-a-call-to-remember-it-through-our-server-to-google-gemini). The iPhone app sends no car name, because it has no garage.
+
+The iPhone app does not send call transcripts for training, deeper looks, recall lookups, VIN decoding requests, feedback, or the request when the home screen opens. For an iPhone install, our server keeps the install id and token fingerprint, the voice turn counts, the counts of calls sent to be remembered, and its request logs, as [what our server keeps](#what-our-server-keeps) describes.
+
+### What you can do on an iPhone
+
+- **Past calls**, on the home screen, lists your calls. Open a call and tap the delete icon to delete it, or tap **Delete all calls**. Each asks first. Deleting a call also deletes its note and each fact Otto learned only from that call, and **Delete all calls** deletes all of Otto's notes, as on Android. Nothing is on our server to delete, because the iPhone app sends no transcripts.
+- **What Otto remembers** and **Remember between calls**, in **Settings**, work as on Android. See [Otto's memory](#ottos-memory).
+- Otto deletes each call once it is 1 year old, and expires its notes, as on Android. See [how long Otto keeps your data](#how-long-otto-keeps-your-data).
+- Deleting the app deletes the files that Otto keeps on the iPhone.
+- The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app cannot delete what our server keeps about its install. [KEVIN: how an iPhone user asks us to delete server data until then.]
+
+The iPhone app asks for one permission, the microphone, so that Otto can hear you during a call. Without it, a call works as typed chat only.
+
 ## Permissions
+
+These are the Android app's permissions. For the iPhone, see [the iPhone app](#the-iphone-app).
 
 | Permission | Why Otto asks |
 | --- | --- |

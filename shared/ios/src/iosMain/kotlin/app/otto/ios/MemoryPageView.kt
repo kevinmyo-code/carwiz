@@ -10,7 +10,6 @@ import app.otto.voice.MemoryShelf
 import app.otto.voice.Remembered
 import app.otto.voice.UnreadCall
 import kotlin.time.DurationUnit
-import kotlin.time.Instant
 
 class MemoryPageView internal constructor(val shelf: MemoryShelfView, val remembers: Boolean, val failed: Boolean, val undo: UndoView?)
 
@@ -71,10 +70,6 @@ private fun issueTag(memory: Remembered): MemoryTagView = when ((memory as? Reme
     is IssueState.Resolved -> ClosedIssueTagView
 }
 
-private fun noteRow(note: CallNote): MemoryRowView = MemoryRowView(MemoryItem.Note(note.call), "note-${note.call.toEpochMilliseconds()}", note.text, CallNoteTagView(seconds(note.call)))
+private fun noteRow(note: CallNote): MemoryRowView = MemoryRowView(MemoryItem.Note(note.call), "note-${note.call.toEpochMilliseconds()}", note.text, CallNoteTagView(epochSeconds(note.call)))
 
-private fun unreadView(unread: UnreadCall): UnreadCallView = UnreadCallView("unread-${unread.call.toEpochMilliseconds()}", seconds(unread.call), unread.waiting)
-
-private fun seconds(at: Instant): Double = at.toEpochMilliseconds() / MILLIS_PER_SECOND
-
-private const val MILLIS_PER_SECOND = 1000.0
+private fun unreadView(unread: UnreadCall): UnreadCallView = UnreadCallView("unread-${unread.call.toEpochMilliseconds()}", epochSeconds(unread.call), unread.waiting)
