@@ -43,6 +43,8 @@ val embedFixtures = tasks.register<EmbedFixtures>("embedFixtures") {
     source = layout.buildDirectory.dir("generated/fixtures/commonTest/kotlin")
 }
 
+tasks.matching { it.name.contains("lint", ignoreCase = true) }.configureEach { dependsOn(embedFixtures) }
+
 kotlin {
     jvmToolchain(21)
 
