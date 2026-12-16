@@ -8,8 +8,8 @@ internal object KnownIssuesReport {
     const val MOST_COMPONENTS = 5
     private const val SOURCE = "NHTSA, the US safety agency"
     private const val NOT_NONE = "This does not mean the car has no recalls."
-    const val SAY_LOADING = "say you are still checking them"
-    const val SAY_UNAVAILABLE = "say you cannot check them right now"
+    private const val SAY_LOADING = "say you are still checking them"
+    private const val SAY_UNAVAILABLE = "say you cannot check them right now"
 
     fun of(vehicle: VehicleKey, lookup: KnowledgeLookup, zone: TimeZone): String = when (lookup) {
         is KnowledgeLookup.Found -> found(vehicle, lookup.pack, zone)

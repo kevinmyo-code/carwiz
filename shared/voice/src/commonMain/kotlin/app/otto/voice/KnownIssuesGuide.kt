@@ -9,10 +9,9 @@ internal object KnownIssuesGuide {
             "as you would any car question: cite no records or agency data, add no disclaimer about records or recalls, and " +
             "never preface the answer with the car the user drives. " +
             Evidence.entries.joinToString(" ", transform = ::rule) +
-            " If the records for the user's car are out of date, say when they were read. If the records for the user's car " +
-            "are still loading when the user asks about their own car, ${KnownIssuesReport.SAY_LOADING}, not that you cannot " +
-            "check them. If they are not available, ${KnownIssuesReport.SAY_UNAVAILABLE}. Either way, never say the car has no " +
-            "recalls."
+            " If the records for the user's car are out of date, say when they were read. If recalls or complaints are not here " +
+            "yet or not available when the user asks about their own car, follow what the lookup result says, and never say " +
+            "the car has no recalls."
 
     private fun rule(kind: Evidence): String = when (kind) {
         Evidence.Recall ->
