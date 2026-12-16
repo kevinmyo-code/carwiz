@@ -48,6 +48,7 @@ class DistilTurnCapTest < ActiveSupport::TestCase
 
   test "the next day the distil cap is open again" do
     travel_to Time.utc(2026, 12, 15, 12)
+    @today = Date.current
     use_up(TurnCap.distil)
     travel 1.day
 
@@ -56,6 +57,7 @@ class DistilTurnCapTest < ActiveSupport::TestCase
 
   test "a distil tried again after 10 minutes is charged again" do
     travel_to Time.utc(2026, 12, 15, 12)
+    @today = Date.current
     count("distil-1", TurnCap.distil)
     travel 11.minutes
 
