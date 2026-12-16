@@ -13,9 +13,9 @@ class AdapterPicksTest {
     }
 
     @Test
-    fun theCloneNoteSaysWhatTheListingMustSayAndThatPinPairedOnesWontConnect() {
+    fun theCloneNoteSaysWhatTheListingMustSayAndThatPinPairedOnesWontWork() {
         val note = AdapterPicks.CLONES
-        listOf("\"Bluetooth 4.0\"", "\"BLE\"", "\"works with iPhone\"", "listing", "PIN like 1234", "won't connect").forEach {
+        listOf("Bluetooth 4.0", "BLE", "works with iPhone", "listing", "PIN like 1234", "won't work").forEach {
             assertTrue(it in note, "\"$it\" missing from: $note")
         }
     }

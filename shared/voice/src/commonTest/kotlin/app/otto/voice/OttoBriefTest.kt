@@ -434,13 +434,13 @@ class OttoBriefTest {
     fun theInstructionsAnswerWhereToBuyInThreeSentencesWithoutJargon() {
         assertTrue(
             "Answer where to buy in at most three short sentences, with no technical terms such as GATT, firmware or bench " +
-                "test, other than an adapter's own name and the words a listing shows" in instructions,
+                "test, other than an adapter's own name" in instructions,
             instructions,
         )
         assertTrue(
             "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
-                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too if the listing says Bluetooth 4.0, BLE, or " +
-                "works with iPhone, but they're slower and can miss data, so I don't recommend them.\"" in instructions,
+                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
+                "don't recommend them.\"" in instructions,
             instructions,
         )
         assertFalse("tested" in instructions, instructions)

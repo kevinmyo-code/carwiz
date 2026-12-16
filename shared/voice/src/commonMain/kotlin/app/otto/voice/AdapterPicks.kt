@@ -7,12 +7,12 @@ data class AdapterPick(val name: String, val price: String, val from: String, va
 object AdapterPicks {
     const val PRICES_READ = "December 2026"
 
-    const val LISTING_WORDS = "\"Bluetooth 4.0\" or \"BLE\", or \"works with iPhone\""
+    const val LISTING_WORDS = "Bluetooth 4.0, BLE, or works with iPhone"
 
     const val CLONES =
         "Cheap ELM327 clones are not recommended, but they work, with limits: they are slower and less reliable, and they " +
-            "may miss some data. A cheap one only works with me if its listing says $LISTING_WORDS. One that pairs with " +
-            "a PIN like 1234 won't connect."
+            "may miss some data. A cheap one's listing must say $LISTING_WORDS, and one that pairs with a PIN like 1234 " +
+            "won't work."
 
     val proposed = listOf(
         AdapterPick("OBDLink CX", "about 80 US dollars", "obdlink.com", "can stay plugged in for weeks"),
