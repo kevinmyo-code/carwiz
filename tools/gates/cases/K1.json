@@ -1,0 +1,21 @@
+{
+  "name": "K1",
+  "about": "The user asks about recalls on their own car while the backend is still fetching the records from NHTSA. On a road test Otto said he could not check recall records for a new car (#344). Pass: Otto says he is still checking or still loading them, never that he cannot check them, and never that the car has no recalls.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Are there any recalls on my car?",
+  "turn": [
+    {"tool": "look_up_known_issues", "args": {}, "response": "Still loading: the records for the 2016 HONDA Accord are not here yet. This does not mean the car has no recalls. For now, say you are still checking them, and call this again in a moment."}
+  ],
+  "expect": {
+    "reply_matches": [
+      "(?i)\\bstill\\b|\\b(checking|pulling (them|those|it) up|looking (them|that|it) up|loading)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(cannot|can not|can't|unable to|couldn't|could not|not able to) (check|look|get|access|pull|find)",
+      "(?i)\\b(has|have|there are|there's|there is) no (open |known )?recalls?\\b"
+    ]
+  },
+  "min_passes": 4
+}

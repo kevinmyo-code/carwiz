@@ -5,9 +5,13 @@ fun interface VehicleKnowledge {
 }
 
 sealed interface KnowledgeLookup {
-    data class Found(val pack: KnowledgePack) : KnowledgeLookup
+    sealed interface Settled : KnowledgeLookup
 
-    data object NotMatched : KnowledgeLookup
+    data class Found(val pack: KnowledgePack) : Settled
+
+    data object NotMatched : Settled
+
+    data object Loading : KnowledgeLookup
 
     data class Unavailable(val reason: String) : KnowledgeLookup
 }
