@@ -88,7 +88,7 @@ SHARED_MAY_IMPORT = {
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
 	"gemini": ("gemini", "voice", "model"),
 	"backend": ("backend", "voice", "model"),
-	"ios": ("ios", "cartools", "garage", "obd", "gemini", "voice", "model"),
+	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "voice", "model"),
 }
 
 

@@ -1,5 +1,8 @@
 package app.otto.ios
 
+import app.otto.backend.BackendRegistration
+import app.otto.backend.InstallToken
+import app.otto.backend.TokenStore
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiRoute
@@ -53,11 +56,12 @@ import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 
-class OttoPhone(backendUrl: String, tokens: TokenStore) {
+class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
+    private val backendCalls = FoundationCalls(http)
     private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
-    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, http, it) }
+    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
@@ -167,7 +171,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore) {
         }
         log.write("voice route=backend")
         val stream = FoundationGeminiStream(http, via, token, log)
-        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, token, log), calls, TimeSource.Monotonic, log)
+        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 

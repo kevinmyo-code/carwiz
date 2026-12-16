@@ -7,6 +7,7 @@ kotlin {
         target.binaries.framework {
             baseName = "OttoShared"
             isStatic = true
+            export(project(":shared:backend"))
             export(project(":shared:model"))
             export(project(":shared:voice"))
         }
@@ -14,6 +15,7 @@ kotlin {
 
     sourceSets {
         iosMain.dependencies {
+            api(project(":shared:backend"))
             api(project(":shared:model"))
             api(project(":shared:voice"))
             implementation(project(":shared:cartools"))
