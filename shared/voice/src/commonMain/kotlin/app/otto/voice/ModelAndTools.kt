@@ -58,7 +58,7 @@ class ModelAndTools(
         tidyConversation()
         val heard = heardConversation()
         val live = LiveBlock.of(tools.live())
-        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live)?.cue))
+        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
     }
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
@@ -80,7 +80,7 @@ class ModelAndTools(
         val fromUser = turn !is ModelMessage.AppNoticed
         answering = turn
         val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
-        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive) }
+        cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive, tools.car(), tools.adapter()) }
         conversation += turn
         if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
@@ -120,6 +120,10 @@ class ModelAndTools(
             } catch (trouble: VendorTrouble) {
                 if (confirming == null) throw trouble
                 return true
+            }
+            if (calls.isEmpty() && round < MAX_ROUNDS && SaveClaim.unbacked(conversation)) {
+                conversation += SaveClaim.NOTHING_SAVED.also { say(LINE_BREAK, Tone.Advisor) }
+                continue
             }
             if (calls.isEmpty()) return true
             conversation += calls.map { ModelMessage.ToolCalled(it) }

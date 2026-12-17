@@ -22,7 +22,7 @@ internal object SetupReport {
     fun codeWords(codes: List<CarCode>?): String = when {
         codes == null -> "Its trouble codes could not be read in this scan."
         codes.isEmpty() -> "No trouble codes are stored."
-        else -> codes.joinToString("; ", "Trouble codes: ", ".") { "${it.code} (${it.meaning})" }
+        else -> "Trouble codes: ${ScanFacts.codesSaid(codes)}."
     }
 
     private fun stopWords(stop: SetupStop): String =
