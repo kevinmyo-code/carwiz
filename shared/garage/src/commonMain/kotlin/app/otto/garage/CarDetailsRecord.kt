@@ -26,7 +26,7 @@ internal data class DecodeRecord(
     val cylinders: Int? = null,
     val engineCode: String? = null,
     val induction: String? = null,
-    val engineFamily: String? = null,
+    val engineName: String? = null,
     val electricMotor: Boolean = false,
     val fuel: String? = null,
     val build: BuildRecord? = null,
@@ -44,7 +44,7 @@ internal data class DecodeRecord(
     private fun decodedDetails(): CarDetails? {
         val induction = induction?.let { inductionNamed(it) ?: return null }
         val build = build?.let { it.build() ?: return null } ?: Build.None
-        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, engineFamily, electricMotor), fuelNamed(fuel), build)
+        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, engineName, electricMotor), fuelNamed(fuel), build)
     }
 
     private fun decodeWarnings(): Set<DecodeWarning>? {
@@ -69,7 +69,7 @@ internal data class DecodeRecord(
                     cylinders = engine.cylinders,
                     engineCode = engine.code,
                     induction = engine.induction,
-                    engineFamily = engine.family,
+                    engineName = engine.name,
                     electricMotor = engine.electricMotor,
                     fuel = fuel?.name,
                     build = BuildRecord.of(build),
@@ -91,7 +91,7 @@ internal data class ToldRecord(
     val cylinders: Int? = null,
     val engineCode: String? = null,
     val induction: String? = null,
-    val engineFamily: String? = null,
+    val engineName: String? = null,
     val electricMotor: Boolean = false,
     val fuel: String? = null,
     val build: BuildRecord? = null,
@@ -100,13 +100,13 @@ internal data class ToldRecord(
         val known = fuel?.let { fuelNamed(it) ?: return null }
         val induction = induction?.let { inductionNamed(it) ?: return null }
         val build = build?.let { it.build() ?: return null } ?: Build.None
-        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, engineFamily, electricMotor), known, build)
+        return CarDetails(make, model, year, engineOf(liters, cylinders, engineCode, induction, engineName, electricMotor), known, build)
     }
 
     companion object {
         fun of(details: CarDetails) = with(details) {
             val engine = EngineFields.of(engine)
-            ToldRecord(make, model, year, engine.liters, engine.cylinders, engine.code, engine.induction, engine.family, engine.electricMotor, fuel?.name, BuildRecord.of(build))
+            ToldRecord(make, model, year, engine.liters, engine.cylinders, engine.code, engine.induction, engine.name, engine.electricMotor, fuel?.name, BuildRecord.of(build))
         }
     }
 }
@@ -116,7 +116,7 @@ private data class EngineFields(
     val cylinders: Int?,
     val code: String?,
     val induction: String?,
-    val family: String?,
+    val name: String?,
     val electricMotor: Boolean,
 ) {
     companion object {
@@ -127,16 +127,16 @@ private data class EngineFields(
                 combustion?.cylinders,
                 combustion?.code,
                 combustion?.induction?.name,
-                combustion?.family,
+                combustion?.name,
                 engine == Engine.ElectricMotor,
             )
         }
     }
 }
 
-private fun engineOf(liters: Double?, cylinders: Int?, code: String?, induction: Induction?, family: String?, electricMotor: Boolean): Engine? = when {
+private fun engineOf(liters: Double?, cylinders: Int?, code: String?, induction: Induction?, name: String?, electricMotor: Boolean): Engine? = when {
     electricMotor -> Engine.ElectricMotor
-    liters != null -> Engine.Combustion(liters, cylinders, code, induction, family)
+    liters != null -> Engine.Combustion(liters, cylinders, code, induction, name)
     else -> null
 }
 

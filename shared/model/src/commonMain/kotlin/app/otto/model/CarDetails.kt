@@ -30,11 +30,11 @@ sealed interface Engine {
         val cylinders: Int?,
         val code: String? = null,
         val induction: Induction? = null,
-        val family: String? = null,
+        val name: String? = null,
     ) : Engine {
         override fun orElse(other: Engine?): Engine {
             if (other !is Combustion || other.liters != liters) return this
-            return Combustion(liters, cylinders ?: other.cylinders, code ?: other.code, induction ?: other.induction, family ?: other.family)
+            return Combustion(liters, cylinders ?: other.cylinders, code ?: other.code, induction ?: other.induction, name ?: other.name)
         }
     }
 
@@ -43,7 +43,21 @@ sealed interface Engine {
     }
 }
 
-enum class Induction { Turbocharged, Supercharged, Twincharged }
+enum class Induction {
+    Turbocharged,
+    Supercharged,
+    Twincharged,
+    ;
+
+    companion object {
+        fun of(turbo: Boolean, supercharged: Boolean): Induction? = when {
+            turbo && supercharged -> Twincharged
+            turbo -> Turbocharged
+            supercharged -> Supercharged
+            else -> null
+        }
+    }
+}
 
 enum class Fuel {
     Gasoline,

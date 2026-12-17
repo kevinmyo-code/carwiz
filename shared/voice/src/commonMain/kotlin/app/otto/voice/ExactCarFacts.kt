@@ -57,7 +57,7 @@ internal object ExactCarFacts {
         Engine.ElectricMotor -> "electric motor"
         is Engine.Combustion -> listOfNotNull(
             "${engine.liters} L engine" + (engine.cylinders?.let { " with $it cylinders" } ?: ""),
-            engine.family?.let { "the $it engine family" },
+            engine.name?.let { "called $it" },
             engine.code?.let { "engine code $it" },
             engine.induction?.let(inductionWords::getValue),
         ).joinToString(", ")

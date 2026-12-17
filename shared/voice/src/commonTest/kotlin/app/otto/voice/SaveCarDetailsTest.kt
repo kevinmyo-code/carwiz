@@ -255,23 +255,23 @@ class SaveCarDetailsTest {
     }
 
     @Test
-    fun aTwinTurboEngineKeepsItsTurboAndItsFamilyName() = runTest {
-        val result = save("engine_liters" to "3.5", "cylinders" to "6", "engine_induction" to "Turbocharged", "engine_name" to " EcoBoost ")
-        assertEquals(Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, family = "EcoBoost"), book.saved.single().details.engine)
-        assertEquals("Saved engine 3.5 L with 6 cylinders turbocharged EcoBoost.", result)
+    fun aTwinTurboEngineKeepsItsNameAndItsTurbo() = runTest {
+        val result = save("engine_liters" to "3.5", "cylinders" to "6", "engine_name" to " twin turbo EcoBoost ")
+        assertEquals(Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, name = "twin turbo EcoBoost"), book.saved.single().details.engine)
+        assertEquals("Saved engine 3.5 L with 6 cylinders twin turbo EcoBoost.", result)
     }
 
     @Test
-    fun aTurboOrEngineNameWithoutAnEngineSizeIsNotSaved() = runTest {
-        assertEquals(
-            "Nothing was saved. Not understood, so not saved: engine_induction without engine_liters, engine_name without engine_liters.",
-            save("engine_induction" to "Turbocharged", "engine_name" to "EcoBoost"),
-        )
+    fun anEngineNameSaysWhichChargerItHas() = runTest {
+        save("engine_liters" to "6.2", "engine_name" to "Supercharged Hellcat")
+        save("engine_liters" to "1.4", "engine_name" to "TSI Twincharger")
+        save("engine_liters" to "5.7", "engine_name" to "Hemi")
+        assertEquals(listOf(Induction.Supercharged, Induction.Twincharged, null), book.saved.map { (it.details.engine as Engine.Combustion).induction })
     }
 
     @Test
-    fun anInductionOttoDoesNotKnowIsNotSaved() = runTest {
-        assertEquals("Saved engine 2.0 L. Not understood, so not saved: engine_induction \"turbo\".", save("engine_liters" to "2.0", "engine_induction" to "turbo"))
+    fun anEngineNameWithoutAnEngineSizeIsNotSaved() = runTest {
+        assertEquals("Nothing was saved. Not understood, so not saved: engine_name without engine_liters.", save("engine_name" to "EcoBoost"))
     }
 
     @Test
@@ -303,7 +303,7 @@ class SaveCarDetailsTest {
     fun theToolDeclaresEveryDetailItReadsAndRequiresNone() {
         val parameters = OttoTool.SaveCarDetails.parameters(Units.UsCustomary)
         assertEquals(
-            listOf("make", "model", "year", "engine_liters", "cylinders", "engine_induction", "engine_name", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
+            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known", "engine_name"),
             parameters.map { it.name },
         )
         assertEquals(emptyList(), parameters.filter { it.required })

@@ -35,8 +35,7 @@ internal object SavedDetailWords {
         Engine.ElectricMotor -> "electric motor"
         is Engine.Combustion -> listOfNotNull(
             "${(engine.liters * 10).roundToInt() / 10.0} litre" + engine.cylinders?.let { " $it-cylinder" }.orEmpty(),
-            engine.induction?.let(ExactCarFacts.inductionWords::getValue),
-            engine.family,
+            engine.name ?: engine.induction?.let(ExactCarFacts.inductionWords::getValue),
         ).joinToString(" ")
     }
 }

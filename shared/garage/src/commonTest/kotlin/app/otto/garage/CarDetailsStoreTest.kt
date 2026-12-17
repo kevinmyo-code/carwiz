@@ -50,8 +50,8 @@ class CarDetailsStoreTest {
     }
 
     @Test
-    fun aToldTurboAndEngineFamilyComeBackAfterARestart() = runTest {
-        val engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, family = "EcoBoost")
+    fun aToldTurboAndEngineNameComeBackAfterARestart() = runTest {
+        val engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, name = "twin turbo EcoBoost")
         val car = corolla(null).copy(told = CarDetails("Ford", "F-150", 2016, engine, Fuel.Gasoline))
         assertEquals(car, roundTrip(car))
     }

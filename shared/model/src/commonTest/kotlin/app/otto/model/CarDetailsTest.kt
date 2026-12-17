@@ -27,9 +27,9 @@ class CarDetailsTest {
 
     @Test
     fun anEngineOfTheSameSizeFillsItsBlankPartsFromTheOther() {
-        val told = CarDetails.None.copy(engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, family = "EcoBoost"))
+        val told = CarDetails.None.copy(engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, name = "twin turbo EcoBoost"))
         val fromVin = CarDetails.None.copy(engine = Engine.Combustion(3.5, null, code = "GTDI"))
-        assertEquals(Engine.Combustion(3.5, 6, "GTDI", Induction.Turbocharged, "EcoBoost"), told.orElse(fromVin).engine)
+        assertEquals(Engine.Combustion(3.5, 6, "GTDI", Induction.Turbocharged, "twin turbo EcoBoost"), told.orElse(fromVin).engine)
     }
 
     @Test
