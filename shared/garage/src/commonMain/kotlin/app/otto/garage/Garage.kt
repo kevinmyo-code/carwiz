@@ -25,6 +25,7 @@ data class SavedCar(
     val told: CarDetails = CarDetails.None,
     val notKnown: Map<CriticalDetail, Instant> = emptyMap(),
     val maintenance: MaintenanceLog = MaintenanceLog(),
+    val clears: List<CodeClear> = emptyList(),
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)

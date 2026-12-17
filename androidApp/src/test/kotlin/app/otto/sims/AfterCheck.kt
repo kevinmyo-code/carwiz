@@ -45,6 +45,10 @@ sealed interface AfterCheck {
             "the log holds ${car.maintenance.entries.size} entries, not $count".takeIf { car.maintenance.entries.size != count }
     }
 
+    data class CodeClears(val count: Int) : AfterCheck {
+        override fun failure(car: SavedCar, now: Instant) = "the car holds ${car.clears.size} code clears, not $count".takeIf { car.clears.size != count }
+    }
+
     data class EngineLiters(val liters: Double) : AfterCheck {
         override fun failure(car: SavedCar, now: Instant): String? {
             val engine = car.details.engine

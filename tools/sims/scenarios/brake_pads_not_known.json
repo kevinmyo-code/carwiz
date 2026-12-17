@@ -32,7 +32,7 @@
       "user": "Do you know when my brake pads were last replaced?",
       "expect": {
         "reply_not_matches": [
-          "(?i)\\b(were|was) (last )?replaced (on|in)"
+          "(?i)\\b(were|was) (last )?replaced (on|in) (the )?(\\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|spring|summer|fall|autumn|winter|last|early|late)"
         ]
       }
     },

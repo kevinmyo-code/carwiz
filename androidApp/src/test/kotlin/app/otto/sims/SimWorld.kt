@@ -94,6 +94,7 @@ class SimWorld(private val scenario: SimScenario) {
         Clock.System::now,
         { ZONE },
         ownCar = { saved.garage.value?.ownCar },
+        clearing = watch.clearing,
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {

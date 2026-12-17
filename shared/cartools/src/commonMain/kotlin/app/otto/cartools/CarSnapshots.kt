@@ -5,6 +5,7 @@ import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
 import app.otto.garage.decodePending
+import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
 import app.otto.garage.scanHistory
@@ -35,6 +36,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
+        lastClear = car.lastClear?.let(::lastClear),
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id)
     val latest = car.scans.last()

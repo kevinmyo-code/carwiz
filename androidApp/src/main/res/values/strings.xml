@@ -74,6 +74,9 @@
     <string name="maintenance">Maintenance</string>
     <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
     <string name="maintenance_about">About %1$s</string>
+    <string name="codes_cleared">Codes cleared</string>
+    <string name="codes_came_back">Codes cleared, some came back</string>
+    <string name="clear_unconfirmed">Codes clear sent, not confirmed</string>
     <string name="service_oil_change">Oil change</string>
     <string name="service_tire_rotation">Tire rotation</string>
     <string name="service_brake_pads">Brake pads</string>
