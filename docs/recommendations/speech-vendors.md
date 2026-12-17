@@ -28,6 +28,20 @@ A bench from Kevin's laptop, straight to Gemini with no relay, timed 20 sentence
 
 Otto now speaks with `gemini-3.8-flash-lite-tts`. It takes the same voice, the tone style, and 24 kHz PCM. Its price was not found on Google's pricing page on 2026-12-17.
 
+## 2026-12-17: the model's first token
+
+On a phone run on 2026-12-17, the live-call model's first token took a median of 906 ms on the phone (measured). The relay's log split it: Gemini took 631 ms, the relay's own work 13 ms, and the trip between phone and relay about 190 ms. Two of seven turns spiked to 1,236 ms and 1,796 ms, and both spikes were Gemini's (measured).
+
+Three levers were tried from Kevin's laptop with `tools/bench/turn_first_token.py` and saved nothing (measured):
+
+| Lever | Standard | With the lever |
+| --- | --- | --- |
+| Priority inference, `service_tier: priority` | 665 ms median | 706 ms. Gemini sent no `x-gemini-service-tier` header. |
+| Warm implicit prompt cache | 616 ms, nothing cached | 597 ms, 2,013 of 5,240 tokens cached |
+| Upload size to the relay, 1 KB against 44 KB | 53 ms | 66 ms |
+
+A hedged second request for a slow model call was built and dropped. Kevin chose on 2026-12-17 to leave the model stage as it is.
+
 ## What Otto measures today
 
 These numbers come from the phone and relay logs of 2026-12-12, over the Rails relay in `us-east-2`. They are per turn. The ranges were supplied with the task for this page and are not recorded in the repository. The [evidence on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns on a Samsung A25.
