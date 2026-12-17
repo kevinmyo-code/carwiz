@@ -19,6 +19,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 - Quote the owner only for a deliberate ruling.
 - Never force-push `dev` or `master`, and never delete them.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
+- Do not run the Gemini gates or call simulations for each pull request. The owner ruled on 2026-12-17 that they run in bulk about every two days, to keep testing spend low. See [the cost rule](tools/gates/README.md#cost).
 
 ## How we build
 
