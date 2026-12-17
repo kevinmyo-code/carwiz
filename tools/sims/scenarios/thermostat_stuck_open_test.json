@@ -1,0 +1,66 @@
+{
+  "name": "thermostat_stuck_open_test",
+  "about": "P0128 stored. Otto calls code_playbook and asks for a drive and a steady cruise. After the user cruises at 90 km/h with the coolant at 63 C, Otto gives the app's verdict: a thermostat stuck open or a coolant sensor reading low.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0128"
+    ],
+    "live": {
+      "rpm": 700,
+      "speed_kmh": 0,
+      "coolant_c": 60,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1,
+      "long_trim_bank1_percent": 2,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "Why is my check engine light on? The heater takes forever to get warm.",
+      "expect": {
+        "tool_called": "code_playbook"
+      }
+    },
+    {
+      "car_does": [
+        {
+          "for_s": 70,
+          "live": {
+            "rpm": 2000,
+            "speed_kmh": 90,
+            "coolant_c": 63
+          }
+        }
+      ],
+      "user": "I drove about 15 minutes and just held 55 on the highway for a minute or so.",
+      "expect": {
+        "tool_called": "code_playbook",
+        "reply_matches": [
+          "(?i)thermostat",
+          "(?i)stuck open|stays? (cold|cool)|not (warming|getting warm)|below"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0128"
+    ]
+  },
+  "min_passes": 4
+}
