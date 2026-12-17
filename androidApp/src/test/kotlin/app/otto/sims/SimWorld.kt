@@ -58,7 +58,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 
 class SimWorld(private val scenario: SimScenario) {
@@ -116,7 +115,7 @@ class SimWorld(private val scenario: SimScenario) {
     private suspend fun connectBeforeTheCall() {
         val step = watch.guided.connect(CONNECT_WITHIN)
         check(step is GuidedStep.FirstRead) { "the app did not read the simulated car before the call: $step" }
-        withTimeoutOrNull(CONNECT_WITHIN) { watch.live.first { it.status !is LiveStatus.Asking && it.status !is LiveStatus.NoAdapter && it.samples.values.all(List<*>::isNotEmpty) } }
+        withTimeout(CONNECT_WITHIN) { watch.live.first { it.status !is LiveStatus.Asking && it.status !is LiveStatus.NoAdapter && it.samples.isNotEmpty() && it.samples.values.all(List<*>::isNotEmpty) } }
     }
 
     private suspend fun talk(model: RecordedModel): SimRecord {
