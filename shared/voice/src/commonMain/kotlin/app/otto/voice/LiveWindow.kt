@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
 
 sealed interface LivePoint {
     val at: ComparableTimeMark
@@ -28,4 +29,4 @@ sealed interface LiveState {
     data class Sampling(val notSupported: List<String>) : LiveState
 }
 
-data class LiveWindow(val at: ComparableTimeMark, val state: LiveState, val series: List<LiveSeries>)
+data class LiveWindow(val at: ComparableTimeMark, val state: LiveState, val series: List<LiveSeries>, val sweepTook: Duration = Duration.ZERO)

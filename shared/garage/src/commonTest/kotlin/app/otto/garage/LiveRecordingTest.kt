@@ -81,6 +81,15 @@ class LiveRecordingTest {
     }
 
     @Test
+    fun theCallKeepsHowLongTheLastSweepTook() = runTest {
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("010C" to 2.seconds))
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(2.seconds, watch.live.value.sweepTook)
+    }
+
+    @Test
     fun aWallClockChangeMidCallKeepsTheCadenceAndTheAgesOfTheSamples() = runTest {
         val watch = connectedWatch()
         callUp.value = true

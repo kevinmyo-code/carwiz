@@ -4,6 +4,7 @@ import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
 
 data class LiveSample(val at: ComparableTimeMark, val reading: Reading<Double>)
 
@@ -20,6 +21,7 @@ data class CallLive(
     val status: LiveStatus,
     val samples: Map<LivePid, List<LiveSample>>,
     val oxygenSensors: OxygenSensorLayout = OxygenSensorLayout.Unknown,
+    val sweepTook: Duration = Duration.ZERO,
 ) {
     companion object {
         val Off = CallLive(LiveStatus.NoCall, emptyMap())

@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -21,6 +22,14 @@ class CallCardsTest {
         cards.ottoSaid("You have P0420. It means the engine is about to explode.", 0, CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
         assertEquals(catalyst, cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCodeTheCarHoldsOnlyAsPendingShowsAPendingCard() {
+        val pending = gtiWithACatalystCode.copy(codes = listOf(CarCode("P0420", catalyst.meaning, pendingOnly = true)))
+        val cards = CallCards()
+        cards.ottoSaid("P0420 is pending.", 0, CarOnCall(pending, CardOwner.of(pending)))
+        assertEquals(catalyst.copy(pendingOnly = true), cards.deck.value.shown)
     }
 
     @Test
@@ -61,6 +70,13 @@ class CallCardsTest {
     fun aGaugeWhoseNewestValueIsStaleReadsAsNotRead() {
         assertEquals(GaugeReading.NotRead, GaugeLook.of(sampling.copy(at = secondsIn(20)), "coolant temperature"))
         assertEquals("92", (GaugeLook.of(sampling.copy(at = secondsIn(14)), "coolant temperature") as GaugeReading.Read).value)
+    }
+
+    @Test
+    fun aSlowSweepWaitsTwoSweepsLongerBeforeAValueReadsAsNotRead() {
+        val slow = sampling.copy(at = secondsIn(20), sweepTook = 3.seconds)
+        assertEquals("92", (GaugeLook.of(slow, "coolant temperature") as GaugeReading.Read).value)
+        assertEquals(GaugeReading.NotRead, GaugeLook.of(slow.copy(at = secondsIn(21)), "coolant temperature"))
     }
 
     @Test

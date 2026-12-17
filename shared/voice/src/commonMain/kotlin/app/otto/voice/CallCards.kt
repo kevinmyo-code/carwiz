@@ -12,9 +12,11 @@ class CallCards {
     val deck: StateFlow<CardDeck> = held.asStateFlow()
 
     private var codes = HeardCodes.TurnStart
+    private var gaugeThisTurn = false
 
     fun turnStarted() {
         codes = HeardCodes.TurnStart
+        gaugeThisTurn = false
     }
 
     fun ottoSaid(words: String, from: Int, on: CarOnCall) = settle { deck -> codes.said(deck, words, from, on) }
@@ -33,8 +35,16 @@ class CallCards {
     }
 
     fun toolRan(call: ModelEvent.ToolCall, live: LiveWindow, words: String) {
-        if (call.name !in READS_LIVE) return
+        if (call.name in READS_LIVE) showGauge(live, words)
+    }
+
+    fun answeredFromLive(live: LiveWindow, words: String) {
+        if (!gaugeThisTurn && live.state is LiveState.Sampling) showGauge(live, words)
+    }
+
+    private fun showGauge(live: LiveWindow, words: String) {
         val series = GaugeLook.named(live, words) ?: return
+        gaugeThisTurn = true
         held.update { it.showing(CallCard.Gauge(series.name, GaugeLook.of(live, series.name))) }
     }
 

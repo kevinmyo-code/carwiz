@@ -41,6 +41,19 @@ class CardTurnTest {
     }
 
     @Test
+    fun aLiveAnswerGivenWithoutTheToolShowsTheGaugeTheUserAskedAbout() = runTest {
+        answerer(listOf(ModelEvent.Text("It reads 92 degrees, right where it should be."))).answer(ModelMessage.UserSaid("What's my coolant temp now?")).words()
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+    }
+
+    @Test
+    fun aLiveAnswerShowsOneGaugeWhenTheToolAlsoRan() = runTest {
+        val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
+        answerer(listOf(summarize), listOf(ModelEvent.Text("It held steady."))).answer(ModelMessage.UserSaid("How was the coolant temperature?")).words()
+        assertEquals(1, cards.deck.value.shows)
+    }
+
+    @Test
     fun smallTalkShowsNoCard() = runTest {
         answerer(listOf(ModelEvent.Text("Any time. Drive safe."))).answer(ModelMessage.UserSaid("Thanks, Otto.")).words()
         assertEquals(emptyList(), cards.deck.value.cards)

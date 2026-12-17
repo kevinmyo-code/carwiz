@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 sealed interface CallCard {
     val subject: String
 
-    data class TroubleCode(val code: String, val meaning: String) : CallCard {
+    data class TroubleCode(val code: String, val meaning: String, val pendingOnly: Boolean = false) : CallCard {
         override val subject: String get() = code
     }
 

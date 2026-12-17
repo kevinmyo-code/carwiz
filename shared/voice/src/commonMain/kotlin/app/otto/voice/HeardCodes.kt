@@ -20,7 +20,7 @@ internal data class HeardCodes(
         val withoutUnheard = unheard.fold(deck, CardDeck::without)
         val fresh = ours.zip(now).flatMap { (before, after) -> after.shown.filterNot { it in before.shown } }
         val newlyAdded = fresh.map { it.code }.filter { code -> withoutUnheard.cards.none { it is CallCard.TroubleCode && it.subject == code } }
-        val shown = fresh.fold(withoutUnheard) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning)) }
+        val shown = fresh.fold(withoutUnheard) { next, code -> next.showing(CallCard.TroubleCode(code.code, code.meaning, code.pendingOnly)) }
         return shown to copy(said = now, added = added - unheard + newlyAdded)
     }
 

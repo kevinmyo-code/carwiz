@@ -5,4 +5,5 @@ enum class CutReason(val wire: String) {
     BargeIn("barge_in"),
     Typed("typed"),
     Hold("hold"),
+    HangUp("hang_up"),
 }

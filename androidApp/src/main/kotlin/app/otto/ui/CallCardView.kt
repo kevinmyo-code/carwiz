@@ -50,7 +50,7 @@ private fun CardFrame(label: String, source: String, modifier: Modifier, content
 private fun TroubleCodeCard(card: CallCard.TroubleCode, modifier: Modifier) {
     CardFrame(stringResource(R.string.card_code_label), stringResource(R.string.card_from_the_car), modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.near), verticalAlignment = Alignment.CenterVertically) {
-            Icon(OttoIcons.Engine, contentDescription = null, tint = OttoTheme.colors.fault, modifier = Modifier.size(codeGlyph))
+            Icon(OttoIcons.Engine, contentDescription = null, tint = if (card.pendingOnly) OttoTheme.colors.ink else OttoTheme.colors.fault, modifier = Modifier.size(codeGlyph))
             Text(card.code.uppercase(), style = OttoTheme.type.code.copy(fontSize = 28.sp, lineHeight = 32.sp), color = OttoTheme.colors.ink)
         }
         Text(card.meaning, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)

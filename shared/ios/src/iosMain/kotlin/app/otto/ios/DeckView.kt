@@ -10,7 +10,7 @@ class DeckView internal constructor(val cards: List<CardView>, val front: Int, v
 
 sealed class CardView
 
-class CodeCardView internal constructor(val code: String, val meaning: String) : CardView()
+class CodeCardView internal constructor(val code: String, val meaning: String, val pendingOnly: Boolean) : CardView()
 
 class GaugeCardView internal constructor(val name: String, val reading: GaugeView) : CardView()
 
@@ -30,7 +30,7 @@ object GaugeNotReadView : GaugeView()
 object GaugeEndedView : GaugeView()
 
 private fun cardView(card: CallCard): CardView = when (card) {
-    is CallCard.TroubleCode -> CodeCardView(card.code, card.meaning)
+    is CallCard.TroubleCode -> CodeCardView(card.code, card.meaning, card.pendingOnly)
     is CallCard.Gauge -> GaugeCardView(card.name, gaugeView(card.reading))
 }
 

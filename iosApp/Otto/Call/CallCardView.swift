@@ -12,7 +12,7 @@ struct CallCardView: View {
                 OttoText(source, .small, color: OttoColors.muted)
             }
             switch card {
-            case let .code(code, meaning): CodeFace(code: code, meaning: meaning)
+            case let .code(code, meaning, pendingOnly): CodeFace(code: code, meaning: meaning, pendingOnly: pendingOnly)
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
             }
         }
@@ -39,12 +39,13 @@ struct CallCardView: View {
 private struct CodeFace: View {
     let code: String
     let meaning: String
+    let pendingOnly: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             HStack(spacing: OttoSpace.near) {
                 Punched(icon: .engine, size: CodeFace.glyph)
-                    .foregroundStyle(OttoColors.fault)
+                    .foregroundStyle(pendingOnly ? OttoColors.ink : OttoColors.fault)
                 OttoText(code.uppercased(), OttoType.code.sized(28, line: 32))
             }
             OttoText(meaning, .heading)

@@ -10,6 +10,7 @@ import app.otto.garage.notKnownDetails
 import app.otto.garage.scanHistory
 import app.otto.model.Units
 import app.otto.obd.CarScan
+import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
@@ -58,7 +59,7 @@ private fun meaning(meaning: CodeMeaning): String = when (meaning) {
 }
 
 internal fun CarScan.codesForOtto(): List<CarCode>? =
-    activeCodes().map { carCode(it.code) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
+    activeCodes().map { carCode(it.code).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
 
 private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 
