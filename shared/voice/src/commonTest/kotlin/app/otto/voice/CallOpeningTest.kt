@@ -326,7 +326,7 @@ class CallOpeningTest {
     fun withNoCarNamedAndNothingToAskOttoMayPickUpWithAQuestionAndSaysNothingMore() = runTest {
         val offer = Clip("pickup_offer", "Otto here. How can I help?")
         val clips = FakeClipLibrary(FakeClipLibrary.recorded + (ClipKind.Pickup to listOf(offer)))
-        val call = Call(this, gtiWithACatalystCode.copy(car = " "), anAnswer, clips = clips)
+        val call = Call(this, gtiWithACatalystCode.copy(called = null), anAnswer, clips = clips)
         call.coordinator.call()
         assertEquals(listOf(otto(offer.words), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
     }
