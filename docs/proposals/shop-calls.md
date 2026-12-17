@@ -353,7 +353,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 
 1. **A business behind Otto.** Kevin has none today. Tier 1 and tester calls work without one. Will Kevin form one before tier 2 opens to the public?
 2. **A lawyer.** Tier 2 cannot reach a stranger's shop without one. Is a telecom lawyer in the budget?
-3. **The voice on the shop leg.** The plan starts with the cascade. If the phone-line test fails it, may the server use the Gemini Live API for shop calls only?
+3. **The voice on the shop leg.** The plan starts with the cascade. If the phone-line test fails it, may the server use the Gemini Live API for shop calls only? Kevin answered on 2026-12-17: stay on the cascade, because Live costs too much. See [the Live bench](../recommendations/live-vs-cascade.md).
 4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?

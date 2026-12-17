@@ -1,6 +1,10 @@
 # Gemini Live against Otto's cascade
 
-Kevin asked on 2026-12-17 whether Gemini Live would serve Otto better than the cascade, for the user's own calls and for the planned [shop calls](../proposals/shop-calls.md). This page reports one bench run of both on the same turns, and gives a recommendation for each use. Nothing here is decided. Otto's own calls stay on the cascade, as Kevin ruled on 2026-12-11, until he rules otherwise.
+Kevin asked on 2026-12-17 whether Gemini Live would serve Otto better than the cascade, for the user's own calls and for the planned [shop calls](../proposals/shop-calls.md). This page reports one bench run of both on the same turns, and gives a recommendation for each use.
+
+> Ruling, 2026-12-17 (Kevin): stay on the cascade, for Otto's own calls and for shop calls, because Live costs too much.
+
+The shop calls plan therefore keeps the cascade first. The recommendations below record what the bench showed, for a later look if Live's price drops.
 
 ## What was compared
 
