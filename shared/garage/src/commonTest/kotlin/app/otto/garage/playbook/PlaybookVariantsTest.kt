@@ -88,9 +88,10 @@ class PlaybookVariantsTest {
 
     @Test
     fun anEarlyEcoBoostWithAMisfireGetsFordsChargeAirCoolerBulletinCitedByItsNumber() {
-        val variant = Playbooks.variantsFor(code("P0305"), car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)).single()
-        assertEquals("Ford TSB 13-8-1", variant.source.said)
-        assertEquals(emptyList(), Playbooks.variantsFor(code("P0301"), car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)))
+        val truck = car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)
+        val bulletins = { code: String -> Playbooks.variantsFor(code(code), truck).map { it.source }.filterIsInstance<Bulletin>() }
+        assertEquals(listOf("Ford TSB 13-8-1"), bulletins("P0305").map { it.said })
+        assertEquals(emptyList(), bulletins("P0301"))
     }
 
     @Test
@@ -110,5 +111,12 @@ class PlaybookVariantsTest {
         assertEquals(listOf(10189792), bulletinsFor("P0420", truck))
         assertEquals(emptyList(), ownerReportsFor("P0420", truck))
         assertEquals(listOf("https://diag.net/discussion/s0znxesjtw4jtpsdgf0xwotfqb"), ownerReportsFor("P0430", car("Ford", "F-150", 2016, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEvoXMisfireGetsThePlugReportButAPlainLancerDoesNot() {
+        val cobb = "https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/557514764/Evolution+X+Spark+Plug+Failure"
+        assertEquals(listOf(cobb), ownerReportsFor("P0302", car("Mitsubishi", "Lancer Evolution", 2012, 2.0)))
+        assertEquals(emptyList(), ownerReportsFor("P0302", car("Mitsubishi", "Lancer", 2012, 2.0)))
     }
 }

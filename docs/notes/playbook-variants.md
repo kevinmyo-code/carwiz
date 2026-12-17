@@ -40,13 +40,16 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 
 ## Owner reports so far
 
-A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above.
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more.
 
 | Car | Codes | Pattern |
 | --- | --- | --- |
 | BMW E46 3 Series sixes, 1999-2006 | P0171, P0174 | Vacuum leaks: intake boot, CCV hoses, DISA O-ring, oil cap seal |
 | Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows |
 | Ford F-150 and Explorer 3.5 EcoBoost, 2011-2020 | P0171, P0174 | Fuel rail pressure sensor reads wrong |
+| BMW E46 3 Series sixes, 1999-2006 | P0128 | Thermostat stuck open |
+| Ford F-150 3.5 EcoBoost, 2011-2020 | P0300 to P0306 | Worn or cracked spark plugs; owners change them near 50,000 miles |
+| Mitsubishi Lancer Evolution X | P0300 to P0304 | Stock plugs fail when overtightened |
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters fail the monitor; Ford converters clear it |
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.

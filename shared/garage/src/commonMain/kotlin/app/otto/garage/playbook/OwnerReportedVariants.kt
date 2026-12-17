@@ -55,4 +55,28 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
             ),
         ),
     ),
+    PlaybookVariant(
+        listOf(CarMatch("BMW", E46_MODELS, 1999..2006), CarMatch("BMW", setOf("3 Series"), 2000..2005)),
+        codes("P0128"),
+        "On E46 sixes, the thermostat sticking open is the usual cause of P0128: slow warm-up, a lukewarm heater, and worse " +
+            "fuel economy. Run the thermostat test. Fix: a new thermostat and gasket, then bleed the cooling system. If it sticks " +
+            "shut instead and the gauge climbs, stop driving at once.",
+        OwnerReports(listOf("https://catatwo.github.io/e46vault/problems/thermostat")),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On the 3.5L EcoBoost, owners trace most misfires to the ignition side, mostly worn or finely cracked spark plugs, and " +
+            "change plugs around 50,000 miles instead of the longer interval. Test: pull the plug of the misfiring cylinder and " +
+            "look for cracks in the porcelain and a worn gap, or swap its coil with another cylinder and see if the misfire moves.",
+        OwnerReports(listOf("https://www.ford-trucks.com/forums/1290565-3-5l-ecoboost-misfires-latest-information.html")),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mitsubishi", setOf("Lancer Evolution", "Lancer Evolution X"), 2008..2015)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304"),
+        "On the Evo X, tuners report the stock spark plugs failing, with the porcelain slipping down inside the plug, which " +
+            "causes a misfire, knock, and very poor running; the plug maker blames overtightening. Test: pull the plug of the " +
+            "misfiring cylinder and look at the porcelain. Fix: new plugs, torqued to the factory 13 ft-lb.",
+        OwnerReports(listOf("https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/557514764/Evolution+X+Spark+Plug+Failure")),
+    ),
 )
