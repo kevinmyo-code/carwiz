@@ -87,6 +87,19 @@ class PlaybookVariantsTest {
     }
 
     @Test
+    fun anEarlyEcoBoostWithAMisfireGetsFordsChargeAirCoolerBulletinCitedByItsNumber() {
+        val variant = Playbooks.variantsFor(code("P0305"), car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)).single()
+        assertEquals("Ford TSB 13-8-1", variant.source.said)
+        assertEquals(emptyList(), Playbooks.variantsFor(code("P0301"), car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun aBulletinIdNamesBothTheMakersNumberAndNhtsa() {
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", Bulletin("Ford", "TSB 21-2087", 10189792).said)
+        assertEquals("Mazda, NHTSA manufacturer communication 10032546", Bulletin("Mazda", null, 10032546).said)
+    }
+
+    @Test
     fun anEcoBoostTruckWithLeanCodesGetsTheRailPressureSensorReport() {
         assertEquals(listOf("https://diag.net/discussion/sej4e9hfyzzfp2kpjcpkkoiqei"), ownerReportsFor("P0174", car("Ford", "F-150", 2015, 3.5, Fuel.Gasoline)))
     }

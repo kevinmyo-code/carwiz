@@ -51,20 +51,8 @@ A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 
-## Candidates for the codes that come next
+## Bulletins for misfire, EVAP, and P0128
 
-These name a code that has no playbook yet. Read each bulletin before writing its variant.
+The misfire, EVAP, and P0128 playbooks landed on 2026-12-17, and these bulletins were read and added: Ford TSB 13-8-1 (2011-2012 3.5 EcoBoost charge air cooler misfire, read on Ford's own service page; no NHTSA id was found for it), Ford TSBs 19-2286 and 19-2384, Mitsubishi 10024797 and TSB-13-13-001REV, Ford 10177705, Mazda 10032546 and 10129576, Acura 10118837, and Chrysler 603111.
 
-| NHTSA id | Car | Codes | What it says |
-| --- | --- | --- | --- |
-| 10058096 | 2011-2013 F-150 EcoBoost | P0300 to P0306 | Misfires on the turbocharged direct injection engines |
-| 10165706 | 2019 F-150 Limited, 3.5 high output | P0300 to P0306 | A wrongly built muffler causes misfire or low power |
-| 10144908 | 2016-2017 F-150 2.7 | P0300 to P0306, P0316 | Oil consumption with smoke and misfire |
-| 10024797 | 2007-2008 Outlander | P0300 to P0306 | Engine computer reprogram for misfire codes and rough idle |
-| 10172186 | 2011-2013 Outlander Sport, Outlander, Lancer | P0300 | False misfire code fixed by software |
-| 10177705, 10198582 | 2015-2020 F-150 2.7 | P0128 and others | Coolant temperature sensor or its wiring |
-| 630973 | 2002 RSX | P0128 | Cooling system code |
-| 10129576 | 2006-2015 MX-5 | P0441, P0442, P0455, P0456 | How to find the EVAP leak, starting at the filler cap |
-| 10032546 | 2006-2007 MX-5 | P0455 | Poor seal between the filler pipe and the cap |
-| 609988 | 1997-2000 Cherokee | P0442, P0455, P0456 | Misdiagnosed leak detection pump |
-| 10118837 | 2011-2013 TSX, 2013 ILX | P0455, P0456 | Fuel cap gasket too stiff to seal |
+Left out, because the summary gives no cause and no fix: Ford 10058096 (2011-2013 EcoBoost misfires), Acura 630973 (2002 RSX P0128), and Chrysler 609988 (1997-2000 Cherokee leak detection pump).

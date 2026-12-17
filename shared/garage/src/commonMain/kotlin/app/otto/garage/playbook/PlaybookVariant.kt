@@ -17,8 +17,13 @@ sealed interface VariantSource {
     val said: String
 }
 
-data class Bulletin(val maker: String, val number: String?, val nhtsaId: Int) : VariantSource {
-    override val said: String get() = "${listOfNotNull(maker, number).joinToString(" ")}, NHTSA manufacturer communication $nhtsaId"
+data class Bulletin(val maker: String, val number: String?, val nhtsaId: Int?) : VariantSource {
+    init {
+        require(number != null || nhtsaId != null) { "a $maker bulletin needs its number or its NHTSA id" }
+    }
+
+    override val said: String
+        get() = listOfNotNull(listOfNotNull(maker, number).joinToString(" "), nhtsaId?.let { "NHTSA manufacturer communication $it" }).joinToString(", ")
 }
 
 data class OwnerReports(val links: List<String>) : VariantSource {
