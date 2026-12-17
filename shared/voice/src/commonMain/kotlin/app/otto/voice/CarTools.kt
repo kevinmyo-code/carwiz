@@ -22,4 +22,8 @@ interface CarTools {
     fun setupDue(trigger: SetupTrigger): Boolean = false
 
     suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = null
+
+    suspend fun clearCheck(): ClearStart = ClearStart.Stopped(ClearStop.NoAdapter)
+
+    suspend fun clearCodes(): ClearOutcome = ClearOutcome.Stopped(ClearStop.NoAdapter)
 }

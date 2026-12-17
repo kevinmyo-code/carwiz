@@ -14,7 +14,7 @@ import kotlinx.datetime.TimeZone
 class LiveInTurnTest {
     private val marks = RecordedMarks()
     private val lines = mutableListOf<String>()
-    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
     private val idle = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0), coolant(7 to 91.6)))
     private val revving = LiveWindow(secondsIn(20), LiveState.Sampling(emptyList()), listOf(engineSpeed(19 to 3100.0), coolant(18 to 92.0)))
     private val noAdapter = LiveWindow(secondsIn(0), LiveState.NoAdapter, emptyList())
@@ -27,7 +27,7 @@ class LiveInTurnTest {
     @Test
     fun everyRoundOfATurnSendsTheSnapshotTakenWhenTheTurnStarted() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle, windowAfter = mapOf("clear_codes" to revving))
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), window = idle, windowAfter = mapOf("reset_light" to revving))
         answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(LiveBlock.of(idle), LiveBlock.of(idle)), model.asked.map { it.live })
     }
@@ -46,7 +46,7 @@ class LiveInTurnTest {
     @Test
     fun aGuessIsKeptWhenOnlyTheLiveValuesChangedAndItsSnapshotServesTheWholeTurn() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle)
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), window = idle)
         val answerer = ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks).apply { turnEnded(TurnEndReason.Early, Duration.ZERO) }, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("clear my codes"))
         delay(200)
@@ -60,7 +60,7 @@ class LiveInTurnTest {
     @Test
     fun eachTurnLogsTheBlockSizeAndTheNewestValuesAgeOnceWithNoValues() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), window = idle)
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), window = idle)
         answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         val logged = lines.filter { it.startsWith("live_in_turn") }
         assertEquals(listOf("live_in_turn chars=${LiveBlock.of(idle).text.length} newest_age_ms=1000 state=sampling"), logged)

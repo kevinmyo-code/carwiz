@@ -1,0 +1,27 @@
+package app.otto.voice
+
+internal enum class PlainYes(private val yeses: Set<String>) {
+    SendFeedback(
+        setOf(
+            "send it", "yes send it", "yeah send it", "yep send it", "please send it", "yes please send it", "sure send it",
+            "okay", "ok", "yup", "send that", "yes send that", "go ahead", "yeah go ahead", "sounds good",
+        ),
+    ),
+    ClearCodes(
+        setOf(
+            "clear it", "clear them", "clear the codes", "yes clear it", "yes clear them", "yeah clear it", "yeah clear them",
+            "please clear them", "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
+        ),
+    ),
+    ;
+
+    fun heard(said: String?): Boolean {
+        val words = said?.let(::spokenWords) ?: return false
+        if (words.any(holdsBack::contains)) return false
+        return ConsultPhrases.isPlainYes(said) || words.joinToString(" ") in yeses
+    }
+
+    private companion object {
+        val holdsBack = setOf("but", "dont", "not", "later", "wait")
+    }
+}

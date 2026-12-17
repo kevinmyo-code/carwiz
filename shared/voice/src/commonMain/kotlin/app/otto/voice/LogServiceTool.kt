@@ -17,7 +17,10 @@ internal object LogServiceTool {
         when (val heard = ServiceArguments.heard(arguments, units, now, zone)) {
             is HeardService.NotUnderstood -> ToolAnswer.Told(heard.parts.joinToString("; ", "Nothing was saved. Not understood: ", "."))
             HeardService.NoTime -> ToolAnswer.Told(
-                with(ServiceArguments) { "Nothing was saved. Send $DONE_ON or $MONTHS_AGO, or $NOT_KNOWN true if the user does not know." },
+                with(ServiceArguments) {
+                    "Nothing was saved: no time was sent. If the user said when, such as today or last month, send it again with " +
+                        "$DONE_ON or $MONTHS_AGO, which is 0 for this month. Ask the user only if they did not say. Send $NOT_KNOWN true if they do not know."
+                },
             )
             is HeardService.NotKnown -> saved(book.notKnown(heard.item), CleanSave.ServiceSkipped(heard.item)) {
                 "Noted that the user does not know or skipped the ${ServiceWords.spoken(heard.item)}. Do not ask about it again in this call."

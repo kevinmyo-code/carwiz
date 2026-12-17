@@ -14,7 +14,8 @@ class UserCuesTest {
     private val noValues = LiveBlock("Live data is not available.", null, LiveState.NoAdapter)
     private val coolantNow = LiveBlock("Live values now: coolant 195 °F, 1 s ago.", 1.seconds, LiveState.Sampling(emptyList()))
 
-    private fun read(said: String, before: List<ModelMessage> = oilAnswered, live: LiveBlock = noValues) = UserCues.read(said, before, live)
+    private fun read(said: String, before: List<ModelMessage> = oilAnswered, live: LiveBlock = noValues) =
+        UserCues.read(said, before, live, gtiClearAfterARepair, AdapterSeen.ConnectedNow("OBDLink CX"))
 
     @Test
     fun eachRepeatPhraseAsksToHearTheLastAnswerAgain() {
@@ -136,7 +137,7 @@ class UserCuesTest {
             ModelMessage.UserSaid("I have no idea."),
             ModelMessage.OttoSaid("No problem. When were the tires last rotated?"),
         )
-        assertNull(read("I have no idea.", quickCheck))
+        assertEquals(UserCue.ServiceSkipped, read("I have no idea.", quickCheck)?.cue)
         assertNull(read("I don't know.", listOf(ModelMessage.UserSaid("I don't know."), ModelMessage.OttoSaid("Okay, I'll skip it."))))
     }
 

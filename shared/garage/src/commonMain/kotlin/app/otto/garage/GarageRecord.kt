@@ -22,6 +22,7 @@ import kotlin.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
@@ -139,6 +140,7 @@ internal data class CarRecord(
     val told: JsonElement? = null,
     val notKnown: JsonElement? = null,
     val maintenance: JsonElement? = null,
+    val clears: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -150,10 +152,11 @@ internal data class CarRecord(
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
         maintenance() ?: MaintenanceLog(),
+        clears().orEmpty(),
     )
 
     fun problems(): List<GarageProblem> =
-        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead())
+        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead())
 
     fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") }
 
@@ -177,6 +180,11 @@ internal data class CarRecord(
     private fun maintenanceNotRead(): GarageProblem.DetailsNotRead? =
         maintenance?.takeIf { maintenance() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
+    private fun clears(): List<CodeClear>? = clears.readOrNull(clearRecords)?.let(CodeClearRecord::clears)
+
+    private fun clearsNotRead(): GarageProblem.DetailsNotRead? =
+        clears?.takeIf { clears() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
     private fun JsonElement?.odometerNotRead(): GarageProblem.DetailsNotRead? =
         this?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
@@ -193,6 +201,7 @@ internal data class CarRecord(
             car.told.takeIf { it != CarDetails.None }?.let { recordJson.encodeToJsonElement(ToldRecord.serializer(), ToldRecord.of(it)) },
             car.notKnown.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(NotKnownRecord.serializer, NotKnownRecord.of(it)) },
             car.maintenance.takeIf { it != MaintenanceLog() }?.let { recordJson.encodeToJsonElement(MaintenanceRecord.serializer(), MaintenanceRecord.of(it)) },
+            car.clears.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(clearRecords, it.map(CodeClearRecord::of)) },
         )
     }
 }
@@ -304,6 +313,8 @@ private fun parseCodes(texts: List<String>): List<DtcCode>? =
     texts.map { DtcCode.parse(it) ?: return null }
 
 private val recordJson = Json { ignoreUnknownKeys = true }
+
+private val clearRecords = ListSerializer(CodeClearRecord.serializer())
 
 private fun odometerElement(reading: OdometerReading): JsonElement = recordJson.encodeToJsonElement(OdometerRecord.serializer(), OdometerRecord.of(reading))
 

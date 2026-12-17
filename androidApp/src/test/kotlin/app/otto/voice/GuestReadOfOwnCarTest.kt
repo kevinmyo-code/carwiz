@@ -68,6 +68,7 @@ class GuestReadOfOwnCarTest {
         now = { now },
         { TimeZone.UTC },
         ownCar = { garage.garage.value?.ownCar },
+        clearing = NoCodeClears,
     )
     private val guestReads = GarageGuestReads(
         GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") },

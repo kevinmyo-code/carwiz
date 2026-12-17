@@ -105,6 +105,7 @@ class PhoneGarage internal constructor(
         Clock.System::now,
         TimeZone::currentSystemDefault,
         ownCar = { saved.garage.value?.ownCar },
+        clearing = watch.clearing,
     )
 
     init {

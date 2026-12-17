@@ -34,6 +34,7 @@ class FakeElmLink(
     var replies: Map<String, String> = healthyCar,
     var dropsOn: String? = null,
     private val slowReplies: SlowReplies? = null,
+    private val afterSent: Map<String, Map<String, String>> = emptyMap(),
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
@@ -45,6 +46,7 @@ class FakeElmLink(
         sent += command
         if (command == dropsOn) drop()
         val reply = "${replies[command] ?: "?"}\r\r>".encodeToByteArray()
+        afterSent[command]?.let { replies = replies + it }
         val takes = slowReplies?.takes?.get(command)
         if (takes != null) {
             slowReplies.scope.launch {
