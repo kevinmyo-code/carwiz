@@ -78,6 +78,19 @@ class SimWorldTest {
     }
 
     @Test
+    fun oxygenSensorsThatSwingTogetherGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is likely worn"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
