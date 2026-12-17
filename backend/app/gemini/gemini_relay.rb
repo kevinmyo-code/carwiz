@@ -65,16 +65,11 @@ class GeminiRelay
   def stream
     body = @request.body.read(BODY_BYTES + 1).to_s
     return reply(:payload_too_large, { error: "request body is larger than #{BODY_BYTES} bytes" }) if body.bytesize > BODY_BYTES
-    upstream = open_upstream("#{@request.path_info}?#{@request.query_string}", body)
+    upstream = GeminiUpstream.shared.stream("#{@request.path_info}?#{@request.query_string}", body, @timing)
     [ upstream.status, { "content-type" => upstream.content_type, "cache-control" => "no-store", **timing_header }, UncorkedBody.new(upstream, @env["puma.socket"]) ]
   end
 
-  def open_upstream(path, body)
-    upstream = GeminiUpstream.shared
-    @leg == :model ? upstream.hedged_stream(path, body, @timing) : upstream.stream(path, body, @timing)
-  end
-
-  def timing_header ={ "server-timing" => @timing.server_timing }
+  def timing_header = { "server-timing" => @timing.server_timing }
 
   def refused(refusal) = reply(refusal.status, refusal.body)
 
