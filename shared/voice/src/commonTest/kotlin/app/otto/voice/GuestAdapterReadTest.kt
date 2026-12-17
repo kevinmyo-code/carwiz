@@ -56,6 +56,7 @@ class GuestAdapterReadTest {
         val told = tools.run(connect, issues).told
         val facts = facts(tools)
         assertTrue("nothing from the read is saved" in told && "P0300" in told, told)
+        assertTrue(told.endsWith("also say what the engine was doing when P0300 set."), told)
         assertTrue("- Guest car (a friend's car, not in the garage): 2019 Chrysler Pacifica 3.6 L, decoded from its VIN; scanned just now, in this call only." in facts, facts)
         assertTrue("- Trouble codes: P0300 (Random/multiple cylinder misfire detected)." in facts, facts)
         assertTrue("- Saved freeze frame: when the car stored P0300, it recorded Engine speed 780 rpm, Coolant temperature 104 °F." in facts, facts)
