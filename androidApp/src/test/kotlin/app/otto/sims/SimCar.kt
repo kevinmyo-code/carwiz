@@ -2,6 +2,17 @@ package app.otto.sims
 
 data class SimFrame(val code: String, val values: Map<SimPid, Double>)
 
+data class SimMisfires(val thisDrive: List<Int>, val lastTen: List<Int>) {
+    init {
+        require(thisDrive.isNotEmpty() && thisDrive.size <= MAX_CYLINDERS) { "misfire counts cover 1 to $MAX_CYLINDERS cylinders" }
+        require(lastTen.size == thisDrive.size) { "last_ten lists one count per cylinder, as this_drive does" }
+    }
+
+    private companion object {
+        const val MAX_CYLINDERS = 12
+    }
+}
+
 data class SimCar(
     val vin: String,
     val stored: List<String>,
@@ -11,6 +22,7 @@ data class SimCar(
     val live: Map<SimPid, List<Double>> = emptyMap(),
     val odometerKm: Double? = null,
     val comesBack: List<String> = emptyList(),
+    val misfires: SimMisfires? = null,
     private val monitorsIncomplete: Boolean = false,
 ) {
     init {
@@ -43,6 +55,7 @@ data class SimCar(
             PENDING -> codesAnswer(PENDING, pending)
             PERMANENT -> codesAnswer(PERMANENT, permanent)
             CLEAR -> listOf(CLEAR + ANSWERED)
+            TESTS -> testsAnswer(request.getOrNull(1) ?: return "?")
             VEHICLE -> vin.takeIf { request.getOrNull(1) == VIN_PID }?.let { listOf(VEHICLE + ANSWERED, VIN_PID, 1) + it.map(Char::code) }
             else -> null
         }
@@ -69,6 +82,20 @@ data class SimCar(
         } ?: return null
         return listOf(FRAME + ANSWERED, pid, 0) + data
     }
+
+    private fun testsAnswer(monitor: Int): List<Int>? {
+        val counts = misfires ?: return null
+        val monitors = (0..counts.thisDrive.size).map { ALL_CYLINDERS + it }.toSet()
+        if (monitor % RANGE == 0) return bitmap(monitor, monitors)?.let { listOf(TESTS + ANSWERED, monitor) + it }
+        if (monitor !in monitors) return null
+        val cylinder = monitor - ALL_CYLINDERS
+        val thisDrive = if (cylinder == 0) counts.thisDrive.sum() else counts.thisDrive[cylinder - 1]
+        val lastTen = if (cylinder == 0) counts.lastTen.sum() else counts.lastTen[cylinder - 1]
+        return listOf(TESTS + ANSWERED) + countRecord(monitor, LAST_TEN_AVERAGE, lastTen) + countRecord(monitor, THIS_DRIVE, thisDrive)
+    }
+
+    private fun countRecord(monitor: Int, test: Int, count: Int): List<Int> =
+        listOf(monitor, test, COUNTS_SCALE, count shr 8, count and 0xFF, 0x00, 0x00, 0xFF, 0xFF)
 
     private fun codesAnswer(service: Int, codes: List<String>): List<Int> = listOf(service + ANSWERED, codes.size) + codes.flatMap(::codeBytes)
 
@@ -102,6 +129,11 @@ data class SimCar(
         const val PENDING = 0x07
         const val PERMANENT = 0x0A
         const val VEHICLE = 0x09
+        const val TESTS = 0x06
+        const val ALL_CYLINDERS = 0xA1
+        const val LAST_TEN_AVERAGE = 0x0B
+        const val THIS_DRIVE = 0x0C
+        const val COUNTS_SCALE = 0x24
         const val VIN_PID = 0x02
         const val READINESS = 0x01
         const val FRAME_CAUSE = 0x02

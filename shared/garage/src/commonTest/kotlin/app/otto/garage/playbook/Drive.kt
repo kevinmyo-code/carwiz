@@ -12,7 +12,13 @@ import kotlin.time.TestTimeSource
 class Drive(private val layout: OxygenSensorLayout = OxygenSensorLayout.Unknown, private val coolant: Double = 90.0) {
     private val sweeps = mutableListOf<Map<LivePid, Double>>()
 
-    fun hold(seconds: Int, rpm: Double, speed: Double = 0.0, values: (second: Int) -> Map<LivePid, Double> = { emptyMap() }): Drive = apply {
+    fun hold(
+        seconds: Int,
+        rpm: Double,
+        speed: Double = 0.0,
+        coolant: Double = this.coolant,
+        values: (second: Int) -> Map<LivePid, Double> = { emptyMap() },
+    ): Drive = apply {
         repeat(seconds) { second ->
             sweeps += mapOf(LivePid.EngineSpeed to rpm, LivePid.VehicleSpeed to speed, LivePid.CoolantTemperature to coolant) + values(second)
         }

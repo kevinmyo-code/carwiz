@@ -15,9 +15,9 @@ data object Catalyst : LiveTest() {
         return if (pairs.isEmpty()) Needs.Blocked(CannotRunWhy.NoOxygenSensorPair) else Needs.Pids(pairs.flatMap { it.pids }.toSet())
     }
 
-    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, layout: OxygenSensorLayout): List<BankFinding> {
+    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding> {
         val steady = runs.getValue(STEADY)
-        return pairsIn(layout, needed).map { pair -> BankFinding(pair.bank, pair.finding(steady), pair.measured(steady)) }
+        return pairsIn(seen.layout, needed).map { pair -> BankFinding(pair.bank, pair.finding(steady), pair.measured(steady)) }
     }
 }
 

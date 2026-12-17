@@ -3,7 +3,7 @@ package app.otto.garage.playbook
 import app.otto.garage.FuelBank
 import kotlin.math.abs
 
-private const val OFF_PERCENT = 10.0
+internal const val OFF_PERCENT = 10.0
 private const val CLEARS_BY_POINTS = 8.0
 
 enum class TrimFinding(override val said: String) : Finding {

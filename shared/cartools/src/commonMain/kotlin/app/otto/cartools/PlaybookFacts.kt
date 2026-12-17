@@ -9,7 +9,10 @@ import app.otto.garage.playbook.FuelTrims
 import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
+import app.otto.garage.playbook.Misfire
+import app.otto.garage.playbook.Preparation
 import app.otto.garage.playbook.Segment
+import app.otto.garage.playbook.Thermostat
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -24,7 +27,7 @@ import app.otto.voice.PlaybookFacts
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 
-internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, live: CallLive, units: Units) = PlaybookFacts(
+internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
     code = code.value,
     meaning = (SaeCodeMeanings.of(code) as? CodeMeaning.Known)?.text,
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
@@ -32,20 +35,25 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, live: CallLive
     fix = playbook.fix,
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,
-    test = playbook.test?.let { guidedTest(it, live, units) },
+    test = playbook.test?.let { test -> result?.let { guidedTest(test, it, live.oxygenSensors, units) } },
 )
 
-private fun guidedTest(test: LiveTest, live: CallLive, units: Units): GuidedTest {
-    val warmAt = coolant(LiveTest.WARM_AT_LEAST_CELSIUS, units)
-    return GuidedTest(test.named(), listOf(TestStep.WarmUp(warmAt)) + test.steps.map(::step), run(test.result(live), warmAt, live.oxygenSensors, units))
+private fun guidedTest(test: LiveTest, result: LiveTestResult, layout: OxygenSensorLayout, units: Units): GuidedTest =
+    GuidedTest(test.named(), listOf(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, run(result, layout, units))
+
+private fun prepare(preparation: Preparation, units: Units): TestStep = when (preparation) {
+    is Preparation.WarmEngine -> TestStep.WarmUp(coolant(preparation.coolantCelsius, units))
+    is Preparation.DriveFirst -> TestStep.DriveFirst(preparation.minutes)
 }
 
 private fun LiveTest.named(): String = when (this) {
     FuelTrims -> "fuel trims at idle and at a parked rpm hold"
     Catalyst -> "catalyst, from the front and rear oxygen sensors"
+    Misfire -> "misfires, from the car's own misfire counts and the fuel trims at idle"
+    Thermostat -> "thermostat, from the coolant temperature on a steady drive"
 }
 
-private fun step(segment: Segment): TestStep {
+private fun step(segment: Segment, units: Units): TestStep {
     val seconds = segment.holdFor.inWholeSeconds.toInt()
     val from = segment.rpm.start.toInt()
     val to = segment.rpm.endExclusive.toInt()
@@ -53,13 +61,14 @@ private fun step(segment: Segment): TestStep {
         is Segment.Idle -> TestStep.Idle(to, seconds)
         is Segment.ParkedRev -> TestStep.ParkedRev(from, to, seconds)
         is Segment.Steady -> TestStep.Steady(from, to, seconds)
+        is Segment.Cruise -> TestStep.Cruise(amount(Measure("speed", segment.atLeastKmh, LiveUnit.Speed), units), seconds)
     }
 }
 
-private fun run(result: LiveTestResult, warmAt: Amount, layout: OxygenSensorLayout, units: Units): TestRun = when (result) {
+private fun run(result: LiveTestResult, layout: OxygenSensorLayout, units: Units): TestRun = when (result) {
     is LiveTestResult.CannotRun -> TestRun.CannotRun(why(result.why, layout))
-    is LiveTestResult.NotWarm -> TestRun.NotWarm(coolant(result.coolantCelsius, units), warmAt)
-    is LiveTestResult.StepsMissing -> TestRun.StepsLeft(result.missing.map(::step))
+    is LiveTestResult.NotWarm -> TestRun.NotWarm(coolant(result.coolantCelsius, units), coolant(LiveTest.WARM_AT_LEAST_CELSIUS, units))
+    is LiveTestResult.StepsMissing -> TestRun.StepsLeft(result.missing.map { step(it, units) })
     is LiveTestResult.Verdict -> TestRun.Verdict(result.findings.map { bank(it, units) })
 }
 

@@ -119,6 +119,34 @@ class SimWorldTest {
     }
 
     @Test
+    fun theEmulatedCarsMisfireCountsGiveTheOneCylinderVerdict() {
+        val record = call(
+            "misfire_one_cylinder_test",
+            called("code_playbook", "code" to "P0303"),
+            said("Let it idle warm for about 30 seconds."),
+            called("code_playbook", "code" to "P0303"),
+            said("The counts point to cylinder 3. Swap its coil with cylinder 2's."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.last().answers.single()
+        assertTrue(answer.contains("Whole engine: the car's own misfire counts sit on one cylinder"), answer)
+        assertTrue(answer.contains("misfires this drive, cylinder 3 41"), answer)
+    }
+
+    @Test
+    fun aSteadyCruiseWithACoolEngineGivesTheStuckOpenThermostatVerdict() {
+        val record = call(
+            "thermostat_stuck_open_test",
+            called("code_playbook", "code" to "P0128"),
+            said("Drive for ten minutes, then hold a steady speed for a minute."),
+            called("code_playbook", "code" to "P0128"),
+            said("The thermostat looks stuck open: the coolant stays below normal."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the coolant stays below 71 °C"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }

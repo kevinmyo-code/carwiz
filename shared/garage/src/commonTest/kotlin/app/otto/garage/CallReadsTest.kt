@@ -67,7 +67,7 @@ class CallReadsTest {
         assertEquals(1, sent("0600"))
         val asked = testScheduler.currentTime
         assertEquals(CallRead.Done(Reading.Read(FreezeFrame.NoneStored)), watch.reads.freezeFrame(within))
-        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         assertEquals(asked, testScheduler.currentTime)
     }
 
@@ -76,12 +76,30 @@ class CallReadsTest {
         val watch = connectedWatch()
         callUp.value = true
         testScheduler.advanceTimeBy(1.minutes)
-        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         watch.forgetCallReads()
-        assertEquals(CallRead.InProgress, watch.reads.monitorTests(Duration.ZERO))
+        assertEquals(CallRead.InProgress, watch.reads.monitorTests(Duration.ZERO, fresh = false))
         testScheduler.advanceTimeBy(1.minutes)
-        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         assertEquals(2, sent("0600"))
+    }
+
+    @Test
+    fun aFreshAskReadsTheMonitorTestsAgainButNotTheFreezeFrame() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = true))
+        assertEquals(2, sent("0600"))
+        assertEquals(1, sent("020200"))
+    }
+
+    @Test
+    fun aFreshAskWithNoCallUpAnswersNoAdapterAndReadsNothing() = runTest {
+        connectedWatch().let { watch ->
+            assertEquals(CallRead.NoAdapter, watch.reads.monitorTests(within, fresh = true))
+        }
+        assertEquals(0, sent("0600"))
     }
 
     @Test
@@ -108,7 +126,7 @@ class CallReadsTest {
         callUp.value = true
         runCurrent()
         assertEquals(CallRead.NoAdapter, watch.reads.freezeFrame(within))
-        assertEquals(CallRead.NoAdapter, watch.reads.monitorTests(within))
+        assertEquals(CallRead.NoAdapter, watch.reads.monitorTests(within, fresh = false))
         assertEquals(0L, testScheduler.currentTime)
     }
 
@@ -118,7 +136,7 @@ class CallReadsTest {
         val watch = connectedWatch()
         callUp.value = true
         testScheduler.advanceTimeBy(500.milliseconds)
-        val tests = watch.reads.monitorTests(within)
+        val tests = watch.reads.monitorTests(within, fresh = false)
         val results = assertIs<MonitorTests.Results>(assertIs<Reading.Read<MonitorTests>>(assertIs<CallRead.Done<MonitorTests>>(tests).reading).value)
         assertEquals(5, results.results.size)
         assertTrue(testScheduler.currentTime >= 5_000, "answered at ${testScheduler.currentTime} ms")
@@ -130,7 +148,7 @@ class CallReadsTest {
         val watch = connectedWatch()
         callUp.value = true
         runCurrent()
-        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         assertIs<Reading.Read<MonitorTests>>(tests.reading)
         assertTrue(testScheduler.currentTime >= 3_000, "answered at ${testScheduler.currentTime} ms")
     }
@@ -143,7 +161,7 @@ class CallReadsTest {
         callUp.value = true
         while (radio.links.size < 2 || watch.state.value != LinkState.Connected(obdLink)) testScheduler.advanceTimeBy(100.milliseconds)
         runCurrent()
-        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         assertIs<Reading.Read<MonitorTests>>(tests.reading)
     }
 
@@ -154,7 +172,7 @@ class CallReadsTest {
         callUp.value = true
         runCurrent()
         val asked = testScheduler.currentTime
-        assertEquals(CallRead.InProgress, watch.reads.monitorTests(2.seconds))
+        assertEquals(CallRead.InProgress, watch.reads.monitorTests(2.seconds, fresh = false))
         assertEquals(2_000, testScheduler.currentTime - asked)
     }
 
@@ -164,7 +182,7 @@ class CallReadsTest {
         val watch = connectedWatch()
         callUp.value = true
         testScheduler.advanceTimeBy(5.seconds)
-        assertEquals(CallRead.InProgress, watch.reads.monitorTests(0.seconds))
+        assertEquals(CallRead.InProgress, watch.reads.monitorTests(0.seconds, fresh = false))
         assertTrue(watch.live.value.samples[LivePid.EngineSpeed].orEmpty().size >= 2, "${watch.live.value.samples[LivePid.EngineSpeed]}")
     }
 
@@ -202,7 +220,7 @@ class CallReadsTest {
         testScheduler.advanceTimeBy(1.minutes)
         assertEquals(2, radio.links.size)
         assertEquals(1, sent("020200"))
-        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within))
+        val tests = assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = false))
         assertIs<MonitorTests.Results>(assertIs<Reading.Read<MonitorTests>>(tests.reading).value)
     }
 }

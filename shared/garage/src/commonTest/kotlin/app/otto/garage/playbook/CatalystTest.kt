@@ -23,12 +23,12 @@ class CatalystTest {
             .hold(seconds, rpm = 2_400.0, speed = speed) { mapOf(LivePid.OxygenSensor1 to front(it), LivePid.OxygenSensor2 to rear(it)) }
             .live()
 
-    private fun findings(live: CallLive): List<Pair<Int, Finding>> =
-        (Catalyst.result(live) as LiveTestResult.Verdict).findings.map { it.bank to it.finding }
+    private fun findings(live: CallLive): List<Pair<Int?, Finding>> =
+        (Catalyst.result(live, MisfireCounts.NotRead) as LiveTestResult.Verdict).findings.map { it.bank to it.finding }
 
     @Test
     fun aSteadyRearSensorBehindASwitchingFrontOneMeansTheCatalystIsStoringOxygen() {
-        val result = Catalyst.result(steady(front = switching, rear = { 0.65 + (it % 3) * 0.02 }))
+        val result = Catalyst.result(steady(front = switching, rear = { 0.65 + (it % 3) * 0.02 }), MisfireCounts.NotRead)
         val expected = BankFinding(
             1,
             CatalystFinding.Storing,
@@ -64,30 +64,30 @@ class CatalystTest {
 
     @Test
     fun fewerThanTwentySteadySecondsSaysTheSteadyStepIsLeft() {
-        assertEquals(LiveTestResult.StepsMissing(listOf(Catalyst.STEADY)), Catalyst.result(steady(front = switching, rear = { 0.7 }, seconds = 12)))
+        assertEquals(LiveTestResult.StepsMissing(listOf(Catalyst.STEADY)), Catalyst.result(steady(front = switching, rear = { 0.7 }, seconds = 12), MisfireCounts.NotRead))
     }
 
     @Test
     fun anUnknownSensorLayoutCannotRun() {
         val live = Drive(OxygenSensorLayout.Unknown).hold(30, rpm = 2_400.0) { mapOf(LivePid.OxygenSensor1 to switching(it), LivePid.OxygenSensor2 to 0.7) }.live()
-        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.SensorLayoutUnknown), Catalyst.result(live))
+        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.SensorLayoutUnknown), Catalyst.result(live, MisfireCounts.NotRead))
     }
 
     @Test
     fun aCarWithoutAFrontSensorCannotRun() {
         val live = Drive(OxygenSensorLayout.TwoBanksOfFour).hold(30, rpm = 2_400.0) { mapOf(LivePid.OxygenSensor2 to 0.7) }.live()
-        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.NoOxygenSensorPair), Catalyst.result(live))
+        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.NoOxygenSensorPair), Catalyst.result(live, MisfireCounts.NotRead))
     }
 
     @Test
     fun aCarWithoutARearNarrowbandSensorCannotRun() {
         val live = Drive(OxygenSensorLayout.TwoBanksOfFour).hold(30, rpm = 2_400.0) { mapOf(LivePid.WidebandSensor1 to dithering(it)) }.live()
-        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.NoOxygenSensorPair), Catalyst.result(live))
+        assertEquals(LiveTestResult.CannotRun(CannotRunWhy.NoOxygenSensorPair), Catalyst.result(live, MisfireCounts.NotRead))
     }
 
     @Test
     fun aSteadyRearSensorBehindADitheringWidebandFrontMeansTheCatalystIsStoringOxygen() {
-        val result = Catalyst.result(wideband(front = dithering, rear = { 0.65 + (it % 3) * 0.02 }))
+        val result = Catalyst.result(wideband(front = dithering, rear = { 0.65 + (it % 3) * 0.02 }), MisfireCounts.NotRead)
         val expected = BankFinding(
             1,
             CatalystFinding.Storing,
