@@ -48,6 +48,15 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aPendingOnlyCodeIsCalledPendingNeverStored() {
+        val pending = gtiWithACatalystCode.copy(codes = listOf(CarCode("P0456", "Evaporative emission system leak detected (very small leak)", pendingOnly = true)))
+        val facts = OttoBrief.facts(pending, AdapterSeen.ConnectedNow("OBDLink CX"), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        val codes = facts.lines().single { it.startsWith("- Trouble codes") }
+        assertTrue(codes.startsWith("- Trouble codes: P0456 (Evaporative emission system leak detected (very small leak); pending, not stored:"), codes)
+        assertTrue("Call it pending, never stored" in codes, codes)
+    }
+
+    @Test
     fun aCleanScanWithTheAdapterConnectedSaysNoCodesAndWhatItCouldNotRead() {
         val facts = OttoBrief.facts(gtiClearAfterARepair.copy(notRead = listOf("readiness monitors")), AdapterSeen.ConnectedNow("OBDLink CX"), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
         assertTrue("- Trouble codes: none." in facts, facts)
