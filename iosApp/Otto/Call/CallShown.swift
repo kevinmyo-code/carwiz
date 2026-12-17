@@ -21,13 +21,6 @@ struct CallShown {
         let text: String
     }
 
-    struct Caption: Equatable {
-        let id: Int
-        let fromOtto: Bool
-        let text: String
-        let holds: Double
-    }
-
     let word: String
     let motion: MeterMotion
     let over: Bool
@@ -36,7 +29,6 @@ struct CallShown {
     let muted: Bool
     let voiceMode: CallMode
     let deck: ShownDeck
-    let caption: Caption?
 
     var focus: Bool {
         mode.spoken
@@ -74,9 +66,6 @@ extension CallShown {
             Line(id: index, fromOtto: line.fromOtto, text: line.photo ? CallShown.photoSent : line.text)
         }
         deck = ShownDeck(view: view.deck)
-        caption = view.lines.last.map { line in
-            Caption(id: view.lines.count - 1, fromOtto: line.fromOtto, text: line.photo ? CallShown.photoSent : line.newestSentence, holds: line.holdSeconds)
-        }
     }
 
     private static let photoSent = "Photo sent to Otto"
@@ -100,14 +89,14 @@ extension CallShown {
         }
     }
 
-    static let ringing = CallShown(word: "Ringing", motion: .ringing, over: false, lines: [], mode: .speaker, muted: false, voiceMode: .speaker, deck: .empty, caption: nil)
+    static let ringing = CallShown(word: "Ringing", motion: .ringing, over: false, lines: [], mode: .speaker, muted: false, voiceMode: .speaker, deck: .empty)
 
     static let screenshots: [String: CallShown] = [
-        "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2), saying: "Your car has one code stored, P0420."),
-        "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2), saying: "Your coolant is at 92 degrees."),
+        "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2)),
+        "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2)),
     ]
 
-    private static func fixed(_ deck: ShownDeck, saying words: String) -> CallShown {
+    private static func fixed(_ deck: ShownDeck) -> CallShown {
         CallShown(
             word: "Talking",
             motion: .talking,
@@ -116,12 +105,9 @@ extension CallShown {
             mode: .speaker,
             muted: false,
             voiceMode: .speaker,
-            deck: deck,
-            caption: Caption(id: 0, fromOtto: true, text: words, holds: fixedHold)
+            deck: deck
         )
     }
-
-    private static let fixedHold: Double = 3600
 }
 
 extension CallMode {

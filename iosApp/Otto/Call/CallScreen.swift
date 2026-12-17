@@ -24,9 +24,6 @@ struct CallScreen: View {
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
                 CallMeter(motion: shown.motion)
-                if shown.focus {
-                    CallCaption(caption: shown.caption)
-                }
             }
             .padding(.horizontal, OttoSpace.gutter)
             .padding(.vertical, OttoSpace.section)
