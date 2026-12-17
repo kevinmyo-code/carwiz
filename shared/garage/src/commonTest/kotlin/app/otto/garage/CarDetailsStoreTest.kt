@@ -6,6 +6,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -46,6 +47,13 @@ class CarDetailsStoreTest {
         assertEquals(car, roundTrip(car))
         val electric = corolla(null).copy(told = CarDetails(null, null, null, Engine.ElectricMotor, Fuel.Electric))
         assertEquals(electric, roundTrip(electric))
+    }
+
+    @Test
+    fun aToldTurboAndEngineNameComeBackAfterARestart() = runTest {
+        val engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, name = "twin turbo EcoBoost")
+        val car = corolla(null).copy(told = CarDetails("Ford", "F-150", 2016, engine, Fuel.Gasoline))
+        assertEquals(car, roundTrip(car))
     }
 
     @Test

@@ -24,4 +24,18 @@ class CarDetailsTest {
         assertEquals(told, CarDetails.None.orElse(told))
         assertEquals(told, told.orElse(CarDetails.None))
     }
+
+    @Test
+    fun anEngineOfTheSameSizeFillsItsBlankPartsFromTheOther() {
+        val told = CarDetails.None.copy(engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, name = "twin turbo EcoBoost"))
+        val fromVin = CarDetails.None.copy(engine = Engine.Combustion(3.5, null, code = "GTDI"))
+        assertEquals(Engine.Combustion(3.5, 6, "GTDI", Induction.Turbocharged, "twin turbo EcoBoost"), told.orElse(fromVin).engine)
+    }
+
+    @Test
+    fun anEngineOfAnotherSizeKeepsOnlyItsOwnParts() {
+        val told = CarDetails.None.copy(engine = Engine.Combustion(5.0, 8))
+        val fromVin = CarDetails.None.copy(engine = Engine.Combustion(3.5, 6, induction = Induction.Turbocharged))
+        assertEquals(Engine.Combustion(5.0, 8), told.orElse(fromVin).engine)
+    }
 }

@@ -12,7 +12,7 @@ data class CarDetails(
         make ?: other.make,
         model ?: other.model,
         year ?: other.year,
-        engine ?: other.engine,
+        engine?.orElse(other.engine) ?: other.engine,
         fuel ?: other.fuel,
         build.orElse(other.build),
     )
@@ -23,11 +23,41 @@ data class CarDetails(
 }
 
 sealed interface Engine {
-    data class Combustion(val liters: Double, val cylinders: Int?, val code: String? = null, val induction: Induction? = null) : Engine
-    data object ElectricMotor : Engine
+    fun orElse(other: Engine?): Engine
+
+    data class Combustion(
+        val liters: Double,
+        val cylinders: Int?,
+        val code: String? = null,
+        val induction: Induction? = null,
+        val name: String? = null,
+    ) : Engine {
+        override fun orElse(other: Engine?): Engine {
+            if (other !is Combustion || other.liters != liters) return this
+            return Combustion(liters, cylinders ?: other.cylinders, code ?: other.code, induction ?: other.induction, name ?: other.name)
+        }
+    }
+
+    data object ElectricMotor : Engine {
+        override fun orElse(other: Engine?): Engine = this
+    }
 }
 
-enum class Induction { Turbocharged, Supercharged, Twincharged }
+enum class Induction {
+    Turbocharged,
+    Supercharged,
+    Twincharged,
+    ;
+
+    companion object {
+        fun of(turbo: Boolean, supercharged: Boolean): Induction? = when {
+            turbo && supercharged -> Twincharged
+            turbo -> Turbocharged
+            supercharged -> Supercharged
+            else -> null
+        }
+    }
+}
 
 enum class Fuel {
     Gasoline,

@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.model.known
 import kotlin.time.Instant
@@ -24,6 +25,7 @@ internal object CarDetailsArguments {
     private const val YEAR = "year"
     private const val LITERS = "engine_liters"
     private const val CYLINDERS = "cylinders"
+    private const val ENGINE_NAME = "engine_name"
     private const val ELECTRIC = "electric_motor"
     private const val FUEL = "fuel"
     private const val ODOMETER_PREFIX = "odometer_"
@@ -72,6 +74,12 @@ internal object CarDetailsArguments {
             "The details the user said they do not know, separated by commas, from: ${detailNames.values.joinToString()}.",
             required = false,
         ),
+        ToolParameter(
+            ENGINE_NAME,
+            ParameterType.Text,
+            "The engine's name, such as twin turbo EcoBoost.",
+            required = false,
+        ),
     )
 
     fun vehicleParameters(units: Units): List<ToolParameter> = parameters(units).filter { it.name in VEHICLE }
@@ -93,11 +101,17 @@ internal object CarDetailsArguments {
         val cylinders = read(CYLINDERS, "send ${CYLINDER_COUNTS.first} to ${CYLINDER_COUNTS.last}") {
             wholeNumber(it)?.takeIf { count -> count in CYLINDER_COUNTS }
         }
+        val name = given[ENGINE_NAME]?.let(::cleanName)
         val electric = read(ELECTRIC) { it.toBooleanStrictOrNull() }
         val engine = when {
             electric == true -> Engine.ElectricMotor
-            liters != null -> Engine.Combustion(liters, cylinders)
-            else -> null.also { if (cylinders != null) notUnderstood += "$CYLINDERS without $LITERS" }
+            liters != null -> Engine.Combustion(liters, cylinders, induction = name?.let(::inductionIn), name = name)
+            else -> null.also {
+                notUnderstood += listOfNotNull(
+                    CYLINDERS.takeIf { cylinders != null },
+                    ENGINE_NAME.takeIf { name != null },
+                ).map { "$it without $LITERS" }
+            }
         }
         val details = CarDetails(
             make = given[MAKE]?.let(::cleanName),
@@ -123,6 +137,11 @@ internal object CarDetailsArguments {
     private fun namesIn(list: String): List<String> = list.split(",").map(String::trim).filter(String::isNotEmpty)
 
     private fun fuelNamed(name: String): Fuel? = Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    private fun inductionIn(name: String): Induction? {
+        val words = name.lowercase()
+        return Induction.of(turbo = "turbo" in words || "twincharg" in words, supercharged = "supercharg" in words || "twincharg" in words)
+    }
 
     private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key
 

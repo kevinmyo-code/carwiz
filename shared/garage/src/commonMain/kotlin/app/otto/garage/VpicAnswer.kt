@@ -86,12 +86,6 @@ private val gearboxByStyle = mapOf(
     "Automated Manual Transmission (AMT)" to Gearbox.AutomatedManual,
 )
 
-private val inductionByCharger = mapOf(
-    (true to false) to Induction.Turbocharged,
-    (false to true) to Induction.Supercharged,
-    (true to true) to Induction.Twincharged,
-)
-
 fun vpicDecodeUrl(vin: Vin, base: String = VPIC_DECODE_URL): String = "$base${vin.value}?format=json"
 
 fun vpicAnswer(status: Int, body: String): VinDecode = if (status in OK) vpicDecode(body) else VinDecode.Failed(LookupProblem.BadAnswer)
@@ -128,7 +122,7 @@ private fun JsonObject.engine(electrification: String?): Engine? {
 private fun JsonObject.induction(): Induction? {
     val turbo = field("Turbo") == "Yes"
     val supercharged = field("OtherEngineInfo")?.contains("supercharg", ignoreCase = true) == true
-    return inductionByCharger[turbo to supercharged]
+    return Induction.of(turbo, supercharged)
 }
 
 private fun JsonObject.build() = Build(

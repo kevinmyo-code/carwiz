@@ -33,6 +33,9 @@ internal object SavedDetailWords {
 
     private fun engineWords(engine: Engine): String = when (engine) {
         Engine.ElectricMotor -> "electric motor"
-        is Engine.Combustion -> "${(engine.liters * 10).roundToInt() / 10.0} litre" + engine.cylinders?.let { " $it-cylinder" }.orEmpty()
+        is Engine.Combustion -> listOfNotNull(
+            "${(engine.liters * 10).roundToInt() / 10.0} litre" + engine.cylinders?.let { " $it-cylinder" }.orEmpty(),
+            engine.name ?: engine.induction?.let(ExactCarFacts.inductionWords::getValue),
+        ).joinToString(" ")
     }
 }
