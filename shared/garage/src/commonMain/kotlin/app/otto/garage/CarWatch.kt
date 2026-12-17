@@ -50,6 +50,8 @@ class CarWatch(
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
+    val clearing = CodeClearer(link.ready, garage, now, ::refreshAfterClear, log)
+
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
@@ -76,6 +78,10 @@ class CarWatch(
         forgetCallReads()
         val guestLink = scanning.callOnOwnCar() == LinkedCar.Guest && link.state.value.heldAdapter != null
         return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
+    }
+
+    private suspend fun refreshAfterClear() {
+        (link.state.value as? LinkState.Connected)?.let { scanning.refresh(it.adapter) }
     }
 
     fun forgetCallReads() {

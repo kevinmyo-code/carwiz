@@ -49,6 +49,7 @@ data class CarSetup(
     val quickCheckOfferDue: Boolean = true,
     val quickCheckAnsweredThisCall: Boolean = false,
     val vinDecodePending: Boolean = false,
+    val lastClear: LastClear? = null,
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

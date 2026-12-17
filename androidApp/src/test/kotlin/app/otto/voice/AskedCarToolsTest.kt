@@ -53,6 +53,7 @@ class AskedCarToolsTest {
         now = { Instant.DISTANT_PAST },
         { TimeZone.UTC },
         ownCar = { null },
+        clearing = NoCodeClears,
     )
 
     private val frame = FreezeFrame.Stored(

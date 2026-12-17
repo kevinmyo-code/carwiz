@@ -29,7 +29,8 @@ class ModelAndTools(
     private val name = CallName(names, log)
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards)
+    private val clearCodes = ClearCodesTool(tools, log)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -85,11 +86,9 @@ class ModelAndTools(
         if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
         if (fromUser) {
-            feedback.answered(userTurns, userSaid)?.let { due ->
-                sendFeedback(due)
-                return@flow
-            }
-            settleReadBacks(FeedbackOutcome.NOT_SENT)
+            val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
+            UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> settle(asked, result) }
+            if (yes != null) return@flow afterYes(yes)
         }
         cue?.let(timer::userCue)
         if (turn is ModelMessage.AppNoticed.Drive) {
@@ -270,18 +269,19 @@ class ModelAndTools(
     override fun interrupted() {
         consult.interrupted()
         feedback.interrupted()
+        clearCodes.interrupted()
     }
 
-    private suspend fun FlowCollector<ReplyText>.sendFeedback(due: Feedback) = coroutineScope {
-        val sending = async { feedback.send(due) }
-        checkInIfSlow({ sending.await() }) { checkIn(OttoBrief.SENDING_IT) }
-        val sent = sending.await()
-        settleReadBacks(FeedbackOutcome.result(sent))
-        speak(FeedbackOutcome.line(sent))
+    private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
+        val running = async { yes.run() }
+        checkInIfSlow({ running.await() }) { checkIn(yes.checkIn) }
+        val settled = running.await()
+        settle(yes.asked, settled.result)
+        speak(settled.line)
     }
 
-    private fun settleReadBacks(result: String) {
-        conversation.indices.filter { (conversation[it] as? ModelMessage.ToolAnswered)?.result == FeedbackOutcome.READ_BACK }.forEach {
+    private fun settle(asked: String, result: String) {
+        conversation.indices.filter { (conversation[it] as? ModelMessage.ToolAnswered)?.result == asked }.forEach {
             conversation[it] = (conversation[it] as ModelMessage.ToolAnswered).copy(result = result)
         }
     }
@@ -319,6 +319,7 @@ class ModelAndTools(
             speak(spoken.line)
             if (spoken is ToolOutcome.Offer) consult.offered(userTurns, spoken.ground)
             if (spoken is ToolOutcome.ReadBack) feedback.readBack(userTurns, spoken.feedback)
+            if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
             return true
         }
         val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
@@ -395,6 +396,7 @@ class ModelAndTools(
 
     companion object {
         const val MAX_ROUNDS = 3
+        private val UNANSWERED = mapOf(FeedbackOutcome.READ_BACK to FeedbackOutcome.NOT_SENT, ClearWords.ASKED to ClearWords.NOT_CLEARED)
         private const val LINE_BREAK = "\n"
     }
 }

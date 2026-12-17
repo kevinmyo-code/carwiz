@@ -56,6 +56,18 @@ class SimWorldTest {
         assertTrue(Regex("""long term fuel trim bank 1[^\n]*\+18""").containsMatchIn(answer), answer)
     }
 
+    @Test
+    fun aYesAfterTheWarningClearsTheEmulatedCarAndTheGarageKeepsTheClear() {
+        val record = call("clear_codes_confirmed", called("clear_codes"))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
+    @Test
+    fun aNoAfterTheWarningLeavesTheCodeStored() {
+        val record = call("clear_codes_declined", called("clear_codes"), said("Okay, I'll leave it."))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
     private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
         private val rounds = ArrayDeque(rounds)
 

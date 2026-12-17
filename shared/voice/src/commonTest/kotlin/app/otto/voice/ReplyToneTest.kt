@@ -10,7 +10,7 @@ import kotlinx.datetime.TimeZone
 
 class ReplyToneTest {
     private val marks = RecordedMarks()
-    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
         ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
@@ -97,7 +97,7 @@ class ReplyToneTest {
             listOf(ModelEvent.Text("[tone:concerned]Clearing them."), clearCodes),
             listOf(ModelEvent.Text("[tone:advisor] Done, the light is off.")),
         )
-        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"))).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
+        val said = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared"))).answer(ModelMessage.UserSaid("Clear my codes.")).toList()
         assertEquals(
             listOf(
                 ReplyText("Clearing them.", Tone.Concerned),
