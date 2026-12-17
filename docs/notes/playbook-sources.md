@@ -568,6 +568,126 @@ Sampling at 1 Hz (inference from the figures above, not stated by any source): M
 
 Sources: https://www.aa1car.com/library/o2sensor.htm, https://www.motor.com/magazine/pdfs/112000_05.pdf, https://www.motor.com/wp-content/uploads/Driveability-Corner-June-2012.pdf, https://www.motor.com/magazine/pdfs/082011_04.pdf, https://www.motor.com/magazine/pdfs/052010_02.pdf, https://motor.com/wp-content/uploads/TroubleShooter-July-2010.pdf, https://ngksparkplugs.com/wp-content/uploads/2019/04/Oxygen-Sensors.pdf, https://obdadvisor.com/test-o2-sensor-with-scanner/, https://bobistheoilguy.com/forums/threads/how-to-diagnose-lazy-o2-sensors.209162
 
+## EGR codes
+
+Pages fetched on 2026-12-17. RP EGR pages give no costs. AN code pages for P0402, P0403 and P0405 are indexes with no data, so AN figures come from the P0401 page and are reused for the whole family. YM pages are the Jay Safford articles. MB = `https://mechanicbase.com/trouble-code/p0405/`. No source called any cause the most common except where noted. Diesel: no fetched page covers diesel EGR, which uses the same codes but different valves and coolers, so keep these playbooks gasoline only.
+
+## Q. P0400 and P0401 EGR flow insufficient
+
+Causes, in page order (RP, AN, YM agree on the set):
+
+1. Carbon restriction in the EGR passages or tube (RP lists it first, "usually from carbon buildup"; AN lists a clogged valve first, then carbon in the tube).
+2. Defective or clogged EGR valve.
+3. Missing vacuum or electrical signal to the valve: EGR vacuum supply solenoid, broken vacuum line, wiring (RP, AN, YM).
+4. Bad feedback sensor: MAP, DPFE, EGR position, or EGR temperature (RP, AN). YM says temperature sensors "tend to get a lot of carbon buildup."
+5. ECM fault or software update, called rare (AN).
+
+RP says P0401 "is often not a problem with the egr valve itself." No P0400 page was fetched, so P0400 follows P0401.
+
+First steps:
+
+- Save freeze frame data first (RP).
+- Check that the valve gets vacuum, and that the control solenoid holds vacuum before replacing the valve (RP, YM). This applies to older vacuum-operated valves.
+- Open the valve at idle. The engine should stumble or die. RP says stumbling without dying suggests restriction, and no RPM change suggests a plugged system.
+- At 3000 RPM, open the valve fully. RP says manifold vacuum should drop "at least 3" of mercury."
+- Check that the front O2 reading drops and short-term fuel trim rises when the valve opens (RP).
+- Clean carbon from the EGR tubes to the intake and from the valve, and clean the passages when replacing a valve (YM, AN).
+- Ford DPFE hoses: not presented as common by any fetched page for P0401. MB, on P0405, does not mention hoses. Leave this out of the playbook.
+
+Symptoms: usually none beyond the light (RP). Pinging or knock under load (RP, YM, AN). AN adds loss of power, rough idle, stalling, poor fuel economy and a failed emissions test. YM says excess NOx fails emissions.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Diagnostic fee | 100 to 400 flat, about one hour (AN); 169.99 Ford and Toyota, 184.99 BMW, 50.00 credit (YM) | AN, YM |
+| Vacuum leak repair | 100 to 150 | AN |
+| EGR control solenoid | 100 to 150 | AN |
+| EGR temperature sensor | 150 to 250 | AN |
+| DPFE sensor | 150 to 300 | AN |
+| EGR valve | 135 to 520 | AN |
+| Labor rate | about 50 to 170 per hour | AN |
+
+Settled range: 100 to 400 diagnosis, 100 to 520 for most repairs. Carbon cleaning has no sourced price.
+
+Sources: https://repairpal.com/OBD-II-Code-P0401, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0401, https://www.yourmechanic.com/article/p0401-obd-ii-trouble-code-exhaust-gas-recirculation-flow-malfunction-by-jay-safford
+
+## R. P0402 excessive flow
+
+Causes, in page order:
+
+1. Valve stuck open or not closing: binding, or carbon between the tip and seat (RP, YM).
+2. Excess vacuum or signal to the valve: vacuum solenoid fault, or a blocked diaphragm in the back pressure valve (RP, YM).
+3. Bad feedback: MAP, DPFE or EVP sensor (RP).
+4. EGR temperature sensor reading too much change, often from a partly blocked catalyst causing back pressure (YM).
+
+RP says the code is "often not a problem with the EGR valve itself."
+
+First steps:
+
+- Save freeze frame, then stream DPFE and EVP data under the conditions that set the code (RP).
+- At about 2000 RPM, open the valve fully and let it snap shut. A smoother idle suggests it is not closing (RP).
+- Check for vacuum at the valve at idle, when it should have none (RP).
+- Disconnect the valve and test drive to see if the symptom stops (RP).
+- Clean carbon off the valve seat and the temperature sensor, or replace them (YM).
+
+Symptoms: often none (RP). Sometimes rough idle, dying at stop signs, hesitation, misfires, weak acceleration and poor fuel economy (RP). YM says rough running if the valve is stuck open.
+
+Figures on the RP page: EGR position should read 0 percent at idle. DPFE voltage should rise from about 0.5 to at least 1 to 3 volts when the valve opens. Over 2 volts at idle may not set P0402 but can cause related problems.
+
+Cost: the YM and RP pages give only the diagnostic fee (154.99 Ford and Toyota, 164.99 BMW, 50.00 credit, YM). Use the Q table for parts. A catalyst or back pressure valve repair has no sourced price.
+
+Sources: https://repairpal.com/OBD-II-Code-P0402, https://www.yourmechanic.com/article/p0402-obd-ii-trouble-code-exhaust-gas-recirculation-flow-excessive-detected-by-jay-safford
+
+## S. P0403 and P0404 control circuit and range or performance
+
+Causes for P0403, in page order (RP):
+
+1. Defective EGR vacuum solenoid.
+2. Restricted EGR passages from carbon.
+3. Defective EGR valve.
+4. Missing vacuum or electrical signal to the valve.
+5. Bad MAP, DPFE, position or temperature sensor feedback.
+
+First steps are the same as Q: check for vacuum and the solenoid, run the valve open test, and compare the 3 inch vacuum drop at 3000 RPM. For a circuit code, check wiring and connectors first (AN lists faulty wiring and corroded connectors). No P0404 page was fetched, so P0404 follows the P0401 and P0403 pages. Symptoms: usually none, sometimes pinging under load (RP). Costs: use the Q table. Solenoid 100 to 150 (AN).
+
+Sources: https://repairpal.com/OBD-II-Code-P0403, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0401
+
+## T. P0405 to P0409 EGR position or pressure sensor circuits
+
+Causes for P0405 (sensor A circuit low), in page order:
+
+- RP: defective EGR position sensor, its connector or wiring, then a defective DPFE sensor or wiring, then a stuck or carbon-filled valve, then missing vacuum, solenoid, or feedback faults.
+- YM: sensor return shorted to ground (inside the sensor or in the wiring), or the 5 volt reference open. YM's comments say an internal open in the sensor is usual.
+- MB: faulty position sensor, defective valve, DPFE sensor, wiring, then ECM (rare).
+
+First steps:
+
+- Save freeze frame. Check wiring and connector before replacing the sensor (YM).
+- Test the position sensor with a scan tool or meter while the valve moves (RP).
+- Test the DPFE sensor with a scan tool (RP).
+- RP says low sensor voltage is "usually below the .5 - 1.0 voltage range."
+- No fetched page for these codes mentions DPFE hoses. Leave Ford hoses out.
+
+Symptoms: light on, sometimes pinging, often none (RP). YM adds stall or hesitation if the ECM opens the valve too far, and pre-ignition if it disables the valve.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| EGR valve | 350 to 475 (MB); 135 to 520 (AN) | MB, AN |
+| DPFE sensor | 125 to 250 (MB); 150 to 300 (AN) | MB, AN |
+| EGR position sensor | 75 to 225 | MB |
+| Diagnostic fee | 154.99 Ford and Toyota, 164.99 BMW, 50.00 credit | YM |
+
+No page was fetched for P0406 to P0409. They follow the P0405 pages by circuit type.
+
+Sources: https://repairpal.com/OBD-II-Code-P0405, https://www.yourmechanic.com/article/p0405-obd-ii-trouble-code-exhaust-gas-recirculation-sensor-circuit-a-low-by-jay-safford, https://mechanicbase.com/trouble-code/p0405/
+
+## Live EGR PIDs
+
+A generic mode 01 app can read PID 0x2C, "Commanded EGR" (0 to 100 percent, raw divided by 2.55), and PID 0x2D, "EGR Error" (minus 100 to 99 percent, raw divided by 1.28, minus 100). Whether a given car supports them comes from its PID support bits, and the app cannot command the valve, so it can watch commanded versus error but not run an active flow test. Source: https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979
+
 ## Uncertain
 
 - Stuck-open thermostat stall temperature: no source gives a number. A forum thread title mentioned 140 to 150 F on the highway but the page was not read. Do not publish a figure.
@@ -591,3 +711,6 @@ Sources: https://www.aa1car.com/library/o2sensor.htm, https://www.motor.com/maga
 - Exhaust leak effect on voltage: no source gives numbers.
 - O2 costs: sensor ranges conflict, 159 to 247 (JERRY), 200 to 300 (AN P0131), 360 to 520 (AN P0135, P0137, P0141), 440 to 523 (RPE). Upstream versus downstream difference of 100 to 250 is JERRY only. The RP code pages carry no costs.
 - AN P0132 and P0133 pages are indexes with no data. The YM P0135 fetch returned an index.
+- EGR costs: AN gives one set of figures from the P0401 page, and its P0402, P0403 and P0405 pages had no data. EGR valve is 135 to 520 (AN) versus 350 to 475 (MB). RP gives no costs on any EGR page. Carbon cleaning has no sourced price.
+- EGR causes are in page order, not ranked. No fetched source calls Ford DPFE hoses a common cause. No page was fetched for P0400, P0404, or P0406 to P0409, and no diesel page was fetched.
+- PIDs 0x2C and 0x2D: one source (CSS Electronics). Real-car support was not checked, and many cars do not report them.
