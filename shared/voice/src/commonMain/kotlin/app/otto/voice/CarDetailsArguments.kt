@@ -77,7 +77,7 @@ internal object CarDetailsArguments {
         ToolParameter(
             ENGINE_NAME,
             ParameterType.Text,
-            "What the user called the engine besides its size, in their words, such as twin turbo EcoBoost. Send it with engine_liters.",
+            "The engine's name, such as twin turbo EcoBoost.",
             required = false,
         ),
     )
