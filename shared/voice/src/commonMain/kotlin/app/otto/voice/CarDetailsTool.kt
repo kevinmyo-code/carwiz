@@ -62,6 +62,10 @@ internal object CarDetailsTool {
 
     private fun engineWords(engine: Engine): String = when (engine) {
         Engine.ElectricMotor -> "an electric motor"
-        is Engine.Combustion -> "engine ${engine.liters} L" + (engine.cylinders?.let { " with $it cylinders" } ?: "")
+        is Engine.Combustion -> listOfNotNull(
+            "engine ${engine.liters} L" + (engine.cylinders?.let { " with $it cylinders" } ?: ""),
+            engine.induction?.let(ExactCarFacts.inductionWords::getValue),
+            engine.family,
+        ).joinToString(" ")
     }
 }

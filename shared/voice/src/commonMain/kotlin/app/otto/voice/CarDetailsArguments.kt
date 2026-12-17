@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.model.known
 import kotlin.time.Instant
@@ -24,6 +25,8 @@ internal object CarDetailsArguments {
     private const val YEAR = "year"
     private const val LITERS = "engine_liters"
     private const val CYLINDERS = "cylinders"
+    private const val INDUCTION = "engine_induction"
+    private const val ENGINE_NAME = "engine_name"
     private const val ELECTRIC = "electric_motor"
     private const val FUEL = "fuel"
     private const val ODOMETER_PREFIX = "odometer_"
@@ -42,6 +45,7 @@ internal object CarDetailsArguments {
         ODOMETER_CONFIRMED to ::yesNoLogged,
         ELECTRIC to ::yesNoLogged,
         FUEL to { value -> fuelNamed(value)?.name },
+        INDUCTION to { value -> inductionNamed(value)?.name },
     )
     private val VEHICLE = setOf(MAKE, MODEL, YEAR)
     private const val FIRST_VIN_YEAR = 1981
@@ -57,6 +61,19 @@ internal object CarDetailsArguments {
         ToolParameter(YEAR, ParameterType.Integer, "The model year.", required = false),
         ToolParameter(LITERS, ParameterType.Number, "The engine size in liters, such as 2.5, never cubic centimetres.", required = false),
         ToolParameter(CYLINDERS, ParameterType.Integer, "How many cylinders the engine has. Send it with engine_liters.", required = false),
+        ToolParameter(
+            INDUCTION,
+            ParameterType.OneOf(Induction.entries.map { it.name }),
+            "Turbocharged for any turbo, twin turbo included. Twincharged only for a turbo and a supercharger together. " +
+                "Leave it out when the user did not say. Send it with engine_liters.",
+            required = false,
+        ),
+        ToolParameter(
+            ENGINE_NAME,
+            ParameterType.Text,
+            "The engine's family name, such as EcoBoost, Hemi or Coyote, never its size. Send it with engine_liters.",
+            required = false,
+        ),
         ToolParameter(ELECTRIC, ParameterType.YesNo, "True when the car has an electric motor and no combustion engine.", required = false),
         ToolParameter(FUEL, ParameterType.OneOf(Fuel.entries.map { it.name }), "The fuel type.", required = false),
         ToolParameter(odometer(units), ParameterType.Integer, "What the odometer shows now, in ${units.distance.spoken}.", required = false),
@@ -93,11 +110,19 @@ internal object CarDetailsArguments {
         val cylinders = read(CYLINDERS, "send ${CYLINDER_COUNTS.first} to ${CYLINDER_COUNTS.last}") {
             wholeNumber(it)?.takeIf { count -> count in CYLINDER_COUNTS }
         }
+        val induction = read(INDUCTION, parse = ::inductionNamed)
+        val family = given[ENGINE_NAME]?.let(::cleanName)
         val electric = read(ELECTRIC) { it.toBooleanStrictOrNull() }
         val engine = when {
             electric == true -> Engine.ElectricMotor
-            liters != null -> Engine.Combustion(liters, cylinders)
-            else -> null.also { if (cylinders != null) notUnderstood += "$CYLINDERS without $LITERS" }
+            liters != null -> Engine.Combustion(liters, cylinders, induction = induction, family = family)
+            else -> null.also {
+                notUnderstood += listOfNotNull(
+                    CYLINDERS.takeIf { cylinders != null },
+                    INDUCTION.takeIf { induction != null },
+                    ENGINE_NAME.takeIf { family != null },
+                ).map { "$it without $LITERS" }
+            }
         }
         val details = CarDetails(
             make = given[MAKE]?.let(::cleanName),
@@ -123,6 +148,8 @@ internal object CarDetailsArguments {
     private fun namesIn(list: String): List<String> = list.split(",").map(String::trim).filter(String::isNotEmpty)
 
     private fun fuelNamed(name: String): Fuel? = Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    private fun inductionNamed(name: String): Induction? = Induction.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
 
     private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key
 

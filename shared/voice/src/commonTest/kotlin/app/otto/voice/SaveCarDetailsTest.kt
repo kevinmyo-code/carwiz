@@ -5,6 +5,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.DistanceUnit
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
@@ -254,6 +255,26 @@ class SaveCarDetailsTest {
     }
 
     @Test
+    fun aTwinTurboEngineKeepsItsTurboAndItsFamilyName() = runTest {
+        val result = save("engine_liters" to "3.5", "cylinders" to "6", "engine_induction" to "Turbocharged", "engine_name" to " EcoBoost ")
+        assertEquals(Engine.Combustion(3.5, 6, induction = Induction.Turbocharged, family = "EcoBoost"), book.saved.single().details.engine)
+        assertEquals("Saved engine 3.5 L with 6 cylinders turbocharged EcoBoost.", result)
+    }
+
+    @Test
+    fun aTurboOrEngineNameWithoutAnEngineSizeIsNotSaved() = runTest {
+        assertEquals(
+            "Nothing was saved. Not understood, so not saved: engine_induction without engine_liters, engine_name without engine_liters.",
+            save("engine_induction" to "Turbocharged", "engine_name" to "EcoBoost"),
+        )
+    }
+
+    @Test
+    fun anInductionOttoDoesNotKnowIsNotSaved() = runTest {
+        assertEquals("Saved engine 2.0 L. Not understood, so not saved: engine_induction \"turbo\".", save("engine_liters" to "2.0", "engine_induction" to "turbo"))
+    }
+
+    @Test
     fun cylindersWithoutAnEngineSizeAreNotSaved() = runTest {
         assertEquals("Nothing was saved. Not understood, so not saved: cylinders without engine_liters.", save("cylinders" to "4"))
         assertEquals(emptyList(), book.saved)
@@ -282,7 +303,7 @@ class SaveCarDetailsTest {
     fun theToolDeclaresEveryDetailItReadsAndRequiresNone() {
         val parameters = OttoTool.SaveCarDetails.parameters(Units.UsCustomary)
         assertEquals(
-            listOf("make", "model", "year", "engine_liters", "cylinders", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
+            listOf("make", "model", "year", "engine_liters", "cylinders", "engine_induction", "engine_name", "electric_motor", "fuel", "odometer_miles", "odometer_confirmed", "not_known"),
             parameters.map { it.name },
         )
         assertEquals(emptyList(), parameters.filter { it.required })

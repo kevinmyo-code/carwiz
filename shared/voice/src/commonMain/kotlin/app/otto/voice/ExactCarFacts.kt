@@ -13,7 +13,7 @@ import app.otto.model.Induction
 import app.otto.model.Transmission
 
 internal object ExactCarFacts {
-    private val inductionWords = mapOf(
+    val inductionWords = mapOf(
         Induction.Turbocharged to "turbocharged",
         Induction.Supercharged to "supercharged",
         Induction.Twincharged to "turbocharged and supercharged",
@@ -57,6 +57,7 @@ internal object ExactCarFacts {
         Engine.ElectricMotor -> "electric motor"
         is Engine.Combustion -> listOfNotNull(
             "${engine.liters} L engine" + (engine.cylinders?.let { " with $it cylinders" } ?: ""),
+            engine.family?.let { "the $it engine family" },
             engine.code?.let { "engine code $it" },
             engine.induction?.let(inductionWords::getValue),
         ).joinToString(", ")
