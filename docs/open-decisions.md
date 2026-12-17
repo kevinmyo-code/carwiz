@@ -62,9 +62,9 @@ These rows come from [the shop calls proposal](proposals/shop-calls.md), which p
 
 | Decision | What is known |
 | --- | --- |
-| Whether Otto phones shops with an AI voice | Kevin set two tiers on 2026-12-17: Otto recommends nearby shops, then offers to call the ones that the user picks. Tier 1 places no AI call. A lawyer must review the TCPA and state rules before tier 2 calls a shop that is not a tester. Google Search already phones auto shops for prices. |
-| A business behind Otto | Kevin has no registered business, as of 2026-12-17. Tier 1 and tester calls work without one. The provider's spam label repair and branded caller ID need an EIN, so public AI calls wait for one. |
-| The voice on the shop leg | Proposed: the same cascade as Otto's own calls, on the server. A test on a real phone line comes first. If the cascade is too slow there, the fallback is a Gemini Live session for shop calls only, which needs Kevin's ruling. |
+| Whether Otto phones shops with an AI voice | Kevin set two tiers on 2026-12-17: Otto recommends nearby shops, then offers to call the ones that the user picks. Tier 1 places no AI call. The plan recommends a lawyer's review of the TCPA and state rules before the public trial. Google Search already phones auto shops for prices. |
+| A business behind Otto | Kevin ruled on 2026-12-17 that shop calls run on a personal Twilio account for a beta with friends and a public trial. Spam label repair and branded caller ID need an EIN, so a business stays open for later. |
+| The voice on the shop leg | Kevin ruled on 2026-12-17: shop calls try speech to speech on Gemini Live, and Otto's own calls stay on the cascade. A test on a real phone line is still to run. |
 | The telephony provider and the shop lookup source | Proposed: Twilio, and Foursquare for what Otto speaks and calls. Google's Places terms bar use with text-to-speech, so Google's reviews only show on the card. |
 | What the shop hears, and whether Otto may hold a slot | Proposed: the first name, the car, the codes, and the symptoms, with no VIN and no phone number. A booking shares a callback number with one shop, on the user's yes. |
 
