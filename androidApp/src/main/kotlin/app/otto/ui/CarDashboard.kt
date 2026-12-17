@@ -23,6 +23,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.criticalGaps
 import app.otto.garage.health
+import app.otto.garage.logbook
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -68,7 +69,7 @@ fun CarDashboard(
             last?.let { item { CarGauges(it, below) } }
             item { CodesSection(last?.reads, below) }
             item { HistorySection(car, below) }
-            item { MaintenanceSection(car.maintenance, units, below) }
+            item { MaintenanceSection(car.logbook(), units, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }

@@ -85,5 +85,8 @@ enum CarLogWords {
         "OilChange": "Oil change",
         "TireRotation": "Tire rotation",
         "BrakePads": "Brake pads",
+        "CodesCleared": "Codes cleared",
+        "CodesCameBack": "Codes cleared, some came back",
+        "ClearUnconfirmed": "Codes clear sent, not confirmed",
     ]
 }
