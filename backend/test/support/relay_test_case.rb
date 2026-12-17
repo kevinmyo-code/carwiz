@@ -5,7 +5,8 @@ class RelayTestCase < ActiveSupport::TestCase
   include CapturedLog
 
   TEXT_MODEL = "gemini-3.5-flash-lite"
-  SPEECH_MODEL = "gemini-3.8-flash-tts"
+  SPEECH_MODEL = "gemini-3.8-flash-lite-tts"
+  OLD_SPEECH_MODEL = "gemini-3.8-flash-tts"
   LIVE = "/gemini#{GeminiAllowlist::LIVE_PATH}".freeze
   CLIENT_WAIT_S = 10
 
