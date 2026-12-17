@@ -84,9 +84,9 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun aCarWithoutNarrowbandSensorsSaysTheCatalystTestCannotRunAndWhy() {
+    fun aCarWithoutAnOxygenSensorPairSaysTheCatalystTestCannotRunAndWhy() {
         val outcome = test(lookUp("P0430", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
-        assertTrue(outcome is TestRun.CannotRun && "wideband front sensor" in outcome.reason, outcome.toString())
+        assertTrue(outcome is TestRun.CannotRun && "narrowband rear oxygen sensor" in outcome.reason, outcome.toString())
     }
 
     @Test

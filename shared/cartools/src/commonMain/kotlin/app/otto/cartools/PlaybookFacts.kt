@@ -70,9 +70,8 @@ private fun why(why: CannotRunWhy, layout: OxygenSensorLayout): String = when (w
     CannotRunWhy.NothingSupported -> "this car reports none of the live values the app reads"
     is CannotRunWhy.NotSupported -> "this car does not report ${why.pids.joinToString { it.labelIn(layout) }}"
     CannotRunWhy.SensorLayoutUnknown -> "the car does not say where its oxygen sensors sit, so the app cannot tell a front sensor from a rear one"
-    CannotRunWhy.NoNarrowbandPair ->
-        "the app reads only narrowband oxygen sensors, and this car reports no front and rear pair of them. Many newer cars use a " +
-            "wideband front sensor, which the app does not read yet"
+    CannotRunWhy.NoOxygenSensorPair ->
+        "this car does not report a front oxygen or wideband sensor together with a narrowband rear oxygen sensor on any bank"
     CannotRunWhy.NothingReadYet -> "no live values have been read yet, so try again in a few seconds"
 }
 
