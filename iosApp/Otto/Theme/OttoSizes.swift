@@ -31,9 +31,8 @@ enum OttoSize {
     static let callKeyIcon: CGFloat = 26
     static let hangUpKey: CGFloat = 76
     static let hangUpIcon: CGFloat = 32
-    static let homeKey: CGFloat = 104
-    static let homeKeyIcon: CGFloat = 44
-    static let wordmark: CGFloat = 38
+    static let homeKey: CGFloat = 160
+    static let homeKeyIcon: CGFloat = 68
     static let sendKey: CGFloat = 56
     static let field: CGFloat = 56
     static let listRow: CGFloat = 76
@@ -43,6 +42,7 @@ enum OttoSize {
     static let buttonPadding: CGFloat = 20
     static let lamp: CGFloat = 10
     static let switcher: CGFloat = 48
+    static let chevron: CGFloat = 20
     static let marker: CGFloat = 56
     static let foundRow: CGFloat = 56
     static let healthIcon: CGFloat = 36

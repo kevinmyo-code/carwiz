@@ -34,9 +34,8 @@ object OttoSize {
     val callKeyIcon = 26.dp
     val hangUpKey = 76.dp
     val hangUpIcon = 32.dp
-    val homeKey = 104.dp
-    val homeKeyIcon = 44.dp
-    val wordmark = 38.dp
+    val homeKey = 160.dp
+    val homeKeyIcon = 68.dp
     val sendKey = 56.dp
     val field = 56.dp
     val listRow = 76.dp

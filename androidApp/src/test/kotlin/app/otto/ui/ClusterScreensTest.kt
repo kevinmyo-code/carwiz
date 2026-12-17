@@ -47,23 +47,22 @@ class ClusterScreensTest {
     }
 
     @Composable
-    private fun Home() = HomeScreen(
+    private fun Home(dark: Boolean) = HomeScreen(
+        cars = listOf(car("Daily driver")),
         car = HomeCar.Own(car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true))),
-        link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
         callLive = false,
+        look = HomeLook(dark, onToggleDark = {}),
+        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
         onCall = {},
-        onGarage = {},
         onSettings = {},
         onOpenCar = {},
-        pastCalls = PastCalls.Kept(listOf(pastCall())),
-        onPastCalls = {},
         onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 
     @Composable
-    private fun HomeWithToast() = Box(Modifier.fillMaxSize()) {
-        Home()
+    private fun HomeWithToast(dark: Boolean) = Box(Modifier.fillMaxSize()) {
+        Home(dark)
         Toast("Call saved to Past calls", key = 0, shownFor = PastCallsNotice.Saved.shownFor, onGone = {}, Modifier.align(Alignment.BottomCenter))
     }
 
@@ -150,13 +149,13 @@ class ClusterScreensTest {
 
     @Test
     fun homeInDark() {
-        show(dark = true) { Home() }
+        show(dark = true) { Home(dark = true) }
         compose.activity.screen("home-dark").assertCorner(OttoColors.Dark.page)
     }
 
     @Test
     fun homeInLight() {
-        show(dark = false) { Home() }
+        show(dark = false) { Home(dark = false) }
         compose.activity.screen("home-light").assertCorner(OttoColors.Light.page)
     }
 
@@ -210,7 +209,7 @@ class ClusterScreensTest {
 
     @Test
     fun homeWithTheSavedToastInDark() {
-        show(dark = true) { HomeWithToast() }
+        show(dark = true) { HomeWithToast(dark = true) }
         compose.activity.screen("home-toast-dark").apply {
             assertCorner(OttoColors.Dark.page)
             assertShows(OttoColors.Dark.ink)
@@ -219,7 +218,7 @@ class ClusterScreensTest {
 
     @Test
     fun homeWithTheSavedToastInLight() {
-        show(dark = false) { HomeWithToast() }
+        show(dark = false) { HomeWithToast(dark = false) }
         compose.activity.screen("home-toast-light").apply {
             assertCorner(OttoColors.Light.page)
             assertShows(OttoColors.Light.ink)

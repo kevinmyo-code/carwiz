@@ -18,13 +18,13 @@ class RouteTest {
     }
 
     @Test
-    fun backLeadsHomeExceptFromAddCarAndATranscript() {
+    fun backLeadsHomeExceptFromAddCarPastCallsAndATranscript() {
         assertEquals(null, Route.Home.back)
         assertEquals(Route.Home, Route.Car(CarId("a")).back)
         assertEquals(Route.Home, Route.Garage.back)
         assertEquals(Route.Home, Route.Settings.back)
         assertEquals(Route.Garage, Route.AddCar.back)
-        assertEquals(Route.Home, Route.PastCalls.back)
+        assertEquals(Route.Settings, Route.PastCalls.back)
         assertEquals(Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00Z")).back)
     }
 }

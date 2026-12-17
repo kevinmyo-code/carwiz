@@ -55,7 +55,7 @@ struct PastCallsShown {
         return kept.first { $0.id == id }
     }
 
-    var homeLine: String? {
+    var lastLine: String? {
         switch calls {
         case .loading:
             return nil
