@@ -81,7 +81,7 @@ val CarSnapshot.id: CarId?
         is CarSnapshot.Scanned -> id
     }
 
-internal val CarSnapshot.details: CarDetails
+val CarSnapshot.details: CarDetails
     get() = when (this) {
         CarSnapshot.NoCar -> CarDetails.None
         is CarSnapshot.Guest -> guest.details
