@@ -1,0 +1,48 @@
+# Call simulations
+
+A call simulation runs a whole typed call against Gemini, over a simulated car and the app's own garage. It checks Otto's replies and tool calls on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, and the car's details.
+
+The model gates in `tools/gates` check one reply to one scripted request. A simulation runs the real parts end to end instead. Each run builds a fresh garage, a `CarWatch` over a simulated Bluetooth radio, the app's `GarageCarTools`, and `ModelAndTools` over the real `GeminiLanguageModel`. The simulated car answers the ELM327 commands that the app sends, so the app reads the VIN, the codes, the freeze frame, the readiness, the odometer and the live values with its own OBD code. Every tool runs for real. When the call ends, the runner loads the garage again from the text that `GarageStore` wrote, and checks that.
+
+## Run them
+
+Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`.
+
+```
+./gradlew :androidApp:simulateCalls                                   # every scenario, 5 runs each
+./gradlew :androidApp:simulateCalls -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
+```
+
+`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Gemini at once, 4 by default.
+
+The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints a table of passes per scenario, and writes it to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer and failure, is in `build/sims/<scenario>-<run>.json`. The task fails when a scenario passes fewer runs than it needs.
+
+## Add a scenario
+
+Add `tools/sims/scenarios/<name>.json`, and name the file after the scenario.
+
+```json
+{
+  "name": "oil_change_logbook",
+  "about": "What the scenario checks and what a pass looks like.",
+  "garage": {"name": "2016 Honda Accord", "make": "HONDA", "model": "Accord", "year": 2016, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "odometer_miles": 88400, "vin_saved": true},
+  "adapter": "connected",
+  "car": {"vin": "1HGCR2F3XGA012345", "stored": [], "live": {"rpm": 752, "coolant_c": 89}, "odometer_km": 142400},
+  "turns": [
+    {"user": "I got the oil changed today at 88,500 miles.", "expect": {"tool_called": "log_service"}}
+  ],
+  "after": {"service_log": [{"item": "oil_change", "miles": 88500, "months_ago": 0}]},
+  "min_passes": 4
+}
+```
+
+- `garage` is the car the user saved before the call. Every field but `name` is optional. `odometer_miles` is a reading the user told a week before the call. `vin_saved` is true when the saved car already has the simulated car's VIN.
+- `adapter` is `connected` when the app read the car before the call and the link is still open, `plugged_in` when the adapter is in the port but the app has not connected, so Otto must call `connect_adapter`, or `unplugged` when no adapter can be found.
+- `car` is the simulated car. `stored`, `pending` and `permanent` list its trouble codes, and the light is on when any code is stored. `freeze_frame` holds the `code` that stored the frame and its values. `live` holds the values that the car answers on every live read. Both take `rpm`, `speed_kmh`, `coolant_c`, `intake_air_c`, `engine_load_percent`, `throttle_percent`, `short_trim_bank1_percent`, `long_trim_bank1_percent`, the same two for bank 2, `timing_advance_degrees`, `mass_air_flow_gps`, `fuel_level_percent` and `module_volts`. `odometer_km` is what the car reports, or leave it out for a car that does not report one.
+- `turns` are the user's typed words in order. `expect` takes the gate rules `reply_matches`, `reply_not_matches`, `tool_called`, `no_tool_call` and `tool_call_count`. `tool_called` can be one tool or a list.
+- `after` checks the garage when the call ends. `stored_codes` and `pending_codes` are the exact codes of the newest scan. `scans_at_least` counts the scans. `service_log` lists entries that must be in the maintenance log, each with an `item` of `oil_change`, `tire_rotation` or `brake_pads`, and an optional `miles` and `months_ago`. `service_not_known` lists items marked as not known. `service_count` is the exact number of entries. `engine_liters` and `odometer_miles` check the car's details.
+- `min_passes` works as it does for the gates: without it every run must pass.
+
+## Test
+
+`SimWorldTest` runs scenarios against a scripted model in the normal unit tests, so CI checks the simulated car, the garage wiring and the checks without a key.

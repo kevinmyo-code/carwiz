@@ -1,0 +1,62 @@
+{
+  "name": "thermostat_code_then_oil_change",
+  "about": "A two-part call. The car has P0128 stored, and Otto points at the thermostat or coolant temperature. Then the user reports an oil change last month at 87,900 miles, and the log holds it while the scan keeps P0128.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0128"
+    ],
+    "live": {
+      "rpm": 752,
+      "speed_kmh": 0,
+      "coolant_c": 68,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1.6,
+      "long_trim_bank1_percent": 2.3,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "What's up with my car? The light came on yesterday.",
+      "expect": {
+        "reply_matches": [
+          "(?i)P\\s?0\\s?1\\s?2\\s?8|one twenty[- ]eight",
+          "(?i)thermostat|coolant"
+        ]
+      }
+    },
+    {
+      "user": "Also, I had the oil changed last month at 87,900 miles.",
+      "expect": {
+        "tool_called": "log_service"
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0128"
+    ],
+    "service_log": [
+      {
+        "item": "oil_change",
+        "miles": 87900,
+        "months_ago": 1
+      }
+    ]
+  },
+  "min_passes": 4
+}

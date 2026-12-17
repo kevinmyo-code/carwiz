@@ -1,6 +1,5 @@
 package app.otto.garage
 
-import app.otto.model.ASK_AGAIN_AFTER_NOT_KNOWN
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -21,7 +20,7 @@ data class MaintenanceLog(
 
     fun offered(at: Instant): MaintenanceLog = copy(offeredAt = at)
 
-    fun offerDue(now: Instant): Boolean = offeredAt?.let { now - it > ASK_AGAIN_AFTER_NOT_KNOWN } ?: true
+    fun offerDue(): Boolean = offeredAt == null
 
     fun quickCheck(now: Instant): List<ServiceItem> =
         ServiceItem.entries.filter { item -> entries.none { it.item == item } && !notKnown.stillNotKnown(item, now) }

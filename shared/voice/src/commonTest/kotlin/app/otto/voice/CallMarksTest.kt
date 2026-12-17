@@ -73,7 +73,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
         val call = SpokenCall(this, twoTurns)
         call.coordinator.call()
         assertEquals(emptyList(), call.marks.all<TurnMark.FillerPlayed>())
-        assertEquals(emptyList(), call.marks.all<TurnMark.ReplyCut>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ReplyCut>().filter { it.reason != CutReason.HangUp })
         assertEquals(emptyList(), call.marks.all<TurnMark.GreetingCut>())
         assertEquals(listOf(TurnMark.TurnStart(CallState.Listening), TurnMark.TurnStart(CallState.Listening)), call.marks.all<TurnMark.TurnStart>())
     }

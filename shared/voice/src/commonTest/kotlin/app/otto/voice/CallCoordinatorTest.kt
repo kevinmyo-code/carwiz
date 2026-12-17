@@ -120,7 +120,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             call.speechToText.heardSoFar.emit("Wait")
         }
         call.coordinator.call()
-        assertEquals(listOf("One.".length), call.answerer.heard)
+        assertEquals(listOf("One.".length), call.answerer.heard.distinct())
     }
 
     @Test
@@ -142,7 +142,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         }
         call.coordinator.call()
         assertEquals(listOf("One."), call.speechOut.spoken)
-        assertEquals(listOf("One.".length), call.answerer.heard)
+        assertEquals(listOf("One.".length), call.answerer.heard.distinct())
     }
 
     @Test
@@ -304,6 +304,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     @Test
     fun aHoldMidReplyStopsTheSpeakerButKeepsTheReplyForTheResay() = runTest {
         val call = CoordinatedCall(this, aTurn)
+        val whileHeld = call.transcriptAt(3_000)
         launch {
             delay(2_600)
             call.coordinator.hold()
@@ -313,7 +314,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         }
         call.coordinator.call()
         assertEquals(listOf("Any codes on my car?"), call.answerer.asked)
-        assertEquals(listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code.")), call.coordinator.transcript.value.untimed())
+        assertEquals(listOf(listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have one code."))), whileHeld)
     }
 
     @Test

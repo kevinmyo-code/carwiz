@@ -1,0 +1,67 @@
+package app.otto.sims
+
+import app.otto.voice.LanguageModel
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelFinish
+import app.otto.voice.ModelRequest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+
+class SimWorldTest {
+    private val scenarios = SimScenarios.all().associateBy { it.name }
+
+    private fun call(name: String, vararg rounds: List<ModelEvent>): SimRecord = runBlocking { SimWorld(scenarios.getValue(name)).call(ScriptedModel(rounds.toList())) }
+
+    private fun said(text: String) = listOf(ModelEvent.Text(text), ModelEvent.Finished(ModelFinish.Stop))
+
+    private fun called(tool: String, vararg arguments: Pair<String, String>) = listOf(ModelEvent.ToolCall(tool, mapOf(*arguments)), ModelEvent.Finished(ModelFinish.Stop))
+
+    @Test
+    fun connectAdapterReadsTheEmulatedCodeAndTheGarageFilesIt() {
+        val record = call("misfire_first_connect", called("connect_adapter"), said("You have P0301, a misfire in cylinder 1."))
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("P0301"), record.turns.single().answers.toString())
+    }
+
+    @Test
+    fun aReplyThatMissesTheCodeFailsItsTurnWhileTheScanStillPasses() {
+        val record = call("catalyst_code_diagnosis", said("Everything looks fine."), said("Yes, it is safe to drive."))
+        assertEquals(listOf("turn 1: reply missed /(?i)P\\s?0\\s?4\\s?2\\s?0|four[- ]twenty/"), record.failures)
+    }
+
+    @Test
+    fun logServiceWritesTheOilChangeIntoTheSavedMaintenanceLog() {
+        val record = call(
+            "oil_change_logbook",
+            called("log_service", "item" to "oil_change", "months_ago" to "0", "mileage_miles" to "88500"),
+            said("Saved your oil change at 88,500 miles."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
+    @Test
+    fun anUnsavedServiceFailsTheAfterCheck() {
+        val record = call("oil_change_logbook", said("Nice, thanks for telling me."))
+        assertEquals(listOf("turn 1: did not call log_service", "after: the log holds 0 entries, not 1", "after: the log has no OilChange, it has nothing"), record.failures)
+    }
+
+    @Test
+    fun liveDataComesFromTheEmulatedCar() {
+        val record = call("lean_code_live_trims", said("P0171 means the engine runs lean."), called("summarize_live_data", "seconds" to "10"), said("Long term trim is 18 percent."))
+        val answer = record.turns.last().answers.single()
+        assertTrue(Regex("""long term fuel trim bank 1[^\n]*\+18""").containsMatchIn(answer), answer)
+    }
+
+    private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
+        private val rounds = ArrayDeque(rounds)
+
+        override suspend fun warmUp() = Unit
+
+        override fun stream(request: ModelRequest): Flow<ModelEvent> =
+            flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the test scripts" }.toTypedArray())
+    }
+}

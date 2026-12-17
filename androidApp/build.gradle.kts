@@ -142,14 +142,24 @@ val gateDumpTest = "**/gates/GateDump.class"
 val dumpGatesTask = "dumpGates"
 val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
 
+val simulateCallsTest = "**/sims/SimulateCalls.class"
+val simulateCallsTask = "simulateCalls"
+val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
+}
+
+class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
 }
 
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
+    if (name != simulateCallsTask) exclude(simulateCallsTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
+    jvmArgumentProviders += SimScenariosFolder(simScenarios)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -172,4 +182,20 @@ tasks.register<Test>(dumpGatesTask) {
     systemProperty("otto.gates.out", rootProject.layout.buildDirectory.dir("gates").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
+}
+
+tasks.register<Test>(simulateCallsTask) {
+    description = "Runs every scenario in tools/sims/scenarios as a typed call against Gemini, over a simulated car and the app's own garage. See tools/sims/README.md."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(simulateCallsTest)
+    environment("OTTO_SIM_GEMINI_KEY", geminiApiKey)
+    listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel").forEach { name ->
+        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+    }
+    systemProperty("otto.sims.out", rootProject.layout.buildDirectory.dir("sims").get().asFile.absolutePath)
+    testLogging { showStandardStreams = true }
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it calls Gemini and writes outside its own outputs") { true }
 }

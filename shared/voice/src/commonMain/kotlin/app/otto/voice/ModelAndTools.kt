@@ -107,6 +107,7 @@ class ModelAndTools(
         timer.liveInTurn(live)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
+            if (answeredThisTurn) userSaid?.let { cards.answeredFromLive(tools.live(), it) }
         } finally {
             confirming?.takeUnless { it.marked }?.let { timer.confirmFixed(it.tools, ConfirmNext.Cut) }
         }

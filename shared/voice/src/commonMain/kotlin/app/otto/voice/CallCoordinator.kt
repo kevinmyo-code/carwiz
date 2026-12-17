@@ -64,6 +64,7 @@ class CallCoordinator(
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
+            cutUnheard()
             callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
             checked.getOrThrow()
         }
@@ -110,6 +111,7 @@ class CallCoordinator(
                 TurnEvent.BargeIn -> {
                     answerer.interrupted()
                     speechOut.stop()
+                    reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
                 is TurnEvent.UserStarted -> {
                     turnStarted(event, last)
@@ -224,10 +226,15 @@ class CallCoordinator(
 
     private fun pauseOrCut() {
         val talk = reply
-        if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
+        if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || seen(talk.count.shownChars, talk.count.heardChars) < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
-        if (!talk.active) talk.tellHeard(talk.spokenChars, talk.count.heardChars)
+        talk.tellHeard(talk.spokenChars, talk.count.heardChars)
+    }
+
+    private fun cutUnheard() {
+        val talk = reply?.takeIf { it.resumable } ?: return
+        if (seen(talk.count.shownChars, talk.count.heardChars) < talk.count.text.trimEnd().length) talk.cutAt(CutReason.HangUp, talk.spokenChars, talk.count.heardChars)
     }
 
     private fun heardSoFar(text: String) {
@@ -242,11 +249,16 @@ class CallCoordinator(
             held = null
             timer.turnLetGo(missing)
             question.forget()
+            if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
         } else {
             reason?.let(::cutHeld)
             reply = scope.answer(TurnAsker.User, question::whole, question::asked)
         }
     }.also { it.invokeOnCompletion { notices.quiet() } }
+
+    private fun heardWholeAtEnd(talk: OttoTalk) = talk.onEnd { cause ->
+        if (cause == null && !talk.count.isFrozen) talk.tellHeard(talk.count.shownChars, talk.count.shownChars)
+    }
 
     private fun cutHeld(reason: CutReason) {
         held = null
@@ -303,11 +315,14 @@ class CallCoordinator(
         }
         var speaking: Job? = null
         val replying = launch {
-            replyUntilPaused(lines.ottoSaying(answering).onEach(count::shown), count, asker) { voice ->
+            val shown = lines.ottoSaying(answering).onEach { reply ->
+                count.shown(reply)
+                if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
+            }
+            replyUntilPaused(shown, count, asker) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
-            if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         replying.invokeOnCompletion { notices.quiet() }

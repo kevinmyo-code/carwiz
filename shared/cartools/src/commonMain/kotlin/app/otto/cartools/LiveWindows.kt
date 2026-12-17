@@ -21,6 +21,7 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
         val shown = pid.unit.shownIn(units)
         LiveSeries(pid.labelIn(live.oxygenSensors), shown.symbol, shown.decimals, samples.map { point(it, shown) }, shown.signed)
     },
+    sweepTook = live.sweepTook,
 )
 
 private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
