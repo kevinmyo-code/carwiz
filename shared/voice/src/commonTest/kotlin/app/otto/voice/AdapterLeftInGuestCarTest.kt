@@ -19,6 +19,7 @@ class AdapterLeftInGuestCarTest {
     private val adapterTools = listOf(
         ModelEvent.ToolCall("read_monitor_tests", emptyMap()),
         ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")),
+        ModelEvent.ToolCall("code_playbook", mapOf("code" to "P0420")),
     )
 
     private suspend fun backFromTheFriendsCar(after: AdapterAfterGuest): String {

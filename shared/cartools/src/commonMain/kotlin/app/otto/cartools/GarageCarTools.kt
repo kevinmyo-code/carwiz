@@ -57,8 +57,10 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
+    private val playbooks = GarageCodePlaybooks({ live.value }, units)
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

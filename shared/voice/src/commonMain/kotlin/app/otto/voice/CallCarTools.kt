@@ -127,7 +127,7 @@ class CallCarTools(
         CarTask.SaveCarDetails, CarTask.LogService -> ToolAnswer.Told(NOT_SAVED)
         CarTask.ConnectAdapter -> ToolAnswer.Told(read(guest))
         CarTask.ReadFreezeFrame -> ToolAnswer.Told(guest.scan?.let { FreezeFrameReport.of(it.frame) } ?: NOT_READ)
-        CarTask.SummarizeLiveData, CarTask.ReadMonitorTests -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
+        CarTask.SummarizeLiveData, CarTask.ReadMonitorTests, CarTask.CodePlaybook -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
         CarTask.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
     }
 
@@ -153,7 +153,7 @@ class CallCarTools(
     }.orEmpty()
 
     companion object {
-        private val READ_FROM_THE_ADAPTER = setOf(CarTask.SummarizeLiveData, CarTask.ReadMonitorTests)
+        private val READ_FROM_THE_ADAPTER = setOf(CarTask.SummarizeLiveData, CarTask.ReadMonitorTests, CarTask.CodePlaybook)
 
         val CHECK_IT_OVER =
             "If the adapter is plugged into this car, say you will read the codes, whether they were cleared recently, and the mileage, " +

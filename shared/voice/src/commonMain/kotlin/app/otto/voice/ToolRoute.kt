@@ -14,6 +14,6 @@ sealed interface ToolRoute {
     data object WatchDrive : ToolRoute
 }
 
-enum class CarTask { SummarizeLiveData, SaveCarDetails, LogService, ReadFreezeFrame, ReadMonitorTests, ConnectAdapter, FindObdPort, LookUpKnownIssues }
+enum class CarTask { SummarizeLiveData, SaveCarDetails, LogService, ReadFreezeFrame, ReadMonitorTests, ConnectAdapter, FindObdPort, LookUpKnownIssues, CodePlaybook }
 
 enum class CarSwitch { AnotherCar, GarageCar }

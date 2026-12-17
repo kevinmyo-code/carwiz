@@ -312,6 +312,16 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - `find_obd_port` reaches the port table through the `PortLocations` port. The table is `checkedPorts` in `shared/garage`, and it ships empty until the test cars are named.
 - `AdapterPicks` in `shared/voice` is the one table of adapters that Otto names. `OttoBrief` reads it.
 
+## Code playbooks
+
+`code_playbook` gives Otto a checked playbook for a trouble code: the likely causes in order, the fix, a rough US cost range, and a guided live test when the code has one. The app computes the test's verdict from live data, so the model never guesses it.
+
+- The playbooks are a typed table in `shared/garage/.../playbook`, one file per system, such as `FuelTrimPlaybooks.kt` and `CatalystPlaybooks.kt`. The first covers P0171, P0174, P0172, P0175, P0420, and P0430. A test checks that each code has at most one playbook and that each is a generic SAE code. `PlaybookVariant` is the type for a make, model, year, or engine variant. It has no entries yet.
+- A `LiveTest`, `FuelTrims` or `Catalyst`, reads the last five minutes that `LiveRecorder` keeps and returns a `LiveTestResult`: a verdict for each bank, the steps not seen yet, an engine colder than 70 °C, or why it cannot run. It keeps no state, so asking again gives the same answer until the live data changes. A step counts only on a warm engine, and a parked step only at zero speed.
+- `FuelTrims` compares total trim, short term plus long term, over at least 10 s of idle and 10 s parked between 2,200 and 2,800 rpm. `TrimFinding` is a table of rows on a 10 % limit and an 8-point change. `Catalyst` compares the swing (90th minus 10th percentile) and the 0.45 V crossings of the front and rear narrowband sensors of each bank, over 20 s between 1,500 and 3,000 rpm, parked or cruising. `CatalystFinding` is its table. A car whose sensor layout is unknown, or that reports no narrowband front and rear pair, cannot run it. Many newer cars use a wideband front sensor, which the app does not read yet.
+- `shared/voice` reaches the playbooks through the `CodePlaybooks` port. `GarageCodePlaybooks` in `shared/cartools` implements it, and `GarageCarTools` builds it, so both apps get it with no wiring of their own. `PlaybookReport` words the steps with the safety rules: a rev step only parked, in Park or Neutral, with a foot on the brake, and a driver only holds a steady speed.
+- On a guest car the adapter has not read, or while the adapter sits in the guest car, `CallCarTools` answers the tool as it does the other live tools.
+
 ## Known issues in a call
 
 Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half came in #161, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) in the backend readme describes it. The phone half works as follows.
@@ -543,7 +553,7 @@ LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 
 
 The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
 
-Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CarChoice`, `IntroBook`, and `NameBook`. Each app implements `KnownCars` over its own garage.
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `CarChoice`, `IntroBook`, and `NameBook`. Each app implements `KnownCars` over its own garage.
 
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |
