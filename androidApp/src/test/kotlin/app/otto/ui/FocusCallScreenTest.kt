@@ -26,12 +26,11 @@ class FocusCallScreenTest : CallScreenRig() {
     private val twoCards = oneCard.showing(coolant)
 
     @Test
-    fun aVoiceCallShowsOttosNewestLineAsACaptionInsteadOfTheTranscript() {
+    fun aVoiceCallShowsNoWordsFromTheCall() {
         val lines = listOf(TranscriptLine(Who.User, "Why is the light on?"), TranscriptLine(Who.Otto, "Give me a second. Your car has one code stored."))
         show(pickedUp.copy(transcript = lines))
-        compose.onNodeWithText("Your car has one code stored.").assertExists()
+        compose.onNodeWithText("Your car has one code stored.", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Why is the light on?").assertDoesNotExist()
-        compose.onNodeWithText("Give me a second.", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -106,14 +105,6 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("P0420").assertDoesNotExist()
         compose.onNodeWithText("COOLANT TEMPERATURE").assertDoesNotExist()
         compose.onNodeWithContentDescription("Trouble code P0420").assertDoesNotExist()
-    }
-
-    @Test
-    fun aHiddenCaptionIsNotReadByTalkBack() {
-        show(pickedUp.copy(transcript = listOf(TranscriptLine(Who.Otto, "Your car has one code stored."))))
-        compose.onNodeWithText("Your car has one code stored.").assertExists()
-        compose.mainClock.advanceTimeBy(5_000)
-        compose.onNodeWithText("Your car has one code stored.").assertDoesNotExist()
     }
 
     @Test
