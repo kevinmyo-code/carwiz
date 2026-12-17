@@ -143,7 +143,7 @@ def check_render_writes_clips_and_manifest(fail):
         fail(f"render exit {code}, manifest lists {len(m['clips'])} of {len(clips)}: {out}")
     if FAKE_KEY in out or any(key != FAKE_KEY for key, _ in voice.calls):
         fail("the key leaked or was not passed")
-    if sum(1 for _, w in voice.calls if w == "Mm.") != 3:
+    if sum(1 for _, w in voice.calls if w == "Mm.") != sum(1 for c in clips if c["words"] == "Mm.") + 1:
         fail("a filler over its gate was not rendered again")
     request = gemini_speech.load_request(render.REQUEST)
     if (m["model"], m["voice"], m["rate"]) != (request["model"], gemini_speech.voice(request), RATE):

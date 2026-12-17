@@ -44,6 +44,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.FillerSkipped -> "filler_skipped reason=${mark.reason.wire}"
+            is TurnMark.AckPlayed -> "ack_played kind=${mark.kind.name} after_last_word_ms=${mark.afterLastWord?.inWholeMilliseconds ?: "none"}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"

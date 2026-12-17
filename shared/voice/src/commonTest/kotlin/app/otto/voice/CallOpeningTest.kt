@@ -340,6 +340,6 @@ class CallOpeningTest {
         const val FOLLOW_UP_PICKUP_MS = 1_000L
         const val ANSWER = "A Golf GTI."
         const val REPLY = "Got it, what year is it?"
-        val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
+        val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup - ClipKind.Ack - ClipKind.QuestionAck)
     }
 }

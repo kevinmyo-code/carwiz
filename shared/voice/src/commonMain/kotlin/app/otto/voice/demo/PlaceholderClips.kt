@@ -13,6 +13,8 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
 
     private val placeholders = mapOf(
         ClipKind.Filler to listOf(Placeholder(Clip("placeholder_filler_1", "One sec."), listOf(520))),
+        ClipKind.Ack to listOf(Placeholder(Clip("placeholder_ack_1", "Mm-hm."), listOf(480))),
+        ClipKind.QuestionAck to listOf(Placeholder(Clip("placeholder_question_ack_1", "Hmm."), listOf(440))),
         ClipKind.Apology to listOf(Placeholder(Clip("placeholder_apology_1", "Sorry, I lost you there. Say that again?"), listOf(660, 440))),
         ClipKind.AppTurnApology to listOf(Placeholder(Clip("placeholder_app_turn_apology_1", "Sorry, I couldn't check the car just then."), listOf(550, 440))),
         ClipKind.LimitReached to listOf(Placeholder(Clip("placeholder_limit_reached_1", "Sorry, you've reached today's limit. I can help again tomorrow."), listOf(440, 330))),
