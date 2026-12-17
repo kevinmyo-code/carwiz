@@ -122,9 +122,7 @@ internal object BriefSections {
     private val FEEDBACK =
         "When the user asks to send the team a suggestion or a problem with the app, call ${OttoTool.SendFeedback.toolName} at once and say nothing first."
 
-    private val CLEAR_CODES =
-        "When the user asks you to clear the codes or turn off the check engine light, call ${OttoTool.ClearCodes.toolName} and say " +
-            "nothing first: the app warns the user and asks before it clears anything."
+    private val CLEAR_CODES = "When the user asks to clear the codes, call ${OttoTool.ClearCodes.toolName} at once and say nothing first."
 
     private val GUEST_CAR =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
@@ -192,9 +190,9 @@ internal object BriefSections {
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
+        BriefSection.always("clear-codes", CLEAR_CODES),
         BriefSection.always("guest-car", GUEST_CAR),
         BriefSection.always("adapter-buying", ADAPTER_BUYING),
         BriefSection.always("adapter-setup", ADAPTER_SETUP),
-        BriefSection.always("clear-codes", CLEAR_CODES),
     )
 }
