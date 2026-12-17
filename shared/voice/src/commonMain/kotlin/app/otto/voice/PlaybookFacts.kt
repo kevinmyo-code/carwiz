@@ -20,11 +20,15 @@ data class NamedAmount(val name: String, val amount: Amount)
 sealed interface TestStep {
     data class WarmUp(val coolant: Amount) : TestStep
 
+    data class DriveFirst(val minutes: Int) : TestStep
+
     data class Idle(val belowRpm: Int, val seconds: Int) : TestStep
 
     data class ParkedRev(val fromRpm: Int, val toRpm: Int, val seconds: Int) : TestStep
 
     data class Steady(val fromRpm: Int, val toRpm: Int, val seconds: Int) : TestStep
+
+    data class Cruise(val atLeast: Amount, val seconds: Int) : TestStep
 }
 
 sealed interface TestRun {
@@ -37,4 +41,4 @@ sealed interface TestRun {
     data class Verdict(val banks: List<BankVerdict>) : TestRun
 }
 
-data class BankVerdict(val bank: Int, val said: String, val measured: List<NamedAmount>)
+data class BankVerdict(val bank: Int?, val said: String, val measured: List<NamedAmount>)

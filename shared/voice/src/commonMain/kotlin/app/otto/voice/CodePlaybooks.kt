@@ -1,7 +1,7 @@
 package app.otto.voice
 
 interface CodePlaybooks {
-    fun lookUp(code: String): PlaybookLookup
+    suspend fun lookUp(code: String): PlaybookLookup
 }
 
 sealed interface PlaybookLookup {

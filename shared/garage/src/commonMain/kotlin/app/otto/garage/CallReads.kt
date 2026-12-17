@@ -47,7 +47,17 @@ class CallReads(private val log: DebugLog = DebugLog.Off) {
 
     suspend fun freezeFrame(within: Duration): CallRead<FreezeFrame> = settled(frame, within)
 
-    suspend fun monitorTests(within: Duration): CallRead<MonitorTests> = settled(tests, within)
+    suspend fun monitorTests(within: Duration, fresh: Boolean): CallRead<MonitorTests> {
+        if (fresh) readTestsAgain()
+        return settled(tests, within)
+    }
+
+    private fun readTestsAgain() {
+        if (tests.value !is CallRead.Done) return
+        log("monitor tests read again for fresh misfire counts")
+        tests.value = CallRead.InProgress
+        forgotten.update { it + 1 }
+    }
 
     private suspend fun <T> settled(state: MutableStateFlow<CallRead<T>>, within: Duration): CallRead<T> =
         state.value.takeIf { it != CallRead.InProgress }

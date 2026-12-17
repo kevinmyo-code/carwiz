@@ -40,12 +40,14 @@ internal object PlaybookReport {
 
     private fun said(step: TestStep): String = when (step) {
         is TestStep.WarmUp -> "Warm the engine until the coolant reads at least ${amount(step.coolant)}, by driving or idling for about 10 minutes."
+        is TestStep.DriveFirst -> "Drive for at least ${step.minutes} minutes, so the engine has had time to warm up."
         is TestStep.Idle -> "Parked, in Park or Neutral, let the engine idle below ${step.belowRpm} rpm for at least ${step.seconds} seconds."
         is TestStep.ParkedRev ->
             "Parked, in Park or Neutral, with a foot on the brake, hold the engine between ${step.fromRpm} and ${step.toRpm} rpm for at least ${step.seconds} seconds."
         is TestStep.Steady ->
             "Either drive at a steady speed for about a minute, or, parked in Park or Neutral with a foot on the brake, hold the engine " +
                 "between ${step.fromRpm} and ${step.toRpm} rpm for at least ${step.seconds} seconds."
+        is TestStep.Cruise -> "Drive at a steady speed of at least ${amount(step.atLeast)} for at least ${step.seconds} seconds, on a road where that is safe."
     }
 
     private fun outcome(run: TestRun, steps: List<TestStep>): String = when (run) {
@@ -55,7 +57,7 @@ internal object PlaybookReport {
         is TestRun.StepsLeft ->
             "not done yet: the last few minutes of live data do not show step ${run.steps.joinToString(" or ") { "${steps.indexOf(it) + 1}" }}."
         is TestRun.Verdict -> "verdict from the live data:\n" + run.banks.joinToString("\n") { bank ->
-            "- Bank ${bank.bank}: ${bank.said} (${bank.measured.joinToString { "${it.name} ${amount(it.amount)}" }})"
+            "- ${bank.bank?.let { "Bank $it" } ?: "Whole engine"}: ${bank.said} (${bank.measured.joinToString { "${it.name} ${amount(it.amount)}" }})"
         }
     }
 

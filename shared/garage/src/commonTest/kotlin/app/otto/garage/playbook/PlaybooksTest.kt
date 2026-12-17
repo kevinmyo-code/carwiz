@@ -29,7 +29,18 @@ class PlaybooksTest {
     }
 
     @Test
+    fun misfireCodesUseTheMisfireTestAndP0128TheThermostatTest() {
+        (listOf("P0300") + (1..12).map { "P03" + it.toString().padStart(2, '0') }).forEach { assertEquals(Misfire, Playbooks.of(code(it))?.test, it) }
+        assertEquals(Thermostat, Playbooks.of(code("P0128"))?.test)
+    }
+
+    @Test
+    fun evapCodesHaveAPlaybookWithNoLiveTest() {
+        (440..457).map { "P0$it" }.filter { it != "P0454" }.forEach { assertNull(Playbooks.of(code(it))?.test, it); assertTrue(Playbooks.of(code(it)) != null, it) }
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
-        assertNull(Playbooks.of(code("P0300")))
+        assertNull(Playbooks.of(code("P0500")))
     }
 }
