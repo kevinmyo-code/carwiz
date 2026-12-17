@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 class ModelAndToolsHeardTest {
-    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
         ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
@@ -76,7 +76,7 @@ class ModelAndToolsHeardTest {
             listOf(ModelEvent.Text("Done. The light is off.")),
             okay,
         )
-        val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
+        val otto = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared")))
         otto.answer(clearMyCodes).words()
         otto.heard(clearMyCodes, "Clearing them.\nDone. ".length)
         otto.answer(ModelMessage.UserSaid("Thanks.")).words()
@@ -115,7 +115,7 @@ class ModelAndToolsHeardTest {
             listOf(ModelEvent.Text(" Done.")),
             okay,
         )
-        val otto = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared")))
+        val otto = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared")))
         otto.answer(clearMyCodes).words()
         otto.heard(clearMyCodes, "Clearing them.\n".length)
         otto.answer(ModelMessage.UserSaid("Thanks.")).words()

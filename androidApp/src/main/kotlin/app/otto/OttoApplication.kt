@@ -194,6 +194,7 @@ open class OttoApplication : Application(), BackgroundHost {
             Clock.System::now,
             TimeZone::currentSystemDefault,
             ownCar = { garage.garage.value?.ownCar },
+            clearing = carWatch.clearing,
         )
     }
 

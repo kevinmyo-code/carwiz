@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.Vin
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -10,7 +11,9 @@ import app.otto.obd.ReadyAdapter
 import app.otto.obd.Reading
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown }
@@ -27,19 +30,25 @@ sealed interface ClearRun {
     data class Sent(val clear: CodeClear) : ClearRun
 }
 
+interface ClearsCodes {
+    suspend fun check(): ClearGate
+
+    suspend fun clear(): ClearRun
+}
+
 class CodeClearer internal constructor(
     private val ready: StateFlow<ReadyAdapter?>,
     private val garage: SavedGarage,
     private val now: () -> Instant,
     private val refresh: suspend () -> Unit,
     private val log: DebugLog = DebugLog.Off,
-) {
-    suspend fun check(): ClearGate = when (val start = start()) {
+) : ClearsCodes {
+    override suspend fun check(): ClearGate = when (val start = start()) {
         is Start.Shut -> start.gate
         is Start.Ready -> gate(start)
     }.also { log("clear check: $it") }
 
-    suspend fun clear(): ClearRun {
+    override suspend fun clear(): ClearRun {
         val start = when (val start = start()) {
             is Start.Shut -> return refused(start.gate.why)
             is Start.Ready -> start
@@ -48,9 +57,12 @@ class CodeClearer internal constructor(
             is ClearGate.Shut -> return refused(gate.why)
             is ClearGate.Open -> gate.stored
         }
-        val clear = CodeClear(now(), before, unlessLinkCloses { sent(start.adapter) } ?: ClearEnd.Unconfirmed, start.car.odometers.current?.miles)
-        garage.update { it.cleared(start.car.id, clear) }
-        log("clear recorded on car ${start.car.id.value}: ${clear.end}")
+        val clear = withContext(NonCancellable) {
+            CodeClear(now(), before, unlessLinkCloses { sent(start.adapter) } ?: ClearEnd.Unconfirmed, start.car.odometers.current?.miles).also { clear ->
+                garage.update { it.cleared(start.car.id, clear) }
+                log("clear recorded on car ${start.car.id.value}: ${clear.end}")
+            }
+        }
         withTimeoutOrNull(REFRESH_WITHIN) { refresh() } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
         return ClearRun.Sent(clear)
     }
@@ -66,7 +78,7 @@ class CodeClearer internal constructor(
 
     private suspend fun openGate(start: Start.Ready): ClearGate {
         val vin = (start.adapter.vin() as? Reading.Read)?.value
-        if (vin != null && start.garage.carWith(vin)?.let { it.id != start.car.id } ?: (start.car.vin != null)) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        if (vin != null && start.isAnotherCar(vin)) return ClearGate.Shut(ClearRefusal.AnotherCar)
         val stored = when (val read = start.adapter.codes(CodeKind.Stored)) {
             is Reading.NotRead -> return ClearGate.Shut(ClearRefusal.NotAnswering)
             is Reading.Read -> read.value.ifEmpty { return ClearGate.Shut(ClearRefusal.NothingStored) }
@@ -99,7 +111,9 @@ class CodeClearer internal constructor(
     private sealed interface Start {
         data class Shut(val gate: ClearGate.Shut) : Start
 
-        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start
+        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start {
+            fun isAnotherCar(vin: Vin): Boolean = garage.carWith(vin)?.let { it.id != car.id } ?: (car.vin != null)
+        }
     }
 
     private companion object {

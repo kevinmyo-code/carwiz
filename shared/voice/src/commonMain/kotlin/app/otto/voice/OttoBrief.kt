@@ -50,6 +50,7 @@ object OttoBrief {
         addAll(carLines(car, adapter, units, zone))
         add(adapterLine(adapter))
         (car as? CarSnapshot.Scanned)?.let { SavedFrameFacts.line(it.savedFrame, it.asOf, zone) }?.let(::add)
+        setupOf(car)?.lastClear?.let { ClearWords.fact(it, zone) }?.let(::add)
         add(knownIssues)
         setupOf(car)?.let { MaintenanceFacts.quickCheckLine(it, adapter) }?.let(::add)
         if (ConsultGate.offerOpen(car, adapter)) add(DEEPER_LOOK_OPEN)
