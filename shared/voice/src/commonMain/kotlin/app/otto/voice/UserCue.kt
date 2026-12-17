@@ -27,6 +27,6 @@ enum class UserCue(val wire: String, val tone: Tone?, val line: String?) {
     CodesAsked(
         "codes_asked",
         null,
-        "When you explain a trouble code, say the code itself, its letter and digits, along with what it means.",
+        "When you explain a trouble code, say the code exactly as the car facts write it, along with what it means.",
     ),
 }

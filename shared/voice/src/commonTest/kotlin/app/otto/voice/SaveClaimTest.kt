@@ -43,6 +43,11 @@ class SaveClaimTest {
             ModelMessage.OttoSaid("I've logged it."),
         )
         assertEquals(false, SaveClaim.unbacked(turn))
-        assertEquals(true, SaveClaim.unbacked(listOf(ModelMessage.UserSaid("Skip it."), ModelMessage.OttoSaid("Okay, I noted that."))))
+        listOf("Okay, I noted that.", "Got it, I have that saved.", "That's saved.", "I've updated your car details.").forEach {
+            assertEquals(true, SaveClaim.unbacked(listOf(ModelMessage.UserSaid("It's the 2.4."), ModelMessage.OttoSaid(it))), it)
+        }
+        listOf("I have not saved anything.", "A 2.4 liter is a solid engine.").forEach {
+            assertEquals(false, SaveClaim.unbacked(listOf(ModelMessage.UserSaid("It's the 2.4."), ModelMessage.OttoSaid(it))), it)
+        }
     }
 }

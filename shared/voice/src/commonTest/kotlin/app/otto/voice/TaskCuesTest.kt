@@ -38,6 +38,8 @@ class TaskCuesTest {
     fun aSkippedServiceThatOttoJustAskedAboutIsSavedAsNotKnown() {
         assertEquals(UserCue.ServiceSkipped, cue("No idea, I bought the car used. Just skip it.", askedAboutBrakes))
         assertEquals(UserCue.ServiceSkipped, cue("I don't remember.", askedAboutBrakes))
+        val ottoSaidNoItem = listOf(askedAboutBrakes.first(), ModelMessage.OttoSaid("I don't have that in your log. Would you like me to add it?"))
+        assertEquals(UserCue.ServiceSkipped, cue("No idea, I bought the car used. Just skip it.", ottoSaidNoItem))
     }
 
     @Test

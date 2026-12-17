@@ -6,7 +6,9 @@ internal object SaveClaim {
             "detail or a service, call the tool that saves it now and say nothing more. If nothing needs saving, say nothing.",
     )
 
-    private val CLAIM = Regex("\\bi('ve| have| will|'ll)?( just| now| also)? (saved|noted|updated|logged|recorded|added|stored)\\b")
+    private val CLAIM = Regex(
+        "\\b(i('ve| have| will|'ll)?( (?!not\\b)\\w+){0,2}|(that|it)('s| is| has been)) (saved|noted|updated|logged|recorded|added|stored)\\b",
+    )
 
     fun unbacked(conversation: List<ModelMessage>): Boolean {
         val turn = conversation.drop(conversation.indexOfLast { it is ModelMessage.FromUser } + 1)

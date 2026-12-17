@@ -1,9 +1,9 @@
 package app.otto.voice
 
 internal object TaskCues {
-    fun read(words: String, ottoLast: String?, car: CarSnapshot, adapter: AdapterSeen): CueRead? = when {
+    fun read(words: String, lastExchange: String?, car: CarSnapshot, adapter: AdapterSeen): CueRead? = when {
         adapter !is AdapterSeen.ConnectedNow && car !is CarSnapshot.Guest && saysPluggedIn(words) -> CueRead(UserCue.AdapterPluggedIn, CueSource.Words)
-        ottoLast != null && skipsTheService(words, ottoLast) -> CueRead(UserCue.ServiceSkipped, CueSource.History)
+        lastExchange != null && skipsTheService(words, lastExchange) -> CueRead(UserCue.ServiceSkipped, CueSource.History)
         hasCodes(car) && CODES_ASKED.containsMatchIn(words) -> CueRead(UserCue.CodesAsked, CueSource.Words)
         else -> null
     }
@@ -24,8 +24,8 @@ internal object TaskCues {
     )
     private val SAYS_WHEN = Regex("\\d|\\b(ago|today|yesterday|week|weeks|month|months|year|years|spring|summer|fall|autumn|winter)\\b")
 
-    private fun skipsTheService(words: String, ottoLast: String): Boolean =
-        SERVICES.count { it.containsMatchIn(ottoLast) } == 1 && NOT_KNOWN.containsMatchIn(words) && !SAYS_WHEN.containsMatchIn(words)
+    private fun skipsTheService(words: String, lastExchange: String): Boolean =
+        SERVICES.count { it.containsMatchIn(lastExchange) } == 1 && NOT_KNOWN.containsMatchIn(words) && !SAYS_WHEN.containsMatchIn(words)
 
     private val CODES_ASKED = Regex("\\b(check engine|engine light|warning light|codes?|what's wrong|whats wrong|what is wrong|wrong with)\\b")
 

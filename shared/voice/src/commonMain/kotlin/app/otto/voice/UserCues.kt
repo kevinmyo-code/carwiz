@@ -10,7 +10,7 @@ object UserCues {
             askedAgain(words, before, live) -> CueRead(UserCue.Frustrated, CueSource.History)
             asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
             SWEARING.containsMatchIn(words) -> CueRead(UserCue.Swearing, CueSource.Words)
-            else -> TaskCues.read(words, ottoLines.lastOrNull()?.let(::wordsOf), car, adapter)
+            else -> TaskCues.read(words, lastExchange(before)?.let(::wordsOf), car, adapter)
         }
     }
 
@@ -73,6 +73,12 @@ object UserCues {
         val at = before.indexOfLast { it is ModelMessage.FromUser }
         val asked = before.getOrNull(at) as? ModelMessage.UserSaid ?: return false
         return asksToRepeat(wordsOf(asked.text)) && before.drop(at + 1).any { ottoWords(it) != null }
+    }
+
+    private fun lastExchange(before: List<ModelMessage>): String? {
+        val asked = before.indexOfLast { it is ModelMessage.UserSaid }
+        val ottoLast = before.drop(asked + 1).mapNotNull(::ottoWords).lastOrNull() ?: return null
+        return listOfNotNull((before.getOrNull(asked) as? ModelMessage.UserSaid)?.text, ottoLast).joinToString(" ")
     }
 
     private fun ottoWords(message: ModelMessage): String? = when (message) {
