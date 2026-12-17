@@ -128,6 +128,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun fillerSkipped(reason: FillerSkip) = marks.mark(TurnMark.FillerSkipped(reason))
 
+    fun ackPlayed(kind: ClipKind) = marks.mark(TurnMark.AckPlayed(kind, lastWord?.elapsedNow()))
+
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
 
     fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))

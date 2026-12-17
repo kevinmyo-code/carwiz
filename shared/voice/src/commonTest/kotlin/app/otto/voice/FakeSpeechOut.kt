@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -21,6 +22,7 @@ class FakeSpeechOut(
     val apologisedAtMs = mutableListOf<Long>()
     val apologisedTo = mutableListOf<TurnAsker>()
     val askers = mutableListOf<TurnAsker>()
+    val heards = mutableListOf<Deferred<String>?>()
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
@@ -50,9 +52,10 @@ class FakeSpeechOut(
 
     override suspend fun warmUp() = Unit
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, onAudio: () -> Unit) {
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         askers += asker
+        heards += heard
         if (speakStartedAtMs.lastIndex in failingSpeaks) throw VendorTimeout(VendorWait.TextToSpeechFirstAudio)
         reply.collect {
             spoken += it.words

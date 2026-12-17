@@ -47,7 +47,7 @@ class FixedLinesTest {
 
     @Test
     fun theGreetingsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
-        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Intro to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Intro to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Ack to Tone.Advisor, ClipKind.QuestionAck to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
         assertEquals(tones, lines.tones)
     }
 

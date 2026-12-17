@@ -86,6 +86,8 @@ sealed interface TurnMark {
 
     data class FillerSkipped(val reason: FillerSkip) : TurnMark
 
+    data class AckPlayed(val kind: ClipKind, val afterLastWord: Duration?) : TurnMark
+
     data class ApologyPlayed(val reason: ApologyReason) : TurnMark
 
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
