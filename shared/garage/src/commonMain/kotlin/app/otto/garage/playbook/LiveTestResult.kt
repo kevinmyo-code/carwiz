@@ -30,6 +30,8 @@ sealed interface CannotRunWhy {
     data object NoNarrowbandPair : CannotRunWhy
 
     data object NothingReadYet : CannotRunWhy
+
+    data class SensorNotNarrowband(val bank: Int, val sensor: Int) : CannotRunWhy
 }
 
 sealed interface Finding {

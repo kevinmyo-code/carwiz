@@ -140,6 +140,12 @@ class GarageCodePlaybooksTest {
         assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
     }
 
+    @Test
+    fun anOxygenSensorTheCarDoesNotReportAsNarrowbandSaysItMayBeWideband() = runTest {
+        val outcome = test(lookUp("P0133", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
+        assertTrue(outcome is TestRun.CannotRun && "bank 1 sensor 1 as a narrowband" in outcome.reason && "wideband" in outcome.reason, outcome.toString())
+    }
+
     private fun misfireCounts(thisDrive: Map<Int, Int>): CallRead<MonitorTests> = CallRead.Done(
         Reading.Read(
             MonitorTests.Results(

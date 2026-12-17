@@ -10,6 +10,7 @@ import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
 import app.otto.garage.playbook.Misfire
+import app.otto.garage.playbook.OxygenSensorCheck
 import app.otto.garage.playbook.Preparation
 import app.otto.garage.playbook.Segment
 import app.otto.garage.playbook.Thermostat
@@ -51,6 +52,7 @@ private fun LiveTest.named(): String = when (this) {
     Catalyst -> "catalyst, from the front and rear oxygen sensors"
     Misfire -> "misfires, from the car's own misfire counts and the fuel trims at idle"
     Thermostat -> "thermostat, from the coolant temperature on a steady drive"
+    is OxygenSensorCheck -> "oxygen sensor bank $bank sensor $sensor, from its voltage on a steady hold or drive"
 }
 
 private fun step(segment: Segment, units: Units): TestStep {
@@ -83,6 +85,9 @@ private fun why(why: CannotRunWhy, layout: OxygenSensorLayout): String = when (w
         "the app reads only narrowband oxygen sensors, and this car reports no front and rear pair of them. Many newer cars use a " +
             "wideband front sensor, which the app does not read yet"
     CannotRunWhy.NothingReadYet -> "no live values have been read yet, so try again in a few seconds"
+    is CannotRunWhy.SensorNotNarrowband ->
+        "this car does not report bank ${why.bank} sensor ${why.sensor} as a narrowband oxygen sensor. It may be a wideband sensor, " +
+            "which this test does not read"
 }
 
 private fun bank(finding: BankFinding, units: Units) =
