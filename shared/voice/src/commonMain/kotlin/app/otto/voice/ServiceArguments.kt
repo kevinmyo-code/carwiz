@@ -57,8 +57,8 @@ internal object ServiceArguments {
         val said = read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
         val confirmed = read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
         if (notUnderstood.isNotEmpty() || item == null) return HeardService.NotUnderstood(notUnderstood)
-        if (notKnown) return HeardService.NotKnown(item)
-        val done = day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) } ?: return HeardService.NoTime
+        val done = day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) }
+            ?: return if (notKnown) HeardService.NotKnown(item) else HeardService.NoTime
         return HeardService.Done(item, done, said?.let { SaidDistance(it, units.distance) }, confirmed)
     }
 

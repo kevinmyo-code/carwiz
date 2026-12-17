@@ -63,6 +63,13 @@ class LogServiceTest {
     }
 
     @Test
+    fun aKnownTimeIsLoggedWhenOnlyTheMileageIsNotKnown() = runTest {
+        val result = log("item" to "tire_rotation", "months_ago" to "3", "not_known" to "true")
+        assertEquals(listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
+        assertEquals("Saved to the maintenance log: tire rotation about 3 months ago.", result)
+    }
+
+    @Test
     fun aRoughTimeIsKeptAsAboutSoManyMonthsAgoWithNoMileage() = runTest {
         val result = log("item" to "tire_rotation", "months_ago" to "3")
         assertEquals(listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
