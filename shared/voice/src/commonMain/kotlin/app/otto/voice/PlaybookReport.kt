@@ -13,6 +13,10 @@ internal object PlaybookReport {
         "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +
             "say a dealer can check from the VIN whether this car is covered:"
 
+    private const val OWNER_REPORTS_INTRO =
+        "What owners and mechanics commonly report for this car and code, on forums and repair sites, not from the maker. Say " +
+            "that is where it comes from, never as fact, and have the user run the test before buying parts. Never read the links aloud:"
+
     private const val HEDGE =
         "The verdict comes from the app's reading of live data. Say so, and say it shows where to look, not that a part has failed."
 
@@ -27,7 +31,8 @@ internal object PlaybookReport {
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
         if (playbook.alsoCovers.isNotEmpty()) add("The same playbook covers ${playbook.alsoCovers.joinToString()}.")
-        addAll(bulletins(playbook.bulletins))
+        addAll(listed(BULLETINS_INTRO, playbook.bulletins))
+        addAll(listed(OWNER_REPORTS_INTRO, playbook.ownerReports))
         add("Likely causes, most likely first:")
         playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
         add("Fix: ${playbook.fix}")
@@ -35,9 +40,9 @@ internal object PlaybookReport {
         playbook.test?.let { addAll(test(it)) }
     }.joinToString("\n")
 
-    private fun bulletins(bulletins: List<CarBulletin>): List<String> = if (bulletins.isEmpty()) emptyList() else buildList {
-        add(BULLETINS_INTRO)
-        bulletins.forEach { add("- ${it.finding} (${it.source})") }
+    private fun listed(intro: String, notes: List<CarBulletin>): List<String> = if (notes.isEmpty()) emptyList() else buildList {
+        add(intro)
+        notes.forEach { add("- ${it.finding} (${it.source})") }
     }
 
     private fun test(test: GuidedTest): List<String> = buildList {

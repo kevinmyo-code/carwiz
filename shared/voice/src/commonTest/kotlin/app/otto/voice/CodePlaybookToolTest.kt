@@ -85,6 +85,20 @@ class CodePlaybookToolTest {
     }
 
     @Test
+    fun ownerReportsComeAfterTheMakersBulletinsAndAreToldAsReportsNotFact() = runTest {
+        val bulletin = CarBulletin("Ford traced it to software.", "Ford TSB 21-2087")
+        val report = CarBulletin("Owners find the intake boot cracked.", "owner and mechanic reports, such as https://example.com/a")
+        val told = told(PlaybookLookup.Found(lean(TestRun.CannotRun("the adapter is not connected")).copy(bulletins = listOf(bulletin), ownerReports = listOf(report))))
+        val expected = """
+            - Ford traced it to software. (Ford TSB 21-2087)
+            What owners and mechanics commonly report for this car and code, on forums and repair sites, not from the maker. Say that is where it comes from, never as fact, and have the user run the test before buying parts. Never read the links aloud:
+            - Owners find the intake boot cracked. (owner and mechanic reports, such as https://example.com/a)
+            Likely causes, most likely first:
+        """.trimIndent()
+        assertTrue(expected in told, told)
+    }
+
+    @Test
     fun aStepNotDoneYetIsNamedByItsNumber() = runTest {
         val told = told(PlaybookLookup.Found(lean(TestRun.StepsLeft(listOf(hold)))))
         assertTrue("Result now: not done yet: the last few minutes of live data do not show step 3." in told, told)

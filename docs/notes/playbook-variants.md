@@ -2,13 +2,24 @@
 
 A playbook variant tells Otto what a carmaker's own bulletin says about one code on one car. When the user asks about a code, `code_playbook` adds every variant that fits the car on the call, before the general causes, with its source. The table is `BULLETIN_VARIANTS` in `shared/garage/.../playbook/BulletinVariants.kt`. Written 2026-12-17.
 
-## Rules for a variant
+Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first.
+
+## Rules for a bulletin variant
 
 - Write a variant only from a manufacturer communication that NHTSA publishes, and cite its NHTSA id. Add the maker's bulletin number when the bulletin itself was read.
 - Read the bulletin PDF when it exists. The CSV summary alone is enough only when it states the cause or the fix, and the variant then says no more than the summary.
 - Write the finding in our own words. Do not paste the summary. [Whether Otto may quote bulletin text is an open question](../recommendations/vehicle-knowledge-sources.md#nhtsa-recalls-complaints-communications-and-investigations).
 - Match on make, model, and model years. Add the engine size or the fuel type when the bulletin names them. A detail that the match names must be known on the car, or the variant stays silent. A build date limit goes in the words, because the app does not know the build date.
 - Skip a bulletin that names a code but gives no cause and no fix, such as a "dealer message" asking for parts to inspect.
+
+## Rules for an owner report
+
+Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, each with a test and a fix.
+
+- Name a cause only if owners or mechanics report it as a pattern for that car or engine, not a single story and not advice that fits any car.
+- Link at least two public pages that were opened and read, and that name the same cause for that car. Content farms that write "P0171 causes" pages for every car do not count.
+- Write the issue, the test, and the fix in our own words. Never paste forum text. [The sources note](../recommendations/vehicle-knowledge-sources.md#reddit-and-forums) says forum posts belong to their writers.
+- Give a test the user can do in the driveway or with Otto's live data, and the usual fix.
 
 ## How to find candidates
 
@@ -26,6 +37,18 @@ A playbook variant tells Otto what a carmaker's own bulletin says about one code
 | Jeep Cherokee XJ | P0420 for 1996 | |
 | BMW E46, B48, B58 | None | No BMW communication in the files names a P0 code in its summary. BMW bulletins use BMW's own fault codes. |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
+
+## Owner reports so far
+
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Three patterns met the rules above.
+
+| Car | Codes | Pattern |
+| --- | --- | --- |
+| BMW E46 3 Series sixes, 1999-2006 | P0171, P0174 | Vacuum leaks: intake boot, CCV hoses, DISA O-ring, oil cap seal |
+| Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows |
+| Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters fail the monitor; Ford converters clear it |
+
+No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 
 ## Candidates for the codes that come next
 
