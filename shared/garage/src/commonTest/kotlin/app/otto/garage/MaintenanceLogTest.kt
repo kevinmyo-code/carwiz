@@ -61,11 +61,10 @@ class MaintenanceLogTest {
     }
 
     @Test
-    fun theQuickCheckOfferIsDueUntilItIsMadeThenAgainAfterThirtyDays() {
-        assertEquals(true, garage.log(civic).offerDue(now))
+    fun theQuickCheckOfferIsDueUntilItIsMadeAndThenNeverAgain() {
+        assertEquals(true, garage.log(civic).offerDue())
         val offered = garage.quickCheckOffered(civic, now)
-        assertEquals(false, offered.log(civic).offerDue(now + 30.days))
-        assertEquals(true, offered.log(civic).offerDue(now + 30.days + 1.seconds))
-        assertEquals(true, offered.log(corolla).offerDue(now))
+        assertEquals(false, offered.log(civic).offerDue())
+        assertEquals(true, offered.log(corolla).offerDue())
     }
 }
