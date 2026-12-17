@@ -1,7 +1,7 @@
 package app.otto.voice
 
 object UserCues {
-    fun read(said: String, before: List<ModelMessage>, live: LiveBlock): CueRead? {
+    fun read(said: String, before: List<ModelMessage>, live: LiveBlock, car: CarSnapshot, adapter: AdapterSeen): CueRead? {
         val words = wordsOf(said)
         val ottoLines = before.mapNotNull(::ottoWords)
         return when {
@@ -10,7 +10,7 @@ object UserCues {
             askedAgain(words, before, live) -> CueRead(UserCue.Frustrated, CueSource.History)
             asksToRepeat(words) && ottoLines.isNotEmpty() -> CueRead(UserCue.Repeat, CueSource.Words)
             SWEARING.containsMatchIn(words) -> CueRead(UserCue.Swearing, CueSource.Words)
-            else -> null
+            else -> TaskCues.read(words, ottoLines.lastOrNull()?.let(::wordsOf), car, adapter)
         }
     }
 
