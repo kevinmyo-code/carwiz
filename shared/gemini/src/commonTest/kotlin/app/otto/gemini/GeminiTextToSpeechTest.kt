@@ -106,11 +106,11 @@ class GeminiTextToSpeechTest {
     }
 
     @Test
-    fun theRequestAsksFlashTtsForAudioOfTheSentenceInOttosVoice() = runTest {
+    fun theRequestAsksFlashLiteTtsForAudioOfTheSentenceInOttosVoice() = runTest {
         val stream = FakeGeminiStream("tts/speech.sse")
         GeminiTextToSpeech(stream, backgroundScope) {}.speak("One code.", Tone.Advisor).toList()
         val (model, body) = stream.asked.single()
-        assertEquals("gemini-3.8-flash-tts", model)
+        assertEquals("gemini-3.8-flash-lite-tts", model)
         val part = body.getValue("contents").jsonArray.single().jsonObject.getValue("parts").jsonArray.single().jsonObject
         assertEquals("One code.", part.getValue("text").jsonPrimitive.content)
         val config = body.getValue("generationConfig").jsonObject

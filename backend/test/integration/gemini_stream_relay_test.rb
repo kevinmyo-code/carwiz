@@ -129,6 +129,15 @@ class GeminiStreamRelayTest < RelayTestCase
     assert_equal 1, Install.authenticate(token).turns_on(Date.current)
   end
 
+  test "speech in the old voice model is still relayed for phones on the old app" do
+    token = register
+    answer(event("audio"))
+    spoken = relay(Net::HTTP::Post, stream_path(OLD_SPEECH_MODEL), headers(token, turn: "call-1"), BODY)
+
+    assert_equal "200", spoken.code
+    assert_equal "/v1beta/models/#{OLD_SPEECH_MODEL}:streamGenerateContent?alt=sse", @gemini.requests.pop(timeout: 5).target
+  end
+
   test "speech on a turn never counted counts it, so the greeting need not wait for the phone's count" do
     token = register
     answer(event("audio"))

@@ -15,6 +15,19 @@ Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascad
 - The costs are close. At 1,000 users a month, all Gemini costs $719 at the 2027 price, Cartesia for both steps costs $712, and Gemini speech-to-text with Cartesia text-to-speech costs $738 (estimates).
 - The page recommended, before the ruling: try Cartesia Sonic 3.6 for text-to-speech first, and keep Gemini speech-to-text. Try Cartesia Ink-2 for speech-to-text only if the speech-to-text stage stays slow on real turns. Work on the model stage in parallel, because that is where the rest of the gap is.
 
+## 2026-12-17: Flash-Lite TTS
+
+Kevin's first-run call of 2026-12-16 took a median of 2,478 ms from the last word to first audio over 16 turns (measured). The stages were 320 ms to the end of turn, 330 ms of speech-to-text, 900 ms to the model's first token, and 770 ms to the first text-to-speech audio (measured, medians).
+
+A bench from Kevin's laptop, straight to Gemini with no relay, timed 20 sentences on each model with the voice Charon (measured):
+
+| Model | First audio, median | p90 |
+| --- | --- | --- |
+| `gemini-3.8-flash-tts` | 659 ms, 642 ms with the tone style | 721 ms |
+| `gemini-3.8-flash-lite-tts` | 340 ms, 334 ms with the tone style | 371 ms |
+
+Otto now speaks with `gemini-3.8-flash-lite-tts`. It takes the same voice, the tone style, and 24 kHz PCM. Its price was not found on Google's pricing page on 2026-12-17.
+
 ## What Otto measures today
 
 These numbers come from the phone and relay logs of 2026-12-12, over the Rails relay in `us-east-2`. They are per turn. The ranges were supplied with the task for this page and are not recorded in the repository. The [evidence on #91](https://github.com/kevinmyo-code/carwiz/pull/91) breaks down an earlier run of three turns on a Samsung A25.

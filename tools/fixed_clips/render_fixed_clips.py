@@ -41,7 +41,8 @@ RETRY_WAIT_S = 2
 FATAL_STATUS = {400, 401, 403, 404}
 
 # docs/recommendations/running-costs.md: gemini-3.8-flash-tts at the 2027 price, the higher one, is
-# $0.043 for 1.6 minutes of audio, 25 audio tokens a second. Input is a few tokens a line.
+# $0.043 for 1.6 minutes of audio, 25 audio tokens a second. Input is a few tokens a line. The clips use
+# gemini-3.8-flash-lite-tts, whose price was not found on 2026-12-17, so the flash-tts price is the cap.
 USD_PER_MTOK_AUDIO_OUT = 18.0
 USD_PER_MTOK_IN = 1.0
 AUDIO_TOKENS_PER_S = 25

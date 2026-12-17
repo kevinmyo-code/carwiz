@@ -1,5 +1,5 @@
 {
-  "model": "gemini-3.8-flash-tts",
+  "model": "gemini-3.8-flash-lite-tts",
   "rate": 24000,
   "sentence": "{sentence}",
   "style": "{style}",
