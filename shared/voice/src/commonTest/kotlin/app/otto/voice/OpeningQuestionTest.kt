@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,5 +28,17 @@ class OpeningQuestionTest {
     fun aSetUpCarIsAskedTheNameUntilItIsAnsweredThenTheUserLeads() {
         assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked))
         assertEquals(Opening.UserLeads(gtiWithACatalystCode.name), OpeningQuestion.opening(gtiWithACatalystCode, UserName.Known("Sam")))
+    }
+
+    @Test
+    fun theUserLeadsWithTheCarCalledByItsSpokenNameNotItsFullName() {
+        val f150 = gtiWithACatalystCode.copy(car = "2016 Ford F-150", called = "the F-150")
+        assertEquals(Opening.UserLeads("the F-150"), OpeningQuestion.opening(f150, UserName.Known("Sam")))
+    }
+
+    @Test
+    fun aGuestCarGetsNoCarFollowUp() {
+        val guest = CarSnapshot.Guest(GuestCar(CarDetails("Ford", "F-150", 2016, null, null), GuestReason.Friend))
+        assertEquals(Opening.UserLeads(null), OpeningQuestion.opening(guest, UserName.Known("Sam")))
     }
 }
