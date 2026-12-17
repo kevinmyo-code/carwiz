@@ -227,7 +227,7 @@ class CallCoordinator(
         if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || seen(talk.count.shownChars, talk.count.heardChars) < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
-        if (!talk.active) talk.tellHeard(talk.spokenChars, talk.count.heardChars)
+        talk.tellHeard(talk.spokenChars, talk.count.heardChars)
     }
 
     private fun heardSoFar(text: String) {
@@ -303,11 +303,14 @@ class CallCoordinator(
         }
         var speaking: Job? = null
         val replying = launch {
-            replyUntilPaused(lines.ottoSaying(answering).onEach(count::shown), count, asker) { voice ->
+            val shown = lines.ottoSaying(answering).onEach { reply ->
+                count.shown(reply)
+                if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
+            }
+            replyUntilPaused(shown, count, asker) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
-            if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
         }
         if (early != null) replying.invokeOnCompletion { early.drop() }
         replying.invokeOnCompletion { notices.quiet() }
