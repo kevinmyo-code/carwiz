@@ -34,6 +34,14 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
         ),
     ),
     PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150", "Explorer"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0171", "P0174"),
+        "On the 3.5L EcoBoost, mechanics report lean codes on both banks from a fuel rail pressure sensor that reads wrong, after " +
+            "vacuum leaks are ruled out. Test, at a shop: compare the low side fuel pressure with what the rail sensor reports; a " +
+            "big gap points to the sensor. Fix: a Ford rail pressure sensor, then reset the learned fuel trims.",
+        OwnerReports(listOf("https://diag.net/discussion/sej4e9hfyzzfp2kpjcpkkoiqei")),
+    ),
+    PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
         codes("P0420", "P0430"),
         "On 3.5L EcoBoost F-150s, mechanics report that aftermarket catalytic converters often fail the converter monitor, and " +

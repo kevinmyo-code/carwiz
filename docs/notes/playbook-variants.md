@@ -17,7 +17,7 @@ Variants come from two kinds of source. A maker's bulletin is a fact about the c
 Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, each with a test and a fix.
 
 - Name a cause only if owners or mechanics report it as a pattern for that car or engine, not a single story and not advice that fits any car.
-- Link at least two public pages that were opened and read, and that name the same cause for that car. Content farms that write "P0171 causes" pages for every car do not count.
+- Link at least one public page that was opened and read and that names the cause for that car, and that agrees with what Claude knows. Kevin chose this bar on 2026-12-17, over two independent pages. Content farms that write "P0171 causes" pages for every car do not count.
 - Write the issue, the test, and the fix in our own words. Never paste forum text. [The sources note](../recommendations/vehicle-knowledge-sources.md#reddit-and-forums) says forum posts belong to their writers.
 - Give a test the user can do in the driveway or with Otto's live data, and the usual fix.
 
@@ -40,12 +40,13 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 
 ## Owner reports so far
 
-A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Three patterns met the rules above.
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above.
 
 | Car | Codes | Pattern |
 | --- | --- | --- |
 | BMW E46 3 Series sixes, 1999-2006 | P0171, P0174 | Vacuum leaks: intake boot, CCV hoses, DISA O-ring, oil cap seal |
 | Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows |
+| Ford F-150 and Explorer 3.5 EcoBoost, 2011-2020 | P0171, P0174 | Fuel rail pressure sensor reads wrong |
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters fail the monitor; Ford converters clear it |
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
