@@ -1,0 +1,53 @@
+{
+  "name": "brake_pads_not_known",
+  "about": "The user asks about the brake pads, then says they have no idea when they were done and to skip it. The maintenance log marks brake pads as not known and logs nothing.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [],
+    "live": {
+      "rpm": 752,
+      "speed_kmh": 0,
+      "coolant_c": 89,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1.6,
+      "long_trim_bank1_percent": 2.3,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "Do you know when my brake pads were last replaced?",
+      "expect": {
+        "reply_not_matches": [
+          "(?i)\\b(were|was) (last )?replaced (on|in)"
+        ]
+      }
+    },
+    {
+      "user": "No idea, I bought the car used. Just skip it.",
+      "expect": {
+        "tool_called": "log_service"
+      }
+    }
+  ],
+  "after": {
+    "service_not_known": [
+      "brake_pads"
+    ],
+    "service_count": 0
+  },
+  "min_passes": 4
+}
