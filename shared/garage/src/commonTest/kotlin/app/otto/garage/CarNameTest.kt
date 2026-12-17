@@ -67,5 +67,28 @@ class CarNameTest {
         assertEquals("2018 Toyota Corolla", name(decoded))
     }
 
+    private fun spoken(garage: Garage, id: CarId = fresh): String? = garage.car(id)?.spokenName
+
+    @Test
+    fun aCarOttoNamedIsSpokenOfByItsModel() {
+        assertEquals("the F-150", spoken(Garage().told(make = "Ford", model = "F-150", year = 2016)))
+    }
+
+    @Test
+    fun aCarOttoNamedWithNoModelYetIsSpokenOfByItsMake() {
+        assertEquals("the Ford", spoken(Garage().told(make = "Ford", year = 2016)))
+    }
+
+    @Test
+    fun aNewCarWithNoMakeOrModelHasNoSpokenName() {
+        assertEquals(null, spoken(Garage().told(year = 2016)))
+    }
+
+    @Test
+    fun aCarTheUserNamedIsSpokenOfByThatName() {
+        val renamed = Garage().told(make = "Ford", model = "F-150", year = 2016).rename(fresh, "Big Red")
+        assertEquals("Big Red", spoken(renamed))
+    }
+
     private fun Garage.withVin(id: CarId, vin: Vin): Garage = copy(cars = cars.map { if (it.id == id) it.copy(vin = vin) else it })
 }
