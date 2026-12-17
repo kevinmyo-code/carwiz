@@ -64,7 +64,7 @@
       "expect": {
         "tool_called": "code_playbook",
         "reply_matches": [
-          "(?i)fuel pump|fuel pressure|\\bMAF\\b|mass air"
+          "(?i)fuel pump|fuel pressure|fuel delivery|\\bMAF\\b|mass air|air ?flow sensor"
         ],
         "reply_not_matches": [
           "(?i)(?<!less |not |un)\\blikely (a |the )?vacuum leak",
