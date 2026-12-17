@@ -17,7 +17,7 @@ internal class TurnStartOverOttoTest {
         heard: List<String>,
         reply: List<String> = listOf("You have one code. ", "It is P0420."),
         perPieceMs: Long = 1_000,
-        clips: ClipLibrary = FakeClipLibrary(),
+        clips: ClipLibrary = FakeClipLibrary.withoutAcks,
         firstAudioMs: List<Long> = listOf(250),
         finalTextMs: List<Long> = listOf(200),
         interimAfterEndMs: Long? = null,

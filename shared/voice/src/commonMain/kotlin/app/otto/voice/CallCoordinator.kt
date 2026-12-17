@@ -6,7 +6,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -48,7 +50,7 @@ class CallCoordinator(
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val intro = IntroCall(intro, answerer, timer)
-    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
+    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
     suspend fun call() {
         var end = CallState.Ended
@@ -187,7 +189,7 @@ class CallCoordinator(
         val guess = question.guess()
         val overOtto = held != null
         question.paused(this) { interimSeen -> finalText(overOtto, interimSeen) }
-        if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
+        if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess, acknowledged = true) else settling = settle(this)
     }
 
     private suspend fun CoroutineScope.noticed() {
@@ -252,7 +254,7 @@ class CallCoordinator(
             if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
         } else {
             reason?.let(::cutHeld)
-            reply = scope.answer(TurnAsker.User, question::whole, question::asked)
+            reply = scope.answer(TurnAsker.User, question::whole, question::asked, acknowledged = true)
         }
     }.also { it.invokeOnCompletion { notices.quiet() } }
 
@@ -298,7 +300,9 @@ class CallCoordinator(
         turn: suspend () -> ModelMessage.FromUser,
         asking: () -> Unit = {},
         guess: ModelMessage.UserSaid? = null,
+        acknowledged: Boolean = false,
     ): OttoTalk {
+        val heard = if (acknowledged) CompletableDeferred<String>() else null
         val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         var answered: ModelMessage.FromUser? = null
         val count = TalkCount()
@@ -306,6 +310,7 @@ class CallCoordinator(
         val answering = recovery.answerOnceWarm(this, asker, turn) { asked ->
             asking()
             answered = asked
+            (asked as? ModelMessage.UserSaid)?.let { heard?.complete(it.text) }
             answerer.answer(asked, early)
         }
         val trim = trimOnCut(timer::replyCut)
@@ -319,7 +324,7 @@ class CallCoordinator(
                 count.shown(reply)
                 if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
             }
-            replyUntilPaused(shown, count, asker) { voice ->
+            replyUntilPaused(shown, count, asker, heard) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
@@ -391,12 +396,12 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, speaking: (Job) -> Unit) {
+    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, speaking: (Job) -> Unit) {
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
-                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker) { callState.value = CallState.Speaking } })
+                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker, heard) { callState.value = CallState.Speaking } })
                 try {
                     answer.collect { words.send(it) }
                 } finally {
