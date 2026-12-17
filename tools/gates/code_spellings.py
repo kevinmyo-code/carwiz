@@ -1,7 +1,7 @@
 """Count how the text model spells trouble codes in its replies, so the call screen's code matcher can cover them.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json
-    python tools/gates/code_spellings.py --runs 20         # every dumped case whose request names a code
+    python tools/gates/code_spellings.py                   # every dumped case whose request names a code, 5 runs each
     python tools/gates/code_spellings.py --case C3 --case GS1 --runs 40
 
 Each reply is searched for code mentions: a capital P, B, C or U followed by digits, the letter O, or number
@@ -32,6 +32,7 @@ PIECE = r"(?:\d+|(?:O|" + "|".join(sorted(WORD_KIND, key=len, reverse=True)) + r
 MENTION = re.compile(r"\b[PBCU](?:\d+|[ -]" + PIECE + r")(?:[ -]?" + PIECE + r")*s?\b", re.IGNORECASE)
 NAMED_CODE = re.compile(r"\b[PBCU][0-9A-F]{4}\b")
 EXAMPLES = 3
+DEFAULT_RUNS = 5
 
 
 def mentions(reply: str) -> list[str]:
@@ -69,7 +70,7 @@ def tally(gates: list[dict], runs: int, key: str, send) -> tuple[Counter, dict, 
     for gate in gates:
         for _ in range(runs):
             try:
-                words, _ = send(gate["url"], key, gate["body"])
+                words, *_ = send(gate["url"], key, gate["body"])
             except Exception as e:  # CONSTRAINT: one failed request must not end a long tally.
                 print(f"{gate['name']}: request failed: {type(e).__name__}")
                 continue
@@ -85,7 +86,7 @@ def tally(gates: list[dict], runs: int, key: str, send) -> tuple[Counter, dict, 
 def main(argv: list[str], send=run_gates.ask) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
-    ap.add_argument("--runs", type=int, default=20, help="runs per case (default 20)")
+    ap.add_argument("--runs", type=int, default=DEFAULT_RUNS, help=f"runs per case (default {DEFAULT_RUNS})")
     ap.add_argument("--properties", type=Path, default=run_gates.REPO / "local.properties")
     args = ap.parse_args(argv)
     try:

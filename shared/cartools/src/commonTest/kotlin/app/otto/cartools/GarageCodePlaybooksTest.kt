@@ -13,6 +13,10 @@ import app.otto.obd.MonitorTests
 import app.otto.obd.TestId
 import app.otto.obd.TestScale
 import app.otto.obd.TestVerdict
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -56,8 +60,8 @@ class GarageCodePlaybooksTest {
 
     private val freshAsks = mutableListOf<Boolean>()
 
-    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter) =
-        GarageCodePlaybooks({ live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None) =
+        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
@@ -109,6 +113,15 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
+    fun theCarOnTheCallGetsItsMakersBulletinForTheCodeWithItsSource() = runTest {
+        val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
+        val bulletin = (lookUp("P0430", car = truck) as PlaybookLookup.Found).playbook.bulletins.single()
+        assertTrue("software" in bulletin.finding, bulletin.finding)
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", bulletin.source)
+        assertEquals(emptyList(), (lookUp("P0171", car = truck) as PlaybookLookup.Found).playbook.bulletins)
+    }
+
+    @Test
     fun aMisfireVerdictReadsTheMisfireCountsAgainAndNamesTheOneCylinder() = runTest {
         val counts = misfireCounts(mapOf(1 to 0, 2 to 0, 3 to 41, 4 to 2))
         val outcome = test(lookUp("P0303", live(parked(40, 700.0, 2.0)), tests = counts)).outcome
@@ -138,6 +151,12 @@ class GarageCodePlaybooksTest {
         }
         val verdict = (test(lookUp("P0128", live(cruise))).outcome as TestRun.Verdict).banks.single()
         assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
+    }
+
+    @Test
+    fun anOxygenSensorTheCarDoesNotReportAsNarrowbandSaysItMayBeWideband() = runTest {
+        val outcome = test(lookUp("P0133", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
+        assertTrue(outcome is TestRun.CannotRun && "bank 1 sensor 1 as a narrowband" in outcome.reason && "wideband" in outcome.reason, outcome.toString())
     }
 
     private fun misfireCounts(thisDrive: Map<Int, Int>): CallRead<MonitorTests> = CallRead.Done(

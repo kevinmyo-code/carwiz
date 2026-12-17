@@ -10,9 +10,12 @@ import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
 import app.otto.garage.playbook.Misfire
+import app.otto.garage.playbook.OxygenSensorCheck
+import app.otto.garage.playbook.Playbooks
 import app.otto.garage.playbook.Preparation
 import app.otto.garage.playbook.Segment
 import app.otto.garage.playbook.Thermostat
+import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -21,13 +24,14 @@ import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.Amount
 import app.otto.voice.BankVerdict
+import app.otto.voice.CarBulletin
 import app.otto.voice.GuidedTest
 import app.otto.voice.NamedAmount
 import app.otto.voice.PlaybookFacts
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 
-internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
+internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
     code = code.value,
     meaning = (SaeCodeMeanings.of(code) as? CodeMeaning.Known)?.text,
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
@@ -36,6 +40,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, result: LiveTe
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,
     test = playbook.test?.let { test -> result?.let { guidedTest(test, it, live.oxygenSensors, units) } },
+    bulletins = Playbooks.variantsFor(code, car).map { CarBulletin(it.finding, it.source.said) },
 )
 
 private fun guidedTest(test: LiveTest, result: LiveTestResult, layout: OxygenSensorLayout, units: Units): GuidedTest =
@@ -51,6 +56,7 @@ private fun LiveTest.named(): String = when (this) {
     Catalyst -> "catalyst, from the front and rear oxygen sensors"
     Misfire -> "misfires, from the car's own misfire counts and the fuel trims at idle"
     Thermostat -> "thermostat, from the coolant temperature on a steady drive"
+    is OxygenSensorCheck -> "oxygen sensor bank $bank sensor $sensor, from its voltage on a steady hold or drive"
 }
 
 private fun step(segment: Segment, units: Units): TestStep {
@@ -82,6 +88,9 @@ private fun why(why: CannotRunWhy, layout: OxygenSensorLayout): String = when (w
     CannotRunWhy.NoOxygenSensorPair ->
         "this car does not report a front oxygen or wideband sensor together with a narrowband rear oxygen sensor on any bank"
     CannotRunWhy.NothingReadYet -> "no live values have been read yet, so try again in a few seconds"
+    is CannotRunWhy.SensorNotNarrowband ->
+        "this car does not report bank ${why.bank} sensor ${why.sensor} as a narrowband oxygen sensor. It may be a wideband sensor, " +
+            "which this test does not read"
 }
 
 private fun bank(finding: BankFinding, units: Units) =

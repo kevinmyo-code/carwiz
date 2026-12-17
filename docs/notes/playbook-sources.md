@@ -384,6 +384,190 @@ What Otto can tell users: the monitor runs after the car sat cold, with tank bet
 
 Sources: https://www.vehicleservicepros.com/21176700, https://ricksfreeautorepairadvice.com/getting-the-evaporative-emissions-system-monitor-ready/, https://ricksfreeautorepairadvice.com/evaporative-system-evap-monitor-i-m-evap-monitor/, https://www.yourmechanic.com/article/p0455-obd-ii-trouble-code-system-gross-leak-evaporative-emission-by-john-nelson
 
+## O2 sensor codes
+
+Fetched on 2026-12-17. Code families by position: the first digit pair names the bank (P013x, P014x are bank 1, P015x, P016x are bank 2) and the last position names the sensor (1 upstream, 2 downstream, 3 after a second converter). Only pages for P0131, P0133, P0134, P0135, P0137, P0138 and P0141 gave code-specific content. The other codes in each group are treated as the same fault on another bank or sensor position. That is an inference, not a sourced claim. RP pages for P0132, P0135 and P0155 list no causes or costs. The AN P0132 and P0133 pages are indexes with no data.
+
+Group membership: heater circuit P0135, P0141, P0147, P0155, P0161, P0167. Low voltage P0131, P0137, P0143, P0151, P0157, P0163. High voltage P0132, P0138, P0144, P0152, P0158, P0164. Circuit, slow response, no activity: P0130, P0133, P0134, P0136, P0139, P0140, P0142, P0145, P0146, P0150, P0153, P0154, P0156, P0159, P0160, P0162, P0165, P0166.
+
+Shared sensor cost (USD, sensor replacement):
+
+| Source | Figure |
+| --- | --- |
+| RPE oxygen sensor replacement | 440 to 523 total (labor 93 to 136, parts 347 to 387) |
+| JERRY | 159 to 247 typical, up to 600 to 800 for premium or hard-to-reach. Upstream (often wideband) costs about 100 to 250 more than downstream. Labor 0.5 to 0.8 hr easy, 1.5 to 2.0+ hr behind shields. Seized sensor adds 40 to 150. |
+| AN P0131 | 200 to 300 with labor |
+| AN P0135, P0137, P0141 | 360 to 520 with labor |
+| AN P0134 | 120 to 900, contents not stated |
+| Rick's (P0133 page) | 150 to 300 typical, up to 695 or more |
+
+## L. Heater circuit: P0135, P0141, P0147, P0155, P0161, P0167
+
+Causes, in the order of the AN P0135 and P0141 pages and Samarins (none ranks by frequency):
+
+1. Failed sensor heater element: high resistance, open, or short (AN, KBB, B&FE).
+2. Blown or missing heater fuse, or a bad relay (AN, Samarins, B&FE).
+3. Damaged or corroded connector or harness, open power or ground, water in the harness (AN, Samarins, KBB).
+4. Contamination by oil or carbon on the sensor (AN, KBB).
+5. Low battery charge, wrong aftermarket sensor (Samarins).
+6. Exhaust leak making the sensor look inactive, and PCM or software (AN, Auto Success). Rare.
+
+First steps:
+
+- Clear the code and see if it returns (AN, Samarins). Check the heater fuse and relay (Samarins, AN P0141).
+- Check for 12 to 14 V at the sensor power wire with ignition on (AN P0141).
+- Unplug the sensor and measure heater resistance. If it is open or low, the sensor is probably bad (B&FE).
+- Fix wiring faults too. B&FE warns the code can return if only the sensor is replaced.
+
+Numbers, as each source states them:
+
+| Fact | Figure | Source |
+| --- | --- | --- |
+| Heater resistance, general | 0.9 to 10 ohms, depending on vehicle | Samarins |
+| Heater resistance | 10 to 25 ohms, check specs | B&FE |
+| Honda example | spec 2.5 to 4 ohms, failed sensor 235 kilohms, new sensor 2.6 ohms | Samarins |
+| GM example | 5.5 ohms at 60 F | Auto Success |
+| Heater current limits, GM example | over 2.0 or under 0.3 A for 30 s (caption), or over 1.375 or under 0.25 A for 10 s (text) | Auto Success |
+| Heater fuse, GM example | 15 A | Auto Success |
+| Warm-up | 20 to 60 s with heater | aa1car |
+| Healthy sensor feedback | under 2 minutes | KBB |
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Diagnosis | 50 to 200 | AN P0135 |
+| Heater fuse replacement | 195 to 220 | AN P0135 |
+| Wiring harness | 190 to 230 (AN P0135), 100 to 1,500 (AN P0141) | AN |
+| Sensor | 360 to 520 | AN; see shared table |
+
+Settled range: fuse or wiring 100 to 250, sensor 160 to 520 (downstream at the low end).
+
+Sources: https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0135/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0141, https://www.samarins.com/diagnose/p0135.html, https://www.brakeandfrontend.com/oxygen-sensor-heater-codes/, https://www.autosuccessonline.com/chasing-oxygen-sensor-heater-codes/, https://www.kbb.com/obd-ii/p0135/, https://repairpal.com/obd-ii-code-p0135-and-p0155
+
+## M. Low voltage, reads lean: P0131, P0137, P0143, P0151, P0157, P0163
+
+Causes, in order:
+
+1. Failed or aged sensor (YM says most commonly age and wear; Rick's P0138 page does the same for the high code).
+2. Wiring: damage, open or short, high resistance, loose connector (YM, AN, obdadvisor).
+3. A true lean engine: vacuum leak, low fuel pressure, MAF (AN, obdadvisor, O'Reilly).
+4. Exhaust leak ahead of the sensor (AN, O'Reilly, YM P0137).
+5. Sensor heater circuit fault (YM, obdadvisor).
+6. Coolant temperature sensor, misfire, plugged catalyst on the downstream code (AN P0131, P0137).
+7. PCM or software (AN, obdadvisor). Rare.
+
+First steps: read freeze frame, clear, and road test (YM, AN, obdadvisor). Inspect wiring and do a wiggle test. Check vacuum hoses. Compare the downstream sensor with the upstream sensor (AN P0137). Check fuel trims and fuel pressure.
+
+Numbers:
+
+- P0137 sets below 0.21 V (210 mV) for over 20 s per AN. YM P0137 says below 0.21 V while that bank is commanded rich.
+- YM and AN P0131 say sensor voltage should be "under 1 V".
+- AN P0137 says a downstream sensor should read about 0.45 V when the converter is warm.
+
+Cost (USD): AN P0131 sensor 200 to 300, vacuum leak 100 to 200, exhaust weld 100 to 200, fuel regulator 200 to 400, fuel pump 1,300 to 1,700. AN P0137 rear sensor 360 to 520, vacuum leak 12 to 202, exhaust manifold weld 200 to 350, regulator 260 to 870, catalytic converter 450 to 4,200. Diagnosis 75 to 150 (AN), 154.99 to 164.99 (YM, with 50 credit).
+
+Settled range: 100 to 350 for a leak fix, 160 to 520 for a sensor.
+
+Sources: https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0131/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0137, https://www.yourmechanic.com/article/p0131-obd-ii-trouble-code-oxygen-sensor-fault, https://www.yourmechanic.com/article/p0137-obd-ii-trouble-code-o2-sensor-circuit-low-voltage-bank-1-sensor-2-by-jay-safford, https://obdadvisor.com/codes/code/p0131-code, https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0136-p0137-p0138
+
+## N. High voltage, reads rich: P0132, P0138, P0144, P0152, P0158, P0164
+
+Causes, in the page order of Rick's P0138 page, the only page with a list:
+
+1. Faulty rear sensor (described as most common).
+2. Short to voltage in the signal circuit (also O'Reilly).
+3. A truly rich engine: leaking injector, high fuel pressure, MAF (Rick's, O'Reilly).
+4. Exhaust leak near the sensor, less common.
+5. Contamination by oil, coolant or fuel (Rick's; NGK lists silicone, lead, coolant, oil, soot).
+
+First steps (Rick's): confirm stuck above 0.9 V in live data and compare with upstream. Force lean with a controlled vacuum leak, and the voltage should drop fast. Inspect wiring for shorts to power. Check fuel trims, where negative trims mean rich. Rick's says 70 to 80 percent of cases are fixed by replacing the downstream sensor after the circuit is confirmed good.
+
+Numbers: Rick's gives normal downstream 0.6 to 0.8 V and a fault at above 0.9 V for too long. NGK says a rich sensor produces 800 to 1000 mV. RP P0132 gives nothing but "moderate" severity.
+
+Cost (USD): no page gives a code-specific figure. Use the shared sensor table, plus the AN P0137 rows for leak, regulator and catalyst repairs.
+
+Sources: https://ricksfreeautorepairadvice.com/common-causes-of-a-p0138-code-o2-sensor-high-voltage/, https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0136-p0137-p0138, https://repairpal.com/obd-ii-code-p0132, https://ngksparkplugs.com/wp-content/uploads/2019/04/Oxygen-Sensors.pdf
+
+## O. Circuit, slow response, no activity
+
+Codes: circuit P0130, P0136, P0142, P0150, P0156, P0162. Slow response P0133, P0139, P0145, P0153, P0159, P0165. No activity P0134, P0140, P0146, P0154, P0160, P0166.
+
+Slow response causes (Rick's P0133, the only ranked list):
+
+1. Worn or contaminated sensor: carbon, oil, additives.
+2. Exhaust leak upstream of the sensor, which lets in outside air.
+3. Wiring damage.
+4. Mixture problems: vacuum leak, dirty MAF, fuel delivery.
+
+No activity causes (AN P0134, page order): failed upstream sensor, heater circuit fault (fuse, relay, power, ground), damaged wiring or connector, exhaust leak, vacuum or intake leak, fuel or air metering, PCM (uncommon). O'Reilly's P0136 list: failing downstream sensor, wiring or connectors, exhaust leaks near flanges, heater power or ground, shorts or opens, catalyst or fuel problems. Circuit codes follow the same list as groups M and N.
+
+First steps: confirm the code and check other codes. Watch live data warm. A slow sensor shows a noticeably slow switching rate (Rick's). Inspect wiring and connectors. Check for exhaust leaks ahead of the sensor, then fuel trims, intake leaks and MAF. Replace the sensor last. Rick's says "Even a small leak near the exhaust manifold" skews readings. Auto Success blocked the exhaust with a rag at idle to see if voltages recovered.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Diagnosis | 50 to 170 (AN P0134), 140 to 225 at a dealer (Rick's) | AN, Rick's |
+| Sensor | 120 to 900 (AN P0134), 150 to 300 typical (Rick's) | AN, Rick's |
+| Wiring repair | 225 to 350 | Rick's |
+| Intake or vacuum leak | 100 to 1,500+ | AN P0134 |
+| Exhaust leak | 300 to 3,000+ (AN P0134), 200 to 4,000 (AN P0141) | AN |
+| ECM | 900 to 2,200 | AN P0134 |
+| Overall | 295 to 695 | Rick's |
+
+Settled range: sensor 150 to 520, wiring 225 to 350, exhaust leak 100 to 350 for a weld and much more for a pipe or manifold.
+
+Sources: https://ricksfreeautorepairadvice.com/p0133-code-what-it-means-what-causes-it-and-how-to-fix-it/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0134/, https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0136-p0137-p0138, https://www.autosuccessonline.com/chasing-oxygen-sensor-heater-codes/, https://ricksfreeautorepairadvice.com/when-to-replace-an-oxygen-sensor-tests-to-perform/, https://repairpal.com/oxygen-sensor-replacement, https://jerry.ai/car-repair/estimates/oxygen-sensor-replacement/
+
+## P. Narrowband live thresholds
+
+Upstream sensor, as each source states it:
+
+| Fact | Figure | Source |
+| --- | --- | --- |
+| Normal swing | 0.1 to 0.9 V | obdadvisor, Rick's, Motor Aug 2011 |
+| Rich and lean limits | rich up to about 0.9 V, lean about 0.2 V or less | aa1car |
+| Rich and lean limits | at least 0.800 V rich, below about 0.200 V lean | Motor Nov 2000 |
+| Rich and lean limits | above 0.800 V up to 0.940 V, below 0.200 V; down to 150 mV negative is okay | Motor Jun 2012 |
+| Rich and lean outputs | 800 to 1,000 mV rich, 100 to 200 mV lean | NGK |
+| Midpoint | about 0.45 V (stoich) | aa1car, obdadvisor |
+| Switching at 2,000 to 2,500 rpm | once per second (carbureted), 2 to 3 per second (TBI), 5 to 7 per second (multiport) at 2,500 rpm | aa1car |
+| Switching at 2,000 rpm | about once per second (1 Hz) | Motor Jun 2012 |
+| Crosscounts | between 1 and 5 per second | Motor Nov 2000 |
+| Cycles | at least 7 or 8 rich-lean cycles in 5 s at a steady 2,000 rpm, hot | Motor Aug 2011 |
+| Snap test transition | 0.800 to 0.200 V in under 150 ms; under 100 ms to 0.9 V on propane | Motor Jun 2012, aa1car |
+| Lean test | sensor drops to 0.1 V | aa1car |
+| Idle cycling | roughly once per second | obdadvisor |
+| Warm-up | no function below 600 F, up to 3 min unheated | Motor Nov 2000 |
+
+Stuck states (obdadvisor): stuck lean is 0.1 to 0.45 V, stuck rich is 0.45 to 0.9 V, stuck at 0.45 V means inactive (failure, open wire or blown heater fuse). Motor Nov 2000 says a steady mid value likely means the engine is not warm, and a steady low or high that does not respond to propane or a vacuum leak means a bad sensor. Lazy: no source gives a voltage. Motor and aa1car define it by transition time (over about 100 to 150 ms) or too few cycles. A dying Civic sensor in Motor Aug 2011 swung only about 0.20 to 0.70 V, then flatlined near 0.10 V.
+
+Downstream sensor with a working catalyst: the sources disagree.
+
+| Figure | Source |
+| --- | --- |
+| 0.5 to 0.7 V once warm | obdadvisor |
+| 0.6 to 0.8 V | Rick's P0138 |
+| about 0.45 V steady | AN P0137 |
+| 0.45 V or higher average, little activity | aa1car |
+| "most of its time below 500 mV", switch ratio about 0.05 of upstream | Motor May 2010 |
+| steady about 250 mV on one Toyota | Motor Jul 2010 |
+| Failed catalyst: switches 0.1 to 0.9 V like upstream (obdadvisor), ratio about 0.9 (Motor May 2010) | |
+
+Dead downstream: obdadvisor says totally stuck at 0 V, fixed at 1 V, or no response to a throttle snap. Motor reports a healthy-looking rear sensor at a steady 40 mV on a Silverado at idle (Jul 2010) and 40 mV on another truck (May 2010). So a flat low reading alone does not prove a dead sensor.
+
+Exhaust leak near a sensor: Rick's and O'Reilly say it lets in outside air and skews readings. Auto Success says it can make upstream and downstream sensors look inactive. No source gives voltage numbers for a leak.
+
+Sampling at 1 Hz (inference from the figures above, not stated by any source): Motor Jun 2012 says a scan tool giving about 7 samples per second is "just enough" for transitions. At 1 sample per second against a switch rate of 1 to 7 per second, crosscounts and transition time cannot be measured, and bobistheoilguy posters say a generic scan tool cannot count switches and crosscounts is not a standard OBD-II parameter. Safe checks at 1 Hz over about 20 s of steady 2,000 to 2,500 rpm on a warm engine:
+
+- Spread of 10th to 90th percentile. Healthy upstream should span most of 0.2 to 0.8 V. A spread under about 0.3 V suggests a lazy or stuck sensor.
+- Whether any sample crosses 0.45 V. An upstream sensor that never crosses in 20 s is stuck lean (all below) or stuck rich (all above).
+- A mean near 0.45 V with tiny spread suggests an inactive sensor.
+- Downstream: judge by spread and by whether it tracks upstream. Do not use an absolute mean.
+
+Sources: https://www.aa1car.com/library/o2sensor.htm, https://www.motor.com/magazine/pdfs/112000_05.pdf, https://www.motor.com/wp-content/uploads/Driveability-Corner-June-2012.pdf, https://www.motor.com/magazine/pdfs/082011_04.pdf, https://www.motor.com/magazine/pdfs/052010_02.pdf, https://motor.com/wp-content/uploads/TroubleShooter-July-2010.pdf, https://ngksparkplugs.com/wp-content/uploads/2019/04/Oxygen-Sensors.pdf, https://obdadvisor.com/test-o2-sensor-with-scanner/, https://bobistheoilguy.com/forums/threads/how-to-diagnose-lazy-o2-sensors.209162
+
 ## Uncertain
 
 - Stuck-open thermostat stall temperature: no source gives a number. A forum thread title mentioned 140 to 150 F on the highway but the page was not read. Do not publish a figure.
@@ -398,4 +582,13 @@ Sources: https://www.vehicleservicepros.com/21176700, https://ricksfreeautorepai
 - Canister cost conflicts: 200 to 400, 200 to 500, 400 to 510, 460 to 586.
 - AutoNation Mobile Service is the former RepairSmith, and its costs are listed per repair with mixed parts-only and parts-plus-labor labels. The repairsmith.com URLs redirect there.
 - Several cause lists are in page order, not ranked by frequency by the publisher.
+- O2 codes: only P0131, P0133, P0134, P0135, P0137, P0138 and P0141 have code-specific pages. The rest are inferred by bank and sensor position.
+- O2 heater resistance: Samarins 0.9 to 10 ohms and B&FE 10 to 25 ohms conflict. Both say to check the service manual.
+- O2 heater current limits: Auto Success gives two versions (2.0 and 0.3 A, or 1.375 and 0.25 A). Both are one GM example.
+- Healthy downstream voltage: 0.45, 0.5 to 0.7, 0.6 to 0.8, and "mostly below 0.5" all appear. Do not use one number as a pass line.
+- Crosscounts: Motor Nov 2000 says 1 to 5 per second, aa1car says 1 to 7 per second by system type. No source states a count per 10 s. The 7 to 8 cycles in 5 s (Motor Aug 2011) rests on one article.
+- Lazy sensor voltage: no source gives one. The 1 Hz percentile spread thresholds are my inference, not sourced, and need testing against simulator or road logs.
+- Exhaust leak effect on voltage: no source gives numbers.
+- O2 costs: sensor ranges conflict, 159 to 247 (JERRY), 200 to 300 (AN P0131), 360 to 520 (AN P0135, P0137, P0141), 440 to 523 (RPE). Upstream versus downstream difference of 100 to 250 is JERRY only. The RP code pages carry no costs.
+- AN P0132 and P0133 pages are indexes with no data. The YM P0135 fetch returned an index.
 - Wideband catalyst cutoffs (PR 412): a front lambda swing of at least 0.02, a rear swing under 0.2 V for storing, and 0.5 V or more for worn. No source gives these numbers, and no real car has run them yet. Treat them as unvalidated until a drive on Kevin's F-150 3.5 EcoBoost.
