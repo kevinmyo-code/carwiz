@@ -64,7 +64,7 @@ class GuestReadOfOwnCarTest {
         Units.UsCustomary,
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },
-        tests = { CallRead.NoAdapter },
+        tests = { _, _ -> CallRead.NoAdapter },
         now = { now },
         { TimeZone.UTC },
         ownCar = { garage.garage.value?.ownCar },

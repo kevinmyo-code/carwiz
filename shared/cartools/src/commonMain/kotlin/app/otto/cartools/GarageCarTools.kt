@@ -48,7 +48,7 @@ class GarageCarTools(
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
-    private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
+    private val tests: suspend (within: Duration, fresh: Boolean) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
     private val ownCar: () -> CarId?,
@@ -62,7 +62,7 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
-    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, units)
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())
@@ -83,7 +83,7 @@ class GarageCarTools(
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
-    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
+    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units)
 }
 
 internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

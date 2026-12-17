@@ -117,6 +117,17 @@ class CodePlaybookToolTest {
     }
 
     @Test
+    fun aThermostatTestAsksForADriveThenASteadyCruiseAndGivesAWholeEngineVerdict() = runTest {
+        val cruise = TestStep.Cruise(Amount(31.0, "mph", 0), seconds = 60)
+        val verdict = TestRun.Verdict(listOf(BankVerdict(null, "a thermostat stuck open is most likely.", listOf(NamedAmount("coolant at the end of the steady drive", Amount(145.0, "°F", 0))))))
+        val thermostat = lean(verdict).copy(test = GuidedTest("thermostat", listOf(TestStep.DriveFirst(10), cruise), verdict))
+        val told = told(PlaybookLookup.Found(thermostat))
+        assertTrue("1. Drive for at least 10 minutes, so the engine has had time to warm up." in told, told)
+        assertTrue("2. Drive at a steady speed of at least 31 mph for at least 60 seconds, on a road where that is safe." in told, told)
+        assertTrue("- Whole engine: a thermostat stuck open is most likely. (coolant at the end of the steady drive 145 °F)" in told, told)
+    }
+
+    @Test
     fun aTestThatCannotRunSaysWhyAndForbidsAGuess() = runTest {
         val told = told(PlaybookLookup.Found(lean(TestRun.CannotRun("the adapter is not connected"))))
         assertTrue("Result now: the test cannot run: the adapter is not connected. Do not guess a result; give the causes and the fix." in told, told)

@@ -1,0 +1,38 @@
+package app.otto.garage.playbook
+
+private const val FLASHING_LIGHT =
+    "If the check engine light flashes, the misfire is heavy enough to overheat and ruin the catalytic converter: drive gently " +
+        "and get it fixed soon."
+
+internal val MISFIRE_PLAYBOOKS = listOf(
+    CodePlaybook(
+        codes = codes("P0300"),
+        causes = listOf(
+            "worn spark plugs, or failing ignition coils or plug wires",
+            "a vacuum or intake leak that leans the mixture",
+            "low fuel pressure, or dirty or failing fuel injectors",
+            "a faulty sensor, such as the mass airflow (MAF), crankshaft or camshaft sensor",
+            "a mechanical fault: low compression, a leaking head gasket, worn valves, or a stuck EGR valve",
+        ),
+        test = Misfire,
+        fix = "Find which cylinders misfire, from the app's test or a scan tool, and check the fuel trims: lean trims point to a " +
+            "vacuum leak or fuel delivery. Then inspect the spark plugs and coils, test the fuel pressure, smoke test for leaks, and " +
+            "do a compression test last. $FLASHING_LIGHT",
+        cost = CostRange(lowUsd = 100, highUsd = 2_000),
+    ),
+    CodePlaybook(
+        codes = codes("P0301", "P0302", "P0303", "P0304", "P0305", "P0306", "P0307", "P0308", "P0309", "P0310", "P0311", "P0312"),
+        causes = listOf(
+            "a worn or fouled spark plug, or a cracked plug wire, on that cylinder",
+            "a failing ignition coil on that cylinder",
+            "a clogged or failing fuel injector on that cylinder",
+            "low compression on that cylinder, from a valve, the piston rings, or the head gasket",
+            "a vacuum leak near that cylinder's intake runner",
+        ),
+        test = Misfire,
+        fix = "Swap that cylinder's ignition coil with a neighbour's, clear the codes, and drive. If the misfire moves to the other " +
+            "cylinder, replace the coil. If it stays, check or swap the spark plug, then test the injector, then have a compression " +
+            "test done. $FLASHING_LIGHT",
+        cost = CostRange(lowUsd = 100, highUsd = 2_000),
+    ),
+)
