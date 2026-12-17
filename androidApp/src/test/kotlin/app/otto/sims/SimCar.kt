@@ -76,7 +76,9 @@ data class SimCar(
         live.keys.map { it.pid }.toSet() + READINESS + listOfNotNull(ODOMETER.takeIf { odometerKm != null }, OXYGEN_SENSORS_PRESENT.takeIf { oxygenSensorsPresent() != null })
 
     private fun oxygenSensorsPresent(): Int? =
-        live.keys.map { it.pid }.filter { it in OXYGEN_SENSORS }.takeIf { it.isNotEmpty() }?.fold(0) { bits, pid -> bits or (1 shl (pid - OXYGEN_SENSORS.first)) }
+        live.keys.map { it.pid }.mapNotNull(::oxygenSensorPosition).takeIf { it.isNotEmpty() }?.fold(0) { bits, position -> bits or (1 shl position) }
+
+    private fun oxygenSensorPosition(pid: Int): Int? = OXYGEN_SENSOR_PIDS.firstOrNull { pid in it }?.let { pid - it.first }
 
     private fun bitmap(range: Int, supported: Set<Int>): List<Int>? {
         if (range != 0 && supported.none { it > range }) return null
@@ -105,7 +107,7 @@ data class SimCar(
         const val FRAME_CAUSE = 0x02
         const val ODOMETER = 0xA6
         const val OXYGEN_SENSORS_PRESENT = 0x13
-        val OXYGEN_SENSORS = 0x14..0x1B
+        val OXYGEN_SENSOR_PIDS = listOf(0x14..0x1B, 0x24..0x2B)
         const val RANGE = 0x20
         const val MIL_ON = 0x80
         const val MONITORS = 0x65

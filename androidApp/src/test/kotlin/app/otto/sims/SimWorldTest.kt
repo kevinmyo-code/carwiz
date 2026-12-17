@@ -91,6 +91,34 @@ class SimWorldTest {
     }
 
     @Test
+    fun aWidebandFrontAndASwingingRearGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_wideband_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.last().answers.single()
+        assertTrue(answer.contains("Bank 1: the catalyst is likely worn"), answer)
+        assertTrue(answer.contains("front wideband sensor lambda swing"), answer)
+    }
+
+    @Test
+    fun aWidebandFrontAndASteadyRearGiveTheStoringVerdict() {
+        val record = call(
+            "catalyst_wideband_ok_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The converter is working; check the rear sensor or for an exhaust leak."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is storing oxygen"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
