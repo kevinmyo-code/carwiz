@@ -119,7 +119,8 @@ class SimWorld(private val scenario: SimScenario) {
     private suspend fun connectBeforeTheCall() {
         val step = watch.guided.connect(CONNECT_WITHIN)
         check(step is GuidedStep.FirstRead) { "the app did not read the simulated car before the call: $step" }
-        withTimeoutOrNull(CONNECT_WITHIN) { watch.live.first { it.status !is LiveStatus.Asking && it.status !is LiveStatus.NoAdapter && it.samples.values.all(List<*>::isNotEmpty) } }
+        withTimeoutOrNull(CONNECT_WITHIN) { watch.live.first { it.status is LiveStatus.Sampling && it.samples.isNotEmpty() && it.samples.values.all(List<*>::isNotEmpty) } }
+            ?: error("the app took no live sweep of the simulated car within $CONNECT_WITHIN: ${watch.live.value.status}")
     }
 
     private suspend fun talk(model: RecordedModel): SimRecord {
