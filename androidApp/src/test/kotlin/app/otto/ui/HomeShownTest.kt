@@ -69,15 +69,14 @@ class HomeShownTest {
 
     @Composable
     private fun Home(callLive: Boolean, onShown: () -> Unit) = HomeScreen(
+        cars = emptyList(),
         car = HomeCar.Own(car("Daily driver", reads())),
-        link = LinkState.Idle,
         callLive = callLive,
+        look = HomeLook(dark = false, onToggleDark = {}),
+        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
         onCall = {},
-        onGarage = {},
         onSettings = {},
         onOpenCar = {},
-        pastCalls = PastCalls.Kept(emptyList()),
-        onPastCalls = {},
         onShown = onShown,
     )
 }

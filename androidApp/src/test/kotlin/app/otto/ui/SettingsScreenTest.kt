@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
+import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -35,6 +36,7 @@ class SettingsScreenTest {
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
     private var memoryOpened = 0
+    private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
@@ -44,6 +46,7 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         remembers: Boolean = true,
+        pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
         OttoTheme(dark) {
@@ -55,6 +58,8 @@ class SettingsScreenTest {
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
                 onOpenMemory = { memoryOpened++ },
+                pastCalls = pastCalls,
+                onPastCalls = { pastCallsOpened++ },
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
@@ -63,6 +68,28 @@ class SettingsScreenTest {
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
             )
         }
+    }
+
+    @Test
+    fun pastCallsOpensFromSettingsWithTheLastCall() {
+        show(Appearance.Dark, pastCalls = PastCalls.Kept(listOf(pastCall(car = "GTI"), pastCall(car = "Mum's Corolla"))))
+        compose.onNodeWithText("GTI", substring = true).assertExists()
+        compose.onNodeWithText("Mum's Corolla", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Past calls").performClick()
+        assertEquals(1, pastCallsOpened)
+    }
+
+    @Test
+    fun withNoCallsThePastCallsRowSaysSo() {
+        show(Appearance.Dark)
+        compose.onNodeWithText("No calls yet.").assertExists()
+    }
+
+    @Test
+    fun anUnreadableHistoryIsNotShownAsNoCalls() {
+        show(Appearance.Dark, pastCalls = PastCalls.Unreadable)
+        compose.onNodeWithText("Otto could not read your past calls.").assertExists()
+        compose.onNodeWithText("No calls yet.").assertDoesNotExist()
     }
 
     @Test
@@ -113,12 +140,14 @@ class SettingsScreenTest {
     @Test
     fun theSwitchIsDrawnOnInDark() {
         show(Appearance.Dark, dark = true, helpImprove = true)
+        compose.onNode(helpImproveRow).performScrollTo()
         compose.activity.screen("settings-help-on-dark").assertShows(OttoColors.Dark.ink)
     }
 
     @Test
     fun theSwitchIsDrawnOffInLight() {
         show(Appearance.Light, dark = false, helpImprove = false)
+        compose.onNode(helpImproveRow).performScrollTo()
         compose.activity.screen("settings-help-off-light").assertShows(OttoColors.Light.line)
     }
 

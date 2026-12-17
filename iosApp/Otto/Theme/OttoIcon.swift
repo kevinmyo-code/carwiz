@@ -6,9 +6,11 @@ enum OttoIcon: String {
     case chat = "ic_chat"
     case check = "ic_check"
     case delete = "ic_delete"
+    case down = "ic_down"
     case dial = "ic_otto_dial"
     case engine = "ic_engine"
     case gauge = "ic_gauge"
+    case moon = "ic_moon"
     case mute = "ic_mute"
     case hangUp = "ic_hang_up"
     case history = "ic_history"
@@ -17,6 +19,7 @@ enum OttoIcon: String {
     case send = "ic_send"
     case settings = "ic_settings"
     case speaker = "ic_speaker"
+    case sun = "ic_sun"
 }
 
 struct Punched: View {

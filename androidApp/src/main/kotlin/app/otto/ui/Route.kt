@@ -32,7 +32,7 @@ sealed interface Route {
     }
 
     data object PastCalls : Route {
-        override val back: Route = Home
+        override val back: Route = Settings
     }
 
     data class Transcript(val started: Instant) : Route {
