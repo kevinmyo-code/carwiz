@@ -56,6 +56,18 @@ These rows come from slice 1 of the vehicle knowledge base, #153. They are propo
 | Whether a family match may pull sibling models into one car's lookup | [KEVIN] Accepted for now, and Kevin may narrow it. Family widening adds every listed name whose leading words are the matched name, so `Camry` gains `CAMRY SOLARA` and `CAMRY HYBRID`, `Civic` gains `CIVIC HYBRID` and `CIVIC SI`, and `335i` gains `335I XDRIVE`. Their recalls land in the one car's answer. Each recall carries `filed_under`, and when the car has several NHTSA names, the phone tells Otto which of them each recall was filed under. See [name matching](../backend/README.md#name-matching). |
 | Who reviews Otto's answers from NHTSA data before testers hear them | Not proposed. The backend scorecard shows how each of about 60 test cars matched NHTSA's names and its recall and complaint counts. It does not check what Otto says. |
 
+## Proposed: shop calls
+
+These rows come from [the shop calls proposal](proposals/shop-calls.md), which plans for Otto to phone nearby repair shops for a quote. They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
+
+| Decision | What is known |
+| --- | --- |
+| Whether Otto phones shops with an AI voice | The proposal recommends four phases, and the first has no AI call. A lawyer must review the TCPA and state rules before any call to a shop that is not a tester. Google Search already phones auto shops for prices. |
+| A business behind Otto | The telephony provider's caller ID trust steps need an EIN. No business is on record in this repository. |
+| The voice on the shop leg | Proposed: a Gemini Live session on the server, for shop calls only. The 2026-12-11 ruling keeps the user's own call a cascade. A measurement in phase 0 comes first. |
+| The telephony provider and the shop lookup source | Proposed: Twilio, and Foursquare. Google's Places terms bar use with text-to-speech. |
+| What the shop hears, and whether Otto may hold a slot | Proposed: the first name, the car, the codes, and the symptoms, with no VIN and no phone number. A hold waits for phase 3. |
+
 ## Proposed: decide before any power-user work
 
 These rows come from [the power-user tooling proposal](proposals/power-user-tooling.md). They are proposals. Kevin has not accepted them as open decisions, and no work depends on them.
