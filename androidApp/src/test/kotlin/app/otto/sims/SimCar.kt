@@ -10,12 +10,17 @@ data class SimCar(
     val frame: SimFrame? = null,
     val live: Map<SimPid, List<Double>> = emptyMap(),
     val odometerKm: Double? = null,
+    val comesBack: List<String> = emptyList(),
+    private val monitorsIncomplete: Boolean = false,
 ) {
     init {
         require(vin.length == VIN_LENGTH) { "a VIN has $VIN_LENGTH characters, not ${vin.length}" }
         live.forEach { (pid, values) -> require(values.isNotEmpty()) { "${pid.key} needs at least one value" } }
-        (stored + pending + permanent + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
+        (stored + pending + permanent + comesBack + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
     }
+
+    fun after(command: String): SimCar =
+        if (command == hex(listOf(CLEAR))) copy(stored = comesBack, pending = emptyList(), frame = null, monitorsIncomplete = true) else this
 
     fun answer(command: String, gauges: SimGauges): String = when {
         command.startsWith("AT") || command.startsWith("ST") -> adapterAnswer(command)
@@ -37,6 +42,7 @@ data class SimCar(
             STORED -> codesAnswer(STORED, stored)
             PENDING -> codesAnswer(PENDING, pending)
             PERMANENT -> codesAnswer(PERMANENT, permanent)
+            CLEAR -> listOf(CLEAR + ANSWERED)
             VEHICLE -> vin.takeIf { request.getOrNull(1) == VIN_PID }?.let { listOf(VEHICLE + ANSWERED, VIN_PID, 1) + it.map(Char::code) }
             else -> null
         }
@@ -46,7 +52,7 @@ data class SimCar(
     private fun liveAnswer(pid: Int, gauges: SimGauges): List<Int>? {
         val data = when {
             pid % RANGE == 0 -> bitmap(pid, livePids())
-            pid == READINESS -> listOf((if (stored.isEmpty()) 0 else MIL_ON) or stored.size, 0x07, 0x65, 0x00)
+            pid == READINESS -> listOf((if (stored.isEmpty()) 0 else MIL_ON) or stored.size, 0x07, MONITORS, if (monitorsIncomplete) MONITORS else 0x00)
             pid == ODOMETER -> odometerKm?.let { km -> (km * 10).toLong().let { tenths -> (3 downTo 0).map { ((tenths shr (8 * it)) and 0xFF).toInt() } } }
             pid == OXYGEN_SENSORS_PRESENT -> oxygenSensorsPresent()?.let(::listOf)
             else -> live.keys.firstOrNull { it.pid == pid }?.let { shown -> gauges.read(shown)?.let(shown::bytes) }
@@ -90,6 +96,7 @@ data class SimCar(
         const val LIVE = 0x01
         const val FRAME = 0x02
         const val STORED = 0x03
+        const val CLEAR = 0x04
         const val PENDING = 0x07
         const val PERMANENT = 0x0A
         const val VEHICLE = 0x09
@@ -101,6 +108,7 @@ data class SimCar(
         val OXYGEN_SENSORS = 0x14..0x1B
         const val RANGE = 0x20
         const val MIL_ON = 0x80
+        const val MONITORS = 0x65
         const val SINGLE_FRAME_BYTES = 7
         const val FIRST_FRAME_BYTES = 6
         const val NEXT_FRAME_BYTES = 7

@@ -17,7 +17,7 @@ import kotlinx.datetime.TimeZone
 
 class ModelAndToolsTest {
     private val marks = RecordedMarks()
-    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
     private val readCodes = ModelEvent.ToolCall("read_codes", emptyMap())
 
     private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools()) =
@@ -51,7 +51,7 @@ class ModelAndToolsTest {
             listOf(ModelEvent.Text("Clearing them."), clearCodes),
             listOf(ModelEvent.Text("Done, the light is off.")),
         )
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"))
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf("Clearing them.", "\n", "Done, the light is off."), said)
         assertEquals(listOf(clearCodes), tools.ran)
@@ -60,18 +60,18 @@ class ModelAndToolsTest {
                 ModelMessage.UserSaid("Clear my codes."),
                 ModelMessage.OttoSaid("Clearing them."),
                 ModelMessage.ToolCalled(clearCodes),
-                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+                ModelMessage.ToolAnswered("reset_light", "cleared"),
             ),
             model.asked.last().conversation,
         )
         assertEquals(listOf(1, 2), marks.all<TurnMark.ModelFirstToken>().map { it.round })
-        assertEquals(listOf(TurnMark.ToolTime("clear_codes", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
+        assertEquals(listOf(TurnMark.ToolTime("reset_light", 12.milliseconds)), marks.all<TurnMark.ToolTime>())
     }
 
     @Test
     fun aToolStillRunningAfterAMomentGetsAShortCheckingLineSoTheTurnIsNotSilent() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done, the light is off.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 3_000)
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done, the light is off."), said)
         assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(OttoBrief.CHECKING_THE_CAR) })
@@ -80,21 +80,21 @@ class ModelAndToolsTest {
     @Test
     fun aToolThatAnswersAtOnceGetsNoCheckingLine() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done.")))
-        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 50)).answer(ModelMessage.UserSaid("Clear my codes.")).words()
+        val said = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 50)).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf("Done."), said)
     }
 
     @Test
     fun ottoWhoAlreadySaidSomethingThisRoundGetsNoCheckingLine() = runTest {
         val model = model(listOf(ModelEvent.Text("Let me look."), clearCodes), listOf(ModelEvent.Text("Done.")))
-        val said = answerer(model, FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 3_000)).answer(ModelMessage.UserSaid("Clear my codes.")).words()
+        val said = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 3_000)).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf("Let me look.", "\n", "Done."), said)
     }
 
     @Test
     fun aRoundWithTwoToolCallsSendsBothCallsAndThenBothAnswers() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"))
         answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(readCodes, clearCodes), tools.ran)
         assertEquals(
@@ -103,7 +103,7 @@ class ModelAndToolsTest {
                 ModelMessage.ToolCalled(readCodes),
                 ModelMessage.ToolCalled(clearCodes),
                 ModelMessage.ToolAnswered("read_codes", "P0420"),
-                ModelMessage.ToolAnswered("clear_codes", "cleared"),
+                ModelMessage.ToolAnswered("reset_light", "cleared"),
             ),
             model.asked.last().conversation,
         )
@@ -113,11 +113,11 @@ class ModelAndToolsTest {
     @Test
     fun twoToolCallsInOneRoundWaitSideBySideAndAnswerInTheirOrder() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Cleared P0420.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 4_000L, "clear_codes" to 3_000L))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"), takesMsFor = mapOf("read_codes" to 4_000L, "reset_light" to 3_000L))
         answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertTrue(testScheduler.currentTime < 6_000, "the turn took ${testScheduler.currentTime} ms")
         assertEquals(
-            listOf(ModelMessage.ToolAnswered("read_codes", "P0420"), ModelMessage.ToolAnswered("clear_codes", "cleared")),
+            listOf(ModelMessage.ToolAnswered("read_codes", "P0420"), ModelMessage.ToolAnswered("reset_light", "cleared")),
             model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>(),
         )
     }
@@ -125,7 +125,7 @@ class ModelAndToolsTest {
     @Test
     fun theCheckingLineIsSaidOnceATurnEvenWhenASecondRoundWaitsToo() = runTest {
         val model = model(listOf(clearCodes), listOf(readCodes), listOf(ModelEvent.Text("Done.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMs = 3_000)
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"), takesMs = 3_000)
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done."), said)
     }
@@ -133,7 +133,7 @@ class ModelAndToolsTest {
     @Test
     fun aRoundCutOffBetweenItsTwoToolsKeepsTheFirstAnswerAndAnswersTheSecond() = runTest {
         val model = model(listOf(readCodes, clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "clear_codes" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "clear_codes" to 9_000L))
+        val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"), takesMsFor = mapOf("read_codes" to 5_000L, "reset_light" to 9_000L))
         val answerer = answerer(model, tools)
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         delay(7_000)
@@ -145,7 +145,7 @@ class ModelAndToolsTest {
                 ModelMessage.ToolCalled(readCodes),
                 ModelMessage.ToolCalled(clearCodes),
                 ModelMessage.ToolAnswered("read_codes", "P0420"),
-                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.ToolAnswered("reset_light", OttoBrief.TOOL_GAVE_NO_ANSWER),
                 ModelMessage.UserSaid("Hello"),
             ),
             model.asked.last().conversation,
@@ -158,14 +158,14 @@ class ModelAndToolsTest {
         val model = model(listOf(ModelEvent.Text("Clearing them."), clearCodes), listOf(ModelEvent.Text("Done.")))
         timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
         delay(440)
-        ModelAndTools(model, FakeCarTools(mapOf("clear_codes" to "cleared")), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("Clear my codes.")).words()
+        ModelAndTools(model, FakeCarTools(mapOf("reset_light" to "cleared")), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf(TurnMark.ModelRequest(440.milliseconds)), marks.all<TurnMark.ModelRequest>())
     }
 
     @Test
     fun aToolThatTimesOutIsStillAnsweredInTheConversation() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 60_000)
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 60_000)
         val answerer = answerer(model, tools)
         assertFailsWith<VendorTimeout> { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         answerer.answer(ModelMessage.UserSaid("Hello")).words()
@@ -173,7 +173,7 @@ class ModelAndToolsTest {
             listOf(
                 ModelMessage.UserSaid("Clear my codes."),
                 ModelMessage.ToolCalled(clearCodes),
-                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.ToolAnswered("reset_light", OttoBrief.TOOL_GAVE_NO_ANSWER),
                 ModelMessage.UserSaid("Hello"),
             ),
             model.asked.last().conversation,
@@ -183,7 +183,7 @@ class ModelAndToolsTest {
     @Test
     fun aToolCutOffByABargeInIsStillAnsweredInTheConversation() = runTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Hi.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = 5_000)
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 5_000)
         val answerer = answerer(model, tools)
         val answering = launch { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         delay(1_000)
@@ -193,7 +193,7 @@ class ModelAndToolsTest {
             listOf(
                 ModelMessage.UserSaid("Clear my codes."),
                 ModelMessage.ToolCalled(clearCodes),
-                ModelMessage.ToolAnswered("clear_codes", OttoBrief.TOOL_GAVE_NO_ANSWER),
+                ModelMessage.ToolAnswered("reset_light", OttoBrief.TOOL_GAVE_NO_ANSWER),
                 ModelMessage.UserSaid("Hello"),
             ),
             model.asked.last().conversation,
@@ -299,18 +299,18 @@ class ModelAndToolsTest {
     @Test
     fun theLastRoundSendsTheToolsAnswersAndAsksForAnAnswerWithoutTools() = runTest {
         val model = model(listOf(clearCodes), listOf(clearCodes), listOf(ModelEvent.Text("Both cleared.")))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"))
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
         assertEquals(listOf("Both cleared."), said)
         assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
         assertEquals(listOf(true, true, false), model.asked.map { it.toolsAllowed })
-        assertEquals(ModelMessage.ToolAnswered("clear_codes", "cleared"), model.asked.last().conversation.last())
+        assertEquals(ModelMessage.ToolAnswered("reset_light", "cleared"), model.asked.last().conversation.last())
     }
 
     @Test
     fun aModelThatCallsAToolWhenToldToAnswerWithoutFailsAsAVendorFailure() = runTest {
         val model = model(listOf(ModelEvent.Text("Checking."), clearCodes))
-        val tools = FakeCarTools(mapOf("clear_codes" to "cleared"))
+        val tools = FakeCarTools(mapOf("reset_light" to "cleared"))
         val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words() }
         assertEquals(VendorWait.ModelNextToken, failure.wait)
         assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)

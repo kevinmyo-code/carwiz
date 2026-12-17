@@ -27,15 +27,15 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         log.write("feedback voided")
     }
 
-    fun answered(turn: Int, userSaid: String?): Feedback? {
+    internal fun answered(turn: Int, userSaid: String?): AnsweredYes? {
         val readBack = waiting ?: return null
         waiting = null
-        if (readBack.turn == turn - 1 && FeedbackYes.sendsIt(userSaid)) return readBack.feedback
+        if (readBack.turn == turn - 1 && PlainYes.SendFeedback.heard(userSaid)) return AnsweredYes(FeedbackOutcome.READ_BACK, OttoBrief.SENDING_IT) { send(readBack.feedback) }
         log.write("feedback dropped")
         return null
     }
 
-    suspend fun send(feedback: Feedback): FeedbackSent {
+    private suspend fun send(feedback: Feedback): Settled {
         val sent = sending(feedback)
         log.write(
             when (sent) {
@@ -43,7 +43,7 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
                 is FeedbackSent.Failed -> "feedback not_sent type=${feedback.type.wire} cause=${sent.cause}"
             },
         )
-        return sent
+        return Settled(FeedbackOutcome.result(sent), FeedbackOutcome.line(sent))
     }
 
     private fun refused(refusal: FeedbackRefusal): ToolOutcome {

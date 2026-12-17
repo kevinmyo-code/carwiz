@@ -2,6 +2,7 @@ package app.otto.cartools
 
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
+import app.otto.garage.ClearsCodes
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
@@ -12,6 +13,8 @@ import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
+import app.otto.voice.ClearStart
+import app.otto.voice.ClearOutcome
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveWindow
@@ -48,6 +51,7 @@ class GarageCarTools(
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
     private val ownCar: () -> CarId?,
+    private val clearing: ClearsCodes,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
@@ -71,6 +75,10 @@ class GarageCarTools(
     override fun setupDue(trigger: SetupTrigger): Boolean = setup.due(trigger)
 
     override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = setup.owed(trigger)
+
+    override suspend fun clearCheck(): ClearStart = clearCheck(clearing.check())
+
+    override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
 
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 

@@ -23,11 +23,11 @@ object SimScenarios {
 
     private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes")
     private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved")
-    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km")
+    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back")
     private val turnKeys = setOf("user", "car_does", "expect")
     private val stepKeys = setOf("for_s", "live")
     private val expectKeys = setOf("reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count")
-    private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles")
+    private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles", "code_clears")
     private val serviceKeys = setOf("item", "miles", "months_ago")
     private val items = mapOf("oil_change" to ServiceItem.OilChange, "tire_rotation" to ServiceItem.TireRotation, "brake_pads" to ServiceItem.BrakePads)
 
@@ -96,6 +96,7 @@ object SimScenarios {
             frame,
             car["live"]?.jsonObject?.let(::liveValues).orEmpty(),
             car["odometer_km"]?.jsonPrimitive?.doubleOrNull,
+            car.codes("comes_back"),
         )
     }
 
@@ -140,6 +141,7 @@ object SimScenarios {
             after["service_count"]?.let { AfterCheck.ServiceCount(after.whole("service_count")) },
             after["engine_liters"]?.let { AfterCheck.EngineLiters(requireNotNull(it.jsonPrimitive.doubleOrNull) { "engine_liters is a number" }) },
             after["odometer_miles"]?.let { AfterCheck.OdometerMiles(after.whole("odometer_miles")) },
+            after["code_clears"]?.let { AfterCheck.CodeClears(after.whole("code_clears")) },
         ) + after["service_log"]?.jsonArray.orEmpty().map { entry ->
             val logged = entry.jsonObject.also { it.only(serviceKeys, "a service_log entry") }
             AfterCheck.ServiceLogged(item(logged.text("item")), logged["miles"]?.jsonPrimitive?.intOrNull, logged["months_ago"]?.jsonPrimitive?.intOrNull)

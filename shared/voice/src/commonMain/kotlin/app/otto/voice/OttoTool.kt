@@ -125,6 +125,13 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
             "It says which car the call is about now.",
         { emptyList() },
     ),
+    ClearCodes(
+        "clear_codes",
+        ToolRoute.ClearCodes,
+        "Clear the stored trouble codes and turn off the check engine light, when the user asks you to. The app warns the user " +
+            "and asks them first.",
+        { emptyList() },
+    ),
     CodePlaybook(
         "code_playbook",
         ToolRoute.Task(CarTask.CodePlaybook),

@@ -90,6 +90,16 @@ class CallCarTools(
 
     override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = if (chosen == CallCar.Garage) garage.setupOwed(trigger) else null
 
+    override suspend fun clearCheck(): ClearStart = clearStop()?.let(ClearStart::Stopped) ?: garage.clearCheck()
+
+    override suspend fun clearCodes(): ClearOutcome = clearStop()?.let(ClearOutcome::Stopped) ?: garage.clearCodes()
+
+    private fun clearStop(): ClearStop? = when {
+        chosen != CallCar.Garage -> ClearStop.GuestCar
+        adapterAfterGuest == AdapterAfterGuest.InTheGuestCar -> ClearStop.AnotherCar
+        else -> null
+    }
+
     private suspend fun switchToGuest(arguments: Map<String, String>, before: GuestCar?): String =
         when (val heard = GuestCarArguments.heard(arguments, before, now(), zone())) {
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)

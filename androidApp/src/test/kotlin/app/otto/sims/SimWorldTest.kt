@@ -97,6 +97,18 @@ class SimWorldTest {
         assertTrue(refused.message.orEmpty().contains("throttle_percent"), refused.message)
     }
 
+    @Test
+    fun aYesAfterTheWarningClearsTheEmulatedCarAndTheGarageKeepsTheClear() {
+        val record = call("clear_codes_confirmed", called("clear_codes"))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
+    @Test
+    fun aNoAfterTheWarningLeavesTheCodeStored() {
+        val record = call("clear_codes_declined", called("clear_codes"), said("Okay, I'll leave it."))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
     private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
         private val rounds = ArrayDeque(rounds)
 

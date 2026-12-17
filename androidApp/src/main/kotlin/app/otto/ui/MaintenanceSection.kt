@@ -9,9 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.garage.MaintenanceLog
+import app.otto.garage.ClearEnd
+import app.otto.garage.LogbookRow
 import app.otto.model.DoneWhen
-import app.otto.model.ServiceEntry
+import app.otto.model.Miles
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -25,23 +26,27 @@ import kotlin.time.toJavaInstant
 import kotlinx.datetime.toJavaLocalDate
 
 @Composable
-fun MaintenanceSection(log: MaintenanceLog, units: Units, modifier: Modifier = Modifier) {
+fun MaintenanceSection(rows: List<LogbookRow>, units: Units, modifier: Modifier = Modifier) {
     Section(modifier) {
         SectionTitle(stringResource(R.string.maintenance))
-        val entries = log.newestFirst()
-        if (entries.isEmpty()) Muted(stringResource(R.string.maintenance_empty))
-        entries.forEach { EntryRow(it, units) }
+        if (rows.isEmpty()) Muted(stringResource(R.string.maintenance_empty))
+        rows.forEach { row ->
+            when (row) {
+                is LogbookRow.Service -> LogRow(doneText(row.entry.done), stringResource(itemName(row.entry.item)), row.entry.mileage, units)
+                is LogbookRow.Clear -> LogRow(dayText(row.clear.at), stringResource(clearName(row.clear.end)), row.clear.miles, units)
+            }
+        }
     }
 }
 
 @Composable
-private fun EntryRow(entry: ServiceEntry, units: Units) {
+private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
     RuledRow(horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Text(doneText(entry.done).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
-            Text(stringResource(itemName(entry.item)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Text(day.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
         }
-        entry.mileage?.let { miles ->
+        mileage?.let { miles ->
             Text(
                 stringResource(R.string.odometer_reading, units.distance.fromMiles(miles), units.distance.symbol),
                 style = OttoTheme.type.code,
@@ -57,12 +62,21 @@ private fun doneText(done: DoneWhen): String = when (done) {
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
 
+private fun dayText(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(phoneDate(at))
+
 private fun monthText(at: Instant): String {
     val locale = Locale.getDefault()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(phoneDate(at))
 }
 
 private fun phoneDate(at: Instant) = at.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+
+@StringRes
+private fun clearName(end: ClearEnd): Int = when (end) {
+    ClearEnd.Cleared -> R.string.codes_cleared
+    is ClearEnd.CameBack -> R.string.codes_came_back
+    ClearEnd.Unconfirmed -> R.string.clear_unconfirmed
+}
 
 @StringRes
 private fun itemName(item: ServiceItem): Int = when (item) {
