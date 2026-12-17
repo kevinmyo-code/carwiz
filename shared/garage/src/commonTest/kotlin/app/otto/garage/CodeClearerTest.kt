@@ -1,0 +1,114 @@
+package app.otto.garage
+
+import app.otto.model.CarId
+import app.otto.model.Vin
+import app.otto.obd.DtcCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+
+class CodeClearerTest {
+    private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+    private val civic = CarId("civic")
+    private val radio = FakeRadio().apply {
+        replies = healthyCar + vinReply(civicVin) + mapOf("03" to "43010133", "010D" to "410D00", "04" to "44")
+        afterSent = mapOf("04" to mapOf("03" to "4300"))
+    }
+    private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+
+    private suspend fun TestScope.watch(connected: Boolean = true, vin: Vin = civicVin): CarWatch {
+        saved.update { it.add(civic, "Civic", vin) }
+        val watch = CarWatch(
+            backgroundScope,
+            radio,
+            saved,
+            SavedHold(MemoryFile()),
+            foreground = MutableStateFlow(true),
+            appShown = MutableStateFlow(false),
+            callUp = MutableStateFlow(false),
+            now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
+            time = testScheduler.timeSource,
+            newId = { CarId("new") },
+            decoder = vinNeverDecodes,
+        )
+        if (connected) watch.scanning.read(obdLink, target = null)
+        return watch
+    }
+
+    private fun sent(command: String) = radio.links.sumOf { link -> link.sent.count { it == command } }
+
+    private suspend fun car(): SavedCar = saved.load().car(civic)!!
+
+    private val p0133 = listOf(DtcCode.parse("P0133")!!)
+
+    @Test
+    fun aParkedCarWithAStoredCodeIsOpenToAClearAndNothingIsSentYet() = runTest {
+        assertEquals(ClearGate.Open(p0133), watch().clearing.check())
+        assertEquals(0, sent("04"))
+    }
+
+    @Test
+    fun aClearThatTheReReadConfirmsIsRecordedAndTheGarageShowsNoCodes() = runTest {
+        val clear = (watch().clearing.clear() as ClearRun.Sent).clear
+        assertEquals(CodeClear(clear.at, p0133, ClearEnd.Cleared, null), clear)
+        assertEquals(listOf(clear), car().clears)
+        assertEquals(codes(), car().scans.last().reads.stored)
+        assertEquals(1, sent("04"))
+    }
+
+    @Test
+    fun aCodeStillStoredAfterTheClearCameBack() = runTest {
+        radio.afterSent = emptyMap()
+        val run = watch().clearing.clear() as ClearRun.Sent
+        assertEquals(ClearEnd.CameBack(p0133), run.clear.end)
+        assertEquals(codes("P0133"), car().scans.last().reads.stored)
+    }
+
+    @Test
+    fun aReReadThatFailsLeavesTheClearUnconfirmedAndStillRecorded() = runTest {
+        radio.afterSent = mapOf("04" to mapOf("03" to "NO DATA"))
+        val run = watch().clearing.clear() as ClearRun.Sent
+        assertEquals(ClearEnd.Unconfirmed, run.clear.end)
+        assertEquals(listOf(run.clear), car().clears)
+    }
+
+    @Test
+    fun aMovingCarIsRefusedAndNothingIsSent() = runTest {
+        radio.replies += "010D" to "410D32"
+        assertEquals(ClearRun.Refused(ClearRefusal.Moving), watch().clearing.clear())
+        assertEquals(0, sent("04"))
+        assertEquals(emptyList(), car().clears)
+    }
+
+    @Test
+    fun aSpeedTheCarDoesNotGiveIsNotParked() = runTest {
+        radio.replies += "010D" to "NO DATA"
+        assertEquals(ClearRun.Refused(ClearRefusal.SpeedUnknown), watch().clearing.clear())
+        assertEquals(0, sent("04"))
+    }
+
+    @Test
+    fun aCarWithNothingStoredIsNeverSentAClear() = runTest {
+        radio.replies += "03" to "4300"
+        val watch = watch()
+        assertEquals(ClearGate.Shut(ClearRefusal.NothingStored), watch.clearing.check())
+        assertEquals(ClearRun.Refused(ClearRefusal.NothingStored), watch.clearing.clear())
+        assertEquals(0, sent("04"))
+    }
+
+    @Test
+    fun anAdapterInAnotherCarIsRefused() = runTest {
+        assertEquals(ClearRun.Refused(ClearRefusal.AnotherCar), watch(vin = corollaVin).clearing.clear())
+        assertEquals(0, sent("04"))
+    }
+
+    @Test
+    fun withNoAdapterNothingIsRead() = runTest {
+        assertEquals(ClearRun.Refused(ClearRefusal.NoAdapter), watch(connected = false).clearing.clear())
+        assertFalse(radio.links.isNotEmpty() && sent("03") > 0)
+    }
+}

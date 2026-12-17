@@ -1,0 +1,108 @@
+package app.otto.garage
+
+import app.otto.obd.CodeKind
+import app.otto.obd.DebugLog
+import app.otto.obd.DtcCode
+import app.otto.obd.LinkClosedException
+import app.otto.obd.LivePid
+import app.otto.obd.LogTopic
+import app.otto.obd.ReadyAdapter
+import app.otto.obd.Reading
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeoutOrNull
+
+enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown }
+
+sealed interface ClearGate {
+    data class Open(val stored: List<DtcCode>) : ClearGate
+
+    data class Shut(val why: ClearRefusal) : ClearGate
+}
+
+sealed interface ClearRun {
+    data class Refused(val why: ClearRefusal) : ClearRun
+
+    data class Sent(val clear: CodeClear) : ClearRun
+}
+
+class CodeClearer internal constructor(
+    private val ready: StateFlow<ReadyAdapter?>,
+    private val garage: SavedGarage,
+    private val now: () -> Instant,
+    private val refresh: suspend () -> Unit,
+    private val log: DebugLog = DebugLog.Off,
+) {
+    suspend fun check(): ClearGate = when (val start = start()) {
+        is Start.Shut -> start.gate
+        is Start.Ready -> gate(start)
+    }.also { log("clear check: $it") }
+
+    suspend fun clear(): ClearRun {
+        val start = when (val start = start()) {
+            is Start.Shut -> return refused(start.gate.why)
+            is Start.Ready -> start
+        }
+        val before = when (val gate = gate(start)) {
+            is ClearGate.Shut -> return refused(gate.why)
+            is ClearGate.Open -> gate.stored
+        }
+        val clear = CodeClear(now(), before, unlessLinkCloses { sent(start.adapter) } ?: ClearEnd.Unconfirmed, start.car.odometers.current?.miles)
+        garage.update { it.cleared(start.car.id, clear) }
+        log("clear recorded on car ${start.car.id.value}: ${clear.end}")
+        withTimeoutOrNull(REFRESH_WITHIN) { refresh() } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
+        return ClearRun.Sent(clear)
+    }
+
+    private suspend fun start(): Start {
+        val adapter = ready.value ?: return Start.Shut(ClearGate.Shut(ClearRefusal.NoAdapter))
+        val saved = garage.load()
+        val car = saved.ownCar?.let(saved::car) ?: return Start.Shut(ClearGate.Shut(ClearRefusal.NoCar))
+        return Start.Ready(adapter, saved, car)
+    }
+
+    private suspend fun gate(start: Start.Ready): ClearGate = unlessLinkCloses { openGate(start) } ?: ClearGate.Shut(ClearRefusal.NotAnswering)
+
+    private suspend fun openGate(start: Start.Ready): ClearGate {
+        val vin = (start.adapter.vin() as? Reading.Read)?.value
+        if (vin != null && start.garage.carWith(vin)?.let { it.id != start.car.id } ?: (start.car.vin != null)) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        val stored = when (val read = start.adapter.codes(CodeKind.Stored)) {
+            is Reading.NotRead -> return ClearGate.Shut(ClearRefusal.NotAnswering)
+            is Reading.Read -> read.value.ifEmpty { return ClearGate.Shut(ClearRefusal.NothingStored) }
+        }
+        return when (val speed = start.adapter.live(LivePid.VehicleSpeed)) {
+            is Reading.NotRead -> ClearGate.Shut(ClearRefusal.SpeedUnknown)
+            is Reading.Read -> if (speed.value > 0) ClearGate.Shut(ClearRefusal.Moving) else ClearGate.Open(stored)
+        }
+    }
+
+    private suspend fun sent(adapter: ReadyAdapter): ClearEnd {
+        log("clear sent, the car answered ${adapter.clearCodes()}")
+        return when (val after = adapter.codes(CodeKind.Stored)) {
+            is Reading.NotRead -> ClearEnd.Unconfirmed
+            is Reading.Read -> if (after.value.isEmpty()) ClearEnd.Cleared else ClearEnd.CameBack(after.value)
+        }
+    }
+
+    private suspend fun <T> unlessLinkCloses(work: suspend () -> T): T? = try {
+        work()
+    } catch (_: LinkClosedException) {
+        log("the link closed during a clear")
+        null
+    }
+
+    private fun refused(why: ClearRefusal): ClearRun = ClearRun.Refused(why).also { log("clear refused: $why") }
+
+    private fun log(message: String) = log.write(LogTopic.Garage, message)
+
+    private sealed interface Start {
+        data class Shut(val gate: ClearGate.Shut) : Start
+
+        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start
+    }
+
+    private companion object {
+        val REFRESH_WITHIN = 20.seconds
+    }
+}
