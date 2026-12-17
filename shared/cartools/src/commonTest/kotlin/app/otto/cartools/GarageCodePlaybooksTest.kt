@@ -4,6 +4,10 @@ import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.garage.playbook.TrimFinding
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -44,7 +48,8 @@ class GarageCodePlaybooksTest {
         )
     }
 
-    private fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary) = GarageCodePlaybooks({ live }, units).lookUp(code)
+    private fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, car: CarDetails = CarDetails.None) =
+        GarageCodePlaybooks({ car }, { live }, units).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
@@ -93,5 +98,14 @@ class GarageCodePlaybooksTest {
     fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() {
         assertEquals(PlaybookLookup.NoPlaybook("P0300"), lookUp("P0300"))
         assertEquals(PlaybookLookup.NotACode("the lean one"), lookUp("the lean one"))
+    }
+
+    @Test
+    fun theCarOnTheCallGetsItsMakersBulletinForTheCodeWithItsSource() {
+        val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
+        val bulletin = (lookUp("P0430", car = truck) as PlaybookLookup.Found).playbook.bulletins.single()
+        assertTrue("software" in bulletin.finding, bulletin.finding)
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", bulletin.source)
+        assertEquals(emptyList(), (lookUp("P0171", car = truck) as PlaybookLookup.Found).playbook.bulletins)
     }
 }

@@ -8,7 +8,6 @@ data class CodePlaybook(
     val test: LiveTest?,
     val fix: String,
     val cost: CostRange,
-    val variants: List<PlaybookVariant> = emptyList(),
 ) {
     init {
         require(codes.isNotEmpty()) { "a playbook covers at least one code" }
@@ -22,8 +21,5 @@ data class CostRange(val lowUsd: Int, val highUsd: Int) {
     }
 }
 
-data class PlaybookVariant(val match: CarMatch, val causes: List<String>)
-
-data class CarMatch(val make: String, val models: Set<String> = emptySet(), val years: IntRange? = null, val engine: String? = null)
 
 internal fun codes(vararg text: String): Set<DtcCode> = text.map { checkNotNull(DtcCode.parse(it)) { "$it is not a trouble code" } }.toSet()

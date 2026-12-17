@@ -29,6 +29,7 @@ import app.otto.voice.TOOL_TIMEOUT_MS
 import app.otto.voice.TestResults
 import app.otto.voice.ToolAnswer
 import app.otto.voice.ToolPorts
+import app.otto.voice.details
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -61,7 +62,7 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
-    private val playbooks = GarageCodePlaybooks({ live.value }, units)
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, units)
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
         OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())

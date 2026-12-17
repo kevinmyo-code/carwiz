@@ -9,7 +9,9 @@ import app.otto.garage.playbook.FuelTrims
 import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
+import app.otto.garage.playbook.Playbooks
 import app.otto.garage.playbook.Segment
+import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -18,13 +20,14 @@ import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.Amount
 import app.otto.voice.BankVerdict
+import app.otto.voice.CarBulletin
 import app.otto.voice.GuidedTest
 import app.otto.voice.NamedAmount
 import app.otto.voice.PlaybookFacts
 import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 
-internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, live: CallLive, units: Units) = PlaybookFacts(
+internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, live: CallLive, units: Units) = PlaybookFacts(
     code = code.value,
     meaning = (SaeCodeMeanings.of(code) as? CodeMeaning.Known)?.text,
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
@@ -33,6 +36,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, live: CallLive
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,
     test = playbook.test?.let { guidedTest(it, live, units) },
+    bulletins = Playbooks.variantsFor(code, car).map { CarBulletin(it.finding, it.source.said) },
 )
 
 private fun guidedTest(test: LiveTest, live: CallLive, units: Units): GuidedTest {
