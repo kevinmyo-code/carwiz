@@ -62,11 +62,11 @@ These rows come from [the shop calls proposal](proposals/shop-calls.md), which p
 
 | Decision | What is known |
 | --- | --- |
-| Whether Otto phones shops with an AI voice | The proposal recommends four phases, and the first has no AI call. A lawyer must review the TCPA and state rules before any call to a shop that is not a tester. Google Search already phones auto shops for prices. |
-| A business behind Otto | The telephony provider's caller ID trust steps need an EIN. No business is on record in this repository. |
-| The voice on the shop leg | Proposed: a Gemini Live session on the server, for shop calls only. The 2026-12-11 ruling keeps the user's own call a cascade. A measurement in phase 0 comes first. |
+| Whether Otto phones shops with an AI voice | Kevin set two tiers on 2026-12-17: Otto recommends nearby shops, then offers to call the ones that the user picks. Tier 1 places no AI call. A lawyer must review the TCPA and state rules before tier 2 calls a shop that is not a tester. Google Search already phones auto shops for prices. |
+| A business behind Otto | Kevin has no registered business, as of 2026-12-17. Tier 1 and tester calls work without one. The provider's spam label repair and branded caller ID need an EIN, so public AI calls wait for one. |
+| The voice on the shop leg | Proposed: the same cascade as Otto's own calls, on the server. A test on a real phone line comes first. If the cascade is too slow there, the fallback is a Gemini Live session for shop calls only, which needs Kevin's ruling. |
 | The telephony provider and the shop lookup source | Proposed: Twilio, and Foursquare. Google's Places terms bar use with text-to-speech. |
-| What the shop hears, and whether Otto may hold a slot | Proposed: the first name, the car, the codes, and the symptoms, with no VIN and no phone number. A hold waits for phase 3. |
+| What the shop hears, and whether Otto may hold a slot | Proposed: the first name, the car, the codes, and the symptoms, with no VIN and no phone number. A booking shares a callback number with one shop, on the user's yes. |
 
 ## Proposed: decide before any power-user work
 
