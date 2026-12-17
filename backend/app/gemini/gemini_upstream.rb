@@ -38,6 +38,22 @@ class GeminiUpstream
     attempt { |http| timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) } }
   end
 
+  def hedged_stream(path, body, timing) = HedgedStream.new(self, path, body, timing)
+
+  def each_response(path, body)
+    attempt do |http|
+      complete = false
+      begin
+        http.request(post(path, body)) do |response|
+          yield response
+          complete = true
+        end
+      ensure
+        release(http, complete)
+      end
+    end
+  end
+
   def release(http, reusable)
     if reusable && http.started?
       @idle << http
