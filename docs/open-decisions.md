@@ -70,7 +70,7 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 
 ## Decided
 
-- 2026-12-14. The maintenance quick check ([#154](https://github.com/kevinmyo-code/carwiz/issues/154), [#165](https://github.com/kevinmyo-code/carwiz/issues/165)). Otto offers the check and does not force it: oil change, tire rotation and brake pads. A declined offer comes back after 30 days. Once one item is answered, Otto stops offering unless the user asks to finish. `log_service` reads back a service dated more than 5 years ago before saving it (`SURE_YEARS`). General service intervals are not built.
+- 2026-12-14. The maintenance quick check ([#154](https://github.com/kevinmyo-code/carwiz/issues/154), [#165](https://github.com/kevinmyo-code/carwiz/issues/165)). Otto offers the check and does not force it: oil change, tire rotation and brake pads. A declined offer, like an answered item, ends the offer for good, and the user can still ask Otto for the check ([#379](https://github.com/kevinmyo-code/carwiz/issues/379)). Once one item is answered, Otto stops offering unless the user asks to finish. `log_service` reads back a service dated more than 5 years ago before saving it (`SURE_YEARS`). General service intervals are not built.
 - 2026-12-14. Otto's memory follows [the Otto memory plan](proposals/otto-memory.md). Kevin approved every pick on #199 and added one switch. Step 1 builds memory for debug builds, and step 2 adds the screen, the deletes, the policy, and the switch before release builds get it.
   - After each call, the transcript goes to Gemini once more to pick out memories. The privacy policy says so.
   - A "Remember between calls" switch, on by default. Off means no distil and no recall.

@@ -33,7 +33,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         car.maintenance.newestFirst(),
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
-        quickCheckOfferDue = car.maintenance.offerDue(now),
+        quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id)
