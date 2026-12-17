@@ -32,5 +32,5 @@ Two facts decide most rows:
 ## Follow-ups
 
 - Wideband front sensor support for the catalyst test. It covers most cars from about 2010 on, including the F-150, the B48 and B58, the K-series and the Evo X.
-- Make, model and engine variants in the playbooks. `PlaybookVariant` holds them, and none are filled in yet. A checked source is the NHTSA technical service bulletins that name a trouble code, which the backend can load (see [vehicle knowledge sources](../recommendations/vehicle-knowledge-sources.md)).
+- Make, model and engine variants in the playbooks. The first ones are in, from the makers' bulletins that NHTSA publishes. See [playbook variants](playbook-variants.md) for what each tester car got and the gaps.
 - Pre-OBD-II protocols (Honda OBD1, Nissan Consult, Mitsubishi MUT, BMW 20-pin) need their own adapters. They are out of scope until the owner decides otherwise.

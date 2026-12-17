@@ -13,6 +13,10 @@ import app.otto.obd.MonitorTests
 import app.otto.obd.TestId
 import app.otto.obd.TestScale
 import app.otto.obd.TestVerdict
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -56,8 +60,8 @@ class GarageCodePlaybooksTest {
 
     private val freshAsks = mutableListOf<Boolean>()
 
-    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter) =
-        GarageCodePlaybooks({ live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None) =
+        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
@@ -106,6 +110,15 @@ class GarageCodePlaybooksTest {
     fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() = runTest {
         assertEquals(PlaybookLookup.NoPlaybook("P0500"), lookUp("P0500"))
         assertEquals(PlaybookLookup.NotACode("the lean one"), lookUp("the lean one"))
+    }
+
+    @Test
+    fun theCarOnTheCallGetsItsMakersBulletinForTheCodeWithItsSource() = runTest {
+        val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
+        val bulletin = (lookUp("P0430", car = truck) as PlaybookLookup.Found).playbook.bulletins.single()
+        assertTrue("software" in bulletin.finding, bulletin.finding)
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", bulletin.source)
+        assertEquals(emptyList(), (lookUp("P0171", car = truck) as PlaybookLookup.Found).playbook.bulletins)
     }
 
     @Test

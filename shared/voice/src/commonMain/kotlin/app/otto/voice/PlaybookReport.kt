@@ -9,6 +9,10 @@ internal object PlaybookReport {
             "or Neutral, with a foot on the brake. Never ask the user to rev the engine or to look at the phone while driving; while " +
             "driving, they only hold a steady speed. Use only the thresholds here and never invent others."
 
+    private const val BULLETINS_INTRO =
+        "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +
+            "say a dealer can check from the VIN whether this car is covered:"
+
     private const val HEDGE =
         "The verdict comes from the app's reading of live data. Say so, and say it shows where to look, not that a part has failed."
 
@@ -23,12 +27,18 @@ internal object PlaybookReport {
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
         if (playbook.alsoCovers.isNotEmpty()) add("The same playbook covers ${playbook.alsoCovers.joinToString()}.")
+        addAll(bulletins(playbook.bulletins))
         add("Likely causes, most likely first:")
         playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
         add("Fix: ${playbook.fix}")
         add("Rough US cost at a shop, parts and labor: ${dollars(playbook.costLowUsd)} to ${dollars(playbook.costHighUsd)}. Say it is a rough range.")
         playbook.test?.let { addAll(test(it)) }
     }.joinToString("\n")
+
+    private fun bulletins(bulletins: List<CarBulletin>): List<String> = if (bulletins.isEmpty()) emptyList() else buildList {
+        add(BULLETINS_INTRO)
+        bulletins.forEach { add("- ${it.finding} (${it.source})") }
+    }
 
     private fun test(test: GuidedTest): List<String> = buildList {
         add("Guided live test, ${test.name}:")

@@ -72,6 +72,19 @@ class CodePlaybookToolTest {
     }
 
     @Test
+    fun theMakersBulletinsForTheCarComeBeforeTheGeneralCausesWithTheirSource() = runTest {
+        val bulletin = CarBulletin("Ford traced it to software.", "Ford TSB 21-2087, NHTSA manufacturer communication 10189792")
+        val told = told(PlaybookLookup.Found(lean(TestRun.CannotRun("the adapter is not connected")).copy(bulletins = listOf(bulletin))))
+        val expected = """
+            The same playbook covers P0174.
+            The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and say a dealer can check from the VIN whether this car is covered:
+            - Ford traced it to software. (Ford TSB 21-2087, NHTSA manufacturer communication 10189792)
+            Likely causes, most likely first:
+        """.trimIndent()
+        assertTrue(expected in told, told)
+    }
+
+    @Test
     fun aStepNotDoneYetIsNamedByItsNumber() = runTest {
         val told = told(PlaybookLookup.Found(lean(TestRun.StepsLeft(listOf(hold)))))
         assertTrue("Result now: not done yet: the last few minutes of live data do not show step 3." in told, told)
