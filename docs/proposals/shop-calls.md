@@ -416,7 +416,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 
 1. **A business behind Otto.** Kevin ruled on 2026-12-17 that the beta and the public trial run on a personal Twilio account. Does a business come before the trial ends, or only if the answer rate is poor?
 2. **A lawyer.** The plan still recommends a telecom lawyer's answers before the public trial, because Kevin carries the risk in person. Is one in the budget?
-3. **The voice on the shop leg.** The plan starts with the cascade. If the phone-line test fails it, may the server use the Gemini Live API for shop calls only?
+3. **The voice on the shop leg.** Kevin answered on 2026-12-17: shop calls try speech to speech on Gemini Live, and Otto's own calls stay on the cascade. See [the Live bench](../recommendations/live-vs-cascade.md). A test on a real phone line is still to run.
 4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?
