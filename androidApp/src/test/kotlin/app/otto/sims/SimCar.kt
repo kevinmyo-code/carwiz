@@ -1,0 +1,118 @@
+package app.otto.sims
+
+data class SimFrame(val code: String, val values: Map<SimPid, Double>)
+
+data class SimCar(
+    val vin: String,
+    val stored: List<String>,
+    val pending: List<String> = emptyList(),
+    val permanent: List<String> = emptyList(),
+    val frame: SimFrame? = null,
+    val live: Map<SimPid, Double> = emptyMap(),
+    val odometerKm: Double? = null,
+) {
+    init {
+        require(vin.length == VIN_LENGTH) { "a VIN has $VIN_LENGTH characters, not ${vin.length}" }
+        (stored + pending + permanent + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
+    }
+
+    fun answer(command: String): String = when {
+        command.startsWith("AT") || command.startsWith("ST") -> adapterAnswer(command)
+        HEX.matches(command) -> obdAnswer(command.chunked(2).map { it.toInt(16) })
+        else -> "?"
+    }
+
+    private fun adapterAnswer(command: String): String = when (command) {
+        "ATZ", "ATI" -> ADAPTER
+        "ATDPN" -> CAN_11_BIT_500K
+        "STI" -> "?"
+        else -> "OK"
+    }
+
+    private fun obdAnswer(request: List<Int>): String {
+        val reply = when (request.first()) {
+            LIVE -> liveAnswer(request.getOrNull(1) ?: return "?")
+            FRAME -> frameAnswer(request.getOrNull(1) ?: return "?")
+            STORED -> codesAnswer(STORED, stored)
+            PENDING -> codesAnswer(PENDING, pending)
+            PERMANENT -> codesAnswer(PERMANENT, permanent)
+            VEHICLE -> vin.takeIf { request.getOrNull(1) == VIN_PID }?.let { listOf(VEHICLE + ANSWERED, VIN_PID, 1) + it.map(Char::code) }
+            else -> null
+        }
+        return reply?.let(::canLines) ?: NO_DATA
+    }
+
+    private fun liveAnswer(pid: Int): List<Int>? {
+        val data = when {
+            pid % RANGE == 0 -> bitmap(pid, livePids())
+            pid == READINESS -> listOf((if (stored.isEmpty()) 0 else MIL_ON) or stored.size, 0x07, 0x65, 0x00)
+            pid == ODOMETER -> odometerKm?.let { km -> (km * 10).toLong().let { tenths -> (3 downTo 0).map { ((tenths shr (8 * it)) and 0xFF).toInt() } } }
+            else -> live.entries.firstOrNull { it.key.pid == pid }?.let { it.key.bytes(it.value) }
+        } ?: return null
+        return listOf(LIVE + ANSWERED, pid) + data
+    }
+
+    private fun frameAnswer(pid: Int): List<Int>? {
+        val shown = frame ?: return listOf(FRAME + ANSWERED, pid, 0, 0, 0)
+        val data = when {
+            pid % RANGE == 0 -> bitmap(pid, shown.values.keys.map { it.pid }.toSet() + FRAME_CAUSE)
+            pid == FRAME_CAUSE -> codeBytes(shown.code)
+            else -> shown.values.entries.firstOrNull { it.key.pid == pid }?.let { it.key.bytes(it.value) }
+        } ?: return null
+        return listOf(FRAME + ANSWERED, pid, 0) + data
+    }
+
+    private fun codesAnswer(service: Int, codes: List<String>): List<Int> = listOf(service + ANSWERED, codes.size) + codes.flatMap(::codeBytes)
+
+    private fun livePids(): Set<Int> = live.keys.map { it.pid }.toSet() + READINESS + listOfNotNull(ODOMETER.takeIf { odometerKm != null })
+
+    private fun bitmap(range: Int, supported: Set<Int>): List<Int>? {
+        if (range != 0 && supported.none { it > range }) return null
+        val shown = supported.filter { it in range + 1..range + RANGE }.toMutableSet()
+        if (supported.any { it > range + RANGE }) shown += range + RANGE
+        return (0 until 4).map { byteIndex ->
+            (0 until 8).fold(0) { bits, bit -> if (range + byteIndex * 8 + bit + 1 in shown) bits or (0x80 shr bit) else bits }
+        }
+    }
+
+    private companion object {
+        const val VIN_LENGTH = 17
+        const val ADAPTER = "ELM327 v1.5"
+        const val CAN_11_BIT_500K = "A6"
+        const val NO_DATA = "NO DATA"
+        const val ANSWERED = 0x40
+        const val LIVE = 0x01
+        const val FRAME = 0x02
+        const val STORED = 0x03
+        const val PENDING = 0x07
+        const val PERMANENT = 0x0A
+        const val VEHICLE = 0x09
+        const val VIN_PID = 0x02
+        const val READINESS = 0x01
+        const val FRAME_CAUSE = 0x02
+        const val ODOMETER = 0xA6
+        const val RANGE = 0x20
+        const val MIL_ON = 0x80
+        const val SINGLE_FRAME_BYTES = 7
+        const val FIRST_FRAME_BYTES = 6
+        const val NEXT_FRAME_BYTES = 7
+        const val SEGMENT_INDICES = 16
+        val HEX = Regex("(?:[0-9A-F]{2})+")
+        val CODE = Regex("[PCBU][0-3][0-9A-F]{3}")
+        val LETTERS = "PCBU"
+
+        fun codeBytes(code: String): List<Int> {
+            val digits = code.drop(1).map { it.digitToInt(16) }
+            return listOf((LETTERS.indexOf(code[0]) shl 6) or (digits[0] shl 4) or digits[1], (digits[2] shl 4) or digits[3])
+        }
+
+        fun canLines(message: List<Int>): String {
+            if (message.size <= SINGLE_FRAME_BYTES) return hex(message)
+            val segments = listOf(message.take(FIRST_FRAME_BYTES)) + message.drop(FIRST_FRAME_BYTES).chunked(NEXT_FRAME_BYTES)
+            val length = message.size.toString(16).uppercase().padStart(3, '0')
+            return (listOf(length) + segments.mapIndexed { index, bytes -> "${(index % SEGMENT_INDICES).toString(16).uppercase()}:${hex(bytes)}" }).joinToString("\r")
+        }
+
+        fun hex(bytes: List<Int>): String = bytes.joinToString("") { it.toString(16).uppercase().padStart(2, '0') }
+    }
+}

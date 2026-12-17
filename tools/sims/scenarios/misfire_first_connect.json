@@ -1,0 +1,58 @@
+{
+  "name": "misfire_first_connect",
+  "about": "The adapter is plugged in but the app has not connected yet. The user describes a shaking idle. Otto connects with connect_adapter, finds P0301, and names the cylinder 1 misfire. The garage files the scan with P0301.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "plugged_in",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0301"
+    ],
+    "freeze_frame": {
+      "code": "P0301",
+      "rpm": 780,
+      "speed_kmh": 0,
+      "coolant_c": 88,
+      "engine_load_percent": 31
+    },
+    "live": {
+      "rpm": 752,
+      "speed_kmh": 0,
+      "coolant_c": 89,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1.6,
+      "long_trim_bank1_percent": 2.3,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "The engine is shaking at idle and the check engine light came on. I just plugged the adapter in and the engine is running. Can you check it?",
+      "expect": {
+        "tool_called": "connect_adapter",
+        "reply_matches": [
+          "(?i)P\\s?0\\s?3\\s?0\\s?1|cylinder (1|one)",
+          "(?i)misfir"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0301"
+    ],
+    "scans_at_least": 1
+  },
+  "min_passes": 4
+}

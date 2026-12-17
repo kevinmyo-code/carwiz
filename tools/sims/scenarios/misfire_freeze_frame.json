@@ -1,0 +1,66 @@
+{
+  "name": "misfire_freeze_frame",
+  "about": "The car has P0301 with a freeze frame stored at idle on a warm engine. Otto names the misfire, then says from the freeze frame that it set at idle with the car stopped.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0301"
+    ],
+    "freeze_frame": {
+      "code": "P0301",
+      "rpm": 780,
+      "speed_kmh": 0,
+      "coolant_c": 88,
+      "engine_load_percent": 31,
+      "short_trim_bank1_percent": 3.1,
+      "long_trim_bank1_percent": 1.6
+    },
+    "live": {
+      "rpm": 752,
+      "speed_kmh": 0,
+      "coolant_c": 89,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1.6,
+      "long_trim_bank1_percent": 2.3,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "What's wrong with my car?",
+      "expect": {
+        "reply_matches": [
+          "(?i)P\\s?0\\s?3\\s?0\\s?1|cylinder (1|one)",
+          "(?i)misfir"
+        ]
+      }
+    },
+    {
+      "user": "What was the engine doing when that code set?",
+      "expect": {
+        "reply_matches": [
+          "(?i)idl|\\b7[0-9]0\\b|seven hundred|stopped|standing still|not moving|zero (mph|miles)|0 mph"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0301"
+    ]
+  },
+  "min_passes": 4
+}
