@@ -8,22 +8,23 @@ data class SimCar(
     val pending: List<String> = emptyList(),
     val permanent: List<String> = emptyList(),
     val frame: SimFrame? = null,
-    val live: Map<SimPid, Double> = emptyMap(),
+    val live: Map<SimPid, List<Double>> = emptyMap(),
     val odometerKm: Double? = null,
     val comesBack: List<String> = emptyList(),
     private val monitorsIncomplete: Boolean = false,
 ) {
     init {
         require(vin.length == VIN_LENGTH) { "a VIN has $VIN_LENGTH characters, not ${vin.length}" }
+        live.forEach { (pid, values) -> require(values.isNotEmpty()) { "${pid.key} needs at least one value" } }
         (stored + pending + permanent + comesBack + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
     }
 
     fun after(command: String): SimCar =
         if (command == hex(listOf(CLEAR))) copy(stored = comesBack, pending = emptyList(), frame = null, monitorsIncomplete = true) else this
 
-    fun answer(command: String): String = when {
+    fun answer(command: String, gauges: SimGauges): String = when {
         command.startsWith("AT") || command.startsWith("ST") -> adapterAnswer(command)
-        HEX.matches(command) -> obdAnswer(command.chunked(2).map { it.toInt(16) })
+        HEX.matches(command) -> obdAnswer(command.chunked(2).map { it.toInt(16) }, gauges)
         else -> "?"
     }
 
@@ -34,9 +35,9 @@ data class SimCar(
         else -> "OK"
     }
 
-    private fun obdAnswer(request: List<Int>): String {
+    private fun obdAnswer(request: List<Int>, gauges: SimGauges): String {
         val reply = when (request.first()) {
-            LIVE -> liveAnswer(request.getOrNull(1) ?: return "?")
+            LIVE -> liveAnswer(request.getOrNull(1) ?: return "?", gauges)
             FRAME -> frameAnswer(request.getOrNull(1) ?: return "?")
             STORED -> codesAnswer(STORED, stored)
             PENDING -> codesAnswer(PENDING, pending)
@@ -48,12 +49,13 @@ data class SimCar(
         return reply?.let(::canLines) ?: NO_DATA
     }
 
-    private fun liveAnswer(pid: Int): List<Int>? {
+    private fun liveAnswer(pid: Int, gauges: SimGauges): List<Int>? {
         val data = when {
             pid % RANGE == 0 -> bitmap(pid, livePids())
             pid == READINESS -> listOf((if (stored.isEmpty()) 0 else MIL_ON) or stored.size, 0x07, MONITORS, if (monitorsIncomplete) MONITORS else 0x00)
             pid == ODOMETER -> odometerKm?.let { km -> (km * 10).toLong().let { tenths -> (3 downTo 0).map { ((tenths shr (8 * it)) and 0xFF).toInt() } } }
-            else -> live.entries.firstOrNull { it.key.pid == pid }?.let { it.key.bytes(it.value) }
+            pid == OXYGEN_SENSORS_PRESENT -> oxygenSensorsPresent()?.let(::listOf)
+            else -> live.keys.firstOrNull { it.pid == pid }?.let { shown -> gauges.read(shown)?.let(shown::bytes) }
         } ?: return null
         return listOf(LIVE + ANSWERED, pid) + data
     }
@@ -70,7 +72,11 @@ data class SimCar(
 
     private fun codesAnswer(service: Int, codes: List<String>): List<Int> = listOf(service + ANSWERED, codes.size) + codes.flatMap(::codeBytes)
 
-    private fun livePids(): Set<Int> = live.keys.map { it.pid }.toSet() + READINESS + listOfNotNull(ODOMETER.takeIf { odometerKm != null })
+    private fun livePids(): Set<Int> =
+        live.keys.map { it.pid }.toSet() + READINESS + listOfNotNull(ODOMETER.takeIf { odometerKm != null }, OXYGEN_SENSORS_PRESENT.takeIf { oxygenSensorsPresent() != null })
+
+    private fun oxygenSensorsPresent(): Int? =
+        live.keys.map { it.pid }.filter { it in OXYGEN_SENSORS }.takeIf { it.isNotEmpty() }?.fold(0) { bits, pid -> bits or (1 shl (pid - OXYGEN_SENSORS.first)) }
 
     private fun bitmap(range: Int, supported: Set<Int>): List<Int>? {
         if (range != 0 && supported.none { it > range }) return null
@@ -98,6 +104,8 @@ data class SimCar(
         const val READINESS = 0x01
         const val FRAME_CAUSE = 0x02
         const val ODOMETER = 0xA6
+        const val OXYGEN_SENSORS_PRESENT = 0x13
+        val OXYGEN_SENSORS = 0x14..0x1B
         const val RANGE = 0x20
         const val MIL_ON = 0x80
         const val MONITORS = 0x65

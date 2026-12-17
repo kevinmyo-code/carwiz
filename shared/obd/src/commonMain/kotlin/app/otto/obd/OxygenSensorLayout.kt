@@ -10,6 +10,11 @@ enum class OxygenSensorLayout(private val banks: Banks?) {
         banks?.let { "oxygen sensor bank ${position / it.sensorsEach + 1} sensor ${position % it.sensorsEach + 1}" }
             ?: "oxygen sensor ${position + 1}"
 
+    fun sensorAt(bank: Int, sensor: Int): LivePid? = banks?.takeIf { bank >= 1 && sensor in 1..it.sensorsEach }?.let { banks ->
+        val position = (bank - 1) * banks.sensorsEach + sensor - 1
+        LivePid.entries.firstOrNull { (it.naming as? OxygenSensorAt)?.position == position }
+    }
+
     internal class Banks(val reportedAt: Int, val sensorsEach: Int)
 
     internal companion object {

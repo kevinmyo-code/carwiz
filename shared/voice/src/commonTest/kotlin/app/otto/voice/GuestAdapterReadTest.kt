@@ -124,6 +124,7 @@ class GuestAdapterReadTest {
         listOf("read_freeze_frame", "read_monitor_tests").forEach {
             assertEquals(CallCarTools.NOT_READ, tools.run(ModelEvent.ToolCall(it, emptyMap()), issues).told, it)
         }
+        assertEquals(CallCarTools.NOT_READ, tools.run(ModelEvent.ToolCall("code_playbook", mapOf("code" to "P0171")), issues).told)
         assertEquals(CallCarTools.NOT_READ, tools.run(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), issues).told)
         assertEquals(CallCarTools.NO_PORT_TABLE, tools.run(ModelEvent.ToolCall("find_obd_port", emptyMap()), issues).told)
         assertEquals(LiveState.Guest, tools.live().state)

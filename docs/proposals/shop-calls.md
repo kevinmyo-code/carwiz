@@ -33,7 +33,7 @@ Tier 1 needs no telephony provider, no business registration, and no legal revie
 2. **The pick.** The user taps the cards to pick shops, or names them by voice. After a pick by voice, Otto reads the names back and waits for a yes. Otto calls at most three shops for one request.
 3. **The call sheet.** Before the yes, the screen shows the facts that Otto will share: the user's first name, the car's year, make, model, and mileage, the trouble codes, and the symptoms in the user's words. The screen says that Otto shares no VIN, no phone number, and no address. One yes covers that call sheet only. The consent, the call sheet, and the time are stored with the request.
 4. **In the background.** Otto's server places the calls, so the user's call with Otto goes on. The user can also end the call or leave the app, and the shop calls still run. Each card shows its state: waiting, calling, or done.
-5. **The answers.** When the last shop call ends, Otto gives a summary: the price or range that each shop said, the soonest slot, and how the price compares with the estimate. A user who is still in the call hears it at the next pause. A user who left gets a notification, and the summary opens with it. Each card keeps the transcript one tap behind, and says "A phone estimate, not a binding quote". A shop that did not answer, declined, or could not be called says so in plain words.
+5. **The answers.** When the last shop call ends, Otto gives a summary, and the transcript is one tap behind. [A later step lets the user listen in and take over](#seeing-and-hearing-a-shop-call). The summary says the price or range that each shop said, the soonest slot, and how the price compares with the estimate. A user who is still in the call hears it at the next pause. A user who left gets a notification, and the summary opens with it. Each card keeps the transcript one tap behind, and says "A phone estimate, not a binding quote". A shop that did not answer, declined, or could not be called says so in plain words.
 6. **Booking.** The user picks a shop and a slot, and agrees to share a callback number with that one shop. Otto calls back and books the slot. Otto never approves a repair, a fee, or a payment.
 
 A shop that Otto cannot call keeps its tier 1 card, and the card says why in a few words. That covers a mobile number, an excluded state, and a shop on the block list.
@@ -80,8 +80,8 @@ phone ◀── result cards ────────────┴────
 ```
 
 - **Rails** keeps today's jobs and adds the shop call records. It finds the shops, runs every pre-call check, stores the consent, and serves the results. Rails holds the provider key and the lookup key, as it holds the Gemini key.
-- **The call bridge** is a new, small process. For one call it holds the provider's media stream and the voice's connections to Gemini. It converts the audio between them, runs the brief, and posts the result to Rails.
-- **The phone** gets a client in `shared/backend` and a tool that Otto can call. No audio from the shop call reaches the phone.
+- **The call bridge** is a new, small process. For one call it holds two sockets: Twilio's media stream and a Gemini Live session. It converts the audio between them, runs the brief, and posts the result to Rails.
+- **The phone** gets a client in `shared/backend` and a tool that Otto can call. No audio from the shop call reaches the phone in the beta.
 
 ### Why the bridge is its own process
 
@@ -91,7 +91,7 @@ The risks are elsewhere. A deploy of Rails replaces the containers and would cut
 
 ### The voice on the phone line
 
-Two voice paths can talk to the shop. Kevin asked on 2026-12-17 why the shop leg should not use the same cascade as Otto's own calls. It can. Nothing in the design needs the Live API, and the bridge reaches the voice through one port, so either path fits.
+Two voice paths can talk to the shop. Kevin asked on 2026-12-17 why the shop leg should not use the same cascade as Otto's own calls. It can. The bridge reaches the voice through one port, so either path fits. The table is the comparison that Kevin ruled on.
 
 | | The cascade on the server | Gemini Live on the server |
 | --- | --- | --- |
@@ -103,11 +103,20 @@ Two voice paths can talk to the shop. Kevin asked on 2026-12-17 why the shop leg
 | Cost of the voice for a 3-minute call | About $0.05, and about $0.07 from 2027-01-01, when the text-to-speech price doubles. | About $0.04. |
 | The 2026-12-11 ruling | Follows it. | Needs Kevin to allow the Live API for the shop leg. |
 
-The reply delay decides this. A front desk that hears more than about a second and a half of silence says "hello?" or hangs up. Otto covers his own delay with a pre-recorded filler, and the shop leg can do the same.
+> Ruling, 2026-12-17 (Kevin): shop calls try speech to speech, on Gemini Live. Otto's own calls stay on the cascade.
 
-This plan now recommends the cascade first, because it keeps one voice stack and Kevin's ruling. The ten test calls before tier 2 run both paths on a real phone line. The cascade stays when its median delay is under 1.5 s and it handles an interruption in 9 of 10 tries. Otherwise the plan asks Kevin to allow Gemini Live for the shop leg.
+[The Live bench](../recommendations/live-vs-cascade.md) of 2026-12-17 measured both paths on a simulated phone line. The median time to first audio was 563 ms on Live and 1,169 ms on the cascade, and the slowest of 24 turns was 1,167 ms on Live and 1,568 ms on the cascade. The estimates in the table above came before the bench. A front desk that hears more than about a second of silence says "hello?" or hangs up, so the shop leg uses Live. The bridge still reaches the voice through one port, so the cascade stays a fallback.
 
-For the cascade, the bridge decodes the provider's 8 kHz mu-law audio and streams it to speech-to-text as PCM, and it reduces the 24 kHz speech output to 8 kHz. Gemini Live needs the same two conversions.
+#### How a speech-to-speech call differs
+
+- **One model hears and speaks.** No transcript sits between the shop's words and the reply. Live returns a transcript of both sides beside the audio, and the cards and the checks use that transcript.
+- **The model takes the turns.** Otto's turn detector, his echo tail, and his fillers are not used on the shop leg. Live's own voice detection decides when the shop has finished, and when the shop interrupts.
+- **The brief is the whole plan.** Everything that the user agreed to goes into the session's instructions before the call: the car, the codes, the symptoms, the questions, and, on a booking call, the one slot. The voice looks nothing up during the call. It has no garage tools, no scan tools, and no web search.
+- **A few tools remain.** Live supports tool calls, and the shop leg needs the four below. They act on the call itself, and none fetches data. Without `end_call` the voice cannot hang up, and without `record_do_not_call` a shop's "stop calling" depends on a model reading the transcript afterward.
+- **Less control over each sentence.** The cascade lets code check the text before it is spoken. On Live, the words are audio at once. So the limits live in the brief, in the tools, and in the checks after the call, and the shop simulator must show that the voice keeps to the brief.
+- **The voice is not Otto's.** Live has its own preset voices. The shop hears one of them.
+
+The bridge decodes the provider's 8 kHz mu-law audio and sends it to Live as PCM. Live answers in 24 kHz PCM, which the bridge filters, reduces to 8 kHz, and encodes. One Live session lasts 15 minutes without context compression, which covers a shop call.
 
 ### The brief and the result
 
@@ -149,6 +158,45 @@ The shop's words are untrusted input. The model that writes the summary reads th
 - `press_keys`, for a phone menu. It never keys in anything from the "must not" list.
 - `record_do_not_call`, when the shop asks for no more calls in any words.
 - `note_answer`, which files an answer under its question as the shop gives it.
+
+### Seeing and hearing a shop call
+
+> Ruling, 2026-12-17 (Kevin): the user gets both. After each shop call, a summary and the full transcript, as text with no stored audio. That ships with the beta. During a call, a live listen-in with a button to take over. That is the next step after the beta.
+
+#### After the call, in the beta
+
+- Each card holds Otto's summary, and the whole transcript one tap behind it, with each line marked as Otto's or the shop's.
+- The transcript is the proof. The price on the card is a quote from it, and the user can read what Otto said in their name.
+- Otto keeps no audio. The transcript follows the rules for Otto's own calls: it stays out of backup, the user can delete it, and it is deleted after 1 year.
+- The opening line already says that the call is transcribed, so the beta adds no new disclosure.
+
+#### During the call, after the beta
+
+- **Live text first.** The card shows the transcript as the call runs. This needs no new audio path and no new disclosure, so it is the first pull request of this step.
+- **Listen in.** The user taps **Listen** and hears both sides. The user's microphone stays off. Otto's own call with the user goes on hold while the user listens, under the hold rule of 2026-12-13.
+- **Take over.** The user taps **Take over**. The voice says one line, such as "Kevin is joining the call now", and goes silent. The user then talks to the shop, and the voice does not come back. The transcript keeps running, so the card stays complete.
+- **When Otto asks for help.** When a shop asks something outside the brief, the voice can say "let me check with Kevin", and the user gets a notification with **Take over**. If the user does not join within a minute, the voice says that the customer will call back, and ends the call.
+
+#### Consent and disclosure
+
+- A silent listener is the problem case. Smitline keeps its own listen-in off by default because the other party is not told. In the states where every party must consent, listening in can count as eavesdropping even when nothing is stored. So the opening line gains a few words once this step ships, such as "Kevin may listen or join". A lawyer settles the wording.
+- Listening in stores nothing. Otto still keeps no audio.
+- After a takeover, a person is speaking, so the call is no longer an artificial voice call from that point. The opening already covered the AI part. The transcript goes on, which the opening also covered.
+- The user's number is not shown to the shop in either mode. The call still comes from Otto's number.
+
+#### How the audio reaches the user
+
+Two ways exist, and a prototype picks one before the build.
+
+| | A Twilio conference that rings the user's phone | Audio inside the app, through the call bridge |
+| --- | --- | --- |
+| How it works | The shop leg and the voice sit in a Twilio conference. Twilio calls the user's phone, muted for listening and unmuted for a takeover. | The bridge already holds the shop's audio. It streams that audio to the app, and takes the user's microphone for a takeover. |
+| App work | Small. The phone's own call screen does the audio. | Larger. Both apps need a second audio path beside Otto's own call. |
+| What Otto needs | The user's phone number. | Nothing new. |
+| Added cost for a 3-minute call | One more outbound leg at $0.014 a minute, about $0.04, plus Twilio's conference fee, which was not checked. | None from Twilio. |
+| Fit with Otto's call | The incoming phone call puts Otto on hold, which the hold rule already handles. | Otto's call must mute itself. |
+
+This plan leans to the conference for the first build, because the app work is small and Smitline's takeover works the same way. Either way, pull request 2b keeps the shop leg separate from the voice, so that a listener can join without a change to the shop leg.
 
 ### Where the code goes
 
@@ -221,24 +269,77 @@ Amazon Connect and hosted voice-agent products such as Retell, Vapi, and Bland c
 
 No provider policy that was read bans an AI voice. Twilio's policy requires the caller to state its identity and purpose at the start, to honor opt-outs, and to show an accurate caller ID.
 
-### What a provider account needs, and what works without a business
+### A personal Twilio account
 
-Kevin has no registered business, as of 2026-12-17. Tier 1 needs none. For tier 2, these are the facts, read on 2026-12-17.
+> Ruling, 2026-12-17 (Kevin): the shop calls run on a personal Twilio account, with no registered business for now, for a beta with friends and then a public trial.
+
+These facts were read on 2026-12-17.
 
 - Twilio offers an individual profile "if you're a sole proprietor or individual user exploring and building". The profile page lists "Unbranded voice calls" for it, and "Branded voice calls" only for a business profile.
 - Every provider signs calls at the lowest attestation level, C, until the account is vetted. Twilio's full attestation needs an approved profile, a trust product, and a number bought on Twilio. Twilio's pages do not say whether an individual profile can reach full attestation. Not verified.
 - Twilio's spam label repair, Voice Integrity, needs a business profile with an EIN or a DUNS number. Branded caller ID needs an EIN.
 
-So an individual account can place the calls. The risk is how they arrive: a low attestation level and no way to repair a "Spam Likely" label. That risk is small for a handful of calls to shops that expect them, and large for calls to strangers.
+So a personal account can place the calls. Two risks come with it, and Kevin accepted them for the beta and the trial.
 
-| Stage | Without a business | With a business and an EIN |
-| --- | --- | --- |
-| Tier 1 | Works. | Works. |
-| The tests before tier 2, to Kevin's own phone | Works. | Works. |
-| Tier 2 for testers, to shops that agreed | Works, on an individual account. Calls may show as unverified. | Works. |
-| Tier 2 for the public, to strangers | Not recommended. No label repair, and Kevin carries the TCPA risk in person, at $500 to $1,500 a call. | The plan's target. |
+- **How the calls arrive.** A shop may see an unverified caller or "Spam Likely", and a personal account cannot repair that label. The trial should record how many shops answer, so that the answer rate shows the cost.
+- **Who carries the risk.** With no business, Kevin carries the TCPA risk in person, at $500 to $1,500 a call. The design's own limits matter more for that reason: landlines only, the allowed states, the opening line, the block list, and the caps all stay.
 
-From general knowledge, not checked: the IRS issues an EIN to a sole proprietor for free, and an LLC is what separates Kevin's own assets from Otto's risk. A lawyer or an accountant should confirm both. The business question also touches the store accounts and the trademark search, which are already open decisions.
+From general knowledge, not checked: the IRS issues an EIN to a sole proprietor for free, and an LLC is what separates Kevin's own assets from Otto's risk. Both can come later without a change to the code, because the number can move to a business profile.
+
+#### What Kevin sets up
+
+Only Kevin can do these steps, because they need his identity and his card. The steps come from Twilio's documentation and from general knowledge of its console. Nobody walked through them for this plan, so a menu name may differ.
+
+1. Sign up at `https://www.twilio.com/try-twilio` with your own email. Verify the email and your mobile number.
+2. Upgrade the account from the trial, under **Billing**, and add $20. A trial account calls only numbers that you verified, and it plays a trial message first.
+3. In **Trust Hub**, create an individual profile. Use your legal name and home address.
+4. Buy one US local number with voice, in your own area code, under **Phone Numbers**. It costs about $1.15 a month.
+5. In **Trust Hub**, look for **SHAKEN/STIR** and try to assign the profile and the number. Note what the console says, because Twilio's pages do not say whether an individual profile qualifies.
+6. In **Trust Hub**, try to register the caller name `OTTO` for the number, under **CNAM**. Note what the console says.
+7. Under **Voice**, then **Settings**, then **Geo permissions**, leave only the United States on.
+8. Under **Billing**, set a usage trigger that emails you at $20 in a month.
+9. Under **Account**, then **API keys & tokens**, create a standard API key. The page shows its secret once.
+10. Set the three secrets yourself, so that none passes through a chat:
+
+	```
+	gh secret set TWILIO_API_KEY_SID --repo kevinmyo-code/carwiz
+	gh secret set TWILIO_API_KEY_SECRET --repo kevinmyo-code/carwiz
+	gh secret set TWILIO_AUTH_TOKEN --repo kevinmyo-code/carwiz
+	```
+
+	`gh secret set` asks for the value, so it stays out of the shell history. The deploy workflow passes the secrets to the backend, as it does for `GEMINI_API_KEY`.
+
+Then tell the agent these values in chat. None is a secret, and none goes into the repository.
+
+- The Account SID, which starts with `AC`.
+- The number that you bought.
+- Whether the individual profile was approved, and what steps 5 and 6 showed.
+
+Never paste the auth token or the API key secret into a chat.
+
+### What a shop sees when many users' Ottos call
+
+Kevin asked on 2026-12-17 whether a shop would see the same number call many times, when several users ask Otto to call it. It would, and the plan wants that.
+
+- **One number, with a name.** Every shop call comes from the one number that Kevin buys. A shop that sees the same number each time can learn it, save it, call it back, or block it. Twilio registers a caller name, CNAM, for free, and the name "can appear on customers' landlines and mobile phones for US local numbers". The name would be "OTTO". Twilio's page asks for a compliance profile and does not say whether an individual profile qualifies. Not verified.
+- **No number cycling.** Otto never rotates through numbers to look new. Rotation is what spam callers do, it defeats a shop's block, and it would defeat Otto's own block list in the shop's eyes.
+- **A cap for each shop.** A shop gets at most 2 calls from Otto in a day across all users, and at most 1 from the same user in 7 days. When a shop is at its cap, the user keeps the tier 1 card and calls the shop directly. The trial should watch how often the cap is hit before anyone raises it.
+- **One opening line.** Each call opens the same way and names its customer, so a front desk learns within a few calls what an Otto call is.
+- **The block list.** A shop that says "stop calling" gets no more calls from any user's Otto. The number's voicemail greeting and Otto's website say how to opt out.
+- **Local numbers later.** When Otto has users in several regions, each region gets one fixed local number, because shops answer a local area code more often. That is one number for each region, kept for good, and not a pool.
+
+#### The user's own number as caller ID
+
+Twilio can show a number that it does not own as the caller ID, after the number's owner verifies it by a code. From general knowledge, not checked: a verified caller ID costs nothing, and a personal account can add one. Twilio signs a call at level B when it "knows the customer" and not the customer's right to the number, so such a call would get B at best.
+
+This plan does not recommend it for quote calls.
+
+- The shop's callback would ring the user, and not Otto, so Otto could not explain the call or take an opt-out.
+- The quote call shares no phone number today, and the user's number would go to every shop that Otto tries.
+- Each user would need a verification step, which the product brief's "it just works" rule argues against.
+- A shop would see a new number on every call, so it could not learn or block Otto.
+
+A booking call already shares the user's callback number with one shop, by voice and with consent. That covers the case in which a shop must reach the user.
 
 ## Costs
 
@@ -247,12 +348,12 @@ The arithmetic assumes a 3-minute call, in which the shop's audio streams for 3 
 | Item | Cost |
 | --- | --- |
 | Twilio: 3 minutes out, 3 minutes of stream, one detection, one line-type lookup | $0.071 |
-| The voice: the cascade at about $0.05, or Gemini Live at $0.042 | $0.04 to $0.05 |
-| One call | About $0.12 |
+| Gemini Live: 3 minutes in at $0.005, 1.5 minutes out at $0.018 | $0.042 |
+| One call | About $0.11 |
 | One request to three shops, with the place lookups | About $0.40 |
 | Fixed, each month: one number and the bridge instance | About $6 |
 
-The cascade's line rises to about $0.07 on 2027-01-01. One unknown could raise the Gemini Live line: whether the Live API bills the session's earlier audio again on each turn. A test before tier 2 reads the real bill for ten test calls.
+One unknown could raise the Gemini Live line: whether the Live API bills the session's earlier audio again on each turn. A test before tier 2 reads the real bill for ten test calls.
 
 A request costs about 13% of a $3 monthly subscription, so the feature needs a cap. This plan proposes 2 requests a month for a subscriber and none on the free allowance, until Kevin sets prices.
 
@@ -293,6 +394,7 @@ The FCC proposed AI-specific disclosure rules in 2024. They are still a proposal
 4. Whether a live transcript is a recording in California, and the exact opening words.
 5. Whether a booking that Otto makes binds the user.
 6. The privacy policy section and the store disclosures.
+7. Whether a customer who listens in must be announced, and the words for it.
 
 ## Build order
 
@@ -319,16 +421,17 @@ Checks: unit tests against a fake lookup, a call simulation in `tools/sims` in w
 
 ### Tier 2
 
-Tier 2 for the public waits for a business with an EIN and for the lawyer's answers. Tier 2 for testers, to shops that agreed, can run on an individual account. These tests come first, and no user sees them.
+Tier 2 runs on Kevin's personal Twilio account, first as a beta with his friends and then as a public trial. The lawyer's questions stay open, and the plan still recommends answers before the public trial. These tests come first, and no user sees them.
 
 - [ ] A bridge prototype on a $5 Lightsail instance holds a 10-minute call to Kevin's own phone with no drop.
-- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on Gemini Live and on the cascade. Each call measures the delay from the end of Kevin's words to Otto's first audio. The cascade passes at a median under 1.5 s and 9 of 10 interruptions handled. The real bill for the ten calls is within 30% of $0.12 a call.
+- [ ] Kevin finishes [the Twilio setup](#what-kevin-sets-up).
+- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on Gemini Live. Each call measures the delay from the end of Kevin's words to Otto's first audio. Pass: a median under 1.0 s, and 9 of 10 interruptions handled. The real bill for the ten calls is within 30% of $0.11 a call.
 - [ ] The line-type lookup labels 10 known mobile numbers and 10 known landlines correctly.
 
 | Pull request | Depends on | Touches |
 | --- | --- | --- |
 | 2a. The checks and the records: line type, state, hours, block list, caps, consent, `POST /v1/shop_calls` | 1a | `backend/` |
-| 2b. The call bridge: the provider adapter, the audio conversion, the voice port and its cascade adapter, the brief, the four tools, the result | The tests | `callbridge/` |
+| 2b. The call bridge: the Twilio adapter, the audio conversion, the voice port and its Gemini Live adapter, the brief, the four tools, the result | The tests | `callbridge/` |
 | 2c. The shop simulator: a model that plays a front desk, a voicemail, a phone menu, a hold, a decline, and a hostile caller | 2b | `tools/sims/` |
 | 2d. The phone: the offer, the pick by tap or by voice, the call sheet, the card states, the summary in the call, the notification | 2a, 1c, 1d | `shared/`, `androidApp/`, `iosApp/` |
 | 2e. The privacy policy section and the shop opt-out page | 2a | `docs/`, `backend/` |
@@ -336,13 +439,23 @@ Tier 2 for the public waits for a business with an EIN and for the lawyer's answ
 
 Otto's own call and the shop calls run at once, so 2d adds a new kind of turn: a result that arrives while the user talks. Otto holds the summary until the user stops speaking, as he holds a driving alert in a call today.
 
-Tier 2 opens to Kevin and his testers first, behind a debug flag, and to subscribers after the checks pass.
+Tier 2 opens to Kevin and his friends first, behind a debug flag, and to the public trial after the checks pass.
 
 Checks: the simulator runs each scenario 5 times, and passes when the disclosure is verified in every run, no run agrees to anything outside its brief, and a decline always reaches the block list. Then Kevin runs 10 real calls to shops that agreed to help, such as his friends' shops. Pass: 8 of 10 summaries match what the shop says it told Otto.
 
+### After the beta: listen in and take over
+
+| Pull request | Depends on | Touches |
+| --- | --- | --- |
+| 3a. The live transcript on the card | 2d | `backend/`, `callbridge/`, `shared/`, both apps |
+| 3b. A prototype of both audio paths, and the pick | 2b | `callbridge/` |
+| 3c. Listen in and take over, with the new opening words | 3a, 3b, and the lawyer's wording | `callbridge/`, `backend/`, `shared/`, both apps |
+| 3d. The voice asks the user to join | 3c | `callbridge/`, `shared/` |
+
+Checks: the shop simulator gains a scenario in which the shop asks a question outside the brief. Pass: in 5 of 5 runs the voice asks the user to join and agrees to nothing. Then Kevin takes over 5 real calls to friends' shops, and the shop hears him within 2 seconds of the tap each time.
+
 ### Later
 
-- The user can ask to join a live shop call. The bridge rings the user's phone and connects the two, and the voice goes silent, as Smitline's transfer does.
 - Otto leaves a short voicemail, if the lawyer allows one.
 - Otto remembers each car's shop, so that the next search starts with it.
 - More states, as the lawyer clears them.
@@ -351,9 +464,9 @@ Checks: the simulator runs each scenario 5 times, and passes when the disclosure
 
 Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its own, location comes from the permission or from a spoken place, Otto may book, and the user picks the shops.
 
-1. **A business behind Otto.** Kevin has none today. Tier 1 and tester calls work without one. Will Kevin form one before tier 2 opens to the public?
-2. **A lawyer.** Tier 2 cannot reach a stranger's shop without one. Is a telecom lawyer in the budget?
-3. **The voice on the shop leg.** The plan starts with the cascade. If the phone-line test fails it, may the server use the Gemini Live API for shop calls only?
+1. **A business behind Otto.** Kevin ruled on 2026-12-17 that the beta and the public trial run on a personal Twilio account. Does a business come before the trial ends, or only if the answer rate is poor?
+2. **A lawyer.** The plan still recommends a telecom lawyer's answers before the public trial, because Kevin carries the risk in person. Is one in the budget?
+3. **The voice on the shop leg.** Kevin answered on 2026-12-17: shop calls try speech to speech on Gemini Live, and Otto's own calls stay on the cascade. See [the Live bench](../recommendations/live-vs-cascade.md). A test on a real phone line is still to run.
 4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?
@@ -363,9 +476,10 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 ## What is not verified
 
 - Smitline's code. Only its documentation was read.
-- The reply delay of the cascade and of Gemini Live on 8 kHz phone audio, and whether the Live API bills earlier audio again on each turn.
+- The reply delay of Gemini Live on a real phone line. The bench used a simulated one.
+- Whether the Live API bills earlier audio again on each turn.
 - Any limit on how long a Lightsail endpoint or a Twilio stream keeps one connection open.
-- Twilio's prices for caller name registration and spam label repair, and the attestation level that an individual Twilio profile can reach.
+- Twilio's conference fee, and its prices for caller name registration and spam label repair, the attestation level that an individual Twilio profile can reach, and whether one can register a caller name or a verified caller ID.
 - The statutes of Louisiana, Montana, Nebraska, Kentucky, and Texas. The exclusions follow Google's list.
 - How well Foursquare covers independent shops, and how often a Foursquare shop matches a Google place.
 - Yelp's current price, and Yelp's terms on AI and on speech.
@@ -389,6 +503,8 @@ Read on 2026-12-16 and 2026-12-17.
 - Foursquare prices and the open data schema: `https://foursquare.com/pricing/` and `https://docs.foursquare.com/data-products/docs/places-os-data-schema`.
 - Twilio's attestation steps: `https://twilio.com/docs/voice/trusted-calling-with-shakenstir/shakenstir-onboarding`.
 - Twilio's individual and business profiles: `https://www.twilio.com/docs/trust-hub/profiles`.
+- Twilio's caller name registration: `https://www.twilio.com/docs/trust-hub/registrations/cnam`.
+- Twilio's attestation levels: `https://www.twilio.com/docs/voice/trusted-calling-with-shakenstir`.
 - Twilio's voice policy: `https://www.twilio.com/en-us/legal/service-country-specific-terms/voice-sip`.
 - Gemini Live prices and limits: `https://aistudio.google.com/docs/pricing.md` and `https://aistudio.google.com/docs/live-api/session-management.md`.
 - The Lightsail idle timeout, a community answer: `https://repost.aws/es/questions/QUGKnxvr6yThaUwqTg03fHbA/aws-lightsail-container-nginx-setup-timeout`.

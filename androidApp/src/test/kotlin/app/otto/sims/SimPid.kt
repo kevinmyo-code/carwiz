@@ -15,6 +15,8 @@ enum class SimPid(val key: String, val pid: Int, private val encode: (Double) ->
     IntakeAir("intake_air_c", 0x0F, { listOf(celsius(it)) }),
     AirFlow("mass_air_flow_gps", 0x10, { word((it * 100).roundToInt()) }),
     Throttle("throttle_percent", 0x11, { listOf(percent(it)) }),
+    OxygenBank1Sensor1("oxygen_bank1_sensor1_volts", 0x14, { listOf(byte((it * 200).roundToInt()), NO_TRIM) }),
+    OxygenBank1Sensor2("oxygen_bank1_sensor2_volts", 0x15, { listOf(byte((it * 200).roundToInt()), NO_TRIM) }),
     FuelLevel("fuel_level_percent", 0x2F, { listOf(percent(it)) }),
     Voltage("module_volts", 0x42, { word((it * 1000).roundToInt()) }),
     ;
@@ -27,6 +29,8 @@ enum class SimPid(val key: String, val pid: Int, private val encode: (Double) ->
         }
     }
 }
+
+private const val NO_TRIM = 0xFF
 
 private fun byte(value: Int): Int = value.coerceIn(0, 0xFF)
 

@@ -37,7 +37,7 @@ private fun point(sample: LiveSample, shown: ShownUnit): LivePoint = when (val r
     is Reading.NotRead -> LivePoint.Failed(sample.at, reason(reading))
 }
 
-private fun silentReason(notRead: Reading.NotRead): String =
+internal fun silentReason(notRead: Reading.NotRead): String =
     if (notRead == Reading.NotRead.NoData) "the adapter answered, but the car's computer did not" else reason(notRead)
 
 internal fun reason(notRead: Reading.NotRead): String = when (notRead) {
