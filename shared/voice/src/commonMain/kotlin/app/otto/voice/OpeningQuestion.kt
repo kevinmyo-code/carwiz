@@ -9,7 +9,7 @@ internal object OpeningQuestion {
     private const val NAME = "what should I call you?"
 
     fun opening(car: CarSnapshot, name: UserName?): Opening =
-        of(car, name == UserName.NotAsked)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.takeUnless { it is CarSnapshot.Guest }?.name)
+        of(car, name == UserName.NotAsked)?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.called)
 
     private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when {
         car == CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR
