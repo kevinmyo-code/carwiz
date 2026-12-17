@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
@@ -218,6 +219,24 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         val seen = call.transcriptAt(2_600L)
         call.coordinator.call()
         assertEquals(listOf(otto("Otto here!"), user("Any codes on my car?"), otto("You have ")), seen.single())
+    }
+
+    @Test
+    fun aSpokenTurnHandsSpeechTheUsersWordsOnceTheyAreFinalSoOttoCanAcknowledgeThem() = runTest {
+        val call = CoordinatedCall(this, aTurn)
+        call.coordinator.call()
+        assertEquals(listOf("Any codes on my car?"), call.speechOut.heards.map { it?.await() })
+    }
+
+    @Test
+    fun aTypedTurnGetsNoAcknowledgement() = runTest {
+        val call = CoordinatedCall(this, ScriptedTurns())
+        launch {
+            delay(1_500)
+            call.coordinator.type("Is it safe to drive?")
+        }
+        call.coordinator.call()
+        assertEquals(listOf<Deferred<String>?>(null), call.speechOut.heards)
     }
 
     @Test

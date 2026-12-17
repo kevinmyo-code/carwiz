@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Duration
 import kotlin.time.TimeMark
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -22,6 +23,7 @@ class SentenceSpeech(
     private val timer: TurnTimer,
 ) : SpeechOut {
     private val playingOrQueued = mutableListOf<SpokenSentence>()
+    private val acks = AckChoice(clips.random)
     override val playing: Boolean get() = speaker.playing
 
     override fun ring() = when (val ring = clips.ring()) {
@@ -46,23 +48,39 @@ class SentenceSpeech(
 
     override suspend fun warmUp() = textToSpeech.warmUp()
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, onAudio: () -> Unit): Unit = coroutineScope {
+    override suspend fun speak(
+        reply: Flow<ReplyText>,
+        onSpoken: (SpokenSentence) -> Unit,
+        guard: ToneGuard,
+        asker: TurnAsker,
+        heard: Deferred<String>?,
+        onAudio: () -> Unit,
+    ): Unit = coroutineScope {
         val started = timer.stopwatch()
         var filler = if (asker.filler) Filler.Due else Filler.Skipped
+        val ackDue = launch {
+            val said = heard?.await() ?: return@launch
+            if (filler == Filler.Due) acks.kindFor(said)?.takeIf(clips::has)?.let { filler = playAck(it) }
+        }
         val fillerDue = launch {
             if (filler == Filler.Skipped) return@launch
             delay(FILLER_AFTER_TURN_END_MS)
-            filler = if (filler == Filler.TextCame) skipFiller(FillerSkip.FirstText) else playFiller(started)
+            filler = when (filler) {
+                Filler.TextCame -> skipFiller(FillerSkip.FirstText)
+                Filler.Acked -> skipFiller(FillerSkip.Acked)
+                else -> playFiller(started)
+            }
         }
         val answer = reply.onEach { if (it.words.isNotBlank() && filler == Filler.Due) filler = Filler.TextCame }
         try {
             spokenAudio(answer, guard, onSpoken).collectIndexed { index, audio ->
-                if (index == 0) giveWay(fillerDue, filler)
+                if (index == 0) giveWay(ackDue, fillerDue, filler)
                 speaker.play(audio)
                 timer.answerAudioHanded()
                 onAudio()
             }
         } finally {
+            ackDue.cancel()
             fillerDue.cancel()
         }
     }
@@ -146,21 +164,28 @@ class SentenceSpeech(
         return Filler.Played
     }
 
+    private fun playAck(kind: ClipKind): Filler {
+        speaker.play(clips.next(kind))
+        timer.ackPlayed(kind)
+        return Filler.Acked
+    }
+
     private fun skipFiller(reason: FillerSkip): Filler {
         timer.fillerSkipped(reason)
         return Filler.Skipped
     }
 
-    private fun giveWay(fillerDue: Job, filler: Filler) {
+    private fun giveWay(ackDue: Job, fillerDue: Job, filler: Filler) {
+        ackDue.cancel()
         fillerDue.cancel()
         when (filler) {
             Filler.Due, Filler.TextCame -> skipFiller(FillerSkip.FirstAudio)
             Filler.Played -> speaker.stop()
-            Filler.Skipped -> Unit
+            Filler.Acked, Filler.Skipped -> Unit
         }
     }
 
-    private enum class Filler { Due, TextCame, Played, Skipped }
+    private enum class Filler { Due, TextCame, Acked, Played, Skipped }
 
     companion object {
         const val FILLER_AFTER_TURN_END_MS = 1_500L

@@ -104,6 +104,156 @@
       "sha256": "3ea01830364853eec13b3af90197972652e6f66b780b6466874b2a27ff574a7f"
     },
     {
+      "id": "ack_mm_hm_0",
+      "kind": "Ack",
+      "words": "Mm-hm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_mm_hm_0.wav",
+      "ms": 368,
+      "sha256": "4aa563f46b1c0d1f1bea89101171f94102ae1827feb8d78037a5356927be1443"
+    },
+    {
+      "id": "ack_right_0",
+      "kind": "Ack",
+      "words": "Right.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_right_0.wav",
+      "ms": 344,
+      "sha256": "e35b7eb9a643e4ffdd6068e4f4082d154f7380480810062b8172eda97c7d2e82"
+    },
+    {
+      "id": "ack_okay_0",
+      "kind": "Ack",
+      "words": "Okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_okay_0.wav",
+      "ms": 424,
+      "sha256": "746c6310a9b9beb0c10b108e08165839c628e6434e2e350614cc1c7dcf40f0e7"
+    },
+    {
+      "id": "ack_mm_0",
+      "kind": "Ack",
+      "words": "Mm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_mm_0.wav",
+      "ms": 345,
+      "sha256": "66420042e4bb4a2dc5f50f98e9150bf165d00e97717f176afe75bf0e7aebec26"
+    },
+    {
+      "id": "ack_uh_huh_0",
+      "kind": "Ack",
+      "words": "Uh huh.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_uh_huh_0.wav",
+      "ms": 450,
+      "sha256": "70b945c9d305f9f8b1cf2dd66080ec6eeded94d45b66dd10f9745c6b85802e77"
+    },
+    {
+      "id": "ack_yeah_0",
+      "kind": "Ack",
+      "words": "Yeah.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_yeah_0.wav",
+      "ms": 382,
+      "sha256": "a1f2fccf8a43501713be2b961166a498943ad8dbdbfe812793fb69526c6a62cc"
+    },
+    {
+      "id": "ack_got_it_0",
+      "kind": "Ack",
+      "words": "Got it.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_got_it_0.wav",
+      "ms": 510,
+      "sha256": "3e87ce0de25414fc7fc46d80796ad1781b79bf563925241e8b7c6f2e82ae235b"
+    },
+    {
+      "id": "ack_gotcha_0",
+      "kind": "Ack",
+      "words": "Gotcha.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_gotcha_0.wav",
+      "ms": 542,
+      "sha256": "ecb88829bbd186aab9fc41e6c9338f7c08f1fa80a60d4b1efe6dc47b1405a23c"
+    },
+    {
+      "id": "ack_right_okay_0",
+      "kind": "Ack",
+      "words": "Right, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_right_okay_0.wav",
+      "ms": 849,
+      "sha256": "ba74e43f0c9620860461d6ec1f9d30445ce585bd46583285c11b479f533e59a2"
+    },
+    {
+      "id": "ack_okay_yeah_0",
+      "kind": "Ack",
+      "words": "Okay, yeah.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_okay_yeah_0.wav",
+      "ms": 870,
+      "sha256": "4ce382faa3680d351adc542c270baea4c5eec32c197c23eec3442da9e17178a5"
+    },
+    {
+      "id": "question_ack_hmm_0",
+      "kind": "QuestionAck",
+      "words": "Hmm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_hmm_0.wav",
+      "ms": 397,
+      "sha256": "b37a695a52d8df96a7830bc6f84bbec57e86ae7e7864c379867e161b8e8c90fd"
+    },
+    {
+      "id": "question_ack_let_s_see_0",
+      "kind": "QuestionAck",
+      "words": "Let's see.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_let_s_see_0.wav",
+      "ms": 652,
+      "sha256": "06e00a657af7f8237079dc418bf119c3e54c5588dcad1af24f2448e287ea970a"
+    },
+    {
+      "id": "question_ack_okay_so_0",
+      "kind": "QuestionAck",
+      "words": "Okay, so.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_okay_so_0.wav",
+      "ms": 672,
+      "sha256": "6f9a185f0b5a707e7a6690a90d5d795d7b27fc1cec511f23dad1367b1cf8cbd9"
+    },
+    {
+      "id": "question_ack_hmm_okay_0",
+      "kind": "QuestionAck",
+      "words": "Hmm, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_hmm_okay_0.wav",
+      "ms": 943,
+      "sha256": "7059322d7e50feb46192e5da707350f361187ddf26dc9c7ddf1867debd8b23b2"
+    },
+    {
+      "id": "question_ack_ah_okay_0",
+      "kind": "QuestionAck",
+      "words": "Ah, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_ah_okay_0.wav",
+      "ms": 1015,
+      "sha256": "3022e41a23b067a5ad27b0dc64756f07b411851d12f2b8644c86d1e47955c690"
+    },
+    {
       "id": "apology_sorry_i_lost_you_there_say_0",
       "kind": "Apology",
       "words": "Sorry, I lost you there. Say that again?",

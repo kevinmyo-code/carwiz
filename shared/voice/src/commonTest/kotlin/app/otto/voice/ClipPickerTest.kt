@@ -22,6 +22,15 @@ class ClipPickerTest {
     }
 
     @Test
+    fun aClipWaitsUntilHalfTheOthersHavePlayedSoTheAcksDoNotSoundScripted() {
+        val acks = (1..10).map { clip("ack_$it") }
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Ack to acks)), Random(7))
+        val picked = List(300) { picker.next(ClipKind.Ack) }
+        assertEquals(emptyList(), picked.windowed(6).filter { it.toSet().size < 6 })
+        assertEquals(acks.toSet(), picked.toSet())
+    }
+
+    @Test
     fun everyRecordedVariantGetsPlayed() {
         for (kind in ClipKind.entries) {
             assertEquals(FakeClipLibrary.recorded.getValue(kind).toSet(), picks(seed = 7, kind).toSet())
