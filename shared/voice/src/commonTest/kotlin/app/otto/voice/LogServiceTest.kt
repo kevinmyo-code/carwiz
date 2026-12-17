@@ -157,7 +157,8 @@ class LogServiceTest {
     @Test
     fun anEntryWithNoTimeAsksForOneInsteadOfSaving() = runTest {
         assertEquals(
-            "Nothing was saved. Send done_on or months_ago, or not_known true if the user does not know.",
+            "Nothing was saved: no time was sent. If the user said when, such as today or last month, send it again with " +
+                "done_on or months_ago, which is 0 for this month. Ask the user only if they did not say. Send not_known true if they do not know.",
             log("item" to "oil_change", "mileage_miles" to "61500"),
         )
         assertEquals(emptyList(), book.entries)
