@@ -23,6 +23,16 @@ A model gate checks how the text model answers a question under the current brie
 
 The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
 
+## Count how the model spells codes
+
+The call screen shows a code card when Otto's reply names a code, written or spelled out. To see the spellings the model uses, run the dumped cases whose request names a code and tally them.
+
+```
+python tools/gates/code_spellings.py --runs 20
+```
+
+It prints each spelling's shape, such as `P9999` for "P0420" or `P <zero> <one> <ten>` for "P zero four twenty", with its count and examples. Cover every shape it finds in `CodeMention.kt` and its tests.
+
 ## Compare two dumps
 
 To judge a brief edit, dump the gates before and after the change into two folders, then compare them on the same day:
