@@ -4,7 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.obd.DtcCode
 
 object Playbooks {
-    val all: List<CodePlaybook> = FUEL_TRIM_PLAYBOOKS + CATALYST_PLAYBOOKS + MISFIRE_PLAYBOOKS + EVAP_PLAYBOOKS + THERMOSTAT_PLAYBOOKS
+    val all: List<CodePlaybook> = FUEL_TRIM_PLAYBOOKS + CATALYST_PLAYBOOKS + MISFIRE_PLAYBOOKS + EVAP_PLAYBOOKS + THERMOSTAT_PLAYBOOKS + OXYGEN_SENSOR_PLAYBOOKS
 
     val variants: List<PlaybookVariant> = BULLETIN_VARIANTS + OWNER_REPORTED_VARIANTS
 

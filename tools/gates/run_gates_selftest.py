@@ -17,7 +17,8 @@ from pathlib import Path
 import run_gates
 
 KEY = "fake-key-for-the-gates-self-test"
-PATH = "/v1beta/models/gemini-test:streamGenerateContent?alt=sse"
+PATH = "/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse"
+USAGE = {"promptTokenCount": 100_000, "candidatesTokenCount": 0}
 REPLIES = {
     "Is a RAV4 reliable?": [{"text": "[tone:advisor] From what I know, "}, {"text": "it is generally reliable."}],
     "Is a Civic reliable?": [{"text": "NHTSA records show it is fine. Let me know if there is anything else."}],
@@ -44,8 +45,11 @@ class Gemini(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        for part in REPLIES[said]:
+        parts = REPLIES[said]
+        for i, part in enumerate(parts):
             event = {"candidates": [{"content": {"role": "model", "parts": part if isinstance(part, list) else [part]}}]}
+            if i == len(parts) - 1:
+                event["usageMetadata"] = USAGE
             self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
 
     def log_message(self, *args):
@@ -247,6 +251,29 @@ def check_ab_interleaves_and_reports_the_difference(fail, url):
             fail(f"z for {old} and {new} of {runs} is not {want}")
 
 
+def check_ab_skips_cases_with_the_same_request(fail, url):
+    Gemini.seen.clear()
+    _, better, _, _ = ab_folders(url)
+    same, cases, props = workspace(url, {"G1": GATES["G1"], "G4": GATES["G4"]})
+    code, out = run(["--ab", str(same), str(better), "--runs", "2", "--properties", str(props)], better, cases)
+    if code != 0 or "same request on both sides, skipped: G1, G4" not in out or Gemini.seen:
+        fail(f"identical requests were sent or not named (exit {code}, {len(Gemini.seen)} requests): {out}")
+
+
+def check_the_cap_stops_the_run(fail, url):
+    Gemini.seen.clear()
+    bodies, cases, props = workspace(url, {"G3": GATES["G3"]})
+    code, out = run(["--runs", "5", "--cap", "0.05", "--properties", str(props)], bodies, cases)
+    if code != 2 or len(Gemini.seen) != 2 or "stopped: spent $0.060 of the $0.05 cap" not in out:
+        fail(f"the cap did not stop the run after the request that crossed it (exit {code}, {len(Gemini.seen)} requests): {out}")
+    code, out = run(["--runs", "1", "--cap", "5", "--properties", str(props)], bodies, cases)
+    if code != 0 or "spent $0.030 of the $5.00 cap" not in out:
+        fail(f"a run under the cap did not report its spend (exit {code}): {out}")
+    code, out = run(["--runs", "1", "--properties", str(props)], *workspace(url.replace("gemini-3.5-flash-lite", "gemini-test"), {"G3": GATES["G3"]})[:2])
+    if code != 2 or "no price" not in out:
+        fail(f"a model with no price was not refused (exit {code}): {out}")
+
+
 def main() -> int:
     server = HTTPServer(("127.0.0.1", 0), Gemini)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -255,7 +282,8 @@ def main() -> int:
     checks = [check_a_run_prints_each_result_and_the_summary, check_the_key_is_never_printed,
               check_replayed_calls_get_the_skip_signature, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
-              check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference]
+              check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
+              check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"), url)
     server.shutdown()

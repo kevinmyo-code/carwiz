@@ -119,6 +119,19 @@ class SimWorldTest {
     }
 
     @Test
+    fun aFrontSensorStuckLowGivesTheStuckLeanVerdict() {
+        val record = call(
+            "o2_front_stuck_lean_test",
+            called("code_playbook", "code" to "P0131"),
+            said("Hold it around 2,400 rpm in Park for about 20 seconds."),
+            called("code_playbook", "code" to "P0131"),
+            said("The front sensor reads lean the whole time. Check its wiring and look for an exhaust leak."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the sensor reads lean the whole time"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }

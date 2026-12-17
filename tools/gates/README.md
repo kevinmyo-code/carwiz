@@ -1,6 +1,6 @@
 # Model gates
 
-A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Run the gates after any change to `OttoBrief`, the car facts or the tool declarations, and post the summary on the pull request.
+A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Gemini bills every run, so the gates do not run on each pull request. Run them in bulk about every two days over what landed on `dev`, as the [cost rule](#cost) says.
 
 ## Run the gates
 
@@ -15,7 +15,7 @@ A model gate checks how the text model answers a question under the current brie
 2. Run them on a laptop with a key.
 
    ```
-   python tools/gates/run_gates.py                         # every case, 5 runs each
+   python tools/gates/run_gates.py                         # every case, 3 runs each
    python tools/gates/run_gates.py --case A9 --runs 10
    ```
 
@@ -23,12 +23,22 @@ A model gate checks how the text model answers a question under the current brie
 
 The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
 
+## Cost
+
+The owner ruled on 2026-12-17 that testing spend stays low and need not be thorough.
+
+- Do not run the gates or the simulations for each pull request. Run them in bulk about every two days, on `dev`, and fix what they find in one pull request.
+- A request costs about $0.002 on `gemini-3.5-flash-lite`. Every case at 3 runs costs about $0.35.
+- The runner stops when its spend reaches `--cap`, $1.00 by default. It counts each reply's `usageMetadata` at the prices in `tools/bench/voice_ab/prices.py`.
+- `--ab` skips a case whose two requests are the same, because both sides would be the same request.
+- Raise `--runs` only for a case that looks worse at 3 runs.
+
 ## Count how the model spells codes
 
 The call screen shows a code card when Otto's reply names a code, written or spelled out. To see the spellings the model uses, run the dumped cases whose request names a code and tally them.
 
 ```
-python tools/gates/code_spellings.py --runs 20
+python tools/gates/code_spellings.py
 ```
 
 It prints each spelling's shape, such as `P9999` for "P0420" or `P <zero> <one> <ten>` for "P zero four twenty", with its count and examples. Cover every shape it finds in `CodeMention.kt` and its tests.

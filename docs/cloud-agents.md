@@ -58,6 +58,10 @@ The repository is public, so anything committed is readable by anyone. Never com
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
 
+## Keep Gemini test spend low
+
+Each gate or simulation run is billed to the owner's Gemini key. Do not run the gates or the simulations for each pull request. Run them in bulk about every two days, on `dev`. The owner ruled this on 2026-12-17. The runner's spend cap and the costs are in [the gates cost rule](../tools/gates/README.md#cost).
+
 ## Guards that do not depend on the session
 
 A hook does not load in every kind of cloud session, so the important guards are on GitHub.
