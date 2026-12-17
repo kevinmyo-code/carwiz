@@ -59,7 +59,7 @@ fun CallScreen(
         }
         if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
         TranscriptRoom(
-            stateBlock = { StateBlock(look, holdHint(state)) { if (state.focus) CallCaption(state.transcript.lastOrNull()) } },
+            stateBlock = { StateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
@@ -78,7 +78,7 @@ fun CallScreen(
 }
 
 @Composable
-private fun StateBlock(look: CallLook, @StringRes hint: Int?, caption: @Composable () -> Unit) {
+private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -93,7 +93,6 @@ private fun StateBlock(look: CallLook, @StringRes hint: Int?, caption: @Composab
         )
         CallMeter(look.motion)
         hint?.let { Muted(stringResource(it)) }
-        caption()
     }
 }
 
