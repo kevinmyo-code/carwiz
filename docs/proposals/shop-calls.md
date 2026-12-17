@@ -172,13 +172,33 @@ The lookup source must give a name, a phone number, a category, and opening hour
 | --- | --- | --- | --- |
 | Foursquare open places data | Free, Apache 2.0 | Phone only | Otto may store it, index it, and pass it to a model. |
 | Foursquare Places API | $15 for Pro, $18.75 for Premium, 500 free a month | Phone in Pro, hours and rating in Premium | The pricing page lists no caching or AI limits. |
-| Google Places API | $35 at the tier with phone, hours, and rating, 1,000 free a month | All three | Section 3.2.3 bars use with text-to-speech, bars a product "substantially similar to" a Google feature, and limits caching. Google Search already phones auto shops for prices. |
+| Google Places API | $35 at the tier with phone, hours, and rating, 1,000 free a month | All three | Section 3.2.3 bars use with text-to-speech, bars a product "substantially similar to" a Google feature, and bars storing anything but a place id. Google Search already phones auto shops for prices. |
 | Yelp Places API | $7.99 to $14.99, by 2024 prices | All three | Caching for 24 hours only, and no "analysis". |
 | OpenStreetMap | Free | Patchy | The public servers ban commercial apps. |
 
-This plan recommends Foursquare: the open data as a server-side table of US repair shops, and the Places API for fresh numbers and hours on the shops that Otto is about to call. Google's terms rule Google out unless Google gives written permission.
+This plan recommends Foursquare: the open data as a server-side table of US repair shops, and the Places API for fresh numbers and hours on the shops that Otto is about to call. Google's terms rule Google out as the record that Otto speaks and calls. Google can still supply the reviews that a card shows, as the next section says.
 
 Nobody has measured how well Foursquare covers independent mechanics. A test before tier 1 checks 20 shops near Kevin against it.
+
+### Reviews on the card
+
+Kevin asked on 2026-12-17 whether the cards can show Google or Yelp reviews. They can show them. Otto cannot say them. The terms below were read on 2026-12-17.
+
+| Source | What a card may show | What the terms bar | Price |
+| --- | --- | --- | --- |
+| Google Places | The rating, the review count, up to 5 reviews, and Google's own review summary. No map is needed. The card must show the Google Maps logo, credit each review's author, link each review to Google Maps, and show Google's disclosure text under a summary. | Section 3.2.3(a)(iv) bars use "with text-to-speech services", so Otto may not speak a rating, a review, or any other Places content. Otto may not store anything but the place id, so each card fetches fresh. Section 3.2.3(d) bars a product "substantially similar" to a Google feature, and bars use "in a listings or directory service". | About $35 for 1,000 place lookups at the tier with reviews, and 1,000 free a month. The exact tier for reviews is not checked. |
+| Yelp Places | The rating, the review count, and three excerpts of about 160 characters each. Yelp picks the excerpts. No full reviews. | Caching past 24 hours, and "analysis" of the data. The trial of 5,000 calls in 30 days is not for a shipped app. Yelp's terms on AI and on speech were not found. | A paid plan with 30,000 calls a month. The price is on the sign-up page only. Reported at $7.99 to $14.99 for 1,000 calls in 2024. |
+| Foursquare | The rating, and short tips from users. | Nothing that affects this use was found. | $18.75 for 1,000 at the Premium tier. |
+| RepairPal, Openbay, Carfax | Their own shop ratings, for shops in their networks. | By partner agreement only. No public API was found. | Not published. |
+
+This plan recommends two sources, each with one job.
+
+- **Foursquare is the record that Otto speaks and calls.** The name, the number, and the hours come from it. Otto may say them aloud, pass them to the model, and store them.
+- **Google is what the card shows.** The rating, the reviews, and the review summary appear on the card, with Google's logo and links. They go from Google to the screen. Otto does not speak them, and the server does not store them.
+
+When the user cannot look at the screen, Otto says the shop's name, the distance, the price estimate, and Foursquare's rating, and says that the reviews are on the screen.
+
+Two risks stay with a lawyer or with Google. Tier 2 phones shops as Google Search does, so section 3.2.3(d) could bar any Google content in the same feature. A list of recommended shops could also count as "a listings or directory service". If either reading holds, the cards fall back to Yelp's excerpts or to Foursquare alone.
 
 Tier 1's price estimate needs a price source. The CarScan repair cost API takes a VIN and a trouble code and returns a likely repair and its cost, so Otto could give a fair range before any call. RepairPal runs a partner program with a list of certified shops. Neither was tested.
 
@@ -282,12 +302,12 @@ The order follows Kevin's two tiers. Each step ends at something that Kevin can 
 
 Tier 1 has two questions that a test settles first.
 
-- [ ] The lookup source returns 16 or more of 20 real repair shops near Kevin, with the right number, a rating, and review lines.
+- [ ] Foursquare returns 16 or more of 20 real repair shops near Kevin, with the right number, and each one matches a Google place with reviews.
 - [ ] The price source returns a believable range for 5 codes on Kevin's F-150 and Outlander. CarScan's repair cost API is the first candidate, and RepairPal's partner program is the second. Neither is tested.
 
 | Pull request | Depends on | Touches |
 | --- | --- | --- |
-| 1a. The lookup: the shops table, the lookup adapter, the price adapter, `POST /v1/shop_search` | The two tests | `backend/` |
+| 1a. The lookup: the shops table, the Foursquare adapter, the Google reviews adapter, the price adapter, `POST /v1/shop_search` | The two tests | `backend/` |
 | 1b. The types, the `ShopSearch` port, the `find_shops` tool, and the backend client | 1a | `shared/model`, `shared/voice`, `shared/backend` |
 | 1c. Android: the location ask, the shop cards in the call screen, tap to dial, the script | 1b, and the UI spec | `androidApp/` |
 | 1d. iPhone: the same | 1b, and the UI spec | `iosApp/`, `shared/ios` |
@@ -334,7 +354,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 1. **A business behind Otto.** Kevin has none today. Tier 1 and tester calls work without one. Will Kevin form one before tier 2 opens to the public?
 2. **A lawyer.** Tier 2 cannot reach a stranger's shop without one. Is a telecom lawyer in the budget?
 3. **The voice on the shop leg.** The plan starts with the cascade. If the phone-line test fails it, may the server use the Gemini Live API for shop calls only?
-4. **Reviews.** Foursquare gives a rating and short tips, and its terms fit Otto. Google and Yelp have deeper reviews, but Google bars use with text-to-speech, and Yelp bars caching past 24 hours. Is Foursquare's depth enough for the profile, or should someone ask Google or Yelp for permission?
+4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?
 7. **The cap and the price.** Are 2 calling requests a month for subscribers and none for free users right? A request costs about $0.40. Tier 1 costs about 2 to 4 cents a search, so it needs no cap beyond the turn limit.
@@ -347,7 +367,9 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 - Any limit on how long a Lightsail endpoint or a Twilio stream keeps one connection open.
 - Twilio's prices for caller name registration and spam label repair, and the attestation level that an individual Twilio profile can reach.
 - The statutes of Louisiana, Montana, Nebraska, Kentucky, and Texas. The exclusions follow Google's list.
-- How well Foursquare covers independent shops.
+- How well Foursquare covers independent shops, and how often a Foursquare shop matches a Google place.
+- Yelp's current price, and Yelp's terms on AI and on speech.
+- Which Google price tier returns reviews.
 - The current Google Play policy text, and the Gemini API's paid data terms as they apply to call audio.
 - The wording of Google's own opening line on its calls to businesses.
 
@@ -361,7 +383,9 @@ Read on 2026-12-16 and 2026-12-17.
 - The FCC's proposed AI call rules: `https://www.federalregister.gov/documents/2024/09/10/2024-19028/implications-of-artificial-intelligence-technologies-on-protecting-consumers-from-unwanted-robocalls`.
 - Google's automated calls to businesses, with its opt-out and its excluded states: `https://support.google.com/business/answer/7690269?hl=en`.
 - Google Search's "Have AI check pricing": `https://support.google.com/websearch/answer/16421135?hl=en`.
-- Google Maps Platform terms, section 3.2.3: `https://cloud.google.com/maps-platform/terms`.
+- Google Maps Platform terms, section 3.2.3, last modified 2026-08-26: `https://cloud.google.com/maps-platform/terms`.
+- Google's Places display rules: `https://developers.google.com/maps/documentation/places/web-service/policies`.
+- Yelp's Places API limits: `https://docs.developer.yelp.com/docs/places-faq`.
 - Foursquare prices and the open data schema: `https://foursquare.com/pricing/` and `https://docs.foursquare.com/data-products/docs/places-os-data-schema`.
 - Twilio's attestation steps: `https://twilio.com/docs/voice/trusted-calling-with-shakenstir/shakenstir-onboarding`.
 - Twilio's individual and business profiles: `https://www.twilio.com/docs/trust-hub/profiles`.
