@@ -110,6 +110,7 @@ class CallCoordinator(
                 TurnEvent.BargeIn -> {
                     answerer.interrupted()
                     speechOut.stop()
+                    reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
                 is TurnEvent.UserStarted -> {
                     turnStarted(event, last)
@@ -242,11 +243,16 @@ class CallCoordinator(
             held = null
             timer.turnLetGo(missing)
             question.forget()
+            if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
         } else {
             reason?.let(::cutHeld)
             reply = scope.answer(TurnAsker.User, question::whole, question::asked)
         }
     }.also { it.invokeOnCompletion { notices.quiet() } }
+
+    private fun heardWholeAtEnd(talk: OttoTalk) = talk.onEnd { cause ->
+        if (cause == null && !talk.count.isFrozen) talk.tellHeard(talk.count.shownChars, talk.count.shownChars)
+    }
 
     private fun cutHeld(reason: CutReason) {
         held = null

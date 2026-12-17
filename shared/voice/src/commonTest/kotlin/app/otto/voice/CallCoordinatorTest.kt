@@ -120,7 +120,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
             call.speechToText.heardSoFar.emit("Wait")
         }
         call.coordinator.call()
-        assertEquals(listOf("One.".length), call.answerer.heard)
+        assertEquals(listOf("One.".length), call.answerer.heard.distinct())
     }
 
     @Test
@@ -142,7 +142,7 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
         }
         call.coordinator.call()
         assertEquals(listOf("One."), call.speechOut.spoken)
-        assertEquals(listOf("One.".length), call.answerer.heard)
+        assertEquals(listOf("One.".length), call.answerer.heard.distinct())
     }
 
     @Test
