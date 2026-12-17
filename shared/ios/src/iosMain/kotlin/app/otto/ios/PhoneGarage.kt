@@ -121,7 +121,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now()) }.collect { onChange(it) }
+            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
 
@@ -130,6 +130,8 @@ class PhoneGarage internal constructor(
     fun addCar(name: String, vinText: String) = edit { it.add(newCarId(), name.trim(), vin(vinText)) }
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
+
+    fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
