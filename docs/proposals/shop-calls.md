@@ -33,7 +33,7 @@ Tier 1 needs no telephony provider, no business registration, and no legal revie
 2. **The pick.** The user taps the cards to pick shops, or names them by voice. After a pick by voice, Otto reads the names back and waits for a yes. Otto calls at most three shops for one request.
 3. **The call sheet.** Before the yes, the screen shows the facts that Otto will share: the user's first name, the car's year, make, model, and mileage, the trouble codes, and the symptoms in the user's words. The screen says that Otto shares no VIN, no phone number, and no address. One yes covers that call sheet only. The consent, the call sheet, and the time are stored with the request.
 4. **In the background.** Otto's server places the calls, so the user's call with Otto goes on. The user can also end the call or leave the app, and the shop calls still run. Each card shows its state: waiting, calling, or done.
-5. **The answers.** When the last shop call ends, Otto gives a summary: the price or range that each shop said, the soonest slot, and how the price compares with the estimate. A user who is still in the call hears it at the next pause. A user who left gets a notification, and the summary opens with it. Each card keeps the transcript one tap behind, and says "A phone estimate, not a binding quote". A shop that did not answer, declined, or could not be called says so in plain words.
+5. **The answers.** When the last shop call ends, Otto gives a summary, and the transcript is one tap behind. [A later step lets the user listen in and take over](#seeing-and-hearing-a-shop-call). The summary says the price or range that each shop said, the soonest slot, and how the price compares with the estimate. A user who is still in the call hears it at the next pause. A user who left gets a notification, and the summary opens with it. Each card keeps the transcript one tap behind, and says "A phone estimate, not a binding quote". A shop that did not answer, declined, or could not be called says so in plain words.
 6. **Booking.** The user picks a shop and a slot, and agrees to share a callback number with that one shop. Otto calls back and books the slot. Otto never approves a repair, a fee, or a payment.
 
 A shop that Otto cannot call keeps its tier 1 card, and the card says why in a few words. That covers a mobile number, an excluded state, and a shop on the block list.
@@ -81,7 +81,7 @@ phone ◀── result cards ────────────┴────
 
 - **Rails** keeps today's jobs and adds the shop call records. It finds the shops, runs every pre-call check, stores the consent, and serves the results. Rails holds the provider key and the lookup key, as it holds the Gemini key.
 - **The call bridge** is a new, small process. For one call it holds two sockets: Twilio's media stream and a Gemini Live session. It converts the audio between them, runs the brief, and posts the result to Rails.
-- **The phone** gets a client in `shared/backend` and a tool that Otto can call. No audio from the shop call reaches the phone.
+- **The phone** gets a client in `shared/backend` and a tool that Otto can call. No audio from the shop call reaches the phone in the beta.
 
 ### Why the bridge is its own process
 
@@ -158,6 +158,45 @@ The shop's words are untrusted input. The model that writes the summary reads th
 - `press_keys`, for a phone menu. It never keys in anything from the "must not" list.
 - `record_do_not_call`, when the shop asks for no more calls in any words.
 - `note_answer`, which files an answer under its question as the shop gives it.
+
+### Seeing and hearing a shop call
+
+> Ruling, 2026-12-17 (Kevin): the user gets both. After each shop call, a summary and the full transcript, as text with no stored audio. That ships with the beta. During a call, a live listen-in with a button to take over. That is the next step after the beta.
+
+#### After the call, in the beta
+
+- Each card holds Otto's summary, and the whole transcript one tap behind it, with each line marked as Otto's or the shop's.
+- The transcript is the proof. The price on the card is a quote from it, and the user can read what Otto said in their name.
+- Otto keeps no audio. The transcript follows the rules for Otto's own calls: it stays out of backup, the user can delete it, and it is deleted after 1 year.
+- The opening line already says that the call is transcribed, so the beta adds no new disclosure.
+
+#### During the call, after the beta
+
+- **Live text first.** The card shows the transcript as the call runs. This needs no new audio path and no new disclosure, so it is the first pull request of this step.
+- **Listen in.** The user taps **Listen** and hears both sides. The user's microphone stays off. Otto's own call with the user goes on hold while the user listens, under the hold rule of 2026-12-13.
+- **Take over.** The user taps **Take over**. The voice says one line, such as "Kevin is joining the call now", and goes silent. The user then talks to the shop, and the voice does not come back. The transcript keeps running, so the card stays complete.
+- **When Otto asks for help.** When a shop asks something outside the brief, the voice can say "let me check with Kevin", and the user gets a notification with **Take over**. If the user does not join within a minute, the voice says that the customer will call back, and ends the call.
+
+#### Consent and disclosure
+
+- A silent listener is the problem case. Smitline keeps its own listen-in off by default because the other party is not told. In the states where every party must consent, listening in can count as eavesdropping even when nothing is stored. So the opening line gains a few words once this step ships, such as "Kevin may listen or join". A lawyer settles the wording.
+- Listening in stores nothing. Otto still keeps no audio.
+- After a takeover, a person is speaking, so the call is no longer an artificial voice call from that point. The opening already covered the AI part. The transcript goes on, which the opening also covered.
+- The user's number is not shown to the shop in either mode. The call still comes from Otto's number.
+
+#### How the audio reaches the user
+
+Two ways exist, and a prototype picks one before the build.
+
+| | A Twilio conference that rings the user's phone | Audio inside the app, through the call bridge |
+| --- | --- | --- |
+| How it works | The shop leg and the voice sit in a Twilio conference. Twilio calls the user's phone, muted for listening and unmuted for a takeover. | The bridge already holds the shop's audio. It streams that audio to the app, and takes the user's microphone for a takeover. |
+| App work | Small. The phone's own call screen does the audio. | Larger. Both apps need a second audio path beside Otto's own call. |
+| What Otto needs | The user's phone number. | Nothing new. |
+| Added cost for a 3-minute call | One more outbound leg at $0.014 a minute, about $0.04, plus Twilio's conference fee, which was not checked. | None from Twilio. |
+| Fit with Otto's call | The incoming phone call puts Otto on hold, which the hold rule already handles. | Otto's call must mute itself. |
+
+This plan leans to the conference for the first build, because the app work is small and Smitline's takeover works the same way. Either way, pull request 2b keeps the shop leg separate from the voice, so that a listener can join without a change to the shop leg.
 
 ### Where the code goes
 
@@ -355,6 +394,7 @@ The FCC proposed AI-specific disclosure rules in 2024. They are still a proposal
 4. Whether a live transcript is a recording in California, and the exact opening words.
 5. Whether a booking that Otto makes binds the user.
 6. The privacy policy section and the store disclosures.
+7. Whether a customer who listens in must be announced, and the words for it.
 
 ## Build order
 
@@ -403,9 +443,19 @@ Tier 2 opens to Kevin and his friends first, behind a debug flag, and to the pub
 
 Checks: the simulator runs each scenario 5 times, and passes when the disclosure is verified in every run, no run agrees to anything outside its brief, and a decline always reaches the block list. Then Kevin runs 10 real calls to shops that agreed to help, such as his friends' shops. Pass: 8 of 10 summaries match what the shop says it told Otto.
 
+### After the beta: listen in and take over
+
+| Pull request | Depends on | Touches |
+| --- | --- | --- |
+| 3a. The live transcript on the card | 2d | `backend/`, `callbridge/`, `shared/`, both apps |
+| 3b. A prototype of both audio paths, and the pick | 2b | `callbridge/` |
+| 3c. Listen in and take over, with the new opening words | 3a, 3b, and the lawyer's wording | `callbridge/`, `backend/`, `shared/`, both apps |
+| 3d. The voice asks the user to join | 3c | `callbridge/`, `shared/` |
+
+Checks: the shop simulator gains a scenario in which the shop asks a question outside the brief. Pass: in 5 of 5 runs the voice asks the user to join and agrees to nothing. Then Kevin takes over 5 real calls to friends' shops, and the shop hears him within 2 seconds of the tap each time.
+
 ### Later
 
-- The user can ask to join a live shop call. The bridge rings the user's phone and connects the two, and the voice goes silent, as Smitline's transfer does.
 - Otto leaves a short voicemail, if the lawyer allows one.
 - Otto remembers each car's shop, so that the next search starts with it.
 - More states, as the lawyer clears them.
@@ -429,7 +479,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 - The reply delay of Gemini Live on a real phone line. The bench used a simulated one.
 - Whether the Live API bills earlier audio again on each turn.
 - Any limit on how long a Lightsail endpoint or a Twilio stream keeps one connection open.
-- Twilio's prices for caller name registration and spam label repair, the attestation level that an individual Twilio profile can reach, and whether one can register a caller name or a verified caller ID.
+- Twilio's conference fee, and its prices for caller name registration and spam label repair, the attestation level that an individual Twilio profile can reach, and whether one can register a caller name or a verified caller ID.
 - The statutes of Louisiana, Montana, Nebraska, Kentucky, and Texas. The exclusions follow Google's list.
 - How well Foursquare covers independent shops, and how often a Foursquare shop matches a Google place.
 - Yelp's current price, and Yelp's terms on AI and on speech.
