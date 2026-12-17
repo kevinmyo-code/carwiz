@@ -64,6 +64,7 @@ class CallCoordinator(
             reportUnsaid()
             speechOut.stop()
             speechToText.close()
+            cutUnheard()
             callState.value = if (checked.exceptionOrNull().let { it != null && it !is CancellationException }) CallState.Dropped else end
             checked.getOrThrow()
         }
@@ -229,6 +230,11 @@ class CallCoordinator(
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
         talk.tellHeard(talk.spokenChars, talk.count.heardChars)
+    }
+
+    private fun cutUnheard() {
+        val talk = reply?.takeIf { it.resumable } ?: return
+        if (seen(talk.count.shownChars, talk.count.heardChars) < talk.count.text.trimEnd().length) talk.cutAt(CutReason.HangUp, talk.spokenChars, talk.count.heardChars)
     }
 
     private fun heardSoFar(text: String) {
