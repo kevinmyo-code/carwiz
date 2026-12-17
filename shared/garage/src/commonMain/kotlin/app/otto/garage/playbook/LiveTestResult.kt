@@ -36,6 +36,6 @@ sealed interface Finding {
     val said: String
 }
 
-data class BankFinding(val bank: Int, val finding: Finding, val measured: List<Measure>)
+data class BankFinding(val bank: Int?, val finding: Finding, val measured: List<Measure>)
 
 data class Measure(val name: String, val value: Double, val unit: LiveUnit?)

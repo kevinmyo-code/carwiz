@@ -3,7 +3,16 @@ package app.otto.cartools
 import app.otto.garage.CallLive
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.garage.CallRead
+import app.otto.garage.playbook.MisfireFinding
+import app.otto.garage.playbook.ThermostatFinding
 import app.otto.garage.playbook.TrimFinding
+import app.otto.obd.MonitorId
+import app.otto.obd.MonitorTest
+import app.otto.obd.MonitorTests
+import app.otto.obd.TestId
+import app.otto.obd.TestScale
+import app.otto.obd.TestVerdict
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -20,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.test.runTest
 
 class GarageCodePlaybooksTest {
     private val start = TestTimeSource().markNow()
@@ -44,12 +54,15 @@ class GarageCodePlaybooksTest {
         )
     }
 
-    private fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary) = GarageCodePlaybooks({ live }, units).lookUp(code)
+    private val freshAsks = mutableListOf<Boolean>()
+
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter) =
+        GarageCodePlaybooks({ live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
     @Test
-    fun aSpokenCodeFindsItsPlaybookWithItsMeaningAndItsPartnerCode() {
+    fun aSpokenCodeFindsItsPlaybookWithItsMeaningAndItsPartnerCode() = runTest {
         val found = (lookUp("p 0171") as PlaybookLookup.Found).playbook
         assertEquals("P0171" to "System Too Lean Bank 1", found.code to found.meaning)
         assertEquals(listOf("P0174"), found.alsoCovers)
@@ -57,12 +70,12 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun theWarmUpStepIsInTheUsersUnits() {
+    fun theWarmUpStepIsInTheUsersUnits() = runTest {
         assertEquals(TestStep.WarmUp(Amount(70.0, "°C", 0)), test(lookUp("P0171", units = Units.Metric)).steps.first())
     }
 
     @Test
-    fun aVacuumLeakDriveGivesTheGaragesVerdictInPercent() {
+    fun aVacuumLeakDriveGivesTheGaragesVerdictInPercent() = runTest {
         val drive = live(parked(15, 750.0, 18.0) + parked(15, 2_500.0, 3.0))
         val expected = BankVerdict(
             1,
@@ -73,25 +86,68 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun aColdEngineSaysItsCoolantInTheUsersUnits() {
+    fun aColdEngineSaysItsCoolantInTheUsersUnits() = runTest {
         assertEquals(TestRun.NotWarm(Amount(104.0, "°F", 0), fahrenheit), test(lookUp("P0172", live(parked(15, 750.0, 0.0, coolant = 40.0)))).outcome)
     }
 
     @Test
-    fun aMissingValueIsNamedAsTheCarNamesIt() {
+    fun aMissingValueIsNamedAsTheCarNamesIt() = runTest {
         val noSpeed = live(parked(15, 750.0, 0.0).map { it - LivePid.VehicleSpeed })
         assertEquals(TestRun.CannotRun("this car does not report vehicle speed"), test(lookUp("P0171", noSpeed)).outcome)
     }
 
     @Test
-    fun aCarWithoutNarrowbandSensorsSaysTheCatalystTestCannotRunAndWhy() {
+    fun aCarWithoutNarrowbandSensorsSaysTheCatalystTestCannotRunAndWhy() = runTest {
         val outcome = test(lookUp("P0430", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
         assertTrue(outcome is TestRun.CannotRun && "wideband front sensor" in outcome.reason, outcome.toString())
     }
 
     @Test
-    fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() {
-        assertEquals(PlaybookLookup.NoPlaybook("P0300"), lookUp("P0300"))
+    fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() = runTest {
+        assertEquals(PlaybookLookup.NoPlaybook("P0500"), lookUp("P0500"))
         assertEquals(PlaybookLookup.NotACode("the lean one"), lookUp("the lean one"))
     }
+
+    @Test
+    fun aMisfireVerdictReadsTheMisfireCountsAgainAndNamesTheOneCylinder() = runTest {
+        val counts = misfireCounts(mapOf(1 to 0, 2 to 0, 3 to 41, 4 to 2))
+        val outcome = test(lookUp("P0303", live(parked(40, 700.0, 2.0)), tests = counts)).outcome
+        val verdict = (outcome as TestRun.Verdict).banks.single()
+        assertEquals(null to MisfireFinding.OneCylinder.said, verdict.bank to verdict.said)
+        assertTrue(verdict.measured.any { it.name == "misfires this drive, cylinder 3" && it.amount.value == 41.0 }, verdict.toString())
+        assertEquals(listOf(false, true), freshAsks)
+    }
+
+    @Test
+    fun aMisfireTestBeforeTheIdleStepDoesNotReadTheCountsAgain() = runTest {
+        val outcome = test(lookUp("P0300", live(parked(5, 700.0, 2.0)), tests = misfireCounts(mapOf(1 to 9)))).outcome
+        assertTrue(outcome is TestRun.StepsLeft, outcome.toString())
+        assertEquals(listOf(false), freshAsks)
+    }
+
+    @Test
+    fun theThermostatTestAsksForADriveFirstAndASteadyCruiseInTheUsersUnits() = runTest {
+        val steps = test(lookUp("P0128")).steps
+        assertEquals(listOf(TestStep.DriveFirst(10), TestStep.Cruise(Amount(50.0 / 1.609344, "mph", 0), 60)), steps)
+    }
+
+    @Test
+    fun aCoolEngineOnASteadyCruiseIsAStuckOpenThermostat() = runTest {
+        val cruise = List(70) {
+            mapOf(LivePid.EngineSpeed to 2_000.0, LivePid.VehicleSpeed to 90.0, LivePid.CoolantTemperature to 62.0)
+        }
+        val verdict = (test(lookUp("P0128", live(cruise))).outcome as TestRun.Verdict).banks.single()
+        assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
+    }
+
+    private fun misfireCounts(thisDrive: Map<Int, Int>): CallRead<MonitorTests> = CallRead.Done(
+        Reading.Read(
+            MonitorTests.Results(
+                thisDrive.entries.associate { (cylinder, count) ->
+                    val monitor = MonitorId(0xA1 + cylinder)
+                    monitor to Reading.Read(listOf(MonitorTest(monitor, TestId(0x0C), TestScale.Unknown(0x24), count.toDouble(), null, null, TestVerdict.PassedWithNoLimit)))
+                },
+            ),
+        ),
+    )
 }

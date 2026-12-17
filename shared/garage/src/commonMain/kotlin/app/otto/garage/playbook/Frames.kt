@@ -27,8 +27,8 @@ internal fun frames(samples: Map<LivePid, List<LiveSample>>, pids: Set<LivePid>)
 private fun List<Point>.nearest(at: ComparableTimeMark): Double? =
     minByOrNull { (it.at - at).absoluteValue }?.takeIf { (it.at - at).absoluteValue <= SAME_SWEEP }?.value
 
-internal fun List<Frame>.lastRun(segment: Segment, needed: Set<LivePid>): List<Frame>? =
-    runs { frame -> frame.values.keys.containsAll(needed) && frame[LivePid.CoolantTemperature] >= LiveTest.WARM_AT_LEAST_CELSIUS && segment.accepts(frame) }
+internal fun List<Frame>.lastRun(segment: Segment, needed: Set<LivePid>, warmFloor: Double?): List<Frame>? =
+    runs { frame -> frame.values.keys.containsAll(needed) && (warmFloor == null || frame[LivePid.CoolantTemperature] >= warmFloor) && segment.accepts(frame) }
         .lastOrNull { it.size >= FEWEST_FRAMES && it.last().at - it.first().at >= segment.holdFor }
 
 private fun List<Frame>.runs(fits: (Frame) -> Boolean): List<List<Frame>> {
