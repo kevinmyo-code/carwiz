@@ -54,4 +54,23 @@ class TaskCuesTest {
         assertEquals(UserCue.CodesAsked, cue("Why is the check engine light on?", car = gtiWithACatalystCode))
         assertNull(cue("Why is the check engine light on?", car = gtiClearAfterARepair))
     }
+
+    @Test
+    fun aTestTheUserSaysIsDoneOnACarWithCodesAsksForTheVerdict() {
+        listOf(
+            "Done. I let it idle, then held it at 2,500 for about 15 seconds.",
+            "Okay I did the test, what did it show?",
+            "Finished, I drove at a steady 40 for half a minute.",
+        ).forEach { assertEquals(UserCue.TestDone, cue(it, car = gtiWithACatalystCode), it) }
+        assertNull(cue("Done. I held it at 2,500.", car = gtiClearAfterARepair))
+        assertEquals(UserCue.CodesAsked, cue("I'm done with the oil, what's wrong with the car?", car = gtiWithACatalystCode))
+    }
+
+    @Test
+    fun theFirstWordsOnAGuestCarWithNoDetailsAskWhichCarItIs() {
+        val unnamed = CarSnapshot.Guest(GuestCar.NoDetails)
+        assertEquals(UserCue.GuestUnnamed, cue("Hi Otto, my car's making a weird noise.", car = unnamed))
+        assertNull(cue("It's a 2012 Civic and it makes a weird noise.", car = unnamed))
+        assertNull(cue("It makes a weird noise.", before = askedAboutBrakes, car = unnamed))
+    }
 }
