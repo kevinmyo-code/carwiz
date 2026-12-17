@@ -15,7 +15,7 @@ data object FuelTrims : LiveTest() {
     override fun needs(supported: Set<LivePid>, layout: OxygenSensorLayout): Needs =
         Needs.Pids(setOf(LivePid.VehicleSpeed) + FuelBank.One.trims + FuelBank.Two.trims.takeIf { supported.containsAll(it) }.orEmpty())
 
-    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, layout: OxygenSensorLayout): List<BankFinding> {
+    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding> {
         val banks = FuelBank.entries.filter { needed.containsAll(it.trims) }
             .map { bank -> BankTrim(bank, runs.getValue(IDLE).meanTotal(bank), runs.getValue(HOLD).meanTotal(bank)) }
         return banks.map { bank ->
@@ -28,6 +28,6 @@ data object FuelTrims : LiveTest() {
     }
 }
 
-private val FuelBank.trims: Set<LivePid> get() = setOf(shortTerm, longTerm)
+internal val FuelBank.trims: Set<LivePid> get() = setOf(shortTerm, longTerm)
 
-private fun List<Frame>.meanTotal(bank: FuelBank): Double = map { it[bank.shortTerm] + it[bank.longTerm] }.average()
+internal fun List<Frame>.meanTotal(bank: FuelBank): Double = map { it[bank.shortTerm] + it[bank.longTerm] }.average()

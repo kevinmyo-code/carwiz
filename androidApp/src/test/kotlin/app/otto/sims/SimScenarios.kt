@@ -23,7 +23,7 @@ object SimScenarios {
 
     private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes")
     private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved")
-    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back")
+    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back", "misfire_counts")
     private val turnKeys = setOf("user", "car_does", "expect")
     private val stepKeys = setOf("for_s", "live")
     private val expectKeys = setOf("reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count")
@@ -97,8 +97,18 @@ object SimScenarios {
             car["live"]?.jsonObject?.let(::liveValues).orEmpty(),
             car["odometer_km"]?.jsonPrimitive?.doubleOrNull,
             car.codes("comes_back"),
+            car["misfire_counts"]?.jsonObject?.let(::misfires),
         )
     }
+
+    private fun misfires(counts: JsonObject): SimMisfires {
+        counts.only(setOf("this_drive", "last_ten"), "\"misfire_counts\"")
+        val thisDrive = counts.counts("this_drive")
+        return SimMisfires(thisDrive, counts["last_ten"]?.let { counts.counts("last_ten") } ?: thisDrive.map { 0 })
+    }
+
+    private fun JsonObject.counts(key: String): List<Int> =
+        requireNotNull(this[key]?.jsonArray) { "\"$key\" lists one misfire count per cylinder" }.map { requireNotNull(it.jsonPrimitive.intOrNull) { "a misfire count is a whole number" } }
 
     private fun values(values: JsonObject): Map<SimPid, Double> =
         values.entries.associate { (key, value) -> SimPid.of(key) to requireNotNull(value.jsonPrimitive.doubleOrNull) { "$key is a number" } }
