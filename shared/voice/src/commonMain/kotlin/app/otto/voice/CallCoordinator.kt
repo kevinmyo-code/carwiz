@@ -224,7 +224,7 @@ class CallCoordinator(
 
     private fun pauseOrCut() {
         val talk = reply
-        if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || talk.count.heardChars < talk.count.shownChars)) return cut(CutReason.Hold)
+        if (talk == null || talk.asker == TurnAsker.Drive || !talk.resumable || !(talk.active || seen(talk.count.shownChars, talk.count.heardChars) < talk.count.shownChars)) return cut(CutReason.Hold)
         talk.pause(timer.stopwatch())
         callState.value = CallState.Listening
         if (!talk.active) talk.tellHeard(talk.spokenChars, talk.count.heardChars)
