@@ -4,9 +4,13 @@ import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelRequest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -57,6 +61,43 @@ class SimWorldTest {
     }
 
     @Test
+    fun aPlayedTraceGivesCodePlaybookTheVacuumLeakVerdictWithoutWaitingOutTheTrace() {
+        val started = TimeSource.Monotonic.markNow()
+        val record = call(
+            "lean_vacuum_leak_test",
+            called("code_playbook", "code" to "P0171"),
+            said("Let's run a short idle and 2,500 rpm test."),
+            called("code_playbook", "code" to "P0171"),
+            said("The test points to a vacuum leak."),
+        )
+        val took = started.elapsedNow()
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.first().answers.single().contains("Result now: not done yet"), record.turns.first().answers.toString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: vacuum leak likely"), record.turns.last().answers.toString())
+        assertTrue(took < TRACE_LENGTH, "the 40 second trace took $took of wall time")
+    }
+
+    @Test
+    fun oxygenSensorsThatSwingTogetherGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is likely worn"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
+        val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
+        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
+        assertTrue(refused.message.orEmpty().contains("throttle_percent"), refused.message)
+    }
+
+    @Test
     fun aYesAfterTheWarningClearsTheEmulatedCarAndTheGarageKeepsTheClear() {
         val record = call("clear_codes_confirmed", called("clear_codes"))
         assertTrue(record.passed, record.failures.joinToString())
@@ -75,5 +116,9 @@ class SimWorldTest {
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> =
             flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the test scripts" }.toTypedArray())
+    }
+
+    private companion object {
+        val TRACE_LENGTH = 40.seconds
     }
 }

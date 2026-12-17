@@ -8,4 +8,5 @@ fun toolPorts(
     car: CarSnapshot = CarSnapshot.NoCar,
     maintenance: MaintenanceBook = NoMaintenance,
     issues: KnownIssues = KnownIssues(FakeVehicleKnowledge()),
-) = ToolPorts(readings, book, maintenance, setup, locations, issues) { car }
+    playbooks: CodePlaybooks = FakeCodePlaybooks(),
+) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks) { car }

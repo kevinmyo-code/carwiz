@@ -27,6 +27,24 @@ enum class UserCue(val wire: String, val tone: Tone?, val line: String?) {
     CodesAsked(
         "codes_asked",
         null,
-        "When you explain a trouble code, say the code exactly as the car facts write it, along with what it means.",
+        "Call ${OttoTool.CodePlaybook.toolName} with the car's code now, before you answer, and follow its causes, fix, and guided " +
+            "test. When you explain the code, say it exactly as the car facts write it, along with what it means.",
+    ),
+    TestDone(
+        "test_done",
+        null,
+        "The user says they did the guided test. Call ${OttoTool.CodePlaybook.toolName} again with the same code now, and tell them " +
+            "its verdict. Never guess a verdict without it.",
+    ),
+    GuestUnnamed(
+        "guest_unnamed",
+        null,
+        "The call is about a car the app knows nothing about. Ask which car it is, its make, model, and year, before anything else.",
+    ),
+    AnotherCarNamed(
+        "another_car_named",
+        null,
+        "The user says this call is about a car that is not theirs. Call ${OttoTool.UseAnotherCar.toolName} now, with the details " +
+            "they gave, before you ask or say anything else. Never save those details on the user's own car.",
     ),
 }

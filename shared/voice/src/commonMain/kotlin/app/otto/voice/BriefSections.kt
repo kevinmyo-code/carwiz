@@ -73,7 +73,8 @@ internal object BriefSections {
             "misfire, you can read the freeze frame with ${OttoTool.ReadFreezeFrame.toolName}, which shows what the " +
             "engine was doing when the code set, and the monitor test results with ${OttoTool.ReadMonitorTests.toolName}, " +
             "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
-            "barely, or that the code set on a cold engine at idle."
+            "barely, or that the code set on a cold engine at idle. For a trouble code, call ${OttoTool.CodePlaybook.toolName} " +
+            "for the app's checked causes, fix, cost, and guided test."
 
     private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
 

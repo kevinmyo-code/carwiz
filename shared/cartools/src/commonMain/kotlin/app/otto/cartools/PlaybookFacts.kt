@@ -1,0 +1,86 @@
+package app.otto.cartools
+
+import app.otto.garage.CallLive
+import app.otto.garage.playbook.BankFinding
+import app.otto.garage.playbook.CannotRunWhy
+import app.otto.garage.playbook.Catalyst
+import app.otto.garage.playbook.CodePlaybook
+import app.otto.garage.playbook.FuelTrims
+import app.otto.garage.playbook.LiveTest
+import app.otto.garage.playbook.LiveTestResult
+import app.otto.garage.playbook.Measure
+import app.otto.garage.playbook.Segment
+import app.otto.model.Units
+import app.otto.obd.CodeMeaning
+import app.otto.obd.DtcCode
+import app.otto.obd.LiveUnit
+import app.otto.obd.OxygenSensorLayout
+import app.otto.obd.SaeCodeMeanings
+import app.otto.voice.Amount
+import app.otto.voice.BankVerdict
+import app.otto.voice.GuidedTest
+import app.otto.voice.NamedAmount
+import app.otto.voice.PlaybookFacts
+import app.otto.voice.TestRun
+import app.otto.voice.TestStep
+
+internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, live: CallLive, units: Units) = PlaybookFacts(
+    code = code.value,
+    meaning = (SaeCodeMeanings.of(code) as? CodeMeaning.Known)?.text,
+    alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
+    causes = playbook.causes,
+    fix = playbook.fix,
+    costLowUsd = playbook.cost.lowUsd,
+    costHighUsd = playbook.cost.highUsd,
+    test = playbook.test?.let { guidedTest(it, live, units) },
+)
+
+private fun guidedTest(test: LiveTest, live: CallLive, units: Units): GuidedTest {
+    val warmAt = coolant(LiveTest.WARM_AT_LEAST_CELSIUS, units)
+    return GuidedTest(test.named(), listOf(TestStep.WarmUp(warmAt)) + test.steps.map(::step), run(test.result(live), warmAt, live.oxygenSensors, units))
+}
+
+private fun LiveTest.named(): String = when (this) {
+    FuelTrims -> "fuel trims at idle and at a parked rpm hold"
+    Catalyst -> "catalyst, from the front and rear oxygen sensors"
+}
+
+private fun step(segment: Segment): TestStep {
+    val seconds = segment.holdFor.inWholeSeconds.toInt()
+    val from = segment.rpm.start.toInt()
+    val to = segment.rpm.endExclusive.toInt()
+    return when (segment) {
+        is Segment.Idle -> TestStep.Idle(to, seconds)
+        is Segment.ParkedRev -> TestStep.ParkedRev(from, to, seconds)
+        is Segment.Steady -> TestStep.Steady(from, to, seconds)
+    }
+}
+
+private fun run(result: LiveTestResult, warmAt: Amount, layout: OxygenSensorLayout, units: Units): TestRun = when (result) {
+    is LiveTestResult.CannotRun -> TestRun.CannotRun(why(result.why, layout))
+    is LiveTestResult.NotWarm -> TestRun.NotWarm(coolant(result.coolantCelsius, units), warmAt)
+    is LiveTestResult.StepsMissing -> TestRun.StepsLeft(result.missing.map(::step))
+    is LiveTestResult.Verdict -> TestRun.Verdict(result.findings.map { bank(it, units) })
+}
+
+private fun why(why: CannotRunWhy, layout: OxygenSensorLayout): String = when (why) {
+    CannotRunWhy.NoAdapter -> "the adapter is not connected"
+    CannotRunWhy.Starting -> "live data is still starting, so try again in a few seconds"
+    is CannotRunWhy.CarSilent -> "the car is not answering live data requests (${silentReason(why.reason)}); the ignition may be off"
+    CannotRunWhy.NothingSupported -> "this car reports none of the live values the app reads"
+    is CannotRunWhy.NotSupported -> "this car does not report ${why.pids.joinToString { it.labelIn(layout) }}"
+    CannotRunWhy.SensorLayoutUnknown -> "the car does not say where its oxygen sensors sit, so the app cannot tell a front sensor from a rear one"
+    CannotRunWhy.NoNarrowbandPair ->
+        "the app reads only narrowband oxygen sensors, and this car reports no front and rear pair of them. Many newer cars use a " +
+            "wideband front sensor, which the app does not read yet"
+    CannotRunWhy.NothingReadYet -> "no live values have been read yet, so try again in a few seconds"
+}
+
+private fun bank(finding: BankFinding, units: Units) =
+    BankVerdict(finding.bank, finding.finding.said, finding.measured.map { NamedAmount(it.name, amount(it, units)) })
+
+private fun amount(measure: Measure, units: Units): Amount = measure.unit?.shownIn(units)
+    ?.let { shown -> Amount(shown.of(measure.value), shown.symbol, shown.decimals, shown.signed) }
+    ?: Amount(measure.value, "", 0)
+
+private fun coolant(celsius: Double, units: Units): Amount = amount(Measure("coolant", celsius, LiveUnit.Temperature), units)

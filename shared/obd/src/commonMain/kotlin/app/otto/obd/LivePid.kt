@@ -2,7 +2,7 @@ package app.otto.obd
 
 enum class LivePid(
     internal val pid: Int,
-    private val naming: LiveNaming,
+    internal val naming: LiveNaming,
     val unit: LiveUnit,
     private val dataBytes: Int,
     private val formula: (List<Int>) -> Double,
@@ -44,7 +44,7 @@ internal class Named(private val label: String) : LiveNaming {
     override fun labelIn(oxygenSensors: OxygenSensorLayout) = label
 }
 
-internal class OxygenSensorAt(private val position: Int) : LiveNaming {
+internal class OxygenSensorAt(val position: Int) : LiveNaming {
     override fun labelIn(oxygenSensors: OxygenSensorLayout) = oxygenSensors.sensorName(position)
 }
 
