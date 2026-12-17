@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 class CallScreenTest : CallScreenRig() {
     @Test
     fun ottoPicksUpWithHisRecordedWords() {
-        show(pickedUp)
+        show(pickedUp.copy(mode = AudioMode.ChatOnly))
         compose.onNodeWithText("Otto here!").assertExists()
         compose.onNodeWithText("LISTENING").assertExists()
     }
@@ -108,7 +108,7 @@ class CallScreenTest : CallScreenRig() {
 
     @Test
     fun aPhotoTheUserSentShowsInTheTranscript() {
-        show(pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
+        show(pickedUp.copy(mode = AudioMode.ChatOnly, transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
         compose.onNodeWithText(PHOTO_SENT).assertExists()
     }
 
