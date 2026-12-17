@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -61,6 +62,13 @@ class CallCardsTest {
     fun aGaugeWhoseNewestValueIsStaleReadsAsNotRead() {
         assertEquals(GaugeReading.NotRead, GaugeLook.of(sampling.copy(at = secondsIn(20)), "coolant temperature"))
         assertEquals("92", (GaugeLook.of(sampling.copy(at = secondsIn(14)), "coolant temperature") as GaugeReading.Read).value)
+    }
+
+    @Test
+    fun aSlowSweepWaitsTwoSweepsLongerBeforeAValueReadsAsNotRead() {
+        val slow = sampling.copy(at = secondsIn(20), sweepTook = 3.seconds)
+        assertEquals("92", (GaugeLook.of(slow, "coolant temperature") as GaugeReading.Read).value)
+        assertEquals(GaugeReading.NotRead, GaugeLook.of(slow.copy(at = secondsIn(21)), "coolant temperature"))
     }
 
     @Test

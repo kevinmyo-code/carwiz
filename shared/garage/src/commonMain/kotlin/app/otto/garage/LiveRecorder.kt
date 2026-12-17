@@ -71,7 +71,7 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
             val took = started.elapsedNow()
             log("sweep read ${sweep.values.count { it.reading is Reading.Read }} of ${sweep.size} in ${took.inWholeMilliseconds} ms")
             val status = if (sweep.values.all { it.reading == Reading.NotRead.NoData }) LiveStatus.CarSilent(Reading.NotRead.NoData) else LiveStatus.Sampling(supported)
-            current.update { it.copy(status = status, samples = it.samples.with(sweep, time.markNow() - KEEP_FOR)) }
+            current.update { it.copy(status = status, samples = it.samples.with(sweep, time.markNow() - KEEP_FOR), sweepTook = took) }
             delay(SAMPLE_EVERY - took)
         }
     }
