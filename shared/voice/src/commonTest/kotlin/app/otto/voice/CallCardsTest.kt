@@ -25,6 +25,14 @@ class CallCardsTest {
     }
 
     @Test
+    fun aCodeTheCarHoldsOnlyAsPendingShowsAPendingCard() {
+        val pending = gtiWithACatalystCode.copy(codes = listOf(CarCode("P0420", catalyst.meaning, pendingOnly = true)))
+        val cards = CallCards()
+        cards.ottoSaid("P0420 is pending.", 0, CarOnCall(pending, CardOwner.of(pending)))
+        assertEquals(catalyst.copy(pendingOnly = true), cards.deck.value.shown)
+    }
+
+    @Test
     fun aReplyWithNoStoredCodeShowsNoCard() {
         val cards = CallCards()
         cards.ottoSaid("Glad to help. P0300 is not on your car.", 0, CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)))
