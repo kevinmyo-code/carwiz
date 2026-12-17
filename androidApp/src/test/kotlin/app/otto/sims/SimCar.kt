@@ -8,17 +8,18 @@ data class SimCar(
     val pending: List<String> = emptyList(),
     val permanent: List<String> = emptyList(),
     val frame: SimFrame? = null,
-    val live: Map<SimPid, Double> = emptyMap(),
+    val live: Map<SimPid, List<Double>> = emptyMap(),
     val odometerKm: Double? = null,
 ) {
     init {
         require(vin.length == VIN_LENGTH) { "a VIN has $VIN_LENGTH characters, not ${vin.length}" }
+        live.forEach { (pid, values) -> require(values.isNotEmpty()) { "${pid.key} needs at least one value" } }
         (stored + pending + permanent + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
     }
 
-    fun answer(command: String): String = when {
+    fun answer(command: String, gauges: SimGauges): String = when {
         command.startsWith("AT") || command.startsWith("ST") -> adapterAnswer(command)
-        HEX.matches(command) -> obdAnswer(command.chunked(2).map { it.toInt(16) })
+        HEX.matches(command) -> obdAnswer(command.chunked(2).map { it.toInt(16) }, gauges)
         else -> "?"
     }
 
@@ -29,9 +30,9 @@ data class SimCar(
         else -> "OK"
     }
 
-    private fun obdAnswer(request: List<Int>): String {
+    private fun obdAnswer(request: List<Int>, gauges: SimGauges): String {
         val reply = when (request.first()) {
-            LIVE -> liveAnswer(request.getOrNull(1) ?: return "?")
+            LIVE -> liveAnswer(request.getOrNull(1) ?: return "?", gauges)
             FRAME -> frameAnswer(request.getOrNull(1) ?: return "?")
             STORED -> codesAnswer(STORED, stored)
             PENDING -> codesAnswer(PENDING, pending)
@@ -42,13 +43,13 @@ data class SimCar(
         return reply?.let(::canLines) ?: NO_DATA
     }
 
-    private fun liveAnswer(pid: Int): List<Int>? {
+    private fun liveAnswer(pid: Int, gauges: SimGauges): List<Int>? {
         val data = when {
             pid % RANGE == 0 -> bitmap(pid, livePids())
             pid == READINESS -> listOf((if (stored.isEmpty()) 0 else MIL_ON) or stored.size, 0x07, 0x65, 0x00)
             pid == ODOMETER -> odometerKm?.let { km -> (km * 10).toLong().let { tenths -> (3 downTo 0).map { ((tenths shr (8 * it)) and 0xFF).toInt() } } }
             pid == OXYGEN_SENSORS_PRESENT -> oxygenSensorsPresent()?.let(::listOf)
-            else -> live.entries.firstOrNull { it.key.pid == pid }?.let { it.key.bytes(it.value) }
+            else -> live.keys.firstOrNull { it.pid == pid }?.let { shown -> gauges.read(shown)?.let(shown::bytes) }
         } ?: return null
         return listOf(LIVE + ANSWERED, pid) + data
     }
