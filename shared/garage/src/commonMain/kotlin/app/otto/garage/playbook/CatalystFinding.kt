@@ -15,7 +15,7 @@ enum class CatalystFinding(override val said: String) : Finding {
     ),
     Storing(
         "the catalyst is storing oxygen and working right now: the rear sensor stays steady. Suspect the rear sensor, an exhaust " +
-            "leak, or a fault that comes and goes.",
+            "leak, or a fault that comes and goes. Do not say the converter is worn.",
     ),
     Worn("the catalyst is likely worn: the rear sensor swings almost like the front one, so the converter is not storing oxygen."),
     Borderline(

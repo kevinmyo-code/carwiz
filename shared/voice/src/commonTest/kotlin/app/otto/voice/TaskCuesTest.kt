@@ -73,4 +73,15 @@ class TaskCuesTest {
         assertNull(cue("It's a 2012 Civic and it makes a weird noise.", car = unnamed))
         assertNull(cue("It makes a weird noise.", before = askedAboutBrakes, car = unnamed))
     }
+
+    @Test
+    fun aCallAboutSomeoneElsesCarAsksOttoToSwitchCars() {
+        listOf(
+            "Actually this is about my friend's car, a 2019 Chrysler Pacifica with the 3.6 V6. It won't start.",
+            "Can we talk about my wife's car instead?",
+            "I want to ask about a different car.",
+        ).forEach { assertEquals(UserCue.AnotherCarNamed, cue(it), it) }
+        assertNull(cue("My car won't start."))
+        assertEquals(UserCue.GuestUnnamed, cue("My friend's car is making a noise.", car = CarSnapshot.Guest(GuestCar.NoDetails)))
+    }
 }
