@@ -24,6 +24,11 @@ class Car internal constructor(
         }.logged("$kind codes")
     }
 
+    suspend fun clearCodes(): Reading<Unit> {
+        beforeEachRequest()
+        return elm.exchange(listOf(CLEAR_SERVICE), Elm327.OBD_REPLY).decode { }.logged("clear codes")
+    }
+
     suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
 
     suspend fun supportedLive(): Reading<LiveSupport> = supported(liveRanges) { listOf(LIVE_SERVICE, it) }.decode { supported ->
@@ -124,6 +129,7 @@ private fun Reading<ClearedCount>.withoutCount(): String = when (this) {
 }
 
 private const val LIVE_SERVICE = 0x01
+private const val CLEAR_SERVICE = 0x04
 private const val VIN_LENGTH = 17
 private const val VIN_ITEM_COUNT = 1
 private const val LEGACY_VIN_LINES = 5

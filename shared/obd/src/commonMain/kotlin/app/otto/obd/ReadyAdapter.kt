@@ -55,6 +55,8 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = withCar { it.behindScans().codes(kind) }
 
+    suspend fun clearCodes(): Reading<Unit> = withCar { it.behindScans().clearCodes() }
+
     suspend fun freezeFrame(): Reading<FreezeFrame> = withCar { it.behindScans().freezeFrame() }
 
     suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.behindScans().monitorTests() }
