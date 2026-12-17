@@ -6,10 +6,10 @@ The model gates in `tools/gates` check one reply to one scripted request. A simu
 
 ## Run them
 
-Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`.
+Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`. Run them in bulk about every two days, not for each pull request, as the [gates cost rule](../gates/README.md#cost) says.
 
 ```
-./gradlew :androidApp:simulateCalls                                   # every scenario, 5 runs each
+./gradlew :androidApp:simulateCalls                                   # every scenario, 3 runs each
 ./gradlew :androidApp:simulateCalls -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
 ```
 

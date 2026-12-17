@@ -63,7 +63,7 @@ class SimulateCalls {
         const val SCENARIOS_PROPERTY = "otto.sims.only"
         const val PARALLEL_PROPERTY = "otto.sims.parallel"
         const val OUT_PROPERTY = "otto.sims.out"
-        private const val DEFAULT_RUNS = 5
+        private const val DEFAULT_RUNS = 3
         private const val DEFAULT_PARALLEL = 4
         private const val CONNECT_S = 10L
         private const val READ_S = 60L
