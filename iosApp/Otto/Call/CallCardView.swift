@@ -74,7 +74,7 @@ private struct GaugeFace: View {
                 }
             }
             if case let .read(_, unit, low, high, lit) = reading {
-                GaugeTicks(lit: lit)
+                TickBar(count: ShownGauge.ticks, lit: lit)
                 HStack {
                     OttoText("Low \(low) \(unit)", .small, color: OttoColors.muted)
                     Spacer(minLength: OttoSpace.near)
@@ -83,28 +83,4 @@ private struct GaugeFace: View {
             }
         }
     }
-}
-
-private struct GaugeTicks: View {
-    let lit: Int
-
-    var body: some View {
-        HStack(spacing: GaugeTicks.gap) {
-            ForEach(0..<ShownGauge.ticks, id: \.self) { tick in
-                if tick < lit {
-                    Tick().fill(OttoColors.ink)
-                } else {
-                    Tick().fill(OttoColors.tickOff)
-                        .overlay(Tick().stroke(OttoColors.tickOffEdge, lineWidth: OttoStroke.rule * 2).clipShape(Tick()))
-                }
-            }
-        }
-        .padding(.horizontal, GaugeTicks.side)
-        .frame(height: GaugeTicks.height)
-        .accessibilityHidden(true)
-    }
-
-    private static let height: CGFloat = 8
-    private static let gap: CGFloat = 3
-    private static let side: CGFloat = 2
 }

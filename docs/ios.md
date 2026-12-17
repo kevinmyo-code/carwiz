@@ -6,7 +6,7 @@ Kevin ruled on 2026-12-12 that iOS starts now, in parallel with Android. This pa
 
 The iPhone app is a thin slice. It shows Home and the call screen in the Cluster style, in dark and light, and it calls Otto through the same voice code as Android.
 
-Home and the call screen use the Operator brand, as Android does: the drawn wordmark, the dial on the green call key, the Punched icons, and Newsreader for Otto's lines. `python tools/brand/make_ios_assets.py` writes the icons and the wordmark into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
+Home and the call screen use the Operator brand, as Android does: the dial on the green call key, the Punched icons, and Newsreader for Otto's lines. `python tools/brand/make_ios_assets.py` writes the icons into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
 
 | Part | Where |
 | --- | --- |
@@ -14,8 +14,10 @@ Home and the call screen use the Operator brand, as Android does: the drawn word
 | The XcodeGen spec that makes the Xcode project | `iosApp/project.yml` |
 | The `OttoShared` framework that Swift imports | `shared/ios` |
 | The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
-| The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and install registration | `shared/ios`, `Foundation*.kt` and `InstallToken.kt` |
+| The backend relay over Foundation URL loading: model and speech over server-sent events, speech-to-text over a WebSocket, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
+
+An iPhone call looks up the car's NHTSA recalls through the backend, as an Android call does.
 
 Swift calls one Kotlin class, `OttoPhone`. It starts and ends a call, switches the audio mode, mutes the mic, takes typed text, and reports the call state, the transcript, the call's cards, the mute, and the voice route on the main thread. It also reads and sets the "Remember between calls" switch, and opens the memory screen as an `OpenMemory`, which reports what Otto keeps and takes the forgets until Swift closes it. It opens the call history as an `OpenPastCalls`, which reports the past calls and the past call toasts and takes the deletes. Swift opens it once, when the app starts, so the "Call saved to Past calls" toast shows after every call.
 
@@ -25,31 +27,31 @@ Swift sees each Kotlin enum entry in lower case, split into words only at unders
 
 The call screen uses the Focus layout from #318, as Android does. In a voice call, the newest sentence shows as a caption under the meter, and the card stage shows the code and live gauge cards with their row of squares. Chat only shows the transcript. The cards come from `OttoCall.deck` in `shared/voice`, through `DeckView` in `shared/ios`.
 
-The iPhone has a garage and reaches the adapter over Bluetooth LE (#335). Home shows the selected car and the adapter link, and the switcher opens Garage. Garage lists the cars, adds one by name and VIN, picks Another car, deletes a car, and scans. A scan finds BLE adapters, connects to the one picked, and reads the car. The new car sheet offers to add a car that the scan found. `PhoneGarage` in `shared/ios` holds the garage, the link, and the car tools, which come from `shared/cartools` as on Android, so a call reads the car's codes and live data. See [Bluetooth LE on the iPhone](architecture.md#bluetooth-le-on-the-iphone). iOS asks for Bluetooth at the first scan, with the usage string in `iosApp/project.yml`. The link runs only while the app is on screen or a call is live.
+The iPhone has a garage and reaches the adapter over Bluetooth LE (#335). Home has the same layout as Android: the car dropdown, the light and dark toggle, the Settings gear, the Call Otto key, and the selected car's card. The dropdown picks a car or Another car, and its My garage row opens Garage. Garage shows the adapter link. Garage lists the cars, adds one by name and VIN, picks Another car, deletes a car, and scans. A car row, and the Home car card, open the Car screen (#336). It shows the car's name, VIN, and health word, the Codes, Monitors, and Last scan gauges, the Codes, History, and Maintenance sections, the Last scan readings, About this car with the VIN lookup and odometer, the Scan section, and the wide call button, with Android's words. Its Rename opens the same rename sheet. A scan finds BLE adapters, connects to the one picked, and reads the car. The new car sheet offers to add a car that the scan found. `PhoneGarage` in `shared/ios` holds the garage, the link, and the car tools, which come from `shared/cartools` as on Android, so a call reads the car's codes and live data. See [Bluetooth LE on the iPhone](architecture.md#bluetooth-le-on-the-iphone). iOS asks for Bluetooth at the first scan, with the usage string in `iosApp/project.yml`. The link runs only while the app is on screen or a call is live.
 
-Otto remembers between calls on the iPhone, as on Android (#327). Home has a Settings icon. Settings has the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" button. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call folders are marked to be left out of iCloud and computer backups, which Apple calls guidance, not a guarantee. The garage folder is backed up, as Android backs up the garage. Car memories work too, because memory knows the garage's cars. Settings has no Appearance, Help improve Otto, Delete my data, or Delete my uploaded transcripts yet. See Not built yet.
+Otto remembers between calls on the iPhone, as on Android (#327). Home has the Settings gear. Settings has the Past calls row, the Appearance section with Android's three choices, and the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" button. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call folders are marked to be left out of iCloud and computer backups, which Apple calls guidance, not a guarantee. The garage folder is backed up, as Android backs up the garage. Car memories work too, because memory knows the garage's cars. Settings has no Help improve Otto, Delete my data, or Delete my uploaded transcripts yet. See Not built yet.
 
-Past calls works as on Android. Home has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. The iPhone uploads no transcripts, so a delete removes the call from the phone only.
+Past calls works as on Android. Settings has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. The iPhone uploads no transcripts, so a delete removes the call from the phone only.
 
 A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does, and the call screen shows a "Demo voice" tag. The app never holds a Gemini key.
 
 ## How it builds
 
-There is no Mac. iOS builds run on [Codemagic](https://codemagic.io), from `codemagic.yaml` at the root of the repository. GitHub Actions does not build iOS, because its macOS minutes cost ten times its Linux minutes against the private repository's allowance.
+There is no Mac. The iPhone app builds on GitHub Actions, in the `ios` workflow in `.github/workflows/ios.yml`, on a hosted macOS runner. The repository is public, so those minutes are free. Codemagic ran this build until 2026-12-16, when the personal account used up its free macOS minutes (494 of 250). `codemagic.yaml` still holds the same build, for the day billing is turned on.
 
-The `ios-simulator` workflow does these steps.
+Both run `iosApp/scripts/build_simulator.sh`, which does these steps.
 
 1. Installs XcodeGen, then generates `iosApp/Otto.xcodeproj` from `iosApp/project.yml`. The project and `Info.plist` are generated, never committed.
-2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The step saves the whole `xcodebuild` output as the `xcodebuild.log` artifact. When the build fails, the end of the step prints each error and deprecation warning from that log, with the three lines after it.
-3. Starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open.
+2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The script saves the whole `xcodebuild` output as `xcodebuild.log`. When the build fails, it prints each error and deprecation warning from that log, with the three lines after it.
+3. Checks that every recorded clip is in the app bundle.
 
-The workflow runs on a push to `dev`, or to a `feat/`, `fix/`, `refactor/`, `docs/`, `ci/`, `test/`, `chore/` or `claude/` branch, that changes `iosApp/`, `shared/`, or `codemagic.yaml`, and when started by hand. The merge rule needs this build on every pull request that changes `shared/`, so a new branch prefix goes into the list in `codemagic.yaml`. A failed screenshot step does not fail the build. It caches Gradle and Kotlin/Native between builds. The Linux `checks` workflow on GitHub still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
+Then `iosApp/scripts/screenshots.sh` starts a simulator and saves screenshots of Home, the garage and pairing states, two call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open. A failed screenshot step does not fail the build.
 
-Not checked: whether Codemagic skips a build started by hand when the push changed none of those paths. If the first manual build is skipped, remove the `when` block from `codemagic.yaml`, start the build, and put the block back.
+The `ios` workflow runs on every pull request and every push to `dev` that changes `iosApp/`, `shared/`, the Gradle build, or the workflow. The log and the screenshots are the `ios-simulator` artifact of the run. To build any branch by hand, run the workflow from the Actions tab, or with `gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/ios.yml/dispatches -f ref=dev -f inputs[ref]=<branch>`. The Linux `checks` workflow still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
 ## Codemagic minutes
 
-Codemagic's free plan for a personal account gives 500 build minutes a month on an M2 Mac mini (from general knowledge, not checked for this account). Estimated cost per build, not measured yet:
+Codemagic's free plan for a personal account gives 250 build minutes a month on an M2 Mac mini, as the account's billing page showed on 2026-12-16. Estimated cost per build, not measured yet:
 
 | Build | Minutes |
 | --- | --- |
@@ -85,7 +87,7 @@ Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic sig
 
 The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `BundleClipFiles` reads them from the app bundle, and `OttoPhone` loads `FixedClips` once and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Otto's Gemini voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
-The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `lines.json`, and every WAV the manifest lists with a matching sha256. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
 
 - On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
 - The next call plays a recorded pickup, not a chime or a spoken line.
@@ -93,15 +95,15 @@ The Codemagic simulator build fails unless the built `Otto.app` holds `fixed_cli
 
 ## Not built yet
 
-- The Car screen. A car row selects the car and goes to Home.
+- Most of the Car screen. It has no Missing details marker yet.
+- A scan from the Car screen during a call files on the selected car, not the open car. Android files on the open car.
 - Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
-- VIN lookup. The iPhone does not ask NHTSA for the make, model, and year, so a car added on the iPhone shows its details as missing.
 - Drive alerts, part 3 of #335. Kevin ruled that they come later, in the foreground or during a call only.
 - Background calls and a background link. Kevin ruled them out of #335. A call stops when the app leaves the screen, and so does the link.
 - The debug log share, and the in-call notice when Bluetooth is off or not allowed.
 - Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet.
 - The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
-- Delete my data. Settings has only "Your data" with the memory switch and the memory screen. Appearance, Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
+- Delete my data. Settings has Past calls, Appearance, and "Your data" with the memory switch and the memory screen. Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
 - Photos. The Photo key shows but cannot be tapped.
 - The hold states from #195: "On hold" and "Tap Speaker to resume".

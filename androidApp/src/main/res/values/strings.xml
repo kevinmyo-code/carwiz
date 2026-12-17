@@ -305,7 +305,9 @@
     <string name="appearance_dark_about">A backlit cluster, for night and the garage</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_light_about">A printed gauge face, for daylight</string>
-    <string name="home_tagline">Your mechanic</string>
+    <string name="look_dark">Dark mode</string>
+    <string name="look_light">Light mode</string>
+    <string name="choose_car">Car: %1$s. Choose a car</string>
     <string name="home_return">Return to call</string>
     <string name="first_run_label">Otto · your mechanic</string>
     <string name="first_run_title">Set up your first car</string>

@@ -21,7 +21,7 @@ All sample data in the prototype is made up. This page uses none. Strings in quo
 
 Each screen has one element that is larger than everything else. The rest of the screen stays quiet.
 
-- The loud element is set in `state` (44 sp). On Home it is the 104 dp call key with the drawn wordmark above it.
+- The loud element is set in `state` (44 sp). On Home it is the 160 dp call key.
 - A list screen has no `state` line. Its screen title in `title` (28 sp) is the loudest type.
 - Never put two `state` lines on one screen.
 - The prototype does not name the loud element of each screen. Section 4 gives the one read from the largest type on the screen.
@@ -215,7 +215,7 @@ Each table header says which class its names belong to. Where a sentence could m
 | 12 dp | Section rule to content, between buttons, row padding |
 | 16 dp | Screen gutter, sheet padding, between blocks in a sheet, between rows of call keys |
 | 24 dp | Between sections, under the last block of a screen |
-| 32 dp | Otto's status line to the Home call key |
+| 32 dp | The Home call key to the car card, and the top bar to the Home call key |
 
 ### Touch targets and sizes
 
@@ -224,8 +224,7 @@ Each table header says which class its names belong to. Where a sentence could m
 | Smallest touch target | 48 x 48 dp |
 | Call key | 64 dp, icon 26 dp |
 | Hang-up key | 76 dp, icon 32 dp |
-| Home call key | 104 dp, icon 44 dp |
-| Wordmark on Home | 38 dp high, about 134.5 dp wide |
+| Home call key | 160 dp, icon 68 dp |
 | Send key | 56 dp, icon 24 dp |
 | Wide call button | 64 dp high, full width |
 | Button | 52 dp high, 20 dp side padding |
@@ -295,7 +294,9 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `ChevronDown` | `down.svg` | `ic_down` |
 | `Check` | `check.svg` | `ic_check` |
 | `PastCalls` | `history.svg` | `ic_history` |
-| `Settings` | `settings.svg` | `ic_settings` |
+| `Settings` | `settings.svg` | `ic_settings`. A gear. Kevin asked for a gear on 2026-12-16, because the sliders read as a filter. |
+| `Sun` | `sun.svg` | `ic_sun`. The Home toggle in dark, which switches to light. |
+| `Moon` | `moon.svg` | `ic_moon`. The Home toggle in light, which switches to dark. |
 | `Engine` | `engine.svg` | `ic_engine` |
 | `Dial` | `../mark/notification-24.svg` | `ic_otto_dial`. The mark in one colour, on every green key. |
 | `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down, on the red key. |
@@ -337,7 +338,7 @@ The table below lists the other motion.
 Otto's brand is Operator. Its mark is a rotary phone dial that is also a wheel, with an O for Otto in the hub. Kevin made these rulings on [issue #206](https://github.com/kevinmyo-code/carwiz/issues/206) on 2026-12-13.
 
 - The mark is variant A, the Ring O.
-- Home shows the drawn wordmark, with the same ring O.
+- Home showed the drawn wordmark, with the same ring O, until Kevin simplified Home on 2026-12-16. The wordmark art stays in the brand folder.
 - Otto's lines use the serif Newsreader. See Type.
 - The call green is the jade `#1E8469`. It replaces Cluster's `#1A7F45`. See Colour.
 - A green key carries the rotary dial. The hang-up key keeps the turned-down handset on red.
@@ -360,7 +361,7 @@ The mark is one disc with ten finger holes and a ring O punched out of it. Every
 
 #### Wordmark
 
-The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on a 226.5 x 64 box. Its two O's are rings in the dial's proportion. Home sets it 38 dp high in `ink`, 8 dp above the `label` "Your mechanic". The drawable is `otto_wordmark`, and `Wordmark` in `androidApp` draws it with the content description "Otto".
+The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on a 226.5 x 64 box. Its two O's are rings in the dial's proportion. No screen draws it since Home was simplified on 2026-12-16. The drawable is `otto_wordmark`.
 
 #### Drawables
 
@@ -456,25 +457,24 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | A contact card with the Home call key, the selected car, and the last call. See the Home list below. | The Home call key. The drawn wordmark above it repeats the dial's ring O, so the two read as one block. Inferred from the layout. | Call key to Call. Switcher to Garage. Settings icon to Settings. Car row to Car. Another car row to Garage. Marker to Car details form. Past calls row to Past calls. |
+| Home | New | The car dropdown, the Home call key, and the selected car. See the Home list below. | The Home call key | Call key to Call. The dropdown picks a car or Another car, and its My garage row goes to Garage. Light and dark toggle switches the appearance. Settings gear to Settings. Car card to Car. Another car card to Garage. Marker to Car details form. |
 | Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. The Another car row selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
 | Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
-| Past calls | New | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Home. A row to Transcript. |
+| Past calls | New | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Settings. A row to Transcript. |
 | Transcript | New | Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
-| Settings | New | Title "Settings". An Appearance section with three radio rows. See section 5. | The title | Back to Home. |
+| Settings | New | Title "Settings". A Past calls row with the last call, then an Appearance section with three radio rows. See section 5. | The title | Back to Home. Past calls row to Past calls. |
 | What Otto remembers | New | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |
 
 **Home** shows these, top to bottom.
 
-- A top bar. The car switcher is at the left and a Settings icon button at the right.
-- Centred, the drawn wordmark and a `label` "Your mechanic".
-- A link line with a lamp, "Connected to", and the adapter's name.
-- The Home call key, with a `heading` under it that says "Call Otto" or "Return to call".
-- A row for the selected car. It has the health icon, the name, the health word in `code`, and a line such as the count of codes and the last scan.
-- When Another car is picked in the garage, the row says "Another car" in its place, with the line "Not in your garage. Otto saves nothing about it." in `muted`. It has no health icon and no health word, and a tap opens Garage. The switcher says "Another car". The Home call key then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
+Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. The wordmark, the "Your mechanic" label, the link line, and the Past calls row left Home. The link line stays in Garage, and Past calls opens from Settings.
+
+- A top bar. The car dropdown is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings.
+- Centred in the space below, the Home call key at 160 dp, with a `title` under it that says "Call Otto" or "Return to call".
+- 32 dp below, a card for the selected car on `card`, with a 1.5 dp `line` border. It has the health icon, the name, the health word in `code`, a line such as the count of codes and the last scan, and a chevron. A tap opens Car.
+- When Another car is picked in the garage, the card says "Another car" in its place, with the line "Not in your garage. Otto saves nothing about it." in `muted`. It has no health icon and no health word, and a tap opens Garage. The dropdown says "Another car". The Home call key then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
 - The Missing details marker, when a detail is missing.
-- A Past calls row with the last call.
 
 **Garage** shows these, top to bottom.
 
@@ -486,7 +486,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 - An "Another car" row after the cars, with the line "Not in your garage. Otto saves nothing about it." in `muted`, and the Selected tag while it is picked. It has no VIN, no lamp, and no delete button. Picking it selects a car that is not in the garage, the same way a car row selects a garage car, and goes to Home. Picking a car row switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
 - An Adapter section with the link line and a Disconnect button.
 
-The iPhone builds Home and Garage with these words (#335). It has no Car screen yet, so a car row selects the car and goes to Home, and the Home car row opens Garage. Its Garage holds the Scan section, which the Car screen holds on Android, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335.
+The iPhone builds Home and Garage with these words (#335). Its Garage also holds the Scan section, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335. The iPhone's Car screen (#336) has the title, VIN, Switch, health block, gauges, Codes, History, and Maintenance sections, Last scan readings, About this car with the Rename sheet, the Scan section, and the wide call button. Kevin chose on 2026-12-16 that About this car waits for this screen rather than sit in Garage. The rest of the Car list below is not on the iPhone yet.
 
 - When Bluetooth is not allowed, the scan problem's second line is "Allow Bluetooth for Otto in the app settings.", with an "App settings" button. Android asks again instead, because Android can.
 - iOS asks for Bluetooth at the first scan with "Otto uses Bluetooth to find and connect to your OBD2 adapter."

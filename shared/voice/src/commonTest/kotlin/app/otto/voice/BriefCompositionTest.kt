@@ -10,8 +10,8 @@ class BriefCompositionTest {
     private val everyTopicInOrder = listOf(
         "persona", "tone", "honesty", "safety", "warning-light", "unknowns", "past-calls", "detail", "photo",
         "weak-points", "modifications", "live-data", "freeze-frame", "saved-frame", "units", "no-live-data", "driving",
-        "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "consult", "feedback",
-        "guest-car", "adapter-buying", "adapter-setup",
+        "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "consult",
+        "feedback", "guest-car", "adapter-buying", "adapter-setup",
     )
 
     private val withoutCarSetup = everyTopicInOrder - "car-setup"

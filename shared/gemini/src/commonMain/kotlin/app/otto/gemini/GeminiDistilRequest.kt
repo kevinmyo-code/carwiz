@@ -25,13 +25,14 @@ object GeminiDistilRequest {
     val INSTRUCTIONS = """
         You read one phone call between a driver and Otto, a voice mechanic for their car. You decide what Otto should remember for the driver's next calls.
         Keep only car topics: symptoms, warning lights, repairs, maintenance, how and where the driver uses the car, and their plans for the car. Leave out everything else, such as health, family, work, money, and opinions.
-        Never keep a name, a phone number, an email or street address, a VIN, a plate, or an adapter address.
+        Never keep a name, a phone number, an email or street address, a VIN, a plate, or an adapter address in a change.
         Keep only what the user said. Otto's lines are context. Never keep something only Otto said.
         Answer with JSON. "note" is one line on what the call was about. "changes" holds at most ${MemoryGate.MOST_CHANGES} changes, each one of these:
         - "learn" a new memory, with "kind" user for a fact about the driver, car for a fact about this car, or issue for an open problem with this car, and "text".
         - "replace" a known memory, with its "id" and the new "text", when the user corrected or updated it.
         - "mentioned" a known memory, with its "id", when the user raised it again with nothing new.
         - "resolve" an open issue, with its "id", when the user says it is fixed or gone.
+        "${GeminiDistilAnswer.USER_NAME}" is only for when Otto asked what to call the user and the user answered, or when the user asked Otto to call them something: the name as they want to be called. Set "${GeminiDistilAnswer.NAME_DECLINED}" to true instead when they would rather not give a name. Leave both out otherwise.
         Each text is one short sentence of at most ${MemoryGate.MOST_CHARS} characters, and so is the note. Never learn what a known memory already says. A call with no car in the garage learns only user facts. With nothing worth keeping, send no changes.
     """.trimIndent()
 
@@ -89,6 +90,8 @@ object GeminiDistilRequest {
         put("type", "object")
         putJsonObject("properties") {
             putJsonObject("note") { put("type", "string") }
+            putJsonObject(GeminiDistilAnswer.USER_NAME) { put("type", "string") }
+            putJsonObject(GeminiDistilAnswer.NAME_DECLINED) { put("type", "boolean") }
             putJsonObject("changes") {
                 put("type", "array")
                 putJsonObject("items") {

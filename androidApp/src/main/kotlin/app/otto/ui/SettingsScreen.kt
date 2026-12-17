@@ -29,6 +29,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.PastCalls
 
 @Composable
 fun SettingsScreen(
@@ -39,6 +40,8 @@ fun SettingsScreen(
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     onOpenMemory: () -> Unit,
+    pastCalls: PastCalls,
+    onPastCalls: () -> Unit,
     deleteData: DeleteData,
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
@@ -50,6 +53,7 @@ fun SettingsScreen(
         TopBar(onBack) {
             Text(stringResource(R.string.settings), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
         }
+        PastCallsRow(pastCalls, onPastCalls, Modifier.padding(top = OttoSpace.near))
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
             SectionTitle(stringResource(R.string.appearance))
             Column(Modifier.selectableGroup()) {
@@ -117,6 +121,8 @@ private fun SettingsPreview() {
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},
+            pastCalls = PastCalls.Kept(emptyList()),
+            onPastCalls = {},
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,

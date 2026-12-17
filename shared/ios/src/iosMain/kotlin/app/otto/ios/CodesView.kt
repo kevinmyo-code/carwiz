@@ -1,0 +1,38 @@
+package app.otto.ios
+
+import app.otto.garage.ActiveCode
+import app.otto.garage.SavedCar
+import app.otto.garage.activeCodes
+import app.otto.obd.CarScan
+import app.otto.obd.CodeKind
+import app.otto.obd.CodeMeaning
+import app.otto.obd.Reading
+import app.otto.obd.SaeCodeMeanings
+
+class CodesView internal constructor(val rows: List<CodeRowView>, val noCodes: Boolean, val failures: List<CodesFailureView>)
+
+class CodeRowView internal constructor(val code: String, val kinds: List<String>, val meaning: String?)
+
+class CodesFailureView internal constructor(val kind: String, val noAnswer: Boolean)
+
+internal fun codesView(car: SavedCar): CodesView? = car.scans.lastOrNull()?.let { codesView(it.reads) }
+
+private fun codesView(reads: CarScan): CodesView {
+    val active = reads.activeCodes()
+    val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
+        .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
+    return CodesView(
+        rows = active.map(::codeRowView),
+        noCodes = active.isEmpty() && failures.none { it.first != CodeKind.Permanent },
+        failures = failures.map { (kind, failure) -> CodesFailureView(kind.name, failure == Reading.NotRead.NoData) },
+    )
+}
+
+private fun codeRowView(active: ActiveCode): CodeRowView = CodeRowView(
+    code = active.code.value,
+    kinds = active.kinds.sortedBy { it.ordinal }.map { it.name },
+    meaning = when (val known = SaeCodeMeanings.of(active.code)) {
+        is CodeMeaning.Known -> known.text
+        CodeMeaning.Unknown -> null
+    },
+)

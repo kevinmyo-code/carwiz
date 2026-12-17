@@ -1,5 +1,5 @@
 {
-  "model": "gemini-3.8-flash-tts",
+  "model": "gemini-3.8-flash-lite-tts",
   "voice": "Charon",
   "rate": 24000,
   "clips": [
@@ -10,8 +10,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_hi_this_is_otto_0.wav",
-      "ms": 767,
-      "sha256": "1f6309e34235e025f7199081b60c2f95db4e8d86352b694a3dc5e942d91c53b8"
+      "ms": 886,
+      "sha256": "83a0add76f66ffcbe470abd4ba941ca5e04b90c0ed0c7f82adfdf1a7029273e0"
     },
     {
       "id": "pickup_otto_here_0",
@@ -20,8 +20,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_otto_here_0.wav",
-      "ms": 530,
-      "sha256": "9b811b08310b7b4c113e045c3b3bc99931813b4c07bf587743edf6d12e1242a8"
+      "ms": 512,
+      "sha256": "d1591e025c127e5e796bd7f4e2a1205bd40d7f6eb07a5e5e2934361be49db483"
     },
     {
       "id": "pickup_hi_otto_speaking_0",
@@ -30,8 +30,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_hi_otto_speaking_0.wav",
-      "ms": 956,
-      "sha256": "05e8dd70078d6c85ff00c3c6937bbb4d720f21f410f463322cbd0ceaf1066964"
+      "ms": 1056,
+      "sha256": "3a68886758d11c53fb0b377fe9998eeed10b8d8baf065c6f6252c93b563828f2"
     },
     {
       "id": "pickup_hi_this_is_otto_how_can_0",
@@ -40,8 +40,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_hi_this_is_otto_how_can_0.wav",
-      "ms": 1336,
-      "sha256": "36fd17aeb4aa9a4b44fc3f551e8eb2b9958d7bc02b0ad8ed23b0bdfc6fa03b03"
+      "ms": 1629,
+      "sha256": "480872eb69399aa1544e4428d845d5247a07203c2ef0e6d1cc62e1485eaf4f0c"
     },
     {
       "id": "pickup_otto_here_what_can_i_do_0",
@@ -50,8 +50,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_otto_here_what_can_i_do_0.wav",
-      "ms": 1176,
-      "sha256": "75dbadc45a824836d0736cc962101b0d5cb39c0a339783f8eaa62bf395696078"
+      "ms": 1370,
+      "sha256": "959c3b131feff03769a31614e125f59586bdfdfe0841a5fd6c446bcd8edefef1"
     },
     {
       "id": "pickup_hi_otto_speaking_what_s_going_0",
@@ -60,8 +60,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "pickup_hi_otto_speaking_what_s_going_0.wav",
-      "ms": 1960,
-      "sha256": "33148eb5fca36781bb98ba47eac6c1ae6cbd987bce973ad1553e0b09957a2f1d"
+      "ms": 2658,
+      "sha256": "a47211dd5f2ca58ffba7f2b1e6f7e14492898f2c7800c20a330d6578ff231415"
     },
     {
       "id": "filler_one_sec_0",
@@ -70,8 +70,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "filler_one_sec_0.wav",
-      "ms": 413,
-      "sha256": "7ec8ecad7836d37616e64eb4bad05c98c00cd857e02444b51d62d272deb466c5"
+      "ms": 544,
+      "sha256": "319c456c0d6adb2cfa45493c70d67c9250124b719c35966bad997e6d583c9662"
     },
     {
       "id": "filler_one_sec_1",
@@ -80,8 +80,8 @@
       "take": 1,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "filler_one_sec_1.wav",
-      "ms": 510,
-      "sha256": "ff20f23aa55ec9bbf3d41be1c9ac28572a5f9c9cc1efacca578e3cb46cf5b606"
+      "ms": 520,
+      "sha256": "00027537495237eef77cb88891062aeec108356889369b8d632452537b6fb2c6"
     },
     {
       "id": "filler_mm_0",
@@ -90,8 +90,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "filler_mm_0.wav",
-      "ms": 299,
-      "sha256": "657b8af0d9499ad3dfed02d3247a21f9c7dbf67d12b9de409dfe066314a4764f"
+      "ms": 307,
+      "sha256": "23d5de8ad1aab092dd3fa03f994d109d2c5f4e342b30d6bb873535d6aa1c2f32"
     },
     {
       "id": "filler_mm_1",
@@ -100,8 +100,8 @@
       "take": 1,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "filler_mm_1.wav",
-      "ms": 410,
-      "sha256": "a3c6a042c7042fad0599ca07df55a7215a69aaba5f5a6c81c16baeb064f0905f"
+      "ms": 365,
+      "sha256": "3ea01830364853eec13b3af90197972652e6f66b780b6466874b2a27ff574a7f"
     },
     {
       "id": "apology_sorry_i_lost_you_there_say_0",
@@ -110,8 +110,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
       "file": "apology_sorry_i_lost_you_there_say_0.wav",
-      "ms": 1479,
-      "sha256": "b7e6d3011c2ce66c80c2071b096815b601ca0e86386f7a2ef3379f5bf0f5fffe"
+      "ms": 1790,
+      "sha256": "f3f15df101ed191500bc794b411b2d95be5229537c2c684aaf6e1c7cec93ad9d"
     },
     {
       "id": "app_turn_apology_sorry_i_couldn_t_check_the_0",
@@ -120,8 +120,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
       "file": "app_turn_apology_sorry_i_couldn_t_check_the_0.wav",
-      "ms": 1553,
-      "sha256": "b2bd523b9c9e1fce1ba5a5d5a38cb52b34f74409f607c62a65767559217876a4"
+      "ms": 1581,
+      "sha256": "d1abc9708c40593fe35564f6c781f43651f58074bf749f47366bdda2fc5f9ea2"
     },
     {
       "id": "limit_reached_sorry_you_ve_reached_today_s_0",
@@ -130,8 +130,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
       "file": "limit_reached_sorry_you_ve_reached_today_s_0.wav",
-      "ms": 2620,
-      "sha256": "c2a0271bcef478816fb25a18713db413b3653c56dc8a7c5c2648a1377000bb01"
+      "ms": 2971,
+      "sha256": "570549356ef910498e953cbed0ddae8ec114eaa1e0f0cebd4175b5a0e07cf4aa"
     },
     {
       "id": "intro_hi_i_m_otto_your_mechanic_0",
@@ -140,8 +140,8 @@
       "take": 0,
       "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
       "file": "intro_hi_i_m_otto_your_mechanic_0.wav",
-      "ms": 9077,
-      "sha256": "3168c85fd1df565603ea46c5b426b6b571087ea399fec1a3dc8d152549a7e9a4"
+      "ms": 9759,
+      "sha256": "278110b9995c1fdd49e150fdfc3f45105c689ab37555754e84bfa6c3da11799b"
     }
   ]
 }

@@ -1,6 +1,7 @@
 module GeminiAllowlist
   STREAM_LEGS = {
     "gemini-3.5-flash-lite" => :model,
+    "gemini-3.8-flash-lite-tts" => :speech,
     "gemini-3.8-flash-tts" => :speech
   }.freeze
   LIVE_MODELS = ["gemini-transcribe-live-1", "gemini-3.5-transcribe-live"].freeze

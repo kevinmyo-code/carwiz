@@ -25,15 +25,15 @@ class CallCarTools(
     private var adapterAfterGuest = AdapterAfterGuest.Free
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
 
-    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn
+    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn ?: garage.car().name
 
     fun carToRemember(): PastCallCar {
         if (lastGuest != null) return PastCallCar.Guest
         val ended = garage.car().id
         return when {
-            ended != startedOnId -> PastCallCar.Changed
-            ended == null -> PastCallCar.NoCar
-            else -> PastCallCar.Own(ended)
+            ended == null && startedOnId == null -> PastCallCar.NoCar
+            ended != null && (startedOnId == null || ended == startedOnId) -> PastCallCar.Own(ended)
+            else -> PastCallCar.Changed
         }
     }
 
@@ -139,7 +139,7 @@ class CallCarTools(
             lastGuest = scanned
             choice.choose(CarPick.AnotherCar)
             "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
-                SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read."
+                SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read." + frameWords(read.scan.frame)
         }
         is GuestRead.OwnCar ->
             "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
@@ -147,6 +147,10 @@ class CallCarTools(
         is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
         is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
     }
+
+    private fun frameWords(frame: StoredFrame): String = (frame as? StoredFrame.Frame)?.let {
+        " They include the freeze frame for ${it.code}. When you say what you found, also say what the engine was doing when ${it.code} set."
+    }.orEmpty()
 
     companion object {
         private val READ_FROM_THE_ADAPTER = setOf(CarTask.SummarizeLiveData, CarTask.ReadMonitorTests)

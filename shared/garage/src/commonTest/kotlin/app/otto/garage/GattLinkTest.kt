@@ -130,6 +130,14 @@ class GattLinkTest {
     }
 
     @Test
+    fun aDropBetweenTheChunksOfAWriteClosesTheLinkAndSendsNoMore() = runTest {
+        val peer = FakeGattPeer(limit = 24, dropsAfterChunks = 1)
+        val link = assertIs<Connection.Open<GattLink>>(GattLink.open(peer, DebugLog.Off)).value
+        assertFailsWith<LinkClosedException> { link.write("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\r".encodeToByteArray()) }
+        assertEquals(listOf(24), peer.chunks.map { it.size })
+    }
+
+    @Test
     fun aWriteAfterADropClosesTheLink() = runTest {
         val peer = FakeGattPeer()
         val link = assertIs<Connection.Open<GattLink>>(GattLink.open(peer, DebugLog.Off)).value

@@ -7,6 +7,7 @@ import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
+import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
@@ -20,6 +21,8 @@ import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.ScanState
+import app.otto.garage.VinDecoder
+import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -30,6 +33,7 @@ import app.otto.voice.CarChoice
 import app.otto.voice.CarTools
 import app.otto.voice.GuestReads
 import app.otto.voice.IntroBook
+import app.otto.voice.NameBook
 import app.otto.voice.KnownCars
 import app.otto.voice.SetupRetry
 import kotlin.time.Clock
@@ -40,7 +44,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -51,6 +57,7 @@ class PhoneGarage internal constructor(
     private val callUp: Flow<Boolean>,
     private val units: Units,
     private val forgetCar: suspend (CarId) -> Boolean,
+    decoder: VinDecoder,
     log: DebugLog,
 ) {
     private val shown = MutableStateFlow(false)
@@ -71,7 +78,7 @@ class PhoneGarage internal constructor(
         Clock.System::now,
         TimeSource.Monotonic,
         ::newCarId,
-        VinLookupNotBuilt,
+        decoder,
         log,
     )
     internal val bluetooth = BluetoothRequest()
@@ -81,6 +88,7 @@ class PhoneGarage internal constructor(
     internal val knownCars = KnownCars { saved.load().car(it) != null }
     internal val choice: CarChoice = GarageCarChoice(saved)
     internal val intro: IntroBook = GarageIntroBook(saved)
+    internal val names: NameBook = GarageNameBook(saved)
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
     internal val carTools: CarTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), units) },
@@ -101,6 +109,7 @@ class PhoneGarage internal constructor(
 
     init {
         scope.launch { saved.load() }
+        scope.launch { shown.filter { it }.collectLatest { VinDecoding(saved, decoder, log).run() } }
     }
 
     internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
@@ -112,7 +121,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now()) }.collect { onChange(it) }
+            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
 
@@ -121,6 +130,8 @@ class PhoneGarage internal constructor(
     fun addCar(name: String, vinText: String) = edit { it.add(newCarId(), name.trim(), vin(vinText)) }
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
+
+    fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 

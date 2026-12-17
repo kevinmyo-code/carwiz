@@ -4,6 +4,7 @@ import SwiftUI
 enum GarageShot {
     case garage(GarageShown)
     case home(GarageShown)
+    case car(GarageShown.Car)
     case addCar
 
     static let all: [String: GarageShot] = [
@@ -16,13 +17,46 @@ enum GarageShot {
         "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
         "addcar": .addCar,
         "homecar": .home(connected),
+        "car": .car(cars[0]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
+    private static let accord = AboutCar(
+        lookup: .decoded(AboutCar.Decoded(warnings: [], make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline")),
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned)
+    )
+
+    private static let troubleCodes = CarCodes(
+        rows: [
+            CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected"),
+            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: nil),
+        ],
+        noCodes: false,
+        failures: []
+    )
+
+    private static let troubleScan = LastScan(
+        scanned: scanned,
+        activeCodes: 2,
+        codesRead: true,
+        monitors: LastScan.Monitors(
+            complete: 4,
+            supported: 5,
+            lit: 5,
+            rows: [
+                LastScan.MonitorRow(monitor: "Misfire", ready: true),
+                LastScan.MonitorRow(monitor: "FuelSystem", ready: true),
+                LastScan.MonitorRow(monitor: "Components", ready: true),
+                LastScan.MonitorRow(monitor: "Catalyst", ready: false),
+                LastScan.MonitorRow(monitor: "OxygenSensor", ready: true),
+            ]
+        )
+    )
+
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", firstSeen: scanned.addingTimeInterval(-86_400 * 12), lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], source: nil),
     ]
 
     private static let adapters = [
@@ -40,18 +74,21 @@ enum GarageShot {
 
 struct GarageShotView: View {
     let shot: GarageShot
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onSelect: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
+                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, lastCall: "Yesterday · Daily driver · 4 min", onCall: {}, onGarage: {}, onSettings: {}, onPastCalls: {})
+            HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {})
+        case let .car(car):
+            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
             AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
         }

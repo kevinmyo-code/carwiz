@@ -4,6 +4,7 @@ import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
+import app.otto.backend.OkHttpCalls
 import app.otto.obd.DebugLog
 import java.security.GeneralSecurityException
 import java.security.ProviderException
@@ -11,6 +12,12 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -33,7 +40,7 @@ class DataDeletionTest {
 
     private val deletion = DataDeletion(
         token,
-        BackendInstallRemoval(OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build(), server.url("/").toString()),
+        BackendInstallRemoval(OkHttpCalls(OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build()), server.url("/").toString()),
         phone = {
             phoneDeletions++
             phoneClears
@@ -60,7 +67,7 @@ class DataDeletionTest {
         val steps = mutableListOf<String>()
         val held = DataDeletion(
             token,
-            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
             phone = { true.also { steps += "phone" } },
             callRunning = { false },
             log = DebugLog.Off,
@@ -79,7 +86,7 @@ class DataDeletionTest {
         val steps = mutableListOf<String>()
         val held = DataDeletion(
             token,
-            BackendInstallRemoval(OkHttpClient(), server.url("/").toString()),
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
             phone = { false.also { steps += "phone" } },
             callRunning = { false },
             log = DebugLog.Off,
@@ -194,6 +201,35 @@ class DataDeletionTest {
         assertEquals(DeletionEnd.NotDone.TokenUnreadable, deletion.delete())
         assertEquals(0, server.requestCount)
         assertEquals(0, phoneDeletions)
+    }
+
+    @Test
+    fun aDeletionDuringAFirstRegistrationWaitsAndRemovesTheNewInstallFromTheServer() = runBlocking {
+        store.token = null
+        val registrationStarted = CompletableDeferred<Unit>()
+        val registrationAnswers = CompletableDeferred<Unit>()
+        val firstUse = InstallToken(store) {
+            registrationStarted.complete(Unit)
+            registrationAnswers.await()
+            "fresh-token-${++registrations}"
+        }
+        val during = DataDeletion(
+            firstUse,
+            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
+            phone = { true.also { phoneDeletions++ } },
+            callRunning = { false },
+            log = DebugLog.Off,
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        val registering = launch(Dispatchers.Default) { firstUse.value() }
+        registrationStarted.await()
+        val deleting = async(Dispatchers.Default) { during.delete() }
+        delay(100)
+        registrationAnswers.complete(Unit)
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deleting.await())
+        registering.join()
+        assertEquals("Bearer fresh-token-1", checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).getHeader("Authorization"))
+        assertEquals("fresh-token-2", store.token)
     }
 
     private fun assertNothingDeletedOnThePhone() {

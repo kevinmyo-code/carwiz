@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Units
+import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,6 +56,7 @@ class GuestAdapterReadTest {
         val told = tools.run(connect, issues).told
         val facts = facts(tools)
         assertTrue("nothing from the read is saved" in told && "P0300" in told, told)
+        assertTrue(told.endsWith("also say what the engine was doing when P0300 set."), told)
         assertTrue("- Guest car (a friend's car, not in the garage): 2019 Chrysler Pacifica 3.6 L, decoded from its VIN; scanned just now, in this call only." in facts, facts)
         assertTrue("- Trouble codes: P0300 (Random/multiple cylinder misfire detected)." in facts, facts)
         assertTrue("- Saved freeze frame: when the car stored P0300, it recorded Engine speed 780 rpm, Coolant temperature 104 °F." in facts, facts)
@@ -141,7 +143,7 @@ class GuestAdapterReadTest {
         val tools = CallCarTools(garage, reads, { TimeZone.UTC }, start = CallCar.Guest(guest))
         val facts = facts(tools)
         assertTrue("- Guest car (another car, not in the garage): 2019 Chrysler Pacifica 3.6 L, decoded from its VIN; scanned just now, in this call only." in facts, facts)
-        assertEquals(Opening.UserLeads(car = null), OpeningQuestion.opening(tools.car()))
+        assertEquals(Opening.UserLeads(car = null), OpeningQuestion.opening(tools.car(), UserName.NotAsked))
         assertEquals("2019 Chrysler Pacifica (guest car)", tools.recorded())
         assertEquals(0, reads.reads)
     }

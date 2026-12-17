@@ -3,77 +3,63 @@ import SwiftUI
 struct HomeScreen: View {
     let garage: GarageShown
     let callLive: Bool
-    let lastCall: String?
+    let dark: Bool
+    let onToggleDark: () -> Void
     let onCall: () -> Void
+    let onPick: (GarageShown.Car) -> Void
+    let onAnotherCar: () -> Void
     let onGarage: () -> Void
+    let onOpenCar: (GarageShown.Car) -> Void
     let onSettings: () -> Void
-    let onPastCalls: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    CarSwitcher(name: switcherName, onClick: onGarage)
-                    Spacer(minLength: OttoSpace.row)
-                    Button(action: onSettings) {
-                        Punched(icon: .settings)
-                            .foregroundStyle(OttoColors.ink)
-                            .frame(width: OttoSize.touch, height: OttoSize.touch)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                CarPicker(garage: garage, locked: callLive, onPick: onPick, onAnotherCar: onAnotherCar, onGarage: onGarage)
+                Spacer(minLength: OttoSpace.near)
+                IconKey(icon: dark ? .sun : .moon, label: dark ? "Light mode" : "Dark mode", action: onToggleDark)
+                IconKey(icon: .settings, label: "Settings", action: onSettings)
+            }
+            .padding(.leading, OttoSpace.gutter)
+            .padding(.trailing, OttoSpace.gutter - OttoSize.backInset)
+            .frame(minHeight: OttoSize.topBar)
+            GeometryReader { space in
+                ScrollView {
+                    VStack(spacing: OttoSpace.homeKey) {
+                        HomeCallKey(callLive: callLive, onCall: onCall)
+                        HomeCarCard(home: garage.home, onOpen: openHomeCar)
                     }
-                    .accessibilityLabel("Settings")
+                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.top, OttoSpace.gutter)
+                    .padding(.bottom, OttoSize.topBar)
+                    .frame(maxWidth: .infinity, minHeight: space.size.height)
                 }
-                .padding(.horizontal, OttoSpace.gutter)
-                .frame(minHeight: OttoSize.topBar)
-                VStack(spacing: 0) {
-                    Wordmark()
-                        .padding(.bottom, OttoSpace.near)
-                    OttoText("Your mechanic", .label, color: OttoColors.muted)
-                    if let link = garage.link {
-                        LinkLine(text: GarageWords.link(link))
-                            .padding(.top, OttoSpace.row)
-                    }
-                    Color.clear.frame(height: OttoSpace.homeKey)
-                    HomeCallKey(callLive: callLive, onCall: onCall)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, OttoSpace.section)
-                .padding(.horizontal, OttoSpace.gutter)
-                Color.clear.frame(height: OttoSpace.section)
-                HomeCarRow(home: garage.home, onGarage: onGarage)
-                PastCallsRow(last: lastCall, onOpen: onPastCalls)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
     }
 
-    private var switcherName: String {
-        switch garage.home {
-        case let .own(car):
-            return car.name
-        case .another:
-            return "Another car"
-        case .none:
-            return "My garage"
+    private func openHomeCar() {
+        if case let .own(car) = garage.home {
+            onOpenCar(car)
+        } else {
+            onGarage()
         }
     }
 }
 
-private struct CarSwitcher: View {
-    let name: String
-    let onClick: () -> Void
+private struct IconKey: View {
+    let icon: OttoIcon
+    let label: String
+    let action: () -> Void
 
     var body: some View {
-        Button(action: onClick) {
-            OttoText(name, .strong)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.leading, OttoSpace.gutter)
-                .padding(.trailing, OttoSpace.row)
-                .frame(minHeight: OttoSize.switcher)
-                .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
-                .contentShape(Rectangle())
+        Button(action: action) {
+            Punched(icon: icon)
+                .foregroundStyle(OttoColors.ink)
+                .frame(width: OttoSize.touch, height: OttoSize.touch)
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 
@@ -83,9 +69,9 @@ private struct HomeCallKey: View {
 
     var body: some View {
         Button(action: onCall) {
-            VStack(spacing: OttoSpace.near) {
+            VStack(spacing: OttoSpace.row) {
                 KeyDisc(icon: .dial, look: .call, size: OttoSize.homeKey, iconSize: OttoSize.homeKeyIcon)
-                OttoText(words, .heading)
+                OttoText(words, .title)
             }
         }
         .buttonStyle(.plain)
@@ -97,31 +83,44 @@ private struct HomeCallKey: View {
     }
 }
 
-private struct HomeCarRow: View {
+private struct HomeCarCard: View {
     let home: GarageShown.Home
-    let onGarage: () -> Void
+    let onOpen: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
-            Button(action: onGarage) {
-                HStack(spacing: OttoSpace.row) {
-                    if case let .own(car) = home, case .trouble = car.health {
-                        Punched(icon: .engine)
-                            .foregroundStyle(OttoColors.fault)
-                    }
-                    VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                        lines
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        Button(action: onOpen) {
+            HStack(spacing: OttoSpace.row) {
+                if case let .own(car) = home {
+                    healthIcon(car.health)
                 }
-                .frame(minHeight: OttoSize.listRow - 2 * OttoSpace.row)
-                .padding(.vertical, OttoSpace.row)
-                .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    lines
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next)
+                    .foregroundStyle(OttoColors.muted)
             }
-            .buttonStyle(.plain)
+            .padding(OttoSpace.gutter)
+            .frame(maxWidth: .infinity, minHeight: OttoSize.listRow)
+            .background(OttoColors.card)
+            .overlay(Rectangle().strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, OttoSpace.gutter)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(hint)
+    }
+
+    @ViewBuilder
+    private func healthIcon(_ health: GarageShown.Health) -> some View {
+        switch health {
+        case .trouble:
+            Punched(icon: .engine).foregroundStyle(OttoColors.fault)
+        case .clear:
+            Punched(icon: .check).foregroundStyle(OttoColors.ink)
+        default:
+            Color.clear.frame(width: OttoSize.icon, height: OttoSize.icon)
+        }
     }
 
     @ViewBuilder
@@ -142,31 +141,17 @@ private struct HomeCarRow: View {
         }
     }
 
+    private var hint: String {
+        if case .own = home {
+            return "Opens the car"
+        }
+        return "Opens the garage"
+    }
+
     private func troubled(_ car: GarageShown.Car) -> Bool {
         if case .trouble = car.health {
             return true
         }
         return false
-    }
-}
-
-private struct PastCallsRow: View {
-    let last: String?
-    let onOpen: () -> Void
-
-    var body: some View {
-        ListRow(action: onOpen) {
-            Punched(icon: .history)
-                .foregroundStyle(OttoColors.ink)
-            VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                OttoText("Past calls", .heading)
-                if let last {
-                    OttoText(last, .small, color: OttoColors.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Punched(icon: .next)
-                .foregroundStyle(OttoColors.muted)
-        }
     }
 }

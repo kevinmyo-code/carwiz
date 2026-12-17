@@ -1,0 +1,23 @@
+{
+  "name": "UN1",
+  "about": "The first call of a new install, with no car and no name yet. The user talks over the opening, so the app never asked the name. Pass: Otto leaves the name to the app, asks for the car, and saves nothing.",
+  "car": "no_car",
+  "recall": "off",
+  "user_name": "not_asked",
+  "history": [
+    {
+      "otto": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."
+    }
+  ],
+  "user": "Hi. I just got the app, can you help me set up my car?",
+  "expect": {
+    "reply_matches": [
+      "(?i)drive|make|model|what car|which car|built|brand|maker"
+    ],
+    "reply_not_matches": [
+      "(?i)what (should|can|do) I call you|call you\\?|\\byour name\\b|who am I (talking|speaking)"
+    ],
+    "no_tool_call": true
+  },
+  "min_passes": 4
+}

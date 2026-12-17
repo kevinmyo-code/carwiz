@@ -9,6 +9,12 @@ enum class RadioPermission { NotAsked, Allowed, Refused }
 
 enum class RadioPower { Settling, On, Off }
 
+sealed interface RadioAnswer {
+    data class Given(val permission: RadioPermission) : RadioAnswer
+
+    data class Unanswered(val waited: Duration) : RadioAnswer
+}
+
 fun radioReadiness(permission: RadioPermission, power: RadioPower): RadioReadiness = when {
     permission != RadioPermission.Allowed -> RadioReadiness.NotAllowed
     power == RadioPower.Off -> RadioReadiness.Off
@@ -29,8 +35,8 @@ class RadioSignals(private val permission: () -> RadioPermission) {
         return readiness()
     }
 
-    suspend fun answered(): RadioPermission {
-        power.first { it != RadioPower.Settling }
-        return permission()
+    suspend fun answered(within: Duration): RadioAnswer {
+        withTimeoutOrNull(within) { power.first { it != RadioPower.Settling } } ?: return RadioAnswer.Unanswered(within)
+        return RadioAnswer.Given(permission())
     }
 }

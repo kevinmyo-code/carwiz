@@ -40,6 +40,7 @@ struct OttoApp: App {
 enum AppScreen {
     case home
     case garage
+    case car(String)
     case addCar
     case settings
     case memory
@@ -54,6 +55,8 @@ struct RootView: View {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @State private var screen = AppScreen.home
+    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.followSystem.rawValue
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -62,6 +65,15 @@ struct RootView: View {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
             }
         }
+        .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
+    }
+
+    private var appearance: Appearance {
+        Appearance(rawValue: appearanceKey) ?? .followSystem
+    }
+
+    private func choose(_ chosen: Appearance) {
+        appearanceKey = chosen.rawValue
     }
 
     @ViewBuilder
@@ -73,7 +85,7 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -97,7 +109,9 @@ struct RootView: View {
             }
             .onChange(of: garage.shown.found) { _, found in
                 guard found else { return }
-                screen = .home
+                if case .car = screen {} else {
+                    screen = .home
+                }
                 garage.dismissScan()
             }
         }
@@ -110,30 +124,43 @@ struct RootView: View {
             HomeScreen(
                 garage: garage.shown,
                 callLive: call.live,
-                lastCall: pastCalls.shown.homeLine,
+                dark: scheme == .dark,
+                onToggleDark: { choose(scheme == .dark ? .light : .dark) },
                 onCall: call.call,
-                onGarage: { screen = .garage },
-                onSettings: { screen = .settings },
-                onPastCalls: { screen = .pastCalls }
-            )
-        case .garage:
-            GarageScreen(
-                shown: garage.shown,
-                scanActions: ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
-                onSelect: { car in
-                    guard !garage.shown.callLive else { return }
+                onPick: { car in
+                    guard !call.live else { return }
                     garage.select(car)
-                    screen = .home
                 },
                 onAnotherCar: {
+                    guard !call.live else { return }
                     garage.selectAnotherCar()
-                    screen = .home
                 },
-                onDelete: garage.delete,
-                onAdd: { screen = .addCar },
-                onDisconnect: garage.disconnect,
-                onBack: { screen = .home }
+                onGarage: { screen = .garage },
+                onOpenCar: { screen = .car($0.id) },
+                onSettings: { screen = .settings }
             )
+        case .garage:
+            garageScreen
+        case let .car(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                CarScreen(
+                    car: car,
+                    scan: garage.shown.scan,
+                    scanActions: scanActions,
+                    callLive: call.live,
+                    onRename: { garage.rename(car, to: $0) },
+                    onCall: {
+                        if !call.live {
+                            garage.select(car)
+                        }
+                        call.call()
+                    },
+                    onSwitch: { screen = .garage },
+                    onBack: { screen = .home }
+                )
+            } else {
+                garageScreen
+            }
         case .addCar:
             AddCarScreen(
                 vinReadable: garage.vinReadable,
@@ -145,6 +172,10 @@ struct RootView: View {
             )
         case .settings:
             SettingsScreen(
+                appearance: appearance,
+                onChoose: choose,
+                lastCall: pastCalls.shown.lastLine,
+                onPastCalls: { screen = .pastCalls },
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { screen = .memory },
@@ -184,12 +215,37 @@ struct RootView: View {
         }
     }
 
+    private var garageScreen: some View {
+        GarageScreen(
+            shown: garage.shown,
+            scanActions: scanActions,
+            onOpen: { car in
+                if !garage.shown.callLive {
+                    garage.select(car)
+                }
+                screen = .car(car.id)
+            },
+            onAnotherCar: {
+                garage.selectAnotherCar()
+                screen = .home
+            },
+            onDelete: garage.delete,
+            onAdd: { screen = .addCar },
+            onDisconnect: garage.disconnect,
+            onBack: { screen = .home }
+        )
+    }
+
+    private var scanActions: ScanActions {
+        ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+    }
+
     private var pastCallsScreen: some View {
         PastCallsScreen(
             calls: pastCalls.shown.calls,
             onOpen: { screen = .transcript($0.id) },
             onDeleteAll: pastCalls.deleteAll,
-            onBack: { screen = .home }
+            onBack: { screen = .settings }
         )
     }
 }

@@ -165,15 +165,14 @@ class GuestCallStartTest {
                 val shown = garage.garage.collectAsState().value ?: return@OttoTheme
                 if (home) {
                     HomeScreen(
+                        cars = shown.cars,
                         car = shown.homeCar(),
-                        link = LinkState.Idle,
                         callLive = false,
+                        look = HomeLook(dark = false, onToggleDark = {}),
+                        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = { home = false }),
                         onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
-                        onGarage = { home = false },
                         onSettings = {},
                         onOpenCar = {},
-                        pastCalls = PastCalls.Kept(emptyList()),
-                        onPastCalls = {},
                         onShown = {},
                     )
                 } else {

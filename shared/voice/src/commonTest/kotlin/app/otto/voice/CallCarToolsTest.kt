@@ -1,7 +1,9 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -59,10 +61,18 @@ class CallCarToolsTest {
     }
 
     @Test
-    fun aFirstCarSetUpDuringTheCallIsAChangeToo() {
+    fun aFirstCarSetUpDuringTheCallRemembersTheCallForThatCar() {
         val noCar = FakeCarTools()
         val tools = CallCarTools(noCar, noGuestReads, { TimeZone.UTC })
         noCar.snapshot = gtiWithACatalystCode
+        assertEquals(PastCallCar.Own(checkNotNull(gtiWithACatalystCode.id)), tools.carToRemember())
+        assertEquals("GTI", tools.recorded())
+    }
+
+    @Test
+    fun aCallThatMovesFromOneGarageCarToAnotherRemembersNothingForAnyCar() {
+        val tools = tools()
+        garage.snapshot = gtiWithACatalystCode.copy(id = CarId("another"))
         assertEquals(PastCallCar.Changed, tools.carToRemember())
     }
 
@@ -131,7 +141,7 @@ class CallCarToolsTest {
 
     @Test
     fun aGuestCarGreetsWithoutNamingTheUsersCar() {
-        val opening = OpeningQuestion.opening(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)))
+        val opening = OpeningQuestion.opening(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), UserName.NotAsked)
         assertEquals(Opening.UserLeads(car = null), opening)
         assertEquals(emptyList(), SpokenGreetings.followUps(opening))
     }

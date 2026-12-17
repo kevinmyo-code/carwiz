@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.cartools.anotherCarCall
+import app.otto.model.UserName
 import app.otto.voice.CallCar
 import app.otto.voice.CarAlert
 import app.otto.voice.DriveCallWatch
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "recall", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "recall", "user_name", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -62,11 +63,21 @@ object GateCases {
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
             val car = GateCar.of(case.text("car"))
             require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
-            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") })
+            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") }, userName(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
     }
+
+    private fun userName(case: JsonObject): UserName = when (val named = case["user_name"]?.let { case.text("user_name") }) {
+        null, DECLINED -> UserName.Declined
+        NOT_ASKED -> UserName.NotAsked
+        else -> requireNotNull(UserName.heard(named)) { "\"user_name\" is $NOT_ASKED, $DECLINED, or a name of at most ${UserName.MOST_CHARS} characters" }
+    }
+
+    private const val NOT_ASKED = "not_asked"
+
+    private const val DECLINED = "declined"
 
     private fun start(case: JsonObject): CallCar {
         if ("start_on" !in case) return CallCar.Garage

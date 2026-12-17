@@ -5,6 +5,7 @@ import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
+import app.otto.model.UserName
 import app.otto.model.Vin
 import app.otto.model.known
 import app.otto.obd.AdapterProfile
@@ -49,6 +50,7 @@ data class Garage(
     val selected: SelectedCar? = null,
     val adapters: Map<String, AdapterProfile> = emptyMap(),
     val introduced: Boolean = false,
+    val userName: UserName = UserName.NotAsked,
 ) {
     val ownCar: CarId? get() = (selected as? SelectedCar.Own)?.car
 
@@ -91,6 +93,8 @@ data class Garage(
     fun rememberAdapter(address: String, profile: AdapterProfile): Garage = copy(adapters = adapters + (address to profile))
 
     fun introduce(): Garage = copy(introduced = true)
+
+    fun name(name: UserName): Garage = copy(userName = name)
 
     fun select(id: CarId): Garage = if (car(id) == null) this else copy(selected = SelectedCar.Own(id))
 

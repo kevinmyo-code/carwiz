@@ -75,7 +75,12 @@ class OttoAppTest {
         assertEquals(count, (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size)
     }
 
-    private fun aCarSoHomeShowsPastCalls() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+    private fun aCarSoHomeIsShown() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+
+    private fun openPastCallsFromSettings() {
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        compose.onNodeWithText(PAST_CALLS).performClick()
+    }
 
     private fun ActivityController<MainActivity>.tapTheNotification() {
         compose.runOnUiThread { newIntent(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
@@ -208,7 +213,7 @@ class OttoAppTest {
 
     @Test
     fun hangingUpSaysTheCallWasSaved() {
-        aCarSoHomeShowsPastCalls()
+        aCarSoHomeIsShown()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
@@ -219,12 +224,12 @@ class OttoAppTest {
 
     @Test
     fun aCallThatEndsIsListedInPastCallsAndOpensAsATranscript() {
-        aCarSoHomeShowsPastCalls()
+        aCarSoHomeIsShown()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
         assertPastCalls(1)
-        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        openPastCallsFromSettings()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
         compose.onAllNodesWithText("OTTO · 0:00").assertCountEquals(2)
@@ -235,12 +240,12 @@ class OttoAppTest {
 
     @Test
     fun aCallDeletedFromItsTranscriptLeavesPastCalls() {
-        aCarSoHomeShowsPastCalls()
+        aCarSoHomeIsShown()
         val calls = launch().calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
         assertPastCalls(1)
-        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        openPastCallsFromSettings()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithContentDescription("Delete this call").performClick()
         compose.onNodeWithText("Delete").performClick()
@@ -251,19 +256,32 @@ class OttoAppTest {
 
     @Test
     fun aTranscriptWhoseCallIsDeletedElsewhereGoesBackToPastCalls() {
-        aCarSoHomeShowsPastCalls()
+        aCarSoHomeIsShown()
         val activity = launch()
         val calls = activity.calls()
         compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
         compose.onNodeWithText(HANG_UP).performClick()
         assertPastCalls(1)
-        compose.onNodeWithText(PAST_CALLS).performScrollTo().performClick()
+        openPastCallsFromSettings()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         runBlocking { app.callHistory.deleteAll() }
         assertPastCalls(0)
         compose.onNodeWithText("No calls yet.").assertExists()
         compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText(HOME).assertExists()
+        compose.onNodeWithText(SETTINGS).assertExists()
+    }
+
+    @Test
+    fun theHomeToggleSwitchesBetweenLightAndDark() {
+        aCarSoHomeIsShown()
+        app.savedAppearance.choose(Appearance.Light)
+        launch()
+        compose.onNodeWithContentDescription("Dark mode").performClick()
+        compose.waitForIdle()
+        assertEquals(Appearance.Dark, app.savedAppearance.appearance.value)
+        compose.onNodeWithContentDescription("Light mode").performClick()
+        compose.waitForIdle()
+        assertEquals(Appearance.Light, app.savedAppearance.appearance.value)
     }
 
     @Test
@@ -321,7 +339,7 @@ class OttoAppTest {
         const val HANG_UP = "Hang up"
         const val CLOSE = "Close"
         const val SCAN = "Scan"
-        const val HOME = "YOUR MECHANIC"
+        const val HOME = "Call Otto"
         const val FIRST_RUN = "Set up your first car"
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"
