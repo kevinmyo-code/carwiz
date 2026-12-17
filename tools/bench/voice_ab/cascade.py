@@ -16,7 +16,7 @@ import websockets
 
 from live_session import ADDRESS
 from phone_line import LIVE_IN_RATE, chunks
-from prices import STT_MODEL, TTS_MODEL
+from prices import STT_MODEL, TTS_MODEL, estimated_usage
 
 TOOLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOOLS / "gates"))
@@ -78,7 +78,7 @@ async def transcribe(key: str, pcm16k: bytes, paced: bool = True) -> tuple[str, 
                 words.append(content["inputTranscription"]["text"])
             if content.get("turnComplete") or content.get("generationComplete"):
                 break
-    return "".join(words).strip(), (time.monotonic() - ended) * 1000, usage
+    return "".join(words).strip(), (time.monotonic() - ended) * 1000, usage or estimated_usage(audio_in_s=len(pcm16k) / 2 / LIVE_IN_RATE)
 
 
 def think(url: str, key: str, body: dict, turn: CascadeTurn) -> None:

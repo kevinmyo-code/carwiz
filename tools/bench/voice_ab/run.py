@@ -30,7 +30,8 @@ import clips
 import gate_turns
 import live_turn
 import shop_call
-from prices import LIVE_MODEL, STT_MODEL, TEXT_MODEL, TTS_MODEL, Ledger, OverBudget
+from phone_line import LIVE_IN_RATE
+from prices import LIVE_MODEL, STT_MODEL, TEXT_MODEL, TTS_MODEL, Ledger, OverBudget, estimated_usage
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "build" / "voice_ab"
@@ -71,10 +72,15 @@ async def one_live(key: str, turn: gate_turns.OneTurn, speech: bytes | None, led
     heard, setup_ms, flat = await live_turn.live_turn(key, LIVE_MODEL, turn, speech)
     if heard.usage:
         ledger.charge("turns live", LIVE_MODEL, heard.usage[-1])
+    else:
+        sent = json.dumps([turn.system(), turn.body["contents"], turn.body.get("tools")])
+        ledger.charge("turns live (estimated)", LIVE_MODEL,
+                      estimated_usage(len(sent), len(speech) / 2 / LIVE_IN_RATE if speech else 0.0))
     calls = [c["name"] for c in heard.tool_calls]
     reply = heard.reply()
+    first = heard.first_audio if heard.first_audio is not None else heard.tool_call_at
     return {"why": gate_turns.verdict(turn, reply, calls), "reply": reply, "calls": calls,
-            "heard": "".join(heard.heard_user), "first_audio_ms": heard.first_audio and heard.first_audio * 1000,
+            "heard": "".join(heard.heard_user), "first_audio_ms": first and first * 1000,
             "tool_call_ms": heard.tool_call_at and heard.tool_call_at * 1000, "setup_ms": setup_ms,
             "history_as_text": flat, "speech_s": round(heard.speech_seconds(), 1), "usage": heard.usage}
 
@@ -120,7 +126,7 @@ async def run_barge(key: str, args, ledger: Ledger) -> dict:
         for run in range(args.runs):
             ledger.check()
             result = await barge_in.barge(key, LIVE_MODEL, base, question, name, cut)
-            for usage in result.usage[-1:]:
+            for usage in result.usage:
                 ledger.charge("barge live", LIVE_MODEL, usage)
             row = asdict(result) | {"run": run + 1}
             record("barge", row)

@@ -17,6 +17,16 @@ PER_MILLION = {
 }
 
 
+AUDIO_TOKENS_PER_S = 32
+CHARS_PER_TOKEN = 4
+
+
+def estimated_usage(text_in_chars: int = 0, audio_in_s: float = 0.0) -> dict:
+    """A usageMetadata-shaped guess for a request the server answered without one, so the cap still counts it."""
+    return {"promptTokensDetails": [{"modality": "TEXT", "tokenCount": text_in_chars // CHARS_PER_TOKEN},
+                                    {"modality": "AUDIO", "tokenCount": round(audio_in_s * AUDIO_TOKENS_PER_S)}]}
+
+
 class OverBudget(Exception):
     """The ledger reached its cap; the run stops before the next request."""
 
