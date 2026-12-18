@@ -12,6 +12,8 @@ struct CallScreen: View {
     let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onType: (String) -> Void
+    let onPhoto: (@escaping () async throws -> Data) -> Void
+    var photoTrouble: PhotoTrouble? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,6 +31,11 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.gutter)
             }
+            if let photoTrouble {
+                Banner(title: CallWords.photoTrouble(photoTrouble), line: nil) { EmptyView() }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
             if shown.focus {
                 FocusStage(deck: shown.deck)
             } else {
@@ -39,7 +46,7 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.vertical, OttoSpace.near)
             }
-            CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onApp: onLeave)
+            CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onPhoto: onPhoto, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
             HangUpPill(label: shown.over ? "Close" : "Hang up", action: onHangUp)
                 .padding(.horizontal, OttoSpace.edge)
