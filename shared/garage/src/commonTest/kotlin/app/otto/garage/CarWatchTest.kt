@@ -9,10 +9,12 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -66,6 +68,26 @@ class CarWatchTest {
         assertEquals(LinkState.Idle, watch.state.value)
         assertEquals(radio.links, radio.closed)
         assertEquals(1, scans())
+    }
+
+    @Test
+    fun usingAFoundAdapterEndsTheSearchAndHoldsItWithItsSavedProfile() = runTest {
+        saved.update { it.rememberAdapter(obdLink.address, cloneProfile) }
+        radio.sightings = flow {
+            emit(obdLink)
+            awaitCancellation()
+        }
+        val watch = watch()
+        val search = launch { watch.scanning.search(null) }
+        runCurrent()
+        assertIs<ScanState.Searching>(watch.scanning.state.value)
+        watch.use(obdLink)
+        runCurrent()
+        assertTrue(search.isCompleted)
+        assertEquals(ScanState.Idle, watch.scanning.state.value)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+        assertTrue("ATL0" !in radio.links.single().sent)
     }
 
     @Test

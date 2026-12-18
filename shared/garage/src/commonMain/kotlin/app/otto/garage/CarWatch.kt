@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class CarWatch(
     scope: CoroutineScope,
     radio: AdapterRadio,
-    garage: SavedGarage,
+    private val garage: SavedGarage,
     hold: SavedHold,
     foreground: Flow<Boolean>,
     appShown: Flow<Boolean>,
@@ -55,7 +55,7 @@ class CarWatch(
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
-        scope.launch { keepHeld(hold, garage) }
+        scope.launch { keepHeld(hold) }
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
@@ -63,7 +63,7 @@ class CarWatch(
         scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
     }
 
-    private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
+    private suspend fun keepHeld(hold: SavedHold) {
         hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
         link.held.collect(hold::write)
     }
@@ -87,6 +87,11 @@ class CarWatch(
     fun forgetCallReads() {
         reads.forget()
         recorder.forget()
+    }
+
+    suspend fun use(adapter: NearbyAdapter) {
+        scanning.dismiss()
+        link.use(adapter, garage.load().adapters[adapter.address])
     }
 
     fun disconnect() = link.release()
