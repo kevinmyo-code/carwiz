@@ -49,6 +49,7 @@ class CallViewModel(
         }.combine(combine(call.muted, call.voiceMode, bluetooth.ask, ::Triple)) { screen, (muted, voiceMode, ask) ->
             screen.copy(muted = muted, voiceMode = voiceMode, bluetooth = ask)
         }.combine(call.deck) { screen, deck -> screen.copy(deck = deck) }
+            .combine(call.stop) { screen, stop -> screen.copy(stop = stop) }
 
     fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
         photoTrouble.value = null

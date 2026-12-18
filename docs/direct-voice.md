@@ -85,6 +85,23 @@ The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run n
 
 The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, so the default cap of $0.25 is too low. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. Commit the WAVs and `manifest.json` in `fixed_clips_sonic`. `SonicClipsAssetsTest` fails if a kind is only partly rendered.
 
+## When an account runs out
+
+On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once. Otto says nothing more, plays no apology, and the call screen on both apps shows "Otto can't talk right now" with a line that names the service and the fix.
+
+| Vendor | Refusal | Stop | Screen line |
+| --- | --- | --- | --- |
+| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
+| Bedrock | HTTP 402 | `BedrockCredits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
+| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
+| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+
+`CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology.
+
+A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
+
+The voice log gets one line, such as `call_stopped account=cartesia reason=credits`. Once the account has credits or access again, the same build works with no reinstall.
+
 ## Set it up
 
 Kevin does these steps once. Never put a key in the repository, in a chat, or in a log.
@@ -257,6 +274,7 @@ These lines are new on this path:
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
+| `call_stopped account=<cartesia\|bedrock> reason=<credits\|quota\|access>` | A vendor's account refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |

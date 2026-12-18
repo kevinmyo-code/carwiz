@@ -9,6 +9,7 @@ struct CallScreen: View {
     let onLeave: () -> Void
     let onHangUp: () -> Void
     let onSwitch: (CallMode) -> Void
+    let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onType: (String) -> Void
 
@@ -23,6 +24,11 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.section)
             }
             stateBlock
+            if let stopped = shown.stopped {
+                Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
             if shown.focus {
                 FocusStage(deck: shown.deck)
             } else {
@@ -33,7 +39,7 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.vertical, OttoSpace.near)
             }
-            CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onApp: onLeave)
+            CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
             HangUpPill(label: shown.over ? "Close" : "Hang up", action: onHangUp)
                 .padding(.horizontal, OttoSpace.edge)

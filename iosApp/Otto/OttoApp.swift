@@ -63,6 +63,7 @@ struct RootView: View {
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
+    @State private var callChatOpen = false
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
 
@@ -74,6 +75,9 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
+        .onChange(of: call.onCallScreen) { _, _ in
+            callChatOpen = false
+        }
     }
 
     private var appearance: Appearance {
@@ -89,7 +93,7 @@ struct RootView: View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
-            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
+            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in })
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
@@ -115,7 +119,7 @@ struct RootView: View {
             TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
             CallScreen(
-                shown: call.shown ?? CallShown.ringing,
+                shown: (call.shown ?? CallShown.ringing).chatting(callChatOpen),
                 car: callCar,
                 time: nil,
                 startedAt: call.startedAt,
@@ -123,6 +127,7 @@ struct RootView: View {
                 onLeave: call.leave,
                 onHangUp: call.hangUp,
                 onSwitch: call.switchTo,
+                onChat: { callChatOpen = $0 },
                 onMute: call.mute,
                 onType: call.type
             )

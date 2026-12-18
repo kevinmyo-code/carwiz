@@ -73,6 +73,7 @@ class OttoCall(
 
     val car: String? get() = carTools.recorded()
     val state: StateFlow<CallState> = coordinator.state
+    val stop: StateFlow<AccountStop?> = coordinator.stop
     val transcript: StateFlow<List<TranscriptLine>> = coordinator.transcript
     val mode: StateFlow<AudioMode> = modes.mode
     val onHold: StateFlow<HoldCause?> = modes.onHold

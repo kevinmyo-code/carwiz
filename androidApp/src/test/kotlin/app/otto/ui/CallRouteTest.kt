@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,8 @@ import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
 import app.otto.voice.SetupRetry
+import app.otto.voice.TranscriptLine
+import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,6 +72,19 @@ class CallRouteTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.onNodeWithText(MIC_OFF, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theChatKeyOpensAndClosesTheChatOnAVoiceCall() {
+        val speaking = chatOnly.copy(mode = AudioMode.Speaker, transcript = listOf(TranscriptLine(Who.Otto, "Otto here!")))
+        compose.setContent { OttoTheme { CallRoute(viewModel, speaking) } }
+        compose.onNodeWithText("Message Otto").assertDoesNotExist()
+        compose.onNodeWithText("Chat").performClick()
+        compose.onNodeWithText("Otto here!").assertExists()
+        compose.onNodeWithText("Message Otto").assertExists()
+        compose.onNodeWithText("Speaker").assertIsOn()
+        compose.onNodeWithText("Chat").performClick()
+        compose.onNodeWithText("Message Otto").assertDoesNotExist()
     }
 
     @Test

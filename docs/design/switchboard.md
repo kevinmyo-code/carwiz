@@ -399,7 +399,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Call pill | 76 dp high, 12 dp from each side. The dial at 46 dp, then two lines. | Pill | `call` fill, `onCall` content | The first line in `subtitle`, the second in `small` | It says "Call Otto" over "About" and the car's name, or "Return to call". It sits at the foot of a screen, on `page`, 14 dp from the bottom. |
 | Call block | Home only. It fills the height that Home has left. | 28 dp | `call` fill, `onCall` content | `hero` over `body` | See Home in section 4. |
 | Call bar | 52 dp high, 12 dp from each side. It sits above every screen but the call. | Pill. A 10 dp round lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
-| Call key | 58 dp disc. The label sits 8 dp below. Five keys in one row. | Circle, no ring | On the call screen the disc is `callKey` and the icon is `onCall`. | `small` in `onCall` | A key that is on has an `onCall` disc and a `call` icon. Mute, Speaker, and Chat only are toggles. Speaker and Chat only are never on together. Photo opens the menu. App acts. |
+| Call key | 58 dp disc. The label sits 8 dp below. Five keys in one row. | Circle, no ring | On the call screen the disc is `callKey` and the icon is `onCall`. | `small` in `onCall` | A key that is on has an `onCall` disc and a `call` icon. Mute, Speaker, and Chat are toggles. Speaker and Chat can be on together, because Chat opens the chat during a voice call without changing the audio. Photo opens the menu. App acts. |
 | Hang up pill | 68 dp high, 12 dp from each side, under the keys | Pill | `onCall` fill. The handset icon and the word "Hang up" are `hangUp`. | `subtitle` | Ends the call. |
 | Car picker | 48 dp high. The car's name and an 18 dp chevron. | Pill | `card` fill, `ink` content | `heading` | Opens the menu of cars. See Home in section 4. |
 | Segment bar | Segments 8 dp high, 4 dp apart, equal width. See Segments. | Pill segments | Lit `ink`. Unlit `segmentOff`. Overdue `warning`. The call meter is different. See Segments. | none | It always sits beside a number or a word that says the same thing. |
@@ -585,16 +585,25 @@ The call screen sits on `callPage`. The call bar is hidden on it. Text and icons
 | --- | --- |
 | Top bar | Back arrow. "Otto" in `subtitle`. Under it a `small` line, the car's name, and "N of 6 details" while setup or the call-start check counts details. The call time at the right, in `subtitle`. |
 | State block | The state word in `hero`, at the left, 24 dp from the side, announced as a status. The 24-segment meter sits 18 dp under it. A voice call shows no words from the call here. |
-| Card stage | In a voice call, fills the space between the state block and the keys: one card, and under it a row of card dots, one for each card shown in this call. See Cards in the Focus layout. |
-| Transcript | In Chat only, fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a chat line. See the Chat line component. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". A voice call shows no transcript, but Past calls still saves it. |
-| Message field | Shown in Chat only mode, and while the call is muted. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. On `callPage` the field is `card` with no edge, and the send key is drawn as a call key that is on. |
-| Keys | One row of five call keys, 16 dp from each side and spread evenly: Mute, Speaker, Chat only, Photo, and App. Each key has its label 8 dp below. |
+| Card stage | In a voice call with the chat closed, fills the space between the state block and the keys: one card, and under it a row of card dots, one for each card shown in this call. See Cards in the Focus layout. |
+| Transcript | In Chat only, or when the user opens Chat during a voice call, fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a chat line. See the Chat line component. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". A voice call with the chat closed shows no transcript, but Past calls still saves it. |
+| Message field | Shown in Chat only mode, while the chat is open during a voice call, and while the call is muted. A 56 dp field with the placeholder "Message Otto", 8 dp gap, and a 56 dp round send key with the Send icon. On `callPage` the field is `card` with no edge, and the send key is drawn as a call key that is on. |
+| Keys | One row of five call keys, 16 dp from each side and spread evenly: Mute, Speaker, Chat, Photo, and App. Each key has its label 8 dp below. |
 | Hang up | The Hang up pill, 18 dp under the key labels and 14 dp above the bottom of the screen. |
 | Photo menu | Rows "Take a photo" and "Choose a photo". |
 
 The call states in order for a normal call are Ringing, Recorded pickup (Talking, "Otto here." plays at once), Greeting (Talking, only if the model has it ready within 2.5 s), Listening, Thinking, and Answer (Talking). A photo is a Thinking step, and then an Answer follows.
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `small` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
+
+When a voice vendor's account cannot serve calls, the call ends at once, the state word is "Call ended", and a banner in the notices says why. Its title is "Otto can't talk right now", `call_account_stopped`, and its line names the service and the fix. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). [KEVIN: this copy is a proposal. Kevin has not signed it off.]
+
+| Key | Line |
+| --- | --- |
+| `call_account_cartesia_credits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
+| `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
+| `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
+| `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
 
 #### Cards in the Focus layout (#318)
 
@@ -619,7 +628,7 @@ Kevin ruled on #220, on 2026-12-13, that a Mute key turns the mic off, and that 
 
 Kevin decided four of the items below on #220, on 2026-12-13: where Speaker starts, the loudspeaker fallback, a typed message while muted, and a mute in the middle of a question. Each is marked Decided. Every other item is a proposal for Kevin. The build follows all of them today.
 
-- **Keys.** The row starts with Mute, Speaker, and Chat only, in that order, as a phone's call screen puts Mute first. Mute takes the Earpiece key's place. The icons are the solid Punched `mute.svg` and `speaker.svg`. Each key is a toggle: on, it has the `onCall` disc and a `call` icon. Mute is on while the call is muted. Speaker is on while the phone's loudspeaker plays the call. Chat only is on in Chat only.
+- **Keys.** The row starts with Mute, Speaker, and Chat, in that order, as a phone's call screen puts Mute first. Mute takes the Earpiece key's place. The icons are the solid Punched `mute.svg` and `speaker.svg`. Each key is a toggle: on, it has the `onCall` disc and a `call` icon. Mute is on while the call is muted. Speaker is on while the phone's loudspeaker plays the call. Chat is on in Chat only and while the chat is open during a voice call.
 - **Where Speaker routes.** Proposal: the table below holds the routes. Decided: a voice call starts with the speaker off when the car's Bluetooth is up, so the call plays in the car, as Kevin ruled on #195. With no car, it starts with the speaker on, as before. A car that connects mid-call takes the call, and the Speaker key turns off. A car that drops while the speaker is off hands the call to the loudspeaker, and the Speaker key turns on. A car that drops while the speaker is on changes nothing. "The car" means any Bluetooth call device, so a headset counts too.
 
   | Speaker key | Car's Bluetooth up | Car's Bluetooth down |
@@ -627,7 +636,7 @@ Kevin decided four of the items below on #220, on 2026-12-13: where Speaker star
   | On | The phone's loudspeaker | The phone's loudspeaker |
   | Off | The car | The earpiece |
 
-- **Chat only.** A tap on Chat only while it is on turns it off and returns to the route a new call would take: the car when it is up, else the loudspeaker. A tap on Speaker in Chat only turns the speaker on.
+- **Chat.** Kevin decided this item on 2026-12-18. During a voice call, a tap on Chat opens the chat, with the transcript and the message field, and the call goes on. Otto keeps listening and talking, the audio route does not change, and the user can type and send photos. A second tap closes the chat. A call that started in Chat only has no voice yet, so a tap on Chat there turns Chat only off and returns to the route a new call would take: the car when it is up, else the loudspeaker. A tap on Speaker in Chat only turns the speaker on.
 - **Muted.** While muted, the state word says "Muted", `call_muted`, where it would say "Listening", and the meter is still. Thinking and Talking still show, because Otto still thinks and talks. The call bar shows the same word. The Mute key stays on whatever Otto does.
 - **A typed message while muted.** Decided: Otto answers a typed message as usual and says the answer aloud, because he still talks. Proposal: the message field shows while muted, so the user can still reach Otto.
 - **A mute in the middle of a question.** Decided: Otto answers what he heard before the mute. The turn ends at the mute, and the next turn after unmute starts fresh.

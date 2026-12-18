@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.cartools.BluetoothAccess
 import app.otto.cartools.BluetoothRequest
 import app.otto.model.CarDetails
+import app.otto.voice.AccountStop
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
@@ -34,6 +35,7 @@ import app.otto.voice.Speaker
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceVendors
 import app.otto.voice.scannedWithNothingMissing
 import java.io.IOException
 import kotlin.test.AfterTest
@@ -87,19 +89,20 @@ class CallViewModelTest {
         microphone: Flow<AudioWindow> = emptyFlow(),
         speaker: Speaker = this@CallViewModelTest.speaker,
         setup: SetupRetry = SetupRetry(NoAdapterSetup),
+        vendors: VoiceVendors = fakeVendors(),
     ): CallViewModel {
-        if (!::current.isInitialized) current = currentCall(microphone, speaker)
+        if (!::current.isInitialized) current = currentCall(microphone, speaker, vendors)
         return CallViewModel(current, BluetoothRequest(), setup, VoiceLog { log += it })
     }
 
-    private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker) = CurrentCall(
+    private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker, vendors: VoiceVendors) = CurrentCall(
         scope = backgroundScope,
         newCall = { mode, car ->
             startedOn += car
             OttoCall(
                 mode,
                 CallAudio(Microphone { microphone }, speaker, routing, holds, bluetooth),
-                fakeVendors(),
+                vendors,
                 oneClipEach(),
                 carTools(gti),
                 noGuestReads,
@@ -394,6 +397,20 @@ class CallViewModelTest {
         calls.hangUp()
         runCurrent()
         assertNull(calls.screen.value)
+    }
+
+    @Test
+    fun aModelWhoseAccountCannotServeEndsTheCallAndTheScreenSaysWhich() = runTest(main) {
+        val calls = viewModel(vendors = fakeVendors(model = RefusedAccount(AccountStop.BedrockQuota)))
+        calls.start(AudioMode.ChatOnly)
+        runCurrent()
+        assertNull(calls.screen.value?.stop)
+        calls.type("Any codes?")
+        advanceTimeBy(5_000)
+        val screen = checkNotNull(calls.screen.value)
+        assertEquals(CallState.Ended, screen.call)
+        assertEquals(AccountStop.BedrockQuota, screen.stop)
+        assertTrue("call_stopped account=bedrock reason=quota" in log, "log $log")
     }
 
     @Test

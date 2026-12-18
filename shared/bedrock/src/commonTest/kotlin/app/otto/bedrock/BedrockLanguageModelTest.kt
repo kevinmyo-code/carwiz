@@ -1,5 +1,7 @@
 package app.otto.bedrock
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
@@ -123,11 +125,28 @@ class BedrockLanguageModelTest {
 
     @Test
     fun aRefusedCallFailsWithItsStatusAndLogsIt() = runTest {
-        val converse = FakeConverseStream(said).apply { refusal = ConverseRefused(403, """{"message":"not authorized"}""") }
+        val converse = FakeConverseStream(said).apply { refusal = ConverseRefused(500, """{"message":"internal error"}""") }
 
         val refused = assertFailsWith<ConverseRefused> { model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
 
-        assertEquals("bedrock answered 403: {\"message\":\"not authorized\"}", refused.message)
+        assertEquals("bedrock answered 500: {\"message\":\"internal error\"}", refused.message)
+        assertTrue(logged.single().contains("status=500 first_chunk_ms=none"))
+    }
+
+    @Test
+    fun aCallTheKeyMayNotMakeFailsAsAnAccountStopAndLogsItsStatus() = runTest {
+        val converse = FakeConverseStream(said).apply { refusal = ConverseRefused(403, """{"message":"not authorized"}""") }
+
+        val refused = assertFailsWith<AccountRefused> { model(converse).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList() }
+
+        assertEquals(AccountStop.BedrockAccess, refused.stop)
         assertTrue(logged.single().contains("status=403 first_chunk_ms=none"))
+    }
+
+    @Test
+    fun aDailyTokenLimitInTheStreamFailsAsAnAccountStop() = runTest {
+        val refused = assertFailsWith<AccountRefused> { events(EventFrames.exception("throttlingException", "Too many tokens per day, please wait before trying again.")) }
+
+        assertEquals(AccountStop.BedrockQuota, refused.stop)
     }
 }

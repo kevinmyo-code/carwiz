@@ -1,5 +1,7 @@
 package app.otto.cartesia
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
@@ -114,6 +116,26 @@ class CartesiaTextToSpeechTest {
 
         val failed = audio.await().exceptionOrNull() as CartesiaFailed
         assertEquals("text to speech refused: voice not found", failed.message)
+    }
+
+    @Test
+    fun aContextRefusedForCreditsFailsTheSentenceAsAnAccountStop() = runTest {
+        val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
+        runCurrent()
+
+        sockets.opened.single().listener.heard("""{"type":"error","status_code":402,"message":"Generation stopped because this request ran out of credits.","context_id":"otto-0"}""")
+
+        assertEquals(AccountStop.CartesiaCredits, (audio.await().exceptionOrNull() as AccountRefused).stop)
+    }
+
+    @Test
+    fun aSocketRefusedForCreditsFailsTheWarmUpAsAnAccountStop() = runTest {
+        val warming = async { runCatching { tts.warmUp() } }
+        runCurrent()
+
+        sockets.opened.single().listener.failed(CartesiaFailed.refused(CartesiaWire.TEXT_TO_SPEECH, 402, """{"error_code":"quota_exceeded"}"""))
+
+        assertEquals(AccountStop.CartesiaCredits, (warming.await().exceptionOrNull() as AccountRefused).stop)
     }
 
     @Test
