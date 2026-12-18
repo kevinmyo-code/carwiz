@@ -65,7 +65,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
         "find_obd_port",
         ToolRoute.Task(CarTask.FindObdPort),
         "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
-            "is checked, or that the car is not in the table.",
+            "is checked, that the car has no OBD-II port, or that the car is not in the table.",
         { emptyList() },
     ),
     LookUpKnownIssues(

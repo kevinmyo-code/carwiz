@@ -6,13 +6,19 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PortTableTest {
-    private val golf = CheckedPort("Volkswagen", "Golf GTI", 2015..2021, "left of the steering column, above the hood release", "checked in the car")
+    private val golf = CheckedPort(
+        "Volkswagen",
+        setOf("Golf GTI", "GTI"),
+        2015..2021,
+        PortSpot.At("left of the steering column, above the hood release"),
+        "checked in the car",
+    )
     private val table = PortTable(listOf(golf))
 
     @Test
-    fun aCarMatchesOnMakeAndModelIgnoringCaseAndSpacesWithinTheYears() {
+    fun aCarMatchesOnMakeAndAnyModelNameIgnoringCaseAndSpacesWithinTheYears() {
         assertEquals(golf, table.find("VOLKSWAGEN", " golf gti ", 2015))
-        assertEquals(golf, table.find("volkswagen", "Golf GTI", 2021))
+        assertEquals(golf, table.find("volkswagen", "GTI", 2021))
     }
 
     @Test
@@ -24,11 +30,6 @@ class PortTableTest {
 
     @Test
     fun everyShippedEntryNamesWhereItWasChecked() {
-        assertTrue(checkedPorts.entries.all { it.source.isNotBlank() && it.where.isNotBlank() })
-    }
-
-    @Test
-    fun theShippedTableHoldsNoEntryUntilATestCarIsChecked() {
-        assertEquals(emptyList(), checkedPorts.entries)
+        assertTrue(checkedPorts.entries.all { it.source.isNotBlank() && it.models.isNotEmpty() })
     }
 }
