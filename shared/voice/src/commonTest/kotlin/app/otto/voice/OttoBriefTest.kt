@@ -540,23 +540,15 @@ class OttoBriefTest {
     }
 
     @Test
-    fun eachKindOfFindingHasItsOwnRuleForHowSureToSound() {
-        Evidence.entries.forEach { assertTrue("${it.name} " in instructions, it.name) }
+    fun theInstructionsLetTheKindSetHowSureToSoundAndLeaveTheRecordRulesToTheLookup() {
         listOf(
-            "call look_up_known_issues. Its answer marks each finding with its kind.",
-            "A Recall is a safety recall that the maker filed with the US safety agency.",
-            "check their VIN on the NHTSA recall site or with a dealer. Give the campaign number only if they ask.",
-            "Name only the recalls the records list, never one from memory.",
-            "say that a dealer does the recall repair for free.",
-            "With several recalls, lead with the most serious one",
-            "Then say how many more there are and offer to go through them, rather than reading them all out at once.",
-            "OwnerReports are complaints that owners filed with the US safety agency, and nobody has verified them.",
-            "Say them as what owners commonly report for this model",
-            "never as a diagnosis of the user's car.",
+            "call look_up_known_issues. Its answer marks each finding with its kind. Let the kind set how sure you sound",
             "GeneralKnowledge is what you know in general, with no record behind it.",
             "\"I don't have a record on this for your car, but in general\"",
             "never say the car has no recalls.",
         ).forEach { assertTrue(it in instructions, it) }
+        assertFalse("A Recall is a safety recall" in instructions, instructions)
+        assertFalse("OwnerReports are complaints" in instructions, instructions)
     }
 
     @Test
