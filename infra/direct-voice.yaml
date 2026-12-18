@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Otto direct voice test stack. The IAM user whose access key lets the backend mint
-  short-term Bedrock keys for Gemma 4 31B, its access key kept in Secrets Manager,
+  short-term Bedrock keys for Claude Haiku 4.5, its access key kept in Secrets Manager,
   and a monthly Bedrock budget with email alerts. Deploy in us-east-2.
   See docs/direct-voice.md#set-it-up.
 
@@ -14,20 +14,6 @@ Parameters:
     Default: 10
     MinValue: 1
     Description: Monthly Bedrock spend that triggers alerts at 50%, 80%, and 100%.
-  ModelId:
-    Type: String
-    Default: google.gemma-4-31b
-    Description: The only Bedrock model the minted keys may call.
-  LimitToModel:
-    Type: String
-    Default: "true"
-    AllowedValues: ["true", "false"]
-    Description: >-
-      Set to false if the first call fails with 403 on bedrock-mantle:CreateInference.
-      AWS does not document the value format of the bedrock-mantle:Model condition key.
-
-Conditions:
-  ModelLimited: !Equals [!Ref LimitToModel, "true"]
 
 Resources:
   VoiceKeysUser:
@@ -35,26 +21,25 @@ Resources:
     Properties:
       UserName: otto-voice-keys
       Policies:
-        - PolicyName: otto-voice-keys-gemma
+        - PolicyName: otto-voice-keys-haiku
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
               - Sid: UseShortTermKeys
                 Effect: Allow
-                Action: bedrock-mantle:CallWithBearerToken
+                Action: bedrock:CallWithBearerToken
                 Resource: "*"
                 Condition:
                   StringEquals:
-                    bedrock-mantle:BearerTokenType: SHORT_TERM
-              - Sid: RunGemma
+                    bedrock:bearerTokenType: SHORT_TERM
+              - Sid: RunHaiku
                 Effect: Allow
-                Action: bedrock-mantle:CreateInference
-                Resource: !Sub arn:aws:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/*
-                Condition: !If
-                  - ModelLimited
-                  - StringEquals:
-                      bedrock-mantle:Model: !Ref ModelId
-                  - !Ref AWS::NoValue
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0
+                  - arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0
 
   VoiceKeysAccessKey:
     Type: AWS::IAM::AccessKey
