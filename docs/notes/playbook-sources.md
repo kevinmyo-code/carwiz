@@ -714,6 +714,7 @@ A generic mode 01 app can read PID 0x2C, "Commanded EGR" (0 to 100 percent, raw 
 - EGR costs: AN gives one set of figures from the P0401 page, and its P0402, P0403 and P0405 pages had no data. EGR valve is 135 to 520 (AN) versus 350 to 475 (MB). RP gives no costs on any EGR page. Carbon cleaning has no sourced price.
 - EGR causes are in page order, not ranked. No fetched source calls Ford DPFE hoses a common cause. No page was fetched for P0400, P0404, or P0406 to P0409, and no diesel page was fetched.
 - PIDs 0x2C and 0x2D: one source (CSS Electronics). Real-car support was not checked, and many cars do not report them.
+- Wideband catalyst cutoffs (PR 412): a front lambda swing of at least 0.02, a rear swing under 0.2 V for storing, and 0.5 V or more for worn. No source gives these numbers, and no real car has run them yet. Treat them as unvalidated until a drive on Kevin's F-150 3.5 EcoBoost.
 
 ## Engine sensor codes
 
