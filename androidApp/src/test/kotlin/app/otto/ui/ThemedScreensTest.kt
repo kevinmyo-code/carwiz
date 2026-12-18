@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.model.CarId
@@ -141,11 +142,13 @@ class ThemedScreensTest {
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 
+    private val corollaWithHistory = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
+        .copy(vin = corollaVin)
+        .drivenTo(84_210)
+
     @Composable
-    private fun Car() = CarDashboard(
-        car = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
-            .copy(vin = corollaVin)
-            .drivenTo(84_210),
+    private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
+        car = shown,
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -252,19 +255,34 @@ class ThemedScreensTest {
     }
 
     @Test
-    fun carInDark() {
+    fun carInTroubleInDark() {
         shot("car-dark", dark = true) { Car() }.apply {
-            assertShows(OttoColors.Dark.fault)
+            assertShows(OttoColors.Dark.alert)
             assertShows(OttoColors.Dark.call)
         }
     }
 
     @Test
-    fun carInLight() {
+    fun carInTroubleInLight() {
         shot("car-light", dark = false) { Car() }.apply {
-            assertShows(OttoColors.Light.fault)
-            assertShows(OttoColors.Light.call)
             assertShows(OttoColors.Light.alert)
+            assertShows(OttoColors.Light.call)
+        }
+    }
+
+    @Test
+    fun carClearInDark() {
+        shot("car-clear-dark", dark = true) { Car(car("Daily driver", reads()).drivenTo(12_480)) }.apply {
+            assertShowsNot(OttoColors.Dark.alert)
+            assertShows(OttoColors.Dark.card)
+        }
+    }
+
+    @Test
+    fun carClearInLight() {
+        shot("car-clear-light", dark = false) { Car(car("Daily driver", reads()).drivenTo(12_480)) }.apply {
+            assertShowsNot(OttoColors.Light.alert)
+            assertShows(OttoColors.Light.card)
         }
     }
 

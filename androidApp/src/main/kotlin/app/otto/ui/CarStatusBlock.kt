@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.Health
@@ -20,6 +21,13 @@ fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier, onClick: (() 
         stats = facts.stats.map { statOf(it) },
         clickLabel = clickLabel,
     )
+}
+
+@Composable
+private fun healthIcon(health: Health): ImageVector? = when (health) {
+    is Health.Trouble -> OttoIcons.Engine
+    is Health.Clear -> OttoIcons.Check
+    Health.NotScanned, is Health.Incomplete -> null
 }
 
 @Composable

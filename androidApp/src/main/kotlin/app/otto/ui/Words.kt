@@ -18,8 +18,13 @@ import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
 import app.otto.obd.SaeCodeMeanings
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlin.time.toJavaInstant
 
 @Composable
 fun healthWord(health: Health): String = when (health) {
@@ -45,6 +50,10 @@ fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
     val text = DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
     return dayWordsInASentence().firstOrNull { it.equals(text, ignoreCase = true) } ?: text
 }
+
+fun dayText(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(phoneDate(at))
+
+fun phoneDate(at: Instant): LocalDate = at.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
 
 private fun dayWordsInASentence(): List<String> {
     val words = RelativeDateTimeFormatter.getInstance(ULocale.getDefault(), null, RelativeDateTimeFormatter.Style.LONG, DisplayContext.CAPITALIZATION_FOR_MIDDLE_OF_SENTENCE)

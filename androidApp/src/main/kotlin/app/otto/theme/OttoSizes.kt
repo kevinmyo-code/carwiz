@@ -70,7 +70,6 @@ object OttoSize {
     val settingRow = 60.dp
     val foundRow = 56.dp
     val marker = 56.dp
-    val healthIcon = 36.dp
     val lamp = 10.dp
     val segment = 8.dp
     val gaugeSegment = 10.dp
