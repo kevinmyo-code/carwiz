@@ -29,9 +29,14 @@ struct CallShown {
     let muted: Bool
     let voiceMode: CallMode
     let deck: ShownDeck
+    var chatOpen = false
+
+    var chatShown: Bool {
+        chatOpen || mode == .chatOnly
+    }
 
     var focus: Bool {
-        mode.spoken
+        !chatShown
     }
 
     var showsMuted: Bool {
@@ -39,16 +44,27 @@ struct CallShown {
     }
 
     var typing: Bool {
-        mode == .chatOnly || showsMuted
+        chatShown || showsMuted
     }
 
     var speakerTap: CallMode {
         mode == .speaker ? .earpiece : .speaker
     }
 
-    var chatTap: CallMode {
-        mode == .chatOnly ? voiceMode : .chatOnly
+    var chatTap: ChatTap {
+        mode == .chatOnly ? .voice(voiceMode) : .chat(open: !chatOpen)
     }
+
+    func chatting(_ open: Bool) -> CallShown {
+        var shown = self
+        shown.chatOpen = open
+        return shown
+    }
+}
+
+enum ChatTap {
+    case voice(CallMode)
+    case chat(open: Bool)
 }
 
 extension CallShown {
@@ -95,6 +111,7 @@ extension CallShown {
         "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2)),
         "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2)),
         "chat": chatOnly,
+        "voice-chat": voiceChat,
     ]
 
     private static let chatOnly = CallShown(
@@ -109,6 +126,18 @@ extension CallShown {
         muted: false,
         voiceMode: .speaker,
         deck: .empty
+    )
+
+    private static let voiceChat = CallShown(
+        word: "Talking",
+        motion: .talking,
+        over: false,
+        lines: chatOnly.lines,
+        mode: .speaker,
+        muted: false,
+        voiceMode: .speaker,
+        deck: .empty,
+        chatOpen: true
     )
 
     private static func fixed(_ deck: ShownDeck) -> CallShown {

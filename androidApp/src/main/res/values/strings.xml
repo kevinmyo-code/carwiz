@@ -193,7 +193,7 @@
     <string name="call_dropped">Call dropped</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
     <string name="audio_mode_speaker">Speaker</string>
-    <string name="audio_mode_chat_only">Chat only</string>
+    <string name="call_chat">Chat</string>
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>

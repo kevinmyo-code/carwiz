@@ -37,6 +37,7 @@ fun CallScreen(
     onHangUp: () -> Unit,
     modifier: Modifier = Modifier,
     onMute: (Boolean) -> Unit = {},
+    onChat: (Boolean) -> Unit = {},
     onLeave: () -> Unit = {},
     carName: String? = null,
     callTime: () -> String? = { null },
@@ -68,6 +69,7 @@ fun CallScreen(
         CallKeys(
             state = state,
             onSwitch = onSwitch,
+            onChat = onChat,
             onMute = onMute,
             onApp = onLeave,
             photoKey = photoButton,
