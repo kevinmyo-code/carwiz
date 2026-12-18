@@ -29,5 +29,10 @@ module Backend
     config.x.speech_socket_silent_s = 15
     config.x.nhtsa_fetch_threads = 2
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
+    config.x.cartesia_url = "https://api.cartesia.ai"
+    config.x.cartesia_api_key = ENV["CARTESIA_API_KEY"].presence
+    config.x.bedrock_region = "us-east-2"
+    config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
+    config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
   end
 end

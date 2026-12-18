@@ -105,6 +105,9 @@ jobs:
           VIN_HASH_KEY: ${{ secrets.VIN_HASH_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FEEDBACK_READ_KEY: ${{ secrets.FEEDBACK_READ_KEY }}
+          CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+          BEDROCK_TOKEN_ACCESS_KEY_ID: ${{ secrets.BEDROCK_TOKEN_ACCESS_KEY_ID }}
+          BEDROCK_TOKEN_SECRET_ACCESS_KEY: ${{ secrets.BEDROCK_TOKEN_SECRET_ACCESS_KEY }}
           DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
         run: |
           jq --null-input '{backend: {
@@ -117,7 +120,7 @@ jobs:
               VIN_HASH_KEY: env.VIN_HASH_KEY,
               GEMINI_API_KEY: env.GEMINI_API_KEY,
               RAILS_MAX_THREADS: "16"
-            } + (if (env.FEEDBACK_READ_KEY // "") == "" then {} else {FEEDBACK_READ_KEY: env.FEEDBACK_READ_KEY} end)),
+            } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "CARTESIA_API_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY")) | select(.value != "")] | from_entries)),
             ports: {"3000": "HTTP"}
           }}' > "$RUNNER_TEMP/containers.json"
           started=$(date +%s)
