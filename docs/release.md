@@ -4,11 +4,9 @@ The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto and 
 
 The workflow runs only when you start it. It reads four repository secrets and one repository variable. Commit none of the values on this page. The upload keystore and its passwords go only into GitHub secrets and your password manager.
 
-## Settle the package id first
+## The package id is permanent
 
-Google Play says that package names are unique and permanent, and that they cannot be deleted or reused. So the first bundle that you upload fixes the application id of that app in Play Console. An upload to the internal testing track counts. The id is still the placeholder `app.otto`, and the package id is an [open decision](open-decisions.md#decide-before-launch).
-
-The id is `otto.applicationId` in `gradle.properties`. Change that one line when the decision is made, and before the first upload. The `namespace` in `androidApp/build.gradle.kts` is the Kotlin package of the source code. It does not need to change with the application id.
+Google Play says that package names are unique and permanent, and that they cannot be deleted or reused. So the first bundle that you upload fixes the application id of that app in Play Console. An upload to the internal testing track counts. The id is `com.kevinmyo.otto`, set by `otto.applicationId` in `gradle.properties`. Creating the app in Play Console with that id also registers it for Android developer verification. The `namespace` in `androidApp/build.gradle.kts` is the Kotlin package of the source code. It does not need to change with the application id.
 
 ## What Play App Signing means for the upload key
 
