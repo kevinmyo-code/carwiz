@@ -189,6 +189,10 @@ class ModelAndTools(
         cards.heard(heardChars)
     }
 
+    override fun played(turn: ModelMessage.FromUser, heardChars: Int) {
+        if (turn === answering) cards.heard(heardChars)
+    }
+
     private fun heardConversation(): List<ModelMessage> {
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->

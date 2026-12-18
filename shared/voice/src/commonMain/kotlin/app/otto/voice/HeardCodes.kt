@@ -2,7 +2,7 @@ package app.otto.voice
 
 internal data class HeardCodes(
     private val said: List<SaidWords> = emptyList(),
-    private val heard: Int? = null,
+    private val heard: Int = 0,
     private val added: Set<String> = emptySet(),
 ) {
     fun said(deck: CardDeck, words: String, from: Int, on: CarOnCall): Pair<CardDeck, HeardCodes> {
@@ -25,7 +25,7 @@ internal data class HeardCodes(
     }
 
     data class SaidWords(val words: String, val from: Int, val on: CarOnCall, val shown: List<CarCode> = emptyList()) {
-        fun heardPart(chars: Int?): String = if (chars == null) words else words.take((chars - from).coerceIn(0, words.length))
+        fun heardPart(chars: Int): String = words.take((chars - from).coerceIn(0, words.length))
     }
 
     companion object {
