@@ -11,7 +11,7 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 ## Get started
 
 1. Install Otto from `<install link>`.
-2. Open **Settings** and turn on **Test voice: Gemini on Vertex + Cartesia**.
+2. Open **Settings** and turn on **Test voice: Cartesia from this phone**. Keep the brain on **Gemini on Vertex** unless Kevin asks you to try **Gemma on Bedrock**.
 3. Tap **Call Otto** and talk the way you would to a friend who knows cars.
 
 ## Limits
