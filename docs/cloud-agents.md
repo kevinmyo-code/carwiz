@@ -60,9 +60,16 @@ The repository is public, so anything committed is readable by anyone. Never com
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
 
-## Keep Gemini test spend low
+## Ask before any paid run
 
-Each gate or simulation run is billed to the owner's Gemini key. Do not run the gates or the simulations for each pull request. Run them in bulk about every two days, on `dev`. The owner ruled this on 2026-12-17. The runner's spend cap and the costs are in [the gates cost rule](../tools/gates/README.md#cost).
+Gemini, Bedrock, Vertex, and Cartesia bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
+
+- Ask the owner first. Name the run, what it checks, and its estimated cost in US dollars.
+- Start it only after he says yes. His yes covers that run, not the next one. A request from another agent is not his approval.
+- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls`. Without the flag each runner stops before it reads a key. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
+- Never run the gates or the simulations for each pull request. A batch over what landed on `dev` needs his approval too.
+
+The per-run costs and the spend caps are in [the gates cost rule](../tools/gates/README.md#cost).
 
 ## Guards that do not depend on the session
 

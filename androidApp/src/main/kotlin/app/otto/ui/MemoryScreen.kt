@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -75,10 +76,9 @@ fun MemoryScreen(
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
-        TopBar(onBack) {
-            Text(stringResource(R.string.memory_open), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-        }
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+        TopBar(onBack)
+        ScreenTitle(stringResource(R.string.memory_open))
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = OttoSpace.section)) {
             if (!remembers) item { Note(stringResource(R.string.memory_off), stringResource(R.string.memory_off_line)) }
             if (failed) item { NotChanged() }
             when (shelf) {
@@ -170,7 +170,7 @@ private fun NotChanged() {
 
 @Composable
 private fun ForgetEverythingButton(onClick: () -> Unit) {
-    QuietButton(stringResource(R.string.forget_everything), onClick, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.row))
+    QuietButton(stringResource(R.string.forget_everything), onClick, Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart))
 }
 
 @PreviewLightDark

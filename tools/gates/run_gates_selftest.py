@@ -74,10 +74,13 @@ def workspace(url: str, gates: dict) -> tuple[Path, Path, Path]:
     return bodies, cases, props
 
 
-def run(argv: list[str], bodies: Path, cases: Path) -> tuple[int, str]:
+def run(argv: list[str], bodies: Path, cases: Path, approved: bool = True) -> tuple[int, str]:
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-        code = run_gates.main(argv, bodies=bodies, cases=cases)
+        try:
+            code = run_gates.main(argv + (["--confirm-spend"] if approved else []), bodies=bodies, cases=cases)
+        except SystemExit as e:
+            code = e.code
     return code, out.getvalue()
 
 
@@ -177,6 +180,14 @@ def check_setup_problems_stop_in_one_line(fail, url):
     code, out = run(["--properties", str(props)], bodies, cases)
     if code != 2 or "reply_contains" not in out:
         fail(f"an unknown expectation gave exit {code}: {out}")
+
+
+def check_no_request_without_the_spend_flag(fail, url):
+    bodies, cases, props = workspace(url, {"G3": GATES["G3"]})
+    Gemini.seen.clear()
+    code, out = run(["--properties", str(props)], bodies, cases, approved=False)
+    if code != 2 or Gemini.seen or "--confirm-spend" not in out:
+        fail(f"a run without --confirm-spend was not refused before any request (exit {code}, {len(Gemini.seen)} requests): {out}")
 
 
 def check_min_passes_sets_the_threshold(fail, url):
@@ -281,7 +292,7 @@ def main() -> int:
     failures = []
     checks = [check_a_run_prints_each_result_and_the_summary, check_the_key_is_never_printed,
               check_replayed_calls_get_the_skip_signature, check_only_https_carries_the_key,
-              check_setup_problems_stop_in_one_line, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
+              check_setup_problems_stop_in_one_line, check_no_request_without_the_spend_flag, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
               check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
               check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run]
     for check in checks:

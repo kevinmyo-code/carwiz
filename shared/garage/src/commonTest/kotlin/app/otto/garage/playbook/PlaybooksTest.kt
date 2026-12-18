@@ -79,6 +79,17 @@ class PlaybooksTest {
     }
 
     @Test
+    fun knockSensorCircuitCodesShareAPlaybookApartFromTheRangeCodesAndNoneHasATest() {
+        val circuit = assertNotNull(Playbooks.of(code("P0325")))
+        val range = assertNotNull(Playbooks.of(code("P0326")))
+        listOf("P0327", "P0328", "P0329", "P0330", "P0332", "P0333", "P0334").forEach { assertEquals(circuit, Playbooks.of(code(it)), it) }
+        assertEquals(range, Playbooks.of(code("P0331")))
+        assertTrue(circuit != range)
+        assertNull(circuit.test)
+        assertNull(range.test)
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
         assertNull(Playbooks.of(code("P0500")))
     }

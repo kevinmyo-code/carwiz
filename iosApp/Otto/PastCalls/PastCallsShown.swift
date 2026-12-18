@@ -18,7 +18,11 @@ struct PastCallsShown {
         let source: PastCallView?
 
         var line: String {
-            [started, car, length].compactMap { $0 }.joined(separator: PastCallsShown.apart)
+            [started, carAndLength].joined(separator: PastCallsShown.apart)
+        }
+
+        var carAndLength: String {
+            [car, length].compactMap { $0 }.joined(separator: PastCallsShown.apart)
         }
 
         var title: String {
