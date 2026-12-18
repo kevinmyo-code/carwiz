@@ -19,6 +19,7 @@ struct CallShown {
         let id: Int
         let fromOtto: Bool
         let text: String
+        var photo: Photo? = nil
     }
 
     let word: String
@@ -80,13 +81,11 @@ extension CallShown {
         word = look.0
         motion = look.1
         lines = view.lines.enumerated().map { index, line in
-            Line(id: index, fromOtto: line.fromOtto, text: line.photo ? CallShown.photoSent : line.text)
+            Line(id: index, fromOtto: line.fromOtto, text: line.photo == nil ? line.text : CallWords.photoSent, photo: line.photo)
         }
         deck = ShownDeck(view: view.deck)
         stopped = view.stop.map(CallWords.stopped)
     }
-
-    private static let photoSent = "Photo sent to Otto"
 
     private static func look(_ state: CallState) -> (String, MeterMotion) {
         switch state {
