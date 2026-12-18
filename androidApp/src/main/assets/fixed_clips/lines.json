@@ -65,7 +65,6 @@
     {"kind": "Ack", "words": "Okay, yeah."},
     {"kind": "QuestionAck", "words": "Hmm."},
     {"kind": "QuestionAck", "words": "Let's see."},
-    {"kind": "QuestionAck", "words": "Okay, so."},
     {"kind": "QuestionAck", "words": "Hmm, okay."},
     {"kind": "QuestionAck", "words": "Ah, okay."},
     {"kind": "Apology", "words": "Sorry, I lost you there. Say that again?"},
