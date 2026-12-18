@@ -83,21 +83,27 @@ class GarageViewModel(
         viewModelScope.launch {
             saved.update { it.delete(id) }
             if (!memory.forgetCar(id)) carNotForgotten.value = ++forgetsFailed
-            carPhotos.remove(id)
+            photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) }
         }
     }
 
     fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
+        photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }
+    }
+
+    fun removePhoto(car: CarId) = editPhotos {
+        photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(car) }
+    }
+
+    private suspend fun photoAttempt(trouble: CarPhotoTrouble, work: suspend () -> Unit) {
         try {
-            carPhotos.save(car, read())
+            work()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            photoFailed(CarPhotoTrouble.NotSaved)
+            photoFailed(trouble)
         }
     }
-
-    fun removePhoto(car: CarId) = editPhotos { carPhotos.remove(car) }
 
     fun photoFailed(trouble: CarPhotoTrouble) {
         photoTrouble.value = CarPhotoNotice(trouble, ++photoTroubles)
