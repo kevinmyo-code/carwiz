@@ -26,13 +26,27 @@
     </plurals>
 
     <string name="add_car_title">Add a car</string>
+    <string name="add_car_bar">New car</string>
+    <string name="add_car_by_hand">Added by hand</string>
+    <string name="add_car_needs">Otto still needs</string>
+    <string name="add_car_leave_empty">Leave any empty</string>
+    <string name="car_added">Car added</string>
     <string name="back">Back</string>
     <string name="car_name">Name</string>
-    <string name="car_name_hint">Mum\'s Corolla</string>
-    <string name="vin">VIN</string>
-    <string name="vin_help">Plug in the adapter and scan, and Otto reads the VIN. Or type the 17 characters from the windscreen.</string>
+    <string name="car_name_optional">Name, optional</string>
+    <string name="car_name_help">What you call the car. Otto uses it on calls.</string>
+    <string name="vin_optional">VIN, optional</string>
+    <string name="vin_help">17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives.</string>
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
-    <string name="save_car">Save to garage</string>
+    <string name="make_help">Who built it. For example, Subaru.</string>
+    <string name="model_help">For example, Outback.</string>
+    <string name="year_help">The model year.</string>
+    <string name="year_wrong">Type the model year, such as 2016.</string>
+    <string name="engine_help">For example, 2.5 L. It is on the engine cover or in the handbook.</string>
+    <string name="engine_wrong">Type the size in litres, such as 2.5.</string>
+    <string name="engine_unit">L</string>
+    <string name="fuel_type">Fuel type</string>
+    <string name="odometer_wrong">Type the reading as a whole number.</string>
 
     <string name="rename">Rename</string>
     <string name="rename_title">Rename the car</string>
