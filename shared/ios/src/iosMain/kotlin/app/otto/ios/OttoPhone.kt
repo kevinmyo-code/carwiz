@@ -23,7 +23,7 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CallMemory
 import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
-import app.otto.voice.ClipPicker
+import app.otto.voice.ClipSets
 import app.otto.voice.CurrentCall
 import app.otto.voice.DirectBrain
 import app.otto.voice.DistillJob
@@ -80,8 +80,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
-    private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
+    private val clipSets by lazy { ClipSets({ FixedClips.load(BundleClipFiles(it), log) }, Random.Default) }
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
@@ -174,9 +173,11 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     }
 
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
+        val vendors = vendors()
+        val clips = clipSets.of(vendors.clips)
         val graph = CallAudioGraph(log)
-        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
+        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, clips.sounds), AvAudioRouting(log))
+        return OttoCall(mode, audio, vendors, clips.picker, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
     }
 
     private fun storedMemory(): CallMemory? {

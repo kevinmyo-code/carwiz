@@ -53,7 +53,7 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
         private const val PING_EVERY_S = 20L
 
         fun vendors(brain: DirectBrain): String =
-            "voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini"
+            "voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=sonic"
 
         private fun modelOf(brain: DirectBrain): String = when (brain) {
             DirectBrain.GeminiOnVertex -> GeminiTextRequest.MODEL

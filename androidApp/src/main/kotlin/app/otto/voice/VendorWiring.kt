@@ -140,7 +140,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directBrain: () 
         if (route is GeminiRoute.ViaBackend && brain != null) {
             log.write(DirectVoice.vendors(brain))
             val direct = directVoice(context, route)
-            return voices(direct.speechToText(log, background), direct.model(brain, log), direct.textToSpeech(log), consultant, feedback, turnModels, direct.talkLedger(log, background))
+            return voices(direct.speechToText(log, background), direct.model(brain, log), direct.textToSpeech(log), consultant, feedback, turnModels, direct.talkLedger(log, background), ClipSet.Sonic)
         }
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)
@@ -157,6 +157,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directBrain: () 
         feedback: FeedbackBox,
         turnModels: TurnModels<OrtSession>,
         talkLedger: TalkLedger? = null,
+        clips: ClipSet = ClipSet.Gemini,
     ) = VoiceVendors(
         speechToText = speechToText,
         model = model,
@@ -166,10 +167,11 @@ class VendorWiring(private val route: GeminiRoute?, private val directBrain: () 
         consultant = consultant,
         feedback = feedback,
         talkLedger = talkLedger,
+        clips = clips,
     )
 
-    fun fixedClips(context: Context, log: VoiceLog): FixedClips =
-        FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
+    fun fixedClips(context: Context, set: ClipSet, log: VoiceLog): FixedClips =
+        FixedClips.load({ name -> context.assets.open(set.path(name)).use { it.readBytes() } }, log)
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller = when (route) {
         null -> CallDistiller { _, _ -> Distilled.Retry(NO_ROUTE) }
