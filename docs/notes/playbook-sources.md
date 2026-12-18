@@ -861,3 +861,164 @@ Sources: https://attachments.priuschat.com/attachment-files/2022/09/227631_2010_
 - Cause lists on AN pages mix circuit and performance causes, such as an air filter for P0113. The circuit playbooks follow the Toyota trouble areas and aa1car instead.
 - Cost conflicts: ECT sensor 400 to 500 (AN) against 499 to 585 (RPE). TPS 185 to 258 (RPE) against 150 to 710 (AN). The TPS range rises to a throttle body, 623 to 766, on cars where the sensor is part of it, which is an inference from the Toyota pages and KBB.
 - No fetched page gives a P0125 cost.
+
+## Cam timing and position sensor codes
+
+Fetched on 2026-12-18. These codes cover the variable valve timing system on bank 1, P0010 to P0017, the crankshaft position sensor, P0335 to P0339, and the camshaft position sensor, P0340 to P0344. YM P0011 calls the "A" camshaft the intake camshaft. The bank 2 codes, P0018 to P0025, are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" only where a page says so.
+
+More short names:
+
+- OR = O'Reilly Auto Parts how-to page, `https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0011-p0014`
+- SAM = Samarins code page, `https://www.samarins.com/diagnose/<code>.html`
+- MB = MechanicBase code page, `https://mechanicbase.com/trouble-code/<code>/`
+
+### AC. P0010 and P0013 camshaft actuator circuit
+
+Causes, ranked:
+
+1. A failed VVT solenoid, also called the oil control valve. KBB P0010 calls it "the most common cause". AN P0010 lists it first.
+2. Wiring and connectors at the solenoid (AN, KBB).
+3. Oil sludge or contaminated oil that blocks the solenoid's screen (AN, KBB, YM P0010). YM says sludge "is very common for this fault code". KBB says low oil can stop oil from reaching the actuator.
+4. The ECM, which AN calls rare for its software.
+
+AN and YM also list timing chain or belt problems and crank or cam sensor faults. The playbook leaves them out of the circuit code, because a circuit code reports an electrical fault in the solenoid's circuit. YM's P0010 page describes the code as a mechanical timing mismatch, which reads as P0016, so the playbook follows AN and KBB.
+
+First steps: inspect the solenoid's wiring and connector, check for sludge, then measure the solenoid's resistance against the service manual (AN, KBB). No fetched page gives a resistance figure.
+
+Cost (USD), from AN P0010, parts and labor: wiring 100 to 500, VVT solenoid 370 to 440, timing chain or belt 400 to 2,700, ECM and software 1,000 to 2,400. Settled range: 100 to 500, for wiring or a solenoid.
+
+### AD. P0011, P0012, P0014 and P0015 cam timing over-advanced or over-retarded
+
+These four codes share one playbook. P0011 and P0012 are the "A" camshaft, and P0014 and P0015 the "B" camshaft. The fetched pages give the same causes for each.
+
+Causes, ranked:
+
+1. A VVT solenoid that sticks or has a clogged screen or passages. RP P0014 lists it first. YM P0011 and YM P0012 list it first among the parts.
+2. Low or dirty oil, or the wrong viscosity. OR lists "low or dirty engine oil" first and "oil of the wrong viscosity" second. RP P0014 lists low oil second and oil that does not meet the maker's requirements fourth. YM P0011 says oil that is too thick clogs the passages. AN P0011 lists thick, dirty or low oil.
+3. A cam phaser that is stuck or worn (RP P0014, YM P0011, YM P0012, AN P0011, and OR for P0014).
+4. A stretched timing chain or a weak tensioner (RP P0014, OR, AN P0011).
+5. A cam or crank sensor, wiring, or the PCM (AN P0011).
+
+The sources do not rank oil above the solenoid by frequency. Oil is the cheapest check, so the fix starts with it, which OR, YM and AN all say to do.
+
+First steps: check that the oil is full, clean and of the right viscosity, and change it if not (OR, YM, AN). Clear the code and road test. Command the solenoid on and off and watch the cam timing change (YM P0012). Check the timing chain for jumped timing (YM P0012).
+
+Cost (USD), from AN P0011:
+
+| Item | Range |
+| --- | --- |
+| Oil and filter change | 40 to 200 |
+| Wiring repair | 50 to 550 |
+| Cam sensor | 185 to 320 |
+| VVT solenoid | 370 to 440 |
+| Cam phaser | 760 to 880 |
+| Timing belt | 400 to 1,100 |
+| Timing chain | 1,600 to 1,950 |
+| PCM update or replacement | 250 to 2,500 |
+
+Settled range: 30 to 1,950, from an oil change to a timing chain. The low end is AN P0016's 30 to 50 oil change.
+
+### AE. P0016 and P0017 crankshaft and camshaft correlation
+
+P0017 is the "B" camshaft. No page was fetched for P0017, so it follows P0016.
+
+Causes, ranked:
+
+1. A stretched timing chain or belt, or one that jumped teeth. AN P0016 lists both first. RP P0016 lists "the engine is not timing correctly" and "worn timing chain".
+2. A VVT solenoid or phaser fault. RP P0016 lists the solenoid first and the actuator fifth. AN lists the phaser and the solenoid's filter.
+3. Low, dirty or wrong-grade oil (RP second and fourth, AN).
+4. A crank or cam sensor, or its wiring (AN).
+5. A reluctor ring that slipped, or a broken tone ring, on the crankshaft or camshaft (AN).
+
+First steps, from AN P0016: inspect the wiring, the sensors and the oil control valve. Confirm that the oil is full, clean and the right viscosity. Read the freeze frame, clear the code and road test. Command the oil control valve and watch the cam sensor report the change. AN lists timing chain noise and a hard start or no start among the symptoms. SAM P0341 names a rattle as a sign of a stretched chain.
+
+Cost (USD), from AN P0016: 30 to 50 for an oil change, and 200 to 1,000 for a timing chain, belt or tensioner. AN P0011 gives 1,600 to 1,950 for a timing chain. Settled range: 30 to 1,950, shared with section AD.
+
+### AF. P0335 to P0339 crankshaft position sensor
+
+The circuit, low, high and intermittent codes, P0335, P0337, P0338 and P0339, share one playbook. P0336, range or performance, has its own. Pages for P0335 and P0336 gave code-specific content. The other circuit codes follow P0335. That is an inference.
+
+Causes for P0335, ranked:
+
+1. The crankshaft position sensor. AN calls it the "most common issue". YM says "the most common cause of P0335 is the crankshaft position sensor."
+2. Wiring and the connector (AN, YM).
+3. A damaged reluctor ring or signal plate, or a torn harmonic balancer (AN, YM).
+4. A broken timing belt or chain (AN, YM).
+5. The PCM (AN, YM).
+
+Causes for P0336: YM lists, in page order, a broken or worn reluctor wheel, magnet shavings stuck on the sensor or the wheel, burned or shorted wiring, a shorted harness, a broken or corroded connector, misfires, the crank sensor, the cam sensor, and the ECM. MB lists the crank sensor, the cam sensor, the connector, the reluctor ring, a short, timing out of range, and the ECM. YM says the most common mistake is replacing the crank sensor without checking the rest, and says to check the gap between the sensor and the reluctor wheel. The playbook puts the sensor first, as MB does and as both P0335 pages rank it.
+
+No start: YM P0335 says "some vehicles may not start at all". YM P0336 says the car may not start, and may stall or backfire. AN P0335 lists difficulty starting and stalling. RP P0335 rates the code urgent. YM P0335 says a car with drivability problems "should not be driven until it is repaired."
+
+First steps, from AN P0335: crank the engine and check for an rpm signal, which "should typically be between 100 and 500 RPM". Check the connector and wiring, the reluctor ring, the timing belt or chain, and the harmonic balancer. A Hall-effect sensor should read 5 to 13 V, and a variable reluctance sensor about 200 to 2,000 ohms.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Crank sensor replacement | 230 to 335 (labor 144 to 211, parts 86 to 124) | RPE |
+| Crank sensor replacement | 200 to 400 | AN P0335 |
+| Crank sensor replacement | 175 to 350 | MB P0336 |
+| Wiring repair | 100 to 1,500 | AN P0335 |
+| Harmonic balancer | 420 to 470 | AN P0335 |
+| Timing belt | 400 to 1,100 | AN P0335 |
+| Reluctor ring | 1,800 to 2,800 (AN), 750 to 2,500 (MB) | AN P0335, MB P0336 |
+| ECM | 700 to 2,000 | AN P0335 |
+
+Settled range: 100 to 400, for wiring or a sensor. A reluctor ring, a timing belt or the ECM costs more and sits outside the range.
+
+### AG. P0340 to P0344 camshaft position sensor
+
+The circuit, low, high and intermittent codes, P0340, P0342, P0343 and P0344, share one playbook. P0341, range or performance, has its own. The low, high and intermittent codes follow P0340. That is an inference.
+
+Causes for P0340, ranked:
+
+1. The cam sensor. KBB says "the most common cause is a failing or a defective camshaft position sensor." AN lists it first under "the most common causes".
+2. Wiring and the connector (AN, YM, KBB). YM lists them first and calls skipping the wiring check "the most common mistake".
+3. The crank sensor (AN, YM).
+4. Timing belt or chain problems (KBB, and AN's step to inspect the belt and tensioner).
+5. The PCM (AN, YM, KBB).
+
+AN also lists the crank reluctor wheel and incompatible aftermarket sensors.
+
+Causes for P0341, in AN page order: wiring, the sensor, the reluctor wheel, a stretched chain or belt or a worn tensioner, ignition interference, VVT faults, a vacuum leak, and the ECM, called rare. SAM lists the sensor, a badly fitted sensor, the reluctor wheel, debris between the sensor and the wheel, wiring, timing that jumped a tooth or a stretched chain or belt, the VVT system, and ignition interference. AN says long cranking on a low battery can set P0341. The playbook puts the sensor first, as SAM and the P0340 pages do, and leaves out the vacuum leak, which only AN names.
+
+No start: KBB P0340 lists hard starts or not starting at all, and stalling. AN P0340 lists cranking without starting. YM P0340 says the vehicle may not start and calls the code serious. AN P0341 lists hard starts or no start.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Cam sensor replacement | 224 to 326 (labor 107 to 157, parts 117 to 169) | RPE |
+| Cam sensor replacement | 185 to 320 | AN P0340, P0341 |
+| Cam sensor replacement | 200 to 450 | MB P0336 |
+| Belt tensioner | 250 to 300 | AN P0341 |
+| Timing belt | 400 to 1,100 | AN P0340 |
+| Timing chain | 1,600 to 1,950 | AN P0341 |
+| ECM | 900 to 2,200 (AN P0340), 800 to 1,500 (AN P0341) | AN |
+
+Settled range: 100 to 450, for wiring or a sensor. The 100 low end is the wiring repair figure from AN P0010 and AN P0335.
+
+### AH. Why these codes have no live test
+
+Generic service 01 has no PID for cam timing, cam phaser angle, or the crank or cam sensor signal. The CSS Electronics PID table lists none. PID 0x0E is spark timing advance, not cam timing. Without a cam timing value, no live test can give a verdict on P0010 to P0017.
+
+The crank sensor feeds engine speed, PID 0x0C. A running engine with a steady rpm reading does not clear an intermittent fault. AN P0335 gives a cranking check of 100 to 500 rpm. The app does not use it for these reasons:
+
+- A car that cranks but does not start may report 0 rpm for reasons other than the sensor, and the app cannot tell those apart.
+- Every `LiveTest` needs a coolant reading and a running engine held in an rpm band.
+- The app samples each value about once a second, which is too slow for a few seconds of cranking.
+
+These reasons are inferred, not sourced.
+
+Sources: https://repairpal.com/OBD-II-Code-P0014, https://repairpal.com/OBD-II-Code-P0016, https://repairpal.com/obd-ii-code-p0335, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0010/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0011/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0016, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0335, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0340, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0341, https://yourmechanic.com/article/p0010-obd-ii-trouble-code-a-camshaft-position-actuator-circuit-bank-1-by-paul-lancette, https://www.yourmechanic.com/article/p0011-obd-ii-trouble-code-camshaft-position-a-timing-over-advanced-or-system-performance-bank-1-by-jay-safford, https://yourmechanic.com/article/p0012-obd-ii-trouble-code-camshaft-position-a-timing-over-retarded-bank-1-by-jay-safford, https://www.yourmechanic.com/article/p0335-obd-ii-trouble-code-crankshaft-position-sensor-a-circuit-malfunction-by-spencer-clayton, https://www.yourmechanic.com/article/p0336-obd-ii-trouble-code-crankshaft-position-sensor-a-circuit-range-performance-by-jamahl-walker, https://www.yourmechanic.com/article/p0340-obd-ii-trouble-code-camshaft-position-sensor-circuit-malfunction-by-jamahl-walker, https://www.kbb.com/obd-ii/p0010/, https://www.kbb.com/obd-ii/p0340/, https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0011-p0014, https://www.samarins.com/diagnose/p0341.html, https://mechanicbase.com/trouble-code/p0336/, https://repairpal.com/estimator/camshaft-position-sensor-replacement-cost, https://repairpal.com/estimator/crankshaft-position-sensor-replacement-cost, https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979
+
+### Uncertain for cam timing and position sensor codes
+
+- RP pages for P0011, P0335, P0340 and P0341 had no causes or costs. Only RP P0014 and P0016 listed causes.
+- No page was fetched for P0013, P0015, P0017, P0337, P0338, P0339, P0342, P0343 or P0344. They follow their sibling codes by circuit type or by camshaft.
+- Cause lists are in page order, not ranked by frequency, except where a page says "most common". No source ranks oil by frequency for P0011 or P0016, so oil is listed second and third. The fix still starts with the oil check, because it is the cheapest step.
+- The 30 to 1,950 range for P0011 to P0017 is wide, because a timing chain is a listed cause. AN gives two timing chain figures: 200 to 1,000 (P0016, with the belt and tensioner) and 1,600 to 1,950 (P0011, P0335, P0341).
+- Cam sensor cost conflicts: 185 to 320 (AN), 224 to 326 (RPE), 200 to 450 (MB). Crank sensor: 175 to 350 (MB), 200 to 400 (AN), 230 to 335 (RPE).
+- The VVT solenoid resistance figure is in each maker's service manual. No fetched page gives one.
+- The AN P0335 Hall-effect and reluctance figures are general. The playbook does not use them.
