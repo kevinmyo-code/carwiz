@@ -1,0 +1,12 @@
+package app.otto.ui
+
+import androidx.annotation.StringRes
+import app.otto.R
+
+enum class CarPhotoTrouble(@StringRes val text: Int) {
+    NotSaved(R.string.car_photo_not_saved),
+    NotRemoved(R.string.car_photo_not_removed),
+    NoPhotoApp(R.string.call_photo_no_app),
+}
+
+data class CarPhotoNotice(val trouble: CarPhotoTrouble, val number: Long)

@@ -2,10 +2,14 @@ import SwiftUI
 
 struct CarDetailsSection: View {
     let about: AboutCar
+    let photo: CarPhoto?
+    let onPhoto: (PhotoPick) -> Void
+    let onRemovePhoto: () -> Void
     let onRename: () -> Void
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded == nil ? nil : AboutCarWords.notAsked) {
+            CarPhotoControls(photo: photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
             if let reading = about.odometer {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !found.isEmpty)

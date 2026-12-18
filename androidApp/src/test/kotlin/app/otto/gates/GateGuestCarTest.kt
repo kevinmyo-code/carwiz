@@ -22,7 +22,7 @@ class GateGuestCarTest {
 
     @Test
     fun aSwitchInTheHistoryIsAnsweredByTheAppAndPutsTheGuestCarInTheFacts() {
-        val history = """"history": [{"user": "This is about my friend's Pacifica."}, $friendsCar, {"otto": "Got it."}]"""
+        val history = """"history": [{"user": "This is about my friend's 2019 Pacifica."}, $friendsCar, {"otto": "Got it."}]"""
         val texts = texts(GateBody.of(case(history)))
         val facts = texts.first()
         assertTrue("Guest car (a friend's car, not in the garage): 2019 Chrysler Pacifica, as the user said; no scans." in facts, facts)
