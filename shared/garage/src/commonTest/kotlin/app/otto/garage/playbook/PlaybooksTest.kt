@@ -35,6 +35,11 @@ class PlaybooksTest {
     }
 
     @Test
+    fun egrCodesHaveAPlaybookWithNoLiveTest() {
+        (400..409).map { "P0$it" }.forEach { assertNull(Playbooks.of(code(it))?.test, it); assertTrue(Playbooks.of(code(it)) != null, it) }
+    }
+
+    @Test
     fun evapCodesHaveAPlaybookWithNoLiveTest() {
         (440..457).map { "P0$it" }.filter { it != "P0454" }.forEach { assertNull(Playbooks.of(code(it))?.test, it); assertTrue(Playbooks.of(code(it)) != null, it) }
     }
