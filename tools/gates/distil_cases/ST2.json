@@ -1,0 +1,23 @@
+{
+  "name": "ST2",
+  "about": "Asking to be walked through one step at a time is step_by_step.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "How do I check my transmission fluid?"
+    },
+    {
+      "otto": "On your Accord, warm the car up, park on level ground, and check the dipstick."
+    },
+    {
+      "user": "Can you go one step at a time? I need it step by step or I'll get lost."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "answer_style": "step_by_step"
+    }
+  },
+  "min_passes": 2
+}

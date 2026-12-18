@@ -15,6 +15,8 @@ internal object MemoryFacts {
         "- Your notes from earlier calls could not be read. If the user asks what you remember, say you cannot see your notes " +
             "right now. Never guess what they said before."
 
+    const val PROFILE_FIT = "Fit how much you explain and what you suggest to it."
+
     fun lines(recall: Recall, car: CarId?, zone: TimeZone): List<String> = when (recall) {
         Recall.Off -> emptyList()
         Recall.Unreadable -> listOf(UNREADABLE)
@@ -22,13 +24,17 @@ internal object MemoryFacts {
     }
 
     private fun known(recall: Recall.Known, car: CarRecall?, zone: TimeZone): List<String> {
-        val lines = recall.user.map { "- User: ${it.text}" } +
+        val lines = listOfNotNull(profile(recall.profile)) +
+            recall.user.map { "- User: ${it.text}" } +
             car?.facts.orEmpty().map { "- Car: ${it.text}" } +
             car?.issues.orEmpty().map { "- Open issue (${CalendarDay.onPhone(it.lastMentioned, zone)}): ${it.text}" } +
             car?.lastCalls.orEmpty().map { "- Call ${CalendarDay.onPhone(it.call, zone)}: ${it.text}" } +
             listOfNotNull(unread(recall, zone))
         return if (lines.isEmpty()) emptyList() else listOf(GUIDE) + lines
     }
+
+    private fun profile(answers: List<ProfileAnswer>): String? =
+        answers.takeIf { it.isNotEmpty() }?.let { known -> "- Profile: ${known.joinToString("; ") { it.words }}. $PROFILE_FIT" }
 
     private fun unread(recall: Recall.Known, zone: TimeZone): String? {
         val newest = recall.unread.maxOrNull() ?: return null

@@ -78,7 +78,7 @@ class DistillJobTest {
             Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.AboutUser, "Drives the highway to work"))),
             Distilled.Changes("Asked about brakes", emptyList()),
         )
-        val job = job(CallDistiller { call, known -> answers.distill(call, known).also { carsInGarage = emptySet() } })
+        val job = job(CallDistiller { call, known, profile -> answers.distill(call, known, profile).also { carsInGarage = emptySet() } })
         job.run()
         assertEquals(listOf(shake), answers.asked.map { it.first })
         assertEquals(MemoryStore.Empty.copy(ledger = ledger()), book.kept())
@@ -102,6 +102,13 @@ class DistillJobTest {
         val distiller = FakeCallDistiller(Distilled.Changes("Note", listOf(MemoryChange.Learn(MemoryKind.AboutUser, "Drives at night"))), Distilled.Changes("Note", emptyList()))
         job(distiller).run()
         assertEquals(listOf("Drives at night"), distiller.asked[1].second.map { it.text })
+    }
+
+    @Test
+    fun theSecondCallIsToldTheProfileTheFirstOneSet() = runTest {
+        val distiller = FakeCallDistiller(Distilled.Changes("Note", emptyList(), profile = listOf(ProfileChoice.HandTools)), Distilled.Changes("Note", emptyList()))
+        job(distiller).run()
+        assertEquals(listOf(emptyList(), listOf(ProfileChoice.HandTools)), distiller.profiles)
     }
 
     @Test
@@ -132,7 +139,7 @@ class DistillJobTest {
 
     @Test
     fun aDistillerThatThrowsCountsAsAFailure() = runTest {
-        job(distiller = { _, _ -> error("boom") }).run()
+        job(distiller = { _, _, _ -> error("boom") }).run()
         assertEquals(DistillState.Pending(1), ledger()[shake.started])
     }
 
@@ -190,7 +197,7 @@ class DistillJobTest {
 
     @Test
     fun aCallDeletedWhileItsDistilRanIsDroppedAndNotLoggedAsKept() = runTest {
-        val distiller = CallDistiller { call, _ ->
+        val distiller = CallDistiller { call, _, _ ->
             book.skipped(call.started, MemoryStore.CALL_DELETED)
             Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway")))
         }

@@ -33,7 +33,7 @@ class GeminiDistilRequestTest {
     private fun call(lines: List<PastLine>, garageCar: PastCallCar = PastCallCar.Own(gti)) = PastCall(at, "GTI", 3.minutes, lines, garageCar = garageCar)
 
     private fun asked(call: PastCall, known: List<Remembered> = emptyList()): String {
-        val contents = GeminiDistilRequest.body(call, known).getValue("contents").jsonArray.single().jsonObject
+        val contents = GeminiDistilRequest.body(call, known, emptyList()).getValue("contents").jsonArray.single().jsonObject
         return contents.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
     }
 

@@ -83,6 +83,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         val car = when (item) {
             is Forgotten.Learned -> item.memory.car
             is Forgotten.Note -> item.note.car
+            is Forgotten.Profile -> null
         }
         if (car != null && !carKnown(car)) store else store.restored(item)
     }
@@ -110,7 +111,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
             }
             val checked = MemoryGate.check(changes, store.knownFor(car), car)
             outcome = DistilSave.Kept(checked)
-            store.distilled(call, checked.kept, checked.note)
+            store.distilled(call, checked.kept, checked.note, checked.profile)
         }
         return if (saved) outcome else DistilSave.NotSaved
     }

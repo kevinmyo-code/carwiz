@@ -1,17 +1,27 @@
 require "test_helper"
 
 class ConsultsTest < RelayTestCase
-  NEON_PATH = "/v1beta/models/gemini-4-neon:generateContent".freeze
+  OPUS_PATH = "/model/us.anthropic.claude-opus-5-5/converse".freeze
   ANSWER = "It is most likely the cylinder 1 injector. Check the injector connector first.".freeze
+
+  setup do
+    @kept_runtime_url = Rails.configuration.x.bedrock_runtime_url
+    Rails.configuration.x.bedrock_runtime_url = @gemini.url
+  end
+
+  teardown { Rails.configuration.x.bedrock_runtime_url = @kept_runtime_url }
 
   def consult(token, codes: %w[P0301 P0171], car: "Civic", **fields)
     body = { why: "offer_after_codes", question: "Why does it shake at idle?", car:, codes:, facts: "Car: #{car}.\nFreeze frame: idle, cold engine.", **fields }
     relay(Net::HTTP::Post, "/consults", { "Authorization" => token && "Bearer #{token}", "Content-Type" => "application/json" }.compact, body.to_json)
   end
 
-  def neon_answers(text = ANSWER, finish: "STOP", status: 200, usage: nil)
-    parts = [ { text: "Weighing the trims against the misfire.", thought: true }, *([ { text: } ] if text) ]
-    body = { candidates: [ { content: { role: "model", parts: }, finishReason: finish } ], usageMetadata: usage }.compact.to_json
+  def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil)
+    content = [ { reasoningContent: { reasoningText: { text: "Weighing the trims against the misfire.", signature: "c2lnbmVk" } } }, *([ { text: } ] if text) ]
+    bedrock_replies({ output: { message: { role: "assistant", content: } }, stopReason: stop, usage: }.compact.to_json, status:)
+  end
+
+  def bedrock_replies(body, status: 200)
     @gemini.reply do |out|
       out.head(status, "application/json")
       out.chunk(body)
@@ -19,56 +29,75 @@ class ConsultsTest < RelayTestCase
     end
   end
 
-  def neon_requests
+  def opus_requests
     requests = []
     requests << @gemini.requests.pop until @gemini.requests.empty?
     requests
   end
 
+  def signed_again(request)
+    signer = Aws::Sigv4::Signer.new(service: "bedrock", region: "us-east-2", access_key_id: "AKIDCONSULTEXAMPLE", secret_access_key: "test-bedrock-consult-secret")
+    headers = request.headers.slice("content-type", "x-amz-date", "x-amz-content-sha256")
+    signer.sign_request(http_method: request.method, url: "#{@gemini.url}#{request.target}", headers:, body: request.body).headers["authorization"]
+  end
+
+  def without_bedrock_secret
+    kept = Rails.configuration.x.bedrock_consult_secret_access_key
+    Rails.configuration.x.bedrock_consult_secret_access_key = nil
+    yield
+  ensure
+    Rails.configuration.x.bedrock_consult_secret_access_key = kept
+  end
+
   def json(response) = JSON.parse(response.body)
 
-  test "a consult sends the car's facts to gemini-4-neon at low thinking with the key, and answers" do
+  test "a consult sends the car's facts to Claude Opus on Bedrock at low effort, signed with the IAM key, and answers without its reasoning" do
     token = register
-    neon_answers
+    opus_answers
 
     response = consult(token)
 
     assert_equal "201", response.code
     assert_equal({ "answer" => ANSWER, "reused" => false, "consults_today" => 1, "daily_consult_limit" => 3 }, json(response))
-    request = neon_requests.sole
-    assert_equal NEON_PATH, request.target
-    assert_equal "test-gemini-key", request.headers["x-goog-api-key"]
+    request = opus_requests.sole
+    assert_equal [ "POST", OPUS_PATH ], [ request.method, request.target ]
     sent = JSON.parse(request.body)
-    assert_equal "low", sent.dig("generationConfig", "thinkingConfig", "thinkingLevel")
-    assert_operator sent.dig("generationConfig", "maxOutputTokens"), :>=, 8_192
-    text = sent.dig("contents", 0, "parts", 0, "text")
+    assert_equal "low", sent.dig("additionalModelRequestFields", "output_config", "effort")
+    assert_operator sent.dig("inferenceConfig", "maxTokens"), :>=, 8_192
+    assert_includes sent.dig("system", 0, "text"), "master automotive technician"
+    assert_equal "user", sent.dig("messages", 0, "role")
+    text = sent.dig("messages", 0, "content", 0, "text")
     assert_includes text, "Freeze frame: idle, cold engine."
     assert_includes text, "Why does it shake at idle?"
-    assert_not_includes response.body, "test-gemini-key"
+    authorization = request.headers["authorization"]
+    assert_match(%r{\AAWS4-HMAC-SHA256 Credential=AKIDCONSULTEXAMPLE/\d{8}/us-east-2/bedrock/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, }, authorization)
+    assert_equal OpenSSL::Digest::SHA256.hexdigest(request.body), request.headers["x-amz-content-sha256"]
+    assert_equal signed_again(request), authorization
+    [ request.headers.to_s, response.body ].each { assert_not_includes it, "test-bedrock-consult-secret" }
   end
 
-  test "the same codes on the same car reuse the saved answer without calling Gemini or using a consult" do
+  test "the same codes on the same car reuse the saved answer without calling the model or using a consult" do
     token = register
-    neon_answers
+    opus_answers
     consult(token, codes: %w[P0301 P0171])
 
     response = consult(token, codes: %w[P0171 P0301], why: "user_asked", question: "Are you sure?")
 
     assert_equal "200", response.code
     assert_equal({ "answer" => ANSWER, "reused" => true, "consults_today" => 1, "daily_consult_limit" => 3 }, json(response))
-    assert_equal 1, neon_requests.size
+    assert_equal 1, opus_requests.size
   end
 
   test "a saved answer is reused for 7 days and not after" do
     token = register
     travel_to Time.utc(2026, 12, 1, 12)
-    neon_answers
+    opus_answers
     consult(token)
     travel 7.days - 1.minute
     assert_equal true, json(consult(token))["reused"]
 
     travel 2.minutes
-    neon_answers("A fresh look says the vacuum hose.")
+    opus_answers("A fresh look says the vacuum hose.")
     response = consult(token)
 
     assert_equal "201", response.code
@@ -77,14 +106,14 @@ class ConsultsTest < RelayTestCase
 
   test "another car or other codes get a consult of their own" do
     token = register
-    3.times { neon_answers }
+    3.times { opus_answers }
 
     consult(token)
     other_car = consult(token, car: "GTI")
     other_codes = consult(token, codes: %w[P0420])
 
     assert_equal [ "201", "201" ], [ other_car.code, other_codes.code ]
-    assert_equal 3, neon_requests.size
+    assert_equal 3, opus_requests.size
   end
 
   def consult_running(token, codes: %w[P0301 P0171], car: "Civic")
@@ -92,7 +121,7 @@ class ConsultsTest < RelayTestCase
     Install.authenticate(token).consults.create!(findings_hmac: ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: "user_asked", day: Date.current)
   end
 
-  test "a consult already running on the same car and codes answers in progress, with no second slot or Gemini call" do
+  test "a consult already running on the same car and codes answers in progress, with no second slot or model call" do
     token = register
     consult_running(token)
 
@@ -100,14 +129,14 @@ class ConsultsTest < RelayTestCase
 
     assert_equal "409", response.code
     assert_equal({ "in_progress" => true, "consults_today" => 1, "daily_consult_limit" => 3 }, json(response))
-    assert_empty neon_requests
+    assert_empty opus_requests
     assert_equal 1, Install.authenticate(token).consults.count
   end
 
   test "a consult running on other codes does not hold up a new one" do
     token = register
     consult_running(token, codes: %w[P0420])
-    neon_answers
+    opus_answers
 
     assert_equal "201", consult(token).code
   end
@@ -117,7 +146,7 @@ class ConsultsTest < RelayTestCase
     travel_to Time.utc(2026, 12, 1, 12)
     consult_running(token)
     travel Consult::RUNS_FOR + 1.second
-    neon_answers
+    opus_answers
 
     response = consult(token)
 
@@ -130,8 +159,8 @@ class ConsultsTest < RelayTestCase
     travel_to Time.utc(2026, 12, 1, 12)
     consult_running(token, codes: %w[P0420])
     travel Consult::RUNS_FOR + 1.second
-    2.times { |n| neon_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
-    neon_answers
+    2.times { |n| opus_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
+    opus_answers
 
     response = consult(token, codes: %w[P0171])
 
@@ -141,7 +170,7 @@ class ConsultsTest < RelayTestCase
 
   test "a consult still running counts toward the daily cap" do
     token = register
-    2.times { |n| neon_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
+    2.times { |n| opus_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
     consult_running(token, codes: %w[P0420])
 
     response = consult(token, codes: %w[P0171])
@@ -161,30 +190,30 @@ class ConsultsTest < RelayTestCase
 
   test "a consult with no codes is never reused, since its question is the finding" do
     token = register
-    2.times { neon_answers }
+    2.times { opus_answers }
 
     consult(token, codes: [], why: "offer_after_pushback")
     response = consult(token, codes: [], why: "offer_after_pushback")
 
     assert_equal "201", response.code
-    assert_equal 2, neon_requests.size
+    assert_equal 2, opus_requests.size
   end
 
-  test "the fourth consult in a day is refused and never reaches Gemini" do
+  test "the fourth consult in a day is refused and never reaches the model" do
     token = register
-    3.times { neon_answers }
+    3.times { opus_answers }
     %w[P0301 P0420 P0171].each { consult(token, codes: [ it ]) }
 
     response = consult(token, codes: %w[P0300])
 
     assert_equal "429", response.code
     assert_equal({ "consults_today" => 3, "daily_consult_limit" => 3 }, json(response))
-    assert_equal 3, neon_requests.size
+    assert_equal 3, opus_requests.size
   end
 
   test "a saved answer still answers at the daily cap" do
     token = register
-    3.times { neon_answers }
+    3.times { opus_answers }
     %w[P0301 P0420 P0171].each { consult(token, codes: [ it ]) }
 
     response = consult(token, codes: %w[P0420])
@@ -196,17 +225,17 @@ class ConsultsTest < RelayTestCase
   test "the daily cap starts again on a new UTC day" do
     token = register
     travel_to Time.utc(2026, 12, 1, 23)
-    3.times { neon_answers }
+    3.times { opus_answers }
     %w[P0301 P0420 P0171].each { consult(token, codes: [ it ]) }
     travel 2.hours
-    neon_answers
+    opus_answers
 
     assert_equal "201", consult(token, codes: %w[P0300]).code
   end
 
-  test "thinking that uses every output token with no answer is a failure that does not use up a consult" do
+  test "reasoning that uses every output token with no answer is a failure that does not use up a consult" do
     token = register
-    neon_answers(nil, finish: "MAX_TOKENS")
+    opus_answers(nil, stop: "max_tokens")
 
     response = consult(token)
 
@@ -215,68 +244,54 @@ class ConsultsTest < RelayTestCase
     assert_equal 0, Install.authenticate(token).consults.count
   end
 
-  test "an answer cut off at the output cap is a failure, not a short diagnosis" do
+  test "a reply that holds no whole answer is a failure that gives the consult back" do
     token = register
-    neon_answers("It is most likely the", finish: "MAX_TOKENS")
+    {
+      "an answer cut off at the output cap" => -> { opus_answers("It is most likely the", stop: "max_tokens") },
+      "an answer that ends for another reason than end_turn" => -> { opus_answers(stop: "content_filtered") },
+      "a reply with only reasoning" => -> { opus_answers(nil) },
+      "a blank answer" => -> { opus_answers("  \n") },
+      "a reply that is not JSON" => -> { bedrock_replies("<html>busy</html>") },
+      "JSON that is not an object" => -> { bedrock_replies("[1, 2]") },
+      "a Bedrock error" => -> { bedrock_replies({ message: "Too many requests, please wait before trying again." }.to_json, status: 503) },
+      "a garbled status line" => -> { @gemini.reply { |out| out.head("garbled", "application/json"); out.finish } }
+    }.each do |reply, queue|
+      queue.call
 
-    assert_equal "502", consult(token).code
-  end
-
-  test "an answer that is not JSON is a failure" do
-    token = register
-    @gemini.reply do |out|
-      out.head(200, "application/json")
-      out.chunk("<html>busy</html>")
-      out.finish
+      assert_equal "502", consult(token).code, reply
+      assert_equal 0, Install.authenticate(token).consults.count, reply
     end
+  end
 
-    assert_equal "502", consult(token).code
+  test "Bedrock dropping the connection is a timeout that does not use up a consult" do
+    token = register
+    @gemini.reply(&:cut)
+
+    response = nil
+    log = capture_log { response = consult(token) }
+
+    assert_equal "504", response.code
+    assert_equal({ "error" => "the consult model did not answer" }, json(response))
     assert_equal 0, Install.authenticate(token).consults.count
+    assert_match(/bedrock_consult model=us.anthropic.claude-opus-5-5 status=none total_ms=\d+ failed=EOFError/, log)
   end
 
-  test "a garbled reply from Gemini gives the consult back" do
+  test "a backend without the Bedrock secrets answers 503 without using a consult or calling the model" do
     token = register
-    @gemini.reply do |out|
-      out.head("garbled", "application/json")
-      out.finish
-    end
 
-    assert_match(/\A5\d\d\z/, consult(token).code)
-    assert_equal 0, Install.authenticate(token).consults.count
-  end
+    response = without_bedrock_secret { consult(token) }
 
-  test "JSON that is not an object is a failure that gives the consult back" do
-    token = register
-    @gemini.reply do |out|
-      out.head(200, "application/json")
-      out.chunk("[1, 2]")
-      out.finish
-    end
-
-    assert_equal "502", consult(token).code
-    assert_equal 0, Install.authenticate(token).consults.count
-  end
-
-  test "a blank answer is a failure" do
-    token = register
-    neon_answers("  \n")
-
-    assert_equal "502", consult(token).code
-  end
-
-  test "a Gemini error is a failure that does not use up a consult" do
-    token = register
-    neon_answers(nil, status: 503)
-
-    assert_equal "502", consult(token).code
+    assert_equal "503", response.code
+    assert_equal({ "error" => "consults are not configured on this backend" }, json(response))
+    assert_empty opus_requests
     assert_equal 0, Install.authenticate(token).consults.count
   end
 
   test "a failed consult is not saved for reuse" do
     token = register
-    neon_answers(nil, finish: "MAX_TOKENS")
+    opus_answers(nil, stop: "max_tokens")
     consult(token)
-    neon_answers
+    opus_answers
 
     response = consult(token)
 
@@ -284,23 +299,23 @@ class ConsultsTest < RelayTestCase
     assert_equal ANSWER, json(response)["answer"]
   end
 
-  test "a body that holds a VIN is refused before Gemini" do
+  test "a body that holds a VIN is refused before the model" do
     token = register
 
     response = consult(token, facts: "Car: Civic, VIN 1HGCM82633A004352.")
 
     assert_equal "400", response.code
-    assert_empty neon_requests
+    assert_empty opus_requests
   end
 
-  test "car talk that holds no VIN reaches Gemini" do
+  test "car talk that holds no VIN reaches the model" do
     token = register
-    neon_answers
+    opus_answers
 
     response = consult(token, question: CarTalk::WITHOUT_A_VIN.join("\n"))
 
     assert_equal "201", response.code
-    assert_equal 1, neon_requests.size
+    assert_equal 1, opus_requests.size
   end
 
   test "a consult that is not one of the gate's reasons is refused" do
@@ -309,53 +324,53 @@ class ConsultsTest < RelayTestCase
     assert_equal "400", consult(token, why: "seemed_hard").code
     assert_equal "400", consult(token, car: "").code
     assert_equal "400", consult(token, codes: [ "not a code" ]).code
-    assert_empty neon_requests
+    assert_empty opus_requests
   end
 
   test "a consult without a token is refused" do
     assert_equal "401", consult(nil).code
   end
 
-  test "each consult logs why it ran and how it ended, with no key, car, facts, or answer" do
+  test "each consult logs why it ran and how it ended, with no key, signature, car, facts, or answer" do
     token = register
-    neon_answers
+    opus_answers
 
     log = capture_log { consult(token) }
 
     assert_match(/consult why=offer_after_codes outcome=reserved status=201/, log)
-    [ "test-gemini-key", "Civic", "Freeze frame", "shake at idle", ANSWER ].each { assert_not_includes log, it }
+    [ "test-bedrock-consult-secret", "AWS4-HMAC-SHA256", "Civic", "Freeze frame", "shake at idle", ANSWER ].each { assert_not_includes log, it }
   end
 
-  test "each consult logs the tokens gemini-4-neon used" do
+  test "each consult logs the tokens Claude Opus used" do
     token = register
-    neon_answers(usage: { promptTokenCount: 812, cachedContentTokenCount: 512, candidatesTokenCount: 64, thoughtsTokenCount: 230 })
+    opus_answers(usage: { inputTokens: 812, outputTokens: 64, totalTokens: 876, cacheReadInputTokens: 512 })
 
     log = capture_log { consult(token) }
 
-    assert_match(/gemini_relay leg=consult .*status=200 .*prompt_tokens=812 cached_tokens=512 output_tokens=64 thought_tokens=230/, log)
+    assert_match(/bedrock_consult model=us.anthropic.claude-opus-5-5 status=200 total_ms=\d+ input_tokens=812 output_tokens=64 cache_read_tokens=512/, log)
   end
 
-  test "a count gemini-4-neon left out of its usage logs as zero" do
+  test "a count Claude Opus left out of its usage logs as zero" do
     token = register
-    neon_answers(usage: { promptTokenCount: 812, candidatesTokenCount: 64 })
+    opus_answers(usage: { inputTokens: 812, outputTokens: 64 })
 
     log = capture_log { consult(token) }
 
-    assert_match(/gemini_relay leg=consult .*prompt_tokens=812 cached_tokens=0 output_tokens=64 thought_tokens=0/, log)
+    assert_match(/bedrock_consult .*input_tokens=812 output_tokens=64 cache_read_tokens=0/, log)
   end
 
   test "a consult answer with no usage logs its tokens as none" do
     token = register
-    neon_answers
+    opus_answers
 
     log = capture_log { consult(token) }
 
-    assert_match(/gemini_relay leg=consult .*prompt_tokens=none cached_tokens=none output_tokens=none thought_tokens=none/, log)
+    assert_match(/bedrock_consult .*input_tokens=none output_tokens=none cache_read_tokens=none/, log)
   end
 
   test "deleting the install deletes its consults" do
     token = register
-    neon_answers
+    opus_answers
     consult(token)
     install = Install.authenticate(token)
 

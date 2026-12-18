@@ -16,7 +16,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, which keeps them for 1 year. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
 - Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, and adapters, and Otto asks iOS to leave your call transcripts and its notes from your calls out.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
-- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
+- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
 - Otto keeps no recordings of your voice.
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
@@ -33,7 +33,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 | Your garage | Each car's name, its VIN, the make, model, year, fuel, engine, trim, series, body style, drive type, and transmission decoded from the VIN, with any warning that the decode may be wrong, the last odometer reading the user gave, the last odometer reading from the car, and every scan. It also holds the name you asked Otto to call you, or that you would rather not say. Otto reads it from your answer when it takes notes after the call, and the name goes to Otto's language model during later calls. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. When a scan finds a stored trouble code, it also holds the freeze frame: the code that made the car save it, and the readings the car saved with it, such as engine speed and coolant temperature. The freeze frame is stored on your phone and goes to Otto's language model during a call, like the car's scans. It is deleted with its car and by **Delete my data**. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
-| Otto's notes from your calls | Short facts about you, such as how you use your car; short facts about each car in your garage; open issues on each car, such as a noise you described, with whether each is still open; and a one-line note for each call. Each note records which calls it came from, by the time each call started. Otto also records, for each call made while **Remember between calls** is on, when it started and whether notes were taken from it, without any words. See [Otto's memory](#ottos-memory). |
+| Otto's notes from your calls | A short profile of how you deal with your car: how much you do yourself, your tools, how much detail you want, whether you prefer a shop, roughly the most you want to spend on one repair, and the name of the shop you trust, with its town or street if you said it, each with the call that set it; short facts about you, such as how you use your car; short facts about each car in your garage; open issues on each car, such as a noise you described, with whether each is still open; and a one-line note for each call. Each note records which calls it came from, by the time each call started. Otto also records, for each call made while **Remember between calls** is on, when it started and whether notes were taken from it, without any words. See [Otto's memory](#ottos-memory). |
 | Settings | Your appearance choice, your "Help improve Otto" choice, and your "Remember between calls" choice. |
 | An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store, a part of the phone that keeps keys from being copied out. |
 | A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your adapter's name and Bluetooth address. It does not hold your VIN, the names you give your cars, or the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
@@ -75,13 +75,13 @@ When **Remember between calls** is on, the facts of a call also hold some of Ott
 
 This happens only while **Remember between calls** is on. It is separate from **Help improve Otto**: one switch does not change the other.
 
-After a call ends, and while no other call is on, the app sends these through our server, with our key, to Gemini's `gemini-3.5-flash-lite` model. Gemini answers with a one-line note on the call and at most 5 short facts or issues to remember. The app checks each one, refuses any that looks like it holds a VIN, a card, account, or phone number, or an adapter address, and keeps the rest only on your phone.
+After a call ends, and while no other call is on, the app sends these through our server, with our key, to Gemini's `gemini-3.5-flash-lite` model. Gemini answers with a one-line note on the call, at most 5 short facts or issues to remember, and any profile field that you stated plainly in the call. The app checks each one, refuses any that looks like it holds a VIN, a card, account, or phone number, or an adapter address, and keeps the rest only on your phone.
 
 | What is sent | Why |
 | --- | --- |
 | The text of the call: what you said or typed, what Otto said, and a note where you sent a photo, without the photo. A long call is cut to 16,000 characters, Otto's lines first. | Gemini picks what to remember from your own words. |
 | The car's name that you chose, when the call was about a car in your garage | Gemini keeps facts about that car apart from facts about you. Otto does not send the VIN. |
-| Otto's notes about you and about that car, with a short code for each | Gemini updates or closes a note instead of adding a second copy. |
+| Otto's notes about you and about that car, with a short code for each, and your profile | Gemini updates or closes a note instead of adding a second copy. |
 
 - The app does not send a call in which you never said a line of 4 or more words, a call about a guest car, or a call whose garage car changed while it ran, such as a car deleted during the call. A call in which you add your first car counts as a call about that car.
 - Each install can send at most 20 calls a day this way. A call over that limit is not remembered and is never sent later.
@@ -97,9 +97,9 @@ What Google does with what the app sends here is set by the Gemini API Additiona
 
 So Google does not use the call text, the car's name, or the notes sent here to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. Kevin confirmed billing is on, 2026-12-15: the server's Gemini key belongs to a Cloud project with an active billing account, so the paid terms above apply.
 
-### A deeper look, through our server to Google Gemini
+### A deeper look, through our server to Amazon Bedrock
 
-Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.5 by Anthropic, which runs on Amazon Bedrock, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
 
 | What is sent | Why |
 | --- | --- |
@@ -108,7 +108,7 @@ Otto offers a deeper look when you ask for one, when your car shows two or more 
 | Your question, in one sentence | The model answers what you asked. |
 | Why the deeper look ran, such as that you asked for it | Our server counts deeper looks and records why each one ran. |
 
-The same paid Gemini terms apply, as described in [after a call](#after-a-call-to-remember-it-through-our-server-to-google-gemini).
+Amazon's terms for Bedrock apply, as described in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Amazon sees our server, not your phone.
 
 ### VIN decoding, from your phone to the US government
 
@@ -192,7 +192,7 @@ Feedback you ask Otto to send is separate from this switch. See [feedback you as
 
 Otto's memory is on your phone only. On Android it is not backed up and does not move to a new phone. On an iPhone, Otto asks iOS to leave it out of iCloud and computer backups. See [backup and a new phone](#backup-and-a-new-phone), and for an iPhone, [the iPhone app](#the-iphone-app).
 
-- **What Otto remembers**, in **Settings**, lists every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
+- **What Otto remembers**, in **Settings**, lists your profile and every fact, open issue, and call note that Otto keeps, and each call whose notes could not be taken. Tap the delete icon beside one to forget it. **Forget everything** forgets them all. Otto then never takes notes again from the calls you already made.
 - **Remember between calls**, in **Settings**, is on for a new install. When it is off, Otto takes no notes from new calls, sends no call to be remembered, and uses no notes in a call. Turning it off deletes nothing: what Otto already keeps stays listed in **What Otto remembers** until you forget it there. A call made while the switch was on whose notes are not taken yet is dropped: Otto never takes notes from it, even if you turn the switch back on.
 - Otto remembers only calls made after the update that added memory. It never takes notes from older calls.
 
@@ -247,7 +247,7 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 | What | What it holds |
 | --- | --- |
 | Past calls | The text of each call: what you said or typed, what Otto said, and when each line was said. Each call also records when it started, how long it lasted, and the car it was about. |
-| Otto's notes from your calls | Short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
+| Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
 | Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. The iPhone app has no screen for the log yet, so entries come only from what you tell Otto in a call. |
 | Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when you open the app. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
