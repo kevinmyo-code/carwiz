@@ -92,6 +92,17 @@ In the browser, open the run and choose the artifact under **Artifacts**. GitHub
 
 To upload it, open the app in Play Console, open **Internal testing**, create a release, and add the `.aab` file.
 
+## Closed testing and production access
+
+Otto's Play Console account is a personal account. Google Play lets a personal account created after November 13, 2023 apply for production only after a closed test has run with at least 12 testers opted in for the last 14 days in a row. Internal testing does not count toward that.
+
+Otto has two testing tracks:
+
+- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Builds reach testers within minutes and skip review.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". Each release on it goes through Google's review.
+
+A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
+
 ## How the version code is set
 
 The version code is the run number of the `release-aab` workflow, passed to Gradle as `-Potto.versionCode`. Each new run gets a higher number. Google Play rejects a bundle whose version code it has seen before.
@@ -122,6 +133,7 @@ Then run `./gradlew :androidApp:bundleRelease`. The bundle is `androidApp/build/
 
 Sources:
 
+- Testing requirements for new personal accounts: https://support.google.com/googleplay/android-developer/answer/14151465
 - Package names are permanent: https://support.google.com/googleplay/android-developer/answer/9859152
 - Play App Signing, the two keys, upload key resets, and key validity: https://developer.android.com/studio/publish/app-signing
 - Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
