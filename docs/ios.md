@@ -102,7 +102,7 @@ The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifes
 - Background calls and a background link. Kevin ruled them out of #335. A call stops when the app leaves the screen, and so does the link.
 - The debug log share, and the in-call notice when Bluetooth is off or not allowed.
 - Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet.
-- The turn models. Android scores speech with Silero VAD and the end of a turn with Smart Turn, both on ONNX Runtime. iOS uses `LoudnessVoiceActivity`, which scores by level, and a turn ends after a set silence.
+- Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
 - Delete my data. Settings has Past calls, Appearance, and "Your data" with the memory switch and the memory screen. Help improve Otto, Delete my data, and Delete my uploaded transcripts are not on the iPhone.
 - Help improve Otto and transcript uploads. The iPhone never uploads a call's text, so it has no "Delete my uploaded transcripts".
 - Photos. The Photo key shows but cannot be tapped.

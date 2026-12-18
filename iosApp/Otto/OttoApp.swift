@@ -13,7 +13,7 @@ struct OttoApp: App {
     private let phone: OttoPhone
 
     init() {
-        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore())
+        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels())
         self.phone = phone
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
