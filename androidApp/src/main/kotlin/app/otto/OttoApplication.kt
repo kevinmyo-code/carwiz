@@ -1,6 +1,5 @@
 package app.otto
 
-import ai.onnxruntime.OrtSession
 import android.app.Application
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -71,9 +70,9 @@ import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.demo.NoCallMemory
-import app.otto.voice.onnx.TurnModels
-import app.otto.voice.onnx.onnxSession
+import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
+import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
 import java.io.File
 import java.util.Locale
@@ -113,9 +112,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 
-    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
+    private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
-    protected open fun openTurnModel(path: String, threads: Int): OrtSession = onnxSession(assets.open(path).use { it.readBytes() }, threads)
+    protected open fun turnModelBytes(path: String): ByteArray = assets.open(path).use { it.readBytes() }
 
     private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
 

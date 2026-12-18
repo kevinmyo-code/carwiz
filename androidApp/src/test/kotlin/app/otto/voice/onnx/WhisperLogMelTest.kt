@@ -1,5 +1,7 @@
 package app.otto.voice.onnx
 
+import app.otto.voice.turn.WhisperLogMel
+import app.otto.voice.turn.toUnitFloat
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
