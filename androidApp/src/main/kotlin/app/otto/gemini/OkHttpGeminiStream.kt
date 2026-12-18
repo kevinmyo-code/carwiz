@@ -1,5 +1,6 @@
 package app.otto.gemini
 
+import app.otto.voice.SseEvents
 import app.otto.voice.VoiceLog
 import java.io.IOException
 import kotlin.coroutines.resume

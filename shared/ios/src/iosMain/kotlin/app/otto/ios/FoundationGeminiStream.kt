@@ -6,7 +6,7 @@ import app.otto.gemini.GeminiRefusal
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiStream
 import app.otto.gemini.GeminiTurn
-import app.otto.gemini.SseEvents
+import app.otto.voice.SseEvents
 import app.otto.gemini.TokenUsage
 import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile

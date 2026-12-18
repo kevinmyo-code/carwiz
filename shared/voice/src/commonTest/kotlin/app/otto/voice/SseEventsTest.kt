@@ -1,4 +1,4 @@
-package app.otto.gemini
+package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
