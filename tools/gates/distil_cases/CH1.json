@@ -1,0 +1,27 @@
+{
+  "name": "CH1",
+  "about": "The newest statement replaces a known hands_on and tools.",
+  "car": "2016 Honda Accord",
+  "known_profile": {
+    "hands_on": "new_to_cars",
+    "tools": "code_reader_only"
+  },
+  "lines": [
+    {
+      "user": "Quick update since last time. I did my own brake pads and rotors last weekend."
+    },
+    {
+      "otto": "Nice work. How did it go?"
+    },
+    {
+      "user": "Good. I bought a floor jack and jack stands for it, so I can do more now."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "hands_on": "does_repairs",
+      "tools": "jack_and_stands"
+    }
+  },
+  "min_passes": 2
+}
