@@ -329,7 +329,7 @@ A phone check proves it on a debug build, with turns injected over adb (#273). S
 
 Release builds wire `MemoryRecall` when these land:
 
-1. The "What Otto remembers" screen, with the unread calls, and the "Remember between calls" switch. Both need an entry in [the UI spec](../design/cluster.md) and a clickable prototype that Kevin signs off before any code.
+1. The "What Otto remembers" screen, with the unread calls, and the "Remember between calls" switch. Both need an entry in [the UI spec](../design/switchboard.md) and a clickable prototype that Kevin signs off before any code.
 2. The deletes, the `KnownCars` port, the backup rules in both XML files, and the policy changes.
 
 As built:
@@ -347,7 +347,7 @@ As built:
 - A memory mentioned on every call would keep a wording for each call. Each write drops wordings from calls older than a year (`KEPT_FOR`), but keeps the wordings that set the shown words and, for an issue, the shown state. `MemoryWordingAgeTest` tests this.
 - `KnownCars` is a port in `shared/voice` that `OttoApplication.kt` builds over the garage. `DistillJob` checks it before it sends a call, so a deleted car's calls never reach the model, and `MemoryBook` checks it again under its lock before it saves a distil, so a distil for a car deleted meanwhile saves nothing. Either way the call is marked `Skipped`. Deleting a car calls `CallMemory.forgetCar`.
 - A memory file that does not parse is set aside through `UnreadableCopy` at the next write, as the call history does, and the copy is dropped after 30 days. A file that cannot be read is read again, never set aside.
-- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/cluster.md).
+- The screen is `MemoryScreen.kt`, opened from Settings. Its strings and picks are in [the UI spec](../design/switchboard.md).
 - The prototype came after the code. Kevin reviewed it on 2026-12-15, on #327, approved the wording as shown, and accepted every pick. His rulings there:
   - Forgetting one item stays a single tap, with an Undo toast in place of a confirm. Undo puts the item back exactly, unless its call was deleted meanwhile. Undo also brings back nothing from a call the ledger no longer holds, or for a car deleted meanwhile, and leaving the screen ends the Undo.
   - Deleting a call undoes what that call changed. See the source tracking rule above.

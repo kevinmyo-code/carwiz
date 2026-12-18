@@ -2,12 +2,12 @@ package app.otto.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +47,10 @@ fun PastCallsScreen(calls: PastCalls, onOpen: (PastCall) -> Unit, onDeleteAll: (
             is PastCalls.Kept -> if (calls.calls.isEmpty()) {
                 Note(stringResource(R.string.past_calls_none), stringResource(R.string.past_calls_none_line))
             } else {
-                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                    items(calls.calls) { call -> PastCallRow(call, onOpen = { onOpen(call) }) }
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = OttoSpace.row, vertical = OttoSpace.near)) {
+                    item {
+                        ListBlock { Ruled(calls.calls) { call -> PastCallRow(call, onOpen = { onOpen(call) }) } }
+                    }
                     item { DeleteAllButton { asking = true } }
                 }
             }
@@ -73,7 +75,7 @@ private fun PastCallRow(call: PastCall, onOpen: () -> Unit) {
     val openLabel = stringResource(R.string.open_past_call, line)
     ListRow(onClick = onOpen, modifier = Modifier.semantics { contentDescription = openLabel }) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Text(line.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(line, style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             call.gist?.let { Text(it, style = OttoTheme.type.lead, color = OttoTheme.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
         Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
@@ -82,7 +84,7 @@ private fun PastCallRow(call: PastCall, onOpen: () -> Unit) {
 
 @Composable
 private fun DeleteAllButton(onClick: () -> Unit) {
-    QuietButton(stringResource(R.string.delete_all_calls), onClick, Modifier.padding(horizontal = OttoSpace.gutter))
+    QuietButton(stringResource(R.string.delete_all_calls), onClick, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
 }
 
 @PreviewLightDark

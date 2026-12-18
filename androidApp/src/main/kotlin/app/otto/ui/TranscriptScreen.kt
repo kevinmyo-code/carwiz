@@ -50,8 +50,8 @@ fun TranscriptScreen(
                     color = OttoTheme.colors.ink,
                 )
                 Text(
-                    listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART).uppercase(),
-                    style = OttoTheme.type.label,
+                    listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART),
+                    style = OttoTheme.type.small,
                     color = OttoTheme.colors.muted,
                 )
             }
@@ -62,13 +62,13 @@ fun TranscriptScreen(
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f).fadeOlderLines(list),
             state = list,
-            contentPadding = PaddingValues(horizontal = OttoSpace.gutter, vertical = OttoSpace.gutter),
-            verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
+            contentPadding = PaddingValues(horizontal = OttoSpace.row, vertical = OttoSpace.gutter),
+            verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             items(call.lines) { PastLineText(it) }
         }
-        FootBar {
-            CallButton(stringResource(if (callLive) R.string.home_return else R.string.call_otto), onCall)
+        Foot {
+            CallPill(stringResource(if (callLive) R.string.home_return else R.string.call_otto), about = null, onCall)
         }
     }
     if (asking) {
@@ -87,19 +87,13 @@ fun TranscriptScreen(
 @Composable
 private fun PastLineText(line: PastLine) {
     val fromUser = line.who == Who.User
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-        Text(
-            listOf(stringResource(if (fromUser) R.string.call_you else R.string.call_title), callTime(line.at)).joinToString(PARTS_APART).uppercase(),
-            style = OttoTheme.type.label,
-            color = OttoTheme.colors.muted,
-        )
-        Text(
+    ChatLine(fromUser, listOf(stringResource(if (fromUser) R.string.call_you else R.string.call_title), callTime(line.at)).joinToString(PARTS_APART)) {
+        ChatText(
             when (line) {
                 is PastLine.Said -> line.text
                 is PastLine.PhotoSent -> stringResource(R.string.call_photo_sent)
             },
-            style = if (fromUser) OttoTheme.type.lead else OttoTheme.type.speech,
-            color = if (fromUser) OttoTheme.colors.muted else OttoTheme.colors.ink,
+            fromUser,
         )
     }
 }

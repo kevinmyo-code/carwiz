@@ -167,6 +167,7 @@ class GuestCallStartTest {
                     HomeScreen(
                         cars = shown.cars,
                         car = shown.homeCar(),
+                        units = Units.UsCustomary,
                         callLive = false,
                         look = HomeLook(dark = false, onToggleDark = {}),
                         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = { home = false }),

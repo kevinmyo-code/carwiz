@@ -17,15 +17,15 @@ struct CallScreen: View {
             if demoVoice {
                 DemoVoiceTag()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.horizontal, OttoSpace.section)
             }
             VStack(spacing: OttoSpace.row) {
-                OttoText(shown.word, .state)
+                OttoText(shown.word, .hero)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.updatesFrequently)
                 CallMeter(motion: shown.motion)
             }
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.section)
             .padding(.vertical, OttoSpace.section)
             if shown.focus {
                 FocusStage(deck: shown.deck)
@@ -34,14 +34,14 @@ struct CallScreen: View {
             }
             if shown.typing {
                 MessageField(onSend: onType)
-                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.horizontal, OttoSpace.edge)
                     .padding(.vertical, OttoSpace.near)
             }
             CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onHangUp: onHangUp, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
                 .padding(.bottom, OttoSpace.section)
         }
-        .background(OttoColors.callPage.ignoresSafeArea())
+        .background(OttoColors.page.ignoresSafeArea())
     }
 
     private var topBar: some View {
@@ -56,18 +56,15 @@ struct CallScreen: View {
             Spacer()
             CallTime(fixed: time, startedAt: startedAt)
         }
-        .padding(.leading, OttoSpace.gutter - OttoSize.backInset)
-        .padding(.trailing, OttoSpace.gutter)
+        .padding(.leading, OttoSize.backInset)
+        .padding(.trailing, OttoSpace.section)
         .frame(minHeight: OttoSize.topBar)
     }
 }
 
 private struct DemoVoiceTag: View {
     var body: some View {
-        OttoText("Demo voice: this build has no backend", .label)
-            .padding(.horizontal, OttoSize.tagPadding)
-            .frame(minHeight: OttoSize.tag)
-            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+        Chip(text: "Demo voice: this build has no backend", tone: .neutral)
     }
 }
 

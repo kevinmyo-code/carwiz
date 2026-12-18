@@ -18,14 +18,14 @@ class CallHoldAndMuteTest : CallScreenRig() {
     @Test
     fun aMutedCallSaysMutedWhereOttoWouldListen() {
         show(pickedUp.copy(muted = true))
-        compose.onNodeWithText("MUTED").assertExists()
-        compose.onNodeWithText("LISTENING").assertDoesNotExist()
+        compose.onNodeWithText("Muted").assertExists()
+        compose.onNodeWithText("Listening").assertDoesNotExist()
     }
 
     @Test
     fun aMutedCallStillSaysWhenOttoTalks() {
         show(pickedUp.copy(call = CallState.Speaking, muted = true))
-        compose.onNodeWithText("TALKING").assertExists()
+        compose.onNodeWithText("Talking").assertExists()
         compose.onNodeWithText("Mute").assertIsOn()
     }
 
@@ -42,29 +42,29 @@ class CallHoldAndMuteTest : CallScreenRig() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly, muted = true))
         compose.onNodeWithText("Mute").assertIsNotEnabled()
         compose.onNodeWithText("Mute").assertIsOff()
-        compose.onNodeWithText("LISTENING").assertExists()
+        compose.onNodeWithText("Listening").assertExists()
     }
 
     @Test
     fun aHoldWinsOverMuteAndMuteStaysOn() {
         show(pickedUp.copy(muted = true, hold = HoldCause.LossTransient))
-        compose.onNodeWithText("ON HOLD").assertExists()
-        compose.onNodeWithText("MUTED").assertDoesNotExist()
+        compose.onNodeWithText("On hold").assertExists()
+        compose.onNodeWithText("Muted").assertDoesNotExist()
         compose.onNodeWithText("Mute").assertIsOn()
     }
 
     @Test
     fun aCallHeldForAPhoneCallSaysOnHold() {
         show(pickedUp.copy(hold = HoldCause.LossTransient))
-        compose.onNodeWithText("ON HOLD").assertExists()
-        compose.onNodeWithText("LISTENING").assertDoesNotExist()
+        compose.onNodeWithText("On hold").assertExists()
+        compose.onNodeWithText("Listening").assertDoesNotExist()
         compose.onNodeWithText("Tap Speaker to resume").assertDoesNotExist()
     }
 
     @Test
     fun aCallHeldByALastingLossTellsTheUserHowToResume() {
         show(pickedUp.copy(hold = HoldCause.Loss))
-        compose.onNodeWithText("ON HOLD").assertExists()
+        compose.onNodeWithText("On hold").assertExists()
         compose.onNodeWithText("Tap Speaker to resume").assertIsDisplayed()
     }
 
@@ -77,14 +77,14 @@ class CallHoldAndMuteTest : CallScreenRig() {
     @Test
     fun aHeldCallInChatOnlyStillSaysWhatOttoIsDoing() {
         show(pickedUp.copy(hold = HoldCause.Loss, mode = AudioMode.ChatOnly))
-        compose.onNodeWithText("LISTENING").assertExists()
+        compose.onNodeWithText("Listening").assertExists()
         compose.onNodeWithText("Tap Speaker to resume").assertDoesNotExist()
     }
 
     @Test
     fun anEndedCallSaysEndedEvenIfItWasHeld() {
         show(pickedUp.copy(call = CallState.Ended, hold = HoldCause.Loss))
-        compose.onNodeWithText("CALL ENDED").assertExists()
+        compose.onNodeWithText("Call ended").assertExists()
         compose.onNodeWithText("Tap Speaker to resume").assertDoesNotExist()
     }
 }

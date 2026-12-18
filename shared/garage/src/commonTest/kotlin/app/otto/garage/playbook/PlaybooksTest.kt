@@ -5,6 +5,7 @@ import app.otto.obd.DtcCode
 import app.otto.obd.SaeCodeMeanings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -29,9 +30,9 @@ class PlaybooksTest {
     }
 
     @Test
-    fun misfireCodesUseTheMisfireTestAndP0128TheThermostatTest() {
+    fun misfireCodesUseTheMisfireTestAndP0125AndP0128TheThermostatTest() {
         (listOf("P0300") + (1..12).map { "P03" + it.toString().padStart(2, '0') }).forEach { assertEquals(Misfire, Playbooks.of(code(it))?.test, it) }
-        assertEquals(Thermostat, Playbooks.of(code("P0128"))?.test)
+        listOf("P0125", "P0128").forEach { assertEquals(Thermostat, Playbooks.of(code(it))?.test, it) }
     }
 
     @Test
@@ -42,6 +43,39 @@ class PlaybooksTest {
     @Test
     fun evapCodesHaveAPlaybookWithNoLiveTest() {
         (440..457).map { "P0$it" }.filter { it != "P0454" }.forEach { assertNull(Playbooks.of(code(it))?.test, it); assertTrue(Playbooks.of(code(it)) != null, it) }
+    }
+
+    @Test
+    fun engineSensorCodesCheckTheSensorTheyNameAndMapCodesHaveNoTest() {
+        val sensors = mapOf(100 to Sensor.MassAirFlow, 110 to Sensor.IntakeAirTemperature, 115 to Sensor.CoolantTemperature, 120 to Sensor.Throttle)
+        sensors.forEach { (first, sensor) -> (first..first + 4).forEach { assertEquals(SensorReadingCheck(sensor), Playbooks.of(code("P0$it"))?.test, "P0$it") } }
+        (105..109).forEach { assertTrue(Playbooks.of(code("P0$it")) != null, "P0$it"); assertNull(Playbooks.of(code("P0$it"))?.test, "P0$it") }
+    }
+
+    @Test
+    fun camTimingAndPositionSensorCodesHaveAPlaybookWithNoLiveTest() {
+        ((10..17) + (335..344)).map { "P0" + it.toString().padStart(3, '0') }.forEach {
+            assertTrue(Playbooks.of(code(it)) != null, it)
+            assertNull(Playbooks.of(code(it))?.test, it)
+        }
+    }
+
+    @Test
+    fun positionSensorCircuitCodesShareAPlaybookApartFromTheirRangeCode() {
+        val crank = Playbooks.of(code("P0335"))
+        val cam = Playbooks.of(code("P0340"))
+        listOf("P0337", "P0338", "P0339").forEach { assertEquals(crank, Playbooks.of(code(it)), it) }
+        listOf("P0342", "P0343", "P0344").forEach { assertEquals(cam, Playbooks.of(code(it)), it) }
+        assertTrue(Playbooks.of(code("P0336")) != crank)
+        assertTrue(Playbooks.of(code("P0341")) != cam)
+    }
+
+    @Test
+    fun idleSpeedCodesUseTheIdleSpeedTestAndIdleCircuitCodesShareAPlaybookWithNoTest() {
+        listOf("P0505", "P0506", "P0507").forEach { assertEquals(IdleSpeed, Playbooks.of(code(it))?.test, it) }
+        val circuit = assertNotNull(Playbooks.of(code("P0508")))
+        assertNull(circuit.test)
+        assertEquals(circuit, Playbooks.of(code("P0509")))
     }
 
     @Test

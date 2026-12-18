@@ -26,7 +26,7 @@ class BackgroundRefusedTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun theNoticeIsABannerWithAOneAndAHalfDpLineBorderInsideTheGutter() {
+    fun theNoticeIsACardFillInsideTheGutterWithNoBorder() {
         compose.setContent {
             OttoTheme(dark = true) {
                 Box(Modifier.background(OttoTheme.colors.page)) { BackgroundRefusedNotice(Modifier.testTag("notice")) }
@@ -35,17 +35,17 @@ class BackgroundRefusedTest {
         val screen = compose.activity.screen("background-refused-dark")
         val notice = compose.onNodeWithTag("notice").fetchSemanticsNode().boundsInWindow
         val middle = notice.center.y.toInt()
-        val leftEdge = (0..GUTTER_PX + BORDER_PX).map { hex(screen.getPixel(notice.left.toInt() + it, middle)) }
-        assertEquals(List(GUTTER_PX) { page } + List(BORDER_PX) { line } + page, leftEdge)
+        val leftEdge = (0 until GUTTER_PX + FILL_PX).map { hex(screen.getPixel(notice.left.toInt() + it, middle)) }
+        assertEquals(List(GUTTER_PX) { page } + List(FILL_PX) { card }, leftEdge)
     }
 
     private val page = hex(OttoColors.Dark.page.toArgb())
-    private val line = hex(OttoColors.Dark.line.toArgb())
+    private val card = hex(OttoColors.Dark.card.toArgb())
 
     private fun hex(argb: Int) = Integer.toHexString(argb)
 
     private companion object {
         const val GUTTER_PX = 32
-        const val BORDER_PX = 3
+        const val FILL_PX = 6
     }
 }

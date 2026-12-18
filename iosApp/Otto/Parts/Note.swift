@@ -12,7 +12,7 @@ struct Note: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, OttoSpace.gutter)
+        .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
         .padding(.vertical, OttoSpace.row)
     }
 }

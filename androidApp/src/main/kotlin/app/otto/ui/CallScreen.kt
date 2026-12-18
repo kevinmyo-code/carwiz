@@ -49,22 +49,22 @@ fun CallScreen(
     thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
     val look = callLook(state)
-    Column(modifier.background(OttoTheme.colors.callPage)) {
+    Column(modifier.background(OttoTheme.colors.page)) {
         TopBar(onLeave) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                carName?.let { Text(it.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
+                carName?.let { Text(it, style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
             }
             CallTimeText(callTime)
         }
-        if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
+        if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
             stateBlock = { StateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
-        if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.near))
+        if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
         CallKeys(
             state = state,
             onSwitch = onSwitch,
@@ -80,14 +80,14 @@ fun CallScreen(
 @Composable
 private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
+        Modifier.fillMaxWidth().padding(horizontal = OttoSpace.section, vertical = OttoSpace.section),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(OttoSpace.row),
     ) {
         Text(
-            stringResource(look.word).uppercase(),
+            stringResource(look.word),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = OttoTheme.type.state,
+            style = OttoTheme.type.hero,
             color = OttoTheme.colors.ink,
             textAlign = TextAlign.Center,
         )
@@ -98,7 +98,7 @@ private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
 
 @Composable
 private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, onOpenAppSettings: () -> Unit) {
-    Column(Modifier.padding(horizontal = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+    Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
         MicNotice(mic, onOpenAppSettings)
         if (bluetoothInSettings) BluetoothNotice(onOpenAppSettings)
         if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)

@@ -16,7 +16,7 @@ class SavedAppearance(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        val NEW_INSTALL = Appearance.FollowSystem
+        val NEW_INSTALL = Appearance.Light
         private const val KEY = "appearance"
     }
 }

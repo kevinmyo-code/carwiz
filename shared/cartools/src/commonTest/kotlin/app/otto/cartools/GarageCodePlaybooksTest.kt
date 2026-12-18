@@ -5,6 +5,9 @@ import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
 import app.otto.garage.CallRead
 import app.otto.garage.playbook.MisfireFinding
+import app.otto.garage.playbook.Sensor
+import app.otto.garage.playbook.SensorFinding
+import app.otto.garage.playbook.SensorReading
 import app.otto.garage.playbook.ThermostatFinding
 import app.otto.garage.playbook.TrimFinding
 import app.otto.obd.MonitorId
@@ -101,9 +104,9 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun aCarWithoutNarrowbandSensorsSaysTheCatalystTestCannotRunAndWhy() = runTest {
+    fun aCarWithoutAnOxygenSensorPairSaysTheCatalystTestCannotRunAndWhy() = runTest {
         val outcome = test(lookUp("P0430", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
-        assertTrue(outcome is TestRun.CannotRun && "wideband front sensor" in outcome.reason, outcome.toString())
+        assertTrue(outcome is TestRun.CannotRun && "narrowband rear oxygen sensor" in outcome.reason, outcome.toString())
     }
 
     @Test
@@ -151,6 +154,16 @@ class GarageCodePlaybooksTest {
         }
         val verdict = (test(lookUp("P0128", live(cruise))).outcome as TestRun.Verdict).banks.single()
         assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
+    }
+
+    @Test
+    fun aCoolantSensorAtTheBottomOfItsScaleNeedsNoWarmUpAndReadsAsAnOpenCircuit() = runTest {
+        val found = test(lookUp("P0118", live(parked(15, 750.0, 0.0, coolant = -40.0))))
+        assertEquals("coolant temperature sensor, from its live reading while parked, warm or cold", found.name)
+        assertEquals(listOf(TestStep.Idle(1500, 10)), found.steps)
+        val verdict = (found.outcome as TestRun.Verdict).banks.single()
+        assertEquals(SensorFinding(Sensor.CoolantTemperature, SensorReading.PinnedLow).said, verdict.said)
+        assertEquals(NamedAmount("lowest coolant temperature", Amount(-40.0, "°F", 0)), verdict.measured.first())
     }
 
     @Test

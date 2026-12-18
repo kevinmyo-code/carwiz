@@ -11,7 +11,7 @@ struct GarageProblemsSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } buttons: {
-            MainButton(text: "Close", action: onDismiss)
+            SolidButton(text: "Close", action: onDismiss)
         }
     }
 

@@ -1,5 +1,10 @@
 package app.otto.ui
 
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.util.ULocale
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -9,7 +14,10 @@ import app.otto.R
 import app.otto.garage.Health
 import app.otto.garage.ScanProblem
 import app.otto.obd.CodeKind
+import app.otto.obd.CodeMeaning
+import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
+import app.otto.obd.SaeCodeMeanings
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -33,8 +41,15 @@ fun scanLine(health: Health): String? = when (health) {
     is Health.Trouble -> pluralStringResource(R.plurals.home_codes_scanned, health.activeCodes, health.activeCodes, whenText(health.at))
 }
 
-fun whenText(at: Instant, now: Instant = Clock.System.now()): String =
-    DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
+fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
+    val text = DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
+    return dayWordsInASentence().firstOrNull { it.equals(text, ignoreCase = true) } ?: text
+}
+
+private fun dayWordsInASentence(): List<String> {
+    val words = RelativeDateTimeFormatter.getInstance(ULocale.getDefault(), null, RelativeDateTimeFormatter.Style.LONG, DisplayContext.CAPITALIZATION_FOR_MIDDLE_OF_SENTENCE)
+    return listOf(Direction.LAST, Direction.THIS, Direction.NEXT).map { words.format(it, AbsoluteUnit.DAY) }
+}
 
 data class ProblemText(@StringRes val what: Int, @StringRes val tip: Int)
 
@@ -84,4 +99,10 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
     Monitor.ExhaustGasSensor -> R.string.monitor_exhaust_gas_sensor
     Monitor.ParticulateFilter -> R.string.monitor_particulate_filter
     Monitor.EgrVvtSystem -> R.string.monitor_egr_vvt
+}
+
+@Composable
+fun codeMeaning(code: DtcCode): String = when (val known = SaeCodeMeanings.of(code)) {
+    is CodeMeaning.Known -> known.text
+    CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
 }
