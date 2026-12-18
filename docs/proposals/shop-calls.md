@@ -117,7 +117,12 @@ The cascade that Otto is moving to is Cartesia speech-to-text and text-to-speech
 - **Code sees each sentence first.** The model's reply is text before it is speech. So the bridge can check a reply against the brief before the shop hears it, which a speech-to-speech model does not allow.
 - **A transcript comes for free.** Speech-to-text already produces the shop's words, and the model produces Otto's. The cards and the checks use them.
 - **Otto's turn logic must run on the server.** The turn detector, the echo tail, and the interruption rules live in `shared/voice`, which builds for Android and the iPhone only. The bridge needs a JVM target for that module, or a port of it. Its tuning comes from a phone's wideband microphone, and a phone line is 8 kHz, with a stranger, hold music, and a noisy shop.
-- **The reply delay is the risk.** On the simulated phone line, the Gemini cascade took a median of 1,169 ms to first audio, against 563 ms for Gemini Live. A front desk that hears more than about a second of silence says "hello?" or hangs up. Nobody has measured the new stack on a phone line. The short recorded clip that acknowledges a turn on Otto's own calls can cover the wait on the shop leg too.
+- **The target is 0.8 s, as for every voice turn.**
+
+	> Ruling, 2026-12-18 (Kevin): a shop call turn must come in under 0.8 seconds, the same target as any other voice turn.
+
+	This plan measures the target as Otto's own turn gate does: from the other person's last word to the first word of the real answer. The acknowledging clip does not count as the answer.
+- **The reply delay is the risk.** On the simulated phone line, the Gemini cascade took a median of 1,169 ms to first audio, against 563 ms for Gemini Live. A front desk that hears more than about a second of silence says "hello?" or hangs up. That Gemini cascade misses 0.8 s by about 370 ms, so the new stack must be that much faster on a phone line. Nobody has measured it there. The short recorded clip that acknowledges a turn on Otto's own calls can cover the wait on the shop leg too.
 - **The same four tools.** The model calls the tools below as it calls Otto's tools today. They act on the call itself, and none fetches data. Everything that the user agreed to goes into the brief before the call.
 
 The bridge decodes the provider's 8 kHz mu-law audio and streams it to speech-to-text as PCM. It reduces the speech output to 8 kHz and encodes it. Cartesia's audio formats for phone lines were not checked.
@@ -429,7 +434,7 @@ Tier 2 runs on Kevin's personal Twilio account, first as a beta with his friends
 
 - [ ] A bridge prototype on a $5 Lightsail instance holds a 10-minute call to Kevin's own phone with no drop.
 - [ ] Kevin finishes [the Twilio setup](#what-kevin-sets-up).
-- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on the cascade. Each call measures the delay from the end of Kevin's words to Otto's first audio, or to the acknowledging clip when one plays. Pass: a median under 1.5 s to first audio, and 9 of 10 interruptions handled. The real bill for the ten calls is under $0.20 a call.
+- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on the cascade. Each call measures the delay from the end of Kevin's words to the first word of Otto's real answer. Pass: a median under 0.8 s, and 9 of 10 interruptions handled. A fail goes back to Kevin before any more tier 2 work. The real bill for the ten calls is under $0.20 a call.
 - [ ] The line-type lookup labels 10 known mobile numbers and 10 known landlines correctly.
 
 | Pull request | Depends on | Touches |
@@ -470,7 +475,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 
 1. **A business behind Otto.** Kevin ruled on 2026-12-17 that the beta and the public trial run on a personal Twilio account. Does a business come before the trial ends, or only if the answer rate is poor?
 2. **A lawyer.** The plan still recommends a telecom lawyer's answers before the public trial, because Kevin carries the risk in person. Is one in the budget?
-3. **The voice on the shop leg.** Kevin ruled on 2026-12-18: shop calls use the same cascade as Otto's own calls, which is moving off Gemini. If the phone-line test shows a delay that shops will not sit through, the question comes back to Kevin.
+3. **The voice on the shop leg.** Kevin ruled on 2026-12-18: shop calls use the same cascade as Otto's own calls, which is moving off Gemini. He also ruled that a shop call turn must come in under 0.8 s. If the phone-line test misses that, the question comes back to Kevin.
 4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?
