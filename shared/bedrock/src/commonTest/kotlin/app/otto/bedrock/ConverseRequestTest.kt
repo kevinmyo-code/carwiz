@@ -1,0 +1,151 @@
+package app.otto.bedrock
+
+import app.otto.model.Units
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.OttoTool
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
+import app.otto.voice.ToolSchema
+import app.otto.voice.UserCue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+class ConverseRequestTest {
+    private val cachePoint = JsonObject(mapOf("cachePoint" to JsonObject(mapOf("type" to JsonPrimitive("default")))))
+
+    private fun messages(body: JsonObject): List<JsonObject> = body.getValue("messages").jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.content(): List<JsonObject> = getValue("content").jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.str(name: String): String = getValue(name).jsonPrimitive.content
+
+    private fun tools(body: JsonObject): List<JsonObject> = body.getValue("toolConfig").jsonObject.getValue("tools").jsonArray.map { it.jsonObject }
+
+    @Test
+    fun theBriefIsTheSystemBlockFollowedByACachePointAndTheReplyIsCapped() {
+        val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?"))))
+
+        assertEquals(listOf(JsonObject(mapOf("text" to JsonPrimitive(BRIEF))), cachePoint), body.getValue("system").jsonArray.toList())
+        assertEquals("800", body.getValue("inferenceConfig").jsonObject.str("maxTokens"))
+        assertFalse("model" in body)
+    }
+
+    @Test
+    fun everyToolIsDeclaredWithTheSharedSchemaAndACachePointClosesTheList() {
+        val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi"))))
+
+        val declared = tools(body)
+        assertEquals(cachePoint, declared.last())
+        val specs = declared.dropLast(1).map { it.getValue("toolSpec").jsonObject }
+        assertEquals(OttoTool.entries.map { it.toolName }, specs.map { it.str("name") })
+        val details = specs.single { it.str("name") == OttoTool.SaveCarDetails.toolName }
+        assertEquals(OttoTool.SaveCarDetails.description, details.str("description"))
+        assertEquals<JsonElement?>(ToolSchema.parameters(OttoTool.SaveCarDetails, Units.UsCustomary), details.getValue("inputSchema").jsonObject.getValue("json"))
+        val noArguments = specs.single { it.str("name") == OttoTool.ReadFreezeFrame.toolName }
+        assertEquals("object", noArguments.getValue("inputSchema").jsonObject.getValue("json").jsonObject.str("type"))
+    }
+
+    @Test
+    fun aRequestThatAllowsNoToolsStillDeclaresThemSoTheCacheAndTheToolHistoryHold() {
+        val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), toolsAllowed = false))
+
+        assertEquals(OttoTool.entries.size + 1, tools(body).size)
+    }
+
+    @Test
+    fun aRequestWithNoToolsSendsNoToolConfig() {
+        val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), tools = emptyList()))
+
+        assertFalse("toolConfig" in body)
+    }
+
+    @Test
+    fun theFactsTheQuestionAndTheLiveValuesShareOneTextBlock() {
+        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?")))))
+
+        assertEquals(1, sent.size)
+        assertEquals("user", sent[0].str("role"))
+        assertEquals("$FACTS\n\nAny codes?\n\n$LIVE", sent[0].content().single().str("text"))
+    }
+
+    @Test
+    fun theLiveValuesAndTheCueRideOnTheLatestUserMessageOnly() {
+        val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One, P0420."), ModelMessage.UserSaid("Say again?"))
+        val sent = messages(ConverseRequest.body(asked(conversation, cue = UserCue.Repeat)))
+
+        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
+        assertEquals("$FACTS\n\nAny codes?", sent[0].content().single().str("text"))
+        assertEquals("Say again?\n\n$LIVE\n\n${UserCue.Repeat.line}", sent[2].content().single().str("text"))
+    }
+
+    @Test
+    fun ottosWordsInARowJoinIntoOneBlockAndABlankLineAloneIsDropped() {
+        val conversation = listOf(ModelMessage.UserSaid("Hi"), ModelMessage.OttoSaid(" "), ModelMessage.OttoSaid("Hey."), ModelMessage.OttoSaid("\n"), ModelMessage.OttoSaid("What's up?"))
+        val sent = messages(ConverseRequest.body(asked(conversation)))
+
+        assertEquals(listOf("Hey.\nWhat's up?"), sent[1].content().map { it.str("text") })
+    }
+
+    @Test
+    fun aToolRoundGoesBackAsAssistantToolUsesAndOneUserMessageOfResultsMatchedByOrder() {
+        val conversation = listOf(
+            ModelMessage.UserSaid("How hot is it?"),
+            ModelMessage.OttoSaid("Let me look."),
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30"))),
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
+            ModelMessage.ToolAnswered("summarize_live_data", "Coolant 90 C."),
+            ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame."),
+        )
+        val sent = messages(ConverseRequest.body(asked(conversation)))
+
+        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
+        val otto = sent[1].content()
+        assertEquals("Let me look.", otto[0].str("text"))
+        val uses = otto.drop(1).map { it.getValue("toolUse").jsonObject }
+        assertEquals(listOf("call_0", "call_1"), uses.map { it.str("toolUseId") })
+        assertEquals("summarize_live_data", uses[0].str("name"))
+        assertEquals(JsonObject(mapOf("seconds" to JsonPrimitive("30"))), uses[0].getValue("input"))
+        assertEquals(JsonObject(emptyMap()), uses[1].getValue("input"))
+        val results = sent[2].content().map { it.getValue("toolResult").jsonObject }
+        assertEquals(listOf("call_0", "call_1"), results.map { it.str("toolUseId") })
+        assertEquals(JsonObject(mapOf("result" to JsonPrimitive("Coolant 90 C."))), results[0].getValue("content").jsonArray.single().jsonObject.getValue("json"))
+        val note = ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame.").note
+        assertEquals(
+            JsonObject(mapOf("result" to JsonPrimitive("No freeze frame."), "note" to JsonPrimitive(note))),
+            results[1].getValue("content").jsonArray.single().jsonObject.getValue("json"),
+        )
+    }
+
+    @Test
+    fun toolResultsLeadTheirUserMessageEvenWhenTheAppSpokeFirst() {
+        val conversation = listOf(
+            ModelMessage.UserSaid("Read it."),
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
+            ModelMessage.AppRan("Adapter reconnected."),
+            ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame."),
+        )
+        val sent = messages(ConverseRequest.body(asked(conversation)))
+
+        assertEquals(listOf("toolResult", "text"), sent[2].content().map { it.keys.single() })
+    }
+
+    @Test
+    fun aPhotoGoesAsAnImageBlockBetweenTheTexts() {
+        val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
+        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserShowed(photo)))))
+
+        val blocks = sent[0].content()
+        assertEquals(listOf("text", "image", "text"), blocks.map { it.keys.single() })
+        val image = blocks[1].getValue("image").jsonObject
+        assertEquals("jpeg", image.str("format"))
+        assertEquals("AQID", image.getValue("source").jsonObject.str("bytes"))
+    }
+}

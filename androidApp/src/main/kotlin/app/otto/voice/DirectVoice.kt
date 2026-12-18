@@ -6,8 +6,8 @@ import app.otto.backend.Http
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
-import app.otto.bedrock.ChatRequest
-import app.otto.bedrock.OkHttpChatStream
+import app.otto.bedrock.ConverseRequest
+import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.CartesiaSpeechToText
 import app.otto.cartesia.CartesiaTextToSpeech
 import app.otto.cartesia.CartesiaTokens
@@ -29,7 +29,7 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
     fun speechToText(log: VoiceLog, scope: CoroutineScope): SpeechToText =
         CartesiaSpeechToText(OkHttpCartesiaSockets(sockets, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, scope, log)
 
-    fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(OkHttpChatStream(http), bedrock, TimeSource.Monotonic, log)
+    fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(OkHttpConverseStream(http), bedrock, TimeSource.Monotonic, log)
 
     fun preconnect(log: VoiceLog): SpeechPreconnect = SpeechPreconnect {
         model(log).warmUp()
@@ -47,6 +47,6 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
         val CLIPS = ClipSet.Sonic
 
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
     }
 }

@@ -4,7 +4,7 @@ import app.otto.backend.BackendVoiceKeys
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
-import app.otto.bedrock.ChatRequest
+import app.otto.bedrock.ConverseRequest
 import app.otto.cartesia.CartesiaSpeechToText
 import app.otto.cartesia.CartesiaTextToSpeech
 import app.otto.cartesia.CartesiaTokens
@@ -48,11 +48,11 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
         Preconnect.Warmed
     }
 
-    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(FoundationChatStream(http), bedrock, TimeSource.Monotonic, log)
+    private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(FoundationConverseStream(http), bedrock, TimeSource.Monotonic, log)
 
     private companion object {
         val CLIPS = ClipSet.Sonic
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
     }
 }

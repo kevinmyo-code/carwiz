@@ -7,35 +7,37 @@ import app.otto.voice.OttoTool
 import app.otto.voice.ToolSchema
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-object ChatRequest {
-    const val MODEL = "google.gemma-4-31b"
+object ConverseRequest {
+    const val MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
     fun body(request: ModelRequest): JsonObject = buildJsonObject {
-        put("model", MODEL)
-        put("stream", true)
-        putJsonObject("stream_options") { put("include_usage", true) }
-        put("max_tokens", ModelPrompt.MAX_OUTPUT_TOKENS)
-        if (request.tools.isNotEmpty()) {
-            putJsonArray("tools") { request.tools.forEach { add(tool(it, request.units)) } }
-            put("tool_choice", if (request.toolsAllowed) "auto" else "none")
+        putJsonArray("system") {
+            add(buildJsonObject { put("text", request.brief.text) })
+            add(CACHE_POINT)
         }
-        put("messages", JsonArray(listOf(ChatMessage.json("system", JsonPrimitive(request.brief.text))) + ChatMessages.of(ModelPrompt.turns(request)).map { it.json() }))
+        put("messages", JsonArray(ConverseMessages.of(ModelPrompt.turns(request)).map { it.json() }))
+        if (request.tools.isNotEmpty()) {
+            putJsonObject("toolConfig") {
+                put("tools", JsonArray(request.tools.map { tool(it, request.units) } + CACHE_POINT))
+            }
+        }
+        putJsonObject("inferenceConfig") { put("maxTokens", ModelPrompt.MAX_OUTPUT_TOKENS) }
     }
 
     private fun tool(tool: OttoTool, units: Units): JsonObject = buildJsonObject {
-        put("type", "function")
-        putJsonObject("function") {
+        putJsonObject("toolSpec") {
             put("name", tool.toolName)
             put("description", tool.description)
-            put("parameters", ToolSchema.parameters(tool, units) ?: NO_PARAMETERS)
+            putJsonObject("inputSchema") { put("json", ToolSchema.parameters(tool, units) ?: NO_PARAMETERS) }
         }
     }
+
+    private val CACHE_POINT = buildJsonObject { putJsonObject("cachePoint") { put("type", "default") } }
 
     private val NO_PARAMETERS = buildJsonObject {
         put("type", "object")
