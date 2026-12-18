@@ -303,6 +303,18 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun aSecondPhotoSentBeforeOttoAnsweredTheFirstCarriesOnlyItsOwnBytes() = runTest {
+        val model = model(listOf(ModelEvent.Text("I see it.")))
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).words() }
+        delay(100)
+        showing.cancel()
+        val second = Photo(ByteArray(8), PhotoType.Jpeg)
+        answerer.answer(ModelMessage.UserShowed(second)).words()
+        assertEquals(listOf(ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER), ModelMessage.UserShowed(second)), model.asked.last().conversation)
+    }
+
+    @Test
     fun aNewScanReachesTheNextTurnWithoutWarmingTheFixedPromptAgain() = runTest {
         val model = model(listOf(ModelEvent.Text("Noted.")))
         val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
