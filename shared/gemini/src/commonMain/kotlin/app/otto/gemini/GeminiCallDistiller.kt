@@ -4,6 +4,7 @@ import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
 import app.otto.voice.ModelEvent
 import app.otto.voice.PastCall
+import app.otto.voice.ProfileChoice
 import app.otto.voice.Remembered
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
@@ -13,10 +14,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 
 class GeminiCallDistiller(private val gemini: GeminiStream, private val log: VoiceLog, private val wait: Duration = WAIT) : CallDistiller {
-    override suspend fun distill(call: PastCall, known: List<Remembered>): Distilled {
-        val body = GeminiDistilRequest.body(call, known)
+    override suspend fun distill(call: PastCall, known: List<Remembered>, profile: List<ProfileChoice>): Distilled {
+        val body = GeminiDistilRequest.body(call, known, profile)
         gemini.startTurn(GeminiTurn(turnId(call), GeminiTurn.Kind.Distil))
-        log.write("distil sent call=${call.started.toEpochMilliseconds()} known=${known.size} transcript_chars=${GeminiDistilRequest.transcript(call.lines).length}")
+        log.write("distil sent call=${call.started.toEpochMilliseconds()} known=${known.size} profile=${profile.size} transcript_chars=${GeminiDistilRequest.transcript(call.lines).length}")
         val reply = Reply()
         val answer = try {
             withTimeoutOrNull(wait) { answerText(body, reply) } ?: return Distilled.Failed(TIMED_OUT)

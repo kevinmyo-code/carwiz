@@ -4,6 +4,8 @@ import app.otto.voice.IssueState
 import app.otto.voice.MemoryGate
 import app.otto.voice.PastCall
 import app.otto.voice.PastLine
+import app.otto.voice.ProfileChoice
+import app.otto.voice.ProfileSlot
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.kind
@@ -33,15 +35,16 @@ object GeminiDistilRequest {
         - "mentioned" a known memory, with its "id", when the user raised it again with nothing new.
         - "resolve" an open issue, with its "id", when the user says it is fixed or gone.
         "${GeminiDistilAnswer.USER_NAME}" is only for when Otto asked what to call the user and the user answered, or when the user asked Otto to call them something: the name as they want to be called. Set "${GeminiDistilAnswer.NAME_DECLINED}" to true instead when they would rather not give a name. Leave both out otherwise.
+        "${GeminiDistilAnswer.PROFILE}" holds how the driver deals with their car: ${ProfileSlot.entries.joinToString(", ") { it.wire }}. Set a field only when the user said it plainly in this call, such as "I do my own brakes", "just give me the short version", or "I don't have tools". Never set one from a guess. Leave out a field the known profile already holds, unless the user changed it.
         Each text is one short sentence of at most ${MemoryGate.MOST_CHARS} characters, and so is the note. Never learn what a known memory already says. A call with no car in the garage learns only user facts. With nothing worth keeping, send no changes.
     """.trimIndent()
 
-    fun body(call: PastCall, known: List<Remembered>): JsonObject = buildJsonObject {
+    fun body(call: PastCall, known: List<Remembered>, profile: List<ProfileChoice>): JsonObject = buildJsonObject {
         putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", INSTRUCTIONS) } } }
         putJsonArray("contents") {
             addJsonObject {
                 put("role", "user")
-                putJsonArray("parts") { addJsonObject { put("text", asked(call, known)) } }
+                putJsonArray("parts") { addJsonObject { put("text", asked(call, known, profile)) } }
             }
         }
         putJsonObject("generationConfig") {
@@ -65,9 +68,10 @@ object GeminiDistilRequest {
         return all.filterIndexed { index, _ -> index !in dropped }.joinToString("\n") { it.second }
     }
 
-    private fun asked(call: PastCall, known: List<Remembered>): String = listOf(
+    private fun asked(call: PastCall, known: List<Remembered>, profile: List<ProfileChoice>): String = listOf(
         "Car: ${call.car?.takeIf { call.carId != null } ?: "none in the garage"}",
         "Known memories:\n${known.joinToString("\n") { known(it) }.ifEmpty { "none" }}",
+        "Known profile:\n${profile.joinToString("\n") { "- ${it.slot.wire}: ${it.wire}" }.ifEmpty { "none" }}",
         "The call:\n${transcript(call.lines)}",
     ).joinToString("\n\n")
 
@@ -92,6 +96,12 @@ object GeminiDistilRequest {
             putJsonObject("note") { put("type", "string") }
             putJsonObject(GeminiDistilAnswer.USER_NAME) { put("type", "string") }
             putJsonObject(GeminiDistilAnswer.NAME_DECLINED) { put("type", "boolean") }
+            putJsonObject(GeminiDistilAnswer.PROFILE) {
+                put("type", "object")
+                putJsonObject("properties") {
+                    ProfileSlot.entries.forEach { slot -> putJsonObject(slot.wire) { oneOf(ProfileChoice.entries.filter { it.slot == slot }.map { it.wire }) } }
+                }
+            }
             putJsonObject("changes") {
                 put("type", "array")
                 putJsonObject("items") {

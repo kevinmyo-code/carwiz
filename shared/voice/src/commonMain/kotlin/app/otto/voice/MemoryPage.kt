@@ -3,11 +3,12 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.time.Instant
 
-data class MemoryPage(val aboutYou: List<Remembered>, val cars: List<CarMemories>, val notes: List<CallNote>, val unread: List<UnreadCall>) {
-    val empty: Boolean get() = aboutYou.isEmpty() && cars.isEmpty() && notes.isEmpty() && unread.isEmpty()
+data class MemoryPage(val profile: List<ProfileTrait>, val aboutYou: List<Remembered>, val cars: List<CarMemories>, val notes: List<CallNote>, val unread: List<UnreadCall>) {
+    val empty: Boolean get() = profile.isEmpty() && aboutYou.isEmpty() && cars.isEmpty() && notes.isEmpty() && unread.isEmpty()
 
     companion object {
         fun of(store: MemoryStore): MemoryPage = MemoryPage(
+            profile = store.profile.values.sortedBy { it.choice.slot },
             aboutYou = store.memories.filterIsInstance<Remembered.AboutUser>().sortedByDescending { it.lastMentioned },
             cars = store.memories
                 .mapNotNull { memory -> memory.car?.let { it to memory } }

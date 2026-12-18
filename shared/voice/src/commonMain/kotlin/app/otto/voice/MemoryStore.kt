@@ -3,7 +3,12 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.time.Instant
 
-data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>, val ledger: Map<Instant, DistillState>) {
+data class MemoryStore(
+    val memories: List<Remembered>,
+    val notes: List<CallNote>,
+    val ledger: Map<Instant, DistillState>,
+    val profile: Map<ProfileSlot, ProfileTrait> = emptyMap(),
+) {
     val pending: List<Instant> get() = ledger.filterValues { it is DistillState.Pending }.keys.sorted()
 
     fun knownFor(car: CarId?): List<Remembered> = memories.filter { it.car == null || it.car == car }
@@ -28,6 +33,7 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     fun forgotCall(call: Instant): MemoryStore = copy(
         memories = memories.mapNotNull { MemoryHistory.withoutCall(it, call) },
         notes = notes.filterNot { it.call == call },
+        profile = profile.filterValues { it.learned != call },
         ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
     )
 
@@ -38,11 +44,13 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
     fun forgot(item: MemoryItem): MemoryStore = when (item) {
         is MemoryItem.Learned -> copy(memories = memories.filterNot { it.id == item.id })
         is MemoryItem.Note -> copy(notes = notes.filterNot { it.call == item.call })
+        is MemoryItem.Profile -> copy(profile = profile - item.slot)
     }
 
     fun taken(item: MemoryItem): Forgotten? = when (item) {
         is MemoryItem.Learned -> memories.indexOfFirst { it.id == item.id }.takeIf { it >= 0 }?.let { Forgotten.Learned(memories[it], it) }
         is MemoryItem.Note -> notes.indexOfFirst { it.call == item.call }.takeIf { it >= 0 }?.let { Forgotten.Note(notes[it], it) }
+        is MemoryItem.Profile -> profile[item.slot]?.let(Forgotten::Profile)
     }
 
     fun restored(item: Forgotten): MemoryStore = when (item) {
@@ -51,6 +59,10 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
             if (kept == null || memories.any { it.id == kept.id }) this else copy(memories = memories.inserted(item.at, kept))
         }
         is Forgotten.Note -> if (gone(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
+        is Forgotten.Profile -> {
+            val slot = item.trait.choice.slot
+            if (gone(item.trait.learned) || slot in profile) this else copy(profile = profile + (slot to item.trait))
+        }
     }
 
     private fun gone(call: Instant): Boolean = ledger[call].let { it == null || it == DistillState.Skipped(CALL_DELETED) }
@@ -66,12 +78,15 @@ data class MemoryStore(val memories: List<Remembered>, val notes: List<CallNote>
         return copy(ledger = ledger + (call to state))
     }
 
-    fun distilled(call: PastCall, gated: List<MemoryChange>, note: String?): MemoryStore {
+    fun distilled(call: PastCall, gated: List<MemoryChange>, note: String?, choices: List<ProfileChoice> = emptyList()): MemoryStore {
         if (ledger[call.started] !is DistillState.Pending) return this
         val changed = gated.foldIndexed(memories) { index, kept, change -> kept.changedBy(change, index, call) }
         val noted = note?.let { text -> notes.filterNot { it.call == call.started } + CallNote(call.started, call.carId, text) } ?: notes
-        return copy(memories = MemoryCaps.within(changed), notes = noted, ledger = ledger + (call.started to DistillState.Done))
+        return copy(memories = MemoryCaps.within(changed), notes = noted, profile = profile.learned(choices, call.started), ledger = ledger + (call.started to DistillState.Done))
     }
+
+    private fun Map<ProfileSlot, ProfileTrait>.learned(choices: List<ProfileChoice>, at: Instant): Map<ProfileSlot, ProfileTrait> =
+        this + choices.filter { choice -> this[choice.slot].let { it == null || it.learned <= at } }.associate { it.slot to ProfileTrait(it, at) }
 
     private fun List<Remembered>.changedBy(change: MemoryChange, index: Int, call: PastCall): List<Remembered> {
         val at = call.started

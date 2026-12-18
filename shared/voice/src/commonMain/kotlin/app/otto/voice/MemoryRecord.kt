@@ -5,15 +5,42 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class MemoryRecord(val memories: List<RememberedRecord>, val notes: List<CallNoteRecord>, val ledger: List<LedgerRecord>) {
-    fun store() = MemoryStore(memories.map(RememberedRecord::remembered), notes.map(CallNoteRecord::note), ledger.associate { it.callMs.instant() to it.state() })
+internal data class MemoryRecord(
+    val memories: List<RememberedRecord>,
+    val notes: List<CallNoteRecord>,
+    val ledger: List<LedgerRecord>,
+    val profile: List<ProfileRecord> = emptyList(),
+) {
+    fun store(): MemoryStore {
+        val traits = profile.map(ProfileRecord::trait)
+        require(traits.map { it.choice.slot }.distinct().size == traits.size) { "the profile has two values for one field" }
+        return MemoryStore(
+            memories.map(RememberedRecord::remembered),
+            notes.map(CallNoteRecord::note),
+            ledger.associate { it.callMs.instant() to it.state() },
+            traits.associateBy { it.choice.slot },
+        )
+    }
 
     companion object {
         fun of(store: MemoryStore) = MemoryRecord(
             store.memories.map(RememberedRecord::of),
             store.notes.map(CallNoteRecord::of),
             store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
+            store.profile.values.sortedBy { it.choice.slot }.map(ProfileRecord::of),
         )
+    }
+}
+
+@Serializable
+internal data class ProfileRecord(val slot: String, val choice: String, val learnedMs: Long) {
+    fun trait(): ProfileTrait {
+        val known = ProfileChoice.of(slot, choice) ?: throw IllegalArgumentException("the profile has an unknown value $choice for $slot")
+        return ProfileTrait(known, learnedMs.instant())
+    }
+
+    companion object {
+        fun of(trait: ProfileTrait) = ProfileRecord(trait.choice.slot.wire, trait.choice.wire, trait.learned.toEpochMilliseconds())
     }
 }
 

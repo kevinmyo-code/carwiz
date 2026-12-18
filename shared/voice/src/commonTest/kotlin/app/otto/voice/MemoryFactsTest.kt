@@ -43,6 +43,25 @@ class MemoryFactsTest {
     }
 
     @Test
+    fun aProfileIsOneLineRightAfterTheGuideInFieldOrder() {
+        val recall = Recall.Known(listOf(userFact("Drives at night")), emptyMap(), emptyList(), listOf(ProfileChoice.DoesRepairs, ProfileChoice.Short))
+        assertEquals(
+            listOf(
+                MemoryFacts.GUIDE,
+                "- Profile: does their own repairs; wants short, plain answers. Fit how much you explain and what you suggest to it.",
+                "- User: Drives at night",
+            ),
+            lines(recall),
+        )
+    }
+
+    @Test
+    fun anEmptyProfileLeavesTheBlockAsItWasBeforeProfiles() {
+        assertEquals(listOf(MemoryFacts.GUIDE, "- User: Drives at night"), lines(Recall.Known(listOf(userFact("Drives at night")), emptyMap(), emptyList())))
+        assertEquals(emptyList(), lines(Recall.Known(emptyList(), emptyMap(), emptyList(), emptyList())))
+    }
+
+    @Test
     fun unreadNotesAreSaidSoAFailedDistilNeverReadsAsNothingToRemember() {
         val one = lines(Recall.Known(emptyList(), emptyMap(), listOf(lastWeek)))
         assertEquals("- Notes not ready: you could not take notes from your call on 2026-12-05. If the user asks about it, say so.", one.last())

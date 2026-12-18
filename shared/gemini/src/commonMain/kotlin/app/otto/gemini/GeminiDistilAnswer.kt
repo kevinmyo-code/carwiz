@@ -5,9 +5,12 @@ import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryId
 import app.otto.voice.MemoryKind
+import app.otto.voice.ProfileChoice
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -19,6 +22,7 @@ object GeminiDistilAnswer {
     private const val RESOLVE = "resolve"
     const val USER_NAME = "user_name"
     const val NAME_DECLINED = "name_declined"
+    const val PROFILE = "profile"
 
     val ACTIONS = listOf(LEARN, REPLACE, MENTIONED, RESOLVE)
     val KINDS = MemoryKind.entries.map { it.wire }
@@ -31,8 +35,16 @@ object GeminiDistilAnswer {
         } ?: return null
         val note = answer.text("note").orEmpty()
         val changes = (answer["changes"] as? JsonArray ?: return null).map { (it as? JsonObject)?.let(::change) ?: return null }
-        return Distilled.Changes(note, changes, name(answer))
+        val profile = when (val fields = answer[PROFILE]) {
+            null, JsonNull -> emptyList()
+            is JsonObject -> fields.mapNotNull { (slot, value) -> if (value == JsonNull) null else choice(slot, value) ?: return null }
+            else -> return null
+        }
+        return Distilled.Changes(note, changes, name(answer), profile)
     }
+
+    private fun choice(slot: String, value: JsonElement): ProfileChoice? =
+        (value as? JsonPrimitive)?.takeIf { it.isString }?.let { ProfileChoice.of(slot, it.content) }
 
     private fun name(answer: JsonObject): UserName? = when {
         (answer[NAME_DECLINED] as? JsonPrimitive)?.booleanOrNull == true -> UserName.Declined
