@@ -4,6 +4,7 @@ import app.otto.voice.DailyLimitReached
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.sync.Mutex
@@ -31,9 +32,17 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
         val answer = http.send(HttpRequest(HttpMethod.Post, url))
         when (answer.status) {
             in MINTED -> return held(answer.body)
-            DAILY_CAP -> throw DailyLimitReached()
+            DAILY_CAP -> throw DailyLimitReached(resetsAt(answer.body))
             else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
         }
+    }
+
+    private fun resetsAt(body: String): Instant? = try {
+        (Json.parseToJsonElement(body) as? JsonObject)?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
+    } catch (unreadable: SerializationException) {
+        null
+    } catch (notATime: IllegalArgumentException) {
+        null
     }
 
     private fun held(body: String): Held {

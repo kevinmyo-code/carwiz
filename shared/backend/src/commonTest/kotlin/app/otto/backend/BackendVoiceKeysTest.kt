@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.test.runTest
 
@@ -38,10 +39,19 @@ class BackendVoiceKeysTest {
     }
 
     @Test
-    fun theDailyCapIsTheDailyLimit() = runTest {
-        http.answer(429, """{"error":"today's voice key limit is reached"}""")
+    fun theDailyCapIsTheDailyLimitWithTheTimeItResets() = runTest {
+        http.answer(429, """{"error":"today's talk minutes are used","why":"talk_limit","resets_at":"2026-12-19T00:00:00Z"}""")
 
-        assertFailsWith<DailyLimitReached> { keys.current() }
+        assertEquals(Instant.parse("2026-12-19T00:00:00Z"), assertFailsWith<DailyLimitReached> { keys.current() }.resetsAt)
+    }
+
+    @Test
+    fun aDailyCapWithNoReadableResetTimeIsStillTheDailyLimit() = runTest {
+        http.answer(429, """{"error":"today's voice key limit is reached","resets_at":"tomorrow"}""")
+        http.answer(429, "Too Many Requests")
+
+        assertEquals(null, assertFailsWith<DailyLimitReached> { keys.current() }.resetsAt)
+        assertEquals(null, assertFailsWith<DailyLimitReached> { keys.current() }.resetsAt)
     }
 
     @Test
