@@ -48,7 +48,7 @@ class CartesiaTextToSpeechTest {
         assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
         assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
         assertEquals("false", asked.getValue("continue").jsonPrimitive.content)
-        assertEquals("""{"speed":1.3}""", asked.getValue("generation_config").toString())
+        assertEquals("""{"emotion":"confident","speed":1.3}""", asked.getValue("generation_config").toString())
         socket.listener.heard(done("otto-0"))
         audio.cancel()
     }
