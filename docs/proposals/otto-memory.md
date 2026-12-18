@@ -252,6 +252,24 @@ Corrections and expiry:
 - Decided, Kevin 2026-12-14: a memory expires with its source call at 1 year, when the call leaves call history, unless a later call replaced it. One retention rule covers calls and memory, and a fact nobody mentioned in a year may be stale.
 - Deleting a car deletes its memories, its call notes, and its drive history. `GarageViewModel.delete` (`GarageViewModel.kt:39`) also calls `MemoryBook.forgetCar(id)`. A distil that finishes later asks the `KnownCars` port, which androidApp implements over the garage, whether the car still exists, and drops memories for a car that does not.
 
+## The user profile
+
+Decided, Kevin 2026-12-18: Otto keeps a profile of fixed fields, so that each call fits the user better than the last. Free-text facts about the user stay as they are. The profile adds typed fields that the brief can rely on.
+
+| Field | Values |
+| --- | --- |
+| `hands_on` | new to working on cars, does basic jobs, does their own repairs, works as a mechanic |
+| `tools` | only the code reader, basic hand tools, hand tools with a jack and stands, a full garage or a lift |
+| `answer_style` | short and plain, step by step, technical detail |
+| `fix_preference` | fixes things themselves, prefers a shop, decides by cost |
+
+- `ProfileChoice` in `shared/voice` is the one table of values. It holds each value's field, its wire id, and the words that the screen and the brief use.
+- The distil fills the profile. The request shows the known profile, and the answer's `profile` object sets a field only when the user said it plainly in this call, such as "I do my own brakes". The schema allows only each field's own values.
+- `MemoryStore.profile` keeps one value for each field, with the call that set it. The newest call wins a field. An answer that gives two values for one field keeps neither, and `MemoryGate` logs the refusal.
+- The brief adds one line, "- Profile: ...", right after the guide. An empty profile adds no line, so the brief stays as it was.
+- The memory screen lists the profile first, under "Your profile", one row for each set field. Each row has a delete button with the same undo as the other rows.
+- A field follows its call. Deleting that call forgets the field, and the field expires with the call at 1 year. Deleting a car keeps the profile, because the profile is about the user.
+
 ## Telemetry history, for later slices
 
 Today `LiveRecorder` samples only while a call runs and keeps the last 5 minutes. Hanging up clears it. The scans, by contrast, are all kept, and slice 0 puts them to use. Kevin approved the picks below with the rest, and each is built in its own later slice, not in step 1 or step 2.
@@ -287,13 +305,13 @@ The policy changes in step 2:
 
 What each delete removes:
 
-| Delete | Memories | Call notes | Set-aside memory copy | Ledger |
-| --- | --- | --- | --- | --- |
-| One call | Those learned only from it | Its note | | Its entry becomes `Skipped` |
-| All calls | Every memory | Every note | Deleted | Every entry becomes `Skipped` |
-| "Forget everything" on the memory screen | Every memory | Every note | Deleted | Kept |
-| A car | That car's | That car's | | Kept |
-| Delete my data | Every memory | Every note | Deleted | Deleted |
+| Delete | Memories | Call notes | Profile fields | Set-aside memory copy | Ledger |
+| --- | --- | --- | --- | --- | --- |
+| One call | Those learned only from it | Its note | Those it set | | Its entry becomes `Skipped` |
+| All calls | Every memory | Every note | Every field | Deleted | Every entry becomes `Skipped` |
+| "Forget everything" on the memory screen | Every memory | Every note | Every field | Deleted | Kept |
+| A car | That car's | That car's | Kept | | Kept |
+| Delete my data | Every memory | Every note | Every field | Deleted | Deleted |
 
 - Step 2 picks, which Kevin accepted on 2026-12-15, on #327: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each unread call, `Pending` or `GaveUp`, `Skipped`, so a distil that has not run yet cannot bring a memory back and the screen is empty after it.
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
