@@ -16,7 +16,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, which keeps them for 1 year. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
 - Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, and adapters, and Otto asks iOS to leave your call transcripts and its notes from your calls out.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
-- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger Gemini model.
+- When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
 - Otto keeps no recordings of your voice.
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
@@ -97,9 +97,9 @@ What Google does with what the app sends here is set by the Gemini API Additiona
 
 So Google does not use the call text, the car's name, or the notes sent here to improve its products, and it keeps them only for a limited time, to detect misuse and for legal disclosures. The terms do not give that time. Google sees our server, not your phone. The Data Processing Addendum is at <https://business.safety.google/processorterms/>. Kevin confirmed billing is on, 2026-12-15: the server's Gemini key belongs to a Cloud project with an active billing account, so the paid terms above apply.
 
-### A deeper look, through our server to Google Gemini
+### A deeper look, through our server to Amazon Bedrock
 
-Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger Gemini model, `gemini-4-neon`, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.5 by Anthropic, which runs on Amazon Bedrock, with our key. The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
 
 | What is sent | Why |
 | --- | --- |
@@ -108,7 +108,7 @@ Otto offers a deeper look when you ask for one, when your car shows two or more 
 | Your question, in one sentence | The model answers what you asked. |
 | Why the deeper look ran, such as that you asked for it | Our server counts deeper looks and records why each one ran. |
 
-The same paid Gemini terms apply, as described in [after a call](#after-a-call-to-remember-it-through-our-server-to-google-gemini).
+Amazon's terms for Bedrock apply, as described in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Amazon sees our server, not your phone.
 
 ### VIN decoding, from your phone to the US government
 
