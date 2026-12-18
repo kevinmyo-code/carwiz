@@ -7,9 +7,12 @@ import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runCurrent
@@ -148,5 +151,37 @@ class CartesiaTextToSpeechTest {
         sockets.opened.single().listener.opened()
         warming.await()
         assertEquals(1, sockets.opened.size)
+    }
+
+    @Test
+    fun writtenPiecesGoToOneContextAsTheyComeAndAnEmptyLastPieceClosesIt() = runTest {
+        val pieces = Channel<String>(Channel.UNLIMITED)
+        val writer = checkNotNull(tts.writing)
+        val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
+        pieces.send("Your car ")
+        runCurrent()
+        val listener = sockets.opened.single().listener
+        listener.heard(chunk("otto-0", 1, 0))
+        pieces.send("has one code.")
+        pieces.close()
+        runCurrent()
+
+        val sentTexts = sockets.opened.single().texts.map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(listOf("Your car ", "has one code.", ""), sentTexts.map { it.getValue("transcript").jsonPrimitive.content })
+        assertEquals(listOf("true", "true", "false"), sentTexts.map { it.getValue("continue").jsonPrimitive.content })
+        assertEquals(setOf("otto-0"), sentTexts.map { it.getValue("context_id").jsonPrimitive.content }.toSet())
+        assertEquals(setOf("${SonicWire.WRITING_BUFFER_MS}"), sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content }.toSet())
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(done("otto-0"))
+        assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })
+    }
+
+    @Test
+    fun aWholeSentenceAsksForNoBuffering() = runTest {
+        val audio = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        assertFalse("max_buffer_delay_ms" in sent())
+        sockets.opened.single().listener.heard(done("otto-0"))
+        audio.cancel()
     }
 }

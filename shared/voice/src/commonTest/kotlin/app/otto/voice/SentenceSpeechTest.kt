@@ -358,4 +358,32 @@ class SentenceSpeechTest {
         delay(10_000)
         assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
     }
+
+    @Test
+    fun withAVoiceThatTakesWrittenTextTheFirstSentenceIsHeardBeforeItIsWhole() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, firstAudioMs = listOf(100))
+        val writer = FakeWrittenSpeech(clock, tts, firstAudioMs = 100)
+        val speaker = FakeSpeaker(clock)
+        val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val reply = flow {
+            emit(ReplyText("Your car ", Tone.Advisor))
+            delay(400)
+            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+        }
+        speech.speak(reply, asker = TurnAsker.Drive) {}
+        assertEquals(100L, speaker.played.first().atMs)
+        assertEquals(listOf(listOf(0L to "Your car ", 400L to "has one code.")), writer.written)
+        assertEquals(listOf("It is P0420."), tts.spoken)
+    }
+
+    @Test
+    fun aWrittenSentenceCountsAllItsCharsOnceItsTextIsWhole() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val writer = FakeWrittenSpeech(clock, FakeTextToSpeech(clock))
+        val speech = SentenceSpeech(writer, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val spoken = mutableListOf<SpokenSentence>()
+        speech.speak(replyOf("Your car ", "has one code. ", "It is P0420."), onSpoken = { spoken += it }, asker = TurnAsker.Drive) {}
+        assertEquals(listOf("Your car has one code.".length, " It is P0420.".length), spoken.map { it.chars })
+    }
 }
