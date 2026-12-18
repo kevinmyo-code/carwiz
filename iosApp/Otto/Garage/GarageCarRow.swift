@@ -7,27 +7,22 @@ struct GarageCarRow: View {
 
     var body: some View {
         VStack(spacing: OttoSpace.apart) {
-            HStack(spacing: 0) {
+            ZStack(alignment: .bottomTrailing) {
                 Button(action: onOpen) {
-                    VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                        HStack(spacing: OttoSpace.near) {
-                            OttoText(car.name, .subtitle)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            if car.selected {
-                                Chip(text: "Selected", tone: .selected)
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        CarNameLine(name: car.name, selected: car.selected)
+                            .padding(.trailing, OttoSpace.row)
                         if let vin = car.vin {
-                            OttoText(vin, .label, color: OttoColors.muted)
+                            OttoText(vin, .small, color: OttoColors.muted)
                         }
-                        HStack(spacing: OttoSpace.near) {
-                            Lamp(color: car.health.tone)
-                            OttoText(GarageWords.health(car.health), .strong, color: car.health.tone)
-                        }
+                        healthLine
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .padding(.leading, OttoSpace.block)
+                    .padding(.top, OttoSpace.block)
+                    .padding(.trailing, OttoSpace.near)
+                    .padding(.bottom, OttoSpace.near)
+                    .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open \(car.name)")
@@ -37,20 +32,25 @@ struct GarageCarRow: View {
                         .frame(width: OttoSize.touch, height: OttoSize.touch)
                 }
                 .accessibilityLabel("Delete \(car.name)")
+                .padding(.trailing, OttoSpace.near)
+                .padding(.bottom, OttoSpace.near)
             }
-            .padding(.vertical, OttoSpace.block)
-            .padding(.leading, OttoSpace.block)
-            .padding(.trailing, OttoSpace.near)
-            .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
-            .overlay {
-                if car.selected {
-                    RoundedRectangle(cornerRadius: OttoRadius.block)
-                        .strokeBorder(OttoColors.ink, lineWidth: OttoStroke.selectedRing)
-                }
-            }
+            .pickBlock(selected: car.selected)
             if !car.missing.isEmpty {
                 MissingDetailsMarker(missing: car.missing, onOpen: onOpen)
             }
         }
+    }
+
+    private var healthLine: some View {
+        HStack(spacing: OttoSpace.near) {
+            if let icon = car.health.icon {
+                Punched(icon: icon, size: OttoSize.carHealthIcon)
+                    .foregroundStyle(car.health.tone)
+            }
+            OttoText(GarageWords.health(car.health), .label, color: car.health.tone)
+            Spacer(minLength: OttoSize.touch)
+        }
+        .frame(minHeight: OttoSize.touch)
     }
 }

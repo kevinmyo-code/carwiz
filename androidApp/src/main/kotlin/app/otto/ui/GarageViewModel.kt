@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.car.newCarId
+import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
@@ -10,10 +11,12 @@ import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
+import app.otto.garage.addByHand
 import app.otto.garage.ScanState
 import app.otto.model.CarId
-import app.otto.model.Vin
+import app.otto.model.Units
 import app.otto.voice.CallMemory
+import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +29,7 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     private val scanning = watch.scanning
     private var scanWork: Job? = null
     private val carNotForgotten = MutableStateFlow<Long?>(null)
+    private val added = MutableStateFlow<CarId?>(null)
     private var forgetsFailed = 0L
 
     val garage: StateFlow<Garage?> = saved.garage
@@ -34,12 +38,23 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     val held: StateFlow<NearbyAdapter?> = watch.held.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
+    val carAdded: StateFlow<CarId?> = added.asStateFlow()
 
     init {
         viewModelScope.launch { saved.load() }
     }
 
-    fun addCar(name: String, vin: Vin?) = edit { it.add(newCarId(), name, vin) }
+    fun addByHand(form: CarForm, units: Units) {
+        val id = newCarId()
+        viewModelScope.launch {
+            saved.update { it.addByHand(id, form, units, Clock.System.now()) }
+            added.value = id
+        }
+    }
+
+    fun carAddedShown(car: CarId) {
+        added.compareAndSet(car, null)
+    }
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 

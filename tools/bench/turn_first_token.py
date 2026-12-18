@@ -9,8 +9,8 @@ answer, the service tier Gemini reports, and the cached prompt tokens.
 The key is the GEMINI_API_KEY line of local.properties (OTTO_LOCAL_PROPERTIES or --properties). It is
 never printed.
 
-    python tools/bench/turn_first_token.py                       # 8 cases, 5 rounds
-    python tools/bench/turn_first_token.py --case GS1 --rounds 10
+    python tools/bench/turn_first_token.py --confirm-spend                       # 8 cases, 5 rounds
+    python tools/bench/turn_first_token.py --confirm-spend --case GS1 --rounds 10
 """
 
 import argparse
@@ -18,8 +18,12 @@ import json
 import os
 import statistics
 import time
+import sys
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[2]
 GATES = REPO / "build" / "gates"
@@ -64,7 +68,9 @@ def main() -> None:
     parser.add_argument("--case", action="append")
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
+    spend_approval.add_flag(parser)
     args = parser.parse_args()
+    spend_approval.require(parser, args)
     api_key = key(args.properties)
     cases = [json.loads((GATES / f"{name}.json").read_text()) for name in args.case or DEFAULT_CASES]
     results = {name: [] for name in VARIANTS}

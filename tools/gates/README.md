@@ -1,6 +1,6 @@
 # Model gates
 
-A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Gemini bills every run, so the gates do not run on each pull request. Run them in bulk about every two days over what landed on `dev`, as the [cost rule](#cost) says.
+A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Gemini bills every run, so the gates never run on each pull request, and every run waits for the owner's approval, as the [cost rule](#cost) says.
 
 ## Run the gates
 
@@ -12,11 +12,11 @@ A model gate checks how the text model answers a question under the current brie
 
    This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's stream URL, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `GeminiLanguageModel` with a scripted stream, so the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
 
-2. Run them on a laptop with a key.
+2. Once the owner has approved the run and its estimated cost, run them on a laptop with a key.
 
    ```
-   python tools/gates/run_gates.py                         # every case, 3 runs each
-   python tools/gates/run_gates.py --case A9 --runs 10
+   python tools/gates/run_gates.py --confirm-spend                         # every case, 3 runs each
+   python tools/gates/run_gates.py --confirm-spend --case A9 --runs 10
    ```
 
    The key is the `GEMINI_API_KEY` line of `local.properties`. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. The runner never prints the key. It sends the key only to https, or to http on this machine, and it follows no redirect.
@@ -25,9 +25,10 @@ The runner prints one line for each run: the case, the run, PASS or FAIL with th
 
 ## Cost
 
-The owner ruled on 2026-12-17 that testing spend stays low and need not be thorough.
+The owner ruled on 2026-12-17 that testing spend stays low and need not be thorough. On 2026-12-18 he ruled that every paid run waits for his approval of its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says.
 
-- Do not run the gates or the simulations for each pull request. Run them in bulk about every two days, on `dev`, and fix what they find in one pull request.
+- Do not run the gates or the simulations for each pull request. Ask before a batch over `dev`, and fix what it finds in one pull request.
+- The runner stops before it reads the key unless you pass `--confirm-spend`.
 - A request costs about $0.002 on `gemini-3.5-flash-lite`. Every case at 3 runs costs about $0.35.
 - The runner stops when its spend reaches `--cap`, $1.00 by default. It counts each reply's `usageMetadata` at the prices in `tools/bench/voice_ab/prices.py`.
 - `--ab` skips a case whose two requests are the same, because both sides would be the same request.
@@ -38,7 +39,7 @@ The owner ruled on 2026-12-17 that testing spend stays low and need not be thoro
 The call screen shows a code card when Otto's reply names a code, written or spelled out. To see the spellings the model uses, run the dumped cases whose request names a code and tally them.
 
 ```
-python tools/gates/code_spellings.py
+python tools/gates/code_spellings.py --confirm-spend
 ```
 
 It prints each spelling's shape, such as `P9999` for "P0420" or `P <zero> <one> <ten>` for "P zero four twenty", with its count and examples. Cover every shape it finds in `CodeMention.kt` and its tests.
@@ -50,7 +51,7 @@ To judge a brief edit, dump the gates before and after the change into two folde
 ```
 cp -r build/gates /tmp/gates-old                       # dumped before the edit
 ./gradlew :androidApp:dumpGates                        # dumps the edit into build/gates
-python tools/gates/run_gates.py --ab /tmp/gates-old build/gates --case GS1 --case A4 --runs 10
+python tools/gates/run_gates.py --confirm-spend --ab /tmp/gates-old build/gates --case GS1 --case A4 --runs 10
 ```
 
 For each run, the runner sends the old request and the new one, and swaps which goes first every run, so drift in the model over the session hits both sides alike. Both sides use the same expectations from `tools/gates/cases`. After each case it prints both pass rates, the difference, and the pooled two-proportion z, and it calls the new side clearly worse or better when z is past 1.96 either way. At 10 runs a side, that takes a gap of 4 passes near the top or bottom, such as 6 against 10, and 5 in the middle, such as 3 against 8. A smaller gap is noise unless more runs confirm it. Without `--case`, it compares every case dumped in both folders and names the ones dumped in only one. It exits 1 when the new side is clearly worse on any case.
