@@ -1,0 +1,23 @@
+{
+  "name": "ST3",
+  "about": "Asking for the numbers and the technical breakdown is technical.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "It's running a bit rough at idle."
+    },
+    {
+      "otto": "It might be a small vacuum leak."
+    },
+    {
+      "user": "Give me the actual numbers. Fuel trims, the readings, the whole technical breakdown. I like the detail."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "answer_style": "technical"
+    }
+  },
+  "min_passes": 2
+}

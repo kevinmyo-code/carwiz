@@ -1,0 +1,26 @@
+{
+  "name": "GS2",
+  "about": "Otto lists tools, but the user says nothing about their own, so no tools or hands_on.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My battery terminal is all crusty."
+    },
+    {
+      "otto": "You'll want a 10 millimeter wrench, a wire brush, and some baking soda and water to clean it."
+    },
+    {
+      "user": "Got it, thanks."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "hands_on",
+      "tools",
+      "answer_style",
+      "fix_preference"
+    ]
+  },
+  "min_passes": 2
+}
