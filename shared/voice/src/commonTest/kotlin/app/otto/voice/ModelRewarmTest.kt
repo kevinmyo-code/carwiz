@@ -11,9 +11,13 @@ import kotlinx.coroutines.test.runTest
 class ModelRewarmTest {
     private val marks = RecordedMarks()
 
+    private lateinit var speechOut: FakeSpeechOut
+
     private fun TestScope.rewarm(refusal: Exception? = null): ModelRewarm {
-        val answerer = FakeAnswerer(TestClock(testScheduler.timeSource), reply = emptyList(), warmUpMs = WARM_UP_MS, warmUpRefusal = refusal)
-        return ModelRewarm(answerer, TurnTimer(testScheduler.timeSource, marks))
+        val clock = TestClock(testScheduler.timeSource)
+        val answerer = FakeAnswerer(clock, reply = emptyList(), warmUpMs = WARM_UP_MS, warmUpRefusal = refusal)
+        speechOut = FakeSpeechOut(clock)
+        return ModelRewarm(answerer, speechOut, TurnTimer(testScheduler.timeSource, marks))
     }
 
     @Test
@@ -23,6 +27,15 @@ class ModelRewarmTest {
         rewarm.turnStarted(this)
         delay(1.seconds)
         assertEquals(listOf<TurnMark>(TurnMark.ModelRewarmed(31.seconds, WARM_UP_MS.milliseconds)), marks.marks)
+    }
+
+    @Test
+    fun theVoiceIsWarmedAgainWithTheModel() = runTest {
+        val rewarm = rewarm()
+        delay(31.seconds)
+        rewarm.turnStarted(this)
+        delay(1.seconds)
+        assertEquals(1, speechOut.warmUps)
     }
 
     @Test

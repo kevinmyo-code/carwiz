@@ -43,7 +43,7 @@ The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670
 - Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
 - When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` warms the call's route. With direct voice on, it fetches the voice keys and sends a `HEAD` to the picked brain's host. The keys hold the Cartesia token, so the next call starts without a key request. With direct voice off, it warms the Gemini relay. Both apps run this warm-up.
 - At call start, the call warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call.
-- When the user starts a turn 30 seconds or more after the last turn, `ModelRewarm` in `shared/voice` warms the model again while the user talks. This covers a hold, a mute, or a long pause, after which the server may have closed the idle connection. The log line is `model_rewarm quiet_ms=… ms=…`.
+- When the user starts a turn 30 seconds or more after the last turn, `ModelRewarm` in `shared/voice` warms the model and text to speech again while the user talks. This covers a hold, a mute, or a long pause, after which the server may have closed the idle connection. For Cartesia, the warm-up opens a new Sonic socket if the old one closed. The log line is `model_rewarm quiet_ms=… ms=…`.
 - Cartesia's sockets are WebSockets, so they do not share the HTTP connection. Speech to text opens the next turn's socket as soon as a turn ends. Android pings both sockets every 20 seconds.
 
 ## Limits

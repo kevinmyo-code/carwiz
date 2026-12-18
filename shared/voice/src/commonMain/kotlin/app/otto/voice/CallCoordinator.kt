@@ -42,7 +42,7 @@ class CallCoordinator(
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
-    private val rewarm = ModelRewarm(answerer, timer)
+    private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
     private var settling: Job? = null
