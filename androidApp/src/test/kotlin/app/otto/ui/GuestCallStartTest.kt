@@ -180,6 +180,7 @@ class GuestCallStartTest {
                 } else {
                     GarageScreen(
                         garage = shown,
+                        photos = emptyMap(),
                         link = LinkState.Idle,
                         held = null,
                         scan = ScanState.Idle,

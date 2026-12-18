@@ -147,6 +147,8 @@ class ThemedScreensTest {
     @Composable
     private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
         car = shown,
+        photo = null,
+        photoActions = CarPhotoActions({}, {}, {}),
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),

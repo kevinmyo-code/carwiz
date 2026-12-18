@@ -46,6 +46,8 @@ class CarDashboardTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                photo = null,
+                photoActions = CarPhotoActions({}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
