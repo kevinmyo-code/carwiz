@@ -63,7 +63,7 @@ internal fun carCode(code: DtcCode): CarCode = when (val meaning = SaeCodeMeanin
 }
 
 private fun makerSpecific(area: CodeArea?): String =
-    "maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()
+    "Maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()
 
 internal fun CarScan.codesForOtto(): List<CarCode>? =
     activeCodes().map { carCode(it.code).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }

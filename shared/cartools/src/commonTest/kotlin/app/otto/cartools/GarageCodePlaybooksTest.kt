@@ -119,10 +119,10 @@ class GarageCodePlaybooksTest {
     @Test
     fun aMakerCodeWithoutAPlaybookIsMarkedMakerSpecificWithTheGroupItsNumberNames() = runTest {
         assertEquals(
-            PlaybookLookup.NoPlaybook(CarCode("P1450", "maker-specific code, not in the generic list, in the auxiliary emission controls group", makerSpecific = true)),
+            PlaybookLookup.NoPlaybook(CarCode("P1450", "Maker-specific code, not in the generic list, in the auxiliary emission controls group", makerSpecific = true)),
             lookUp("P1450"),
         )
-        assertEquals(PlaybookLookup.NoPlaybook(CarCode("B1342", "maker-specific code, not in the generic list", makerSpecific = true)), lookUp("B1342"))
+        assertEquals(PlaybookLookup.NoPlaybook(CarCode("B1342", "Maker-specific code, not in the generic list", makerSpecific = true)), lookUp("B1342"))
     }
 
     @Test

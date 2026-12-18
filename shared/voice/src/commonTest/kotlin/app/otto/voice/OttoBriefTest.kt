@@ -58,12 +58,12 @@ class OttoBriefTest {
 
     @Test
     fun aMakerCodeAddsOneLineAfterTheCodesAskingOttoToIdentifyItForTheMake() {
-        val maker = CarCode("P1450", "maker-specific code, not in the generic list, in the auxiliary emission controls group", makerSpecific = true)
+        val maker = CarCode("P1450", "Maker-specific code, not in the generic list, in the auxiliary emission controls group", makerSpecific = true)
         val withMakerCode = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes.orEmpty() + maker, notRead = listOf("VIN (no answer)"))
         for (adapter in listOf(AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.Before)) {
             val lines = OttoBrief.facts(withMakerCode, adapter, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC).lines()
             val codes = lines.indexOfFirst { it.startsWith("- Trouble codes") }
-            assertTrue("P1450 (maker-specific code, not in the generic list, in the auxiliary emission controls group)" in lines[codes], lines[codes])
+            assertTrue("P1450 (Maker-specific code, not in the generic list, in the auxiliary emission controls group)" in lines[codes], lines[codes])
             val advice = lines[codes + 1]
             assertTrue(advice.startsWith("- A maker-specific code is not in the app's generic list: name the car's make"), advice)
             assertTrue("not a checked meaning" in advice && "or a dealer, to confirm" in advice && "never invent a reading" in advice, advice)
