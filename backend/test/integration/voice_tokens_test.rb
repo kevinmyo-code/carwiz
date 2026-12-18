@@ -89,6 +89,33 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     Rails.configuration.x.bedrock_token_access_key_id = kept
   end
 
+  test "a deploy without the vertex secrets still gets the cartesia token and the bedrock key, and google is not asked" do
+    kept = Rails.configuration.x.google_token_minter_key
+    Rails.configuration.x.google_token_minter_key = nil
+    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :created
+    assert_equal %w[cartesia bedrock], response.parsed_body.slice("cartesia", "vertex", "bedrock").keys
+    assert_empty @google.requests
+  ensure
+    Rails.configuration.x.google_token_minter_key = kept
+  end
+
+  test "a deploy with cartesia but neither model's secrets answers service unavailable and names the vertex ones" do
+    kept = Rails.configuration.x.vertex_project, Rails.configuration.x.bedrock_token_access_key_id
+    Rails.configuration.x.vertex_project = nil
+    Rails.configuration.x.bedrock_token_access_key_id = nil
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :service_unavailable
+    assert_equal "the backend has no direct voice secrets: VERTEX_PROJECT", response.parsed_body["error"]
+  ensure
+    Rails.configuration.x.vertex_project, Rails.configuration.x.bedrock_token_access_key_id = kept
+  end
+
   test "a refused google sign in answers bad gateway" do
     @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
     @google.reply(400, { error: "invalid_grant" }.to_json)
@@ -200,17 +227,16 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal "cartesia answered 401", response.parsed_body["error"]
   end
 
-  test "a deploy without the voice secrets answers service unavailable and names them" do
-    kept = Rails.configuration.x.cartesia_api_key, Rails.configuration.x.vertex_project
+  test "a deploy without the cartesia key answers service unavailable and names it" do
+    kept = Rails.configuration.x.cartesia_api_key
     Rails.configuration.x.cartesia_api_key = nil
-    Rails.configuration.x.vertex_project = nil
 
     post "/voice_tokens", headers: bearer(@token)
 
     assert_response :service_unavailable
-    assert_equal "the backend has no direct voice secrets: CARTESIA_API_KEY, VERTEX_PROJECT", response.parsed_body["error"]
+    assert_equal "the backend has no direct voice secrets: CARTESIA_API_KEY", response.parsed_body["error"]
   ensure
-    Rails.configuration.x.cartesia_api_key, Rails.configuration.x.vertex_project = kept
+    Rails.configuration.x.cartesia_api_key = kept
   end
 
   private
