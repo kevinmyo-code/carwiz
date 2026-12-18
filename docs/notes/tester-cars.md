@@ -5,7 +5,7 @@ The first testers drive the cars below. This page says whether an ELM327 adapter
 Two facts decide most rows:
 
 - An ELM327 adapter reads only OBD-II, which US cars have from model year 1996, EU petrol cars from 2001, and new Japanese-market models from about 2008. A Japanese import or an older car may have the OBD-II plug shape but an older protocol behind it.
-- The catalyst test reads narrowband oxygen sensors, PIDs 0x14 to 0x1B. Many cars from about 2010 on, and some earlier ones, have a wideband front sensor that reports through PIDs 0x24 to 0x2B or 0x34 to 0x3B instead. The app does not read those yet, so the catalyst test answers that it cannot run. The fuel trim test works on any OBD-II car that reports fuel trims.
+- The catalyst test reads a narrowband front sensor (PIDs 0x14 to 0x1B) or a wideband front sensor (PIDs 0x24 to 0x2B or 0x34 to 0x3B), with a narrowband rear sensor. Many cars from about 2010 on, and some earlier ones, have a wideband front sensor. No tester car has run the wideband path on a real car yet. The fuel trim test works on any OBD-II car that reports fuel trims.
 
 | Car | Reads with ELM327 | Fuel trim test | Catalyst test | What it would take |
 | --- | --- | --- | --- | --- |
