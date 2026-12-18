@@ -715,3 +715,150 @@ A generic mode 01 app can read PID 0x2C, "Commanded EGR" (0 to 100 percent, raw 
 - EGR causes are in page order, not ranked. No fetched source calls Ford DPFE hoses a common cause. No page was fetched for P0400, P0404, or P0406 to P0409, and no diesel page was fetched.
 - PIDs 0x2C and 0x2D: one source (CSS Electronics). Real-car support was not checked, and many cars do not report them.
 - Wideband catalyst cutoffs (PR 412): a front lambda swing of at least 0.02, a rear swing under 0.2 V for storing, and 0.5 V or more for worn. No source gives these numbers, and no real car has run them yet. Treat them as unvalidated until a drive on Kevin's F-150 3.5 EcoBoost.
+
+## Engine sensor codes
+
+Fetched on 2026-12-18. These codes cover the mass air flow (MAF) sensor, P0100 to P0104, the manifold absolute pressure (MAP) sensor, P0105 to P0109, the intake air temperature (IAT) sensor, P0110 to P0114, the engine coolant temperature (ECT) sensor, P0115 to P0119, the throttle position sensor (TPS), P0120 to P0124, and P0125, insufficient coolant temperature for closed loop. Within each sensor, the circuit, low, high and intermittent codes share one playbook, and the range or performance code has its own. Pages for P0101, P0102, P0106, P0107, P0111, P0113, P0116, P0117, P0118, P0121, P0122 and P0125 gave code-specific content. The other circuit codes are treated as the same wiring fault. That is an inference, not a sourced claim.
+
+More short names:
+
+- TOY = Toyota repair manual pages, as posted on priuschat.com and lc100e.github.io
+- KBB = Kelley Blue Book code page, `https://www.kbb.com/obd-ii/<code>`
+
+### U. What a scan tool shows when a sensor circuit fails
+
+| Sensor | Open circuit | Shorted circuit | Source |
+| --- | --- | --- | --- |
+| ECT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2010 Prius P0115, P0117, P0118 |
+| ECT | -40 when the sensor is unplugged | not stated | Samarins |
+| ECT | not stated | above 286 °F (141 °C) with the connector pins jumpered | KBB P0118 |
+| IAT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2UZ-FE P0110, P0112, P0113, and TOY Prius P0113 |
+| MAF | about 0.0 g/s, for an open power or signal circuit | 271.0 g/s or more, for an open sensor ground | TOY 3rd generation Prius P0102 |
+| TPS | 0 % with 0 to 0.2 V, for an open supply or a short to ground | 100 % with 4.5 to 5.0 V, for an open ground | TOY 2UZ-FE P0120 to P2135 |
+
+Set points in the same manuals: ECT below 0.14 V or above 4.91 V, IAT below 0.18 V or above 4.91 V, MAF below 0.2 V or above 4.9 V for 3 s, and TPS at 0.2 V or less, or at 4.8 V or more. The Prius TPS page uses 4.535 V for the high code. Healthy TPS readings at closed throttle are 10 to 24 % (2UZ-FE) and 8 to 20 % (Prius), and 64 to 98 % with the pedal down. The Chrysler P0118 page sets the code above 4.93 V and gives no scan tool reading.
+
+Fail-safe values: the Toyota ECM uses 80 °C for the coolant and 20 °C for the intake air while the code is active. The manuals say the tester still shows -40 or 140 for those faults. KBB P0122 says many cars hold the throttle at 6 degrees or less in fail-safe, and that behavior varies by maker.
+
+### V. P0100 to P0104 mass air flow sensor
+
+Causes for the circuit codes, in the order of the Toyota trouble areas: an open or short in the MAF circuit, the MAF sensor, and the ECM. AN P0102 lists the air filter, the MAF, the MAP sensor, vacuum leaks, the catalyst and the ECM, which reads as a list for P0101 rather than for a circuit fault.
+
+Causes for P0101, ranked:
+
+1. A dirty or contaminated sensor (AN first, RP says an under-reporting sensor "can be a common cause", aa1car on dirt and oil from reusable filters).
+2. An air leak after the sensor: a split intake boot, a PCV hose, intake gaskets or vacuum leaks (RP first, YM, KBB).
+3. A clogged air filter (AN).
+4. The sensor or its wiring (RP, AN, KBB).
+5. PCM software (RP, AN). Rare.
+
+YM calls a reading outside the normal range the most common cause, and warns against buying a sensor before cleaning it with MAF cleaner. aa1car says to use only electronics or MAF cleaner and not to touch the element.
+
+Airflow at idle:
+
+| Claim | Source |
+| --- | --- |
+| Idle airflow matches the engine displacement in litres, plus or minus 20 % | Motor, August 2010 |
+| Idle g/s roughly equals litres: 2 for a 2.0 L, 3 for a 3.0 L, 5 for a 5.0 L. GM hot-film sensors read 3 to 5 at idle | aa1car |
+| Idle reads about 3 to 5 g/s, wide-open throttle about 150 to 200, depending on the engine | RP P0101 |
+| The litres rule was 27 % off on average across nine vehicles, and trusting it leads to needless sensor swaps | Gears, May 2023 |
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| MAF sensor replacement | 274 to 381 (labor 51 to 75, parts 223 to 306) | RPE |
+| MAF sensor replacement | 250 to 470 | AN P0101, P0102 |
+| MAF sensor cleaning | about 180 | AN P0101 |
+| Air filter | 55 to 215 | AN P0101 |
+| Vacuum leak repair | 10 to 2,000 | AN P0101 |
+| Diagnosis | 154.99 to 164.99, with a 50 credit | YM P0101 |
+
+Settled range: 100 to 470 for a circuit code, and 55 to 470 for P0101, for a filter, a cleaning or a sensor.
+
+### W. P0105 to P0109 manifold absolute pressure sensor
+
+Causes: RP P0107 lists the sensor, then its wiring and connections, and warns that a short to ground or an open 5-volt supply gets misread as a bad sensor. AN P0106 lists the sensor or circuit, a vacuum or intake leak, a clogged sensor port or hose, engine mechanical problems, and the ECM. RP says MAP voltage runs from about 4 V or more under acceleration to 1 V or less on deceleration, and drops from about 5 V to under 1 V under 18 to 20 inHg of hand-pump vacuum.
+
+Cost (USD): MAP sensor 201 to 242 (RPE, labor 57 to 83, parts 144 to 158), 130 to 300 (AN P0101, P0106). Vacuum leak repair 100 to 1,000 (AN P0106). ECM 900 to 2,200 (AN P0106).
+
+Settled range: 100 to 300 for a circuit code, and 100 to 1,000 for P0106. The app does not read the MAP value, PID 0x0B, so these codes have no live test.
+
+### X. P0110 to P0114 intake air temperature sensor
+
+Causes for the circuit codes: YM P0113 says the most common causes are damaged or shorted harnesses and sensors shorted inside. AN P0113 lists, in page order, a dirty air filter, the IAT sensor, its connector, an open signal or ground circuit, a shorted signal circuit, wiring near high-voltage leads, the MAF sensor, and the PCM. aa1car says temperature sensor faults come more often from wiring and connectors than from the sensor.
+
+Causes for P0111, in RP order: the IAT sensor, a dirty air filter, the MAF sensor, and the wiring or connections. RP says IAT and ECT should move together.
+
+Cost (USD): IAT sensor 119 to 142 (RPE, labor 49 to 72, parts 70 to 71), 85 to 100 (AN P0113). MAF sensor, when the IAT sensor sits inside it, 235 to 350 (AN P0113). Settled range: 85 to 380.
+
+### Y. P0115 to P0119 engine coolant temperature sensor
+
+Causes for the circuit codes: the Chrysler P0118 page lists a signal or ground circuit shorted to voltage or open, the sensor, and the ECM. AN P0118 lists rusty coolant, low coolant, air pockets, wiring, the connector, the ECM connector, the sensor, the thermostat, an open or short in the signal circuit, and the PCM. RP P0117 warns that the sensor is often replaced when the cause is rusty coolant, a poor connection, chafed wiring or a cooling system fault. Samarins cites bulletins where a vacuum hose or the transmission chafed the sensor harness.
+
+Causes for P0116, in RP order: the sensor, rusty or corroded coolant, and the wiring or connections.
+
+Cold-start comparison, ECT against IAT after the car sits:
+
+| Figure | Source |
+| --- | --- |
+| Within a degree or two | aa1car |
+| Nearly the same at a cold start, and IAT about 100 °F below ECT once warm | RP P0125 (also cited in section I) |
+| Within about 3 to 5 °C of ambient or IAT | 7zap (section I) |
+| 32 °F IAT against 30.2 °F ECT after a night parked | Samarins |
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| ECT sensor replacement | 499 to 585 (labor 156 to 229, parts 343 to 356) | RPE |
+| ECT sensor replacement | 400 to 500 | AN P0101, P0118 |
+| ECT sensor labor | 59 to 129 for an average car | Samarins |
+| Connector and wiring | 100 to 350 | AN P0118 |
+| Coolant flush | 140 to 250 | AN P0118 |
+
+Settled range: 100 to 585.
+
+### Z. P0120 to P0124 throttle position sensor
+
+Causes for the circuit codes: KBB P0122 calls a faulty or broken TPS one of the most common causes and incorrect mounting another, then lists wiring, a short to ground, the pedal position sensor, and a floor mat blocking the pedal. AN P0122 gives the same list and adds the ECM as rare.
+
+Causes for P0121, in RP order: the sensor, a dirty or carbon-filled throttle bore, a floor mat, and the wiring or connections. RP says the TPS signal should rise and fall with rpm and load, and to look for flat spots while the throttle moves.
+
+Cost (USD): TPS replacement 185 to 258 (RPE, labor 78 to 114, parts 107 to 145), 150 to 710 (AN P0101, P0122). Throttle body replacement 623 to 766 (RPE). Throttle body cleaning 170 to 300 (AN P0122). Pedal position sensor 60 to 870 (AN P0122). Settled range: 150 to 770.
+
+### AA. P0125 insufficient coolant temperature for closed loop
+
+Causes, in RP order: the thermostat, the ECT sensor, the IAT sensor, the cooling system, low coolant, dirty coolant, and a cooling fan stuck on. YM lists a disconnected ECT plug first, then connector corrosion, wiring, the sensor, low coolant, the thermostat, and the ECM, and warns against replacing the thermostat before confirming it.
+
+RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. These figures match the `Thermostat` test's 71 °C (160 °F) line for a thermostat stuck open, so P0125 reuses that test.
+
+Cost: no fetched P0125 page gives a cost. The AN P0125 page is an index. The playbook uses the P0128 thermostat range from section I, 150 to 750, which also covers an ECT sensor.
+
+### AB. Live thresholds for `SensorReadingCheck`
+
+| Threshold | Value | Basis |
+| --- | --- | --- |
+| ECT and IAT open circuit | every reading at or below -40 °C | Sourced, TOY and Samarins. -40 °C is also the lowest value PID 0x05 and 0x0F can carry. |
+| ECT and IAT short | every reading at or above 140 °C | Sourced for Toyota. Applying it to other makes is inferred. |
+| MAF open | every idle reading at or below 0.5 g/s | Inferred. TOY shows about 0.0 g/s, and the litres rule puts the smallest engines near 1 g/s at idle. |
+| MAF short | every idle reading at or above 100 g/s | Inferred. TOY shows 271 g/s or more, and RP and aa1car put idle at 2 to 5 g/s. |
+| TPS low | every reading at or below 4 % | Inferred from the TOY 0.2 V set point on a 5 V supply. |
+| TPS high | every reading at or above 96 % | Inferred from the TOY 4.8 V set point on a 5 V supply. |
+| TPS not rising | less than 1 point from idle to a 2,000 to 3,000 rpm parked hold | Inferred. RP says the signal should rise with rpm. No source gives a figure for a parked rev. |
+| Idle | 10 s, parked, below 1,500 rpm | Inferred, so that a cold fast idle counts. |
+
+The check gives no verdict on P0101 plausibility. The litres rule for MAF airflow at idle is published (Motor, aa1car), but Gears measured it 27 % off on average and warns that it leads to needless sensor swaps. The rule also needs the engine size, which the live tests do not take.
+
+Sources: https://attachments.priuschat.com/attachment-files/2022/09/227631_2010_Toyota_Prius_Repair_Manual_-_P0115_P0117_P0118.pdf, https://attachments.priuschat.com/attachment-files/2020/10/195529_P0113.pdf, https://lc100e.github.io/pdf/rm/rm1113e/m_di_0050.pdf, https://attachments.priuschat.com/attachment-files/2024/12/261262_3rd_gen_-_P0102.pdf, https://lc100e.github.io/pdf/rm/rm1113e/m_di_0063.pdf, https://attachments.priuschat.com/attachment-files/2023/04/236040_2006_Prius_RM_-_DTC_P0120_P0122_P0123_P0220_P0222_P0223_P2135_Inspect_Proc.pdf, https://s3.amazonaws.com/jeepwranglerjk2010/7c038ddd.html, https://www.samarins.com/glossary/coolant-temperature-sensor.html, https://www.aa1car.com/library/coolant_sensors.htm, https://www.aa1car.com/library/maf_sensors.htm, https://www.motor.com/magazine-summary/driveability-corner-august-2010/, https://gearsmagazine.com/magazine/mass-air-flow-misconceptions/, https://repairpal.com/OBD-II-Code-P0101, https://repairpal.com/OBD-II-Code-P0107, https://repairpal.com/OBD-II-Code-P0111, https://repairpal.com/OBD-II-Code-P0116, https://repairpal.com/OBD-II-Code-P0117, https://repairpal.com/OBD-II-Code-P0121, https://repairpal.com/OBD-II-Code-P0125, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0101, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0102, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0106, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0113, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0118, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0122, https://yourmechanic.com/article/-p0101-obd-ii-trouble-code-mass-airflow-maf-circuit-operating-range-or-performance-problem-by-john-nelson, https://www.yourmechanic.com/article/diagnostic-trouble-code-dtc-p0113-by-jay-safford, https://www.yourmechanic.com/article/-p0125-obd-ii-trouble-code-insufficient-coolant-temperature-for-closed-loop-fuel-control-by-paul-lancette, https://www.kbb.com/obd-ii/p0101, https://www.kbb.com/obd-ii/p0118, https://www.kbb.com/obd-ii/p0122/, https://repairpal.com/estimator/mass-airflow-sensor-replacement-cost, https://repairpal.com/estimator/map-sensor-replacement-cost, https://repairpal.com/estimator/intake-air-temperature-iat-sensor-replacement-cost, https://repairpal.com/estimator/engine-coolant-temperature-sensor-replacement-cost, https://repairpal.com/estimator/throttle-position-sensor-replacement-cost, https://www.repairpal.com/estimator/throttle-body-replacement-cost
+
+### Uncertain for engine sensor codes
+
+- The 140 °C short reading and the MAF and TPS rail readings come from Toyota manuals only. Other makers may clip a shorted sensor at another value. YM P0113 mentions a reading of 240 °F (116 °C) in a passage that mixes up open and short, so a shorted sensor on some cars may sit below 140 °C and read as in range.
+- Some ECMs may report a fail-safe value on the live PID instead of the raw reading while a code is active. Toyota substitutes 80 °C and 20 °C inside the ECM but shows -40 or 140 on its tester. No source covers what a generic OBD reader gets on other makes. The in-range verdict says so.
+- The MAF rails of 0.5 and 100 g/s, the TPS rails of 4 and 96 %, the 1-point rise, and the 1,500 rpm idle ceiling are inferred.
+- On some cars "throttle position sensor A" in P0120 to P0124 may mean a pedal position sensor. The check reads PID 0x11, the throttle position.
+- P0100, P0104, P0105, P0108, P0109, P0110, P0112, P0114, P0115, P0119, P0120, P0123 and P0124 have no page of their own here. Their causes are inferred from the sibling circuit codes and the Toyota trouble areas.
+- Cause lists on AN pages mix circuit and performance causes, such as an air filter for P0113. The circuit playbooks follow the Toyota trouble areas and aa1car instead.
+- Cost conflicts: ECT sensor 400 to 500 (AN) against 499 to 585 (RPE). TPS 185 to 258 (RPE) against 150 to 710 (AN). The TPS range rises to a throttle body, 623 to 766, on cars where the sensor is part of it, which is an inference from the Toyota pages and KBB.
+- No fetched page gives a P0125 cost.
