@@ -76,7 +76,7 @@ To point a build at the backend, add an environment variable group named `otto_b
 The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. It needs these first. Kevin has none of them yet.
 
 1. An Apple Developer Program membership, the individual kind, at $99 a year.
-2. A bundle id registered in the developer account. The app uses `app.otto`, a placeholder, until the package id decision in [the open decisions](open-decisions.md). A bundle id cannot change after the first store release.
+2. A bundle id registered in the developer account. The app uses `com.kevinmyo.otto`. A bundle id cannot change after the first store release.
 3. An app record in App Store Connect for that bundle id.
 4. An App Store Connect API key with the App Manager role. Add it in Codemagic under **Teams > Integrations > Developer Portal**, named `Otto App Store Connect`. The key stays in Codemagic and is never committed.
 5. An `otto_backend` environment variable group, as above, because a TestFlight build must reach the backend.

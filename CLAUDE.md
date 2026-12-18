@@ -49,7 +49,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, and the vendoring scripts. The gates and the simulations each have a readme, [gates](tools/gates/README.md) and [simulations](tools/sims/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
 | `.github/workflows/` | CI, the direct-push flag, the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the Play bundle ([release guide](docs/release.md)). |
-| `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
+| `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |

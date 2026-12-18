@@ -28,7 +28,7 @@ xcrun simctl install "$device" "$app"
 for look in dark light; do
   xcrun simctl ui "$device" appearance "$look"
   for screen in home homecar homeclear homenone car carnew garage pick reading bluetoothoff notallowed noadapter newcar addcar firstrun call gauge chat settings memory forgotten past-calls transcript delete-call; do
-    xcrun simctl launch --terminate-running-process "$device" app.otto -OttoScreen "$screen"
+    xcrun simctl launch --terminate-running-process "$device" com.kevinmyo.otto -OttoScreen "$screen"
     sleep 4
     xcrun simctl io "$device" screenshot "$out/$screen-$look.png"
   done

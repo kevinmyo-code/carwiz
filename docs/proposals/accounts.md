@@ -23,7 +23,7 @@ Sign-in stays optional. A user who never signs in keeps today's app, with the na
 
 ## What only Kevin can set up
 
-- **Google Cloud.** In the Gemini key's Cloud project, or a new one, set up the OAuth consent screen. Then create three OAuth client ids: a Web client, whose id the backend checks as the token's audience; an Android client, with the package id and the SHA-1 of the debug and release signing keys; and an iOS client, with the bundle id. The package id is still the placeholder `app.otto`, so the Android client must be made again after the package id decision.
+- **Google Cloud.** In the Gemini key's Cloud project, or a new one, set up the OAuth consent screen. Then create three OAuth client ids: a Web client, whose id the backend checks as the token's audience; an Android client, with the package id and the SHA-1 of the debug and release signing keys; and an iOS client, with the bundle id.
 - **Apple.** Sign in with Apple needs a paid Apple Developer Program membership, which is US$99 a year. It is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8.
 - **The backend.** Each client id goes in the backend's settings as a network secret or an environment variable, never in the repository.
 

@@ -56,7 +56,7 @@ workflows:
 #        - otto_backend
 #      ios_signing:
 #        distribution_type: app_store
-#        bundle_identifier: app.otto
+#        bundle_identifier: com.kevinmyo.otto
 #    cache:
 #      cache_paths:
 #        - $HOME/.gradle/caches

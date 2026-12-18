@@ -8,11 +8,11 @@ A debug build takes a typed question from adb as if the user had just said it. U
 2. Send the question:
 
    ```sh
-   adb shell "am broadcast -a app.otto.DEBUG_SAY -p app.otto --es text \"what's wrong with my car\""
+   adb shell "am broadcast -a com.kevinmyo.otto.DEBUG_SAY -p com.kevinmyo.otto --es text \"what's wrong with my car\""
    ```
 
-   - The action is the application id followed by `.DEBUG_SAY`. While the application id is `app.otto`, the action is `app.otto.DEBUG_SAY`.
-   - Keep `-p app.otto`. Android 8 and later do not deliver a broadcast with no package to a receiver declared in the manifest.
+   - The action is the application id followed by `.DEBUG_SAY`. With the application id `com.kevinmyo.otto`, the action is `com.kevinmyo.otto.DEBUG_SAY`.
+   - Keep `-p com.kevinmyo.otto`. Android 8 and later do not deliver a broadcast with no package to a receiver declared in the manifest.
    - Keep the outer double quotes. `adb shell` joins its arguments into one line for the phone's shell, so an apostrophe in the question breaks the command without them.
 
 3. Read the voice log: `adb logcat -s Otto/Voice`.
