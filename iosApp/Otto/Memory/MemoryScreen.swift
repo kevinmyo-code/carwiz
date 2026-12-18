@@ -77,6 +77,9 @@ struct MemoryScreen: View {
 
     @ViewBuilder
     private func keptList(_ kept: MemoryShown.Kept) -> some View {
+        if !kept.profile.isEmpty {
+            group("Your profile", kept.profile)
+        }
         if !kept.aboutYou.isEmpty {
             group("About you", kept.aboutYou)
         }

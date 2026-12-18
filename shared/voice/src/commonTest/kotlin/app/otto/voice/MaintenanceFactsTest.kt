@@ -4,10 +4,12 @@ import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -88,6 +90,29 @@ class MaintenanceFactsTest {
         assertTrue("Do not offer it in the same turn as the adapter offer." in due, due)
         val connected = facts(setup, adapter = AdapterSeen.ConnectedNow("OBDLink CX"))
         assertFalse("adapter offer" in connected, connected)
+    }
+
+    @Test
+    fun serviceDueListsOnlyWhatIsOverdueOrDueSoonInThePhonesUnit() {
+        val due = listOf(
+            ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48),
+            ServiceDue.NotDue(ServiceItem.TireRotation, Miles(3_000), daysLeft = 90),
+            ServiceDue.DueSoon(ServiceItem.BrakePads, milesLeft = null, daysLeft = 13),
+        )
+        val dueLine =
+            "- Service due: oil change, overdue by about 200 miles and 48 days; brake pad check, due in about 13 days. " +
+                "Tell the user once in this call, after you have helped with what they called about."
+        val facts = facts(gtiWithACatalystCode.setup.copy(due = due))
+        assertTrue(dueLine in facts, facts)
+        val metric = facts(gtiWithACatalystCode.setup.copy(due = listOf(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(400), daysLeft = 152))), Units.Metric)
+        assertTrue("- Service due: oil change, due in about 644 kilometres or 5 months." in metric, metric)
+    }
+
+    @Test
+    fun aCarWithNothingDueGetsTheSameFactsAsBeforeServiceDue() {
+        val nothingDue = listOf(ServiceDue.NotDue(ServiceItem.OilChange, Miles(3_000), daysLeft = 90), ServiceDue.NoHistory(ServiceItem.BrakePads))
+        val setup = gtiWithACatalystCode.setup.copy(log = listOf(oil))
+        assertEquals(facts(setup), facts(setup.copy(due = nothingDue)))
     }
 
     @Test

@@ -1,0 +1,23 @@
+{
+  "name": "FX1",
+  "about": "Saying they will take it to a shop is fix_preference shop.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "So the CV axle is bad?"
+    },
+    {
+      "otto": "The clicking on turns points that way."
+    },
+    {
+      "user": "Okay. I'm not touching that, I always take stuff like this to the shop."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "fix_preference": "shop"
+    }
+  },
+  "min_passes": 2
+}
