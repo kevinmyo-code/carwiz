@@ -261,5 +261,6 @@ These lines are new on this path:
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
+| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. With Cartesia it is the first written piece, and with Gemini it is the first whole sentence or clause. |
 
-The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part.
+The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first piece of text, and the time from `tts_first_text` to `first_audio` is the voice's own.

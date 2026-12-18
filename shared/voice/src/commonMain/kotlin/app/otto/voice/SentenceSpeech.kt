@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 class SentenceSpeech(
@@ -72,7 +73,7 @@ class SentenceSpeech(
         }
         val answer = reply.onEach { if (it.words.isNotBlank() && filler == Filler.Due) filler = Filler.TextCame }
         try {
-            spokenAudio(answer, guard, onSpoken, writeFirst = true).collectIndexed { index, audio ->
+            spokenAudio(answer, guard, onSpoken, writeFirst = true, onText = timer::answerTextHanded).collectIndexed { index, audio ->
                 if (index == 0) giveWay(ackDue, fillerDue, filler)
                 speaker.play(audio)
                 timer.answerAudioHanded()
@@ -110,14 +111,20 @@ class SentenceSpeech(
         if (!started) onStart(Duration.ZERO)
     }
 
-    private fun spokenAudio(reply: Flow<ReplyText>, guard: ToneGuard, onSpoken: (SpokenSentence) -> Unit, writeFirst: Boolean = false): Flow<ReplyAudio> = flow {
+    private fun spokenAudio(
+        reply: Flow<ReplyText>,
+        guard: ToneGuard,
+        onSpoken: (SpokenSentence) -> Unit,
+        writeFirst: Boolean = false,
+        onText: () -> Unit = {},
+    ): Flow<ReplyAudio> = flow {
         coroutineScope {
             val writer = textToSpeech.writing?.takeIf { writeFirst }
             var countedTo = 0
             for (sentence in ReplySentences(guard, timer::toneGuarded, writer != null).of(this, reply)) {
                 val audio = when (sentence) {
-                    is ReplySentence.Whole -> textToSpeech.speak(sentence.text, sentence.tone)
-                    is ReplySentence.Written -> checkNotNull(writer).speak(sentence.pieces.consumeAsFlow(), sentence.tone)
+                    is ReplySentence.Whole -> textToSpeech.speak(sentence.text, sentence.tone).onStart { onText() }
+                    is ReplySentence.Written -> checkNotNull(writer).speak(sentence.pieces.consumeAsFlow().onEach { onText() }, sentence.tone)
                 }
                 if (speakSentence(audio, { sentence.end - countedTo }, onSpoken)) countedTo = sentence.end
             }

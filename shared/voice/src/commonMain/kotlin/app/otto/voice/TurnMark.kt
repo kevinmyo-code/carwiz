@@ -51,6 +51,8 @@ sealed interface TurnMark {
 
     data class QuickCheckOfferNotSaved(val cause: String) : TurnMark
 
+    data class TtsFirstText(val afterLastWord: Duration) : TurnMark
+
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
