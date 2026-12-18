@@ -1,11 +1,11 @@
 # Direct voice
 
-Direct voice is how Otto hears, thinks, and speaks in every call. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. Kevin picked it as a test on 2026-12-18. Later that day he ruled that calls keep only Cartesia and Gemma, so the earlier stack picker, the Gemini stacks, and the Settings switch are gone.
+Direct voice is how Otto hears, thinks, and speaks in every call. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. Kevin picked it as a test on 2026-12-18. Later that day he ruled that calls keep only Cartesia and Gemma, so the earlier stack picker, the Gemini stacks, and the Settings switch are gone. Then he switched the model from Gemma 4 to Claude Haiku 4.5 with prompt caching, on both apps.
 
 | Step | Vendor | Model | Code |
 | --- | --- | --- | --- |
 | Speech to text | Cartesia | Ink-2, on the `/stt/websocket` socket | `CartesiaSpeechToText` in `shared/cartesia` |
-| Language model | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model | Amazon Bedrock, `us-east-2` | Claude Haiku 4.5, through the `us.anthropic.claude-haiku-4-5-20251001-v1:0` inference profile, on the `bedrock-runtime` ConverseStream API | `BedrockLanguageModel` in `shared/bedrock` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
 Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `androidApp` and `PhoneDirectVoice` in `shared/ios` wire the three vendors. A debug Android build with no `OTTO_BACKEND_URL` and a `GEMINI_API_KEY` still calls Gemini with the key built into the APK, and a build with neither uses the demo vendors. See the call assembly row in [the architecture](architecture.md).
@@ -17,7 +17,9 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. It also sends a Google access token for Vertex AI and a Gemini Live ephemeral token when its deploy has their secrets, and the phone ignores those two. A deploy that lacks one vendor's secrets leaves out that vendor's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
-4. The model request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions`, with the Bedrock key as a bearer token. `ChatRequest` builds the body.
+4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
+
+	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A request that allows no tools still declares them, because Converse has no way to forbid a tool call, a request that holds tool calls must declare the tools, and the cached prefix must not change. If Haiku calls a tool in such a round, the turn fails with `ToolCallNotAllowed`.
 5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true` and `max_buffer_delay_ms` of 200, and an empty last piece with `continue: false` closes it. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
 
 What stays the same:
@@ -33,7 +35,7 @@ What changes:
 
 ## Warm connections
 
-The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm.
+The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. Nobody has timed Haiku yet.
 
 - Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
 - When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` fetches the voice keys and sends a `HEAD` to the Bedrock host. The keys hold the Cartesia token, so the next call starts without a key request. Both apps run this warm-up.
@@ -176,13 +178,15 @@ MINTER=otto-token-minter@$PROJECT_ID.iam.gserviceaccount.com
 
 To cut off every phone at once, disable the minter's key with `gcloud iam service-accounts keys disable <key id> --iam-account="$MINTER"`. `gcloud iam service-accounts keys list --iam-account="$MINTER"` shows the key id. Tokens already handed out stop within 10 minutes.
 
-### Amazon Bedrock, optional
+### Amazon Bedrock
 
-Do this section only for testers who pick **Gemma on Bedrock**. Without the two Bedrock secrets, `POST /voice_tokens` leaves out the Bedrock key, and a call with Gemma picked fails.
+Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` leaves out the Bedrock key, and every call fails at its warm-up.
 
-`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Gemma 4 31B and nothing else. The secret costs about $0.40 a month.
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The secret costs about $0.40 a month.
 
-1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Gemma 4 31B** is available. Gemma 4 runs only on the `bedrock-mantle` endpoint.
+The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
+
+1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** is available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
 2. Deploy the template from the laptop. Use the email that should get the budget alerts, then open the confirmation link that AWS sends to it.
 
 	```sh
@@ -201,17 +205,35 @@ Do this section only for testers who pick **Gemma on Bedrock**. Without the two 
 	unset secret
 	```
 
-AWS does not document the value format of the `bedrock-mantle:Model` condition. If the first call fails with `403` and names `bedrock-mantle:CreateInference`, deploy again with `LimitToModel=false` added to the parameter overrides.
+#### Move a stack that still allows Gemma
+
+A stack deployed before the switch to Haiku lets the key call only Gemma on `bedrock-mantle`. Until you update the stack, every call fails with `403`. The new template replaces the policy `otto-voice-keys-gemma` with `otto-voice-keys-haiku`, which has these two statements, and drops the `ModelId` and `LimitToModel` parameters.
+
+| Statement | Action | Resource | Condition |
+| --- | --- | --- | --- |
+| `UseShortTermKeys` | `bedrock:CallWithBearerToken` | `*` | `bedrock:bearerTokenType` equals `SHORT_TERM` |
+| `RunHaiku` | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | `arn:aws:bedrock:us-east-2:<account>:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0` and `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` | None |
+
+The foundation model ARN names every region, because the `us.` profile sends a request to `us-east-1`, `us-east-2`, or `us-west-2`.
+
+To update the stack in the console:
+
+1. Open **CloudFormation** in `us-east-2`, and select the stack `otto-direct-voice`.
+2. Choose **Update**, then **Replace existing template**, and upload `infra/direct-voice.yaml`.
+3. Keep `AlertEmail` and `MonthlyBedrockBudgetUsd` as they are.
+4. On the last page, tick the box that allows IAM resources with custom names, and choose **Submit**.
+
+The update keeps the IAM user and its access key, so the GitHub secrets stay valid. To update from the laptop instead, run the `aws cloudformation deploy` command in step 2 again.
 
 ### Deploy it
 
-1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones. A call also needs the Bedrock secrets, `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`, because the phone asks only for Gemma.
+1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones. A call also needs the Bedrock secrets, `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`, because the phone asks only for Haiku.
 2. Install a build that has the change.
 3. Make a call.
 
 ## Time it before the first call
 
-`tools/bench/direct_voice/run.py` times every part of the phone-direct voice from the laptop, on open connections. The parts are Ink-2 and Gemini Live for speech to text, Gemma on Bedrock and Gemini on Vertex AI for the model, and Sonic and Gemini text to speech on Vertex AI for the voice. It then ranks all eight mixes by the sum of their medians. Twenty rounds cost about $0.50, and the run needs Kevin's approval first.
+`tools/bench/direct_voice/run.py` times every part of the phone-direct voice from the laptop, on open connections. The parts are Ink-2 and Gemini Live for speech to text, Gemma on Bedrock and Gemini on Vertex AI for the model, and Sonic and Gemini text to speech on Vertex AI for the voice. It then ranks all eight mixes by the sum of their medians. The bench does not time Haiku yet. Twenty rounds cost about $0.50, and the run needs Kevin's approval first.
 
 ```sh
 pip install websockets aws-bedrock-token-generator google-auth requests
@@ -225,14 +247,14 @@ Put the Cartesia and Gemini keys on `CARTESIA_API_KEY=` and `GEMINI_API_KEY=` li
 The voice log of a direct voice call starts with a line that names the vendors:
 
 ```
-voice vendors stt=ink-2 model=google.gemma-4-31b model_route=bedrock tts=sonic-3.6 route=direct fixed_clips=sonic
+voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct fixed_clips=sonic
 ```
 
 These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `bedrock_call model=… status=… first_chunk_ms=… total_ms=…` | One model request to Gemma on Bedrock. |
+| `bedrock_call model=… status=… first_chunk_ms=… total_ms=… prompt_tokens=… cached_tokens=… cache_write_tokens=… output_tokens=…` | One model request to Haiku on Bedrock. `prompt_tokens` counts every input token, cached or not. `cached_tokens` were read from the cache, and `cache_write_tokens` were written to it. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
