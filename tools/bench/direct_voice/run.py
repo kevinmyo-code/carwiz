@@ -16,6 +16,9 @@ AWS_PROFILE (for example carwiz), which needs bedrock-mantle:CreateInference and
 Nothing is printed of either key.
 
     AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10
+    AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10 --gemini --region us-west-2
+
+--gemini also times the app's Gemini text model on the same brief and question (GEMINI_API_KEY, as above).
 
 Cost for 10 rounds is under $0.10: about 10 x 60 Sonic characters, 10 x 4 s of Ink-2, 10 short Gemma calls.
 """
@@ -56,16 +59,18 @@ INK_MODEL = constant("cartesia/src/commonMain/kotlin/app/otto/cartesia/InkWire.k
 SONIC_MODEL = constant("cartesia/src/commonMain/kotlin/app/otto/cartesia/SonicWire.kt", "MODEL")
 SONIC_VOICE = constant("cartesia/src/commonMain/kotlin/app/otto/cartesia/SonicVoice.kt", "VOICE")
 GEMMA_MODEL = constant("bedrock/src/commonMain/kotlin/app/otto/bedrock/ChatRequest.kt", "MODEL")
+GEMINI_MODEL = constant("gemini/src/commonMain/kotlin/app/otto/gemini/GeminiTextRequest.kt", "MODEL")
+GEMINI_THINKING = constant("gemini/src/commonMain/kotlin/app/otto/gemini/GeminiTextRequest.kt", "THINKING_LEVEL")
 
 
-def cartesia_key(properties: Path) -> str:
-    if os.environ.get("CARTESIA_API_KEY"):
-        return os.environ["CARTESIA_API_KEY"]
+def secret(name: str, properties: Path) -> str:
+    if os.environ.get(name):
+        return os.environ[name]
     if properties.is_file():
         for line in properties.read_text().splitlines():
-            if line.startswith("CARTESIA_API_KEY="):
+            if line.startswith(f"{name}="):
                 return line.split("=", 1)[1].strip()
-    raise SystemExit("set CARTESIA_API_KEY or add a CARTESIA_API_KEY line to local.properties")
+    raise SystemExit(f"set {name} or add a {name} line to local.properties")
 
 
 def cartesia_url(path: str, key: str, extra: str = "") -> str:
@@ -152,6 +157,38 @@ def gemma(region: str) -> tuple[float, float]:
     return (first - sent) * 1000, ((clause or time.perf_counter()) - sent) * 1000
 
 
+def gemini(key: str) -> tuple[float, float]:
+    """The same question to the app's Gemini text model, streamed as the app streams it: first text and first clause."""
+    body = json.dumps({
+        "systemInstruction": {"parts": [{"text": BRIEF}]},
+        "contents": [{"role": "user", "parts": [{"text": QUESTION}]}],
+        "generationConfig": {"maxOutputTokens": 120, "thinkingConfig": {"thinkingLevel": GEMINI_THINKING}},
+    }).encode()
+    request = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:streamGenerateContent?alt=sse",
+        data=body,
+        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+    )
+    sent = time.perf_counter()
+    first = clause = None
+    text = ""
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as reply:
+        for raw in reply:
+            line = raw.decode().strip()
+            if not line.startswith("data:"):
+                continue
+            parts = ((json.loads(line[5:]).get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+            delta = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+            if delta:
+                first = first or time.perf_counter()
+                text += delta
+                if clause is None and re.search(r"[.?!,]", text):
+                    clause = time.perf_counter()
+    if first is None:
+        raise SystemExit("gemini sent no text")
+    return (first - sent) * 1000, ((clause or time.perf_counter()) - sent) * 1000
+
+
 def summary(name: str, values: list[float]) -> str:
     ordered = sorted(values)
     p90 = ordered[min(len(ordered) - 1, round(0.9 * (len(ordered) - 1)))]
@@ -163,12 +200,16 @@ async def main() -> int:
     ap.add_argument("--rounds", type=int, default=10)
     ap.add_argument("--region", default="us-east-2")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
+    ap.add_argument("--gemini", action="store_true", help="also time the app's Gemini text model on the same question, like for like")
     args = ap.parse_args()
 
     import websockets
 
-    key = cartesia_key(args.properties)
+    key = secret("CARTESIA_API_KEY", args.properties)
+    gemini_key = secret("GEMINI_API_KEY", args.properties) if args.gemini else None
     results = {"ink_final_ms": [], "gemma_first_ms": [], "gemma_clause_ms": [], "sonic_first_ms": []}
+    if gemini_key:
+        results |= {"gemini_first_ms": [], "gemini_clause_ms": []}
     async with websockets.connect(cartesia_url("tts/websocket", key)) as tts:
         _, speech = await sonic(tts, QUESTION, INK_RATE)
         for round_number in range(1, args.rounds + 1):
@@ -176,6 +217,10 @@ async def main() -> int:
             first, clause = await asyncio.to_thread(gemma, args.region)
             results["gemma_first_ms"].append(first)
             results["gemma_clause_ms"].append(clause)
+            if gemini_key:
+                first, clause = await asyncio.to_thread(gemini, gemini_key)
+                results["gemini_first_ms"].append(first)
+                results["gemini_clause_ms"].append(clause)
             spoken, _ = await sonic(tts, SPOKEN_REPLY, SONIC_RATE)
             results["sonic_first_ms"].append(spoken)
             print(f"round {round_number}: " + "  ".join(f"{name}={values[-1]:.0f}" for name, values in results.items()))
