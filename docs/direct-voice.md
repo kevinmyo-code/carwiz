@@ -52,11 +52,13 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Quiet before "Still there?" | 30 s | `CallLimits.STILL_THERE_AFTER` in `shared/voice` | A code change and a new build. |
 | Quiet before Otto says goodbye and hangs up | 60 s in all | `CallLimits.HANG_UP_AFTER` | A code change and a new build. |
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
+| Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
 
 ### Talk minutes
 
 - Talk is the time that the user or Otto speaks, not the time that the line is open. The phone counts each 32 ms microphone window in which the user is in a turn or Otto's audio is playing. The two never count twice.
+- Otto's spoken driving alerts are not talk. They have their own cap of 30 alert turns a day, by Kevin's ruling in #53. See [alerts in a call](architecture.md#alerts-in-a-call).
 - The phone posts the call's running total to `POST /voice_talk` every 30 seconds of talk and when the call ends. The backend keeps the largest total that it has seen for each call, so a lost report is made up by the next one and a repeated report counts once.
 - Once the day's talk reaches the limit, `POST /voice_tokens` refuses new keys with `429`, `why: talk_limit`, and `resets_at`, the next midnight UTC. The phone keeps its keys for 5 minutes before it asks again, so a phone can talk for up to about 5 minutes past the limit before the refusal reaches it.
 - A refusal ends the call with two fixed clips: "Sorry, you've used today's testing minutes." and the reset time in the phone's own zone, such as "They reset at 4 PM." Midnight UTC is 4 PM in California in winter. The reset is always midnight UTC, so the phone needs 24 clips, one for each hour, and no vendor. Where midnight UTC is not on the hour, such as in India, the phone says only the first clip.
@@ -277,6 +279,7 @@ These lines are new on this path:
 | `call_stopped account=<cartesia\|bedrock> reason=<credits\|quota\|access>` | A vendor's account refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
+| `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
 | `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. With Cartesia it is the first written piece, and with Gemini it is the first whole sentence or clause. |
