@@ -6,7 +6,7 @@ class TurnCap < Data.define(:kind, :limit, :used_key, :limit_key)
   VOICE_KEY = "voice_key"
   ALERT_DAILY_LIMIT = 30
   DISTIL_DAILY_LIMIT = 20
-  VOICE_KEY_DAILY_LIMIT = 24
+  VOICE_KEY_DAILY_LIMIT = 48
 
   def self.user = new(kind: USER, limit: Rails.configuration.x.daily_turn_limit, used_key: :turns_today, limit_key: :daily_turn_limit)
 

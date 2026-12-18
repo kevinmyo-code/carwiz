@@ -47,6 +47,22 @@ class BootTest < ActiveSupport::TestCase
     end
   end
 
+  test "production reads the daily talk minutes from DAILY_TALK_MINUTES and gives 30 without it" do
+    [ [ "45", "45" ], [ nil, "30" ] ].each do |minutes, read|
+      out, err, status = boot(PRODUCTION.merge("DAILY_TALK_MINUTES" => minutes), "print Rails.configuration.x.daily_talk_minutes")
+
+      assert status.success?, err
+      assert_equal read, out
+    end
+  end
+
+  test "daily talk minutes below 1 refuse to boot" do
+    _, err, status = boot(PRODUCTION.merge("DAILY_TALK_MINUTES" => "0"), "print Rails.configuration.x.daily_talk_minutes")
+
+    refute status.success?
+    assert_match "DAILY_TALK_MINUTES", err
+  end
+
   test "production reads the VIN hash key from VIN_HASH_KEY" do
     out, err, status = boot(PRODUCTION, "print Rails.configuration.x.vin_hash_key")
 

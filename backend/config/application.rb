@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/daily_turn_limit"
 require_relative "../lib/feedback_read_key"
 require_relative "../lib/request_body_limit"
@@ -34,5 +35,6 @@ module Backend
     config.x.bedrock_region = "us-east-2"
     config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
     config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
+    config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
   end
 end

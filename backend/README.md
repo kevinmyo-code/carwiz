@@ -19,7 +19,8 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
-| `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, and `daily_voice_key_limit`. `429` after 24 in a UTC day. `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy has no direct voice secrets. See [direct voice keys](#direct-voice-keys). |
+| `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. `429` with `why` and `resets_at` once today's talk reaches the daily minutes (`talk_limit`) or after 48 keys in a UTC day (`daily_limit`). `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy has no direct voice secrets. See [direct voice keys](#direct-voice-keys). |
+| `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
@@ -47,13 +48,14 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 ## Direct voice keys
 
-`POST /voice_tokens` serves the test voice stack in [direct voice](../docs/direct-voice.md), where the phone calls Cartesia and Amazon Bedrock itself. The backend holds the vendor secrets and hands out keys that last 1 hour, `VoiceKeys::VALID_FOR`.
+`POST /voice_tokens` serves the test voice stack in [direct voice](../docs/direct-voice.md), where the phone calls Cartesia and Amazon Bedrock itself. The backend holds the vendor secrets and hands out keys that last 10 minutes, `VoiceKeys::VALID_FOR`, so that a refusal reaches a phone within minutes.
 
 - The Cartesia access token comes from `POST https://api.cartesia.ai/access-token` with `CARTESIA_API_KEY`, `Cartesia-Version: 2026-08-14`, and both the `tts` and `stt` grants. `CartesiaAccessToken`, in `app/voice_keys/`, asks for it.
 - The Bedrock key is a short-term API key for `us-east-2`. `BedrockShortTermKey`, in `app/voice_keys/`, makes it on the server with no AWS call, the way `aws-bedrock-token-generator` 1.1.0 does: a SigV4 presigned `POST https://bedrock.amazonaws.com/?Action=CallWithBearerToken`, signed with the IAM user's access key, then base64 with the `bedrock-api-key-` prefix. Its test checks it against a key that the Python generator made from the same credentials and clock. The key carries the IAM user's permissions.
-- Each key counts as a `voice_key` usage turn, capped at 24 a day, `TurnCap::VOICE_KEY_DAILY_LIMIT`, so an install holds keys for at most 24 hours of each day. A key does not count against `DAILY_TURN_LIMIT`.
+- Each install gets `DAILY_TALK_MINUTES` of talk each UTC day, 30 when the variable is unset. Talk is the time that the user or Otto speaks, not the time that the line is open. The phone measures it and posts each call's running total to `POST /voice_talk`, which keeps the largest total that it has seen for each `call_id` in `voice_talks`. A repeated or late report therefore counts once. Once the day's totals reach the limit, `POST /voice_tokens` answers `429` with `why: talk_limit` and `resets_at`, the next UTC midnight.
+- Each key also counts as a `voice_key` usage turn, capped at 48 a day, `TurnCap::VOICE_KEY_DAILY_LIMIT`. An install that never reports its talk still holds keys for at most 8 hours of each day. A key does not count against `DAILY_TURN_LIMIT`.
 - The phone's voice turns on this path do not pass through Rails, so Rails counts no voice turn for them.
-- Each request logs `voice_keys outcome=minted status=201` or `voice_keys outcome=refused why=<no_secrets|daily_limit|vendor> status=<status>`. No key or token is logged.
+- Each request logs `voice_keys outcome=minted status=201` or `voice_keys outcome=refused why=<no_secrets|talk_limit|daily_limit|vendor> status=<status>`. No key or token is logged.
 
 ## Vehicle knowledge
 
@@ -282,6 +284,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, and `GET /call_transcripts/<id>`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all three answer `404`. See [read the feedback](#read-the-feedback). |
 | `CARTESIA_API_KEY`, `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The direct voice secrets: the Cartesia API key, and the access key of the IAM user that signs Bedrock keys. Optional. Without all three, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
+| `DAILY_TALK_MINUTES` | The direct voice talk minutes for each install each UTC day. Optional, 30 when unset. A value below 1 refuses to boot. Set it with `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45` and run **Deploy backend**. |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.

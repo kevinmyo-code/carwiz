@@ -1,5 +1,5 @@
 class VoiceKeys
-  VALID_FOR = 1.hour
+  VALID_FOR = 10.minutes
   SECRETS = %i[cartesia_api_key bedrock_token_access_key_id bedrock_token_secret_access_key].freeze
 
   Unavailable = Class.new(StandardError)
