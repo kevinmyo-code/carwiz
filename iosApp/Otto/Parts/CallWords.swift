@@ -15,6 +15,8 @@ enum CallWords {
 
     static let cantTalk = "Otto can't talk right now"
 
+    static let photoSent = "Photo sent to Otto"
+
     static func stopped(_ stop: AccountStop) -> String {
         switch stop {
         case AccountStop.cartesiacredits: "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai."
