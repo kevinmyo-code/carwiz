@@ -42,18 +42,39 @@ class CallKeysTest : CallScreenRig() {
     }
 
     @Test
-    fun theChatOnlyKeyTurnsChatOnlyOn() {
+    fun theChatKeyOpensTheChatAndKeepsTheVoiceCall() {
         show(pickedUp)
-        compose.onNodeWithText("Chat only").assertIsOff()
-        compose.onNodeWithText("Chat only").performClick()
-        assertEquals(listOf(AudioMode.ChatOnly), switched)
+        compose.onNodeWithText("Chat").assertIsOff()
+        compose.onNodeWithText("Chat").performClick()
+        assertEquals(listOf(true), chats)
+        assertEquals(emptyList(), switched)
     }
 
     @Test
-    fun theChatOnlyKeyTurnedOffGoesBackToTheCarWhenItIsConnected() {
+    fun theChatKeyClosesAnOpenChat() {
+        show(pickedUp.copy(chatOpen = true))
+        compose.onNodeWithText("Chat").assertIsOn()
+        compose.onNodeWithText("Chat").performClick()
+        assertEquals(listOf(false), chats)
+        assertEquals(emptyList(), switched)
+    }
+
+    @Test
+    fun anOpenChatDuringAVoiceCallShowsTheTranscriptAndMessageFieldWithTheSpeakerStillOn() {
+        show(pickedUp.copy(chatOpen = true))
+        compose.onNodeWithText("Otto here!").assertExists()
+        compose.onNodeWithText("Message Otto").assertExists()
+        compose.onNodeWithText("Speaker").assertIsOn()
+        compose.onNodeWithText("Chat").assertIsOn()
+    }
+
+    @Test
+    fun theChatKeyInAChatOnlyCallGoesBackToTheCarWhenItIsConnected() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly, voiceMode = AudioMode.Handset))
-        compose.onNodeWithText("Chat only").performClick()
+        compose.onNodeWithText("Chat").assertIsOn()
+        compose.onNodeWithText("Chat").performClick()
         assertEquals(listOf(AudioMode.Handset), switched)
+        assertEquals(emptyList(), chats)
     }
 
     @Test
@@ -93,8 +114,11 @@ class CallKeysTest : CallScreenRig() {
         compose.onNodeWithText("Speaker").performClick()
         compose.onNodeWithText("Mute").assertIsNotEnabled()
         compose.onNodeWithText("Mute").performClick()
+        compose.onNodeWithText("Chat").assertIsNotEnabled()
+        compose.onNodeWithText("Chat").performClick()
         assertEquals(emptyList(), switched)
         assertEquals(emptyList(), mutes)
+        assertEquals(emptyList(), chats)
     }
 
     @Test
