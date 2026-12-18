@@ -450,6 +450,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays the voice cascade's calls with it. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
+| Cartesia API key, and the access key of the `otto-voice-keys` IAM user | [Direct voice](direct-voice.md#set-it-up) | Secrets `CARTESIA_API_KEY`, `BEDROCK_TOKEN_ACCESS_KEY_ID`, and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
