@@ -1,0 +1,62 @@
+package app.otto.cartesia
+
+import app.otto.voice.AudioWindow
+import app.otto.voice.SpeechToText
+import app.otto.voice.SpeechToTextStep
+import app.otto.voice.VoiceLog
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+
+class CartesiaSpeechToText(
+    private val sockets: CartesiaSockets,
+    private val tokens: CartesiaTokens,
+    private val scope: CoroutineScope,
+    private val log: VoiceLog,
+) : SpeechToText {
+    private val partials = MutableSharedFlow<String>(extraBufferCapacity = PARTIALS_HELD, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val heardSoFar: Flow<String> = partials.asSharedFlow()
+    private val lock = SynchronizedObject()
+    private var turn: InkTurn? = null
+
+    override suspend fun warmUp() {
+        synchronized(lock) { usable() ?: open() }.awaitReady()
+    }
+
+    override suspend fun awaitSetUp() {
+        synchronized(lock) { turn }?.awaitSettled()
+    }
+
+    override fun send(window: AudioWindow) = synchronized(lock) { (usable() ?: open()).hear(window.pcm) }
+
+    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
+        val finishing = synchronized(lock) {
+            val heard = turn?.takeIf { it.heard } ?: return ""
+            open()
+            heard
+        }
+        return finishing.finish(steps)
+    }
+
+    override fun close() = synchronized(lock) {
+        turn?.close()
+        turn = null
+    }
+
+    private fun usable(): InkTurn? {
+        val current = turn ?: return null
+        if (current.heard || !current.broken) return current
+        log.write("stt_warm replaced reason=closed")
+        return null
+    }
+
+    private fun open(): InkTurn = InkTurn(sockets, tokens, scope, log) { partials.tryEmit(it) }.also { turn = it }
+
+    private companion object {
+        const val PARTIALS_HELD = 16
+    }
+}
