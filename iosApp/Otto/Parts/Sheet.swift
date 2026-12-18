@@ -14,24 +14,29 @@ struct Sheet<Content: View, Buttons: View>: View {
                 .accessibilityLabel("Close sheet")
                 .accessibilityAddTraits(.isButton)
                 .accessibilitySortPriority(-1)
-            VStack(alignment: .leading, spacing: 0) {
-                Rectangle().fill(OttoColors.bezel).frame(height: OttoStroke.sheet)
+            VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                         OttoText(title, .title)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                         content
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(OttoSpace.gutter)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: OttoSpace.row) {
+                HStack(spacing: OttoSpace.apart) {
                     buttons
                 }
-                .padding([.horizontal, .bottom], OttoSpace.gutter)
+                .environment(\.footButtons, true)
             }
-            .background(OttoColors.card.ignoresSafeArea(edges: .bottom))
+            .padding(OttoSpace.block)
+            .background(
+                UnevenRoundedRectangle(topLeadingRadius: OttoRadius.block, topTrailingRadius: OttoRadius.block)
+                    .fill(OttoColors.card)
+                    .ignoresSafeArea(edges: .bottom)
+            )
+            .environment(\.ottoSurface, .card)
         }
         .ignoresSafeArea(edges: .top)
         .accessibilityAddTraits(.isModal)

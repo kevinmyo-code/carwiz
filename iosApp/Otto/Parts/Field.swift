@@ -6,25 +6,35 @@ struct Field: View {
     var placeholder: String = ""
     var capitals: TextInputAutocapitalization = .words
     var wrong: String?
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(label, .label, color: OttoColors.muted)
                 .accessibilityHidden(true)
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(OttoColors.muted))
-                .font(OttoType.lead.face)
-                .foregroundStyle(OttoColors.ink)
-                .tint(OttoColors.ink)
                 .textInputAutocapitalization(capitals)
                 .autocorrectionDisabled()
-                .padding(.horizontal, OttoSpace.gutter)
-                .frame(minHeight: OttoSize.field)
-                .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(wrong == nil ? OttoColors.line : OttoColors.fault, lineWidth: OttoStroke.control))
+                .focused($focused)
+                .fieldBox(focused: focused, wrong: wrong != nil)
                 .accessibilityLabel(label)
             if let wrong {
                 OttoText(wrong, .small, color: OttoColors.fault)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+extension View {
+    func fieldBox(focused: Bool, wrong: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: OttoRadius.field)
+        return font(OttoType.lead.face)
+            .foregroundStyle(OttoColors.ink)
+            .tint(OttoColors.ink)
+            .padding(.horizontal, OttoSpace.gutter)
+            .frame(minHeight: OttoSize.field)
+            .background(OttoColors.sunk, in: shape)
+            .overlay(shape.strokeBorder(wrong ? OttoColors.fault : focused ? OttoColors.ink : OttoColors.line, lineWidth: focused ? OttoStroke.ring : OttoStroke.control))
     }
 }

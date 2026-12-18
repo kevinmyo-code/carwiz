@@ -13,9 +13,12 @@ struct PastCallsScreen: View {
             VStack(spacing: 0) {
                 TopBar(title: "Past calls", onBack: onBack)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         list
                     }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.near)
+                    .padding(.bottom, OttoSpace.section)
                 }
             }
             if asking {
@@ -46,8 +49,10 @@ struct PastCallsScreen: View {
             if kept.isEmpty {
                 Note(text: "No calls yet.", line: "Call Otto and the call lands here.")
             } else {
-                ForEach(kept) { call in
-                    PastCallRow(call: call) { onOpen(call) }
+                Block(spacing: 0) {
+                    ForEach(Array(kept.enumerated()), id: \.element.id) { index, call in
+                        PastCallRow(call: call, ruled: index > 0) { onOpen(call) }
+                    }
                 }
                 deleteAllButton
             }
@@ -55,7 +60,6 @@ struct PastCallsScreen: View {
     }
 
     private var deleteAllButton: some View {
-        QuietButton(text: "Delete all calls") { asking = true }
-            .padding(.horizontal, OttoSpace.gutter)
+        TonalButton(text: "Delete all calls", wide: false) { asking = true }
     }
 }

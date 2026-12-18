@@ -8,16 +8,8 @@ struct MessageField: View {
     var body: some View {
         HStack(spacing: OttoSpace.near) {
             TextField("Message Otto", text: $text, prompt: Text("Message Otto").foregroundStyle(OttoColors.muted))
-                .font(OttoType.lead.face)
-                .foregroundStyle(OttoColors.ink)
-                .tint(OttoColors.ink)
                 .focused($focused)
-                .padding(.horizontal, OttoSpace.gutter)
-                .frame(minHeight: OttoSize.field)
-                .overlay(
-                    RoundedRectangle(cornerRadius: OttoRadius.control)
-                        .strokeBorder(focused ? OttoColors.ink : OttoColors.line, lineWidth: OttoStroke.control)
-                )
+                .fieldBox(focused: focused)
                 .submitLabel(.send)
                 .onSubmit(send)
             Button(action: send) {
