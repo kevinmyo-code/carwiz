@@ -31,6 +31,15 @@ struct TonalButton: View {
     }
 }
 
+struct TonalLabel: View {
+    let text: String
+    @Environment(\.ottoSurface) private var surface
+
+    var body: some View {
+        PillLabel(text: text, wide: true, ink: OttoColors.ink, fill: surface.control)
+    }
+}
+
 struct TextButton: View {
     let text: String
     var color: Color = OttoColors.ink

@@ -28,6 +28,7 @@ import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.garage.criticalGaps
 import app.otto.model.CarId
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
@@ -35,6 +36,7 @@ import kotlin.time.Clock
 @Composable
 fun GarageScreen(
     garage: Garage,
+    photos: Map<CarId, CarPhoto>,
     link: LinkState,
     held: NearbyAdapter?,
     scan: ScanState,
@@ -77,7 +79,7 @@ fun GarageScreen(
                     onOpen(car.id)
                 }
                 item(key = car.id.value) {
-                    GarageCarBlock(car, selected = garage.selected == SelectedCar.Own(car.id), onOpen = open, onDelete = { deleting = car.id.value })
+                    GarageCarBlock(car, photos[car.id], selected = garage.selected == SelectedCar.Own(car.id), onOpen = open, onDelete = { deleting = car.id.value })
                 }
                 val gaps = car.criticalGaps(Clock.System.now())
                 if (gaps.isNotEmpty()) item { MissingDetailsMarker(gaps, onOpen = open) }
@@ -107,6 +109,7 @@ private fun GaragePreview() {
     OttoTheme {
         GarageScreen(
             garage = Garage(listOf(SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList())), SelectedCar.Own(CarId("Daily driver"))),
+            photos = emptyMap(),
             link = LinkState.Idle,
             held = null,
             scan = ScanState.Idle,

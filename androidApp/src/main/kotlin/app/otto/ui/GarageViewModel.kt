@@ -12,25 +12,42 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.storage.CarPhoto
+import app.otto.storage.CarPhotoFolder
 import app.otto.voice.CallMemory
+import app.otto.voice.Photo
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatch, private val memory: CallMemory) : ViewModel() {
+class GarageViewModel(
+    private val saved: SavedGarage,
+    private val watch: CarWatch,
+    private val memory: CallMemory,
+    private val carPhotos: CarPhotoFolder,
+) : ViewModel() {
     private val scanning = watch.scanning
     private var scanWork: Job? = null
     private val carNotForgotten = MutableStateFlow<Long?>(null)
     private val added = MutableStateFlow<CarId?>(null)
     private var forgetsFailed = 0L
+    private val photoEdits = MutableStateFlow(0L)
+    private val photoTrouble = MutableStateFlow<CarPhotoNotice?>(null)
+    private var photoTroubles = 0L
 
     val garage: StateFlow<Garage?> = saved.garage
     val scan: StateFlow<ScanState> = scanning.state
@@ -39,6 +56,10 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
+        .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val photoNotice: StateFlow<CarPhotoNotice?> = photoTrouble.asStateFlow()
 
     init {
         viewModelScope.launch { saved.load() }
@@ -62,7 +83,34 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
         viewModelScope.launch {
             saved.update { it.delete(id) }
             if (!memory.forgetCar(id)) carNotForgotten.value = ++forgetsFailed
+            photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) }
         }
+    }
+
+    fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
+        photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }
+    }
+
+    fun removePhoto(car: CarId) = editPhotos {
+        photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(car) }
+    }
+
+    private suspend fun photoAttempt(trouble: CarPhotoTrouble, work: suspend () -> Unit) {
+        try {
+            work()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            photoFailed(trouble)
+        }
+    }
+
+    fun photoFailed(trouble: CarPhotoTrouble) {
+        photoTrouble.value = CarPhotoNotice(trouble, ++photoTroubles)
+    }
+
+    fun photoNoticeGone(shown: CarPhotoNotice) {
+        photoTrouble.compareAndSet(shown, null)
     }
 
     fun memoryNoticeGone(shown: Long) {
@@ -105,6 +153,13 @@ class GarageViewModel(private val saved: SavedGarage, private val watch: CarWatc
     }
 
     fun disconnect() = watch.disconnect()
+
+    private fun editPhotos(edit: suspend () -> Unit) {
+        viewModelScope.launch {
+            edit()
+            photoEdits.update { it + 1 }
+        }
+    }
 
     private fun edit(change: (Garage) -> Garage) {
         viewModelScope.launch { saved.update(change) }
