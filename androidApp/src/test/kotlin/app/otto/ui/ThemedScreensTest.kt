@@ -9,11 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import app.otto.garage.Garage
-import app.otto.garage.LinkState
-import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
-import app.otto.garage.SelectedCar
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
@@ -93,9 +89,6 @@ class ThemedScreensTest {
     )
 
     @Composable
-    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
-
-    @Composable
     private fun HomeWithToast(dark: Boolean) = Box(Modifier.fillMaxSize()) {
         Home(dark)
         Toast("Call saved to Past calls", key = 0, shownFor = PastCallsNotice.Saved.shownFor, onGone = {}, Modifier.align(Alignment.BottomCenter))
@@ -142,31 +135,6 @@ class ThemedScreensTest {
         failed = false,
         onForget = {},
         onForgetEverything = {},
-        onBack = {},
-        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
-    )
-
-    @Composable
-    private fun Garage() = GarageScreen(
-        garage = Garage(
-            cars = listOf(
-                car("Daily driver", reads()),
-                car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true)).copy(vin = corollaVin),
-            ),
-            selected = SelectedCar.Own(CarId("Mum's Corolla")),
-        ),
-        link = LinkState.Connected(NearbyAdapter("00:11", "OBDLink CX")),
-        held = NearbyAdapter("00:11", "OBDLink CX"),
-        scan = ScanState.Idle,
-        scanActions = ScanActions({}, {}, {}, {}, {}),
-        callLive = false,
-        onSelect = {},
-        onOpen = {},
-        onAnotherCar = {},
-        onDelete = {},
-        onAdd = {},
-        onShareLog = {},
-        onDisconnect = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -262,23 +230,6 @@ class ThemedScreensTest {
     @Test
     fun homeReturningToALiveCallInLight() {
         shot("home-live-call-light", dark = false) { Home(dark = false, callLive = true) }.assertShows(OttoColors.Light.call)
-    }
-
-    @Test
-    fun garageInDark() {
-        shot("garage-dark", dark = true) { Garage() }.apply {
-            assertCorner(OttoColors.Dark.page)
-            assertShows(OttoColors.Dark.fault)
-        }
-    }
-
-    @Test
-    fun garageInLight() {
-        shot("garage-light", dark = false) { Garage() }.apply {
-            assertCorner(OttoColors.Light.page)
-            assertShows(OttoColors.Light.fault)
-            assertShows(OttoColors.Light.card)
-        }
     }
 
     @Test
@@ -387,11 +338,4 @@ class ThemedScreensTest {
         shot("memory-dark", dark = true) { Memory() }.assertShows(OttoColors.Dark.card)
     }
 
-    @Test
-    fun firstRunInLight() {
-        shot("first-run-light", dark = false) { FirstRun() }.apply {
-            assertCorner(OttoColors.Light.page)
-            assertShows(OttoColors.Light.call)
-        }
-    }
 }

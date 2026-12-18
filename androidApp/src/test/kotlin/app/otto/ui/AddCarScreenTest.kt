@@ -2,13 +2,18 @@ package app.otto.ui
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import app.otto.model.Vin
+import app.otto.garage.CarForm
+import app.otto.model.Fuel
+import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,38 +26,84 @@ class AddCarScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val saved = mutableListOf<Pair<String, Vin?>>()
+    private val added = mutableListOf<CarForm>()
+    private val empty = CarForm(name = "", vin = "", make = "", model = "", year = "", engine = "", fuel = null, odometer = "")
 
-    private fun show() = compose.setContent {
-        OttoTheme { AddCarScreen(onSave = { name, vin -> saved += name to vin }, onBack = {}) }
+    private fun show(units: Units = Units.UsCustomary) = compose.setContent {
+        OttoTheme { AddCarScreen(units, onAdd = { added += it }, onBack = {}) }
     }
 
-    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
+    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo()
+
+    private fun addCar() = compose.onNodeWithText("Add car")
 
     @Test
-    fun carIsSavedByNameWithoutAVin() {
+    fun aCarCanBeAddedWithEveryFieldEmpty() {
         show()
-        compose.onNodeWithText("Save to garage").assertIsNotEnabled()
-        field("Name").performTextInput("Weekend truck")
-        compose.onNodeWithText("Save to garage").performClick()
-        assertEquals(listOf<Pair<String, Vin?>>("Weekend truck" to null), saved)
+        compose.onNodeWithText("Add a car").assertExists()
+        compose.onNodeWithText("Otto still needs").assertExists()
+        compose.onNodeWithText("Leave any empty").assertExists()
+        addCar().assertIsEnabled().performClick()
+        assertEquals(listOf(empty), added)
     }
 
     @Test
-    fun typedVinIsCheckedBeforeSaving() {
+    fun everyDetailTypedIsAddedWithTheCar() {
         show()
-        field("Name").performTextInput("Corolla")
-        field("VIN").performTextInput("2T1BURHE0JC00000O")
+        field("VIN, optional").performTextInput("2t1burhe0jc000001")
+        field("Make").performTextInput("Toyota")
+        field("Model").performTextInput("Corolla")
+        field("Year").performTextInput("2018")
+        field("Engine").performTextInput("1.8")
+        compose.onNodeWithText("Gasoline").performScrollTo().performClick()
+        field("Odometer").performTextInput("84210")
+        field("Name, optional").performTextInput("Mum's car")
+        addCar().performClick()
+        assertEquals(listOf(CarForm("Mum's car", "2t1burhe0jc000001", "Toyota", "Corolla", "2018", "1.8", Fuel.Gasoline, "84210")), added)
+    }
+
+    @Test
+    fun aWrongVinSaysWhyAndKeepsAddCarOff() {
+        show()
+        field("VIN, optional").performTextInput("2T1BURHE0JC00000O")
         compose.onNodeWithText("A VIN has 17 letters and digits, with no I, O or Q.").assertExists()
-        compose.onNodeWithText("Save to garage").assertIsNotEnabled()
+        addCar().assertIsNotEnabled()
     }
 
     @Test
-    fun typedVinIsSavedWithTheCar() {
+    fun aWrongYearEngineOrOdometerSaysWhatToType() {
         show()
-        field("Name").performTextInput("Corolla")
-        field("VIN").performTextInput("2t1burhe0jc000001")
-        compose.onNodeWithText("Save to garage").assertIsEnabled().performClick()
-        assertEquals(listOf<Pair<String, Vin?>>("Corolla" to corollaVin), saved)
+        field("Year").performTextInput("19")
+        field("Engine").performTextInput("25")
+        field("Odometer").performTextInput("lots")
+        compose.onNodeWithText("Type the model year, such as 2016.").assertExists()
+        compose.onNodeWithText("Type the size in litres, such as 2.5.").assertExists()
+        compose.onNodeWithText("Type the reading as a whole number.").assertExists()
+        addCar().assertIsNotEnabled()
+    }
+
+    @Test
+    fun aSecondTapOnTheFuelTypeClearsIt() {
+        show()
+        val diesel = compose.onNodeWithText("Diesel").performScrollTo()
+        diesel.performClick().assertIsSelected()
+        diesel.performClick().assertIsNotSelected()
+        addCar().performClick()
+        assertEquals(listOf(empty), added)
+    }
+
+    @Test
+    fun theOdometerTakesTheAppsUnits() {
+        show(Units.Metric)
+        field("Odometer")
+        compose.onNodeWithText("km").assertExists()
+    }
+
+    @Test
+    fun aNameStopsAtTwentyFourCharacters() {
+        show()
+        field("Name, optional").performTextInput("The very long name of a family car")
+        addCar().performClick()
+        assertEquals("The very long name of a ", added.single().name)
     }
 }
