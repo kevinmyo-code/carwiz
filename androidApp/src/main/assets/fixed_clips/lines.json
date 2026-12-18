@@ -62,7 +62,6 @@
     {"kind": "Ack", "words": "Got it."},
     {"kind": "Ack", "words": "Gotcha."},
     {"kind": "Ack", "words": "Right, okay."},
-    {"kind": "Ack", "words": "Okay, yeah."},
     {"kind": "QuestionAck", "words": "Hmm."},
     {"kind": "QuestionAck", "words": "Let's see."},
     {"kind": "QuestionAck", "words": "Hmm, okay."},
