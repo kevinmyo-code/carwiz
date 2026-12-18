@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
+import app.otto.voice.DirectBrain
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,11 +37,12 @@ class SettingsScreenTest {
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
     private val directVoiceChoices = mutableListOf<Boolean>()
+    private val brainChoices = mutableListOf<DirectBrain>()
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
-    private val directVoiceRow = isToggleable() and hasText("Test voice: Gemini on Vertex + Cartesia")
+    private val directVoiceRow = isToggleable() and hasText("Test voice: Cartesia from this phone")
     private var uploadAsks = 0
 
     private fun show(
@@ -60,7 +62,7 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
-                directVoice = directVoice?.let { DirectVoiceChoice(it) { chosen -> directVoiceChoices += chosen } },
+                directVoice = directVoice?.let { DirectVoiceChoice(it, DirectBrain.GeminiOnVertex, { chosen -> directVoiceChoices += chosen }, { chosen -> brainChoices += chosen }) },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
@@ -94,6 +96,15 @@ class SettingsScreenTest {
         show(Appearance.Dark, directVoice = false)
         compose.onNode(directVoiceRow).performScrollTo().assertIsOff().performClick()
         assertEquals(listOf(true), directVoiceChoices)
+        compose.onNodeWithText("Gemma on Bedrock").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheTestVoiceOnTheBrainShowsPickedAndGemmaCanBePicked() {
+        show(Appearance.Dark, directVoice = true)
+        compose.onNodeWithText("Gemini on Vertex").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Gemma on Bedrock").performScrollTo().assertIsNotSelected().performClick()
+        assertEquals(listOf(DirectBrain.GemmaOnBedrock), brainChoices)
     }
 
     @Test

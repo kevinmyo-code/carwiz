@@ -47,7 +47,7 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
-class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: () -> Boolean) {
+class VendorWiring(private val route: GeminiRoute?, private val directBrain: () -> DirectBrain?) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
@@ -135,10 +135,11 @@ class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: (
         val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(OkHttpCalls(gemini), route.backend) else NoConsultant
         val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(OkHttpCalls(gemini), route.backend, BuildConfig.VERSION_NAME, Platform.Android) else NoFeedbackBox
-        if (route is GeminiRoute.ViaBackend && directVoiceOn()) {
-            log.write(DirectVoice.VENDORS)
+        val brain = directBrain()
+        if (route is GeminiRoute.ViaBackend && brain != null) {
+            log.write(DirectVoice.vendors(brain))
             val direct = directVoice(context, route)
-            return voices(direct.speechToText(log, background), direct.model(log), direct.textToSpeech(log), consultant, feedback, turnModels, direct.talkLedger(log, background))
+            return voices(direct.speechToText(log, background), direct.model(brain, log), direct.textToSpeech(log), consultant, feedback, turnModels, direct.talkLedger(log, background))
         }
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)

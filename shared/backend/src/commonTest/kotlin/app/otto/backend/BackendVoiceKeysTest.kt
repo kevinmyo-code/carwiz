@@ -20,7 +20,7 @@ class BackendVoiceKeysTest {
     fun theKeysArePostedForAndRead() = runTest {
         http.answer(201, minted(1))
 
-        assertEquals(VoiceKeys("cartesia-1", "vertex-1", "otto-test", "global"), keys.current())
+        assertEquals(VoiceKeys("cartesia-1", VertexGrant("vertex-1", "otto-test", "global"), BedrockGrant("bedrock-1", "us-east-2")), keys.current())
         val sent = http.sent.single()
         assertEquals(HttpMethod.Post to "https://otto.test/voice_tokens", sent.method to sent.url)
     }
@@ -34,7 +34,7 @@ class BackendVoiceKeysTest {
         clock += 54.minutes
         assertEquals("cartesia-1", keys.current().cartesiaToken)
         clock += 2.minutes
-        assertEquals("vertex-2", keys.current().vertexToken)
+        assertEquals("vertex-2", keys.vertex().token)
         assertEquals(2, http.sent.size)
     }
 
@@ -62,6 +62,25 @@ class BackendVoiceKeysTest {
         val refused = assertFailsWith<BackendRefused> { keys.current() }
         assertEquals("the backend answered 503 to voice keys: {\"error\":\"the backend has no direct voice secrets: CARTESIA_API_KEY\"}", refused.message)
         assertEquals("cartesia-1", keys.current().cartesiaToken)
+    }
+
+    @Test
+    fun keysFromADeployWithOnlyOneModelCarryOnlyThatModelsKey() = runTest {
+        http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}""")
+
+        assertEquals(VoiceKeys("c", vertex = null, bedrock = BedrockGrant("b", "us-east-2")), keys.current())
+        assertEquals(BedrockGrant("b", "us-east-2"), keys.bedrock())
+    }
+
+    @Test
+    fun aBrainWhoseKeyTheBackendDidNotSendFailsLoudlyAndNamesTheSecrets() = runTest {
+        http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}""")
+
+        val refused = assertFailsWith<BackendRefused> { keys.vertex() }
+        assertEquals(
+            "the backend sent no vertex key for the brain picked in Settings, so its deploy needs GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT",
+            refused.message,
+        )
     }
 
     @Test

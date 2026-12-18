@@ -29,6 +29,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.DirectBrain
 import app.otto.voice.PastCalls
 
 @Composable
@@ -66,7 +67,7 @@ fun SettingsScreen(
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
             SectionTitle(stringResource(R.string.settings_calls))
             SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
-            directVoice?.let { SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), it.on, it.onChoose) }
+            directVoice?.let { DirectVoiceRows(it) }
         }
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.gutter)) {
             SectionTitle(stringResource(R.string.settings_data))
@@ -83,8 +84,30 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun DirectVoiceRows(choice: DirectVoiceChoice) {
+    SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), choice.on, choice.onChoose)
+    if (!choice.on) return
+    Column(Modifier.selectableGroup()) {
+        DirectBrain.entries.forEach { brain ->
+            val (name, about) = brainText(brain)
+            ChoiceRow(stringResource(name), stringResource(about), selected = brain == choice.brain, onClick = { choice.onChooseBrain(brain) })
+        }
+    }
+}
+
+private fun brainText(brain: DirectBrain): Pair<Int, Int> = when (brain) {
+    DirectBrain.GeminiOnVertex -> R.string.direct_brain_vertex to R.string.direct_brain_vertex_about
+    DirectBrain.GemmaOnBedrock -> R.string.direct_brain_bedrock to R.string.direct_brain_bedrock_about
+}
+
+@Composable
 private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> Unit) {
     val (name, about) = appearanceText(option)
+    ChoiceRow(stringResource(name), stringResource(about), selected, onClick)
+}
+
+@Composable
+private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: () -> Unit) {
     Column(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)) {
         HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.quiet)
         Row(
@@ -93,8 +116,8 @@ private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> 
             horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(name), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-                Muted(stringResource(about))
+                Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+                Muted(about)
             }
             if (selected) {
                 Icon(OttoIcons.Check, contentDescription = null, modifier = Modifier.size(OttoSize.check), tint = OttoTheme.colors.ink)
@@ -122,7 +145,7 @@ private fun SettingsPreview() {
             onHelpImprove = {},
             remembers = true,
             onRemembers = {},
-            directVoice = DirectVoiceChoice(on = false, onChoose = {}),
+            directVoice = DirectVoiceChoice(on = true, brain = DirectBrain.GeminiOnVertex, onChoose = {}, onChooseBrain = {}),
             onOpenMemory = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},

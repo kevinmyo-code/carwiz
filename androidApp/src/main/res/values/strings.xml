@@ -273,8 +273,12 @@
     <string name="help_improve">Help improve Otto</string>
     <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
     <string name="settings_data">Your data</string>
-    <string name="direct_voice">Test voice: Gemini on Vertex + Cartesia</string>
-    <string name="direct_voice_about">Otto hears and speaks through Cartesia and thinks with Gemini on Google Vertex AI, all called from this phone. A test for faster replies. Starts with your next call.</string>
+    <string name="direct_voice">Test voice: Cartesia from this phone</string>
+    <string name="direct_voice_about">Otto hears and speaks through Cartesia and thinks with the brain you pick, all called from this phone. A test for faster replies. Starts with your next call.</string>
+    <string name="direct_brain_vertex">Gemini on Vertex</string>
+    <string name="direct_brain_vertex_about">Gemini 3.5 Flash Lite on Google Vertex AI</string>
+    <string name="direct_brain_bedrock">Gemma on Bedrock</string>
+    <string name="direct_brain_bedrock_about">Gemma 4 31B on Amazon Bedrock</string>
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
     <string name="memory_open">What Otto remembers</string>
