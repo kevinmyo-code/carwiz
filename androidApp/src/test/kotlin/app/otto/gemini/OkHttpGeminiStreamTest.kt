@@ -217,6 +217,34 @@ class OkHttpGeminiStreamTest {
         assertEquals(0, server.requestCount)
     }
 
+    @Test
+    fun aRouteThatHandsOutATokenForEachCallSendsItAndNoTurn() = runBlocking {
+        server.enqueue(MockResponse().setBody("data: {\"n\": 1}\n\n"))
+        val vertex = OkHttpGeminiStream(client, TokenRoute { GeminiCall(server.url("/v1/models/$it:streamGenerateContent?alt=sse").toString(), mapOf("Authorization" to "Bearer token-1")) }, VoiceLog {})
+        vertex.startTurn(GeminiTurn("call-1"))
+        vertex.events("gemini-test", body).toList()
+        vertex.countTurn()
+        val request = received()
+        assertEquals("Bearer token-1", request.getHeader("Authorization"))
+        assertNull(request.getHeader(GeminiRoute.TURN_HEADER))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun aRouteThatCannotGetItsTokenFailsTheCallBeforeAnyRequest() = runBlocking {
+        val vertex = OkHttpGeminiStream(client, TokenRoute { throw IllegalStateException("no voice keys") }, VoiceLog {})
+        assertEquals("no voice keys", assertFailsWith<IllegalStateException> { vertex.events("gemini-test", body).toList() }.message)
+        assertEquals(0, server.requestCount)
+    }
+
+    private class TokenRoute(private val target: (String) -> GeminiCall) : GeminiStreamRoute {
+        override val turnCountUrl: String? = null
+
+        override suspend fun warmUpUrl() = error("not warmed in this test")
+
+        override suspend fun call(model: String, turn: GeminiTurn?) = target(model)
+    }
+
     private fun received() = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS)) { "no request reached the server" }
 
     private companion object {
