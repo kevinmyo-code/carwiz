@@ -10,9 +10,10 @@ struct Toast: View {
         OttoText(text, .strong, color: OttoColors.onInk)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(OttoSpace.gutter)
-            .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.control))
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.vertical, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.block)
+            .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.tile))
+            .padding(.horizontal, OttoSpace.edge)
             .padding(.bottom, OttoSpace.section)
             .task(id: key) {
                 AccessibilityNotification.Announcement(text).post()

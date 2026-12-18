@@ -16,10 +16,13 @@ struct CallCardView: View {
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
             }
         }
-        .padding(OttoSpace.row)
+        .padding(.top, OttoSpace.gutter)
+        .padding([.horizontal, .bottom], CallCardView.sides)
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-        .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+        .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.tile))
     }
+
+    private static let sides: CGFloat = 18
 
     private var head: String {
         switch card {
@@ -46,7 +49,7 @@ private struct CodeFace: View {
             HStack(spacing: OttoSpace.near) {
                 Punched(icon: .engine, size: CodeFace.glyph)
                     .foregroundStyle(pendingOnly ? OttoColors.ink : OttoColors.fault)
-                OttoText(code.uppercased(), OttoType.code.sized(28, line: 32))
+                OttoText(code, OttoType.code.sized(40, line: 44))
             }
             OttoText(meaning, .heading)
         }
@@ -70,12 +73,12 @@ private struct GaugeFace: View {
                 case let .read(value, unit, _, _, _):
                     HStack(alignment: .bottom, spacing: OttoSpace.tight) {
                         OttoText(value, .figure)
-                        OttoText(unit, OttoType.figure.sized(20, line: 24), color: OttoColors.muted)
+                        OttoText(unit, .subtitle, color: OttoColors.muted)
                     }
                 }
             }
             if case let .read(_, unit, low, high, lit) = reading {
-                TickBar(count: ShownGauge.ticks, lit: lit)
+                SegmentBar(count: ShownGauge.segments, lit: lit, height: OttoSize.gaugeSegment)
                 HStack {
                     OttoText("Low \(low) \(unit)", .small, color: OttoColors.muted)
                     Spacer(minLength: OttoSpace.near)

@@ -1,83 +1,38 @@
 import SwiftUI
 
 struct CarPicker: View {
-    let garage: GarageShown
-    let locked: Bool
-    let onPick: (GarageShown.Car) -> Void
-    let onAnotherCar: () -> Void
-    let onGarage: () -> Void
+    let home: GarageShown.Home
+    let open: Bool
+    let onToggle: () -> Void
 
     var body: some View {
-        Menu {
-            Picker("Car", selection: picked) {
-                ForEach(garage.cars) { car in
-                    Text(car.name).tag(Pick.car(car.id))
-                }
-                Text("Another car").tag(Pick.another)
-            }
-            .pickerStyle(.inline)
-            .disabled(locked)
-            Divider()
-            Button("My garage", action: onGarage)
-        } label: {
+        Button(action: onToggle) {
             HStack(spacing: OttoSpace.near) {
-                OttoText(name, .strong)
+                OttoText(name, .heading)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Punched(icon: .down, size: OttoSize.chevron)
+                Punched(icon: .down, size: OttoSize.pickerChevron)
                     .foregroundStyle(OttoColors.ink)
             }
-            .padding(.leading, OttoSpace.gutter)
-            .padding(.trailing, OttoSpace.row)
-            .frame(minHeight: OttoSize.switcher)
-            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
-            .contentShape(Rectangle())
+            .padding(.leading, OttoSize.pickerLeading)
+            .padding(.trailing, OttoSize.pickerTrailing)
+            .frame(minHeight: OttoSize.picker)
+            .background(OttoColors.card, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Car: \(name). Choose a car")
-    }
-
-    private enum Pick: Hashable {
-        case car(String)
-        case another
-        case none
-    }
-
-    private var picked: Binding<Pick> {
-        Binding(
-            get: {
-                switch garage.home {
-                case let .own(car):
-                    return Pick.car(car.id)
-                case .another:
-                    return Pick.another
-                case .none:
-                    return Pick.none
-                }
-            },
-            set: { pick in
-                switch pick {
-                case let .car(id):
-                    if let car = garage.cars.first(where: { $0.id == id }) {
-                        onPick(car)
-                    }
-                case .another:
-                    onAnotherCar()
-                case .none:
-                    break
-                }
-            }
-        )
+        .accessibilityValue(open ? "Open" : "")
     }
 
     private var name: String {
-        switch garage.home {
+        switch home {
         case let .own(car):
             return car.name
         case .another:
-            return "Another car"
+            return GarageWords.anotherCar
         case .none:
-            return "My garage"
+            return GarageWords.title
         }
     }
 }

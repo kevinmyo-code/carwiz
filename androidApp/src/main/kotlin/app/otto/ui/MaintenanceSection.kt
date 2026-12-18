@@ -27,10 +27,9 @@ import kotlinx.datetime.toJavaLocalDate
 
 @Composable
 fun MaintenanceSection(rows: List<LogbookRow>, units: Units, modifier: Modifier = Modifier) {
-    Section(modifier) {
-        SectionTitle(stringResource(R.string.maintenance))
-        if (rows.isEmpty()) Muted(stringResource(R.string.maintenance_empty))
-        rows.forEach { row ->
+    ListBlock(modifier, head = stringResource(R.string.maintenance)) {
+        if (rows.isEmpty()) BlockLine(stringResource(R.string.maintenance_empty))
+        Ruled(rows) { row ->
             when (row) {
                 is LogbookRow.Service -> LogRow(doneText(row.entry.done), stringResource(itemName(row.entry.item)), row.entry.mileage, units)
                 is LogbookRow.Clear -> LogRow(dayText(row.clear.at), stringResource(clearName(row.clear.end)), row.clear.miles, units)
@@ -41,9 +40,9 @@ fun MaintenanceSection(rows: List<LogbookRow>, units: Units, modifier: Modifier 
 
 @Composable
 private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
-    RuledRow(horizontalArrangement = Arrangement.SpaceBetween) {
+    BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Text(day.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(day, style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
         }
         mileage?.let { miles ->

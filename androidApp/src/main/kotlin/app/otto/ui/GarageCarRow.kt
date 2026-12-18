@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -25,7 +24,6 @@ import app.otto.garage.criticalGaps
 import app.otto.garage.health
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 
@@ -35,7 +33,6 @@ fun GarageCarRow(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelete:
     val tone = healthColor(health)
     val openLabel = stringResource(R.string.open_car, car.name)
     Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.quiet)
         Row(Modifier.fillMaxWidth().heightIn(min = OttoSize.listRow), verticalAlignment = Alignment.CenterVertically) {
             Column(
                 Modifier
@@ -54,18 +51,18 @@ fun GarageCarRow(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelete:
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (selected) Tag(stringResource(R.string.selected_tag), TagTone.Neutral)
+                    if (selected) Chip(stringResource(R.string.selected_tag), ChipTone.Selected)
                 }
                 car.vin?.let { Text(it.value, style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
                     Lamp(tone)
-                    Text(healthWord(health).uppercase(), style = OttoTheme.type.code, color = tone)
+                    Text(healthWord(health), style = OttoTheme.type.label, color = tone)
                 }
             }
             IconButton(onClick = onDelete) {
                 Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_car, car.name), tint = OttoTheme.colors.muted)
             }
         }
-        MissingDetailsMarker(car.criticalGaps(Clock.System.now()))
+        MissingDetailsMarker(car.criticalGaps(Clock.System.now()), Modifier.padding(bottom = OttoSpace.near))
     }
 }

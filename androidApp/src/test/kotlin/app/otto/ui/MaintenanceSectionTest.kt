@@ -68,9 +68,9 @@ class MaintenanceSectionTest {
     @Test
     fun theCarScreenListsEachLogEntryWithItsDateAndMileage() {
         show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil))))
-        scrollTo("MAINTENANCE")
+        scrollTo("Maintenance")
         scrollTo("Oil change")
-        scrollTo("SEP 1, 2026")
+        scrollTo("Sep 1, 2026")
         scrollTo("61,500 mi")
     }
 
@@ -78,7 +78,7 @@ class MaintenanceSectionTest {
     fun theNewestWorkIsListedFirstAndARoughTimeSaysAbout() {
         show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil, tires))))
         scrollTo("Tire rotation")
-        scrollTo("ABOUT OCT 2026")
+        scrollTo("About Oct 2026")
         scrollTo("Oil change")
         assertTrue(top("Tire rotation") < top("Oil change"))
     }
@@ -89,7 +89,7 @@ class MaintenanceSectionTest {
         val brakes = ServiceEntry(ServiceItem.BrakePads, DoneWhen.About(0, lastEveningOfNovemberInCalifornia), null, EntrySource.Call)
         inCalifornia {
             show(car("GTI").copy(maintenance = MaintenanceLog(listOf(brakes))))
-            scrollTo("ABOUT NOV 2026")
+            scrollTo("About Nov 2026")
         }
     }
 
@@ -97,7 +97,7 @@ class MaintenanceSectionTest {
     fun aDayTheUserGaveStaysThatDayInCalifornia() {
         inCalifornia {
             show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil))))
-            scrollTo("SEP 1, 2026")
+            scrollTo("Sep 1, 2026")
         }
     }
 

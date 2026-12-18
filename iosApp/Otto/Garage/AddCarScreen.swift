@@ -13,9 +13,11 @@ struct AddCarScreen: View {
         VStack(spacing: 0) {
             TopBar(title: "Add a car", onBack: onBack)
             ScrollView {
-                VStack(alignment: .leading, spacing: OttoSpace.gutter) {
-                    Field(label: "Name", text: $name, placeholder: "Mum's Corolla")
-                    TitledSection(title: "VIN") {
+                VStack(alignment: .leading, spacing: OttoSpace.apart) {
+                    Block {
+                        Field(label: "Name", text: $name, placeholder: "Mum's Corolla")
+                    }
+                    Block(head: "VIN") {
                         OttoText("Plug in the adapter and scan, and Otto reads the VIN. Or type the 17 characters from the windscreen.", .small, color: OttoColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                         Field(
@@ -25,12 +27,14 @@ struct AddCarScreen: View {
                             wrong: vinOk ? nil : "A VIN has 17 letters and digits, with no I, O or Q."
                         )
                     }
-                    MainButton(text: "Save to garage", enabled: nameOk && vinOk) {
+                    SolidButton(text: "Save to garage", enabled: nameOk && vinOk) {
                         onSave(name, vin)
                     }
+                    .padding(.top, OttoSpace.near)
                 }
-                .padding(.horizontal, OttoSpace.gutter)
-                .padding(.vertical, OttoSpace.section)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.near)
+                .padding(.bottom, OttoSpace.section)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())

@@ -16,21 +16,21 @@ struct NewCarSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(offer.couldBe) { car in
                 if offer.couldBe.count == 1 {
-                    MainButton(text: "This is my \(car.name)") { onClaim(car) }
+                    SolidButton(text: "This is my \(car.name)") { onClaim(car) }
                 } else {
-                    SecondButton(text: "This is my \(car.name)") { onClaim(car) }
+                    TonalButton(text: "This is my \(car.name)") { onClaim(car) }
                 }
             }
             Field(label: "Name", text: $name)
             if let onJustCheck {
-                SecondButton(text: "Not mine, just check it", action: onJustCheck)
+                TonalButton(text: "Not mine, just check it", action: onJustCheck)
             }
         } buttons: {
-            SecondButton(text: "Not now", action: onDismiss)
+            TonalButton(text: "Not now", action: onDismiss)
             if addIsMain {
-                MainButton(text: "Add", enabled: named) { onAdd(name) }
+                SolidButton(text: "Add", enabled: named) { onAdd(name) }
             } else {
-                SecondButton(text: "Add a new car", enabled: named) { onAdd(name) }
+                TonalButton(text: "Add a new car", enabled: named) { onAdd(name) }
             }
         }
     }

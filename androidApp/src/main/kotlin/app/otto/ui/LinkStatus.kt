@@ -24,8 +24,7 @@ fun LinkStatus(
     modifier: Modifier = Modifier,
 ) {
     val line = linkLine(link) ?: return
-    Section(modifier) {
-        SectionTitle(stringResource(R.string.adapter))
+    Block(modifier, head = stringResource(R.string.adapter)) {
         if (link is LinkState.Lost) {
             Banner(line, line = stringResource(problemText(link.problem).what))
         } else {

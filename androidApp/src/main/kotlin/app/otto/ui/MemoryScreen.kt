@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -112,21 +111,26 @@ private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>,
         item { Note(stringResource(R.string.memory_none), stringResource(R.string.memory_none_line)) }
         return
     }
+    val blocks = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart)
     if (page.aboutYou.isNotEmpty()) {
-        item { Heading(stringResource(R.string.memory_about_you)) }
-        items(page.aboutYou, key = { it.id.value }) { LearnedRow(it, onForget) }
+        item(key = "about-you") {
+            ListBlock(blocks, head = stringResource(R.string.memory_about_you)) { Ruled(page.aboutYou) { LearnedRow(it, onForget) } }
+        }
     }
     page.cars.forEach { (car, kept) ->
-        item { Heading(carNames[car] ?: stringResource(R.string.memory_other_car)) }
-        items(kept, key = { it.id.value }) { LearnedRow(it, onForget) }
+        item(key = "car-${car.value}") {
+            ListBlock(blocks, head = carNames[car] ?: stringResource(R.string.memory_other_car)) { Ruled(kept) { LearnedRow(it, onForget) } }
+        }
     }
     if (page.notes.isNotEmpty()) {
-        item { Heading(stringResource(R.string.memory_call_notes)) }
-        items(page.notes, key = { "note-${it.call.toEpochMilliseconds()}" }) { NoteRow(it, carNames, onForget) }
+        item(key = "notes") {
+            ListBlock(blocks, head = stringResource(R.string.memory_call_notes)) { Ruled(page.notes) { NoteRow(it, carNames, onForget) } }
+        }
     }
     if (page.unread.isNotEmpty()) {
-        item { Heading(stringResource(R.string.memory_not_taken)) }
-        items(page.unread, key = { "unread-${it.call.toEpochMilliseconds()}" }) { UnreadRow(it) }
+        item(key = "unread") {
+            ListBlock(blocks, head = stringResource(R.string.memory_not_taken)) { Ruled(page.unread) { UnreadRow(it) } }
+        }
     }
     item { ForgetEverythingButton(onAskForgetEverything) }
 }
@@ -148,24 +152,17 @@ private fun UnreadRow(unread: UnreadCall) {
     val words = if (unread.waiting) R.string.memory_unread_waiting else R.string.memory_unread_failed
     Text(
         stringResource(words, callStart(unread.call)),
-        modifier = Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row),
+        modifier = Modifier.padding(vertical = OttoSpace.row),
         style = OttoTheme.type.lead,
         color = OttoTheme.colors.ink,
     )
 }
 
 @Composable
-private fun Heading(text: String) {
-    Column(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.near)) {
-        SectionTitle(text)
-    }
-}
-
-@Composable
 private fun NotChanged() {
     Text(
         stringResource(R.string.memory_not_changed),
-        modifier = Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(horizontal = OttoSpace.section, vertical = OttoSpace.row).semantics { liveRegion = LiveRegionMode.Polite },
         style = OttoTheme.type.strong,
         color = OttoTheme.colors.ink,
     )
@@ -173,7 +170,7 @@ private fun NotChanged() {
 
 @Composable
 private fun ForgetEverythingButton(onClick: () -> Unit) {
-    QuietButton(stringResource(R.string.forget_everything), onClick, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.row))
+    QuietButton(stringResource(R.string.forget_everything), onClick, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.row))
 }
 
 @PreviewLightDark

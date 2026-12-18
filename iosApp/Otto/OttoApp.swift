@@ -55,7 +55,7 @@ struct RootView: View {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @State private var screen = AppScreen.home
-    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.followSystem.rawValue
+    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -69,7 +69,7 @@ struct RootView: View {
     }
 
     private var appearance: Appearance {
-        Appearance(rawValue: appearanceKey) ?? .followSystem
+        Appearance(rawValue: appearanceKey) ?? .light
     }
 
     private func choose(_ chosen: Appearance) {
@@ -85,7 +85,7 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .light, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
