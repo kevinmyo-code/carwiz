@@ -37,7 +37,7 @@ class SpeculationTest {
         assertEquals(listOf(350L), heardAtMs)
         assertEquals(1, model.asked.size)
         assertEquals(
-            listOf(TurnMark.SpeculationStart(0.milliseconds, "any codes on my car".length), TurnMark.SpeculationKept(200.milliseconds)),
+            listOf(TurnMark.SpeculationStart(0.milliseconds, 300.milliseconds, "any codes on my car".length), TurnMark.SpeculationKept(200.milliseconds)),
             marks.marks.filter { it is TurnMark.SpeculationStart || it is TurnMark.SpeculationKept },
         )
     }

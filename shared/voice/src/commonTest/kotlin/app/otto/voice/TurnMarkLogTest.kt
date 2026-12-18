@@ -28,11 +28,12 @@ class TurnMarkLogTest {
             TurnMark.SpeechToTextTail(SpeechToTextStep.FinalPiece(15), 430.milliseconds),
             TurnMark.SpeechToTextTail(SpeechToTextStep.Final(21), 440.milliseconds),
             TurnMark.ModelRequest(452.milliseconds),
-            TurnMark.SpeculationStart(3.milliseconds, 19),
+            TurnMark.SpeculationStart(3.milliseconds, 223.milliseconds, 19),
             TurnMark.SpeculationOnPause(320.milliseconds, 19),
             TurnMark.SpeculationKept(440.milliseconds),
             TurnMark.SpeculationDiscarded(SpeculationLoss.Changed),
             TurnMark.SpeculationDiscarded(SpeculationLoss.Unused),
+            TurnMark.SpeculationDiscarded(SpeculationLoss.KeptTalking),
         ).forEach(log::mark)
         assertEquals(
             listOf(
@@ -54,11 +55,12 @@ class TurnMarkLogTest {
                 "stt_final_piece ms=430 chars=15",
                 "stt_final ms=440 chars=21",
                 "model_request start ms=452",
-                "speculation start ms=3 chars=19",
+                "speculation start ms=3 after_last_word_ms=223 chars=19",
                 "speculation start on_pause after_last_word_ms=320 chars=19",
                 "speculation kept saved_ms=440",
                 "speculation discarded reason=changed",
                 "speculation discarded reason=unused",
+                "speculation discarded reason=kept_talking",
             ),
             lines,
         )

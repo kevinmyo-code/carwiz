@@ -68,7 +68,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun speculationStarted(chars: Int) {
         pausedLastWord?.let { return marks.mark(TurnMark.SpeculationOnPause(it.elapsedNow(), chars)) }
         val ended = turnEnd ?: return
-        marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), chars))
+        val word = lastWord ?: return
+        marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), word.elapsedNow(), chars))
     }
 
     fun speculationKept(saved: Duration) {
