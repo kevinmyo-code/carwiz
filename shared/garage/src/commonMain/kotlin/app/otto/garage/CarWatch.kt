@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.obd.DebugLog
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -92,7 +93,11 @@ class CarWatch(
     suspend fun use(adapter: NearbyAdapter) {
         scanning.dismiss()
         link.use(adapter, garage.load().adapters[adapter.address])
+        val settled = withTimeoutOrNull(FIRST_READ_WITHIN) { link.state.first { it.connectedTo(adapter) || it is LinkState.Lost || it is LinkState.Asleep } }
+        if (settled?.connectedTo(adapter) == true && scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound()
     }
+
+    private fun LinkState.connectedTo(adapter: NearbyAdapter) = this is LinkState.Connected && this.adapter.address == adapter.address
 
     fun disconnect() = link.release()
 
@@ -107,6 +112,7 @@ class CarWatch(
 
     private companion object {
         val LET_GO_WITHIN = 10.seconds
+        val FIRST_READ_WITHIN = 1.minutes
 
         fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
             combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)

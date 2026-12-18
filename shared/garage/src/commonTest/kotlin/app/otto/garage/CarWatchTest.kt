@@ -81,13 +81,22 @@ class CarWatchTest {
         val search = launch { watch.scanning.search(null) }
         runCurrent()
         assertIs<ScanState.Searching>(watch.scanning.state.value)
-        watch.use(obdLink)
+        launch { watch.use(obdLink) }
         runCurrent()
         assertTrue(search.isCompleted)
         assertEquals(ScanState.Idle, watch.scanning.state.value)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(obdLink, SavedHold(holdFile).read())
         assertTrue("ATL0" !in radio.links.single().sent)
+    }
+
+    @Test
+    fun usingAnAdapterReadsTheCarAsSoonAsItConnects() = runTest {
+        val watch = watch()
+        launch { watch.use(obdLink) }
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(1, scans())
     }
 
     @Test
