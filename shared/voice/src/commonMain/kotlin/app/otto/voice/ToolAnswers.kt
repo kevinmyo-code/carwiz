@@ -22,21 +22,23 @@ class ToolAnswers(
         var finished = false
     }
 
-    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, photoTurn: Boolean): Answering {
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>, photoTurn: Boolean): Answering {
         timer.toolCalled(call)
         return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
-            is ToolRoute.OnCar, null -> scope.onCar(call, userSaid, PhotoOdometer.held(call)?.takeIf { photoTurn })
+            is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
+                scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoTurn })
+            }
         }
     }
 
-    private fun CoroutineScope.onCar(call: ModelEvent.ToolCall, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
+    private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
         async {
-            val answer = answerOf(call, VendorWait.Tool) { tools.run(held?.rest ?: call, issues) }
-            cards.toolRan(call, tools.live(), userSaid.orEmpty())
+            val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
+            cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
             held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
         },
     )

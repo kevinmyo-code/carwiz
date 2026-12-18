@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,13 +26,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.health
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
 @Composable
-fun GarageCarBlock(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun GarageCarBlock(car: SavedCar, photo: CarPhoto?, selected: Boolean, onOpen: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
     val health = car.health()
     val tone = healthColor(health)
     val openLabel = stringResource(R.string.open_car, car.name)
@@ -42,14 +44,19 @@ fun GarageCarBlock(car: SavedCar, selected: Boolean, onOpen: () -> Unit, onDelet
         modifier = modifier.semantics { contentDescription = openLabel },
         padding = PaddingValues(start = OttoSpace.block, top = OttoSpace.block, end = OttoSpace.near, bottom = OttoSpace.near),
     ) {
-        CarNameLine(car.name, selected, enabled = true, Modifier.padding(end = OttoSpace.row))
-        car.vin?.let { Text(it.value, style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
-            healthIcon(health)?.let { Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.carHealthIcon), tint = tone) }
-            Text(healthWord(health), style = OttoTheme.type.label, color = tone)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onDelete) {
-                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_car, car.name), tint = OttoTheme.colors.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+            photo?.let { CarThumbnail(it) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+                CarNameLine(car.name, selected, enabled = true, Modifier.padding(end = OttoSpace.row))
+                car.vin?.let { Text(it.value, style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+                    healthIcon(health)?.let { Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.carHealthIcon), tint = tone) }
+                    Text(healthWord(health), style = OttoTheme.type.label, color = tone)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = onDelete) {
+                        Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_car, car.name), tint = OttoTheme.colors.muted)
+                    }
+                }
             }
         }
     }
