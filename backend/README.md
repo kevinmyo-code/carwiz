@@ -47,7 +47,7 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 
 ## Direct voice keys
 
-`POST /voice_tokens` serves the test voice stack in [direct voice](../docs/direct-voice.md), where the phone calls the speech and model vendors itself. The backend holds the vendor secrets and hands out keys that last 10 minutes, `VoiceKeys::VALID_FOR`, so that a refusal reaches a phone within minutes.
+`POST /voice_tokens` serves the keys for [direct voice](../docs/direct-voice.md), where the phone calls the speech and model vendors itself in every call. The backend holds the vendor secrets and hands out keys that last 10 minutes, `VoiceKeys::VALID_FOR`, so that a refusal reaches a phone within minutes.
 
 - The answer carries a key for each vendor whose secrets the deploy has, so that the phone can use any direct stack. The phone fails the call with a clear error when the stack that the tester picked has no key.
 - The Cartesia access token comes from `POST https://api.cartesia.ai/access-token` with `CARTESIA_API_KEY`, `Cartesia-Version: 2026-08-14`, and both the `tts` and `stt` grants. `CartesiaAccessToken`, in `app/voice_keys/`, asks for it.
