@@ -24,4 +24,8 @@ final class VoiceChoiceModel: ObservableObject {
         phone.useDirectBrain(brain: chosen)
         brain = chosen
     }
+
+    func homeShown() {
+        phone.homeShown()
+    }
 }

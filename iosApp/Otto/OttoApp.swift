@@ -143,6 +143,7 @@ struct RootView: View {
                 onOpenCar: { screen = .car($0.id) },
                 onSettings: { screen = .settings }
             )
+            .onAppear(perform: voice.homeShown)
         case .garage:
             garageScreen
         case let .car(id):

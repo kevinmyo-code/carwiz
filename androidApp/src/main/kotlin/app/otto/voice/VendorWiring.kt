@@ -104,7 +104,8 @@ class VendorWiring(private val route: GeminiRoute?, private val directBrain: () 
         is GeminiRoute.Direct -> GeminiPreconnect(OkHttpGeminiStream(http, route, log)) { true }
         is GeminiRoute.ViaBackend -> {
             val token = installToken(context)
-            GeminiPreconnect(OkHttpGeminiStream(backendClient(context), route, log)) { token.stored() != null }
+            val relay = GeminiPreconnect(OkHttpGeminiStream(backendClient(context), route, log)) { token.stored() != null }
+            SpeechPreconnect { directBrain()?.let { directVoice(context, route).preconnect(it, log).preconnect() } ?: relay.preconnect() }
         }
     }
 

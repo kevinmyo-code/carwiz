@@ -40,6 +40,11 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
         DirectBrain.GemmaOnBedrock -> BedrockLanguageModel(OkHttpChatStream(http), bedrock, TimeSource.Monotonic, log)
     }
 
+    fun preconnect(brain: DirectBrain, log: VoiceLog): SpeechPreconnect = SpeechPreconnect {
+        model(brain, log).warmUp()
+        Preconnect.Warmed
+    }
+
     fun talkLedger(log: VoiceLog, scope: CoroutineScope): TalkLedger = BackendTalkLedger(backend, backendUrl, scope, log)
 
     fun textToSpeech(log: VoiceLog): TextToSpeech = CartesiaTextToSpeech(OkHttpCartesiaSockets(sockets, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)

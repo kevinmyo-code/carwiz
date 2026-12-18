@@ -10,6 +10,7 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.TokenStore
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
 import app.otto.gemini.GeminiTextToSpeech
@@ -27,12 +28,15 @@ import app.otto.voice.CurrentCall
 import app.otto.voice.DirectBrain
 import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.PhoneOnlyCallDeletes
+import app.otto.voice.Preconnect
+import app.otto.voice.SpeechPreconnect
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
@@ -74,6 +78,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
+    private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
     private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
@@ -135,6 +140,8 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     fun useDirectVoice(on: Boolean) = directVoiceChoice.choose(on)
 
     fun useDirectBrain(brain: DirectBrain) = directVoiceChoice.choose(brain)
+
+    fun homeShown() = homeWarmUp.homeShown()
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(memory, remembering.on, garage.carNames, screenChild(), onChange)
 
@@ -198,9 +205,17 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 
+    private fun homePreconnect(): SpeechPreconnect {
+        val via = route ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val token = install ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val relay = GeminiPreconnect(FoundationGeminiStream(http, via, token, log)) { token.stored() != null }
+        return SpeechPreconnect { directVoiceChoice.brainIfOn()?.let { brain -> direct?.preconnect(brain)?.preconnect() } ?: relay.preconnect() }
+    }
+
     private companion object {
         const val PAST_CALLS = "past-calls"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"
+        const val DEMO_VOICE = "demo_voice"
     }
 }

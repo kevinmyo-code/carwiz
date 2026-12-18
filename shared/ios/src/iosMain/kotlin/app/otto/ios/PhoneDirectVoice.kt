@@ -18,6 +18,8 @@ import app.otto.gemini.VertexToken
 import app.otto.voice.DirectBrain
 import app.otto.voice.LanguageModel
 import app.otto.voice.LoudnessVoiceActivity
+import app.otto.voice.Preconnect
+import app.otto.voice.SpeechPreconnect
 import app.otto.voice.TalkLedger
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -36,6 +38,11 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
         val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
         val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
         return VoiceVendors(speechToText, model(brain), textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk)
+    }
+
+    fun preconnect(brain: DirectBrain): SpeechPreconnect = SpeechPreconnect {
+        model(brain).warmUp()
+        Preconnect.Warmed
     }
 
     private fun model(brain: DirectBrain): LanguageModel = when (brain) {
