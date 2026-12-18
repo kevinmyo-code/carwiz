@@ -22,7 +22,7 @@ internal data class HeardDetails(
 internal object CarDetailsArguments {
     private const val MAKE = "make"
     private const val MODEL = "model"
-    private const val YEAR = "year"
+    const val YEAR = "year"
     private const val LITERS = "engine_liters"
     private const val CYLINDERS = "cylinders"
     private const val ENGINE_NAME = "engine_name"
