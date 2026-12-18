@@ -39,6 +39,7 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    directVoice: DirectVoiceChoice?,
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
@@ -65,6 +66,7 @@ fun SettingsScreen(
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
             SectionTitle(stringResource(R.string.settings_calls))
             SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
+            directVoice?.let { SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), it.on, it.onChoose) }
         }
         Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.gutter)) {
             SectionTitle(stringResource(R.string.settings_data))
@@ -120,6 +122,7 @@ private fun SettingsPreview() {
             onHelpImprove = {},
             remembers = true,
             onRemembers = {},
+            directVoice = DirectVoiceChoice(on = false, onChoose = {}),
             onOpenMemory = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},

@@ -10,6 +10,7 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
@@ -47,7 +48,7 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
-class VendorWiring(private val route: GeminiRoute?) {
+class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: () -> Boolean) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
@@ -60,6 +61,8 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     val uploadsTranscripts: Boolean = route is GeminiRoute.ViaBackend
 
+    val offersDirectVoice: Boolean = route is GeminiRoute.ViaBackend
+
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
     }
@@ -69,6 +72,9 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     @Volatile
     private var install: InstallToken? = null
+
+    @Volatile
+    private var direct: DirectVoice? = null
 
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
@@ -103,6 +109,10 @@ class VendorWiring(private val route: GeminiRoute?) {
         }
     }
 
+    private fun directVoice(context: Context, backend: GeminiRoute.ViaBackend): DirectVoice = direct ?: synchronized(this) {
+        direct ?: DirectVoice(BackendVoiceKeys(OkHttpCalls(backendClient(context)), backend.backend), http).also { direct = it }
+    }
+
     private fun backendClient(context: Context): OkHttpClient = http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
@@ -123,13 +133,18 @@ class VendorWiring(private val route: GeminiRoute?) {
                 backendClient(context)
             }
         }
+        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(OkHttpCalls(gemini), route.backend) else NoConsultant
+        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(OkHttpCalls(gemini), route.backend, BuildConfig.VERSION_NAME, Platform.Android) else NoFeedbackBox
+        if (route is GeminiRoute.ViaBackend && directVoiceOn()) {
+            log.write(DirectVoice.VENDORS)
+            val direct = directVoice(context, route)
+            return voices(direct.speechToText(log, background), direct.model(log), direct.textToSpeech(log), consultant, feedback, turnModels)
+        }
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)
         val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), route, log)
-        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
-        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(OkHttpCalls(gemini), route.backend) else NoConsultant
-        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(OkHttpCalls(gemini), route.backend, BuildConfig.VERSION_NAME, Platform.Android) else NoFeedbackBox
         return voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 

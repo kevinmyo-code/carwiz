@@ -35,10 +35,12 @@ class SettingsScreenTest {
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
+    private val directVoiceChoices = mutableListOf<Boolean>()
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
+    private val directVoiceRow = isToggleable() and hasText("Test voice: Bedrock Gemma + Cartesia")
     private var uploadAsks = 0
 
     private fun show(
@@ -46,6 +48,7 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         remembers: Boolean = true,
+        directVoice: Boolean? = null,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
@@ -57,6 +60,7 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
+                directVoice = directVoice?.let { DirectVoiceChoice(it) { chosen -> directVoiceChoices += chosen } },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
@@ -77,6 +81,19 @@ class SettingsScreenTest {
         compose.onNodeWithText("Mum's Corolla", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Past calls").performClick()
         assertEquals(1, pastCallsOpened)
+    }
+
+    @Test
+    fun aBuildWithNoBackendShowsNoTestVoiceSwitch() {
+        show(Appearance.Dark)
+        compose.onNode(directVoiceRow).assertDoesNotExist()
+    }
+
+    @Test
+    fun theTestVoiceSwitchStartsOffAndTurnsOn() {
+        show(Appearance.Dark, directVoice = false)
+        compose.onNode(directVoiceRow).performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(true), directVoiceChoices)
     }
 
     @Test

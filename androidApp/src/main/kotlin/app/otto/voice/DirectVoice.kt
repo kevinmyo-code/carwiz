@@ -1,0 +1,36 @@
+package app.otto.voice
+
+import app.otto.backend.BackendVoiceKeys
+import app.otto.bedrock.BedrockKey
+import app.otto.bedrock.BedrockLanguageModel
+import app.otto.bedrock.ChatRequest
+import app.otto.bedrock.OkHttpChatStream
+import app.otto.cartesia.CartesiaSpeechToText
+import app.otto.cartesia.CartesiaTextToSpeech
+import app.otto.cartesia.CartesiaTokens
+import app.otto.cartesia.CartesiaWire
+import app.otto.cartesia.InkWire
+import app.otto.cartesia.OkHttpCartesiaSockets
+import app.otto.cartesia.SonicWire
+import java.util.concurrent.TimeUnit
+import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import okhttp3.OkHttpClient
+
+class DirectVoice(private val keys: BackendVoiceKeys, private val http: OkHttpClient) {
+    private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(PING_EVERY_S, TimeUnit.SECONDS).build() }
+    private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
+
+    fun speechToText(log: VoiceLog, scope: CoroutineScope): SpeechToText =
+        CartesiaSpeechToText(OkHttpCartesiaSockets(sockets, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, scope, log)
+
+    fun model(log: VoiceLog): LanguageModel =
+        BedrockLanguageModel(OkHttpChatStream(http), { keys.current().let { BedrockKey(it.bedrockKey, it.bedrockRegion) } }, TimeSource.Monotonic, log)
+
+    fun textToSpeech(log: VoiceLog): TextToSpeech = CartesiaTextToSpeech(OkHttpCartesiaSockets(sockets, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
+
+    companion object {
+        const val VENDORS = "voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini"
+        private const val PING_EVERY_S = 20L
+    }
+}

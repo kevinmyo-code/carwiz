@@ -100,6 +100,8 @@ dependencies {
     implementation(project(":shared:voice"))
     implementation(project(":shared:cartools"))
     implementation(project(":shared:gemini"))
+    implementation(project(":shared:bedrock"))
+    implementation(project(":shared:cartesia"))
     implementation(project(":shared:backend"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
