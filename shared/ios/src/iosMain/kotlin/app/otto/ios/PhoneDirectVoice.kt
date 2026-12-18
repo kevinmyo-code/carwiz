@@ -22,6 +22,9 @@ import app.otto.gemini.TokenLiveSockets
 import app.otto.gemini.VertexRoute
 import app.otto.gemini.VertexToken
 import app.otto.gemini.VertexTokens
+import app.otto.voice.DirectBrain
+import app.otto.voice.DirectEars
+import app.otto.voice.DirectSpeaker
 import app.otto.voice.DirectStack
 import app.otto.voice.LanguageModel
 import app.otto.voice.LoudnessVoiceActivity
@@ -55,29 +58,36 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
         Preconnect.Warmed
     }
 
-    private fun speechToText(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): SpeechToText = when (stack) {
-        DirectStack.AllGemini ->
+    private fun speechToText(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): SpeechToText = when (stack.ears) {
+        DirectEars.Gemini ->
             GeminiSpeechToText(TokenLiveSockets(geminiLive, calls, FoundationLiveSockets(http, log)::direct), calls, TimeSource.Monotonic, log)
-        DirectStack.GeminiWithCartesia, DirectStack.GemmaWithCartesia ->
+        DirectEars.Cartesia ->
             CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
     }
 
-    private fun model(stack: DirectStack, log: VoiceLog): LanguageModel = when (stack) {
-        DirectStack.AllGemini, DirectStack.GeminiWithCartesia -> GeminiLanguageModel(FoundationGeminiStream(http, vertex, log))
-        DirectStack.GemmaWithCartesia -> BedrockLanguageModel(FoundationChatStream(http), bedrock, TimeSource.Monotonic, log)
+    private fun model(stack: DirectStack, log: VoiceLog): LanguageModel = when (stack.brain) {
+        DirectBrain.GeminiOnVertex -> GeminiLanguageModel(FoundationGeminiStream(http, vertex, log))
+        DirectBrain.GemmaOnBedrock -> BedrockLanguageModel(FoundationChatStream(http), bedrock, TimeSource.Monotonic, log)
     }
 
-    private fun textToSpeech(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): TextToSpeech = when (stack) {
-        DirectStack.AllGemini -> GeminiTextToSpeech(FoundationGeminiStream(http, vertexSpeech, log), calls, log)
-        DirectStack.GeminiWithCartesia, DirectStack.GemmaWithCartesia ->
+    private fun textToSpeech(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): TextToSpeech = when (stack.speaker) {
+        DirectSpeaker.Gemini -> GeminiTextToSpeech(FoundationGeminiStream(http, vertexSpeech, log), calls, log)
+        DirectSpeaker.Cartesia ->
             CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
     }
 
     private fun vendorsLine(stack: DirectStack): String {
-        val (stt, model, modelRoute, tts) = when (stack) {
-            DirectStack.AllGemini -> listOf(LiveTranscribeWire.MODEL, GeminiTextRequest.MODEL, VERTEX, GeminiSpeechWire.MODEL)
-            DirectStack.GeminiWithCartesia -> listOf(InkWire.MODEL, GeminiTextRequest.MODEL, VERTEX, SonicWire.MODEL)
-            DirectStack.GemmaWithCartesia -> listOf(InkWire.MODEL, ChatRequest.MODEL, BEDROCK, SonicWire.MODEL)
+        val stt = when (stack.ears) {
+            DirectEars.Gemini -> LiveTranscribeWire.MODEL
+            DirectEars.Cartesia -> InkWire.MODEL
+        }
+        val (model, modelRoute) = when (stack.brain) {
+            DirectBrain.GeminiOnVertex -> GeminiTextRequest.MODEL to VERTEX
+            DirectBrain.GemmaOnBedrock -> ChatRequest.MODEL to BEDROCK
+        }
+        val tts = when (stack.speaker) {
+            DirectSpeaker.Gemini -> GeminiSpeechWire.MODEL
+            DirectSpeaker.Cartesia -> SonicWire.MODEL
         }
         return "voice vendors stt=$stt model=$model model_route=$modelRoute tts=$tts route=direct fixed_clips=${stack.clips.name.lowercase()}"
     }
