@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,21 +23,33 @@ fun LinkStatus(
     onDisconnect: () -> Unit,
     notificationsOff: Boolean,
     onOpenAppSettings: () -> Unit,
+    onOpenAdapter: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val line = linkLine(link) ?: return
+    if (link == LinkState.Idle) return
     Block(modifier, head = stringResource(R.string.adapter)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
-            Box(Modifier.weight(1f)) {
-                if (link is LinkState.Lost) {
-                    Banner(line, line = stringResource(problemText(link.problem).what))
-                } else {
-                    LinkLine(line)
-                }
-            }
-            if (held != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
-        }
+        HeldLink(link, held, stringResource(R.string.disconnect), onDisconnect)
         if (link.activeAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
+        Rule()
+        ListRow(onOpenAdapter) {
+            Text(stringResource(R.string.adapter_change), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+        }
+    }
+}
+
+@Composable
+fun HeldLink(link: LinkState, held: NearbyAdapter?, release: String, onRelease: () -> Unit) {
+    val line = linkLine(link) ?: return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+        Box(Modifier.weight(1f)) {
+            if (link is LinkState.Lost) {
+                Banner(line, line = stringResource(problemText(link.problem).what))
+            } else {
+                LinkLine(line)
+            }
+        }
+        if (held != null) SecondButton(release, onRelease)
     }
 }
 
