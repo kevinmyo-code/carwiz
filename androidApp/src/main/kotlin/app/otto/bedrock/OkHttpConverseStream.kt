@@ -21,8 +21,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.Buffer
 
-class OkHttpChatStream(private val client: OkHttpClient) : ChatStream {
+class OkHttpConverseStream(private val client: OkHttpClient) : ConverseStream {
     override suspend fun preconnect(url: String) {
         val call = client.newCall(Request.Builder().url(url).head().build())
         suspendCancellableCoroutine { done ->
@@ -37,7 +38,7 @@ class OkHttpChatStream(private val client: OkHttpClient) : ChatStream {
         }
     }
 
-    override fun lines(url: String, headers: Map<String, String>, body: String): Flow<String> = flow {
+    override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
         val request = Request.Builder().url(url).apply { headers.forEach { (name, value) -> header(name, value) } }.post(body.toRequestBody(JSON)).build()
         val call = client.newCall(request)
         coroutineScope {
@@ -50,9 +51,10 @@ class OkHttpChatStream(private val client: OkHttpClient) : ChatStream {
             }
             try {
                 call.execute().use { response ->
-                    if (!response.isSuccessful) throw ChatRefused(response.code, response.peekBody(ChatRefused.BODY_CHARS.toLong()).string())
+                    if (!response.isSuccessful) throw ConverseRefused(response.code, response.peekBody(ConverseRefused.BODY_CHARS.toLong()).string())
                     val source = checkNotNull(response.body) { "bedrock answered with no body" }.source()
-                    while (true) emit(source.readUtf8Line() ?: break)
+                    val buffer = Buffer()
+                    while (source.read(buffer, READ_BYTES) != -1L) emit(buffer.readByteArray())
                 }
             } catch (e: IOException) {
                 currentCoroutineContext().ensureActive()
@@ -64,6 +66,7 @@ class OkHttpChatStream(private val client: OkHttpClient) : ChatStream {
     }.flowOn(Dispatchers.IO)
 
     private companion object {
+        const val READ_BYTES = 8_192L
         val JSON = "application/json".toMediaType()
     }
 }
