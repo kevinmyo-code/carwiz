@@ -95,6 +95,7 @@ private fun stackText(stack: DirectStack): Pair<Int, Int> = when (stack) {
     DirectStack.AllGemini -> R.string.direct_stack_all_gemini to R.string.direct_stack_all_gemini_about
     DirectStack.GeminiWithCartesia -> R.string.direct_stack_gemini_cartesia to R.string.direct_stack_gemini_cartesia_about
     DirectStack.GemmaWithCartesia -> R.string.direct_stack_gemma_cartesia to R.string.direct_stack_gemma_cartesia_about
+    DirectStack.GemmaWithGeminiVoice -> R.string.direct_stack_gemma_gemini_voice to R.string.direct_stack_gemma_gemini_voice_about
 }
 
 @Composable

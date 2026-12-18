@@ -276,6 +276,8 @@
     <string name="direct_stack_gemini_cartesia_about">Gemini 3.5 Flash Lite on Vertex, Cartesia voice</string>
     <string name="direct_stack_gemma_cartesia">Gemma with Cartesia</string>
     <string name="direct_stack_gemma_cartesia_about">Gemma 4 31B on Bedrock, Cartesia voice</string>
+    <string name="direct_stack_gemma_gemini_voice">Gemma with the Gemini voice</string>
+    <string name="direct_stack_gemma_gemini_voice_about">Cartesia hears, Gemma 4 31B on Bedrock thinks, Gemini speaks</string>
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
     <string name="memory_open">What Otto remembers</string>

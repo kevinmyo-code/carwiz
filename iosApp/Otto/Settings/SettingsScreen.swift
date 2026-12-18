@@ -152,5 +152,6 @@ private struct StackOption: Identifiable {
         StackOption(stack: DirectStack.allgemini, name: "All Gemini", about: "Gemini hears, thinks, and speaks in its own voice, from this phone"),
         StackOption(stack: DirectStack.geminiwithcartesia, name: "Gemini with Cartesia", about: "Gemini 3.5 Flash Lite on Vertex, Cartesia voice"),
         StackOption(stack: DirectStack.gemmawithcartesia, name: "Gemma with Cartesia", about: "Gemma 4 31B on Bedrock, Cartesia voice"),
+        StackOption(stack: DirectStack.gemmawithgeminivoice, name: "Gemma with the Gemini voice", about: "Cartesia hears, Gemma 4 31B on Bedrock thinks, Gemini speaks"),
     ]
 }
