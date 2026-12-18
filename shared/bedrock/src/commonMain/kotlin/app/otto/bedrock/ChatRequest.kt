@@ -21,8 +21,10 @@ object ChatRequest {
         put("stream", true)
         putJsonObject("stream_options") { put("include_usage", true) }
         put("max_tokens", ModelPrompt.MAX_OUTPUT_TOKENS)
-        putJsonArray("tools") { OttoTool.entries.forEach { add(tool(it, request.units)) } }
-        put("tool_choice", if (request.toolsAllowed) "auto" else "none")
+        if (request.tools.isNotEmpty()) {
+            putJsonArray("tools") { request.tools.forEach { add(tool(it, request.units)) } }
+            put("tool_choice", if (request.toolsAllowed) "auto" else "none")
+        }
         put("messages", JsonArray(listOf(ChatMessage.json("system", JsonPrimitive(request.brief.text))) + ChatMessages.of(ModelPrompt.turns(request)).map { it.json() }))
     }
 

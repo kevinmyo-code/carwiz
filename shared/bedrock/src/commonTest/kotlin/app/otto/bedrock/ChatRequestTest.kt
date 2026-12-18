@@ -10,6 +10,7 @@ import app.otto.voice.ToolSchema
 import app.otto.voice.UserCue
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -74,6 +75,21 @@ class ChatRequestTest {
 
         assertEquals("none", body.str("tool_choice"))
         assertEquals(OttoTool.entries.size, body.getValue("tools").jsonArray.size)
+    }
+
+    @Test
+    fun onlyTheToolsTheRequestCarriesAreDeclared() {
+        val body = ChatRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), tools = listOf(OttoTool.ReadFreezeFrame)))
+
+        assertEquals(listOf(OttoTool.ReadFreezeFrame.toolName), body.getValue("tools").jsonArray.map { it.jsonObject.getValue("function").jsonObject.str("name") })
+    }
+
+    @Test
+    fun aRequestWithNoToolsDeclaresNoneAndSetsNoChoice() {
+        val body = ChatRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), tools = emptyList()))
+
+        assertFalse("tools" in body)
+        assertFalse("tool_choice" in body)
     }
 
     @Test
