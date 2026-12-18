@@ -33,6 +33,7 @@ class CallCoordinator(
     intro: IntroBook = NoIntro,
     private val guard: CallGuard? = null,
     private val words: WordsSoFar = WordsSoFar(),
+    private val alertAsked: () -> Unit = {},
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -262,7 +263,12 @@ class CallCoordinator(
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
         val due = notices.due(this, userBusy, reply) ?: return
         timer.appTurnStarted()
-        reply = answer(TurnAsker.of(due.turn), { due.turn }).also { talk -> if (due is TakenAlerts) drives.watch(due, talk) }
+        reply = answer(TurnAsker.of(due.turn), { due.turn }).also { talk ->
+            if (due is TakenAlerts) {
+                drives.watch(due, talk)
+                alertAsked()
+            }
+        }
     }
 
     private fun reportUnsaid() {

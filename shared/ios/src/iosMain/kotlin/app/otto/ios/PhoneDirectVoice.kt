@@ -40,8 +40,8 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
             SmartTurnEnd(turn.smartTurn),
             NoConsultant,
             NoFeedbackBox,
-            talk,
-            CLIPS,
+            talkLedger = talk,
+            clips = CLIPS,
         )
     }
 

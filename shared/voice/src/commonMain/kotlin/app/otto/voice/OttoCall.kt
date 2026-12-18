@@ -33,6 +33,7 @@ class OttoCall(
     intro: IntroBook = NoIntro,
     names: NameBook = NoNameBook,
 ) {
+    private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
@@ -69,6 +70,7 @@ class OttoCall(
         intro = intro,
         guard = vendors.talkLedger?.let { CallGuard(it, zone) },
         words = words,
+        alertAsked = { alertCap?.said(log) },
     )
 
     val car: String? get() = carTools.recorded()
@@ -101,7 +103,7 @@ class OttoCall(
     }
 
     fun alerted(raised: RaisedAlert): AlertInCall {
-        if (!carTools.onGarageCar || !watch.speaks(raised.alert)) return AlertInCall.NotSpoken
+        if (!carTools.onGarageCar || !watch.speaks(raised.alert) || alertCap?.open == false) return AlertInCall.NotSpoken
         val spoken = modes.mode.value.spoken && modes.onHold.value == null
         val queued = coordinator.alerted(raised, promised = spoken)
         return if (spoken && queued) AlertInCall.Spoken else AlertInCall.NotSpoken
