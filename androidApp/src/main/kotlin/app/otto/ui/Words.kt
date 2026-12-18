@@ -113,5 +113,5 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 @Composable
 fun codeMeaning(code: DtcCode): String = when (val known = SaeCodeMeanings.of(code)) {
     is CodeMeaning.Known -> known.text
-    CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
+    is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
 }

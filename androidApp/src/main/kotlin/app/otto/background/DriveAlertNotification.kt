@@ -90,7 +90,7 @@ private fun Context.codeWords(alert: DriveAlert.NewCodes): Pair<String, String> 
     val title = getString(if (only.kind == CodeKind.Pending) R.string.drive_alert_pending_code else R.string.drive_alert_code, only.code.value)
     val meaning = when (val known = SaeCodeMeanings.of(only.code)) {
         is CodeMeaning.Known -> known.text
-        CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
+        is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
     }
     return title to meaning
 }

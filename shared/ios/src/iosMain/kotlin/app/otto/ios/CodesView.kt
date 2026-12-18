@@ -37,5 +37,5 @@ private fun codeRowView(active: ActiveCode): CodeRowView = CodeRowView(
 
 internal fun meaningOf(code: DtcCode): String? = when (val known = SaeCodeMeanings.of(code)) {
     is CodeMeaning.Known -> known.text
-    CodeMeaning.Unknown -> null
+    is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
 }

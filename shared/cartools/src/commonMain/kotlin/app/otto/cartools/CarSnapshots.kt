@@ -12,6 +12,7 @@ import app.otto.garage.scanHistory
 import app.otto.garage.spokenName
 import app.otto.model.Units
 import app.otto.obd.CarScan
+import app.otto.obd.CodeArea
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
 import app.otto.obd.DtcCode
@@ -55,12 +56,14 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
     )
 }
 
-internal fun carCode(code: DtcCode): CarCode = CarCode(code.value, meaning(SaeCodeMeanings.of(code)))
-
-private fun meaning(meaning: CodeMeaning): String = when (meaning) {
-    is CodeMeaning.Known -> meaning.text
-    CodeMeaning.Unknown -> "Meaning not known"
+internal fun carCode(code: DtcCode): CarCode = when (val meaning = SaeCodeMeanings.of(code)) {
+    is CodeMeaning.Known -> CarCode(code.value, meaning.text)
+    is CodeMeaning.MakerSpecific -> CarCode(code.value, makerSpecific(meaning.area), makerSpecific = true)
+    CodeMeaning.Unknown -> CarCode(code.value, "Meaning not known")
 }
+
+private fun makerSpecific(area: CodeArea?): String =
+    "maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()
 
 internal fun CarScan.codesForOtto(): List<CarCode>? =
     activeCodes().map { carCode(it.code).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
