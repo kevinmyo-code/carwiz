@@ -10,6 +10,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 2. [The open decisions](docs/open-decisions.md) list what is not decided. Never treat an open decision as settled.
 3. [The LEGION reuse notes](docs/legion-reuse.md) list code and findings from the owner's earlier project.
 4. [The cloud agents guide](docs/cloud-agents.md) says how a cloud session works on this repository.
+5. Before voice or latency work, read [the LEGION voice lessons](docs/notes/legion-voice-lessons.md). It compares how LEGION and Otto warm connections, cache, stream, and take turns, and ranks the gaps.
 
 ## Rules
 
