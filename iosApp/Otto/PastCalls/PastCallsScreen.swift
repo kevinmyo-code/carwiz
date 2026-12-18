@@ -11,7 +11,10 @@ struct PastCallsScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                TopBar(title: "Past calls", onBack: onBack)
+                TopBar(onBack: onBack) {
+                    Spacer(minLength: 0)
+                }
+                ScreenTitle("Past calls")
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         list

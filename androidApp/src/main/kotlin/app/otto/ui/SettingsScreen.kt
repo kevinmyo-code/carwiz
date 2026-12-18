@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -45,36 +45,51 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section),
-        verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
-    ) {
-        TopBar(onBack) {
-            Text(stringResource(R.string.settings), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-        }
-        val blocks = Modifier.padding(horizontal = OttoSpace.row)
-        ListBlock(blocks) { PastCallsRow(pastCalls, onPastCalls) }
-        ListBlock(blocks, head = stringResource(R.string.appearance)) {
-            Column(Modifier.selectableGroup()) {
-                Ruled(Appearance.entries) { option ->
-                    AppearanceRow(option, selected = option == appearance, onClick = { onChoose(option) })
+    Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section)) {
+        TopBar(onBack)
+        ScreenTitle(stringResource(R.string.settings))
+        Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+            ListBlock { PastCallsRow(pastCalls, onPastCalls) }
+            ListBlock(head = stringResource(R.string.appearance)) {
+                Column(Modifier.selectableGroup()) {
+                    Ruled(Appearance.entries) { option ->
+                        AppearanceRow(option, selected = option == appearance, onClick = { onChoose(option) })
+                    }
                 }
             }
-        }
-        ListBlock(blocks, head = stringResource(R.string.settings_calls)) {
-            SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
-        }
-        Block(blocks, head = stringResource(R.string.settings_data)) {
-            SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
-            SecondButton(stringResource(R.string.memory_open), onOpenMemory, Modifier.fillMaxWidth())
-            Muted(stringResource(R.string.delete_my_data_about))
-            SecondButton(stringResource(R.string.delete_my_data), deleteDataActions.onAsk, Modifier.fillMaxWidth())
-            Muted(stringResource(R.string.delete_uploads_about))
-            SecondButton(stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk, Modifier.fillMaxWidth())
+            ListBlock(head = stringResource(R.string.settings_calls)) {
+                SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
+            }
+            ListBlock(head = stringResource(R.string.settings_data)) {
+                SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
+                Rule()
+                OpenMemoryRow(onOpenMemory)
+                Rule()
+                Column(Modifier.padding(top = OttoSpace.row, bottom = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
+                    DeleteChoice(stringResource(R.string.delete_my_data_about), stringResource(R.string.delete_my_data), deleteDataActions.onAsk)
+                    DeleteChoice(stringResource(R.string.delete_uploads_about), stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk)
+                }
+            }
         }
     }
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
+}
+
+@Composable
+private fun OpenMemoryRow(onOpen: () -> Unit) {
+    ListRow(onOpen) {
+        Text(stringResource(R.string.memory_open), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+        Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+    }
+}
+
+@Composable
+private fun DeleteChoice(about: String, action: String, onAsk: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+        Muted(about)
+        SecondButton(action, onAsk)
+    }
 }
 
 @Composable
