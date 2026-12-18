@@ -33,15 +33,25 @@ final class CallModel: ObservableObject {
         startCall { [weak self] mode in self?.phone.checkOnly(mode: mode) }
     }
 
+    func chat() {
+        guard opensNewCall() else { return }
+        phone.start(mode: AudioMode.chatonly)
+    }
+
     private func startCall(_ start: @escaping (AudioMode) -> Void) {
-        onCallScreen = true
-        guard !live else { return }
-        startedAt = Date()
+        guard opensNewCall() else { return }
         AVAudioApplication.requestRecordPermission { allowed in
             DispatchQueue.main.async {
                 start(allowed ? AudioMode.speaker : AudioMode.chatonly)
             }
         }
+    }
+
+    private func opensNewCall() -> Bool {
+        onCallScreen = true
+        guard !live else { return false }
+        startedAt = Date()
+        return true
     }
 
     func hangUp() {

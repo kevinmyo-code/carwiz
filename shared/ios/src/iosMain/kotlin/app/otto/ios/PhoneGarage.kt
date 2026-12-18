@@ -14,6 +14,7 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
 import app.otto.cartools.carSnapshot
 import app.otto.cartools.guestCall
+import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
@@ -23,10 +24,12 @@ import app.otto.garage.SavedHold
 import app.otto.garage.ScanState
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
+import app.otto.garage.addByHand
 import app.otto.garage.checkedPorts
+import app.otto.garage.wrong
 import app.otto.model.CarId
+import app.otto.model.Fuel
 import app.otto.model.Units
-import app.otto.model.Vin
 import app.otto.obd.DebugLog
 import app.otto.voice.CallCar
 import app.otto.voice.CarChoice
@@ -36,7 +39,9 @@ import app.otto.voice.IntroBook
 import app.otto.voice.NameBook
 import app.otto.voice.KnownCars
 import app.otto.voice.SetupRetry
+import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
+import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -108,6 +113,10 @@ class PhoneGarage internal constructor(
         clearing = watch.clearing,
     )
 
+    val distanceSymbol: String = units.distance.symbol
+
+    val toastShownForSeconds: Double = TOAST_SHOWN_FOR.toDouble(DurationUnit.SECONDS)
+
     init {
         scope.launch { saved.load() }
         scope.launch { shown.filter { it }.collectLatest { VinDecoding(saved, decoder, log).run() } }
@@ -126,9 +135,15 @@ class PhoneGarage internal constructor(
         },
     )
 
-    fun vinReadable(text: String): Boolean = text.isBlank() || vin(text) != null
+    fun wrongFields(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): List<String> =
+        handForm(name, vin, make, model, year, engine, fuel, odometer).wrong().map { it.name }
 
-    fun addCar(name: String, vinText: String) = edit { it.add(newCarId(), name.trim(), vin(vinText)) }
+    fun addByHand(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): String {
+        val id = newCarId()
+        val form = handForm(name, vin, make, model, year, engine, fuel, odometer)
+        edit { it.addByHand(id, form, units, Clock.System.now()) }
+        return id.value
+    }
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
@@ -187,13 +202,14 @@ class PhoneGarage internal constructor(
         scope.launch { saved.update(change) }
     }
 
-    private fun vin(text: String): Vin? = Vin.parse(text.trim().uppercase())
-
     private companion object {
         const val GARAGE = "garage"
         const val UNREADABLE = "unreadable.json"
     }
 }
+
+private fun handForm(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): CarForm =
+    CarForm(name, vin, make, model, year, engine, Fuel.entries.firstOrNull { it.name == fuel }, odometer)
 
 @OptIn(ExperimentalUuidApi::class)
 private fun newCarId(): CarId = CarId(Uuid.random().toString())

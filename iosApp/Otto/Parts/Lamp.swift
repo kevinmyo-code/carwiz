@@ -1,11 +1,9 @@
 import SwiftUI
 
 struct Lamp: View {
-    var color: Color = OttoColors.ink
-
     var body: some View {
         Circle()
-            .fill(color)
+            .fill(OttoColors.ink)
             .frame(width: OttoSize.lamp, height: OttoSize.lamp)
     }
 }

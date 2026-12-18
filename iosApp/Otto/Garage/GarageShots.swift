@@ -6,6 +6,7 @@ enum GarageShot {
     case home(GarageShown)
     case car(GarageShown.Car)
     case addCar
+    case firstRun
 
     static let all: [String: GarageShot] = [
         "garage": .garage(connected),
@@ -16,6 +17,7 @@ enum GarageShot {
         "noadapter": .garage(with(scan: .failed(problem: "NoAdapterFound"))),
         "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
         "addcar": .addCar,
+        "firstrun": .firstRun,
         "homecar": .home(connected),
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
@@ -112,7 +114,9 @@ struct GarageShotView: View {
         case let .car(car):
             CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
-            AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
+            AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
+        case .firstRun:
+            FirstRunScreen(callLive: false, onCall: {}, onChat: {}, onGarage: {}, onSettings: {})
         }
     }
 }

@@ -11,6 +11,11 @@ struct GarageOverlays: View {
                 garage.notesNoticeGone(notice)
             }
         }
+        if let added = garage.added {
+            Toast(text: "Car added", key: added, shownFor: garage.toastShownFor) {
+                garage.addedShown(added)
+            }
+        }
         if !garage.shown.problems.isEmpty {
             GarageProblemsSheet(problems: garage.shown.problems, onDismiss: garage.dismissProblems)
         }

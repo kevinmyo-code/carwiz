@@ -64,7 +64,7 @@ enum AboutCarWords {
         }
     }
 
-    private static func fuel(_ key: String) -> String {
+    static func fuel(_ key: String) -> String {
         guard let name = fuels[key] else {
             assertionFailure("no words for the fuel \(key)")
             return key

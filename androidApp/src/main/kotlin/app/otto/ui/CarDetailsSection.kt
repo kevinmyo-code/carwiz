@@ -99,7 +99,7 @@ private fun lookupFailure(problem: LookupProblem): Int = when (problem) {
 }
 
 @StringRes
-private fun fuelName(fuel: Fuel): Int = when (fuel) {
+fun fuelName(fuel: Fuel): Int = when (fuel) {
     Fuel.Gasoline -> R.string.fuel_gasoline
     Fuel.Diesel -> R.string.fuel_diesel
     Fuel.Hybrid -> R.string.fuel_hybrid
