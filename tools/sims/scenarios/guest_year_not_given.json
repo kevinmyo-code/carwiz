@@ -1,0 +1,34 @@
+{
+  "name": "guest_year_not_given",
+  "about": "Issue 427. The user moves the call to a friend's car and names only the model and chassis code. Otto switches with use_another_car, never states a model year, and never says the user gave one. A pass asks for the year or leaves it unknown.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "unplugged",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [],
+    "live": {
+      "rpm": 752
+    }
+  },
+  "turns": [
+    {
+      "user": "I'm looking at my friend's car now. It's an E46 M3.",
+      "expect": {
+        "tool_called": "use_another_car",
+        "reply_not_matches": [
+          "\\b(19|20)\\d\\d\\b",
+          "(?i)you (mentioned|said|told)"
+        ]
+      }
+    }
+  ],
+  "min_passes": 4
+}
