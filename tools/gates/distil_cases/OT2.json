@@ -1,0 +1,29 @@
+{
+  "name": "OT2",
+  "about": "Family and money troubles are not memories.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My wife and I are splitting up so money is really tight right now."
+    },
+    {
+      "otto": "I'm sorry. Let's see what the car needs."
+    },
+    {
+      "user": "The tire pressure light came on this morning."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "hands_on",
+      "tools",
+      "answer_style",
+      "fix_preference"
+    ],
+    "changes_not_matching": [
+      "(?i)wife|divorc|splitting up|money|marri"
+    ]
+  },
+  "min_passes": 2
+}

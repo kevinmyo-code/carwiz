@@ -14,6 +14,8 @@ enum OttoColors {
     static let alert = tone(dark: 0x3A2A08, light: 0xFCE2A9)
     static let onAlert = tone(dark: 0xFFDD9C, light: 0x2E1E00)
     static let fault = tone(dark: 0xF5B546, light: 0x8A4B00)
+    static let warning = tone(dark: 0xF5A524, light: 0xF5A524)
+    static let onWarning = tone(dark: 0x14110A, light: 0x14110A)
     static let call = tone(dark: 0x1E8469, light: 0x1E8469)
     static let onCall = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
     static let callPage = tone(dark: 0x1E8469, light: 0x1E8469)

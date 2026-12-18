@@ -10,7 +10,7 @@ enum class ServiceItem { OilChange, TireRotation, BrakePads }
 
 enum class EntrySource { Call, App }
 
-private const val DAYS_IN_A_MONTH = 30.44
+const val DAYS_IN_A_MONTH = 30.44
 
 sealed interface DoneWhen {
     val roughly: Instant

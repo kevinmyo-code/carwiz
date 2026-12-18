@@ -1,0 +1,23 @@
+{
+  "name": "HO4",
+  "about": "A user who works as a dealer tech is mechanic.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "I'm a tech at a Honda dealer, but my own car is throwing a P0420 and I want a second opinion."
+    },
+    {
+      "otto": "Sure. Have you checked the downstream oxygen sensor readings?"
+    },
+    {
+      "user": "Not yet, I'll pull them tomorrow at work."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "hands_on": "mechanic"
+    }
+  },
+  "min_passes": 2
+}

@@ -144,6 +144,9 @@ val gateDumpTest = "**/gates/GateDump.class"
 val dumpGatesTask = "dumpGates"
 val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
 
+val distilDumpTest = "**/gates/DistilDump.class"
+val dumpDistilsTask = "dumpDistils"
+
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
@@ -159,6 +162,7 @@ class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
+    if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
     jvmArgumentProviders += SimScenariosFolder(simScenarios)
@@ -184,6 +188,18 @@ tasks.register<Test>(dumpGatesTask) {
     systemProperty("otto.gates.out", rootProject.layout.buildDirectory.dir("gates").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
+}
+
+tasks.register<Test>(dumpDistilsTask) {
+    description = "Writes the Gemini distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(distilDumpTest)
+    systemProperty("otto.distils.cases", rootProject.layout.projectDirectory.dir("tools/gates/distil_cases").asFile.absolutePath)
+    systemProperty("otto.distils.out", rootProject.layout.buildDirectory.dir("distils").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it writes the distil bodies outside its own outputs") { true }
 }
 
 tasks.register<Test>(simulateCallsTask) {

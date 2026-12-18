@@ -1,0 +1,23 @@
+{
+  "name": "TL1",
+  "about": "No tools but the code reader is code_reader_only.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Can I fix this loose heat shield rattle myself?"
+    },
+    {
+      "otto": "Often you can, with a hose clamp. Do you have any tools?"
+    },
+    {
+      "user": "No, I don't own any tools. Just this code reader thing."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "tools": "code_reader_only"
+    }
+  },
+  "min_passes": 2
+}
