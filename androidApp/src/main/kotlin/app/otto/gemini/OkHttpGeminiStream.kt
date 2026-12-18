@@ -28,7 +28,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-class OkHttpGeminiStream(private val client: OkHttpClient, private val route: GeminiRoute, private val log: VoiceLog) : GeminiStream {
+class OkHttpGeminiStream(private val client: OkHttpClient, private val route: GeminiStreamRoute, private val log: VoiceLog) : GeminiStream {
     @Volatile
     private var turn: GeminiTurn? = null
 
@@ -39,7 +39,7 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         this.turn = turn
     }
 
-    override suspend fun warmUp(): Int = send(Request.Builder().url(route.warmUpUrl).head().build()).status
+    override suspend fun warmUp(): Int = send(Request.Builder().url(route.warmUpUrl()).head().build()).status
 
     override suspend fun countTurn() {
         val url = route.turnCountUrl ?: return
@@ -122,10 +122,13 @@ class OkHttpGeminiStream(private val client: OkHttpClient, private val route: Ge
         }
     }
 
-    private fun request(model: String, body: JsonObject, asked: GeminiTurn?) = Request.Builder().url(route.streamUrl(model))
-        .apply { route.headers(asked).forEach { (name, value) -> header(name, value) } }
-        .post(body.toString().toRequestBody(JSON))
-        .build()
+    private suspend fun request(model: String, body: JsonObject, asked: GeminiTurn?): Request {
+        val target = route.call(model, asked)
+        return Request.Builder().url(target.url)
+            .apply { target.headers.forEach { (name, value) -> header(name, value) } }
+            .post(body.toString().toRequestBody(JSON))
+            .build()
+    }
 
     private class Answer(val status: Int, val body: String)
 

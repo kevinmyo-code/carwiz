@@ -47,6 +47,8 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.AckPlayed -> "ack_played kind=${mark.kind.name} after_last_word_ms=${mark.afterLastWord?.inWholeMilliseconds ?: "none"}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
             TurnMark.AskedStillThere -> "still_there"
+            is TurnMark.ModelRewarmed -> "model_rewarm quiet_ms=${mark.quiet.inWholeMilliseconds} ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.ModelRewarmFailed -> "model_rewarm failed quiet_ms=${mark.quiet.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.SaidGoodbye -> "goodbye why=${mark.goodbye.wire}${resetHour(mark.goodbye)}"
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"

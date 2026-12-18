@@ -89,7 +89,7 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: false, onDirectVoice: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: true, onDirectVoice: { _ in }, directBrain: DirectBrain.geminionvertex, onDirectBrain: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -143,6 +143,7 @@ struct RootView: View {
                 onOpenCar: { screen = .car($0.id) },
                 onSettings: { screen = .settings }
             )
+            .onAppear(perform: voice.homeShown)
         case .garage:
             garageScreen
         case let .car(id):
@@ -184,6 +185,8 @@ struct RootView: View {
                 onRemembers: memory.remember,
                 directVoice: voice.offered ? voice.direct : nil,
                 onDirectVoice: voice.choose,
+                directBrain: voice.brain,
+                onDirectBrain: voice.pick,
                 onOpenMemory: { screen = .memory },
                 onBack: { screen = .home }
             )

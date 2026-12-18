@@ -8,17 +8,9 @@ import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.TokenStore
-import app.otto.bedrock.BedrockKey
-import app.otto.bedrock.BedrockLanguageModel
-import app.otto.bedrock.ChatRequest
-import app.otto.cartesia.CartesiaSpeechToText
-import app.otto.cartesia.CartesiaTextToSpeech
-import app.otto.cartesia.CartesiaTokens
-import app.otto.cartesia.CartesiaWire
-import app.otto.cartesia.InkWire
-import app.otto.cartesia.SonicWire
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
 import app.otto.gemini.GeminiTextToSpeech
@@ -33,16 +25,19 @@ import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
 import app.otto.voice.ClipPicker
 import app.otto.voice.CurrentCall
+import app.otto.voice.DirectBrain
 import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.PhoneOnlyCallDeletes
+import app.otto.voice.Preconnect
+import app.otto.voice.SpeechPreconnect
 import app.otto.voice.StoredCallMemory
-import app.otto.voice.TalkLedger
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -79,10 +74,11 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
-    private val voiceKeys = install?.let { BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl) }
+    private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
     private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
+    private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
     private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
@@ -101,9 +97,11 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
 
     val remembers: Boolean get() = remembering.on.value
 
-    val offersDirectVoice: Boolean = voiceKeys != null
+    val offersDirectVoice: Boolean = direct != null
 
     val directVoice: Boolean get() = directVoiceChoice.on
+
+    val directBrain: DirectBrain get() = directVoiceChoice.brain
 
     init {
         memory.start()
@@ -140,6 +138,10 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun useDirectVoice(on: Boolean) = directVoiceChoice.choose(on)
+
+    fun useDirectBrain(brain: DirectBrain) = directVoiceChoice.choose(brain)
+
+    fun homeShown() = homeWarmUp.homeShown()
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(memory, remembering.on, garage.carNames, screenChild(), onChange)
 
@@ -196,24 +198,24 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend")
-        if (voiceKeys != null && talkLedger != null && directVoiceChoice.on) return directVendors(voiceKeys, talkLedger)
+        val brain = directVoiceChoice.brainIfOn()
+        if (direct != null && talkLedger != null && brain != null) return direct.vendors(brain, talkLedger, calls)
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 
-    private fun directVendors(keys: BackendVoiceKeys, talk: TalkLedger): VoiceVendors {
-        log.write("voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini")
-        val cartesia = CartesiaTokens { keys.current().cartesiaToken }
-        val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
-        val model = BedrockLanguageModel(FoundationChatStream(http), { keys.current().let { BedrockKey(it.bedrockKey, it.bedrockRegion) } }, TimeSource.Monotonic, log)
-        val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
-        return VoiceVendors(speechToText, model, textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk)
+    private fun homePreconnect(): SpeechPreconnect {
+        val via = route ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val token = install ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val relay = GeminiPreconnect(FoundationGeminiStream(http, via, token, log)) { token.stored() != null }
+        return SpeechPreconnect { directVoiceChoice.brainIfOn()?.let { brain -> direct?.preconnect(brain)?.preconnect() } ?: relay.preconnect() }
     }
 
     private companion object {
         const val PAST_CALLS = "past-calls"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"
+        const val DEMO_VOICE = "demo_voice"
     }
 }

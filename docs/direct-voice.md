@@ -1,33 +1,49 @@
 # Direct voice
 
-Direct voice is a test voice stack for faster replies. Kevin picked it on 2026-12-18. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn.
+Direct voice is a test voice stack for faster replies. Kevin picked it on 2026-12-18. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. On 2026-12-18 Kevin also asked to keep Gemini as the language model on this path, called from the phone on Vertex AI. Testers can pick Gemma on Bedrock instead.
 
 | Step | Vendor | Model | Code |
 | --- | --- | --- | --- |
 | Speech to text | Cartesia | Ink-2, on the `/stt/websocket` socket | `CartesiaSpeechToText` in `shared/cartesia` |
-| Language model | Amazon Bedrock, `us-east-2` | Gemma 4 31B, `google.gemma-4-31b`, on the `bedrock-mantle` chat completions route | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model, the default brain | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model, the other brain | Google Vertex AI, `global` unless `VERTEX_REGION` names a region | `gemini-3.5-flash-lite`, the same model as the relay path, on `streamGenerateContent` | `GeminiLanguageModel` over `VertexRoute` in `shared/gemini` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
-The Gemini cascade stays the default. Direct voice runs only when the user turns on **Test voice: Bedrock Gemma + Cartesia** in Settings, on Android or the iPhone. The switch is off for a new install. It shows only in a build with an `OTTO_BACKEND_URL`. The app reads it when a call starts, so a change takes effect on the next call.
+The Gemini cascade through the relay stays the default. Direct voice runs only when the user turns on **Test voice: Cartesia from this phone** in Settings, on Android or the iPhone. The switch is off for a new install. It shows only in a build with an `OTTO_BACKEND_URL`. The app reads it when a call starts, so a change takes effect on the next call.
+
+### Pick the brain
+
+With the switch on, Settings shows two brains under it: **Gemma on Bedrock** and **Gemini on Vertex**. A new install picks Gemma, which started fastest on a warm connection in the laptop bench of 2026-12-18. `DirectBrain` in `shared/voice` holds the choice. Android keeps it in the `direct_voice_brain` preference, and the iPhone keeps it in the `direct_voice_brain` user default.
+
+The backend sends a key for each model whose secrets its deploy has. When the picked brain has no key, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never switches to the other brain by itself.
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term API key. Both last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token, a Google access token for Vertex AI with the project and region, and a Bedrock short-term key with its region. A deploy that lacks one model's secrets leaves out that model's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
-4. The model request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions` in the OpenAI chat format, with the key as a bearer token. It carries the same brief, car facts, conversation, tools, live values, and cue line as the Gemini request. `ModelPrompt` and `ToolSchema` in `shared/voice` build the parts that both requests share.
-5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. Otto's tone sets Sonic's `emotion` or `speed`. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
+4. For Gemini, the model request goes to `https://aiplatform.googleapis.com/v1/projects/<project>/locations/global/publishers/google/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse`, with the Google token as a bearer token. A region other than `global` uses the host `<region>-aiplatform.googleapis.com`. The body is the same Gemini request that the relay path sends, built by `GeminiTextRequest`. Vertex needs a `role` on every content, and that request already sets one. For Gemma, the request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions`, with the Bedrock key as a bearer token. `ChatRequest` builds the body.
+5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
 
 What stays the same:
 
 - The fixed clips, such as the pickup, the acknowledgements, and the fillers, are still in Otto's Gemini voice, Charon. On this path they sound like a different person from Sonic's voice.
 - Consults and feedback still go through the backend.
-- The Home screen still warms the Gemini relay, not the direct path.
 
 What changes:
 
-- The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
+- The backend counts no voice turn on this path, because no turn passes through it. Google bills the Vertex calls to the Google Cloud project, not to the Gemini API key of the relay. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 - The iPhone still has no Smart Turn model, as on the Gemini path.
+
+## Warm connections
+
+The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma and 515 ms for Gemini on Vertex. So the phone keeps the model's connection open and warm.
+
+- Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
+- When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` warms the call's route. With direct voice on, it fetches the voice keys and sends a `HEAD` to the picked brain's host. The keys hold the Cartesia token, so the next call starts without a key request. With direct voice off, it warms the Gemini relay. Both apps run this warm-up.
+- At call start, the call warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call.
+- When the user starts a turn 30 seconds or more after the last turn, `ModelRewarm` in `shared/voice` warms the model again while the user talks. This covers a hold, a mute, or a long pause, after which the server may have closed the idle connection. The log line is `model_rewarm quiet_ms=… ms=…`.
+- Cartesia's sockets are WebSockets, so they do not share the HTTP connection. Speech to text opens the next turn's socket as soon as a turn ends. Android pings both sockets every 20 seconds.
 
 ## Limits
 
@@ -79,7 +95,85 @@ Kevin does these steps once. Never put a key in the repository, in a chat, or in
 	gh secret set CARTESIA_API_KEY --repo kevinmyo-code/carwiz
 	```
 
-### Amazon Bedrock
+### Google Cloud and Vertex AI
+
+The backend holds the key of one service account, the minter, and turns it into a 10-minute token for a second service account, the caller. The caller may only call Vertex AI models. The minter may only make tokens for the caller. So a leaked phone token lasts 10 minutes and reaches Vertex AI and nothing else.
+
+Run these on the laptop with the [gcloud CLI](https://cloud.google.com/sdk/docs/install). Set the project id and the billing account first. `gcloud billing accounts list` shows the billing account.
+
+```sh
+gcloud auth login
+PROJECT_ID=otto-voice-<pick a suffix>
+BILLING_ACCOUNT=<XXXXXX-XXXXXX-XXXXXX>
+CALLER=otto-vertex-caller@$PROJECT_ID.iam.gserviceaccount.com
+MINTER=otto-token-minter@$PROJECT_ID.iam.gserviceaccount.com
+```
+
+1. Make the project, or skip this step and set `PROJECT_ID` to a project you have. Link it to billing.
+
+	```sh
+	gcloud projects create "$PROJECT_ID" --name="Otto voice"
+	gcloud config set project "$PROJECT_ID"
+	gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"
+	```
+
+2. Turn on the Vertex AI, IAM Credentials, and budget APIs.
+
+	```sh
+	gcloud services enable aiplatform.googleapis.com iamcredentials.googleapis.com billingbudgets.googleapis.com
+	```
+
+3. Make the two service accounts. Give the caller the Vertex AI User role on the project. Give the minter the Service Account Token Creator role on the caller only, not on the project.
+
+	```sh
+	gcloud iam service-accounts create otto-vertex-caller --display-name="Otto Vertex caller"
+	gcloud iam service-accounts create otto-token-minter --display-name="Otto token minter"
+	gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$CALLER" --role=roles/aiplatform.user --condition=None
+	gcloud iam service-accounts add-iam-policy-binding "$CALLER" --member="serviceAccount:$MINTER" --role=roles/iam.serviceAccountTokenCreator
+	```
+
+4. Check that the model answers in the project. This uses your own sign-in, not the service accounts, and prints only the model's answer.
+
+	```sh
+	curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
+	  "https://aiplatform.googleapis.com/v1/projects/$PROJECT_ID/locations/global/publishers/google/models/gemini-3.5-flash-lite:generateContent" \
+	  -d '{"contents":[{"role":"user","parts":[{"text":"Say hi in three words."}]}]}'
+	```
+
+5. Make a key for the minter and put it in a GitHub secret. The key goes to a temporary file, then through a pipe to GitHub, and is never shown. `jq -c` puts it on one line. Then the file is deleted.
+
+	```sh
+	key=$(mktemp)
+	gcloud iam service-accounts keys create "$key" --iam-account="$MINTER"
+	jq -c . "$key" | gh secret set GOOGLE_TOKEN_MINTER_KEY --repo kevinmyo-code/carwiz
+	rm "$key"
+	unset key
+	```
+
+	If `keys create` fails with `constraints/iam.disableServiceAccountKeyCreation`, the project sits under a Google Cloud organization that forbids keys. An organization policy admin can turn the rule off for this project with `gcloud resource-manager org-policies disable-enforce iam.disableServiceAccountKeyCreation --project="$PROJECT_ID"`.
+
+6. Name the project and the caller in GitHub variables. These are not secrets.
+
+	```sh
+	gh variable set VERTEX_PROJECT --repo kevinmyo-code/carwiz --body "$PROJECT_ID"
+	gh variable set VERTEX_CALLER_SERVICE_ACCOUNT --repo kevinmyo-code/carwiz --body "$CALLER"
+	```
+
+	`VERTEX_REGION` is optional. Without it the calls go to `global`. To pin a region, such as `us-central1`, set the variable to it.
+
+7. Make a budget of $10 a month on the project, with email alerts at 50%, 80%, and 100%. Google sends them to the billing account's admins. A budget only alerts. It does not stop the calls.
+
+	```sh
+	gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name=otto-vertex-monthly \
+	  --budget-amount=10USD --filter-projects="projects/$PROJECT_ID" \
+	  --threshold-rule=percent=0.5 --threshold-rule=percent=0.8 --threshold-rule=percent=1.0
+	```
+
+To cut off every phone at once, disable the minter's key with `gcloud iam service-accounts keys disable <key id> --iam-account="$MINTER"`. `gcloud iam service-accounts keys list --iam-account="$MINTER"` shows the key id. Tokens already handed out stop within 10 minutes.
+
+### Amazon Bedrock, optional
+
+Do this section only for testers who pick **Gemma on Bedrock**. Without the two Bedrock secrets, `POST /voice_tokens` leaves out the Bedrock key, and a call with Gemma picked fails.
 
 `infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Gemma 4 31B and nothing else. The secret costs about $0.40 a month.
 
@@ -106,14 +200,14 @@ AWS does not document the value format of the `bedrock-mantle:Model` condition. 
 
 ### Deploy and turn it on
 
-1. Run the **Deploy backend** workflow. The three secrets are optional, so a deploy without them still works, and `POST /voice_tokens` then answers `503` with the names of the missing secrets.
+1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones.
 2. Install a build that has the change.
-3. In Settings, turn on **Test voice: Bedrock Gemma + Cartesia**.
+3. In Settings, turn on **Test voice: Cartesia from this phone**, and pick a brain.
 4. Make a call.
 
 ## Time it before the first call
 
-`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10.
+`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10. It still times Gemma on Bedrock, not Gemini on Vertex AI.
 
 ```sh
 pip install websockets aws-bedrock-token-generator
@@ -124,17 +218,19 @@ Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which 
 
 ## Read a call's log
 
-The voice log of a direct voice call starts with this line:
+The voice log of a direct voice call starts with a line that names the brain in `model` and `model_route`, `vertex` or `bedrock`:
 
 ```
-voice vendors stt=ink-2 model=google.gemma-4-31b tts=sonic-3.6 route=direct fixed_clips=gemini
+voice vendors stt=ink-2 model=gemini-3.5-flash-lite model_route=vertex tts=sonic-3.6 route=direct fixed_clips=gemini
 ```
 
 These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `bedrock_call model=… status=… first_chunk_ms=… total_ms=… prompt_tokens=… cached_tokens=… output_tokens=…` | One model request. `status` is `ok`, `cut` when the turn stopped reading it, `failed`, or the HTTP status that Bedrock refused with. `first_chunk_ms` is the time to the first streamed chunk. The token counts come from the last `usage` chunk, or `none`. |
+| `gemini_call model=gemini-3.5-flash-lite status=…` | One model request to Vertex AI, in the same form as on the relay path. A `401` status means that Google refused the token. |
+| `bedrock_call model=… status=… first_chunk_ms=… total_ms=…` | One model request to Gemma on Bedrock. |
+| `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |

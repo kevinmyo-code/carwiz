@@ -92,6 +92,10 @@ sealed interface TurnMark {
 
     data object AskedStillThere : TurnMark
 
+    data class ModelRewarmed(val quiet: Duration, val took: Duration) : TurnMark
+
+    data class ModelRewarmFailed(val quiet: Duration, val cause: String) : TurnMark
+
     data class SaidGoodbye(val goodbye: Goodbye) : TurnMark
 
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark

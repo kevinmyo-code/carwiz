@@ -1,6 +1,6 @@
 require "socket"
 
-class FakeCartesia
+class FakeVendor
   Request = Data.define(:target, :headers, :body)
 
   attr_reader :requests

@@ -46,11 +46,9 @@ object SonicWire {
         put("language", "en")
         put("context_id", context)
         put("continue", false)
-        if (voice.emotion != null || voice.speed != null) {
-            putJsonObject("generation_config") {
-                voice.emotion?.let { put("emotion", it) }
-                voice.speed?.let { put("speed", it) }
-            }
+        putJsonObject("generation_config") {
+            voice.emotion?.let { put("emotion", it) }
+            put("speed", voice.speed)
         }
     }.toString()
 
