@@ -51,6 +51,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
+| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget. See [direct voice](docs/direct-voice.md#set-it-up). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.
