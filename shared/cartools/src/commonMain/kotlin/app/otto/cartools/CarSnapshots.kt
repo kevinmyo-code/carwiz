@@ -15,12 +15,13 @@ import app.otto.obd.CarScan
 import app.otto.obd.CodeArea
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.MeaningSource
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
 import kotlin.time.Instant
@@ -46,27 +47,28 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         car = car.name,
         at = latest.at,
         asOf = now,
-        codes = latest.reads.codesForOtto(),
+        codes = latest.reads.codesForOtto(car.details.make),
         notRead = latest.reads.notRead(),
         setup = setup,
-        history = history.withCodes(::carCode),
+        history = history.withCodes { carCode(it, car.details.make) },
         id = car.id,
         savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
         called = car.spokenName,
     )
 }
 
-internal fun carCode(code: DtcCode): CarCode = when (val meaning = SaeCodeMeanings.of(code)) {
+internal fun carCode(code: DtcCode, make: String?): CarCode = when (val meaning = CodeMeanings.of(code, make)) {
     is CodeMeaning.Known -> CarCode(code.value, meaning.text)
-    is CodeMeaning.MakerSpecific -> CarCode(code.value, makerSpecific(meaning.area), makerSpecific = true)
+    is CodeMeaning.MakerKnown -> CarCode(code.value, "${meaning.text} (${meaning.family.said} maker code, from a public list)", source = MeaningSource.MakerList)
+    is CodeMeaning.MakerSpecific -> CarCode(code.value, makerSpecific(meaning.area), source = MeaningSource.MakerUnknown)
     CodeMeaning.Unknown -> CarCode(code.value, "Meaning not known")
 }
 
 private fun makerSpecific(area: CodeArea?): String =
     "Maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()
 
-internal fun CarScan.codesForOtto(): List<CarCode>? =
-    activeCodes().map { carCode(it.code).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
+internal fun CarScan.codesForOtto(make: String?): List<CarCode>? =
+    activeCodes().map { carCode(it.code, make).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
 
 private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 

@@ -8,11 +8,11 @@ import kotlin.test.fail
 class SaeCodeMeaningsTest {
     private val rows = saeGenericCodesCsv.lines().filter(String::isNotBlank)
 
-    private fun meaningOf(code: String) = SaeCodeMeanings.of(DtcCode.parse(code)!!)
+    private fun meaningOf(code: String) = CodeMeanings.of(DtcCode.parse(code)!!, null)
 
     private fun textOf(code: String): String = when (val meaning = meaningOf(code)) {
         is CodeMeaning.Known -> meaning.text
-        is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> fail("$code has no meaning")
+        is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> fail("$code has no meaning")
     }
 
     private fun assertTextContains(code: String, vararg parts: String) {

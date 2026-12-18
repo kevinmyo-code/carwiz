@@ -13,9 +13,9 @@ import app.otto.garage.DriveAlert
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
-import app.otto.obd.SaeCodeMeanings
 import kotlin.math.roundToInt
 
 private const val CHANNEL_ID = "otto_car_alerts"
@@ -88,9 +88,9 @@ private fun Context.wordsFor(alert: DriveAlert, units: Units): Pair<String, Stri
 private fun Context.codeWords(alert: DriveAlert.NewCodes): Pair<String, String> {
     val only = alert.codes.singleOrNull() ?: return getString(R.string.drive_alert_codes, alert.codes.size) to alert.codes.joinToString { it.code.value }
     val title = getString(if (only.kind == CodeKind.Pending) R.string.drive_alert_pending_code else R.string.drive_alert_code, only.code.value)
-    val meaning = when (val known = SaeCodeMeanings.of(only.code)) {
+    val meaning = when (val known = CodeMeanings.of(only.code, null)) {
         is CodeMeaning.Known -> known.text
-        is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
+        is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
     }
     return title to meaning
 }

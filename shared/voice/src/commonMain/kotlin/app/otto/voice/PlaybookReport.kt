@@ -28,7 +28,7 @@ internal object PlaybookReport {
     }
 
     private fun noPlaybook(code: CarCode): String =
-        if (code.makerSpecific) ScanFacts.MAKER_CODE else "Answer from general knowledge, and say it is general advice, not a checked playbook."
+        ScanFacts.noteOn(code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
 
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
