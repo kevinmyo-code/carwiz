@@ -8,7 +8,7 @@ struct OttoApp: App {
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
     @StateObject private var pastCalls: PastCallsModel
-    @StateObject private var voice: VoiceChoiceModel
+    @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
 
@@ -19,7 +19,7 @@ struct OttoApp: App {
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
-        _voice = StateObject(wrappedValue: VoiceChoiceModel(phone: phone))
+        _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
 
@@ -30,7 +30,7 @@ struct OttoApp: App {
                 .environmentObject(memory)
                 .environmentObject(garage)
                 .environmentObject(pastCalls)
-                .environmentObject(voice)
+                .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -60,7 +60,7 @@ struct RootView: View {
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
-    @EnvironmentObject private var voice: VoiceChoiceModel
+    @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
@@ -102,10 +102,6 @@ struct RootView: View {
                 onHelpImprove: { _ in },
                 remembers: true,
                 onRemembers: { _ in },
-                directVoice: true,
-                onDirectVoice: { _ in },
-                directStack: DirectStack.allgemini,
-                onDirectStack: { _ in },
                 onOpenMemory: {},
                 deleteUploads: .closed,
                 onAskDeleteUploads: {},
@@ -157,7 +153,7 @@ struct RootView: View {
                     onGarage: { screen = .garage },
                     onSettings: { screen = .settings }
                 )
-                .onAppear(perform: voice.homeShown)
+                .onAppear(perform: homeWarmUp.homeShown)
             } else {
                 HomeScreen(
                     garage: garage.shown,
@@ -177,7 +173,7 @@ struct RootView: View {
                     onOpenCar: { screen = .car($0.id) },
                     onSettings: { screen = .settings }
                 )
-                .onAppear(perform: voice.homeShown)
+                .onAppear(perform: homeWarmUp.homeShown)
             }
         case .garage:
             garageScreen
@@ -218,10 +214,6 @@ struct RootView: View {
                 onHelpImprove: helpImprove.choose,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
-                directVoice: voice.offered ? voice.direct : nil,
-                onDirectVoice: voice.choose,
-                directStack: voice.stack,
-                onDirectStack: voice.pick,
                 onOpenMemory: { screen = .memory },
                 deleteUploads: helpImprove.deleteUploads,
                 onAskDeleteUploads: helpImprove.ask,
