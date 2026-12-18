@@ -194,16 +194,6 @@
       "sha256": "ba74e43f0c9620860461d6ec1f9d30445ce585bd46583285c11b479f533e59a2"
     },
     {
-      "id": "ack_okay_yeah_0",
-      "kind": "Ack",
-      "words": "Okay, yeah.",
-      "take": 0,
-      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
-      "file": "ack_okay_yeah_0.wav",
-      "ms": 870,
-      "sha256": "4ce382faa3680d351adc542c270baea4c5eec32c197c23eec3442da9e17178a5"
-    },
-    {
       "id": "question_ack_hmm_0",
       "kind": "QuestionAck",
       "words": "Hmm.",
