@@ -17,6 +17,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelRequest
 import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
+import app.otto.voice.SseEvents
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors

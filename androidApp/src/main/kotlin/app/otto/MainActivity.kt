@@ -19,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
+import app.otto.ui.DirectVoiceChoice
 import app.otto.ui.GarageViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
@@ -93,6 +94,8 @@ class MainActivity : ComponentActivity() {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
+            val directVoice by app.savedDirectVoice.on.collectAsStateWithLifecycle()
+            val directBrain by app.savedDirectVoice.brain.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -115,6 +118,7 @@ class MainActivity : ComponentActivity() {
                     onHelpImprove = app.savedHelpImprove::choose,
                     remembers = remembers,
                     onRemembers = app.savedRemembers::choose,
+                    directVoice = DirectVoiceChoice(directVoice, directBrain, app.savedDirectVoice::choose, app.savedDirectVoice::choose).takeIf { app.vendorWiring.offersDirectVoice },
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                     onHomeShown = app.homeWarmUp::homeShown,
                 )

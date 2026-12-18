@@ -7,7 +7,12 @@
     "Apology": 1,
     "AppTurnApology": 1,
     "LimitReached": 1,
-    "Intro": 1
+    "Intro": 1,
+    "StillThere": 1,
+    "IdleGoodbye": 1,
+    "WrapUp": 1,
+    "OutOfMinutes": 1,
+    "ResetTime": 1
   },
   "gates_ms": {
     "Pickup": [400, 4000],
@@ -17,7 +22,12 @@
     "Apology": [800, 4500],
     "AppTurnApology": [800, 4500],
     "LimitReached": [1200, 6000],
-    "Intro": [4000, 16000]
+    "Intro": [4000, 16000],
+    "StillThere": [300, 2500],
+    "IdleGoodbye": [1000, 5000],
+    "WrapUp": [2500, 9000],
+    "OutOfMinutes": [1200, 5000],
+    "ResetTime": [700, 3500]
   },
   "tones": {
     "Pickup": "Advisor",
@@ -27,7 +37,12 @@
     "Apology": "Sorry",
     "AppTurnApology": "Sorry",
     "LimitReached": "Sorry",
-    "Intro": "Advisor"
+    "Intro": "Advisor",
+    "StillThere": "Advisor",
+    "IdleGoodbye": "Advisor",
+    "WrapUp": "Advisor",
+    "OutOfMinutes": "Sorry",
+    "ResetTime": "Sorry"
   },
   "lines": [
     {"kind": "Pickup", "words": "Hi, this is Otto."},
@@ -56,6 +71,34 @@
     {"kind": "Apology", "words": "Sorry, I lost you there. Say that again?"},
     {"kind": "AppTurnApology", "words": "Sorry, I couldn't check the car just then."},
     {"kind": "LimitReached", "words": "Sorry, you've reached today's limit. I can help again tomorrow."},
-    {"kind": "Intro", "words": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."}
+    {"kind": "Intro", "words": "Hi, I'm Otto, your mechanic on call. Ask me about warning lights, trouble codes, odd noises, or when service is due. You can talk, type, or send me a photo."},
+    {"kind": "StillThere", "words": "Still there?"},
+    {"kind": "IdleGoodbye", "words": "I'll let you go. Call me back anytime."},
+    {"kind": "WrapUp", "words": "That's as long as a call can run for now, so I'll let you go. Call me back if you need more."},
+    {"kind": "OutOfMinutes", "words": "Sorry, you've used today's testing minutes."},
+    {"kind": "ResetTime", "words": "They reset at midnight."},
+    {"kind": "ResetTime", "words": "They reset at 1 AM."},
+    {"kind": "ResetTime", "words": "They reset at 2 AM."},
+    {"kind": "ResetTime", "words": "They reset at 3 AM."},
+    {"kind": "ResetTime", "words": "They reset at 4 AM."},
+    {"kind": "ResetTime", "words": "They reset at 5 AM."},
+    {"kind": "ResetTime", "words": "They reset at 6 AM."},
+    {"kind": "ResetTime", "words": "They reset at 7 AM."},
+    {"kind": "ResetTime", "words": "They reset at 8 AM."},
+    {"kind": "ResetTime", "words": "They reset at 9 AM."},
+    {"kind": "ResetTime", "words": "They reset at 10 AM."},
+    {"kind": "ResetTime", "words": "They reset at 11 AM."},
+    {"kind": "ResetTime", "words": "They reset at noon."},
+    {"kind": "ResetTime", "words": "They reset at 1 PM."},
+    {"kind": "ResetTime", "words": "They reset at 2 PM."},
+    {"kind": "ResetTime", "words": "They reset at 3 PM."},
+    {"kind": "ResetTime", "words": "They reset at 4 PM."},
+    {"kind": "ResetTime", "words": "They reset at 5 PM."},
+    {"kind": "ResetTime", "words": "They reset at 6 PM."},
+    {"kind": "ResetTime", "words": "They reset at 7 PM."},
+    {"kind": "ResetTime", "words": "They reset at 8 PM."},
+    {"kind": "ResetTime", "words": "They reset at 9 PM."},
+    {"kind": "ResetTime", "words": "They reset at 10 PM."},
+    {"kind": "ResetTime", "words": "They reset at 11 PM."}
   ]
 }

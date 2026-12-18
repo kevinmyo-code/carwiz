@@ -8,4 +8,6 @@ class VoiceVendors(
     val turnEndModel: TurnEndModel,
     val consultant: Consultant,
     val feedback: FeedbackBox,
+    val talkLedger: TalkLedger? = null,
+    val clips: ClipSet = ClipSet.Gemini,
 )

@@ -1,6 +1,7 @@
 package app.otto.gemini
 
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.Pcm16
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile
@@ -55,7 +56,7 @@ class LiveTurn(
 
     fun hear(pcm: ShortArray) = synchronized(lock) {
         if (broken) return@synchronized
-        unsent += littleEndian(pcm)
+        unsent += Pcm16.littleEndian(pcm)
         when {
             !heard -> firstAudio()
             setUp && !ending -> sendAudio(all = false)
@@ -179,10 +180,5 @@ class LiveTurn(
         val SPACES = Regex("\\s+")
 
         fun tidy(text: String) = text.replace(SPACES, " ").trim()
-
-        fun littleEndian(pcm: ShortArray): ByteArray = ByteArray(pcm.size * Short.SIZE_BYTES) { i ->
-            val sample = pcm[i / Short.SIZE_BYTES].toInt()
-            (if (i % Short.SIZE_BYTES == 0) sample else sample shr Byte.SIZE_BITS).toByte()
-        }
     }
 }

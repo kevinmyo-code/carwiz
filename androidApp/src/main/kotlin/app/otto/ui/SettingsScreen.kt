@@ -25,6 +25,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.DirectBrain
 import app.otto.voice.PastCalls
 
 @Composable
@@ -35,6 +36,7 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    directVoice: DirectVoiceChoice?,
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
@@ -59,6 +61,7 @@ fun SettingsScreen(
             }
             ListBlock(head = stringResource(R.string.settings_calls)) {
                 SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
+                directVoice?.let { DirectVoiceRows(it) }
             }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
@@ -74,6 +77,23 @@ fun SettingsScreen(
     }
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
+}
+
+@Composable
+private fun DirectVoiceRows(choice: DirectVoiceChoice) {
+    SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), choice.on, choice.onChoose)
+    if (!choice.on) return
+    Column(Modifier.selectableGroup()) {
+        DirectBrain.entries.forEach { brain ->
+            val (name, about) = brainText(brain)
+            ChoiceRow(stringResource(name), stringResource(about), selected = brain == choice.brain, onClick = { choice.onChooseBrain(brain) })
+        }
+    }
+}
+
+private fun brainText(brain: DirectBrain): Pair<Int, Int> = when (brain) {
+    DirectBrain.GeminiOnVertex -> R.string.direct_brain_vertex to R.string.direct_brain_vertex_about
+    DirectBrain.GemmaOnBedrock -> R.string.direct_brain_bedrock to R.string.direct_brain_bedrock_about
 }
 
 @Composable
@@ -95,10 +115,15 @@ private fun DeleteChoice(about: String, action: String, onAsk: () -> Unit) {
 @Composable
 private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> Unit) {
     val (name, about) = appearanceText(option)
+    ChoiceRow(stringResource(name), stringResource(about), selected, onClick)
+}
+
+@Composable
+private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: () -> Unit) {
     BlockRow(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), tallest = OttoSize.settingRow) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-            Text(stringResource(name), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Muted(stringResource(about))
+            Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Muted(about)
         }
         RadioRing(selected)
     }
@@ -127,6 +152,7 @@ private fun SettingsPreview() {
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},
+            directVoice = DirectVoiceChoice(on = true, brain = DirectBrain.GemmaOnBedrock, onChoose = {}, onChooseBrain = {}),
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             deleteData = DeleteData.Closed,

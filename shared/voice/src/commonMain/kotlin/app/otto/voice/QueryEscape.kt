@@ -1,6 +1,6 @@
-package app.otto.gemini
+package app.otto.voice
 
-internal object QueryEscape {
+object QueryEscape {
     private const val KEPT = "-._*"
     private const val HEX = "0123456789ABCDEF"
     private const val NIBBLE = 4

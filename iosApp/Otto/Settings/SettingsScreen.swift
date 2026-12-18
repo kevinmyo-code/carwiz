@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -7,6 +8,10 @@ struct SettingsScreen: View {
     let onPastCalls: () -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
+    let directVoice: Bool?
+    let onDirectVoice: (Bool) -> Void
+    let directBrain: DirectBrain
+    let onDirectBrain: (DirectBrain) -> Void
     let onOpenMemory: () -> Void
     let onBack: () -> Void
 
@@ -24,6 +29,21 @@ struct SettingsScreen: View {
                     Block(head: "Appearance", spacing: 0) {
                         ForEach(Array(Appearance.allCases.enumerated()), id: \.element.id) { index, option in
                             OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
+                        }
+                    }
+                    if let directVoice {
+                        Block(head: "Calls", spacing: 0) {
+                            SwitchRow(
+                                title: "Test voice: Cartesia from this phone",
+                                help: "Otto hears and speaks through Cartesia and thinks with the brain you pick, all called from this phone. A test for faster replies. Starts with your next call.",
+                                on: directVoice,
+                                onChange: onDirectVoice
+                            )
+                            if directVoice {
+                                ForEach(BrainOption.all) { option in
+                                    OptionRow(title: option.name, line: option.about, on: option.brain == directBrain, ruled: true) { onDirectBrain(option.brain) }
+                                }
+                            }
                         }
                     }
                     Block(head: "Your data", spacing: 0) {
@@ -77,4 +97,17 @@ private struct MemoryOpenRow: View {
                 .foregroundStyle(OttoColors.muted)
         }
     }
+}
+
+private struct BrainOption: Identifiable {
+    let brain: DirectBrain
+    let name: String
+    let about: String
+
+    var id: String { brain.saved }
+
+    static let all = [
+        BrainOption(brain: DirectBrain.gemmaonbedrock, name: "Gemma on Bedrock", about: "Gemma 4 31B on Amazon Bedrock"),
+        BrainOption(brain: DirectBrain.geminionvertex, name: "Gemini on Vertex", about: "Gemini 3.5 Flash Lite on Google Vertex AI"),
+    ]
 }

@@ -28,7 +28,9 @@ interface SpeechOut {
 
     fun apologise(asker: TurnAsker)
 
-    fun limitReached(): OttoLine
+    fun stillThere(): OttoLine
+
+    fun goodbye(goodbye: Goodbye): List<OttoLine>
 
     suspend fun finishPlaying()
 

@@ -124,9 +124,10 @@ internal class CallMarksTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun theDailyLimitLineLogsAsAnApologyForTheLimit() = runTest {
+    fun theDailyLimitLineLogsAsTheDailyLimitGoodbyeNotAnApology() = runTest {
         val call = CoordinatedCall(this, twoTurns, modelRefusal = DailyLimitReached())
         call.coordinator.call()
-        assertEquals(listOf(TurnMark.ApologyPlayed(ApologyReason.DailyLimit)), call.marks.all<TurnMark.ApologyPlayed>())
+        assertEquals(listOf(TurnMark.SaidGoodbye(Goodbye.DailyLimit)), call.marks.all<TurnMark.SaidGoodbye>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ApologyPlayed>())
     }
 }

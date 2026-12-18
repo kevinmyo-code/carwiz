@@ -1,6 +1,8 @@
 package app.otto.ios
 
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendTalkLedger
+import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
@@ -8,6 +10,7 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.TokenStore
 import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
+import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
 import app.otto.gemini.GeminiTextToSpeech
@@ -20,16 +23,20 @@ import app.otto.voice.CallHistory
 import app.otto.voice.CallMemory
 import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
-import app.otto.voice.ClipPicker
+import app.otto.voice.ClipSets
 import app.otto.voice.CurrentCall
+import app.otto.voice.DirectBrain
 import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.PhoneOnlyCallDeletes
+import app.otto.voice.Preconnect
+import app.otto.voice.SpeechPreconnect
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
@@ -67,10 +74,13 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
+    private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
+    private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
+    private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
-    private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
+    private val clipSets by lazy { ClipSets({ FixedClips.load(BundleClipFiles(it), log) }, Random.Default) }
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
@@ -85,6 +95,12 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     val demoVoice: Boolean = route == null
 
     val remembers: Boolean get() = remembering.on.value
+
+    val offersDirectVoice: Boolean = direct != null
+
+    val directVoice: Boolean get() = directVoiceChoice.on
+
+    val directBrain: DirectBrain get() = directVoiceChoice.brain
 
     init {
         memory.start()
@@ -120,6 +136,12 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
 
     fun remember(on: Boolean) = remembering.choose(on)
 
+    fun useDirectVoice(on: Boolean) = directVoiceChoice.choose(on)
+
+    fun useDirectBrain(brain: DirectBrain) = directVoiceChoice.choose(brain)
+
+    fun homeShown() = homeWarmUp.homeShown()
+
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(memory, remembering.on, garage.carNames, screenChild(), onChange)
 
     fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
@@ -151,9 +173,11 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     }
 
     private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
+        val vendors = vendors()
+        val clips = clipSets.of(vendors.clips)
         val graph = CallAudioGraph(log)
-        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, fixedClips), AvAudioRouting(log))
-        return OttoCall(mode, audio, vendors(), clips, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
+        val audio = CallAudio(AvAudioMicrophone(graph, log), AvAudioSpeaker(graph, clips.sounds), AvAudioRouting(log))
+        return OttoCall(mode, audio, vendors, clips.picker, garage.carTools, garage.guestReads, knowledge, memory.recall, log, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
     }
 
     private fun storedMemory(): CallMemory? {
@@ -175,14 +199,24 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend")
+        val brain = directVoiceChoice.brainIfOn()
+        if (direct != null && talkLedger != null && brain != null) return direct.vendors(brain, talkLedger, calls)
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+    }
+
+    private fun homePreconnect(): SpeechPreconnect {
+        val via = route ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val token = install ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+        val relay = GeminiPreconnect(FoundationGeminiStream(http, via, token, log)) { token.stored() != null }
+        return SpeechPreconnect { directVoiceChoice.brainIfOn()?.let { brain -> direct?.preconnect(brain)?.preconnect() } ?: relay.preconnect() }
     }
 
     private companion object {
         const val PAST_CALLS = "past-calls"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"
+        const val DEMO_VOICE = "demo_voice"
     }
 }

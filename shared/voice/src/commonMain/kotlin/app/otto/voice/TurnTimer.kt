@@ -132,6 +132,14 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun apologyPlayed(reason: ApologyReason) = marks.mark(TurnMark.ApologyPlayed(reason))
 
+    fun askedStillThere() = marks.mark(TurnMark.AskedStillThere)
+
+    fun modelRewarmed(quiet: Duration, since: TimeMark) = marks.mark(TurnMark.ModelRewarmed(quiet, since.elapsedNow()))
+
+    fun modelRewarmFailed(quiet: Duration, failed: Exception) = marks.mark(TurnMark.ModelRewarmFailed(quiet, failed::class.simpleName ?: "Exception"))
+
+    fun saidGoodbye(goodbye: Goodbye) = marks.mark(TurnMark.SaidGoodbye(goodbye))
+
     fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))
 
     fun toneSet(read: ToneRead) = marks.mark(TurnMark.ToneSet(read.tone, read.source))

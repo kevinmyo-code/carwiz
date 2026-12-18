@@ -21,6 +21,7 @@ internal class CoordinatedCall(
     replyAudioPlays: Boolean = false,
     playingAfterFinishMs: Long = 0,
     failingSpeaks: Set<Int> = emptySet(),
+    guard: CallGuard? = null,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
@@ -35,6 +36,7 @@ internal class CoordinatedCall(
         answerer,
         speechOut,
         timer,
+        guard = guard,
     )
 }
 

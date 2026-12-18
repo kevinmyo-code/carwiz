@@ -87,7 +87,9 @@ class SentenceSpeech(
 
     override fun apologise(asker: TurnAsker) = speaker.play(clips.next(checkNotNull(asker.apology) { "a $asker turn plays no apology" }))
 
-    override fun limitReached(): OttoLine = OttoLine.Recorded(clips.next(ClipKind.LimitReached))
+    override fun stillThere(): OttoLine = clips.stillThere()
+
+    override fun goodbye(goodbye: Goodbye): List<OttoLine> = clips.goodbye(goodbye)
 
     override suspend fun finishPlaying() = delay(speaker.untilQuiet)
 

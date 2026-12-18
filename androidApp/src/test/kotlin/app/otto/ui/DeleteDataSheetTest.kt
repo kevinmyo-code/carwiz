@@ -69,6 +69,7 @@ class DeleteDataSheetTest {
                     onHelpImprove = {},
                     remembers = true,
                     onRemembers = {},
+                    directVoice = null,
                     onOpenMemory = {},
                     pastCalls = PastCalls.Kept(emptyList()),
                     onPastCalls = {},

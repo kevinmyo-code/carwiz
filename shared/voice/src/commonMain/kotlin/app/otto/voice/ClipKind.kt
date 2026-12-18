@@ -10,4 +10,9 @@ enum class ClipKind {
     Ring,
     LimitReached,
     Intro,
+    StillThere,
+    IdleGoodbye,
+    WrapUp,
+    OutOfMinutes,
+    ResetTime,
 }
