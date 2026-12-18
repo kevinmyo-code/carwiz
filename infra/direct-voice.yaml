@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Otto direct voice test stack. The IAM user whose access key lets the backend mint
-  short-term Bedrock keys for Claude Haiku 4.5, its access key kept in Secrets Manager,
-  and a monthly Bedrock budget with email alerts. Deploy in us-east-2.
+  short-term Bedrock keys for Claude Haiku 4.5, a second IAM user whose access key
+  lets only the backend run consults on Claude Opus 5.5, both access keys kept in
+  Secrets Manager, and a monthly Bedrock budget with email alerts. Deploy in us-east-2.
   See docs/direct-voice.md#set-it-up.
 
 Parameters:
@@ -53,6 +54,34 @@ Resources:
       Description: Access key of otto-voice-keys. Copy both values into the BEDROCK_TOKEN_* GitHub secrets.
       SecretString: !Sub '{"BEDROCK_TOKEN_ACCESS_KEY_ID":"${VoiceKeysAccessKey}","BEDROCK_TOKEN_SECRET_ACCESS_KEY":"${VoiceKeysAccessKey.SecretAccessKey}"}'
 
+  ConsultUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: otto-consult
+      Policies:
+        - PolicyName: otto-consult-opus
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: RunOpusConsult
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-opus-5-5
+                  - arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5
+
+  ConsultAccessKey:
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: !Ref ConsultUser
+
+  ConsultSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: otto/consult-key
+      Description: Access key of otto-consult. Copy both values into the BEDROCK_CONSULT_* GitHub secrets.
+      SecretString: !Sub '{"BEDROCK_CONSULT_ACCESS_KEY_ID":"${ConsultAccessKey}","BEDROCK_CONSULT_SECRET_ACCESS_KEY":"${ConsultAccessKey.SecretAccessKey}"}'
+
   BedrockBudget:
     Type: AWS::Budgets::Budget
     Properties:
@@ -96,3 +125,6 @@ Outputs:
   SecretName:
     Description: Read it with aws secretsmanager get-secret-value --secret-id otto/voice-keys
     Value: !Ref VoiceKeysSecret
+  ConsultSecretName:
+    Description: Read it with aws secretsmanager get-secret-value --secret-id otto/consult-key
+    Value: !Ref ConsultSecret

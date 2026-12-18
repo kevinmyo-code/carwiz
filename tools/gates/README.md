@@ -106,6 +106,27 @@ A `response` is a copy of the text the app gives the model for that tool, so it 
 
 K1 copies the `look_up_known_issues` answer for records that are still loading, the `KnowledgeLookup.Loading` branch of `KnownIssuesReport.of` for the 2016 HONDA Accord. No test checks this copy, so copy the text again by hand when that branch changes, and dump again.
 
+## Distil cases
+
+A distil case checks what the after-call distil keeps from one written call: the user profile and the memory rules. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `GeminiDistilRequest.body`, with no known memories.
+
+```
+./gradlew :androidApp:dumpDistils
+python tools/gates/run_distils.py --confirm-spend                     # every case, 3 runs each
+python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
+```
+
+The runner reads the key and sends the request as `run_gates.py` does. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, and the first 80 characters of the note. `expect` holds any of these rules.
+
+- `profile`: a map from a slot to the value it must hold.
+- `profile_absent`: the slots the answer must not set.
+- `changes_not_matching`: regexes that must not match the note or any change's text.
+- `most_changes`: the most changes the answer may hold.
+
+`min_passes` works as it does for the gates. The runner exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run.
+
+Cost, estimated: a body is about 3,500 characters, so about 900 input tokens, and an answer is about 150 output tokens. At the `gemini-3.5-flash-lite` prices in `prices.py`, that is about $0.0007 a request, and the 23 cases at 3 runs cost about $0.05. `--cap` defaults to $0.10 here.
+
 ## Test
 
-`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and CI runs it.
+`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and `python tools/gates/run_distils_selftest.py` tests the distil runner the same way. CI runs both.
