@@ -44,6 +44,13 @@ class GuestCardsTest {
     }
 
     @Test
+    fun ottoTalkingAboutTheGuestCarsSavedFreezeFrameShowsIt() {
+        val cards = CallCards()
+        cards.ottoSaid("Its freeze frame shows 1726 rpm.", 0, CarOnCall(CarSnapshot.Guest(pacifica.copy(scan = scan.copy(frame = misfireFrame))), CardOwner.Guest(1)))
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
     fun aGuestCarWithNoScanNamesNoCode() {
         assertEquals(emptyList(), CodeMention.named("P0300 is a misfire code.", CarSnapshot.Guest(pacifica.copy(scan = null))))
     }

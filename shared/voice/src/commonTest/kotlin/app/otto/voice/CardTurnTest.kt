@@ -77,6 +77,13 @@ class CardTurnTest {
     }
 
     @Test
+    fun ottoAnsweringFromTheSavedFreezeFrameShowsItWithNoToolCall() = runTest {
+        tools.snapshot = civicWithAMisfireFrame
+        answerer(listOf(ModelEvent.Text("When the car stored P0301, it recorded 1726 rpm."))).answer(ModelMessage.UserSaid("What was it doing when the light came on?")).words()
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
     fun smallTalkShowsNoCard() = runTest {
         answerer(listOf(ModelEvent.Text("Any time. Drive safe."))).answer(ModelMessage.UserSaid("Thanks, Otto.")).words()
         assertEquals(emptyList(), cards.deck.value.cards)
