@@ -15,12 +15,14 @@ struct GarageScreen: View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
-                    TopBarTitle(text: GarageWords.title)
-                    TonalButton(text: "Add car", wide: false, enabled: !shown.callLive, action: onAdd)
+                    Spacer(minLength: 0)
+                    SolidButton(text: "Add car", wide: false, enabled: !shown.callLive, action: onAdd)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         VStack(alignment: .leading, spacing: OttoSpace.near) {
+                            OttoText(GarageWords.title, .title)
+                                .accessibilityAddTraits(.isHeader)
                             OttoText("Pick the car you are working on. Otto talks about the selected car.", .body, color: OttoColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                             if shown.callLive {
@@ -28,7 +30,7 @@ struct GarageScreen: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if shown.cars.isEmpty {
-                                OttoText("No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.", .small, color: OttoColors.muted)
+                                OttoText("No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.", .body, color: OttoColors.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }

@@ -4,10 +4,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+val TOAST_SHOWN_FOR = 2_600.milliseconds
+
 val FAILURE_SHOWN_FOR = 4.seconds
 
 enum class PastCallsNotice(val shownFor: Duration) {
-    Saved(2_600.milliseconds),
+    Saved(TOAST_SHOWN_FOR),
     NotSaved(FAILURE_SHOWN_FOR),
     CallNotDeleted(FAILURE_SHOWN_FOR),
     CallsNotDeleted(FAILURE_SHOWN_FOR),

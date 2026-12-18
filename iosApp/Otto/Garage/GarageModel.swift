@@ -4,9 +4,11 @@ import UIKit
 
 final class GarageModel: ObservableObject {
     @Published private(set) var shown = GarageShown.loading
+    @Published private(set) var added: Int64?
 
     private let garage: PhoneGarage
     private var watch: CallWatch?
+    private var adds: Int64 = 0
 
     init(phone: OttoPhone) {
         garage = phone.garage
@@ -15,12 +17,28 @@ final class GarageModel: ObservableObject {
         }
     }
 
-    func vinReadable(_ text: String) -> Bool {
-        garage.vinReadable(text: text)
+    var distanceSymbol: String {
+        garage.distanceSymbol
     }
 
-    func add(name: String, vin: String) {
-        garage.addCar(name: name, vinText: vin)
+    var toastShownFor: Double {
+        garage.toastShownForSeconds
+    }
+
+    func wrongFields(_ car: HandCar) -> Set<String> {
+        Set(garage.wrongFields(name: car.name, vin: car.vin, make: car.make, model: car.model, year: car.year, engine: car.engine, fuel: car.fuel, odometer: car.odometer))
+    }
+
+    func addByHand(_ car: HandCar) -> String {
+        adds += 1
+        added = adds
+        return garage.addByHand(name: car.name, vin: car.vin, make: car.make, model: car.model, year: car.year, engine: car.engine, fuel: car.fuel, odometer: car.odometer)
+    }
+
+    func addedShown(_ key: Int64) {
+        if added == key {
+            added = nil
+        }
     }
 
     func select(_ car: GarageShown.Car) {

@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import app.otto.garage.AdapterRadio
+import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
 import app.otto.garage.GarageStore
@@ -8,9 +9,12 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
 import app.otto.model.CarId
+import app.otto.model.Miles
+import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.voice.CallMemory
 import app.otto.voice.demo.NoCallMemory
@@ -80,6 +84,21 @@ class GarageViewModelTest {
         val shown = assertNotNull(viewModel.memoryNotForgotten.value)
         viewModel.memoryNoticeGone(shown)
         assertNull(viewModel.memoryNotForgotten.value)
+    }
+
+    @Test
+    fun aCarAddedByHandIsSavedThenAnnouncedOnce() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val form = CarForm(name = "", vin = "", make = "Toyota", model = "Corolla", year = "2018", engine = "", fuel = null, odometer = "16093")
+        viewModel.addByHand(form, Units.Metric)
+        runCurrent()
+        val added = assertNotNull(viewModel.carAdded.value)
+        val car = assertNotNull(saved.garage.value?.car(added))
+        assertEquals("2018 Toyota Corolla", car.name)
+        assertEquals(Miles(10_000), car.odometers.newest?.miles)
+        assertEquals(SelectedCar.Own(added), saved.garage.value?.selected)
+        viewModel.carAddedShown(added)
+        assertNull(viewModel.carAdded.value)
     }
 
     private class Text(var text: String? = null) : TextFile {

@@ -6,11 +6,11 @@ The model gates in `tools/gates` check one reply to one scripted request. A simu
 
 ## Run them
 
-Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`. Run them in bulk about every two days, not for each pull request, as the [gates cost rule](../gates/README.md#cost) says.
+Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`. Never run them for each pull request, and ask the owner before every run, with its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. The task fails at once unless you pass `-Potto.confirmSpend`.
 
 ```
-./gradlew :androidApp:simulateCalls                                   # every scenario, 3 runs each
-./gradlew :androidApp:simulateCalls -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every scenario, 3 runs each
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
 ```
 
 `otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Gemini at once, 4 by default.

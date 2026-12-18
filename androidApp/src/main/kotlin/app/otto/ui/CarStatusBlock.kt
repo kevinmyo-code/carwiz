@@ -24,7 +24,7 @@ fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier, onClick: (() 
 }
 
 @Composable
-private fun healthIcon(health: Health): ImageVector? = when (health) {
+fun healthIcon(health: Health): ImageVector? = when (health) {
     is Health.Trouble -> OttoIcons.Engine
     is Health.Clear -> OttoIcons.Check
     Health.NotScanned, is Health.Incomplete -> null

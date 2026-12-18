@@ -2,10 +2,10 @@
 
     pip install websockets
     ./gradlew :androidApp:dumpGates
-    python tools/bench/voice_ab/run.py turns --runs 2          # gates and tool probes, typed and spoken, both pipelines
-    python tools/bench/voice_ab/run.py barge --runs 3          # interrupting Live mid-reply
-    python tools/bench/voice_ab/run.py shop --runs 3           # a scripted shop call on 8 kHz phone audio
-    python tools/bench/voice_ab/run.py all --budget 6
+    python tools/bench/voice_ab/run.py turns --confirm-spend --runs 2          # gates and tool probes, typed and spoken, both pipelines
+    python tools/bench/voice_ab/run.py barge --confirm-spend --runs 3          # interrupting Live mid-reply
+    python tools/bench/voice_ab/run.py shop --confirm-spend --runs 3           # a scripted shop call on 8 kHz phone audio
+    python tools/bench/voice_ab/run.py all --confirm-spend --budget 6
 
 The key is the GEMINI_API_KEY line of local.properties (OTTO_LOCAL_PROPERTIES or --properties); it is never printed.
 Every request is priced from its usageMetadata, and the run stops before the next request once the cap is spent.
@@ -24,6 +24,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import barge_in
 import cascade
 import clips
@@ -32,6 +33,7 @@ import live_turn
 import shop_call
 from phone_line import LIVE_IN_RATE
 from prices import LIVE_MODEL, STT_MODEL, TEXT_MODEL, TTS_MODEL, Ledger, OverBudget, estimated_usage
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "build" / "voice_ab"
@@ -168,7 +170,9 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--modes", default=",".join(MODES))
     ap.add_argument("--budget", type=float, default=6.0, help="stop once this many US dollars are spent (default 6)")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
+    spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
+    spend_approval.require(ap, args)
     args.modes = [m for m in args.modes.split(",") if m]
     if set(args.modes) - set(MODES):
         ap.error(f"modes are {', '.join(MODES)}")

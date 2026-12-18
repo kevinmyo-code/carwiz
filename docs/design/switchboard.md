@@ -20,8 +20,11 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Call | Switchboard | Switchboard |
 | Car | Switchboard | Switchboard |
 | Maintenance and the logbook screens | Not built | Not built |
-| Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
+| Garage, First run, and Add car, by hand | Switchboard | Switchboard |
+| Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
+
+Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
 The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built. The Maintenance screen and the logbook screens of CP3 wait for intervals.
 
@@ -711,7 +714,7 @@ The form uses these detail fields.
 | Model | Text | "For example, Outback." |
 | Year | Number | "The model year." |
 | Engine | Text | "For example, 2.5 L. It is on the engine cover or in the handbook." |
-| Fuel type | Four-part choice, Petrol, Diesel, Hybrid, Electric | none |
+| Fuel type | Four-part choice, Gasoline, Diesel, Hybrid, Electric | none |
 | Odometer | Number with the unit "mi" | "This car does not report its odometer." Shown for a car that does not report it. |
 | Name, optional | Text up to 24 characters | "What you call the car. Otto uses it on calls." |
 

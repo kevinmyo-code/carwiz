@@ -1,9 +1,11 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -86,6 +88,10 @@ class GarageScreenTest {
         }
     }
 
+    private fun scrollTo(node: SemanticsMatcher) {
+        compose.onNode(hasScrollAction()).performScrollToNode(node)
+    }
+
     private fun showLink(link: LinkState, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) {
         show(link, notificationsOff, held)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Scan"))
@@ -96,6 +102,7 @@ class GarageScreenTest {
         show()
         compose.onNodeWithText("All clear").assertExists()
         compose.onNodeWithText("Engine light on").assertExists()
+        scrollTo(hasText("Not scanned yet"))
         compose.onNodeWithText("Not scanned yet").assertExists()
     }
 
@@ -137,8 +144,17 @@ class GarageScreenTest {
     fun aCarMissingDetailsSaysWhichOnes() {
         show()
         compose.onNodeWithText("Engine, odometer").assertExists()
+        scrollTo(hasText("Make, model, year, engine, fuel type, odometer"))
         compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
         compose.onAllNodesWithText("Missing").assertCountEquals(2)
+    }
+
+    @Test
+    fun tappingTheMissingDetailsMarkerOpensItsCar() {
+        show()
+        compose.onNodeWithText("Engine, odometer").performClick()
+        assertEquals(listOf(CarId("Mum's Corolla")), selected)
+        assertEquals(listOf(CarId("Mum's Corolla")), opened)
     }
 
     @Test
@@ -170,6 +186,7 @@ class GarageScreenTest {
     @Test
     fun deletingACarAsksFirst() {
         show()
+        scrollTo(hasContentDescription("Delete Weekend truck"))
         compose.onNodeWithContentDescription("Delete Weekend truck").performClick()
         assertEquals(emptyList(), deleted)
         compose.onNodeWithText("Delete Weekend truck?").assertExists()
