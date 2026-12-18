@@ -45,7 +45,6 @@ enum GarageShot {
         monitors: LastScan.Monitors(
             complete: 4,
             supported: 5,
-            lit: 5,
             rows: [
                 LastScan.MonitorRow(monitor: "Misfire", ready: true),
                 LastScan.MonitorRow(monitor: "FuelSystem", ready: true),
@@ -74,7 +73,7 @@ enum GarageShot {
             scanned: scanned,
             activeCodes: 0,
             codesRead: true,
-            monitors: LastScan.Monitors(complete: 5, supported: 5, lit: 7, rows: [])
+            monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
         ),
         history: [],
         maintenance: [],

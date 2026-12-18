@@ -21,14 +21,8 @@ struct CarScreen: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                        VStack(alignment: .leading, spacing: OttoSpace.section) {
-                            HealthBlock(health: car.health)
-                            if let scan = car.lastScan {
-                                CarGauges(scan: scan)
-                            }
-                        }
-                        .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
-                        .padding(.bottom, OttoSpace.gutter)
+                        CarStatusBlock(facts: CarFacts(car: car))
+                            .accessibilityElement(children: .combine)
                         CodesSection(codes: car.codes)
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
@@ -71,29 +65,6 @@ private struct CarTitle: View {
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
             OttoText(car.vin ?? "VIN not read yet", .label, color: OttoColors.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct HealthBlock: View {
-    let health: GarageShown.Health
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: OttoSpace.near) {
-            HStack(spacing: OttoSpace.near) {
-                if let icon = health.icon {
-                    Punched(icon: icon, size: OttoSize.healthIcon)
-                        .foregroundStyle(health.tone)
-                }
-                OttoText(GarageWords.health(health), .state, color: health.tone)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            if let line = GarageWords.scanLine(health) {
-                OttoText(line, .body, color: OttoColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

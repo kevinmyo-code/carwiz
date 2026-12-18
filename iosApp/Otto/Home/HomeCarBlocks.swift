@@ -8,7 +8,7 @@ struct HomeCarBlocks: View {
     var body: some View {
         switch home {
         case let .own(car):
-            OwnCarBlocks(car: car, facts: HomeFacts(car: car)) { onOpenCar(car) }
+            OwnCarBlocks(car: car, facts: CarFacts(car: car)) { onOpenCar(car) }
         case .another:
             NoteBlock(word: GarageWords.anotherCar, line: GarageWords.anotherCarLine, onOpen: onGarage)
         case .none:
@@ -19,7 +19,7 @@ struct HomeCarBlocks: View {
 
 private struct OwnCarBlocks: View {
     let car: GarageShown.Car
-    let facts: HomeFacts
+    let facts: CarFacts
     let onOpen: () -> Void
 
     var body: some View {
@@ -41,14 +41,8 @@ private struct OwnCarBlocks: View {
 
     private var status: some View {
         Button(action: onOpen) {
-            StatusBlock(
-                tone: facts.health.inTrouble ? .alert : .plain,
-                icon: facts.health.icon,
-                word: GarageWords.health(facts.health),
-                line: GarageWords.scanLine(facts.health),
-                stats: HomeWords.stats(facts)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
+            CarStatusBlock(facts: facts)
+                .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
