@@ -41,6 +41,7 @@ class CallCoordinator(
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+    private val rewarm = ModelRewarm(answerer, timer)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
     private var settling: Job? = null
@@ -121,6 +122,7 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserStarted -> {
                     turnStarted(event, last)
+                    rewarm.turnStarted(this)
                     feed.userStarted(event.preRollWindows)
                 }
                 is TurnEvent.UserFinished -> {

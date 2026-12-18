@@ -15,6 +15,7 @@ class FakeAnswerer(
     private val refusal: Exception? = null,
     private val driveRefusal: Exception? = null,
     private val requested: () -> Unit = {},
+    private val warmUpRefusal: Exception? = null,
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
     val turnsAtMs = mutableListOf<Long>()
@@ -27,6 +28,7 @@ class FakeAnswerer(
         private set
     override suspend fun warmUp() {
         delay(warmUpMs)
+        warmUpRefusal?.let { throw it }
     }
 
     override suspend fun opening(): Opening = Opening.UserLeads(car = null)
