@@ -26,9 +26,9 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154 under a due row for each logged item, from the fixed intervals of #463. The Maintenance screen, the logbook screens, and the Service intervals screen of CP3 are not built.
 
-About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off. The Maintenance screen and the logbook screens of CP3 wait for intervals.
+About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
 Change a row of this table in the pull request that rebuilds the screen.
 
@@ -467,9 +467,10 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
   - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls on this phone and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
   - A "What Otto remembers" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
 - The screen's title is "What Otto remembers". Back goes to Settings.
-- The list has a `label` heading for each group, in this order: "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
+- The list has a `label` heading for each group, in this order: "Your profile" (`memory_profile`), "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
 - Each fact, issue, or note is a row with a 1 dp `quiet` divider, an optional `label` line in `muted`, the text in `lead` and `ink`, and a delete icon button at the right. The icon's description is "Forget" and the item's text (`memory_forget_item`).
   - An open issue's label is "Open issue" (`memory_issue_open`). A closed one, shown for 30 days, is "Closed" (`memory_issue_closed`).
+  - A profile row's label names its field: "Hands-on", "Tools", "Answers", "Repairs", "Budget", or "Shop" (`memory_profile_*`). Its text is the value's words, such as "Does their own repairs", "Keeps repairs under about 500", or "Trusts the shop Joe's Garage, Springfield". A group with no rows is hidden. [KEVIN: "Budget", "Shop", and their texts are new, for #463.]
   - A call note's label is the call's date and time and the car's name.
   - A tap on the icon forgets that item at once, with no sheet. Kevin chose this on 2026-12-15, on #327, with an undo in place of a confirm.
   - The item then shows an undo toast: the toast's look, with "Note forgotten" (`memory_forgotten`) and an underlined `onInk` "Undo" (`undo`) button at its end, 48 dp tall. It stays 6 s, longer than a plain toast so that the button can be reached, and goes when Forget everything runs. Undo puts the item back exactly as it was, unless its call was deleted meanwhile. [KEVIN: "Note forgotten" and the 6 s are new. Kevin named only the "Undo" button.]
@@ -805,6 +806,23 @@ The spec gives no copy for these. Each one is a proposal for Kevin.
 | `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
 
 Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
+
+#### Service due on the Car screen (#463)
+
+Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin, and the Service intervals screen that would let a user change them is not built.
+
+The Car screen's Maintenance block lists a due row for each item that has a log entry, above the log rows. A due row follows the checklist row with no tick box and no bar: the item in `heading`, the due line under it in `small`, and a chip at the right. The due line is `fault` for an overdue or due item, else `muted`. An overdue row has the chip "Overdue" in `warning`. A due row has the chip "Due" in `alert`. A row on track has no chip. An item with no log entry has no due row, because the quick check on a call asks for it.
+
+| Key | Text |
+| --- | --- |
+| `service_brake_check` | "Brake pad check", the due row's name for brake pads |
+| `service_overdue_by` | "Overdue by about %1$s", with the miles past, the time past, or both joined by `service_due_and`, such as "Overdue by about 200 mi and 48 days" |
+| `service_due_in` | "Due in about %1$s", with the miles left if known and the time left, joined by `service_due_or`, such as "Due in about 400 mi or 5 months" |
+| `service_due_and`, `service_due_or` | "%1$s and %2$s", "%1$s or %2$s" |
+| `service_days`, `service_months` | "%1$d day" or "%1$d days" up to 59 days, then "%1$d month" or "%1$d months" |
+| `service_chip_overdue`, `service_chip_due` | "Overdue", "Due" |
+
+On a call, the facts gain one line, "- Service due:", with each overdue or due item, and Otto tells the user once, after the user's own question. With nothing overdue or due, the line is left out.
 
 ## 5. Contrast and theme
 

@@ -1,0 +1,23 @@
+{
+  "name": "HO3",
+  "about": "Fluids and wipers but nothing more is does_basics.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My washer fluid isn't spraying."
+    },
+    {
+      "otto": "First check the reservoir. Is it full?"
+    },
+    {
+      "user": "Yeah I filled it. I can top up fluids and swap wiper blades, but that's about as far as I go."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "hands_on": "does_basics"
+    }
+  },
+  "min_passes": 2
+}

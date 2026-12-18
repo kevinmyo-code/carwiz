@@ -170,7 +170,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         FixedClips.load({ name -> context.assets.open(set.path(name)).use { it.readBytes() } }, log)
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller = when (route) {
-        null -> CallDistiller { _, _ -> Distilled.Retry(NO_ROUTE) }
+        null -> CallDistiller { _, _, _ -> Distilled.Retry(NO_ROUTE) }
         is GeminiRoute.Direct -> GeminiCallDistiller(OkHttpGeminiStream(http, route, log), log)
         is GeminiRoute.ViaBackend -> GeminiCallDistiller(OkHttpGeminiStream(backendClient(context), route, log), log)
     }
