@@ -4,6 +4,7 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.log.AndroidDebugLog
 import app.otto.obd.LogTopic
+import app.otto.storage.CarPhotoFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.CallHistory
 import app.otto.voice.CallMemory
@@ -23,6 +24,7 @@ class SavedPhoneData(
     private val log: AndroidDebugLog,
     private val sharedLog: File,
     private val cameraPhoto: File,
+    private val carPhotos: CarPhotoFolder,
 ) : PhoneData {
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
         "adapter link" to { letGo() },
@@ -33,6 +35,7 @@ class SavedPhoneData(
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
         "shared debug log" to { deleteIfThere(sharedLog) },
         "camera photo" to { deleteIfThere(cameraPhoto) },
+        "car photos" to { carPhotos.removeAll() },
         "debug log" to { log.clear() },
     )
 

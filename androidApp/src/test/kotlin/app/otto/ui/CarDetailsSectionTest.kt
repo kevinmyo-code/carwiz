@@ -1,6 +1,7 @@
 package app.otto.ui
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.garage.LookupProblem
@@ -15,6 +16,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoTheme
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -23,6 +25,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class CarDetailsSectionTest {
@@ -32,9 +36,11 @@ class CarDetailsSectionTest {
     private val now = Clock.System.now()
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private var renames = 0
+    private var removed = 0
+    private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {})
 
-    private fun show(car: SavedCar, units: Units = Units.UsCustomary) =
-        compose.setContent { OttoTheme { CarDetailsSection(car, units, onRename = { renames++ }, now = now) } }
+    private fun show(car: SavedCar, units: Units = Units.UsCustomary, photo: CarPhoto? = null) =
+        compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, now = now) } }
 
     private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
         car("Corolla").copy(vin = corollaVin, decode = decode, odometers = OdometerReadings.of(odometer))
@@ -92,6 +98,30 @@ class CarDetailsSectionTest {
     fun aCarWithoutAVinAsksForAScan() {
         show(car("Corolla"))
         compose.onNodeWithText("Scan the car, and Otto reads its VIN to look up the make, model and engine.").assertExists()
+    }
+
+    @Test
+    fun aCarWithNoPhotoOffersToChooseOneAndToTakeOneOnlyWithACamera() {
+        show(car("Corolla"))
+        compose.onNodeWithText("Choose a photo").assertExists()
+        compose.onNodeWithText("Take a photo").assertDoesNotExist()
+        compose.onNodeWithText("Remove photo").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhoneWithACameraCanTakeTheCarsPhoto() {
+        shadowOf(RuntimeEnvironment.getApplication().packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        show(car("Corolla"))
+        compose.onNodeWithText("Take a photo").assertExists()
+        compose.onNodeWithText("Choose a photo").assertExists()
+    }
+
+    @Test
+    fun aCarWithAPhotoOffersToRemoveIt() {
+        show(car("Corolla"), photo = carPhoto())
+        compose.onNodeWithText("Choose a photo").assertDoesNotExist()
+        compose.onNodeWithText("Remove photo").performClick()
+        assertEquals(1, removed)
     }
 
     @Test

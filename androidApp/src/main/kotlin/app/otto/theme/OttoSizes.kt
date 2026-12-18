@@ -85,4 +85,5 @@ object OttoSize {
     val menuSides = 18.dp
     val photoWidth = 168.dp
     val photoHeight = 112.dp
+    val thumbnail = 56.dp
 }
