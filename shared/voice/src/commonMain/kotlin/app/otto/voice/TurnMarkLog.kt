@@ -2,7 +2,9 @@ package app.otto.voice
 
 import kotlin.time.Duration
 
-class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
+class TurnMarkLog private constructor(private val args: ToolArgsShown, private val log: VoiceLog) : TurnMarks {
+    constructor(log: VoiceLog) : this(ToolArgsShown.Logged, log)
+
     override fun mark(mark: TurnMark) = log.write(
         when (mark) {
             is TurnMark.Pickup -> "pickup after_call_start_ms=${mark.afterCallStart.inWholeMilliseconds}"
@@ -21,7 +23,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.ModelFirstToken -> "model_first_token round=${mark.round} ms=${mark.afterRequest.inWholeMilliseconds}"
             is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
-            is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${mark.arguments}"
+            is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${args.shown(mark.tool, mark.arguments)}"
             TurnMark.QuickCheckOffered -> "quick_check offered"
             TurnMark.Introduced -> "introduction played"
             is TurnMark.IntroductionFailed -> "introduction ${mark.step.wire}_failed cause=${mark.cause}"
@@ -82,5 +84,9 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
         is SpeechToTextStep.Interim -> "stt_interim n=${step.n} ms=$ms"
         is SpeechToTextStep.FinalPiece -> "stt_final_piece ms=$ms chars=${step.chars}"
         is SpeechToTextStep.Final -> "stt_final ms=$ms chars=${step.chars}"
+    }
+
+    companion object {
+        fun withFullArgs(log: VoiceLog) = TurnMarkLog(ToolArgsShown.Full, log)
     }
 }

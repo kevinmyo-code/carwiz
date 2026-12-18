@@ -21,10 +21,10 @@ Google's definitions decide each answer:
 | Play data type | Collected | Shared | Ephemeral | Required or optional | Purposes | What it is in Otto |
 | --- | --- | --- | --- | --- | --- | --- |
 | Personal info: Name | Yes | No | Yes | Optional | App functionality | The name the user asks Otto to use. It goes to the language model during a call. |
-| Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Analytics | The call's words go to the language model during a call. When **Help improve Otto** is on, the call's text goes to Otto's server, which keeps it for 1 year. Feedback that the user asks Otto to send is kept for 180 days. |
+| Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Analytics | The call's words go to the language model during a call. When **Help improve Otto** is on, the call's text, with each tool call and its arguments, goes to Otto's server, which keeps it for 1 year. Feedback that the user asks Otto to send is kept for 180 days. |
 | Photos and videos: Photos | Yes | No | Yes | Optional | App functionality | A photo that the user sends in a call. |
 | Audio: Voice or sound recordings | Yes | No | Yes | Required | App functionality | The microphone during a call, sent to speech-to-text. Otto keeps no recording. |
-| App info and performance: Diagnostics | Yes | No | No | Optional | Analytics | The timing marks of the last 5 turns, sent with a problem report. |
+| App info and performance: Diagnostics | Yes | No | No | Optional | Analytics, App functionality | The timing marks of the last 5 turns, sent with a problem report. When **Help improve Otto** is on, each call's log: how long each step of each turn took, which speech and language services answered, and errors. Kept with the call's text for 1 year. Kevin ruled on 2026-12-18 that phones send text turns and latency data, never audio. |
 | App activity: Other user-generated content | Yes | No | Yes | Required | App functionality | The car's make, model, year, trouble codes, freeze frame, monitors, live readings, and maintenance log, sent to the language model during a call and to NHTSA for recalls. The VIN goes only to NHTSA's VIN decoder, from the phone. |
 | Device or other IDs | Yes | No | No | Required | App functionality, Fraud prevention, security, and compliance | The random install id and the fingerprint of the install token, which the server uses to check requests and to enforce daily limits. |
 

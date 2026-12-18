@@ -13,7 +13,10 @@ data class PastCall(
     val tools: List<String> = emptyList(),
     val training: TrainingCopy = TrainingCopy.Withheld,
     val garageCar: PastCallCar = PastCallCar.NoCar,
+    val log: List<LoggedLine> = emptyList(),
 ) {
+    fun trained(training: TrainingCopy): PastCall = copy(training = training, log = log.takeIf { training == TrainingCopy.Due }.orEmpty())
+
     val carId: CarId? get() = (garageCar as? PastCallCar.Own)?.id
 
     val gist: String?
@@ -31,6 +34,7 @@ data class PastCall(
             tools = call.toolsRan(),
             training = training,
             garageCar = call.carToRemember(),
+            log = if (training == TrainingCopy.Due) call.logged() else emptyList(),
         )
     }
 }

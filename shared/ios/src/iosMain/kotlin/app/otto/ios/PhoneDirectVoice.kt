@@ -45,29 +45,29 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val geminiLive = GeminiLiveTokens { keys.geminiLive() }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(stack: DirectStack, talk: TalkLedger, calls: CoroutineScope): VoiceVendors {
-        log.write(vendorsLine(stack))
-        return VoiceVendors(speechToText(stack, calls), model(stack), textToSpeech(stack, calls), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, stack.clips)
+    fun vendors(stack: DirectStack, talk: TalkLedger, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
+        callLog.write(vendorsLine(stack))
+        return VoiceVendors(speechToText(stack, calls, callLog), model(stack, callLog), textToSpeech(stack, calls, callLog), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, stack.clips)
     }
 
     fun preconnect(stack: DirectStack): SpeechPreconnect = SpeechPreconnect {
-        model(stack).warmUp()
+        model(stack, log).warmUp()
         Preconnect.Warmed
     }
 
-    private fun speechToText(stack: DirectStack, calls: CoroutineScope): SpeechToText = when (stack) {
+    private fun speechToText(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): SpeechToText = when (stack) {
         DirectStack.AllGemini ->
             GeminiSpeechToText(TokenLiveSockets(geminiLive, calls, FoundationLiveSockets(http, log)::direct), calls, TimeSource.Monotonic, log)
         DirectStack.GeminiWithCartesia, DirectStack.GemmaWithCartesia ->
             CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
     }
 
-    private fun model(stack: DirectStack): LanguageModel = when (stack) {
+    private fun model(stack: DirectStack, log: VoiceLog): LanguageModel = when (stack) {
         DirectStack.AllGemini, DirectStack.GeminiWithCartesia -> GeminiLanguageModel(FoundationGeminiStream(http, vertex, log))
         DirectStack.GemmaWithCartesia -> BedrockLanguageModel(FoundationChatStream(http), bedrock, TimeSource.Monotonic, log)
     }
 
-    private fun textToSpeech(stack: DirectStack, calls: CoroutineScope): TextToSpeech = when (stack) {
+    private fun textToSpeech(stack: DirectStack, calls: CoroutineScope, log: VoiceLog): TextToSpeech = when (stack) {
         DirectStack.AllGemini -> GeminiTextToSpeech(FoundationGeminiStream(http, vertexSpeech, log), calls, log)
         DirectStack.GeminiWithCartesia, DirectStack.GemmaWithCartesia ->
             CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)

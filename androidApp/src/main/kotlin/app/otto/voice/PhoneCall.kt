@@ -10,7 +10,7 @@ import app.otto.voice.onnx.TurnModels
 import kotlinx.datetime.TimeZone
 
 fun phoneCall(context: Context, wiring: VendorWiring, tools: CarTools, guestReads: GuestReads, clipSets: ClipSets, turnModels: TurnModels<OrtSession>, memory: Memory, log: DebugLog, first: AudioMode, car: CallCar, choice: CarChoice, intro: IntroBook, names: NameBook): OttoCall {
-    val voice = voiceLog(log)
+    val voice = CallLog(voiceLog(log))
     val route = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
     val vendors = wiring.vendors(context, voice, turnModels)
     val clips = clipSets.of(vendors.clips)

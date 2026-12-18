@@ -2,7 +2,6 @@ class Install < ApplicationRecord
   class Gone < StandardError; end
 
   has_many :usage_turns, dependent: :delete_all
-  has_many :turn_records, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
   has_many :feedbacks, dependent: :delete_all
@@ -73,15 +72,6 @@ class Install < ApplicationRecord
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
       ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
     end
-  end
-
-  def store_turn_records(records)
-    rows = records.uniq { it["turn_id"] }.map { it.merge("install_id" => id) }
-    TurnRecord.transaction(requires_new: true) do
-      TurnRecord.insert_all(rows, unique_by: %i[install_id turn_id], returning: :turn_id).length
-    end
-  rescue ActiveRecord::InvalidForeignKey
-    raise Gone
   end
 
   def keep_transcript(fields, day:)

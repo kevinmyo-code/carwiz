@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,10 +25,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
     t.string "app_version", limit: 40, null: false
     t.string "platform", limit: 20, null: false
     t.datetime "uploaded_at", null: false
+    t.jsonb "log", default: [], null: false
+    t.integer "log_withheld", default: 0, null: false
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
     t.check_constraint "length_ms >= 0", name: "length_is_not_negative"
+    t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
   end
 
@@ -112,22 +115,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
     t.index ["vehicle_knowledge_pack_id", "campaign_number"], name: "index_pack_recalls_on_pack_and_campaign", unique: true
   end
 
-  create_table "turn_records", force: :cascade do |t|
-    t.uuid "install_id", null: false
-    t.string "turn_id", limit: 100, null: false
-    t.text "user_text", null: false
-    t.text "otto_text", null: false
-    t.jsonb "tool_calls", null: false
-    t.jsonb "step_ms", null: false
-    t.string "model", null: false
-    t.string "prompt_version", null: false
-    t.string "vin_hmac", limit: 64
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["install_id", "turn_id"], name: "index_turn_records_on_install_id_and_turn_id", unique: true
-    t.check_constraint "vin_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "vin_hmac_is_a_digest"
-  end
-
   create_table "usage_turns", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "turn_id", limit: 100, null: false
@@ -170,7 +157,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
   add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
-  add_foreign_key "turn_records", "installs"
   add_foreign_key "usage_turns", "installs"
   add_foreign_key "voice_talks", "installs"
 end

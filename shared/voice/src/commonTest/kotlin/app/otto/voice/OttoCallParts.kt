@@ -47,7 +47,7 @@ class OttoCallParts(
         noGuestReads,
         knowledge,
         FakeMemory(),
-        VoiceLog { log += it },
+        CallLog(VoiceLog { log += it }),
         { TimeZone.UTC },
         scope.testScheduler.timeSource,
     )

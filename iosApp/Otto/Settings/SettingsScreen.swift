@@ -6,6 +6,8 @@ struct SettingsScreen: View {
     let onChoose: (Appearance) -> Void
     let lastCall: String?
     let onPastCalls: () -> Void
+    let helpImprove: Bool
+    let onHelpImprove: (Bool) -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
     let directVoice: Bool?
@@ -13,9 +15,21 @@ struct SettingsScreen: View {
     let directStack: DirectStack
     let onDirectStack: (DirectStack) -> Void
     let onOpenMemory: () -> Void
+    let deleteUploads: DeleteUploads
+    let onAskDeleteUploads: () -> Void
+    let onDeleteUploads: () -> Void
+    let onCloseDeleteUploads: () -> Void
     let onBack: () -> Void
 
     var body: some View {
+        ZStack(alignment: .bottom) {
+            page
+            DeleteUploadsSheet(state: deleteUploads, onDelete: onDeleteUploads, onClose: onCloseDeleteUploads)
+        }
+        .background(OttoColors.page.ignoresSafeArea())
+    }
+
+    private var page: some View {
         VStack(spacing: 0) {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
@@ -31,8 +45,15 @@ struct SettingsScreen: View {
                             OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
                         }
                     }
-                    if let directVoice {
-                        Block(head: "Calls", spacing: 0) {
+                    Block(head: "Calls", spacing: 0) {
+                        SwitchRow(
+                            title: "Help improve Otto",
+                            help: "Let Otto learn from your call transcripts. Otto keeps no audio.",
+                            on: helpImprove,
+                            onChange: onHelpImprove
+                        )
+                        if let directVoice {
+                            RowRule()
                             SwitchRow(
                                 title: "Test voice: straight from this phone",
                                 help: "This phone calls the speech and model vendors itself, with no relay in between. A test for faster replies. Starts with your next call.",
@@ -54,6 +75,12 @@ struct SettingsScreen: View {
                             onChange: onRemembers
                         )
                         MemoryOpenRow(onOpen: onOpenMemory)
+                        RowRule()
+                        DeleteChoice(
+                            about: "Deletes the call transcripts this phone sent to Otto's server to help improve Otto. Past calls on this phone stay.",
+                            action: "Delete my uploaded transcripts",
+                            onAsk: onAskDeleteUploads
+                        )
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)
@@ -61,7 +88,22 @@ struct SettingsScreen: View {
                 .padding(.bottom, OttoSpace.section)
             }
         }
-        .background(OttoColors.page.ignoresSafeArea())
+    }
+}
+
+private struct DeleteChoice: View {
+    let about: String
+    let action: String
+    let onAsk: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(about, .small, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TonalButton(text: action, action: onAsk)
+        }
+        .padding(.top, OttoSpace.row)
+        .padding(.bottom, OttoSpace.gutter)
     }
 }
 

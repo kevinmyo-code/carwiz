@@ -13,6 +13,7 @@ import app.otto.voice.AudioWindow
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallHold
+import app.otto.voice.CallLog
 import app.otto.voice.CallState
 import app.otto.voice.CarCode
 import app.otto.voice.CurrentCall
@@ -104,7 +105,7 @@ class CallViewModelTest {
                 noGuestReads,
                 NoKnowledge,
                 rememberNothing,
-                VoiceLog { log += it },
+                CallLog(VoiceLog { log += it }),
                 { TimeZone.UTC },
                 testScheduler.timeSource,
             )

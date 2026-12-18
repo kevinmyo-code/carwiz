@@ -1,5 +1,8 @@
 package app.otto.voice
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
 internal const val OTHER_VALUE = "other"
 
 internal fun yesNoLogged(value: String): String? = value.takeIf { it == "true" || it == "false" }
@@ -20,4 +23,15 @@ internal object ToolArguments {
     }
 
     private fun wholeSeconds(value: String): String? = value.toDoubleOrNull()?.takeIf { it % 1.0 == 0.0 }?.toInt()?.toString()
+}
+
+enum class ToolArgsShown {
+    Logged,
+    Full,
+    ;
+
+    fun shown(tool: String, arguments: Map<String, String>): String = when (this) {
+        Logged -> ToolArguments.logged(tool, arguments)
+        Full -> JsonObject(arguments.mapValues { JsonPrimitive(it.value) }).toString()
+    }
 }
