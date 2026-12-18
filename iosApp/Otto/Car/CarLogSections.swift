@@ -28,17 +28,18 @@ struct MaintenanceSection: View {
 
     var body: some View {
         Block(head: "Maintenance", spacing: 0) {
-            MaintenanceRows(log: log)
+            MaintenanceRows(log: log, empty: "No entries yet. Tell Otto on a call when a service is done, and it lands here.")
         }
     }
 }
 
 struct MaintenanceRows: View {
     let log: [LoggedService]
+    let empty: String
 
     var body: some View {
         if log.isEmpty {
-            OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
+            OttoText(empty, .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, OttoSpace.tight)
         }

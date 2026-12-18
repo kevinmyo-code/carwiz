@@ -72,7 +72,7 @@ private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
 @Composable
 private fun ServiceHistoryCard(card: CallCard.ServiceHistory, modifier: Modifier) {
     CardFrame(stringResource(R.string.card_service_label), stringResource(R.string.card_from_your_log), modifier) {
-        if (card.entries.isEmpty()) BlockLine(stringResource(R.string.maintenance_empty))
+        if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
         Column {
             Ruled(card.entries) { entry -> LogRow(doneText(entry.done), stringResource(itemName(entry.item)), entry.mileage, card.units) }
         }

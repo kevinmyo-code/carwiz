@@ -65,7 +65,7 @@ class FocusCallScreenTest : CallScreenRig() {
     @Test
     fun aServiceHistoryWithNothingLoggedSaysSo() {
         show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(emptyList(), Units.UsCustomary))))
-        compose.onNodeWithText("No entries yet", substring = true).assertExists()
+        compose.onNodeWithText("Nothing logged yet.").assertExists()
     }
 
     @Test

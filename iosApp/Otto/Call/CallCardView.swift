@@ -16,7 +16,7 @@ struct CallCardView: View {
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
             case let .serviceHistory(log):
                 VStack(alignment: .leading, spacing: 0) {
-                    MaintenanceRows(log: log)
+                    MaintenanceRows(log: log, empty: "Nothing logged yet.")
                 }
             }
         }
