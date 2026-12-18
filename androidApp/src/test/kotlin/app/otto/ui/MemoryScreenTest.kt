@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -22,9 +23,15 @@ import app.otto.voice.MemoryId
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
+import app.otto.voice.PreferredShop
+import app.otto.voice.ProfileChoice
+import app.otto.voice.ProfileSlot
+import app.otto.voice.ProfileTrait
 import app.otto.voice.Remembered
+import app.otto.voice.RepairBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import org.junit.Rule
@@ -151,6 +158,41 @@ class MemoryScreenTest {
         compose.onNodeWithText("Forget everything").performClick()
         compose.onNodeWithText("Forget").performClick()
         assertEquals(1, forgotAll)
+    }
+
+    @Test
+    fun theProfileComesFirstWithEachFieldNamedAndEachCanBeForgotten() {
+        val profile = mapOf(ProfileSlot.Tools to ProfileTrait(ProfileChoice.HandTools, call), ProfileSlot.HandsOn to ProfileTrait(ProfileChoice.DoesRepairs, call))
+        show(MemoryShelf.Kept(store.copy(profile = profile)))
+        compose.onNodeWithText("Hands-on").assertExists()
+        compose.onNodeWithText("Does their own repairs").assertExists()
+        compose.onNodeWithText("Tools").assertExists()
+        val profileTop = compose.onNodeWithText("Your profile").getBoundsInRoot().top
+        assertTrue(profileTop < compose.onNodeWithText("About you").getBoundsInRoot().top)
+        compose.onNodeWithContentDescription("Forget Has basic hand tools").performClick()
+        assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.Tools)), forgotten)
+    }
+
+    @Test
+    fun theBudgetAndTheShopAreProfileRowsThatCanEachBeForgotten() {
+        val profile = mapOf(
+            ProfileSlot.RepairBudget to ProfileTrait(RepairBudget(500), call),
+            ProfileSlot.PreferredShop to ProfileTrait(PreferredShop("Joe's Garage", "Springfield"), call),
+        )
+        show(MemoryShelf.Kept(store.copy(profile = profile)))
+        compose.onNodeWithText("Budget").assertExists()
+        compose.onNodeWithText("Keeps repairs under about 500").assertExists()
+        compose.onNodeWithText("Shop").assertExists()
+        compose.onNodeWithText("Trusts the shop Joe's Garage, Springfield").assertExists()
+        compose.onNodeWithContentDescription("Forget Keeps repairs under about 500").performClick()
+        compose.onNodeWithContentDescription("Forget Trusts the shop Joe's Garage, Springfield").performClick()
+        assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.RepairBudget), MemoryItem.Profile(ProfileSlot.PreferredShop)), forgotten)
+    }
+
+    @Test
+    fun anEmptyProfileShowsNoProfileGroup() {
+        show(MemoryShelf.Kept(store))
+        compose.onNodeWithText("Your profile").assertDoesNotExist()
     }
 
     @Test

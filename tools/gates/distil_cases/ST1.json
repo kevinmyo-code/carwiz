@@ -1,0 +1,23 @@
+{
+  "name": "ST1",
+  "about": "Asking for the short version is answer_style short.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Why is my battery light on?"
+    },
+    {
+      "otto": "The battery light means the charging system isn't keeping up. It could be the alternator, the belt, or the battery connections, and the way to tell them apart is..."
+    },
+    {
+      "user": "Just give me the short version. I don't need all the details."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "answer_style": "short"
+    }
+  },
+  "min_passes": 2
+}

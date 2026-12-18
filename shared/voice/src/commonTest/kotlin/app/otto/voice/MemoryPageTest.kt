@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -25,6 +26,15 @@ class MemoryPageTest {
         val page = MemoryPage.of(MemoryStore(listOf(older, issue, newer), emptyList(), emptyMap()))
         assertEquals(listOf<Remembered>(newer, older), page.aboutYou)
         assertEquals(listOf(CarMemories(gti, listOf(issue))), page.cars)
+    }
+
+    @Test
+    fun theProfileComesInFieldOrderAndAloneMakesThePageNotEmpty() {
+        val shop = ProfileTrait(ProfileChoice.Shop, monday)
+        val tools = ProfileTrait(ProfileChoice.HandTools, tuesday)
+        val page = MemoryPage.of(MemoryStore(emptyList(), emptyList(), emptyMap(), mapOf(ProfileSlot.FixPreference to shop, ProfileSlot.Tools to tools)))
+        assertEquals(listOf(tools, shop), page.profile)
+        assertFalse(page.empty)
     }
 
     @Test
