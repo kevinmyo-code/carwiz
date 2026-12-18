@@ -212,7 +212,7 @@ class CallCoordinator(
 
     private fun activity(): LineActivity = when {
         userTalking -> LineActivity.User
-        speechOut.playing -> LineActivity.Otto
+        speechOut.playing -> if (reply?.asker == TurnAsker.Drive) LineActivity.Alert else LineActivity.Otto
         reply?.active == true || settling?.isActive == true || held != null -> LineActivity.Answering
         else -> LineActivity.Quiet
     }
