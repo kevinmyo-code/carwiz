@@ -5,8 +5,8 @@ Reads GEMINI_API_KEY from the environment only. Prints timings, token counts
 and the size of each answer. Never prints the key, request headers, or the
 answers themselves, unless --answers-to names a local file for judging quality.
 
-    python tools/bench/consult_latency.py            # the full matrix, 3 runs
-    python tools/bench/consult_latency.py --dry-run  # build requests, call nothing
+    python tools/bench/consult_latency.py --confirm-spend   # the full matrix, 3 runs
+    python tools/bench/consult_latency.py --dry-run         # build requests, call nothing
 """
 
 import argparse
@@ -17,6 +17,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import spend_approval
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse"
 TIMEOUT_SECONDS = 180
@@ -182,7 +186,10 @@ def main():
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--answers-to", help="write each answer to this local file as JSON lines, to judge quality")
     parser.add_argument("--dry-run", action="store_true", help="build every request and print its size, call nothing")
+    spend_approval.add_flag(parser)
     args = parser.parse_args()
+    if not args.dry_run:
+        spend_approval.require(parser, args)
 
     if args.dry_run:
         for model, level in TARGETS:

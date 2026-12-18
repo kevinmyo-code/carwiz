@@ -1,8 +1,8 @@
 """Count how the text model spells trouble codes in its replies, so the call screen's code matcher can cover them.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json
-    python tools/gates/code_spellings.py                   # every dumped case whose request names a code, 5 runs each
-    python tools/gates/code_spellings.py --case C3 --case GS1 --runs 40
+    python tools/gates/code_spellings.py --confirm-spend   # every dumped case whose request names a code, 5 runs each
+    python tools/gates/code_spellings.py --confirm-spend --case C3 --case GS1 --runs 40
 
 Each reply is searched for code mentions: a capital P, B, C or U followed by digits, the letter O, or number
 words, joined by spaces or hyphens. Each mention is reduced to a shape, with each digit as 9, "zero" and "oh" kept, and
@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import run_gates
-from run_gates import gemini_speech
+from run_gates import gemini_speech, spend_approval
 
 ONES = "zero one two three four five six seven eight nine".split()
 TEENS = "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
@@ -88,7 +88,9 @@ def main(argv: list[str], send=run_gates.ask) -> int:
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
     ap.add_argument("--runs", type=int, default=DEFAULT_RUNS, help=f"runs per case (default {DEFAULT_RUNS})")
     ap.add_argument("--properties", type=Path, default=run_gates.REPO / "local.properties")
+    spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
+    spend_approval.require(ap, args)
     try:
         gates = [g for g in run_gates.load(run_gates.BODIES, run_gates.CASES, args.case) if args.case or names_a_code(g)]
         key = gemini_speech.read_key(args.properties)

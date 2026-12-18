@@ -1,16 +1,17 @@
 """Run the model gates: each case's Gemini request, several times, against the text model the app uses.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json from tools/gates/cases
-    python tools/gates/run_gates.py                        # every dumped case, 3 runs each
-    python tools/gates/run_gates.py --case A9 --case T1 --runs 10
-    python tools/gates/run_gates.py --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # same cases, two dumps, interleaved
+    python tools/gates/run_gates.py --confirm-spend                        # every dumped case, 3 runs each
+    python tools/gates/run_gates.py --confirm-spend --case A9 --case T1 --runs 10
+    python tools/gates/run_gates.py --confirm-spend --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # two dumps, interleaved
 
 The request bodies come from the dump, which builds them with the app's own brief, car facts and tools. The
 expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The key is the
 GEMINI_API_KEY line of local.properties (OTTO_LOCAL_PROPERTIES or --properties). It is never printed, it goes
 only to https (or to http on this machine), and no redirect is followed. The run stops when the spend reaches --cap,
 counted from each reply's usageMetadata at the prices in tools/bench/voice_ab/prices.py. An A/B skips any case whose
-two requests are the same, since running it would only pay twice for noise.
+two requests are the same, since running it would only pay twice for noise. Without --confirm-spend the runner
+stops before it reads the key, because the owner approves each paid run and its estimated cost first.
 """
 
 from __future__ import annotations
@@ -28,10 +29,12 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fixed_clips"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench" / "voice_ab"))
 import gemini_speech
 import prices
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[2]
 BODIES = REPO / "build" / "gates"
@@ -284,7 +287,9 @@ def arguments(argv: list[str]) -> argparse.Namespace:
                     help="run each case's request from both dump folders in turn and compare their pass rates")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
                     help=f"the local.properties that holds GEMINI_API_KEY (default ${PROPERTIES_ENV} or the repository's)")
+    spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
+    spend_approval.require(ap, args)
     if args.runs < 1:
         ap.error("--runs must be at least 1")
     if args.cap <= 0:

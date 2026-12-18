@@ -190,6 +190,12 @@ tasks.register<Test>(simulateCallsTask) {
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
     include(simulateCallsTest)
+    val spendConfirmed = providers.gradleProperty("otto.confirmSpend").isPresent
+    doFirst {
+        if (!spendConfirmed) {
+            throw GradleException("simulateCalls bills the owner's Gemini key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
+        }
+    }
     environment("OTTO_SIM_GEMINI_KEY", geminiApiKey)
     listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel").forEach { name ->
         providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
