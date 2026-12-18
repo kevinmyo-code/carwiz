@@ -9,6 +9,7 @@ data class ModelRequest(
     val units: Units,
     val conversation: List<ModelMessage>,
     val live: LiveBlock,
+    val tools: List<OttoTool>,
     val toolsAllowed: Boolean = true,
     val cue: UserCue? = null,
 )
