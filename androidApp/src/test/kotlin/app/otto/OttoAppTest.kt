@@ -104,7 +104,7 @@ class OttoAppTest {
             ViewCompat.dispatchApplyWindowInsets(activity.get().window.decorView, statusBarOnly)
         }
         compose.waitForIdle()
-        activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.page)
+        activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.callPage)
         app.currentCall.close()
     }
 

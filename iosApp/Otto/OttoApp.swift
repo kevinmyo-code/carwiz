@@ -81,7 +81,7 @@ struct RootView: View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
-            CallScreen(shown: fixed, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
+            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
@@ -93,6 +93,7 @@ struct RootView: View {
         } else if call.onCallScreen {
             CallScreen(
                 shown: call.shown ?? CallShown.ringing,
+                car: callCar,
                 time: nil,
                 startedAt: call.startedAt,
                 demoVoice: call.demoVoice,
@@ -234,6 +235,17 @@ struct RootView: View {
             onDisconnect: garage.disconnect,
             onBack: { screen = .home }
         )
+    }
+
+    private var callCar: String? {
+        switch garage.shown.home {
+        case let .own(car):
+            return car.name
+        case .another:
+            return GarageWords.anotherCar
+        case .none:
+            return nil
+        }
     }
 
     private var scanActions: ScanActions {

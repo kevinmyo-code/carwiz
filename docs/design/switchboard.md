@@ -17,12 +17,12 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Screen | Android | iPhone |
 | --- | --- | --- |
 | Home | Switchboard | Switchboard |
-| Call | Cluster layout | Cluster layout |
+| Call | Switchboard | Switchboard |
 | Car, Maintenance, and the logbook screens | Cluster layout | Cluster layout |
 | Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
-| Past calls, Transcript, Settings, and What Otto remembers | Cluster layout | Cluster layout |
+| Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 
-The call screen stays on `page` until it is rebuilt. `callPage` and `callKey` arrive with it. Change a row of this table in the pull request that rebuilds the screen.
+Change a row of this table in the pull request that rebuilds the screen.
 
 ## 1. Rules
 
@@ -149,13 +149,12 @@ In Compose, prefix each hex with `0xFF`. The Cluster column says what the name w
 | `callPage` | Changed | The call screen | `#1E8469` | `#1E8469` |
 | `callKey` | New | A call key and a card dot on the call screen | `#17705A` | `#17705A` |
 | `hangUp` | Kept | The icon and the word of the Hang up pill | `#C92A2A` | `#C92A2A` |
-| `onHangUp` | Kept | The icon on a red hang-up key. Gone when the call screen is rebuilt | `#FFFFFF` | `#FFFFFF` |
 | `scrim` | Kept | Behind a sheet | `#0F1513` at 48% | `#000000` at 64% |
 | `paper` | Kept | Shared logbook page. Same in both themes | `#FFFFFF` | `#FFFFFF` |
 | `onPaper` | Kept | Text on the shared page | `#101214` | `#101214` |
 | `paperMuted` | Kept | Secondary text on the shared page | `#444B52` | `#444B52` |
 | `paperRule` | Kept | Rules on the shared page | `#D0D4D7` | `#D0D4D7` |
-| `bezel`, `ruleStrong`, `tickOffEdge`, `warningEdge`, `key` | Removed | | | |
+| `bezel`, `ruleStrong`, `tickOffEdge`, `warningEdge`, `key`, `onHangUp` | Removed | | | |
 
 The jade `#1E8469` is Kevin's ruling of 2026-12-13. For a driver with no green cones, the jade sits further from the fault amber than Cluster's first green did. White on the jade is 4.60 to 1.
 
@@ -291,7 +290,7 @@ Segments have no fixed width. Each segment takes an equal share of its row, and 
 | Live gauge bar | 12 | 10 dp | The width of the card's content |
 
 - In a bar on `card` or `page`, a lit segment is `ink`, an unlit segment is `segmentOff`, and an overdue segment is `warning`. All are at 100% opacity. No segment has an outline.
-- In the call meter, every segment is one fill. A lit segment is at 100% opacity and an unlit segment is at 30%. The fill is `onCall` on the jade call screen. Until the call screen is rebuilt, the meter sits on `page`, its fill is `ink`, and an unlit segment is at 16%.
+- In the call meter, every segment is one fill. A lit segment is at 100% opacity and an unlit segment is at 30%. The fill is `onCall` on the jade call screen. The Thinking sweep under the adapter line, on `page`, fills with `ink` and dims an unlit segment to 16%.
 - The call states in this section animate only the opacity of a call meter segment.
 - A segment bar always sits beside a number or a word that says the same thing.
 
@@ -386,6 +385,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
 | Block | The screen width less 12 dp on each side. 20 dp padding. 10 dp to the next block. | 28 dp, no edge | `card` on `page` | A head, when the block has one: a `label` in `muted` at the left and a `small` note in `muted` at the right, 4 dp above the first row | Rows inside are split by a 1 dp `quiet` rule. A block that opens one thing is one target. |
+| Screen title | Under the top bar, 24 dp from each screen edge, 10 dp above the first block. An optional line 2 dp under the title. | none | `ink` on `page`. The line is `muted`. | `title`, the line in `small` | It wraps and never shrinks. It is a heading. The top bar above it holds only the back button and any action icons. `ScreenTitle` on both apps. |
 | Status block | A block with 20 dp padding, 22 dp at the sides. A 30 dp icon, the word 10 dp below, a line 4 dp below, and the stats 18 dp below. | 28 dp, no edge | `alert` with `onAlert` content when the car or its maintenance needs attention. Otherwise `card` with `ink` content. | The word in `state`. The line in `body`. A stat is a `small` label over a `subtitle` value. | Up to three stats in one row, from the left, 24 dp apart. Each stat after the first has 14 dp of left padding and a 1.5 dp rule on its left, in the content colour. A stat with no value is left out. |
 | Tile | 16 dp padding above, 18 dp at the sides and below. Two tiles share a row, 10 dp apart. One tile takes the whole row. | 24 dp, no edge | `card` | A `small` label in `muted`, the value 6 dp below, and a line 2 dp below in `small` | A tile opens the screen that holds its value. A tile with no value is left out. |
 | Chip | 24 dp high, 10 dp side padding | Pill, no edge | Overdue is `warning` with `onWarning`. Due, Stored, and Permanent are `alert` with `onAlert`. Soon and Pending are `sunk` with `ink`. Selected is `ink` with `onInk`. | `label` | Not a control. Permanent has no screen in the prototype. |
@@ -457,7 +457,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 - "Your data" in Settings gains two controls above "Delete my data".
   - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls on this phone and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
-  - A "What Otto remembers" tonal button (`memory_open`). It opens the screen.
+  - A "What Otto remembers" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
 - The screen's title is "What Otto remembers". Back goes to Settings.
 - The list has a `label` heading for each group, in this order: "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
 - Each fact, issue, or note is a row with a 1 dp `quiet` divider, an optional `label` line in `muted`, the text in `lead` and `ink`, and a delete icon button at the right. The icon's description is "Forget" and the item's text (`memory_forget_item`).
@@ -483,7 +483,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
-| Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. | The title | Back to Settings. A row to Transcript. |
+| Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
 | Settings | Built | Title "Settings". A block with the Past calls row and the last call, then an Appearance block with three setting option rows. See section 5. Each later section is a block with its head. | The title | Back to Home. Past calls row to Past calls. |
 | What Otto remembers | Built | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |
@@ -809,10 +809,10 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a co
 | `onAlert` on `alert` | A status block in trouble, and the Due, Stored, and Permanent chips | 4.5 | 12.74 | 10.61 |
 | `onWarning` on `warning` | Overdue chip text | 4.5 | 9.23 | 9.23 |
 | `onInk` on `ink` | Solid button, Selected chip, ticked box, menu, toast | 4.5 | 18.46 | 17.24 |
-| `onCall` on `call` | The call block, the call pill, the call bar, text on the call screen | 4.5 | 4.60 | 4.60 |
+| `onCall` on `call` | The call block, the call pill, the call bar | 4.5 | 4.60 | 4.60 |
+| `onCall` on `callPage` | Text and icons on the call screen | 4.5 | 4.60 | 4.60 |
 | `onCall` on `callKey` | Icon on a call key and on a card dot | 4.5 | 5.99 | 5.99 |
 | `hangUp` on `onCall` | The icon and the word of the Hang up pill | 4.5 | 5.45 | 5.45 |
-| `onHangUp` on `hangUp` | The icon on the red hang-up key, until the call screen is rebuilt | 4.5 | 5.45 | 5.45 |
 | `onPaper` on `paper` | Shared logbook text | 4.5 | 18.77 | 18.77 |
 | `paperMuted` on `paper` | Shared logbook secondary text | 4.5 | 8.84 | 8.84 |
 | `line` on `page` | The edge of a field and of a switch that is off | 3.0 | 4.35 | 5.14 |
@@ -820,7 +820,6 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a co
 | `line` on `sunk` | The edge of a field against its own fill | 3.0 | 4.15 | 3.90 |
 | `call` on `page` | The call block and the call pill against the page | 3.0 | 3.95 | 4.16 |
 | `call` on `onCall` | The icon of a call key that is on | 3.0 | 4.60 | 4.60 |
-| `hangUp` on `page` | The red hang-up key against the page, until the call screen is rebuilt | 3.0 | 4.69 | 3.51 |
 
 These items are not held to 3 to 1.
 
