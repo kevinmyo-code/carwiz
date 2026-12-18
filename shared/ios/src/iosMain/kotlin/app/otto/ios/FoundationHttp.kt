@@ -8,6 +8,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSError
 import platform.Foundation.NSOperationQueue
@@ -20,8 +21,13 @@ internal class FoundationHttp {
     private val calls = session(CALL_IDLE_S)
     private val sockets = session(SOCKET_IDLE_S)
 
-    fun lines(request: HttpRequest): Flow<String> = callbackFlow {
+    fun lines(request: HttpRequest): Flow<String> = flow {
         val splitter = LineSplitter()
+        chunks(request).collect { bytes -> splitter.feed(bytes).forEach { emit(it) } }
+        splitter.rest()?.let { emit(it) }
+    }
+
+    fun chunks(request: HttpRequest): Flow<ByteArray> = callbackFlow {
         val task = calls.dataTaskWithRequest(request.toFoundation())
         routes.add(
             task,
@@ -34,7 +40,7 @@ internal class FoundationHttp {
                 }
 
                 override fun received(bytes: ByteArray) {
-                    if (refusedWith == null) splitter.feed(bytes).forEach { trySend(it) } else refusal = (refusal + bytes).take(GeminiRefusal.BODY_BYTES.toInt()).toByteArray()
+                    if (refusedWith == null) trySend(bytes) else refusal = (refusal + bytes).take(GeminiRefusal.BODY_BYTES.toInt()).toByteArray()
                 }
 
                 override fun finished(error: NSError?) {
@@ -44,7 +50,6 @@ internal class FoundationHttp {
                     } else if (refused != null) {
                         close(HttpRefused(refused, refusal.decodeToString()))
                     } else {
-                        splitter.rest()?.let { trySend(it) }
                         close()
                     }
                 }
