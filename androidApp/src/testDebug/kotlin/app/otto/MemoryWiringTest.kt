@@ -21,12 +21,12 @@ import org.robolectric.annotation.Config
 class MemoryWiringTest : MemorySwitchChecks() {
     @Test
     fun aBuildWithTheBackendDistilsThroughGemini() {
-        assertIs<GeminiCallDistiller>(VendorWiring(GeminiRoute.ViaBackend("http://127.0.0.1:9")) { null }.callDistiller(app, VoiceLog {}))
+        assertIs<GeminiCallDistiller>(VendorWiring(GeminiRoute.ViaBackend("http://127.0.0.1:9")).callDistiller(app, VoiceLog {}))
     }
 
     @Test
     fun aBuildWithADirectKeyDistilsThroughGemini() {
-        assertIs<GeminiCallDistiller>(VendorWiring(GeminiRoute.Direct("not-a-real-key")) { null }.callDistiller(app, VoiceLog {}))
+        assertIs<GeminiCallDistiller>(VendorWiring(GeminiRoute.Direct("not-a-real-key")).callDistiller(app, VoiceLog {}))
     }
 
     @Test

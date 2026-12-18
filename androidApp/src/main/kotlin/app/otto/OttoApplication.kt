@@ -44,7 +44,6 @@ import app.otto.photo.cameraShot
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
-import app.otto.settings.SavedDirectVoice
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
@@ -103,13 +102,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
-    val savedDirectVoice: SavedDirectVoice by lazy { SavedDirectVoice(getSharedPreferences("settings", MODE_PRIVATE)) }
-
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
     protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute, savedDirectVoice::stackIfOn) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
 
     private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 

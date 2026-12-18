@@ -32,5 +32,5 @@ Otto collects no location, contacts, calendar, files, health, financial, or web-
 
 ## Open questions for Kevin
 
-- The privacy policy draft names Gemini as the only voice service. The test voice sends audio to Cartesia and text to Amazon Bedrock. The policy needs both before it is published.
+- The privacy policy draft names Gemini as the only voice service. Every call sends audio to Cartesia and text to Amazon Bedrock. The policy needs both before it is published.
 - **Help improve Otto** is on for a new install. Play counts that call text as optional because the user can turn it off.

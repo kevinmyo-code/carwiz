@@ -12,14 +12,7 @@ import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.gemini.GeminiCallDistiller
-import app.otto.gemini.GeminiLanguageModel
-import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
-import app.otto.gemini.GeminiSpeechToText
-import app.otto.gemini.GeminiSpeechWire
-import app.otto.gemini.GeminiTextRequest
-import app.otto.gemini.GeminiTextToSpeech
-import app.otto.gemini.LiveTranscribeWire
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AudioMode
@@ -33,7 +26,6 @@ import app.otto.voice.CardDeck
 import app.otto.voice.ClipSets
 import app.otto.voice.CurrentCall
 import app.otto.voice.DeleteOutcome
-import app.otto.voice.DirectStack
 import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
@@ -76,7 +68,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 
-class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
+class OttoPhone(backendUrl: String, tokens: TokenStore) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -84,7 +76,6 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
-    private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
@@ -117,12 +108,6 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     val remembers: Boolean get() = remembering.on.value
 
     val helpsImprove: Boolean get() = helping.on.value
-
-    val offersDirectVoice: Boolean = direct != null
-
-    val directVoice: Boolean get() = directVoiceChoice.on
-
-    val directStack: DirectStack get() = directVoiceChoice.stack
 
     init {
         memory.start()
@@ -164,10 +149,6 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(uploader.deleteUploaded()) }
     }
-
-    fun useDirectVoice(on: Boolean) = directVoiceChoice.choose(on)
-
-    fun useDirectStack(stack: DirectStack) = directVoiceChoice.choose(stack)
 
     fun homeShown() = homeWarmUp.homeShown()
 
@@ -222,27 +203,15 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     }
 
     private fun vendors(callLog: VoiceLog): VoiceVendors {
-        val via = route
-        val token = install
-        if (via == null || token == null) {
+        if (direct == null || talkLedger == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
-        val stack = directVoiceChoice.stackIfOn()
-        if (direct != null && talkLedger != null && stack != null) return direct.vendors(stack, talkLedger, calls, callLog)
-        callLog.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL} route=relay")
-        val stream = FoundationGeminiStream(http, via, token, callLog)
-        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, callLog).viaRelay(via, tokens), calls, TimeSource.Monotonic, callLog)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, callLog), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+        return direct.vendors(talkLedger, calls, callLog)
     }
 
-    private fun homePreconnect(): SpeechPreconnect {
-        val via = route ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
-        val token = install ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
-        val relay = GeminiPreconnect(FoundationGeminiStream(http, via, token, log)) { token.stored() != null }
-        return SpeechPreconnect { directVoiceChoice.stackIfOn()?.let { stack -> direct?.preconnect(stack)?.preconnect() } ?: relay.preconnect() }
-    }
+    private fun homePreconnect(): SpeechPreconnect = direct?.preconnect() ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
 
     private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
 

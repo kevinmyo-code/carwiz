@@ -10,10 +10,6 @@ struct SettingsScreen: View {
     let onHelpImprove: (Bool) -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
-    let directVoice: Bool?
-    let onDirectVoice: (Bool) -> Void
-    let directStack: DirectStack
-    let onDirectStack: (DirectStack) -> Void
     let onOpenMemory: () -> Void
     let deleteUploads: DeleteUploads
     let onAskDeleteUploads: () -> Void
@@ -52,20 +48,6 @@ struct SettingsScreen: View {
                             on: helpImprove,
                             onChange: onHelpImprove
                         )
-                        if let directVoice {
-                            RowRule()
-                            SwitchRow(
-                                title: "Test voice: straight from this phone",
-                                help: "This phone calls the speech and model vendors itself, with no relay in between. A test for faster replies. Starts with your next call.",
-                                on: directVoice,
-                                onChange: onDirectVoice
-                            )
-                            if directVoice {
-                                ForEach(StackOption.all) { option in
-                                    OptionRow(title: option.name, line: option.about, on: option.stack == directStack, ruled: true) { onDirectStack(option.stack) }
-                                }
-                            }
-                        }
                     }
                     Block(head: "Your data", spacing: 0) {
                         SwitchRow(
@@ -139,18 +121,4 @@ private struct MemoryOpenRow: View {
                 .foregroundStyle(OttoColors.muted)
         }
     }
-}
-
-private struct StackOption: Identifiable {
-    let stack: DirectStack
-    let name: String
-    let about: String
-
-    var id: String { stack.saved }
-
-    static let all = [
-        StackOption(stack: DirectStack.allgemini, name: "All Gemini", about: "Gemini hears, thinks, and speaks in its own voice, from this phone"),
-        StackOption(stack: DirectStack.geminiwithcartesia, name: "Gemini with Cartesia", about: "Gemini 3.5 Flash Lite on Vertex, Cartesia voice"),
-        StackOption(stack: DirectStack.gemmawithcartesia, name: "Gemma with Cartesia", about: "Gemma 4 31B on Bedrock, Cartesia voice"),
-    ]
 }

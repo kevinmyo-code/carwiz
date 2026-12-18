@@ -7,7 +7,6 @@ import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiStream
 import app.otto.gemini.GeminiStreamRoute
 import app.otto.gemini.GeminiTurn
-import app.otto.gemini.VertexRoute
 import app.otto.voice.SseEvents
 import app.otto.gemini.TokenUsage
 import app.otto.voice.VoiceLog
@@ -24,8 +23,6 @@ internal class FoundationGeminiStream private constructor(
     private val install: InstallToken?,
 ) : GeminiStream {
     constructor(http: FoundationHttp, route: GeminiRoute.ViaBackend, install: InstallToken, log: VoiceLog) : this(http, log, route, install)
-
-    constructor(http: FoundationHttp, route: VertexRoute, log: VoiceLog) : this(http, log, route, null)
 
     @Volatile
     private var turn: GeminiTurn? = null
