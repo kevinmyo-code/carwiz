@@ -28,12 +28,12 @@ class BitmapPhotoReader(private val open: (Uri) -> InputStream?, private val wor
 
     private fun sampleFor(longEdge: Int): Int {
         var sample = 1
-        while (longEdge / (sample * 2) >= LONG_EDGE_PX) sample *= 2
+        while (longEdge / (sample * 2) >= Photo.LONG_EDGE_PX) sample *= 2
         return sample
     }
 
     private fun upright(bitmap: Bitmap, exif: ExifInterface): Bitmap {
-        val scale = minOf(1f, LONG_EDGE_PX.toFloat() / maxOf(bitmap.width, bitmap.height))
+        val scale = minOf(1f, Photo.LONG_EDGE_PX.toFloat() / maxOf(bitmap.width, bitmap.height))
         val mirror = if (exif.isFlipped) -1f else 1f
         val matrix = Matrix().apply {
             postScale(scale * mirror, scale)
@@ -44,12 +44,7 @@ class BitmapPhotoReader(private val open: (Uri) -> InputStream?, private val wor
 
     private fun jpeg(bitmap: Bitmap): ByteArray {
         val out = ByteArrayOutputStream()
-        check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) { "the photo did not compress" }
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, Photo.JPEG_QUALITY, out)) { "the photo did not compress" }
         return out.toByteArray()
-    }
-
-    companion object {
-        const val LONG_EDGE_PX = 1600
-        private const val JPEG_QUALITY = 85
     }
 }
