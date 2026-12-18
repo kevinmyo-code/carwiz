@@ -24,7 +24,13 @@ struct PhotoKey: View {
             onChosen { try await PhotoJpeg.of(picked: item) }
         }
         .fullScreenCover(isPresented: $shooting) {
-            CameraPicker(onShot: { shot in onChosen { try await PhotoJpeg.of(shot: shot) } }, onClose: { shooting = false })
+            CameraPicker(
+                onShot: { shot in
+                    shooting = false
+                    onChosen { try await PhotoJpeg.of(shot: shot) }
+                },
+                onCancel: { shooting = false }
+            )
                 .ignoresSafeArea()
         }
     }
