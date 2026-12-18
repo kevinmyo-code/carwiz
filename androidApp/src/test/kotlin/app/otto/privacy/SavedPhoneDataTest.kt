@@ -17,6 +17,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Vin
 import app.otto.obd.LogTopic
+import app.otto.storage.CarPhotoFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -28,6 +29,8 @@ import app.otto.voice.DistillJob
 import app.otto.voice.MemoryBook
 import app.otto.voice.PastCalls
 import app.otto.voice.PastLine
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
 import java.io.File
@@ -73,10 +76,11 @@ class SavedPhoneDataTest {
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
+    private val carPhotos = CarPhotoFolder(folder)
     private var lettingGo: suspend () -> Unit = {}
     private var letGo = 0
 
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos)
 
     private class StuckWrites(private val file: TextFile) : TextFile by file {
         override suspend fun write(text: String): Unit = awaitCancellation()
@@ -97,6 +101,7 @@ class SavedPhoneDataTest {
         log.write(LogTopic.Scan, "connect 00:11 OBDLink CX")
         logFile.exportTo(sharedLog)
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
+        carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
     }
 
     @Test
@@ -114,6 +119,7 @@ class SavedPhoneDataTest {
         assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
         assertFalse(sharedLog.exists())
         assertFalse(cameraPhoto.exists())
+        assertEquals(null, carPhotos.photo(CarId("civic")))
     }
 
     @Test
@@ -171,7 +177,7 @@ class SavedPhoneDataTest {
     fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
-        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto)
+        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos)
         backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
         runCurrent()
         val started = currentTime

@@ -36,6 +36,8 @@ class MaintenanceSectionTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                photo = null,
+                photoActions = CarPhotoActions({}, {}, {}),
                 units = units,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),

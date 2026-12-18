@@ -46,6 +46,7 @@ import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
+import app.otto.storage.CarPhotoFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -116,6 +117,8 @@ open class OttoApplication : Application(), BackgroundHost {
     private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
 
     val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog), debugLog) }
+
+    val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
     private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
@@ -218,7 +221,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file, carPhotos),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
             uploadsHeld = transcriptUploader::held,
