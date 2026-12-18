@@ -1,0 +1,36 @@
+# Google Play data safety answers
+
+This page holds the answers that Otto gives in the Data safety form of Play Console. They follow [the privacy policy draft](../privacy-policy.md) and the code on `dev` on 2026-12-18. Kevin reviews them before the closed test goes to review. When the app changes what it sends off the phone, change this page, the privacy policy, and the form together.
+
+Google's definitions decide each answer:
+
+- Data is **collected** when it leaves the phone, even when no server keeps it. Data that only goes to a service provider that works for Otto, such as Gemini, Cartesia, or Amazon Bedrock, is **not shared**.
+- Data is **processed ephemerally** when it is kept only in memory and only for as long as one request needs it.
+
+## Overview
+
+| Question | Answer |
+| --- | --- |
+| Does the app collect or share any of the required user data types? | Yes |
+| Is all user data encrypted in transit? | Yes. Every request uses HTTPS or WSS. |
+| Which account creation methods does the app support? | None. Otto has no sign-in. |
+| Can users ask for their data to be deleted? | Yes. **Delete my data** in Settings deletes what the server keeps about the install, then what the app keeps on the phone. |
+
+## Data types
+
+| Play data type | Collected | Shared | Ephemeral | Required or optional | Purposes | What it is in Otto |
+| --- | --- | --- | --- | --- | --- | --- |
+| Personal info: Name | Yes | No | Yes | Optional | App functionality | The name the user asks Otto to use. It goes to the language model during a call. |
+| Messages: Other in-app messages | Yes | No | No | Optional | App functionality, Analytics | The call's words go to the language model during a call. When **Help improve Otto** is on, the call's text goes to Otto's server, which keeps it for 1 year. Feedback that the user asks Otto to send is kept for 180 days. |
+| Photos and videos: Photos | Yes | No | Yes | Optional | App functionality | A photo that the user sends in a call. |
+| Audio: Voice or sound recordings | Yes | No | Yes | Required | App functionality | The microphone during a call, sent to speech-to-text. Otto keeps no recording. |
+| App info and performance: Diagnostics | Yes | No | No | Optional | Analytics | The timing marks of the last 5 turns, sent with a problem report. |
+| App activity: Other user-generated content | Yes | No | Yes | Required | App functionality | The car's make, model, year, trouble codes, freeze frame, monitors, live readings, and maintenance log, sent to the language model during a call and to NHTSA for recalls. The VIN goes only to NHTSA's VIN decoder, from the phone. |
+| Device or other IDs | Yes | No | No | Required | App functionality, Fraud prevention, security, and compliance | The random install id and the fingerprint of the install token, which the server uses to check requests and to enforce daily limits. |
+
+Otto collects no location, contacts, calendar, files, health, financial, or web-browsing data, and no advertising ID.
+
+## Open questions for Kevin
+
+- The privacy policy draft names Gemini as the only voice service. The test voice sends audio to Cartesia and text to Amazon Bedrock. The policy needs both before it is published.
+- **Help improve Otto** is on for a new install. Play counts that call text as optional because the user can turn it off.
