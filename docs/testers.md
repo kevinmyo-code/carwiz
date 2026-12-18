@@ -28,7 +28,7 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 ## What Otto keeps
 
 - Otto keeps the text of each call, not the audio, so I can read where he went wrong. Turn off **Help improve Otto** in Settings to stop that. Settings can also delete what was sent.
-- Cartesia turns your voice into text and turns Otto's replies into speech. Your words go to Gemma, a language model on Amazon Bedrock, to make Otto's answer.
+- Cartesia turns your voice into text and turns Otto's replies into speech. Your words go to Claude Haiku, a language model from Anthropic on Amazon Bedrock, to make Otto's answer.
 - Don't say anything on a call that you wouldn't want me to read.
 
 ## Known rough edges
