@@ -5,15 +5,15 @@ Direct voice is a test voice stack for faster replies. Kevin picked it on 2026-1
 | Step | Vendor | Model | Code |
 | --- | --- | --- | --- |
 | Speech to text | Cartesia | Ink-2, on the `/stt/websocket` socket | `CartesiaSpeechToText` in `shared/cartesia` |
-| Language model, the default brain | Google Vertex AI, `global` unless `VERTEX_REGION` names a region | `gemini-3.5-flash-lite`, the same model as the relay path, on `streamGenerateContent` | `GeminiLanguageModel` over `VertexRoute` in `shared/gemini` |
-| Language model, the other brain | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model, the default brain | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
+| Language model, the other brain | Google Vertex AI, `global` unless `VERTEX_REGION` names a region | `gemini-3.5-flash-lite`, the same model as the relay path, on `streamGenerateContent` | `GeminiLanguageModel` over `VertexRoute` in `shared/gemini` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
 The Gemini cascade through the relay stays the default. Direct voice runs only when the user turns on **Test voice: Cartesia from this phone** in Settings, on Android or the iPhone. The switch is off for a new install. It shows only in a build with an `OTTO_BACKEND_URL`. The app reads it when a call starts, so a change takes effect on the next call.
 
 ### Pick the brain
 
-With the switch on, Settings shows two brains under it: **Gemini on Vertex** and **Gemma on Bedrock**. A new install picks Gemini. `DirectBrain` in `shared/voice` holds the choice. Android keeps it in the `direct_voice_brain` preference, and the iPhone keeps it in the `direct_voice_brain` user default.
+With the switch on, Settings shows two brains under it: **Gemma on Bedrock** and **Gemini on Vertex**. A new install picks Gemma, which started fastest on a warm connection in the laptop bench of 2026-12-18. `DirectBrain` in `shared/voice` holds the choice. Android keeps it in the `direct_voice_brain` preference, and the iPhone keeps it in the `direct_voice_brain` user default.
 
 The backend sends a key for each model whose secrets its deploy has. When the picked brain has no key, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never switches to the other brain by itself.
 
@@ -23,7 +23,7 @@ The backend sends a key for each model whose secrets its deploy has. When the pi
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
 4. For Gemini, the model request goes to `https://aiplatform.googleapis.com/v1/projects/<project>/locations/global/publishers/google/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse`, with the Google token as a bearer token. A region other than `global` uses the host `<region>-aiplatform.googleapis.com`. The body is the same Gemini request that the relay path sends, built by `GeminiTextRequest`. Vertex needs a `role` on every content, and that request already sets one. For Gemma, the request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions`, with the Bedrock key as a bearer token. `ChatRequest` builds the body.
-5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. Otto's tone sets Sonic's `emotion` or `speed`. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
+5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
 
 What stays the same:
 
