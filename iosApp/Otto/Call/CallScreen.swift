@@ -24,6 +24,11 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.section)
             }
             stateBlock
+            if let stopped = shown.stopped {
+                Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
             if shown.focus {
                 FocusStage(deck: shown.deck)
             } else {

@@ -15,6 +15,7 @@ import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiRoute
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
@@ -172,8 +173,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private fun views(call: OttoCall): Flow<CallView> =
         combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
-            { deck: CardDeck -> CallView(state, lines.map(::CallLine), mode, muted, voiceMode, DeckView(deck)) }
-        }.combine(call.deck) { view, deck -> view(deck) }
+            { deck: CardDeck, stop: AccountStop? -> CallView(state, lines.map(::CallLine), mode, muted, voiceMode, DeckView(deck), stop) }
+        }.combine(combine(call.deck, call.stop, ::Pair)) { view, (deck, stop) -> view(deck, stop) }
 
     private suspend fun registered(install: InstallToken) {
         try {
