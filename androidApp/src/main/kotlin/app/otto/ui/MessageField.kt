@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,16 +41,17 @@ fun MessageField(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
             singleLine = false,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (ready) send() }),
+            look = FieldLook.OnCallPage,
         )
         KeyDisc(
             OttoIcons.Send,
-            KeyLook.Plain,
+            on = true,
             OttoSize.sendKey,
             OttoSize.icon,
             modifier = Modifier
                 .clickable(enabled = ready, role = Role.Button, onClick = send)
-                .semantics { contentDescription = sendLabel },
-            enabled = ready,
+                .semantics { contentDescription = sendLabel }
+                .alpha(if (ready) 1f else OFF_KEY_ALPHA),
         )
     }
 }

@@ -33,10 +33,7 @@ private struct Thumb: View {
 
     var body: some View {
         Button(action: onPick) {
-            Punched(icon: card.icon, size: OttoSize.cardDotIcon)
-                .foregroundStyle(picked ? OttoColors.onInk : OttoColors.ink)
-                .frame(width: OttoSize.cardDot, height: OttoSize.cardDot)
-                .background(picked ? OttoColors.ink : OttoColors.card, in: Circle())
+            KeyDisc(icon: card.icon, on: picked, size: OttoSize.cardDot, iconSize: OttoSize.cardDotIcon)
                 .frame(width: OttoSize.touch, height: OttoSize.touch)
                 .contentShape(Rectangle())
         }
