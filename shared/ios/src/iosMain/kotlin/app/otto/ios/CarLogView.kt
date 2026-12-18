@@ -12,7 +12,7 @@ import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-class CodeSightingView internal constructor(val code: String, val firstSeenSeconds: Double, val lastSeenSeconds: Double)
+class CodeSightingView internal constructor(val code: String, val meaning: String?, val lastSeenSeconds: Double)
 
 class ServiceEntryView internal constructor(val item: String, val done: DoneView, val distance: Int?, val symbol: String)
 
@@ -23,7 +23,7 @@ class DoneOnView internal constructor(val year: Int, val month: Int, val day: In
 class DoneAboutView internal constructor(val roughlySeconds: Double) : DoneView()
 
 internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
-    CodeSightingView(it.code.value, epochSeconds(it.firstSeen), epochSeconds(it.lastSeen))
+    CodeSightingView(it.code.value, meaningOf(it.code), epochSeconds(it.lastSeen))
 }
 
 internal fun maintenanceView(car: SavedCar, units: Units): List<ServiceEntryView> = car.logbook().map { row ->

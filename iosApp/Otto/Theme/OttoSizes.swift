@@ -47,7 +47,6 @@ enum OttoSize {
     static let foundRow: CGFloat = 56
     static let lamp: CGFloat = 10
     static let statusIcon: CGFloat = 30
-    static let healthIcon: CGFloat = 36
     static let carHealthIcon: CGFloat = 18
     static let segmented: CGFloat = 48
     static let segmentedInset: CGFloat = 4

@@ -6,6 +6,7 @@ import app.otto.garage.activeCodes
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.obd.SaeCodeMeanings
 
@@ -31,8 +32,10 @@ private fun codesView(reads: CarScan): CodesView {
 private fun codeRowView(active: ActiveCode): CodeRowView = CodeRowView(
     code = active.code.value,
     kinds = active.kinds.sortedBy { it.ordinal }.map { it.name },
-    meaning = when (val known = SaeCodeMeanings.of(active.code)) {
-        is CodeMeaning.Known -> known.text
-        CodeMeaning.Unknown -> null
-    },
+    meaning = meaningOf(active.code),
 )
+
+internal fun meaningOf(code: DtcCode): String? = when (val known = SaeCodeMeanings.of(code)) {
+    is CodeMeaning.Known -> known.text
+    CodeMeaning.Unknown -> null
+}

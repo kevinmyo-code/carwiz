@@ -18,12 +18,15 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | --- | --- | --- |
 | Home | Switchboard | Switchboard |
 | Call | Switchboard | Switchboard |
-| Car, Maintenance, and the logbook screens | Cluster layout | Cluster layout |
+| Car | Switchboard | Switchboard |
+| Maintenance and the logbook screens | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
+
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built. The Maintenance screen and the logbook screens of CP3 wait for intervals.
 
 Change a row of this table in the pull request that rebuilds the screen.
 

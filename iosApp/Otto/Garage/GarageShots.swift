@@ -22,6 +22,7 @@ enum GarageShot {
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "car": .car(cars[0]),
+        "carnew": .car(cars[1]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
@@ -47,7 +48,6 @@ enum GarageShot {
         monitors: LastScan.Monitors(
             complete: 4,
             supported: 5,
-            lit: 5,
             rows: [
                 LastScan.MonitorRow(monitor: "Misfire", ready: true),
                 LastScan.MonitorRow(monitor: "FuelSystem", ready: true),
@@ -59,7 +59,7 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", firstSeen: scanned.addingTimeInterval(-86_400 * 12), lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
         GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], source: nil),
     ]
 
@@ -76,7 +76,7 @@ enum GarageShot {
             scanned: scanned,
             activeCodes: 0,
             codesRead: true,
-            monitors: LastScan.Monitors(complete: 5, supported: 5, lit: 7, rows: [])
+            monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
         ),
         history: [],
         maintenance: [],
