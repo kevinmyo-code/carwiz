@@ -295,6 +295,26 @@ class GeminiStreamRelayTest < RelayTestCase
     assert_equal "HEAD", @gemini.requests.pop(timeout: 5).method
   end
 
+  test "warm up keeps a spare connection to Gemini, so a call that runs beside another skips the handshake" do
+    token = register
+
+    assert_equal "204", relay(Net::HTTP::Head, "/gemini/", headers(token)).code
+
+    assert eventually { @gemini.connections == 2 }
+  end
+
+  test "a call that has to open its own connection to Gemini logs how long that took" do
+    token = register
+    answer(event("hi"))
+
+    log = capture_log do |io|
+      relay(Net::HTTP::Post, stream_path(TEXT_MODEL), headers(token), BODY)
+      eventually { io.string.include?("gemini_relay") }
+    end
+
+    assert_match(/gemini_relay leg=model .*connect_ms=\d+ .*upstream_ms=\d+/, log)
+  end
+
   test "a warm up counts no daily turn" do
     token = register
 

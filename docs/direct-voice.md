@@ -226,14 +226,14 @@ AWS does not document the value format of the `bedrock-mantle:Model` condition. 
 
 ## Time it before the first call
 
-`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10, and the run needs Kevin's approval first. `--gemini` also times Gemini on AI Studio. It does not time Gemini on Vertex AI.
+`tools/bench/direct_voice/run.py` times every part of the phone-direct voice from the laptop, on open connections. The parts are Ink-2 and Gemini Live for speech to text, Gemma on Bedrock and Gemini on Vertex AI for the model, and Sonic and Gemini text to speech on Vertex AI for the voice. It then ranks all eight mixes by the sum of their medians. Twenty rounds cost about $0.50, and the run needs Kevin's approval first.
 
 ```sh
-pip install websockets aws-bedrock-token-generator
-AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10 --confirm-spend
+pip install websockets aws-bedrock-token-generator google-auth requests
+AWS_PROFILE=carwiz GOOGLE_APPLICATION_CREDENTIALS=path/to/vertex-key.json python tools/bench/direct_voice/run.py --rounds 20 --confirm-spend
 ```
 
-Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, so this works before the backend is deployed. The raw numbers go to `build/direct_voice_bench.json`.
+Put the Cartesia and Gemini keys on `CARTESIA_API_KEY=` and `GEMINI_API_KEY=` lines in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, and the Vertex service account key file signs the Vertex calls. The raw numbers go to `build/direct_voice_bench.json`.
 
 ## Read a call's log
 
