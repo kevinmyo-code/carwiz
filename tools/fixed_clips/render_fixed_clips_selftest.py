@@ -55,10 +55,13 @@ def workspace() -> tuple[Path, Path, Path]:
     return folder, props, root
 
 
-def run(argv, folder, voice, styles_file=render.STYLES) -> tuple[int, str]:
+def run(argv, folder, voice, styles_file=render.STYLES, approved=True) -> tuple[int, str]:
     out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        code = render.main(argv, voices={"gemini": lambda: render.gemini_voice(folder, styles_file=styles_file, speak=voice)})
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            code = render.main(argv + (["--confirm-spend"] if approved else []), voices={"gemini": lambda: render.gemini_voice(folder, styles_file=styles_file, speak=voice)})
+        except SystemExit as e:
+            code = e.code
     return code, out.getvalue()
 
 
@@ -133,6 +136,17 @@ def check_cap_stops_before_any_request(fail):
     code, out = run(["--cap-usd", "0.00001", "--properties", str(props)], folder, voice)
     if code != 2 or voice.calls or "over the cap" not in out:
         fail(f"the cap did not stop the run first (exit {code}, {len(voice.calls)} requests)")
+
+
+def check_no_request_without_the_spend_flag(fail):
+    folder, props, _ = workspace()
+    voice = Voice()
+    code, out = run(["--properties", str(props)], folder, voice, approved=False)
+    if code != 2 or voice.calls or "--confirm-spend" not in out:
+        fail(f"a render without --confirm-spend was not refused first (exit {code}, {len(voice.calls)} requests)")
+    code, out = run(["--dry-run", "--properties", str(props)], folder, voice, approved=False)
+    if code != 0 or voice.calls:
+        fail(f"a dry run asked for --confirm-spend (exit {code})")
 
 
 def check_render_writes_clips_and_manifest(fail):
@@ -237,7 +251,7 @@ def run_sonic(argv, folder, sonic_folder, voice, environ=None) -> tuple[int, str
         return render.sonic_voice(sonic_folder, folder / "lines.json", speak=voice, environ=environ or {})
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        code = render.main(["--voice", "sonic", "--cap-usd", "1", *argv], voices={"sonic": sonic})
+        code = render.main(["--voice", "sonic", "--cap-usd", "1", "--confirm-spend", *argv], voices={"sonic": sonic})
     return code, out.getvalue()
 
 
@@ -335,7 +349,7 @@ def check_an_unrendered_sonic_set_gets_an_empty_manifest(fail):
 def main() -> int:
     failures = []
     checks = [check_plan_follows_lines_json, check_body_is_the_phones, check_audio_refusals, check_trim_and_wav,
-              check_key_is_read_and_never_printed, check_cap_stops_before_any_request,
+              check_key_is_read_and_never_printed, check_cap_stops_before_any_request, check_no_request_without_the_spend_flag,
               check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
               check_each_clip_is_rendered_in_its_kinds_style, check_a_style_change_marks_only_its_clips_stale,
               check_sonic_settings_are_read_from_the_kotlin_table, check_sonic_key_comes_from_the_environment_first_and_is_never_printed,

@@ -12,8 +12,8 @@ speed come from shared/cartesia, as sonic_speech.py reads them. A clip is stale 
 style changes, and a run renders it again (#197).
 
     python tools/fixed_clips/render_fixed_clips.py --dry-run     # plan and estimate; no network, no files
-    python tools/fixed_clips/render_fixed_clips.py               # render missing or stale clips
-    python tools/fixed_clips/render_fixed_clips.py --force       # render every clip again
+    python tools/fixed_clips/render_fixed_clips.py --confirm-spend           # render missing or stale clips
+    python tools/fixed_clips/render_fixed_clips.py --confirm-spend --force   # render every clip again
     python tools/fixed_clips/render_fixed_clips.py --manifest-only
     python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40
 
@@ -40,6 +40,9 @@ from typing import Callable
 import clip_audio
 import gemini_speech
 import sonic_speech
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[2]
 ASSETS = REPO / "androidApp" / "src" / "main" / "assets"
@@ -217,7 +220,11 @@ def arguments(argv: list[str], voices: dict) -> argparse.Namespace:
     ap.add_argument("--manifest-only", action="store_true", help="rewrite manifest.json from the WAVs on disk; no key, no request")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, "local.properties")),
                     help=f"the local.properties that holds the key (default ${PROPERTIES_ENV} or ./local.properties)")
-    return ap.parse_args(argv)
+    spend_approval.add_flag(ap)
+    args = ap.parse_args(argv)
+    if not (args.dry_run or args.manifest_only):
+        spend_approval.require(ap, args)
+    return args
 
 
 def main(argv: list[str], voices: dict = VOICES) -> int:

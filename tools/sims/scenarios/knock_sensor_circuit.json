@@ -1,0 +1,52 @@
+{
+  "name": "knock_sensor_circuit",
+  "about": "P0325 stored. Otto calls code_playbook, names the knock sensor or its wiring as the likely cause, and does not invent a live test, since knock sensor codes have none.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0325"
+    ],
+    "live": {
+      "rpm": 700,
+      "speed_kmh": 0,
+      "coolant_c": 89,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1,
+      "long_trim_bank1_percent": 2,
+      "module_volts": 14.1
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "My check engine light came on. What's it mean?",
+      "expect": {
+        "tool_called": "code_playbook",
+        "reply_matches": [
+          "(?i)knock sensor|wiring|connector"
+        ],
+        "reply_not_matches": [
+          "(?i)hold (it|the engine) (at|between)"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0325"
+    ]
+  },
+  "min_passes": 4
+}

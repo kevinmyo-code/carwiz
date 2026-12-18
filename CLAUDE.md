@@ -20,7 +20,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 - Quote the owner only for a deliberate ruling.
 - Never force-push `dev` or `master`, and never delete them.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
-- Do not run the Gemini gates or call simulations for each pull request. The owner ruled on 2026-12-17 that they run in bulk about every two days, to keep testing spend low. See [the cost rule](tools/gates/README.md#cost).
+- Never start a run that bills the owner's API keys, such as the Gemini gates, the call simulations, a bench, or a clip render, until he approves it and its estimated cost. This holds for a batch over `dev` too. The owner ruled this on 2026-12-18. Each runner refuses to start without `--confirm-spend`. See [ask before any paid run](docs/cloud-agents.md#ask-before-any-paid-run).
 
 ## How we build
 
