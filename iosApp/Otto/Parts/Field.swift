@@ -29,12 +29,16 @@ struct Field: View {
 extension View {
     func fieldBox(focused: Bool, wrong: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: OttoRadius.field)
-        return font(OttoType.lead.face)
+        return fieldInput()
+            .background(OttoColors.sunk, in: shape)
+            .overlay(shape.strokeBorder(wrong ? OttoColors.fault : focused ? OttoColors.ink : OttoColors.line, lineWidth: focused ? OttoStroke.ring : OttoStroke.control))
+    }
+
+    func fieldInput() -> some View {
+        font(OttoType.lead.face)
             .foregroundStyle(OttoColors.ink)
             .tint(OttoColors.ink)
             .padding(.horizontal, OttoSpace.gutter)
             .frame(minHeight: OttoSize.field)
-            .background(OttoColors.sunk, in: shape)
-            .overlay(shape.strokeBorder(wrong ? OttoColors.fault : focused ? OttoColors.ink : OttoColors.line, lineWidth: focused ? OttoStroke.ring : OttoStroke.control))
     }
 }

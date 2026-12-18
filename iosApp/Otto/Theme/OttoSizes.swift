@@ -57,7 +57,7 @@ enum OttoSize {
     static let menuPadding: CGFloat = 18
     static let callKey: CGFloat = 58
     static let callKeyIcon: CGFloat = 26
-    static let hangUpKey: CGFloat = 76
+    static let hangUpPill: CGFloat = 68
     static let hangUpIcon: CGFloat = 32
     static let sendKey: CGFloat = 56
     static let cardDot: CGFloat = 44
