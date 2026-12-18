@@ -13,6 +13,11 @@ enum AboutCarWords {
     static let fromVin = "From the VIN"
     static let rename = "Rename"
     static let renameTitle = "Rename the car"
+    static let takePhoto = "Take a photo"
+    static let choosePhoto = "Choose a photo"
+    static let removePhoto = "Remove photo"
+    static let photoNotSaved = "Couldn't save the photo. Try again."
+    static let photoNotRemoved = "Couldn't remove the photo. Try again."
 
     static let needsVin = "Scan the car, and Otto reads its VIN to look up the make, model and engine."
     static let pending = "Looking up this VIN."

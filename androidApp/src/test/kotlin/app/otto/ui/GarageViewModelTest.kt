@@ -16,11 +16,16 @@ import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.Units
 import app.otto.obd.ByteLink
+import app.otto.storage.CarPhotoFolder
 import app.otto.voice.CallMemory
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.io.path.createTempDirectory
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -48,6 +53,8 @@ class GarageViewModelTest {
     private val memory = object : CallMemory by NoCallMemory {
         override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
     }
+    private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
+    private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -61,7 +68,7 @@ class GarageViewModelTest {
             backgroundScope, NoRadio, saved, SavedHold(Text()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
         )
-        return GarageViewModel(saved, watch, memory).also { runCurrent() }
+        return GarageViewModel(saved, watch, memory, photoFolder).also { runCurrent() }
     }
 
     @Test
@@ -99,6 +106,50 @@ class GarageViewModelTest {
         assertEquals(SelectedCar.Own(added), saved.garage.value?.selected)
         viewModel.carAddedShown(added)
         assertNull(viewModel.carAdded.value)
+    }
+
+    @Test
+    fun aChosenPhotoIsSavedAndShownForItsCar() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        assertEquals(emptyMap(), viewModel.photos.value)
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        assertContentEquals(photo.bytes, assertNotNull(viewModel.photos.value[gti]).file.readBytes())
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadIsNotSavedAndSaysSo() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { error("the picked file is not an image") }
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        val shown = assertNotNull(viewModel.photoNotice.value)
+        assertEquals(CarPhotoTrouble.NotSaved, shown.trouble)
+        viewModel.photoNoticeGone(shown)
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun aRemovedPhotoIsGoneFromTheCar() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        viewModel.removePhoto(gti)
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        assertNull(photoFolder.photo(gti))
+    }
+
+    @Test
+    fun deletingACarDeletesItsPhoto() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        viewModel.delete(gti)
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        assertNull(photoFolder.photo(gti))
     }
 
     private class Text(var text: String? = null) : TextFile {

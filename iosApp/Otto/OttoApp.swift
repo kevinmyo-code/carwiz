@@ -192,6 +192,8 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    onPhoto: { garage.savePhoto($0, for: car) },
+                    onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
                         if !call.live {
                             garage.select(car)

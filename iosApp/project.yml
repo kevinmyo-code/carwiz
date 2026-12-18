@@ -60,6 +60,7 @@ targets:
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSCameraUsageDescription: Otto uses the camera when you take a photo to show him during a call.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
+        NSCameraUsageDescription: Otto uses the camera to take a photo of your car.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
         UIAppFonts:
