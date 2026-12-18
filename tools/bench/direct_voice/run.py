@@ -30,10 +30,14 @@ import json
 import os
 import re
 import statistics
+import sys
 import time
 import urllib.request
 import uuid
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[3]
 KOTLIN = REPO / "shared"
@@ -201,7 +205,9 @@ async def main() -> int:
     ap.add_argument("--region", default="us-east-2")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
     ap.add_argument("--gemini", action="store_true", help="also time the app's Gemini text model on the same question, like for like")
+    spend_approval.add_flag(ap)
     args = ap.parse_args()
+    spend_approval.require(ap, args)
 
     import websockets
 

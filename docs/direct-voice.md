@@ -74,13 +74,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 
 ### The new clips
 
-The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They are not rendered yet. Until they are, the first four play the placeholder tones and the call screen shows their words, and the reset time is left out. Render them on the laptop:
-
-```sh
-python tools/fixed_clips/render_fixed_clips.py
-```
-
-The dry run on 2026-12-18 planned 28 clips at about $0.03.
+The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They were rendered on 2026-12-18 for about $0.02.
 
 ### Render the Sonic clips
 
@@ -88,8 +82,10 @@ The direct path's clips are in Cartesia's Carl voice, at the speed and emotion `
 
 ```sh
 python tools/fixed_clips/render_fixed_clips.py --voice sonic --dry-run --cap-usd 0.40
-python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40
+python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40 --confirm-spend
 ```
+
+The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
 The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, so the default cap of $0.25 is too low. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. Commit the WAVs and `manifest.json` in `fixed_clips_sonic`. `SonicClipsAssetsTest` fails if a kind is only partly rendered.
 
@@ -219,11 +215,11 @@ AWS does not document the value format of the `bedrock-mantle:Model` condition. 
 
 ## Time it before the first call
 
-`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10. It still times Gemma on Bedrock, not Gemini on Vertex AI.
+`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10, and the run needs Kevin's approval first. `--gemini` also times Gemini on AI Studio. It does not time Gemini on Vertex AI.
 
 ```sh
 pip install websockets aws-bedrock-token-generator
-AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10
+AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10 --confirm-spend
 ```
 
 Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, so this works before the backend is deployed. The raw numbers go to `build/direct_voice_bench.json`.
