@@ -35,6 +35,12 @@ module Backend
     config.x.bedrock_region = "us-east-2"
     config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
     config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
+    config.x.google_oauth_url = "https://oauth2.googleapis.com"
+    config.x.google_iam_url = "https://iamcredentials.googleapis.com"
+    config.x.google_token_minter_key = ENV["GOOGLE_TOKEN_MINTER_KEY"].presence
+    config.x.vertex_caller_service_account = ENV["VERTEX_CALLER_SERVICE_ACCOUNT"].presence
+    config.x.vertex_project = ENV["VERTEX_PROJECT"].presence
+    config.x.vertex_region = ENV["VERTEX_REGION"].presence || "global"
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
   end
 end
