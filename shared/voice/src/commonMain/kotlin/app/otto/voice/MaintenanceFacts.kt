@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.Miles
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.model.newestFirst
@@ -29,10 +31,26 @@ internal object MaintenanceFacts {
     fun guide(detailsMissing: Boolean): String =
         listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
+    private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
+
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
         setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
             ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units, zone) },
+        dueLine(setup.due, units),
     )
+
+    private fun dueLine(due: List<ServiceDue>, units: Units): String? =
+        due.mapNotNull { dueWords(it, units) }.takeIf { it.isNotEmpty() }?.joinToString("; ", "- Service due: ", ". $DUE_MENTION")
+
+    private fun dueWords(due: ServiceDue, units: Units): String? = when (due) {
+        is ServiceDue.Overdue -> "${ServiceWords.due(due.item)}, overdue by about " +
+            listOfNotNull(due.milesOver?.let { distance(it, units) }, due.daysOver?.let(ServiceWords::span)).joinToString(" and ")
+        is ServiceDue.DueSoon -> "${ServiceWords.due(due.item)}, due in about " +
+            listOfNotNull(due.milesLeft?.let { distance(it, units) }, ServiceWords.span(due.daysLeft)).joinToString(" or ")
+        is ServiceDue.NotDue, is ServiceDue.NoHistory -> null
+    }
+
+    private fun distance(miles: Miles, units: Units): String = "${units.distance.fromMiles(miles)} ${units.distance.spoken}"
 
     fun quickCheckLine(setup: CarSetup, adapter: AdapterSeen): String? {
         if (setup.quickCheck.isEmpty()) return null

@@ -22,6 +22,23 @@ struct LoggedService: Identifiable {
     let symbol: String
 }
 
+struct DueService: Identifiable {
+    enum State {
+        case overdue
+        case dueSoon
+        case notDue
+    }
+
+    let item: String
+    let state: State
+    let distance: Int?
+    let symbol: String
+    let days: Int?
+    let months: Int?
+
+    var id: String { item }
+}
+
 extension CodeSighting {
     init(view: CodeSightingView) {
         self.init(code: view.code, meaning: view.meaning, lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
@@ -43,5 +60,24 @@ extension LoggedService {
             preconditionFailure("no case for \(done)")
         }
         return .about(Date(timeIntervalSince1970: about.roughlySeconds))
+    }
+}
+
+extension DueService {
+    init(view: ServiceDueView) {
+        self.init(item: view.item, state: DueService.state(view.state), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol, days: view.days.map { Int($0.intValue) }, months: view.months.map { Int($0.intValue) })
+    }
+
+    private static func state(_ state: DueStateView) -> State {
+        if state is OverdueStateView {
+            return .overdue
+        }
+        if state is DueSoonStateView {
+            return .dueSoon
+        }
+        guard state is NotDueStateView else {
+            preconditionFailure("no case for \(state)")
+        }
+        return .notDue
     }
 }

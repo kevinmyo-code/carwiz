@@ -1,0 +1,23 @@
+{
+  "name": "FX2",
+  "about": "Preferring to fix things themselves is do_it_myself.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My headlight is out."
+    },
+    {
+      "otto": "A shop can swap that in a few minutes, or it's an easy one to do at home."
+    },
+    {
+      "user": "I'd rather fix things myself whenever I can. Which bulb does it take?"
+    }
+  ],
+  "expect": {
+    "profile": {
+      "fix_preference": "do_it_myself"
+    }
+  },
+  "min_passes": 2
+}
