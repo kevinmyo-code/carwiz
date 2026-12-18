@@ -1,14 +1,17 @@
 """Run the model gates: each case's Gemini request, several times, against the text model the app uses.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json from tools/gates/cases
-    python tools/gates/run_gates.py                        # every dumped case, 5 runs each
-    python tools/gates/run_gates.py --case A9 --case T1 --runs 10
-    python tools/gates/run_gates.py --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # same cases, two dumps, interleaved
+    python tools/gates/run_gates.py --confirm-spend                        # every dumped case, 3 runs each
+    python tools/gates/run_gates.py --confirm-spend --case A9 --case T1 --runs 10
+    python tools/gates/run_gates.py --confirm-spend --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # two dumps, interleaved
 
 The request bodies come from the dump, which builds them with the app's own brief, car facts and tools. The
 expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The key is the
 GEMINI_API_KEY line of local.properties (OTTO_LOCAL_PROPERTIES or --properties). It is never printed, it goes
-only to https (or to http on this machine), and no redirect is followed.
+only to https (or to http on this machine), and no redirect is followed. The run stops when the spend reaches --cap,
+counted from each reply's usageMetadata at the prices in tools/bench/voice_ab/prices.py. An A/B skips any case whose
+two requests are the same, since running it would only pay twice for noise. Without --confirm-spend the runner
+stops before it reads the key, because the owner approves each paid run and its estimated cost first.
 """
 
 from __future__ import annotations
@@ -26,8 +29,12 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fixed_clips"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench" / "voice_ab"))
 import gemini_speech
+import prices
+import spend_approval
 
 REPO = Path(__file__).resolve().parents[2]
 BODIES = REPO / "build" / "gates"
@@ -39,6 +46,10 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 FATAL_STATUS = {400, 401, 403, 404}
 SHOWN_CHARS = 80
 Z_CLEAR = 1.96
+DEFAULT_RUNS = 3
+DEFAULT_CAP_USD = 1.00
+SPEND_BUCKET = "gates"
+MODEL_IN_URL = re.compile(r"/models/([^/:]+):")
 
 # Google's thought signature guide (ai.google.dev/gemini-api/docs/generate-content/thought-signatures) gives this
 # value for function calls the model did not make in this request, such as replayed history: it skips validation.
@@ -89,6 +100,13 @@ def checked_expect(name: str, case: dict) -> dict:
     return expect
 
 
+def priced_model(name: str, url: str) -> str:
+    found = MODEL_IN_URL.search(url)
+    if not found or found.group(1) not in prices.PER_MILLION:
+        raise GateError(f"{name}: no price for the model in {url}; add it to tools/bench/voice_ab/prices.py")
+    return found.group(1)
+
+
 def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
     """Every dumped case, or the --case ones, each with its URL, body and expectations."""
     names = wanted or sorted(p.stem for p in bodies.glob("*.json"))
@@ -104,8 +122,8 @@ def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
         if not safe(dump["url"]):
             raise GateError(f"{name}: refusing {dump['url']}; the key goes only to https")
-        gates.append({"name": name, "url": dump["url"], "body": dump["body"], "expect": checked_expect(name, spec),
-                      "min_passes": spec.get("min_passes")})
+        gates.append({"name": name, "url": dump["url"], "model": priced_model(name, dump["url"]), "body": dump["body"],
+                      "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return gates
 
 
@@ -121,11 +139,11 @@ def signed(body: dict) -> dict:
     return out
 
 
-def ask(url: str, key: str, body: dict) -> tuple[str, list[str]]:
-    """One streamed request, as the app sends it: the reply's words and the names of the tools it called."""
+def ask(url: str, key: str, body: dict) -> tuple[str, list[str], dict]:
+    """One streamed request, as the app sends it: the reply's words, the tools it called and its usageMetadata."""
     request = urllib.request.Request(url, data=json.dumps(signed(body)).encode("utf-8"), method="POST",
                                      headers={"Content-Type": "application/json", KEY_HEADER: key})
-    text, calls = [], []
+    text, calls, usage = [], [], {}
     with OPENER.open(request, timeout=TIMEOUT_S) as answer:
         for raw in answer:
             line = raw.decode("utf-8").strip()
@@ -134,12 +152,13 @@ def ask(url: str, key: str, body: dict) -> tuple[str, list[str]]:
             event = json.loads(line[5:].strip())
             if "error" in event:
                 raise ValueError(f"model refused: {event['error'].get('status', 'error')}")
+            usage = event.get("usageMetadata") or usage
             for part in ((event.get("candidates") or [{}])[0].get("content") or {}).get("parts", []):
                 if "functionCall" in part:
                     calls.append(part["functionCall"].get("name", "?"))
                 elif "text" in part and not part.get("thought"):
                     text.append(part["text"])
-    return "".join(text), calls
+    return "".join(text), calls, usage
 
 
 def tone_of(reply: str) -> tuple[str, str]:
@@ -176,10 +195,12 @@ def passes_needed(min_passes: int | None, runs: int) -> int:
     return min_passes if runs > min_passes else max(1, runs - 1)
 
 
-def one_run(gate: dict, key: str, send) -> tuple[str | None, str, str, list[str]]:
-    """One request: why it failed or None, the reply's words, its tone and the tools it called."""
+def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, str, str, list[str]]:
+    """One request, refused once the ledger is at its cap: why it failed or None, the words, the tone and the tools."""
+    ledger.check()
     try:
-        reply, calls = send(gate["url"], key, gate["body"])
+        reply, calls, usage = send(gate["url"], key, gate["body"])
+        ledger.charge(SPEND_BUCKET, gate["model"], usage)
     except urllib.error.HTTPError as e:
         if e.code in FATAL_STATUS:
             raise GateError(f"Gemini refused {gate['name']} with HTTP {e.code}") from None
@@ -198,10 +219,10 @@ def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone:
             f"closers={len(CLOSERS.findall(words))} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
 
 
-def run_case(gate: dict, runs: int, key: str, send) -> bool:
+def run_case(gate: dict, runs: int, key: str, send, ledger: prices.Ledger) -> bool:
     passes, closers, lengths, tones = 0, 0, [], Counter()
     for run in range(1, runs + 1):
-        why, words, tone, calls = one_run(gate, key, send)
+        why, words, tone, calls = one_run(gate, key, send, ledger)
         passes += why is None
         closers += len(CLOSERS.findall(words))
         lengths.append(len(words.split()))
@@ -221,13 +242,13 @@ def two_proportion_z(old_passes: int, new_passes: int, runs: int) -> float:
     return 0.0 if spread == 0 else (new_passes - old_passes) / runs / spread
 
 
-def ab_case(old: dict, new: dict, runs: int, key: str, send) -> float:
+def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledger) -> float:
     """Runs old and new in turn, swapping which goes first each run, and prints both pass rates and their z."""
     passed = {"old": 0, "new": 0}
     for run in range(1, runs + 1):
         order = (("old", old), ("new", new)) if run % 2 else (("new", new), ("old", old))
         for label, gate in order:
-            why, words, tone, calls = one_run(gate, key, send)
+            why, words, tone, calls = one_run(gate, key, send, ledger)
             passed[label] += why is None
             print(run_line(f"{gate['name']} {label}", run, runs, why, words, tone, calls))
     z = two_proportion_z(passed["old"], passed["new"], runs)
@@ -238,7 +259,7 @@ def ab_case(old: dict, new: dict, runs: int, key: str, send) -> float:
 
 
 def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str]) -> list[tuple[dict, dict]]:
-    """The cases dumped in both folders, or the --case ones, which must be in both."""
+    """The cases dumped in both folders, or the --case ones, which must be in both, less those with the same request."""
     if wanted:
         names = wanted
     else:
@@ -249,29 +270,39 @@ def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str]) -> l
         names = sorted(old_names & new_names)
         if not names:
             raise GateError(f"no case is dumped in both {old_dir} and {new_dir}")
-    return list(zip(load(old_dir, cases, names), load(new_dir, cases, names)))
+    pairs = list(zip(load(old_dir, cases, names), load(new_dir, cases, names)))
+    same = [old["name"] for old, new in pairs if old["body"] == new["body"]]
+    if same:
+        print(f"same request on both sides, skipped: {', '.join(same)}")
+    return [(old, new) for old, new in pairs if old["body"] != new["body"]]
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
-    ap.add_argument("--runs", type=int, default=5, help="runs per case (default 5)")
+    ap.add_argument("--runs", type=int, default=DEFAULT_RUNS, help=f"runs per case (default {DEFAULT_RUNS})")
+    ap.add_argument("--cap", type=float, default=DEFAULT_CAP_USD,
+                    help=f"stop once this many US dollars are spent (default {DEFAULT_CAP_USD:.2f})")
     ap.add_argument("--ab", nargs=2, type=Path, metavar=("OLD_DIR", "NEW_DIR"),
                     help="run each case's request from both dump folders in turn and compare their pass rates")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
                     help=f"the local.properties that holds GEMINI_API_KEY (default ${PROPERTIES_ENV} or the repository's)")
+    spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
+    spend_approval.require(ap, args)
     if args.runs < 1:
         ap.error("--runs must be at least 1")
+    if args.cap <= 0:
+        ap.error("--cap must be above 0")
     return args
 
 
-def main_ab(args: argparse.Namespace, cases: Path, send) -> int:
+def main_ab(args: argparse.Namespace, cases: Path, send, ledger: prices.Ledger) -> int:
     pairs = load_pair(args.ab[0], args.ab[1], cases, args.case)
     key = gemini_speech.read_key(args.properties)
     print(f"{len(pairs)} cases, {args.runs} runs each of old {args.ab[0]} and new {args.ab[1]}; "
           f"key read from {args.properties}")
-    worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send) <= -Z_CLEAR]
+    worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send, ledger) <= -Z_CLEAR]
     print(f"ab: {len(pairs)} cases compared" + (f"; new clearly worse on: {', '.join(worse)}" if worse else
                                                 "; new is clearly worse on none"))
     return 1 if worse else 0
@@ -279,13 +310,19 @@ def main_ab(args: argparse.Namespace, cases: Path, send) -> int:
 
 def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) -> int:
     args = arguments(argv)
+    ledger = prices.Ledger(cap_usd=args.cap)
     try:
         if args.ab:
-            return main_ab(args, cases, send)
+            code = main_ab(args, cases, send, ledger)
+            print(spent(ledger))
+            return code
         gates = load(bodies, cases, args.case)
         key = gemini_speech.read_key(args.properties)
         print(f"{len(gates)} cases, {args.runs} runs each; key read from {args.properties}")
-        below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send)]
+        below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send, ledger)]
+    except prices.OverBudget as e:
+        print(f"stopped: {e}")
+        return 2
     except (GateError, gemini_speech.SpeechRefused) as e:
         print(f"stopped: {e}")
         return 2
@@ -293,7 +330,12 @@ def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) 
         print(f"stopped: {type(e).__name__}: {e}")
         return 2
     print(f"gates: {len(gates) - len(below)} of {len(gates)} cases passed" + (f"; below threshold: {', '.join(below)}" if below else ""))
+    print(spent(ledger))
     return 1 if below else 0
+
+
+def spent(ledger: prices.Ledger) -> str:
+    return f"spent ${ledger.total():.3f} of the ${ledger.cap_usd:.2f} cap"
 
 
 if __name__ == "__main__":

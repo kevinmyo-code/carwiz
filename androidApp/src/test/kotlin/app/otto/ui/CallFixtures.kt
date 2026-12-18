@@ -16,6 +16,7 @@ import app.otto.voice.GuestReads
 import app.otto.voice.id
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoCodeClears
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
@@ -85,8 +86,9 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     Units.UsCustomary,
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },
-    tests = { CallRead.NoAdapter },
+    tests = { _, _ -> CallRead.NoAdapter },
     now = { Instant.DISTANT_PAST },
     { TimeZone.UTC },
     ownCar = { car.id },
+    clearing = NoCodeClears,
 )

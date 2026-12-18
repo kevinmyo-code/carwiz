@@ -15,7 +15,7 @@ Kevin chose on 2026-12-16 to build Google and Apple sign-in now, instead of at C
 | 1 | The name on the phone, and Otto asks for it. Done in this pull request. | Nothing. |
 | 2 | Backend: a `users` table with the provider, the provider's subject id, the name, and the email when the provider gives one. `POST /v1/sign_in` checks a Google or Apple identity token, finds or makes the user, and links the install to it. `GET` and `PATCH /v1/profile` read and change the name. `DELETE /v1/account` erases the user and unlinks the installs. | Kevin's client ids. |
 | 3 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 2. |
-| 4 | Android: Google sign-in with Credential Manager, an Account row in Settings with the name, sign out, and Delete my account. | Step 3, and a UI spec in `design/cluster.md` that Kevin approves. |
+| 4 | Android: Google sign-in with Credential Manager, an Account row in Settings with the name, sign out, and Delete my account. | Step 3, and a UI spec in `design/switchboard.md` that Kevin approves. |
 | 5 | iPhone: Sign in with Apple and Google sign-in, with the same Settings rows. Ships with step 4, by the parity rule. | Step 3, and the Apple Developer Program. |
 | 6 | The privacy policy names the account data, and what Delete my account erases. | Steps 2 to 5. |
 
@@ -23,7 +23,7 @@ Sign-in stays optional. A user who never signs in keeps today's app, with the na
 
 ## What only Kevin can set up
 
-- **Google Cloud.** In the Gemini key's Cloud project, or a new one, set up the OAuth consent screen. Then create three OAuth client ids: a Web client, whose id the backend checks as the token's audience; an Android client, with the package id and the SHA-1 of the debug and release signing keys; and an iOS client, with the bundle id. The package id is still the placeholder `app.otto`, so the Android client must be made again after the package id decision.
+- **Google Cloud.** In the Gemini key's Cloud project, or a new one, set up the OAuth consent screen. Then create three OAuth client ids: a Web client, whose id the backend checks as the token's audience; an Android client, with the package id and the SHA-1 of the debug and release signing keys; and an iOS client, with the bundle id.
 - **Apple.** Sign in with Apple needs a paid Apple Developer Program membership, which is US$99 a year. It is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8.
 - **The backend.** Each client id goes in the backend's settings as a network secret or an environment variable, never in the repository.
 

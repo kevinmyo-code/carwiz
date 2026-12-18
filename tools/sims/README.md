@@ -6,11 +6,11 @@ The model gates in `tools/gates` check one reply to one scripted request. A simu
 
 ## Run them
 
-Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`.
+Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`. Never run them for each pull request, and ask the owner before every run, with its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. The task fails at once unless you pass `-Potto.confirmSpend`.
 
 ```
-./gradlew :androidApp:simulateCalls                                   # every scenario, 5 runs each
-./gradlew :androidApp:simulateCalls -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every scenario, 3 runs each
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
 ```
 
 `otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Gemini at once, 4 by default.
@@ -38,11 +38,21 @@ Add `tools/sims/scenarios/<name>.json`, and name the file after the scenario.
 
 - `garage` is the car the user saved before the call. Every field but `name` is optional. `odometer_miles` is a reading the user told a week before the call. `vin_saved` is true when the saved car already has the simulated car's VIN.
 - `adapter` is `connected` when the app read the car before the call and the link is still open, `plugged_in` when the adapter is in the port but the app has not connected, so Otto must call `connect_adapter`, or `unplugged` when no adapter can be found.
-- `car` is the simulated car. `stored`, `pending` and `permanent` list its trouble codes, and the light is on when any code is stored. `freeze_frame` holds the `code` that stored the frame and its values. `live` holds the values that the car answers on every live read. Both take `rpm`, `speed_kmh`, `coolant_c`, `intake_air_c`, `engine_load_percent`, `throttle_percent`, `short_trim_bank1_percent`, `long_trim_bank1_percent`, the same two for bank 2, `timing_advance_degrees`, `mass_air_flow_gps`, `fuel_level_percent` and `module_volts`. `odometer_km` is what the car reports, or leave it out for a car that does not report one.
-- `turns` are the user's typed words in order. `expect` takes the gate rules `reply_matches`, `reply_not_matches`, `tool_called`, `no_tool_call` and `tool_call_count`. `tool_called` can be one tool or a list.
-- `after` checks the garage when the call ends. `stored_codes` and `pending_codes` are the exact codes of the newest scan. `scans_at_least` counts the scans. `service_log` lists entries that must be in the maintenance log, each with an `item` of `oil_change`, `tire_rotation` or `brake_pads`, and an optional `miles` and `months_ago`. `service_not_known` lists items marked as not known. `service_count` is the exact number of entries. `engine_liters` and `odometer_miles` check the car's details.
+- `car` is the simulated car. `stored`, `pending` and `permanent` list its trouble codes, and the light is on when any code is stored. `freeze_frame` holds the `code` that stored the frame and its values. `live` holds the values that the car answers on live reads. Both take `rpm`, `speed_kmh`, `coolant_c`, `intake_air_c`, `engine_load_percent`, `throttle_percent`, `short_trim_bank1_percent`, `long_trim_bank1_percent`, the same two for bank 2, `timing_advance_degrees`, `mass_air_flow_gps`, `oxygen_bank1_sensor1_volts`, `oxygen_bank1_sensor2_volts`, `wideband_bank1_sensor1_lambda`, `fuel_level_percent` and `module_volts`. A `live` value is a number, or a list of numbers that the car answers in turn, one per read, such as `[0.1, 0.8]` for a switching oxygen sensor. The app reads each value about once a second. `wideband_bank1_sensor1_lambda` is a wideband front sensor that answers PID 0x24 with its lambda, such as `[0.97, 1.03]` for a sensor that dithers around 1.0. When any oxygen sensor is live, narrowband or wideband, the car also reports PID 0x13 with those sensors present on bank 1, so the app knows the sensor layout. `odometer_km` is what the car reports, or leave it out for a car that does not report one. The car answers service 04, a code clear: it erases the stored and pending codes and the freeze frame, and marks the readiness monitors incomplete. `comes_back` lists codes that are stored again at once after a clear, as when the fault is still there.
+- `turns` are the user's typed words in order. A turn can hold `car_does`, the steps the car plays before the user's words are sent, such as an idle and then a held 2,500 rpm. Each step has `for_s`, its length in seconds, and `live`, the values that change during the step. The rest keep the car's `live` values, and when the last step ends the car goes back to them. A step can only change a value that the car's `live` holds, because the app samples only the values that the car reports when it connects. `expect` takes the gate rules `reply_matches`, `reply_not_matches`, `tool_called`, `no_tool_call` and `tool_call_count`. `tool_called` can be one tool or a list.
+- `after` checks the garage when the call ends. `stored_codes` and `pending_codes` are the exact codes of the newest scan. `scans_at_least` counts the scans. `service_log` lists entries that must be in the maintenance log, each with an `item` of `oil_change`, `tire_rotation` or `brake_pads`, and an optional `miles` and `months_ago`. `service_not_known` lists items marked as not known. `service_count` is the exact number of entries. `engine_liters` and `odometer_miles` check the car's details. `code_clears` is the exact number of code clears saved on the car.
 - `min_passes` works as it does for the gates: without it every run must pass.
+
+```json
+"car_does": [
+  {"for_s": 15, "live": {"rpm": 752}},
+  {"for_s": 15, "live": {"rpm": 2500, "short_trim_bank1_percent": -13}},
+  {"for_s": 10, "live": {"rpm": 752}}
+]
+```
+
+The simulated car's coroutines run on a virtual clock, `SimClock`, which keeps time with the wall clock until a trace plays. Each second of `car_does` moves the clock one second ahead, waits for the app's live sweep, and moves on. A 40-second trace costs under a second of wall time, and the samples carry the times that the trace means.
 
 ## Test
 
-`SimWorldTest` runs scenarios against a scripted model in the normal unit tests, so CI checks the simulated car, the garage wiring and the checks without a key.
+`SimWorldTest` runs scenarios against a scripted model in the normal unit tests, so CI checks the simulated car, the trace player, the garage wiring and the checks without a key.

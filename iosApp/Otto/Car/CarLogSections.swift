@@ -4,13 +4,19 @@ struct HistorySection: View {
     let history: [CodeSighting]
 
     var body: some View {
-        TitledSection(title: "History") {
-            ForEach(history) { sighting in
-                LogRow {
-                    OttoText(sighting.code, .code)
-                    OttoText("First seen \(CarLogWords.ago(sighting.firstSeen)), last seen \(CarLogWords.ago(sighting.lastSeen))", .small, color: OttoColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+        Block(head: "History", spacing: 0) {
+            ForEach(Array(history.enumerated()), id: \.element.id) { index, sighting in
+                LogRow(ruled: index > 0) {
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        HStack(alignment: .firstTextBaseline) {
+                            OttoText(sighting.code, .code)
+                            Spacer(minLength: OttoSpace.near)
+                            OttoText(CarLogWords.day(sighting.lastSeen), .small, color: OttoColors.muted)
+                                .accessibilityLabel("Last seen \(CarLogWords.day(sighting.lastSeen))")
+                        }
+                        OttoText(sighting.meaning ?? CodesWords.unknownMeaning, .body, color: OttoColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
@@ -21,20 +27,21 @@ struct MaintenanceSection: View {
     let log: [LoggedService]
 
     var body: some View {
-        TitledSection(title: "Maintenance") {
+        Block(head: "Maintenance", spacing: 0) {
             if log.isEmpty {
                 OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, OttoSpace.tight)
             }
-            ForEach(log) { entry in
-                LogRow {
+            ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
+                LogRow(ruled: index > 0) {
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
                         OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
                         OttoText(CarLogWords.item(entry.item), .heading)
                     }
                     Spacer(minLength: OttoSpace.near)
                     if let distance = entry.distance {
-                        OttoText("\(distance.formatted(.number.grouping(.automatic))) \(entry.symbol)", .code)
+                        OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
                     }
                 }
             }
@@ -43,11 +50,14 @@ struct MaintenanceSection: View {
 }
 
 private struct LogRow<Content: View>: View {
+    let ruled: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             HStack(spacing: OttoSpace.row) {
                 content
             }
@@ -58,17 +68,17 @@ private struct LogRow<Content: View>: View {
 }
 
 enum CarLogWords {
-    static func ago(_ date: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
+    static func day(_ date: Date) -> String {
+        date.formatted(date: .abbreviated, time: .omitted)
     }
 
     static func done(_ done: LoggedService.Done) -> String {
         switch done {
-        case let .on(day):
-            guard let date = Calendar.current.date(from: day) else {
-                preconditionFailure("no date for \(day)")
+        case let .on(parts):
+            guard let date = Calendar.current.date(from: parts) else {
+                preconditionFailure("no date for \(parts)")
             }
-            return date.formatted(date: .abbreviated, time: .omitted)
+            return day(date)
         case let .about(roughly):
             return "About \(roughly.formatted(.dateTime.month(.abbreviated).year()))"
         }
@@ -85,5 +95,8 @@ enum CarLogWords {
         "OilChange": "Oil change",
         "TireRotation": "Tire rotation",
         "BrakePads": "Brake pads",
+        "CodesCleared": "Codes cleared",
+        "CodesCameBack": "Codes cleared, some came back",
+        "ClearUnconfirmed": "Codes clear sent, not confirmed",
     ]
 }

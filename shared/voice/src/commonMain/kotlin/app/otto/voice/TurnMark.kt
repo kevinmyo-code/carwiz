@@ -23,6 +23,8 @@ sealed interface TurnMark {
 
     data class SpeculationStart(val afterTurnEnd: Duration, val chars: Int) : TurnMark
 
+    data class SpeculationOnPause(val afterLastWord: Duration, val chars: Int) : TurnMark
+
     data class SpeculationKept(val saved: Duration) : TurnMark
 
     data class SpeculationDiscarded(val loss: SpeculationLoss) : TurnMark
@@ -86,7 +88,17 @@ sealed interface TurnMark {
 
     data class FillerSkipped(val reason: FillerSkip) : TurnMark
 
+    data class AckPlayed(val kind: ClipKind, val afterLastWord: Duration?) : TurnMark
+
     data class ApologyPlayed(val reason: ApologyReason) : TurnMark
+
+    data object AskedStillThere : TurnMark
+
+    data class ModelRewarmed(val quiet: Duration, val took: Duration) : TurnMark
+
+    data class ModelRewarmFailed(val quiet: Duration, val cause: String) : TurnMark
+
+    data class SaidGoodbye(val goodbye: Goodbye) : TurnMark
 
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 

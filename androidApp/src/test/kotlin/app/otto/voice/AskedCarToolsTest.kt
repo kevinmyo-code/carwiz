@@ -49,10 +49,11 @@ class AskedCarToolsTest {
         units,
         TimeSource.Monotonic,
         frame = { within -> frame.also { asked += within } },
-        tests = { within -> tests.also { asked += within } },
+        tests = { within, _ -> tests.also { asked += within } },
         now = { Instant.DISTANT_PAST },
         { TimeZone.UTC },
         ownCar = { null },
+        clearing = NoCodeClears,
     )
 
     private val frame = FreezeFrame.Stored(

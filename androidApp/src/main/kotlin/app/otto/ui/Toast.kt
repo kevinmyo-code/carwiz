@@ -28,13 +28,16 @@ fun Toast(text: String, key: Any, shownFor: Duration, onGone: () -> Unit, modifi
     Text(
         text,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(start = OttoSpace.gutter, end = OttoSpace.gutter, bottom = OttoSpace.section)
-            .background(OttoTheme.colors.ink, OttoTheme.shapes.button)
-            .padding(OttoSpace.gutter)
+            .toastPlace()
+            .padding(horizontal = OttoSpace.block, vertical = OttoSpace.gutter)
             .semantics { liveRegion = LiveRegionMode.Polite },
         style = OttoTheme.type.strong,
         color = OttoTheme.colors.onInk,
         textAlign = TextAlign.Center,
     )
 }
+
+@Composable
+fun Modifier.toastPlace(): Modifier = fillMaxWidth()
+    .padding(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section)
+    .background(OttoTheme.colors.ink, OttoTheme.shapes.tile)

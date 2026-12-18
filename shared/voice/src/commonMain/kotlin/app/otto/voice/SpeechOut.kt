@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.Duration
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.Flow
 
 interface SpeechOut {
@@ -16,11 +17,20 @@ interface SpeechOut {
 
     suspend fun warmUp()
 
-    suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit = {}, guard: ToneGuard = ToneGuard(), asker: TurnAsker = TurnAsker.User, onAudio: () -> Unit)
+    suspend fun speak(
+        reply: Flow<ReplyText>,
+        onSpoken: (SpokenSentence) -> Unit = {},
+        guard: ToneGuard = ToneGuard(),
+        asker: TurnAsker = TurnAsker.User,
+        heard: Deferred<String>? = null,
+        onAudio: () -> Unit,
+    )
 
     fun apologise(asker: TurnAsker)
 
-    fun limitReached(): OttoLine
+    fun stillThere(): OttoLine
+
+    fun goodbye(goodbye: Goodbye): List<OttoLine>
 
     suspend fun finishPlaying()
 

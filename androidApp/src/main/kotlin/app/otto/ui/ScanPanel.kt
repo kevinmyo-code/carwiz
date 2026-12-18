@@ -1,6 +1,6 @@
 package app.otto.ui
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,6 @@ import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import app.otto.voice.AdapterPicks
 
@@ -34,17 +33,16 @@ data class ScanActions(
 
 @Composable
 fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modifier) {
-    Section(modifier) {
-        SectionTitle(stringResource(R.string.scan_title))
+    Block(modifier, head = stringResource(R.string.scan_title)) {
         when (state) {
             ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> {
                 Muted(stringResource(R.string.scan_idle))
-                MainButton(stringResource(R.string.scan), actions.onStart, Modifier.fillMaxWidth())
+                MainButton(stringResource(R.string.scan), actions.onStart)
             }
             is ScanState.Searching -> Searching(state.adapters, actions)
             is ScanState.ReadingCar -> {
                 Muted(stringResource(R.string.scan_reading, state.adapter.label))
-                CallMeter(MeterMotion.Thinking)
+                CallMeter(MeterMotion.Thinking, MeterSurface.Page)
             }
             is ScanState.Failed -> Failed(state.problem, actions)
         }
@@ -54,7 +52,7 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
 @Composable
 private fun Searching(adapters: List<NearbyAdapter>, actions: ScanActions) {
     Muted(stringResource(R.string.scan_searching))
-    CallMeter(MeterMotion.Thinking)
+    CallMeter(MeterMotion.Thinking, MeterSurface.Page)
     adapters.forEach { adapter -> AdapterRow(adapter, onClick = { actions.onPick(adapter) }) }
     QuietButton(stringResource(R.string.close), actions.onDismiss)
 }
@@ -65,7 +63,7 @@ private fun AdapterRow(adapter: NearbyAdapter, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = OttoSize.menuRow)
-            .border(OttoStroke.control, OttoTheme.colors.line, OttoTheme.shapes.field)
+            .background(OttoTheme.colors.sunk, OttoTheme.shapes.field)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.tight),
         verticalAlignment = Alignment.CenterVertically,

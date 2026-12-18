@@ -42,7 +42,11 @@ enum AboutCarWords {
     static let odometerLabel = "Odometer"
 
     static func odometer(_ reading: AboutCar.Odometer) -> String {
-        "\(reading.distance.formatted(.number.grouping(.automatic))) \(reading.symbol)"
+        "\(distance(reading.distance)) \(reading.symbol)"
+    }
+
+    static func distance(_ distance: Int) -> String {
+        distance.formatted(.number.grouping(.automatic))
     }
 
     static func read(_ reading: AboutCar.Odometer) -> String {
@@ -60,7 +64,7 @@ enum AboutCarWords {
         }
     }
 
-    private static func fuel(_ key: String) -> String {
+    static func fuel(_ key: String) -> String {
         guard let name = fuels[key] else {
             assertionFailure("no words for the fuel \(key)")
             return key

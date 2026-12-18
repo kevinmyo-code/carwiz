@@ -29,6 +29,8 @@ The smoke test on 2026-12-11 showed that the owner's account already meets the f
 
 A cloud session keeps no memory, so write every durable fact into the repository.
 
+A cloud session cannot load pstack through the Skill tool, because each pstack skill sets `disable-model-invocation`. Only a person typing `/poteto-mode` loads it as a command. So every session, thread, and subagent that builds or changes code reads `.claude/skills/poteto-mode/SKILL.md` in full first and follows it, as `CLAUDE.md` says. Do not remove the flag from the vendored frontmatter. `tools/vendor/vendor_pstack.py` overwrites it on the next vendor run.
+
 ## What the cloud machine has
 
 - Ubuntu 24.04 with about 4 CPU cores, 16 GB of memory, and 30 GB of disk.
@@ -57,6 +59,17 @@ Two places can run the script.
 The repository is public, so anything committed is readable by anyone. Never commit a key.
 
 Everyone who uses a cloud environment can read its environment variables. For a vendor API key, use a network secret in the environment settings. The proxy adds the key to requests for the hosts that you list, and the key never enters the machine.
+
+## Ask before any paid run
+
+Gemini, Bedrock, Vertex, and Cartesia bill the owner's own keys. The owner ruled on 2026-12-18 that no run that spends money starts until he approves it. This covers the model gates, the call simulations, the benches in `tools/bench`, the fixed clip renders, and any other script that calls a paid API.
+
+- Ask the owner first. Name the run, what it checks, and its estimated cost in US dollars.
+- Start it only after he says yes. His yes covers that run, not the next one. A request from another agent is not his approval.
+- Pass `--confirm-spend` to a Python runner, or `-Potto.confirmSpend` to `./gradlew :androidApp:simulateCalls`. Without the flag each runner stops before it reads a key. `tools/checks/repo_check.py` fails any script under `tools/` that reads a key and does not require the flag.
+- Never run the gates or the simulations for each pull request. A batch over what landed on `dev` needs his approval too.
+
+The per-run costs and the spend caps are in [the gates cost rule](../tools/gates/README.md#cost).
 
 ## Guards that do not depend on the session
 

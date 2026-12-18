@@ -53,7 +53,7 @@ internal fun materialColors(colors: OttoColors, dark: Boolean): ColorScheme {
         onBackground = colors.ink,
         surface = colors.card,
         onSurface = colors.ink,
-        surfaceVariant = colors.card,
+        surfaceVariant = colors.sunk,
         onSurfaceVariant = colors.muted,
         surfaceContainerLowest = colors.card,
         surfaceContainerLow = colors.card,

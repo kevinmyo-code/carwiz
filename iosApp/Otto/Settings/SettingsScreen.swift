@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -7,36 +8,57 @@ struct SettingsScreen: View {
     let onPastCalls: () -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
+    let directVoice: Bool?
+    let onDirectVoice: (Bool) -> Void
+    let directBrain: DirectBrain
+    let onDirectBrain: (DirectBrain) -> Void
     let onOpenMemory: () -> Void
     let onBack: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar(title: "Settings", onBack: onBack)
+            TopBar(onBack: onBack) {
+                Spacer(minLength: 0)
+            }
+            ScreenTitle("Settings")
             ScrollView {
-                PastCallsRow(last: lastCall, onOpen: onPastCalls)
-                    .padding(.top, OttoSpace.near)
-                VStack(spacing: OttoSpace.section) {
-                    TitledSection(title: "Appearance") {
-                        VStack(spacing: 0) {
-                            ForEach(Appearance.allCases) { option in
-                                AppearanceRow(option: option, selected: option == appearance, onClick: { onChoose(option) })
+                VStack(spacing: OttoSpace.apart) {
+                    Block {
+                        PastCallsRow(last: lastCall, onOpen: onPastCalls)
+                    }
+                    Block(head: "Appearance", spacing: 0) {
+                        ForEach(Array(Appearance.allCases.enumerated()), id: \.element.id) { index, option in
+                            OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
+                        }
+                    }
+                    if let directVoice {
+                        Block(head: "Calls", spacing: 0) {
+                            SwitchRow(
+                                title: "Test voice: Cartesia from this phone",
+                                help: "Otto hears and speaks through Cartesia and thinks with the brain you pick, all called from this phone. A test for faster replies. Starts with your next call.",
+                                on: directVoice,
+                                onChange: onDirectVoice
+                            )
+                            if directVoice {
+                                ForEach(BrainOption.all) { option in
+                                    OptionRow(title: option.name, line: option.about, on: option.brain == directBrain, ruled: true) { onDirectBrain(option.brain) }
+                                }
                             }
                         }
                     }
-                    TitledSection(title: "Your data") {
+                    Block(head: "Your data", spacing: 0) {
                         SwitchRow(
                             title: "Remember between calls",
                             help: "Otto keeps short notes from your calls on this phone and uses them in your next calls.",
                             on: remembers,
                             onChange: onRemembers
                         )
-                        SecondButton(text: "What Otto remembers", action: onOpenMemory)
+                        MemoryOpenRow(onOpen: onOpenMemory)
                     }
                 }
-                .padding(.horizontal, OttoSpace.gutter)
-                .padding(.top, OttoSpace.section)
-                .padding(.bottom, OttoSpace.gutter)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.near)
+                .padding(.bottom, OttoSpace.section)
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
@@ -58,39 +80,34 @@ private struct PastCallsRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Punched(icon: .next)
+            Punched(icon: .next, size: OttoSize.chevron)
                 .foregroundStyle(OttoColors.muted)
         }
     }
 }
 
-private struct AppearanceRow: View {
-    let option: Appearance
-    let selected: Bool
-    let onClick: () -> Void
+private struct MemoryOpenRow: View {
+    let onOpen: () -> Void
 
     var body: some View {
-        Button(action: onClick) {
-            VStack(spacing: 0) {
-                Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
-                HStack(spacing: OttoSpace.row) {
-                    VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                        OttoText(option.name, .heading)
-                        OttoText(option.about, .small, color: OttoColors.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if selected {
-                        Punched(icon: .check)
-                            .foregroundStyle(OttoColors.ink)
-                    }
-                }
-                .padding(.vertical, OttoSpace.row)
-                .frame(minHeight: OttoSize.switchRow)
-            }
-            .contentShape(Rectangle())
+        ListRow(ruled: true, action: onOpen) {
+            OttoText("What Otto remembers", .heading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Punched(icon: .next, size: OttoSize.chevron)
+                .foregroundStyle(OttoColors.muted)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
+}
+
+private struct BrainOption: Identifiable {
+    let brain: DirectBrain
+    let name: String
+    let about: String
+
+    var id: String { brain.saved }
+
+    static let all = [
+        BrainOption(brain: DirectBrain.gemmaonbedrock, name: "Gemma on Bedrock", about: "Gemma 4 31B on Amazon Bedrock"),
+        BrainOption(brain: DirectBrain.geminionvertex, name: "Gemini on Vertex", about: "Gemini 3.5 Flash Lite on Google Vertex AI"),
+    ]
 }

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -21,6 +22,8 @@ class FakeSpeechOut(
     val apologisedAtMs = mutableListOf<Long>()
     val apologisedTo = mutableListOf<TurnAsker>()
     val askers = mutableListOf<TurnAsker>()
+    val goodbyes = mutableListOf<Goodbye>()
+    val heards = mutableListOf<Deferred<String>?>()
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
@@ -48,11 +51,17 @@ class FakeSpeechOut(
         onStart(Duration.ZERO)
     }
 
-    override suspend fun warmUp() = Unit
+    var warmUps = 0
+        private set
 
-    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, onAudio: () -> Unit) {
+    override suspend fun warmUp() {
+        warmUps++
+    }
+
+    override suspend fun speak(reply: Flow<ReplyText>, onSpoken: (SpokenSentence) -> Unit, guard: ToneGuard, asker: TurnAsker, heard: Deferred<String>?, onAudio: () -> Unit) {
         speakStartedAtMs += clock.nowMs
         askers += asker
+        heards += heard
         if (speakStartedAtMs.lastIndex in failingSpeaks) throw VendorTimeout(VendorWait.TextToSpeechFirstAudio)
         reply.collect {
             spoken += it.words
@@ -69,7 +78,12 @@ class FakeSpeechOut(
         apologisedTo += asker
     }
 
-    override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
+    override fun stillThere(): OttoLine = OttoLine.Recorded(stillThere)
+
+    override fun goodbye(goodbye: Goodbye): List<OttoLine> {
+        goodbyes += goodbye
+        return listOf(OttoLine.Recorded(if (goodbye == Goodbye.DailyLimit) limitLine else Clip("goodbye_${goodbye.wire}", "Goodbye, ${goodbye.wire}.")))
+    }
 
     override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
@@ -83,6 +97,7 @@ class FakeSpeechOut(
         val pickup = Clip("pickup_1", "Otto here!")
         val intro = Clip("intro_1", SpokenGreetings.INTRODUCTION)
         val limitLine = Clip("limitreached_1", "Sorry, you've reached today's limit.")
+        val stillThere = Clip("still_there_1", "Still there?")
         private const val PICKUP_CLIP_MS = 800L
     }
 }

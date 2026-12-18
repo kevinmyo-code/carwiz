@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class FixedLinesTest {
-    private val lines = FixedClips.lines { File("src/main/assets/${FixedClips.FOLDER}/$it").readBytes() }
+    private val lines = FixedClips.lines { File("src/main/assets/${ClipSet.Gemini.path(it)}").readBytes() }
     private val speechRequest = Json.parseToJsonElement(File("../shared/gemini/speech-request.json").readText()).jsonObject
     private val toneStyles = Json.parseToJsonElement(File("../shared/gemini/tone-styles.json").readText()).jsonObject
 
@@ -25,6 +25,11 @@ class FixedLinesTest {
     @Test
     fun theSpokenIntroductionIsTheIntroductionLine() {
         assertEquals(listOf(SpokenGreetings.INTRODUCTION), lines.words(ClipKind.Intro))
+    }
+
+    @Test
+    fun theResetTimeLinesAreEveryHourThePhoneCanSay() {
+        assertEquals(ResetHour.all.map { it.words }, lines.words(ClipKind.ResetTime))
     }
 
     @Test
@@ -47,7 +52,9 @@ class FixedLinesTest {
 
     @Test
     fun theGreetingsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
-        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Intro to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+        val advisor = listOf(ClipKind.Pickup, ClipKind.Intro, ClipKind.Filler, ClipKind.Ack, ClipKind.QuestionAck, ClipKind.StillThere, ClipKind.IdleGoodbye, ClipKind.WrapUp)
+        val sorry = listOf(ClipKind.Apology, ClipKind.AppTurnApology, ClipKind.LimitReached, ClipKind.OutOfMinutes, ClipKind.ResetTime)
+        val tones = advisor.associateWith { Tone.Advisor } + sorry.associateWith { Tone.Sorry }
         assertEquals(tones, lines.tones)
     }
 

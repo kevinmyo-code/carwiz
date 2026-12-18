@@ -16,8 +16,8 @@ struct RenameSheet: View {
         Sheet(title: AboutCarWords.renameTitle, onDismiss: onDismiss) {
             Field(label: "Name", text: $name)
         } buttons: {
-            SecondButton(text: "Cancel", action: onDismiss)
-            MainButton(text: "Save", enabled: !trimmed.isEmpty) { onRename(trimmed) }
+            TonalButton(text: "Cancel", action: onDismiss)
+            SolidButton(text: "Save", enabled: !trimmed.isEmpty) { onRename(trimmed) }
         }
     }
 }

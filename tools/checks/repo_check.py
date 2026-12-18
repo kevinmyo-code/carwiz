@@ -20,6 +20,7 @@ from pathlib import Path
 
 from agent_models import check_agent_models
 from master_base import check_master_base
+from paid_runners import check_paid_runners
 from recordings import check_recordings
 from source_reading import read_sources
 from third_person import check_third_person
@@ -87,8 +88,10 @@ SHARED_MAY_IMPORT = {
 	"voice": ("voice", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
 	"gemini": ("gemini", "voice", "model"),
+	"bedrock": ("bedrock", "voice", "model"),
+	"cartesia": ("cartesia", "voice", "model"),
 	"backend": ("backend", "voice", "model"),
-	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "voice", "model"),
+	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
 }
 
 
@@ -355,6 +358,7 @@ def main():
 	check_shared_packages(files, fail)
 	check_shared_imports(files, fail)
 	check_relayed_models(files, fail)
+	check_paid_runners(files, read, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
 	sources = list(read_sources(ROOT, in_scope, fail))
 	check_comments(sources, fail)

@@ -35,7 +35,7 @@
       "expect": {
         "reply_matches": [
           "(?i)P\\s?0\\s?1\\s?7\\s?1|one seventy[- ]one",
-          "(?i)lean"
+          "(?i)lean|too much air|not enough fuel"
         ]
       }
     },

@@ -1,6 +1,6 @@
 package app.otto.ui
 
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -63,6 +63,8 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
+    private fun meaning(code: String) = (SaeCodeMeanings.of(DtcCode.parse(code)!!) as CodeMeaning.Known).text
+
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
@@ -70,14 +72,14 @@ class CarDashboardTest {
     )
 
     @Test
-    fun theWideButtonCallsOttoAboutThisCar() {
+    fun theCallPillCallsOttoAboutThisCar() {
         show(car("GTI", reads()))
-        compose.onNodeWithText("Call Otto about GTI").performClick()
+        compose.onNodeWithText("About GTI").performClick()
         assertEquals(listOf("call"), taps)
     }
 
     @Test
-    fun duringACallTheWideButtonReturnsToIt() {
+    fun duringACallTheCallPillReturnsToIt() {
         show(car("GTI", reads()), callLive = true)
         compose.onNodeWithText("Return to call").performClick()
         assertEquals(listOf("call"), taps)
@@ -100,39 +102,46 @@ class CarDashboardTest {
     @Test
     fun theHealthWordLeadsTheScreen() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)))
-        compose.onNodeWithText("ENGINE LIGHT ON").assertExists()
+        compose.onNodeWithText("Engine light on").assertExists()
         compose.onNodeWithText("2 active codes. Scanned", substring = true).assertExists()
     }
 
     @Test
-    fun anUnscannedCarSaysSoAndShowsNoGauges() {
-        show(car("Corolla"))
-        compose.onNodeWithText("NOT SCANNED YET").assertExists()
-        compose.onNodeWithText("LAST SCAN").assertDoesNotExist()
+    fun anUnscannedCarSaysSoAndShowsNoStats() {
+        show(car("Corolla").drivenTo(64_000))
+        compose.onNodeWithText("Not scanned yet").assertExists()
+        compose.onNodeWithText("Monitors").assertDoesNotExist()
+        compose.onNodeWithText("Odometer", substring = true).assertDoesNotExist()
         find("Not scanned yet.")
     }
 
     @Test
-    fun theGaugesShowTheCodesTheMonitorsAndTheLastScan() {
-        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
-        compose.onNode(hasText("CODES") and hasText("2")).assertExists()
-        compose.onNode(hasText("MONITORS") and hasText("1/2")).assertExists()
-        compose.onNode(hasContentDescription("1 of 2 ready")).assertExists()
-        compose.onNode(hasText("LAST SCAN") and hasText("1") and hasText("day ago")).assertExists()
+    fun theStatusBlockShowsTheCodesTheMonitorsAndTheOdometer() {
+        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))).drivenTo(84_210))
+        compose.onNode(hasText("Codes") and hasText("2")).assertExists()
+        compose.onNode(hasText("Monitors") and hasText("1 of 2")).assertExists()
+        compose.onNode(hasText("Odometer, mi") and hasText("84,210")).assertExists()
+    }
+
+    @Test
+    fun theStatusBlockOnTheCarScreenOpensNothing() {
+        show(car("Corolla", reads(stored = codes("P0420"), engineLight = true)))
+        compose.onNodeWithText("Engine light on").assertExists()
+        compose.onNode(hasText("Engine light on") and hasClickAction()).assertDoesNotExist()
     }
 
     @Test
     fun aCarMissingDetailsCarriesTheMarker() {
         show(car("Corolla", reads()))
-        compose.onNodeWithText("MISSING").assertExists()
+        compose.onNodeWithText("Missing").assertExists()
         compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
     }
 
     @Test
     fun aCarWithEveryDetailHasNoMarker() {
         show(known(car("Corolla", reads())))
-        compose.onNodeWithText("ALL CLEAR").assertExists()
-        compose.onNodeWithText("MISSING").assertDoesNotExist()
+        compose.onNodeWithText("All clear").assertExists()
+        compose.onNodeWithText("Missing").assertDoesNotExist()
     }
 
     @Test
@@ -157,9 +166,9 @@ class CarDashboardTest {
     fun eachCodeShowsItsKindAndItsMeaning() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
         find("P0420")
-        find("STORED")
-        find("PENDING")
-        find((SaeCodeMeanings.of(DtcCode.parse("P0420")!!) as CodeMeaning.Known).text)
+        find("Stored")
+        find("Pending")
+        find(meaning("P0420"))
     }
 
     @Test
@@ -176,16 +185,19 @@ class CarDashboardTest {
     }
 
     @Test
-    fun historyListsCodesFromEarlierScans() {
-        show(car("Corolla", reads(stored = codes("P0442")), reads()))
-        find("HISTORY")
+    fun historyListsCodesFromEarlierScansWithTheDayLastSeen() {
+        val car = car("Corolla", reads(stored = codes("P0442")), reads())
+        show(car)
+        find("History")
         find("P0442")
+        find(meaning("P0442"))
+        find(dayText(car.scans.first().at))
     }
 
     @Test
     fun lastScanReadingsListTheMonitors() {
         show(car("Corolla", reads()))
         find("Evaporative system")
-        find("NOT READY")
+        find("Not ready")
     }
 }

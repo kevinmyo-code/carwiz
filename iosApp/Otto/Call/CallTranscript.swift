@@ -8,17 +8,17 @@ struct CallTranscript: View {
             VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                 ForEach(lines) { line in
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(line.fromOtto ? "Otto" : "You", .label, color: OttoColors.muted)
+                        OttoText(line.fromOtto ? "Otto" : "You", .label, color: OttoColors.onCall)
                         if line.fromOtto {
-                            OttoText(line.text, .speech)
+                            OttoText(line.text, .speech, color: OttoColors.onCall)
                         } else {
-                            OttoText(line.text, .lead, color: OttoColors.muted)
+                            OttoText(line.text, .lead, color: OttoColors.onCall)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.section)
             .padding(.vertical, OttoSpace.near)
         }
         .defaultScrollAnchor(.bottom)

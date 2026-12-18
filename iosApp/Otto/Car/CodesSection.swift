@@ -4,10 +4,10 @@ struct CodesSection: View {
     let codes: CarCodes?
 
     var body: some View {
-        TitledSection(title: "Codes") {
+        Block(head: "Codes", spacing: 0) {
             if let codes {
-                ForEach(codes.rows) { row in
-                    CodeRow(row: row)
+                ForEach(Array(codes.rows.enumerated()), id: \.element.id) { index, row in
+                    CodeRow(row: row, ruled: index > 0)
                 }
                 if codes.noCodes {
                     Quiet(text: "No codes.")
@@ -44,21 +44,24 @@ enum CodesWords {
 
 private struct CodeRow: View {
     let row: CarCodes.Row
+    let ruled: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             VStack(alignment: .leading, spacing: OttoSpace.tight) {
                 HStack {
                     OttoText(row.code, .code)
                     Spacer()
                     HStack(spacing: OttoSpace.tight) {
                         ForEach(row.kinds, id: \.self) { kind in
-                            Tag(text: CodesWords.tag(kind), fault: kind != .pending)
+                            Chip(text: CodesWords.tag(kind), tone: kind == .pending ? .neutral : .alert)
                         }
                     }
                 }
-                OttoText(row.meaning ?? CodesWords.unknownMeaning, .strong)
+                OttoText(row.meaning ?? CodesWords.unknownMeaning, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,5 +77,6 @@ private struct Quiet: View {
     var body: some View {
         OttoText(text, .small, color: OttoColors.muted)
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, OttoSpace.tight)
     }
 }

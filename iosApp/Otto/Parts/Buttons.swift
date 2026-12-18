@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct MainButton: View {
+struct SolidButton: View {
     let text: String
     var wide = true
     var enabled = true
@@ -8,45 +8,37 @@ struct MainButton: View {
 
     var body: some View {
         Button(action: action) {
-            OttoText(text, .button, color: OttoColors.onInk)
-                .padding(.horizontal, OttoSize.buttonPadding)
-                .frame(maxWidth: wide ? .infinity : nil, minHeight: OttoSize.button)
-                .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.control))
+            PillLabel(text: text, wide: wide, ink: enabled ? OttoColors.onInk : OttoColors.line, fill: enabled ? OttoColors.ink : OttoColors.sunk)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .opacity(enabled ? 1 : OttoButtonLook.offOpacity)
     }
 }
 
-struct SecondButton: View {
+struct TonalButton: View {
     let text: String
     var wide = true
     var enabled = true
     let action: () -> Void
+    @Environment(\.ottoSurface) private var surface
 
     var body: some View {
         Button(action: action) {
-            OttoText(text, .button)
-                .padding(.horizontal, OttoSize.buttonPadding)
-                .frame(maxWidth: wide ? .infinity : nil, minHeight: OttoSize.button)
-                .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
-                .contentShape(Rectangle())
+            PillLabel(text: text, wide: wide, ink: enabled ? OttoColors.ink : OttoColors.line, fill: enabled ? surface.control : OttoColors.sunk)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .opacity(enabled ? 1 : OttoButtonLook.offOpacity)
     }
 }
 
-struct QuietButton: View {
+struct TextButton: View {
     let text: String
     var color: Color = OttoColors.ink
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            OttoText(text, .strong, color: color)
+            OttoText(text, .button, color: color)
                 .underline(color: color)
                 .padding(.horizontal, OttoSpace.row)
                 .frame(minHeight: OttoSize.touch)
@@ -56,22 +48,19 @@ struct QuietButton: View {
     }
 }
 
-struct CallButton: View {
+private struct PillLabel: View {
     let text: String
-    let action: () -> Void
+    let wide: Bool
+    let ink: Color
+    let fill: Color
+    @Environment(\.footButtons) private var foot
 
     var body: some View {
-        Button(action: action) {
-            OttoText(text, .button, color: OttoColors.onCall)
-                .lineLimit(1)
-                .padding(.horizontal, OttoSize.buttonPadding)
-                .frame(maxWidth: .infinity, minHeight: OttoSize.wideCall)
-                .background(OttoColors.call, in: RoundedRectangle(cornerRadius: OttoRadius.control))
-        }
-        .buttonStyle(.plain)
+        OttoText(text, .button, color: ink)
+            .lineLimit(1)
+            .padding(.horizontal, OttoSize.buttonPadding)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: foot ? OttoSize.footButton : OttoSize.button)
+            .background(fill, in: Capsule())
+            .contentShape(Capsule())
     }
-}
-
-private enum OttoButtonLook {
-    static let offOpacity = 0.38
 }

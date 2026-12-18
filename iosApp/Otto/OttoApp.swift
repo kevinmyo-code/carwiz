@@ -8,6 +8,7 @@ struct OttoApp: App {
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
     @StateObject private var pastCalls: PastCallsModel
+    @StateObject private var voice: VoiceChoiceModel
     private let phone: OttoPhone
 
     init() {
@@ -17,6 +18,7 @@ struct OttoApp: App {
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
+        _voice = StateObject(wrappedValue: VoiceChoiceModel(phone: phone))
     }
 
     var body: some Scene {
@@ -26,6 +28,7 @@ struct OttoApp: App {
                 .environmentObject(memory)
                 .environmentObject(garage)
                 .environmentObject(pastCalls)
+                .environmentObject(voice)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)
@@ -54,8 +57,9 @@ struct RootView: View {
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
+    @EnvironmentObject private var voice: VoiceChoiceModel
     @State private var screen = AppScreen.home
-    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.followSystem.rawValue
+    @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -69,7 +73,7 @@ struct RootView: View {
     }
 
     private var appearance: Appearance {
-        Appearance(rawValue: appearanceKey) ?? .followSystem
+        Appearance(rawValue: appearanceKey) ?? .light
     }
 
     private func choose(_ chosen: Appearance) {
@@ -81,11 +85,11 @@ struct RootView: View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
-            CallScreen(shown: fixed, time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
+            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(appearance: .followSystem, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .light, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: true, onDirectVoice: { _ in }, directBrain: DirectBrain.gemmaonbedrock, onDirectBrain: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -93,6 +97,7 @@ struct RootView: View {
         } else if call.onCallScreen {
             CallScreen(
                 shown: call.shown ?? CallShown.ringing,
+                car: callCar,
                 time: nil,
                 startedAt: call.startedAt,
                 demoVoice: call.demoVoice,
@@ -121,24 +126,36 @@ struct RootView: View {
     private var appScreen: some View {
         switch screen {
         case .home:
-            HomeScreen(
-                garage: garage.shown,
-                callLive: call.live,
-                dark: scheme == .dark,
-                onToggleDark: { choose(scheme == .dark ? .light : .dark) },
-                onCall: call.call,
-                onPick: { car in
-                    guard !call.live else { return }
-                    garage.select(car)
-                },
-                onAnotherCar: {
-                    guard !call.live else { return }
-                    garage.selectAnotherCar()
-                },
-                onGarage: { screen = .garage },
-                onOpenCar: { screen = .car($0.id) },
-                onSettings: { screen = .settings }
-            )
+            if firstRun {
+                FirstRunScreen(
+                    callLive: call.live,
+                    onCall: call.call,
+                    onChat: call.chat,
+                    onGarage: { screen = .garage },
+                    onSettings: { screen = .settings }
+                )
+                .onAppear(perform: voice.homeShown)
+            } else {
+                HomeScreen(
+                    garage: garage.shown,
+                    callLive: call.live,
+                    dark: scheme == .dark,
+                    onToggleDark: { choose(scheme == .dark ? .light : .dark) },
+                    onCall: call.call,
+                    onPick: { car in
+                        guard !call.live else { return }
+                        garage.select(car)
+                    },
+                    onAnotherCar: {
+                        guard !call.live else { return }
+                        garage.selectAnotherCar()
+                    },
+                    onGarage: { screen = .garage },
+                    onOpenCar: { screen = .car($0.id) },
+                    onSettings: { screen = .settings }
+                )
+                .onAppear(perform: voice.homeShown)
+            }
         case .garage:
             garageScreen
         case let .car(id):
@@ -163,11 +180,9 @@ struct RootView: View {
             }
         case .addCar:
             AddCarScreen(
-                vinReadable: garage.vinReadable,
-                onSave: { name, vin in
-                    garage.add(name: name, vin: vin)
-                    screen = .garage
-                },
+                distanceSymbol: garage.distanceSymbol,
+                wrongFields: garage.wrongFields,
+                onAdd: { screen = .car(garage.addByHand($0)) },
                 onBack: { screen = .garage }
             )
         case .settings:
@@ -178,6 +193,10 @@ struct RootView: View {
                 onPastCalls: { screen = .pastCalls },
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
+                directVoice: voice.offered ? voice.direct : nil,
+                onDirectVoice: voice.choose,
+                directBrain: voice.brain,
+                onDirectBrain: voice.pick,
                 onOpenMemory: { screen = .memory },
                 onBack: { screen = .home }
             )
@@ -215,6 +234,14 @@ struct RootView: View {
         }
     }
 
+    private var firstRun: Bool {
+        guard garage.shown.loaded, garage.shown.cars.isEmpty else { return false }
+        if case .another = garage.shown.home {
+            return false
+        }
+        return true
+    }
+
     private var garageScreen: some View {
         GarageScreen(
             shown: garage.shown,
@@ -234,6 +261,17 @@ struct RootView: View {
             onDisconnect: garage.disconnect,
             onBack: { screen = .home }
         )
+    }
+
+    private var callCar: String? {
+        switch garage.shown.home {
+        case let .own(car):
+            return car.name
+        case .another:
+            return GarageWords.anotherCar
+        case .none:
+            return nil
+        }
     }
 
     private var scanActions: ScanActions {

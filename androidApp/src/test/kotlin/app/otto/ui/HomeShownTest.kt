@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import app.otto.garage.LinkState
+import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.PastCalls
@@ -71,6 +72,7 @@ class HomeShownTest {
     private fun Home(callLive: Boolean, onShown: () -> Unit) = HomeScreen(
         cars = emptyList(),
         car = HomeCar.Own(car("Daily driver", reads())),
+        units = Units.UsCustomary,
         callLive = callLive,
         look = HomeLook(dark = false, onToggleDark = {}),
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),

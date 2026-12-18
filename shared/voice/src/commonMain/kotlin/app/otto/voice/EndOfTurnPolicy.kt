@@ -1,10 +1,12 @@
 package app.otto.voice
 
-internal class EndOfTurnPolicy {
+internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { false }) {
     sealed interface Action {
         data class StartActivity(val onsetWindows: Int) : Action
 
         data class RequestCheck(val checkId: Int) : Action
+
+        data class Paused(val silenceMs: Int) : Action
 
         data class EndActivity(val reason: TurnEndReason, val silenceMs: Int) : Action
     }
@@ -25,6 +27,7 @@ internal class EndOfTurnPolicy {
     private var inFlight: Int? = null
 
     val inActivity: Boolean get() = phase == Phase.Speaking || phase == Phase.Silence
+    val speaking: Boolean get() = phase == Phase.Speaking
 
     fun onWindow(prob: Float): List<Action> = when (phase) {
         Phase.Idle -> if (prob >= START_PROB) {
@@ -91,7 +94,7 @@ internal class EndOfTurnPolicy {
         val done = score >= THRESHOLD
         val beforeBase = silenceMs < BASE_MS
         return when {
-            done && beforeBase && (first || hold) -> finish(clear = first && score >= EARLY_THRESHOLD)
+            done && beforeBase && (first || hold) -> finish(clear = first && clearlyDone(score))
             first && !done && beforeBase -> {
                 hold = true
                 listOf(request())
@@ -134,6 +137,7 @@ internal class EndOfTurnPolicy {
         if (hold && before < BASE_MS && silenceMs >= BASE_MS) extendedThisTurn = true
         val out = mutableListOf<Action>()
         if (crossedGate(before)) out += request()
+        if (before < QUIET_MS && silenceMs >= QUIET_MS) out += Action.Paused(silenceMs)
         silenceEnd()?.let { out += end(it) }
         return out
     }
@@ -148,6 +152,9 @@ internal class EndOfTurnPolicy {
         finishAtMs = at
         return if (silenceMs >= at) end(finishReason(at)) else emptyList()
     }
+
+    private fun clearlyDone(score: Float): Boolean =
+        score >= EARLY_THRESHOLD || score >= EARLY_THRESHOLD_WORDS && speechMs >= SHORT_SPEECH_MS && wordsFinished()
 
     private fun finishReason(at: Int) = when {
         at > FINISHED_MS -> TurnEndReason.Short
@@ -205,6 +212,8 @@ internal class EndOfTurnPolicy {
         const val CAP_MS = 2_500
         const val THRESHOLD = 0.5f
         const val EARLY_THRESHOLD = 0.95f
+        const val EARLY_THRESHOLD_WORDS = 0.80f
+        const val QUIET_MS = 300
         const val EARLY_MS = 300
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800

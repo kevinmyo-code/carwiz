@@ -3,7 +3,6 @@ package app.otto.ios
 import app.otto.garage.MonitorCount
 import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
-import app.otto.garage.litTicks
 import app.otto.garage.monitorCount
 import app.otto.obd.CarScan
 import app.otto.obd.MonitorState
@@ -15,8 +14,6 @@ class LastScanView internal constructor(val scannedSeconds: Double, val activeCo
 class MonitorsView internal constructor(private val count: MonitorCount, val rows: List<MonitorRowView>) {
     val complete: Int get() = count.complete
     val supported: Int get() = count.supported
-
-    fun lit(ticks: Int): Int = count.litTicks(ticks)
 }
 
 class MonitorRowView internal constructor(val monitor: String, val ready: Boolean)

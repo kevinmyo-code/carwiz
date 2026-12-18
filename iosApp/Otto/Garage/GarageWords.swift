@@ -7,6 +7,10 @@ struct ProblemText {
 }
 
 enum GarageWords {
+    static let title = "My garage"
+    static let anotherCar = "Another car"
+    static let anotherCarLine = "Not in your garage. Otto saves nothing about it."
+
     static func health(_ health: GarageShown.Health) -> String {
         switch health {
         case .notScanned:

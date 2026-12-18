@@ -75,6 +75,10 @@ internal object BriefSections {
             "which include misfire counts per cylinder. Both are read when the call starts. Say what they mean, such as which cylinder misfires, whether a test passed easily or " +
             "barely, or that the code set on a cold engine at idle."
 
+    private val CODE_PLAYBOOK =
+        "When the user asks what causes a trouble code or how to fix it, call ${OttoTool.CodePlaybook.toolName} " +
+            "for the app's checked causes, fix, cost, and guided test."
+
     private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
 
     private const val DRIVING =
@@ -122,10 +126,13 @@ internal object BriefSections {
     private val FEEDBACK =
         "When the user asks to send the team a suggestion or a problem with the app, call ${OttoTool.SendFeedback.toolName} at once and say nothing first."
 
+    private val CLEAR_CODES = "When the user asks to clear the codes, call ${OttoTool.ClearCodes.toolName} at once and say nothing first."
+
     private val GUEST_CAR =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
-            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. When they want their own car again, call " +
-            "${OttoTool.UseGarageCar.toolName}."
+            "${OttoTool.UseAnotherCar.toolName} at once with what they said about it."
+
+    private val GARAGE_CAR = "When they want their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
     private val ADAPTER_BUYING =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
@@ -141,6 +148,10 @@ internal object BriefSections {
             "Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
             "never offer a link or a deal."
 
+    private val ADAPTER_PICKS =
+        "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never " +
+            "offer a link or a deal."
+
     private val ADAPTER_SETUP =
         "To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
             "not in its table, say you are not sure of the exact spot, then give your best guess for that car with a hedge, " +
@@ -150,8 +161,7 @@ internal object BriefSections {
             "read found, and never say it is connected unless ${OttoTool.ConnectAdapter.toolName} says the first read worked. " +
             "If it stops, give the next step it names. If it says it is still trying, say so in a few words and call it " +
             "again. Do the setup only while the car is parked: if the user is driving, offer to do it once they have " +
-            "stopped. When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the " +
-            "user asks. Without an adapter, still help from what the user describes, and say what you cannot see without it."
+            "stopped. Without an adapter, still help from what the user describes, and say what you cannot see without it."
 
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
@@ -159,6 +169,20 @@ internal object BriefSections {
         is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty()
         is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
     }
+
+    private fun connectedNow(state: BriefState): Boolean = state.adapter is AdapterSeen.ConnectedNow
+
+    private fun adapterNeverSeen(state: BriefState): Boolean = when (state.adapter) {
+        AdapterSeen.Never, AdapterSeen.Unknown -> true
+        AdapterSeen.Before, is AdapterSeen.ConnectedNow -> false
+    }
+
+    private fun liveReadable(state: BriefState): Boolean = connectedNow(state) || state.car is CarSnapshot.Guest
+
+    private fun carReadable(state: BriefState): Boolean = liveReadable(state) || state.car is CarSnapshot.Scanned
+
+    private fun savedFrameUsable(state: BriefState): Boolean =
+        !connectedNow(state) && (state.car as? CarSnapshot.Scanned)?.savedFrame != null
 
     val all: List<BriefSection> = listOf(
         BriefSection.always("persona", PERSONA),
@@ -172,24 +196,28 @@ internal object BriefSections {
         BriefSection.always("photo", PHOTO),
         BriefSection.always("weak-points", WEAK_POINTS),
         BriefSection.always("modifications", MODIFICATIONS),
-        BriefSection.always("live-data", LIVE_DATA),
-        BriefSection.always("freeze-frame", FREEZE_FRAME),
-        BriefSection.always("saved-frame", SavedFrameFacts.RULE),
+        BriefSection("live-data", ::liveReadable) { LIVE_DATA },
+        BriefSection("freeze-frame", ::carReadable) { FREEZE_FRAME },
+        BriefSection.always("code-playbook", CODE_PLAYBOOK),
+        BriefSection("saved-frame", ::savedFrameUsable) { SavedFrameFacts.RULE },
         BriefSection("units", { true }) {
             "Give distances in ${it.units.distance.spoken}, speeds in ${it.units.speed.spoken}, and temperatures in ${it.units.temperature.spoken}."
         },
         BriefSection.always("no-live-data", NO_LIVE_DATA),
         BriefSection.always("driving", DRIVING),
-        BriefSection.always("watch-drive", WATCH_DRIVE),
-        BriefSection.always("limits", LIMITS),
+        BriefSection("watch-drive", ::liveReadable) { WATCH_DRIVE },
+        BriefSection("limits", ::carReadable) { LIMITS },
         BriefSection.always("known-issues", KnownIssuesGuide.TEXT),
         BriefSection.always("save-reply", SAVE_REPLY),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
+        BriefSection.always("clear-codes", CLEAR_CODES),
         BriefSection.always("guest-car", GUEST_CAR),
-        BriefSection.always("adapter-buying", ADAPTER_BUYING),
-        BriefSection.always("adapter-setup", ADAPTER_SETUP),
+        BriefSection("garage-car", { it.car is CarSnapshot.Guest }) { GARAGE_CAR },
+        BriefSection("adapter-buying", ::adapterNeverSeen) { ADAPTER_BUYING },
+        BriefSection("adapter-picks", { !adapterNeverSeen(it) }) { ADAPTER_PICKS },
+        BriefSection("adapter-setup", { !connectedNow(it) }) { ADAPTER_SETUP },
     )
 }

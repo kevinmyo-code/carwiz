@@ -10,6 +10,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 2. [The open decisions](docs/open-decisions.md) list what is not decided. Never treat an open decision as settled.
 3. [The LEGION reuse notes](docs/legion-reuse.md) list code and findings from the owner's earlier project.
 4. [The cloud agents guide](docs/cloud-agents.md) says how a cloud session works on this repository.
+5. Before voice or latency work, read [the LEGION voice lessons](docs/notes/legion-voice-lessons.md). It compares how LEGION and Otto warm connections, cache, stream, and take turns, and ranks the gaps.
 
 ## Rules
 
@@ -19,12 +20,14 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 - Quote the owner only for a deliberate ruling.
 - Never force-push `dev` or `master`, and never delete them.
 - Run `python tools/checks/repo_check.py` before you push. CI runs the same check.
+- Never start a run that bills the owner's API keys, such as the Gemini gates, the call simulations, a bench, or a clip render, until he approves it and its estimated cost. This holds for a batch over `dev` too. The owner ruled this on 2026-12-18. Each runner refuses to start without `--confirm-spend`. See [ask before any paid run](docs/cloud-agents.md#ask-before-any-paid-run).
 
 ## How we build
 
 The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, vendored under `.claude/`.
 
-- Run every task through the `poteto-mode` skill. It picks the playbook, the principles, and the subagents. Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
+- Before you build or change code, read `.claude/skills/poteto-mode/SKILL.md` in full and follow it. This holds for every session, thread, and subagent, so put the same instruction in each subagent's brief. The skill picks the playbook, the principles, and the subagents. The Skill tool cannot load it, because pstack skills set `disable-model-invocation`, so read the file. Do not edit the vendored frontmatter, because `tools/vendor/vendor_pstack.py` overwrites it.
+- Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
 - Spawn subagents as `poteto-agent` with the model and effort from `.claude/rules/pstack-models.md`. Never spawn a subagent on Fable.
 - Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
 - Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
@@ -40,16 +43,17 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | Product, planning, and runbook docs. `design/cluster.md` is the signed-off UI spec. |
+| `docs/` | Product, planning, and runbook docs. `design/switchboard.md` is the UI spec. Kevin picked the Switchboard style on 2026-12-18. |
 | `.claude/skills/`, `.claude/agents/`, `.claude/docs/` | Vendored skills and agents, the pstack guide, and the Claude Code adapter. `.claude/skills/ATTRIBUTION.md` lists the sources. |
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, and the vendoring scripts. The gates and the simulations each have a readme, [gates](tools/gates/README.md) and [simulations](tools/sims/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
 | `.github/workflows/` | CI, the direct-push flag, the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the Play bundle ([release guide](docs/release.md)). |
-| `androidApp/` | The Android app, in Jetpack Compose. The application id `app.otto` is a placeholder until the package id decision. |
+| `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
+| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget. See [direct voice](docs/direct-voice.md#set-it-up). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.

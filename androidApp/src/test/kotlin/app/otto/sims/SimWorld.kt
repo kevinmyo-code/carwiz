@@ -14,6 +14,7 @@ import app.otto.cartools.carSnapshot
 import app.otto.garage.CarWatch
 import app.otto.garage.GarageStore
 import app.otto.garage.GuidedStep
+import app.otto.garage.LiveRecorder
 import app.otto.garage.LiveStatus
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -49,7 +50,6 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
@@ -64,17 +64,19 @@ import kotlinx.datetime.TimeZone
 class SimWorld(private val scenario: SimScenario) {
     private val file = HeldText()
     private val saved = SavedGarage(GarageStore(file, setAside = {}))
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val clock = SimClock()
+    private val gauges = SimGauges(scenario.car.live)
+    private val scope = CoroutineScope(SupervisorJob() + clock)
     private val watch = CarWatch(
         scope,
-        SimRadio(scenario.car, pluggedIn = scenario.adapter != SimAdapter.Unplugged),
+        SimRadio(scenario.car, gauges, pluggedIn = scenario.adapter != SimAdapter.Unplugged),
         saved,
         SavedHold(HeldText()),
         MutableStateFlow(true),
         MutableStateFlow(true),
         MutableStateFlow(true),
         Clock.System::now,
-        TimeSource.Monotonic,
+        clock.time,
         { CarId("sim-new-car") },
         { VinDecode.UnknownVin },
     )
@@ -88,12 +90,13 @@ class SimWorld(private val scenario: SimScenario) {
         SetupRetry(setup),
         GaragePortLocations(checkedPorts),
         UNITS,
-        TimeSource.Monotonic,
+        clock.time,
         watch.reads::freezeFrame,
         watch.reads::monitorTests,
         Clock.System::now,
         { ZONE },
         ownCar = { saved.garage.value?.ownCar },
+        clearing = watch.clearing,
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {
@@ -102,6 +105,7 @@ class SimWorld(private val scenario: SimScenario) {
         talk(RecordedModel(model))
     } finally {
         scope.cancel()
+        clock.close()
     }
 
     private suspend fun seed() {
@@ -115,7 +119,8 @@ class SimWorld(private val scenario: SimScenario) {
     private suspend fun connectBeforeTheCall() {
         val step = watch.guided.connect(CONNECT_WITHIN)
         check(step is GuidedStep.FirstRead) { "the app did not read the simulated car before the call: $step" }
-        withTimeoutOrNull(CONNECT_WITHIN) { watch.live.first { it.status !is LiveStatus.Asking && it.status !is LiveStatus.NoAdapter && it.samples.values.all(List<*>::isNotEmpty) } }
+        withTimeoutOrNull(CONNECT_WITHIN) { watch.live.first { it.status is LiveStatus.Sampling && it.samples.isNotEmpty() && it.samples.values.all(List<*>::isNotEmpty) } }
+            ?: error("the app took no live sweep of the simulated car within $CONNECT_WITHIN: ${watch.live.value.status}")
     }
 
     private suspend fun talk(model: RecordedModel): SimRecord {
@@ -136,12 +141,29 @@ class SimWorld(private val scenario: SimScenario) {
         val opening = (answerer.opening() as? Opening.OttoAsks)?.question?.also(answerer::said)
         val turns = mutableListOf<SimTurnRecord>()
         for (turn in scenario.turns) {
+            play(turn.carDoes)
             model.turnStarted()
             val reply = withTimeout(TURN_WITHIN) { answerer.answer(ModelMessage.UserSaid(turn.user)).toList() }.joinToString("") { it.words }.trim()
             val calls = model.calls()
             turns += SimTurnRecord(turn.user, reply, calls, model.answers(), turn.expect.failure(reply, calls.map { it.name }))
         }
         return SimRecord(opening, turns, afterFailures())
+    }
+
+    private suspend fun play(steps: List<SimStep>) {
+        for (step in steps) {
+            gauges.show(step.live)
+            repeat(step.seconds) { tick() }
+        }
+        gauges.show(emptyMap())
+    }
+
+    private suspend fun tick() {
+        clock.settle(SWEEP_WITHIN)
+        val sweepAfter = clock.time.markNow() + LiveRecorder.SAMPLE_EVERY
+        clock.skip(LiveRecorder.SAMPLE_EVERY)
+        withTimeoutOrNull(SWEEP_WITHIN) { watch.live.first { live -> live.samples.isNotEmpty() && live.samples.values.all { it.lastOrNull()?.at?.let { at -> at >= sweepAfter } == true } } }
+            ?: error("car_does played a second, but the app took no live sweep within $SWEEP_WITHIN: ${watch.live.value.status}")
     }
 
     private suspend fun afterFailures(): List<String> {
@@ -192,5 +214,6 @@ class SimWorld(private val scenario: SimScenario) {
         val TOLD_BEFORE = 7.days
         val CONNECT_WITHIN = 30.seconds
         val TURN_WITHIN = 120.seconds
+        val SWEEP_WITHIN = 5.seconds
     }
 }

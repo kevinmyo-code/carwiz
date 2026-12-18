@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -49,67 +48,62 @@ fun CallScreen(
     thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
     val look = callLook(state)
+    val onCall = OttoTheme.colors.onCall
     Column(modifier.background(OttoTheme.colors.callPage)) {
-        TopBar(onLeave) {
+        TopBar(onLeave, tint = onCall) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.call_title), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                carName?.let { Text(it.uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
+                Text(stringResource(R.string.call_title), style = OttoTheme.type.subtitle, color = onCall)
+                carName?.let { Text(it, style = OttoTheme.type.small, color = onCall) }
             }
-            CallTimeText(callTime)
+            callTime()?.let { Text(it, style = OttoTheme.type.subtitle, color = onCall) }
         }
-        if (demoVoice) Tag(stringResource(R.string.call_demo_voice), TagTone.Neutral, Modifier.padding(horizontal = OttoSpace.gutter))
+        if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
-            stateBlock = { StateBlock(look, holdHint(state)) { if (state.focus) CallCaption(state.transcript.lastOrNull()) } },
-            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails) },
+            stateBlock = { StateBlock(look, holdHint(state)) },
+            transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
-        if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.near))
+        if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
         CallKeys(
             state = state,
             onSwitch = onSwitch,
             onMute = onMute,
-            onHangUp = onHangUp,
             onApp = onLeave,
             photoKey = photoButton,
-            modifier = Modifier.padding(top = OttoSpace.gutter, bottom = OttoSpace.section),
+            modifier = Modifier.padding(start = OttoSpace.gutter, end = OttoSpace.gutter, top = OttoSpace.gutter),
+        )
+        HangUpPill(
+            stringResource(if (state.call.over) R.string.close else R.string.hang_up),
+            onClick = onHangUp,
+            modifier = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSize.hangUpAbove, bottom = OttoSize.hangUpBelow),
         )
     }
 }
 
 @Composable
-private fun StateBlock(look: CallLook, @StringRes hint: Int?, caption: @Composable () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(OttoSpace.row),
-    ) {
+private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
+    val onCall = OttoTheme.colors.onCall
+    Column(Modifier.fillMaxWidth().padding(horizontal = OttoSpace.section).padding(top = OttoSpace.near)) {
         Text(
-            stringResource(look.word).uppercase(),
+            stringResource(look.word),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = OttoTheme.type.state,
-            color = OttoTheme.colors.ink,
-            textAlign = TextAlign.Center,
+            style = OttoTheme.type.hero,
+            color = onCall,
         )
-        CallMeter(look.motion)
-        hint?.let { Muted(stringResource(it)) }
-        caption()
+        CallMeter(look.motion, MeterSurface.Call, Modifier.padding(top = OttoSize.meterAbove))
+        hint?.let { Text(stringResource(it), Modifier.padding(top = OttoSpace.near), style = OttoTheme.type.small, color = onCall) }
     }
 }
 
 @Composable
 private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, onOpenAppSettings: () -> Unit) {
-    Column(Modifier.padding(horizontal = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+    Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
         MicNotice(mic, onOpenAppSettings)
         if (bluetoothInSettings) BluetoothNotice(onOpenAppSettings)
         if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
-        photoTrouble?.let { Muted(stringResource(troubleText(it))) }
+        photoTrouble?.let { Banner(stringResource(troubleText(it))) }
     }
-}
-
-@Composable
-private fun CallTimeText(time: () -> String?) {
-    time()?.let { Text(it, style = OttoTheme.type.title, color = OttoTheme.colors.muted) }
 }
 
 @StringRes

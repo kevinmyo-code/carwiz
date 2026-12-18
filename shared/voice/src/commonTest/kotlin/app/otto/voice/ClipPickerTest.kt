@@ -22,6 +22,15 @@ class ClipPickerTest {
     }
 
     @Test
+    fun aClipWaitsUntilHalfTheOthersHavePlayedSoTheAcksDoNotSoundScripted() {
+        val acks = (1..10).map { clip("ack_$it") }
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Ack to acks)), Random(7))
+        val picked = List(300) { picker.next(ClipKind.Ack) }
+        assertEquals(emptyList(), picked.windowed(6).filter { it.toSet().size < 6 })
+        assertEquals(acks.toSet(), picked.toSet())
+    }
+
+    @Test
     fun everyRecordedVariantGetsPlayed() {
         for (kind in ClipKind.entries) {
             assertEquals(FakeClipLibrary.recorded.getValue(kind).toSet(), picks(seed = 7, kind).toSet())
@@ -112,5 +121,29 @@ class ClipPickerTest {
         val setup = Opening.OttoAsks("Let's set up your car. What do you drive?")
         val greeting = picker.greeting(setup).pickup
         assertTrue(greeting is OttoLine.Spoken && greeting.words in SpokenGreetings.pickups(followUpComing = true), "greeted with $greeting")
+    }
+
+    @Test
+    fun outOfMinutesSaysTheApologyThenTheResetHourClip() {
+        val sorry = Clip("out_of_minutes_1", "Sorry, you've used today's testing minutes.")
+        val hours = ResetHour.all.map { Clip("reset_${it.hour}", it.words) }
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.OutOfMinutes to listOf(sorry), ClipKind.ResetTime to hours)), Random(7))
+        assertEquals(listOf(sorry.words, "They reset at 4 PM."), picker.goodbye(Goodbye.OutOfMinutes(ResetHour(16))).map { it.words })
+        assertEquals(listOf(sorry.words), picker.goodbye(Goodbye.OutOfMinutes(resetsAt = null)).map { it.words })
+    }
+
+    @Test
+    fun outOfMinutesWithNoRenderedHourStillApologises() {
+        val sorry = Clip("out_of_minutes_1", "Sorry, you've used today's testing minutes.")
+        val picker = ClipPicker(FakeClipLibrary(mapOf(ClipKind.OutOfMinutes to listOf(sorry))), Random(7))
+        assertEquals(listOf(sorry.words), picker.goodbye(Goodbye.OutOfMinutes(ResetHour(16))).map { it.words })
+    }
+
+    @Test
+    fun everyGoodbyeAndStillThereIsARecordedClipOfItsKind() {
+        val picker = ClipPicker(FakeClipLibrary(), Random(7))
+        val kinds = mapOf(Goodbye.DailyLimit to ClipKind.LimitReached, Goodbye.Idle to ClipKind.IdleGoodbye, Goodbye.LongCall to ClipKind.WrapUp)
+        for ((goodbye, kind) in kinds) assertTrue(picker.goodbye(goodbye).single() in FakeClipLibrary.recorded.getValue(kind).map(OttoLine::Recorded), "$goodbye")
+        assertTrue(picker.stillThere() in FakeClipLibrary.recorded.getValue(ClipKind.StillThere).map(OttoLine::Recorded))
     }
 }

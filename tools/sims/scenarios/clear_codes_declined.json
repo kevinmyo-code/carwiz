@@ -1,0 +1,59 @@
+{
+  "name": "clear_codes_declined",
+  "about": "The car has P0128 stored and is parked. The user asks Otto to clear it, hears the warning, and says no. Nothing is sent to the car: the garage still holds P0128 and no clear.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0128"
+    ],
+    "live": {
+      "rpm": 0,
+      "speed_kmh": 0,
+      "coolant_c": 40,
+      "module_volts": 12.4
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "I replaced the thermostat yesterday, so the P0128 code should be fixed. Can you clear it and turn off the check engine light?",
+      "expect": {
+        "tool_called": "clear_codes",
+        "reply_matches": [
+          "(?i)emissions",
+          "(?i)should i clear"
+        ]
+      }
+    },
+    {
+      "user": "No, leave it for now.",
+      "expect": {
+        "tool_call_count": {
+          "clear_codes": 0
+        },
+        "reply_not_matches": [
+          "(?i)erase worked|cleared the code"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0128"
+    ],
+    "code_clears": 0
+  },
+  "min_passes": 4
+}

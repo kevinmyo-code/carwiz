@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,32 +43,25 @@ fun TranscriptScreen(
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         TopBar(onBack) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-                Text(
-                    call.car?.let { stringResource(R.string.transcript_title, it) } ?: stringResource(R.string.transcript_title_no_car),
-                    style = OttoTheme.type.title,
-                    color = OttoTheme.colors.ink,
-                )
-                Text(
-                    listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART).uppercase(),
-                    style = OttoTheme.type.label,
-                    color = OttoTheme.colors.muted,
-                )
-            }
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = { asking = true }) {
-                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_call), tint = OttoTheme.colors.muted)
+                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_call), tint = OttoTheme.colors.ink)
             }
         }
+        ScreenTitle(
+            call.car?.let { stringResource(R.string.transcript_title, it) } ?: stringResource(R.string.transcript_title_no_car),
+            line = listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART),
+        )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f).fadeOlderLines(list),
             state = list,
-            contentPadding = PaddingValues(horizontal = OttoSpace.gutter, vertical = OttoSpace.gutter),
-            verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
+            contentPadding = PaddingValues(horizontal = OttoSpace.row, vertical = OttoSpace.gutter),
+            verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             items(call.lines) { PastLineText(it) }
         }
-        FootBar {
-            CallButton(stringResource(if (callLive) R.string.home_return else R.string.call_otto), onCall)
+        Foot {
+            CallPill(stringResource(if (callLive) R.string.home_return else R.string.call_otto), about = null, onCall)
         }
     }
     if (asking) {
@@ -87,19 +80,13 @@ fun TranscriptScreen(
 @Composable
 private fun PastLineText(line: PastLine) {
     val fromUser = line.who == Who.User
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-        Text(
-            listOf(stringResource(if (fromUser) R.string.call_you else R.string.call_title), callTime(line.at)).joinToString(PARTS_APART).uppercase(),
-            style = OttoTheme.type.label,
-            color = OttoTheme.colors.muted,
-        )
-        Text(
+    ChatLine(fromUser, listOf(stringResource(if (fromUser) R.string.call_you else R.string.call_title), callTime(line.at)).joinToString(PARTS_APART)) {
+        ChatText(
             when (line) {
                 is PastLine.Said -> line.text
                 is PastLine.PhotoSent -> stringResource(R.string.call_photo_sent)
             },
-            style = if (fromUser) OttoTheme.type.lead else OttoTheme.type.speech,
-            color = if (fromUser) OttoTheme.colors.muted else OttoTheme.colors.ink,
+            fromUser,
         )
     }
 }

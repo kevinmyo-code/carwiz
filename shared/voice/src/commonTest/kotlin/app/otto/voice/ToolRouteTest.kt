@@ -15,11 +15,13 @@ class ToolRouteTest {
         "connect_adapter" to ToolRoute.Task(CarTask.ConnectAdapter),
         "find_obd_port" to ToolRoute.Task(CarTask.FindObdPort),
         "look_up_known_issues" to ToolRoute.Task(CarTask.LookUpKnownIssues),
+        "code_playbook" to ToolRoute.Task(CarTask.CodePlaybook),
         "consult" to ToolRoute.Consult,
         "send_feedback" to ToolRoute.Feedback,
         "watch_drive" to ToolRoute.WatchDrive,
         "use_another_car" to ToolRoute.Switch(CarSwitch.AnotherCar),
         "use_garage_car" to ToolRoute.Switch(CarSwitch.GarageCar),
+        "clear_codes" to ToolRoute.ClearCodes,
     )
 
     private fun call(name: String) = ModelEvent.ToolCall(name, emptyMap())
@@ -37,7 +39,7 @@ class ToolRouteTest {
 
     @Test
     fun onCarRefusesTheToolsThatRunThroughTheirOwnPartOfTheCall() {
-        listOf("consult", "send_feedback", "watch_drive").forEach { name ->
+        listOf("consult", "send_feedback", "watch_drive", "clear_codes").forEach { name ->
             assertFailsWith<IllegalStateException> { OttoTool.onCar(call(name)) }
         }
     }

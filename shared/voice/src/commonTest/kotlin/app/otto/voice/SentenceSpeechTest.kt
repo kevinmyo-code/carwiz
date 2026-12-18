@@ -8,6 +8,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -100,6 +101,55 @@ class SentenceSpeechTest {
         assertEquals(listOf(2_250L, 2_500L), parts.speaker.played.drop(1).map { it.atMs })
         assertEquals(2, answerAudio)
         assertEquals(listOf(TurnMark.FirstAudio(2_550.milliseconds)), marks.all<TurnMark.FirstAudio>())
+    }
+
+    @Test
+    fun theUsersFinalWordsBringAQuickAcknowledgementBeforeTheAnswer() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        val heard = CompletableDeferred<String>()
+        launch {
+            delay(350)
+            heard.complete("My check engine light came on")
+        }
+        parts.speech.speak(flow { delay(400); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
+        val ack = parts.speaker.played.first()
+        assertEquals(350L, ack.atMs)
+        assertTrue(clip(ack.what) in FakeClipLibrary.recorded.getValue(ClipKind.Ack), "played $ack")
+        assertEquals(listOf(TurnMark.AckPlayed(ClipKind.Ack, 650.milliseconds)), marks.all<TurnMark.AckPlayed>())
+        assertEquals(listOf(FakeSpeaker.Played(650, "audio", ack.heardAtMs + 800)), parts.speaker.played.drop(1))
+    }
+
+    @Test
+    fun anAcknowledgedTurnGetsNoFillerToo() = runTest {
+        val parts = parts()
+        val heard = CompletableDeferred("Why is the car shaking at idle?")
+        parts.speech.speak(flow { delay(3_000); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
+        assertEquals(listOf(0L, 3_250L), parts.speaker.played.map { it.atMs })
+        assertTrue(clip(parts.speaker.played.first().what) in FakeClipLibrary.recorded.getValue(ClipKind.QuestionAck))
+        assertEquals(listOf(TurnMark.FillerSkipped(FillerSkip.Acked)), marks.all<TurnMark.FillerSkipped>())
+        assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
+    }
+
+    @Test
+    fun answerTextThatCameBeforeTheWordsWereFinalSkipsTheAcknowledgement() = runTest {
+        val parts = parts(firstAudioMs = 700)
+        val heard = CompletableDeferred<String>()
+        launch {
+            delay(500)
+            heard.complete("My check engine light came on")
+        }
+        parts.speech.speak(flow { delay(200); emit(ReplyText("One.", Tone.Advisor)) }, heard = heard) {}
+        assertEquals(listOf(900L), parts.speaker.played.map { it.atMs })
+        assertEquals(emptyList(), marks.all<TurnMark.AckPlayed>())
+    }
+
+    @Test
+    fun wordsThatNeverCameBringNoAcknowledgementAndTheFillerStillCoversALateAnswer() = runTest {
+        val parts = parts()
+        parts.speech.speak(flow { delay(2_000); emit(ReplyText("One.", Tone.Advisor)) }, heard = CompletableDeferred()) {}
+        assertEquals(listOf(SentenceSpeech.FILLER_AFTER_TURN_END_MS, 2_250L), parts.speaker.played.map { it.atMs })
+        assertEquals(emptyList(), marks.all<TurnMark.AckPlayed>())
     }
 
     @Test
@@ -307,5 +357,33 @@ class SentenceSpeechTest {
         parts.speech.speak(replyOf("One.")) {}
         delay(10_000)
         assertEquals(emptyList(), marks.all<TurnMark.FillerPlayed>())
+    }
+
+    @Test
+    fun withAVoiceThatTakesWrittenTextTheFirstSentenceIsHeardBeforeItIsWhole() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val tts = FakeTextToSpeech(clock, firstAudioMs = listOf(100))
+        val writer = FakeWrittenSpeech(clock, tts, firstAudioMs = 100)
+        val speaker = FakeSpeaker(clock)
+        val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val reply = flow {
+            emit(ReplyText("Your car ", Tone.Advisor))
+            delay(400)
+            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+        }
+        speech.speak(reply, asker = TurnAsker.Drive) {}
+        assertEquals(100L, speaker.played.first().atMs)
+        assertEquals(listOf(listOf(0L to "Your car ", 400L to "has one code.")), writer.written)
+        assertEquals(listOf("It is P0420."), tts.spoken)
+    }
+
+    @Test
+    fun aWrittenSentenceCountsAllItsCharsOnceItsTextIsWhole() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val writer = FakeWrittenSpeech(clock, FakeTextToSpeech(clock))
+        val speech = SentenceSpeech(writer, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
+        val spoken = mutableListOf<SpokenSentence>()
+        speech.speak(replyOf("Your car ", "has one code. ", "It is P0420."), onSpoken = { spoken += it }, asker = TurnAsker.Drive) {}
+        assertEquals(listOf("Your car has one code.".length, " It is P0420.".length), spoken.map { it.chars })
     }
 }

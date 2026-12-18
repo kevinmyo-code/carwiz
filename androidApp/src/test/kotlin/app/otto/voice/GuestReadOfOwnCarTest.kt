@@ -64,10 +64,11 @@ class GuestReadOfOwnCarTest {
         Units.UsCustomary,
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },
-        tests = { CallRead.NoAdapter },
+        tests = { _, _ -> CallRead.NoAdapter },
         now = { now },
         { TimeZone.UTC },
         ownCar = { garage.garage.value?.ownCar },
+        clearing = NoCodeClears,
     )
     private val guestReads = GarageGuestReads(
         GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") },

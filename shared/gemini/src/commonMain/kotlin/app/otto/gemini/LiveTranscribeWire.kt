@@ -1,6 +1,7 @@
 package app.otto.gemini
 
 import app.otto.voice.AudioWindow
+import app.otto.voice.QueryEscape
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.SerializationException

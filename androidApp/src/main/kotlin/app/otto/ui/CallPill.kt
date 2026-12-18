@@ -1,0 +1,53 @@
+package app.otto.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import app.otto.theme.OttoSize
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoTheme
+
+@Composable
+fun CallPill(text: String, about: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val onCall = OttoTheme.colors.onCall
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = OttoSize.callPill)
+            .background(OttoTheme.colors.call, OttoTheme.shapes.button)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = OttoSize.callPillSides, vertical = OttoSpace.near),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OttoSize.callPillIconGap),
+    ) {
+        Icon(OttoIcons.Dial, contentDescription = null, modifier = Modifier.size(OttoSize.callPillIcon), tint = onCall)
+        Column(Modifier.weight(1f)) {
+            Text(text, style = OttoTheme.type.subtitle, color = onCall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            about?.let { Text(it, style = OttoTheme.type.small, color = onCall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+@Composable
+fun Foot(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSize.callPillBelow),
+        content = content,
+    )
+}

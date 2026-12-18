@@ -125,11 +125,27 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
             "It says which car the call is about now.",
         { emptyList() },
     ),
+    ClearCodes(
+        "clear_codes",
+        ToolRoute.ClearCodes,
+        "Clear the stored trouble codes and turn off the check engine light, when the user asks you to. The app warns the user " +
+            "and asks them first.",
+        { emptyList() },
+    ),
+    CodePlaybook(
+        "code_playbook",
+        ToolRoute.Task(CarTask.CodePlaybook),
+        "Look up the app's checked playbook for a trouble code: likely causes in order, the fix, a rough cost, and a short guided " +
+            "live test when there is one. Call it again after the user does the test steps; it reads the live data and gives the " +
+            "verdict. A code without a playbook says so.",
+        { listOf(ToolParameter(CODE_ARGUMENT, ParameterType.Text, "The trouble code, such as P0171.")) },
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
         const val SECONDS_ARGUMENT = "seconds"
+        const val CODE_ARGUMENT = "code"
 
         fun named(name: String): OttoTool = entries.firstOrNull { it.toolName == name } ?: error("no tool is named $name")
 
@@ -153,6 +169,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
+                CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
             }
         }
     }

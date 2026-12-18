@@ -1,0 +1,187 @@
+package app.otto.cartesia
+
+import app.otto.voice.ReplyAudio
+import app.otto.voice.Tone
+import app.otto.voice.VoiceLog
+import kotlin.io.encoding.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CartesiaTextToSpeechTest {
+    private val sockets = FakeCartesiaSockets()
+    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog {})
+
+    private fun chunk(context: String, vararg bytes: Byte) = """{"type":"chunk","data":"${Base64.encode(bytes)}","done":false,"status_code":206,"step_time":1,"context_id":"$context"}"""
+
+    private fun done(context: String) = """{"type":"done","done":true,"status_code":206,"context_id":"$context"}"""
+
+    private fun sent(n: Int = 0): JsonObject = Json.parseToJsonElement(sockets.opened.single().texts[n]).jsonObject
+
+    @Test
+    fun aSentenceIsAskedOfSonicInOttosVoiceAsRawPcmAtTheSpeakersRate() = runTest {
+        val audio = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+
+        val socket = sockets.opened.single()
+        assertEquals("wss://api.cartesia.ai/tts/websocket?cartesia_version=2026-08-14&access_token=tts-token", socket.url)
+        val asked = sent()
+        assertEquals("sonic-3.6", asked.getValue("model_id").jsonPrimitive.content)
+        assertEquals("One code.", asked.getValue("transcript").jsonPrimitive.content)
+        assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
+        assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
+        assertEquals("false", asked.getValue("continue").jsonPrimitive.content)
+        assertEquals("""{"speed":1.3}""", asked.getValue("generation_config").toString())
+        socket.listener.heard(done("otto-0"))
+        audio.cancel()
+    }
+
+    @Test
+    fun audioChunksBecomeSamplesEvenWhenASampleIsSplitBetweenChunks() = runTest {
+        val audio = async { tts.speak("Hi.", Tone.Advisor).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0, 2))
+        listener.heard(chunk("otto-0", 0))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })
+    }
+
+    @Test
+    fun aToneSetsSonicsEmotionOrSpeed() = runTest {
+        val first = async { tts.speak("Pull over.", Tone.Steady).toList() }
+        runCurrent()
+        val second = async { tts.speak("Once more.", Tone.Slower).toList() }
+        runCurrent()
+
+        assertEquals("""{"emotion":"calm","speed":1.3}""", sent(0).getValue("generation_config").toString())
+        assertEquals("""{"speed":1.0}""", sent(1).getValue("generation_config").toString())
+        first.cancel()
+        second.cancel()
+    }
+
+    @Test
+    fun twoSentencesShareOneSocketInTheirOwnContexts() = runTest {
+        val first = async { tts.speak("One.", Tone.Advisor).toList() }
+        val second = async { tts.speak("Two.", Tone.Advisor).toList() }
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-1", 2, 0))
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(done("otto-1"))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf<Short>(1), first.await().single().pcm.toList())
+        assertEquals(listOf<Short>(2), second.await().single().pcm.toList())
+    }
+
+    @Test
+    fun aSentenceCutOffMidwayCancelsItsContext() = runTest {
+        val audio = async { tts.speak("A long answer.", Tone.Advisor).take(1).toList() }
+        runCurrent()
+        val socket = sockets.opened.single()
+
+        socket.listener.heard(chunk("otto-0", 1, 0))
+        audio.await()
+
+        assertEquals("""{"context_id":"otto-0","cancel":true}""", socket.texts.last())
+    }
+
+    @Test
+    fun anErrorForTheContextFailsTheSentence() = runTest {
+        val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
+        runCurrent()
+
+        sockets.opened.single().listener.heard("""{"type":"error","status_code":400,"title":"Bad","message":"voice not found","context_id":"otto-0"}""")
+
+        val failed = audio.await().exceptionOrNull() as CartesiaFailed
+        assertEquals("text to speech refused: voice not found", failed.message)
+    }
+
+    @Test
+    fun aSentenceWithNoAudioFailsLoudly() = runTest {
+        val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
+        runCurrent()
+
+        sockets.opened.single().listener.heard(done("otto-0"))
+
+        assertEquals("text to speech sent no audio", audio.await().exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun aClosedSocketFailsItsSentencesAndTheNextSentenceOpensANewOne() = runTest {
+        val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
+        runCurrent()
+        sockets.opened.single().listener.closed(1011)
+        assertTrue(audio.await().exceptionOrNull() is CartesiaFailed)
+
+        val next = async { tts.speak("Again.", Tone.Advisor).toList() }
+        runCurrent()
+
+        assertEquals(2, sockets.opened.size)
+        sockets.opened[1].listener.heard(chunk("otto-0", 3, 0))
+        sockets.opened[1].listener.heard(done("otto-0"))
+        assertContentEquals(shortArrayOf(3), next.await().single().pcm)
+    }
+
+    @Test
+    fun warmingUpOpensTheSocketAndWaitsForIt() = runTest {
+        val warming = async { tts.warmUp() }
+        runCurrent()
+        assertTrue(warming.isActive)
+
+        sockets.opened.single().listener.opened()
+        warming.await()
+        assertEquals(1, sockets.opened.size)
+    }
+
+    @Test
+    fun writtenPiecesGoToOneContextAsTheyComeAndAnEmptyLastPieceClosesIt() = runTest {
+        val pieces = Channel<String>(Channel.UNLIMITED)
+        val writer = checkNotNull(tts.writing)
+        val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
+        pieces.send("Your car ")
+        runCurrent()
+        val listener = sockets.opened.single().listener
+        listener.heard(chunk("otto-0", 1, 0))
+        pieces.send("has one code.")
+        pieces.close()
+        runCurrent()
+
+        val sentTexts = sockets.opened.single().texts.map { Json.parseToJsonElement(it).jsonObject }
+        assertEquals(listOf("Your car ", "has one code.", ""), sentTexts.map { it.getValue("transcript").jsonPrimitive.content })
+        assertEquals(listOf("true", "true", "false"), sentTexts.map { it.getValue("continue").jsonPrimitive.content })
+        assertEquals(setOf("otto-0"), sentTexts.map { it.getValue("context_id").jsonPrimitive.content }.toSet())
+        assertEquals(setOf("${SonicWire.WRITING_BUFFER_MS}"), sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content }.toSet())
+        listener.heard(chunk("otto-0", 2, 0))
+        listener.heard(done("otto-0"))
+        assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })
+    }
+
+    @Test
+    fun aWholeSentenceAsksForNoBuffering() = runTest {
+        val audio = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        assertFalse("max_buffer_delay_ms" in sent())
+        sockets.opened.single().listener.heard(done("otto-0"))
+        audio.cancel()
+    }
+}

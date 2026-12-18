@@ -9,10 +9,11 @@ import app.otto.obd.DebugLog
 import app.otto.voice.onnx.TurnModels
 import kotlinx.datetime.TimeZone
 
-fun phoneCall(context: Context, wiring: VendorWiring, tools: CarTools, guestReads: GuestReads, clips: ClipPicker, sounds: ClipSounds, turnModels: TurnModels<OrtSession>, memory: Memory, log: DebugLog, first: AudioMode, car: CallCar, choice: CarChoice, intro: IntroBook, names: NameBook): OttoCall {
+fun phoneCall(context: Context, wiring: VendorWiring, tools: CarTools, guestReads: GuestReads, clipSets: ClipSets, turnModels: TurnModels<OrtSession>, memory: Memory, log: DebugLog, first: AudioMode, car: CallCar, choice: CarChoice, intro: IntroBook, names: NameBook): OttoCall {
     val voice = voiceLog(log)
     val route = callAudioRouting(context, voice) { context.grants(permissionsFor(BluetoothUse.Connect)) }
-    val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(sounds, voice), route.routing, route.routing.holds, route.bluetooth, route.refusals)
     val vendors = wiring.vendors(context, voice, turnModels)
-    return OttoCall(first, audio, vendors, clips, tools, guestReads, wiring.vehicleKnowledge(context), memory, voice, TimeZone::currentSystemDefault, start = car, choice = choice, intro = intro, names = names)
+    val clips = clipSets.of(vendors.clips)
+    val audio = CallAudio(AudioRecordMicrophone(context, voice), AudioTrackSpeaker(clips.sounds, voice), route.routing, route.routing.holds, route.bluetooth, route.refusals)
+    return OttoCall(first, audio, vendors, clips.picker, tools, guestReads, wiring.vehicleKnowledge(context), memory, voice, TimeZone::currentSystemDefault, start = car, choice = choice, intro = intro, names = names)
 }

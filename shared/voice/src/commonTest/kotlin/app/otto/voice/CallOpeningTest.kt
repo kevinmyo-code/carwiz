@@ -326,7 +326,7 @@ class CallOpeningTest {
     fun withNoCarNamedAndNothingToAskOttoMayPickUpWithAQuestionAndSaysNothingMore() = runTest {
         val offer = Clip("pickup_offer", "Otto here. How can I help?")
         val clips = FakeClipLibrary(FakeClipLibrary.recorded + (ClipKind.Pickup to listOf(offer)))
-        val call = Call(this, gtiWithACatalystCode.copy(car = " "), anAnswer, clips = clips)
+        val call = Call(this, gtiWithACatalystCode.copy(called = null), anAnswer, clips = clips)
         call.coordinator.call()
         assertEquals(listOf(otto(offer.words), user(ANSWER), otto(REPLY)), call.coordinator.transcript.value.untimed())
     }
@@ -340,6 +340,6 @@ class CallOpeningTest {
         const val FOLLOW_UP_PICKUP_MS = 1_000L
         const val ANSWER = "A Golf GTI."
         const val REPLY = "Got it, what year is it?"
-        val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup)
+        val unrecorded = FakeClipLibrary(FakeClipLibrary.recorded - ClipKind.Pickup - ClipKind.Ack - ClipKind.QuestionAck)
     }
 }

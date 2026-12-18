@@ -1,3 +1,5 @@
 package app.otto.voice
 
-class DailyLimitReached : Exception("today's voice turn limit is reached")
+import kotlin.time.Instant
+
+class DailyLimitReached(val resetsAt: Instant? = null) : Exception("today's voice limit is reached")

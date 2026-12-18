@@ -1,0 +1,82 @@
+package app.otto.voice
+
+internal object PlaybookReport {
+    const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
+
+    private val HOW_TO_RUN =
+        "How to run the test: give the user one step at a time, in plain words. Ask them to say when they are done, then call " +
+            "${OttoTool.CodePlaybook.toolName} again: the app reads the live data and gives the verdict. Rev the engine only parked, in Park " +
+            "or Neutral, with a foot on the brake. Never ask the user to rev the engine or to look at the phone while driving; while " +
+            "driving, they only hold a steady speed. Use only the thresholds here and never invent others."
+
+    private const val BULLETINS_INTRO =
+        "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +
+            "say a dealer can check from the VIN whether this car is covered:"
+
+    private const val OWNER_REPORTS_INTRO =
+        "What owners and mechanics commonly report for this car and code, on forums and repair sites, not from the maker. Say " +
+            "that is where it comes from, never as fact, and have the user run the test before buying parts. Never read the links aloud:"
+
+    private const val HEDGE =
+        "The verdict comes from the app's reading of live data. Say so, and say it shows where to look, not that a part has failed."
+
+    fun of(lookup: PlaybookLookup): String = when (lookup) {
+        is PlaybookLookup.NotACode ->
+            "No playbook: \"${lookup.said}\" is not a trouble code like P0171. Ask the user to read the code again, letter by letter."
+        is PlaybookLookup.NoPlaybook ->
+            "No checked playbook for ${lookup.code}. Answer from general knowledge, and say it is general advice, not a checked playbook."
+        is PlaybookLookup.Found -> found(lookup.playbook)
+    }
+
+    private fun found(playbook: PlaybookFacts): String = buildList {
+        add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
+        if (playbook.alsoCovers.isNotEmpty()) add("The same playbook covers ${playbook.alsoCovers.joinToString()}.")
+        addAll(listed(BULLETINS_INTRO, playbook.bulletins))
+        addAll(listed(OWNER_REPORTS_INTRO, playbook.ownerReports))
+        add("Likely causes, most likely first:")
+        playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
+        add("Fix: ${playbook.fix}")
+        add("Rough US cost at a shop, parts and labor: ${dollars(playbook.costLowUsd)} to ${dollars(playbook.costHighUsd)}. Say it is a rough range.")
+        playbook.test?.let { addAll(test(it)) }
+    }.joinToString("\n")
+
+    private fun listed(intro: String, notes: List<CarBulletin>): List<String> = if (notes.isEmpty()) emptyList() else buildList {
+        add(intro)
+        notes.forEach { add("- ${it.finding} (${it.source})") }
+    }
+
+    private fun test(test: GuidedTest): List<String> = buildList {
+        add("Guided live test, ${test.name}:")
+        test.steps.forEachIndexed { index, step -> add("${index + 1}. ${said(step)}") }
+        add("Result now: ${outcome(test.outcome, test.steps)}")
+        add(HOW_TO_RUN)
+        if (test.outcome is TestRun.Verdict) add(HEDGE)
+    }
+
+    private fun said(step: TestStep): String = when (step) {
+        is TestStep.WarmUp -> "Warm the engine until the coolant reads at least ${amount(step.coolant)}, by driving or idling for about 10 minutes."
+        is TestStep.DriveFirst -> "Drive for at least ${step.minutes} minutes, so the engine has had time to warm up."
+        is TestStep.Idle -> "Parked, in Park or Neutral, let the engine idle below ${step.belowRpm} rpm for at least ${step.seconds} seconds."
+        is TestStep.ParkedRev ->
+            "Parked, in Park or Neutral, with a foot on the brake, hold the engine between ${step.fromRpm} and ${step.toRpm} rpm for at least ${step.seconds} seconds."
+        is TestStep.Steady ->
+            "Either drive at a steady speed for about a minute, or, parked in Park or Neutral with a foot on the brake, hold the engine " +
+                "between ${step.fromRpm} and ${step.toRpm} rpm for at least ${step.seconds} seconds."
+        is TestStep.Cruise -> "Drive at a steady speed of at least ${amount(step.atLeast)} for at least ${step.seconds} seconds, on a road where that is safe."
+    }
+
+    private fun outcome(run: TestRun, steps: List<TestStep>): String = when (run) {
+        is TestRun.CannotRun -> "the test cannot run: ${run.reason}. Do not guess a result; give the causes and the fix."
+        is TestRun.NotWarm ->
+            "not ready: the coolant reads ${amount(run.coolant)}, and the test needs at least ${amount(run.warmAt)}. Ask the user to warm the engine up first."
+        is TestRun.StepsLeft ->
+            "not done yet: the last few minutes of live data do not show step ${run.steps.joinToString(" or ") { "${steps.indexOf(it) + 1}" }}."
+        is TestRun.Verdict -> "verdict from the live data:\n" + run.banks.joinToString("\n") { bank ->
+            "- ${bank.bank?.let { "Bank $it" } ?: "Whole engine"}: ${bank.said} (${bank.measured.joinToString { "${it.name} ${amount(it.amount)}" }})"
+        }
+    }
+
+    private fun amount(amount: Amount): String = listOf(amount.value.rounded(amount.decimals, amount.signed), amount.unit).filter { it.isNotEmpty() }.joinToString(" ")
+
+    private fun dollars(usd: Int): String = "$" + usd.toString().reversed().chunked(3).joinToString(",").reversed()
+}

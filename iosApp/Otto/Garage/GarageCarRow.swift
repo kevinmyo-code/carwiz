@@ -6,30 +6,23 @@ struct GarageCarRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
-            HStack(spacing: 0) {
+        VStack(spacing: OttoSpace.apart) {
+            ZStack(alignment: .bottomTrailing) {
                 Button(action: onOpen) {
-                    VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                        HStack(spacing: OttoSpace.near) {
-                            OttoText(car.name, .heading)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                            if car.selected {
-                                Tag(text: "Selected")
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        CarNameLine(name: car.name, selected: car.selected)
+                            .padding(.trailing, OttoSpace.row)
                         if let vin = car.vin {
-                            OttoText(vin, .label, color: OttoColors.muted)
+                            OttoText(vin, .small, color: OttoColors.muted)
                         }
-                        HStack(spacing: OttoSpace.near) {
-                            Lamp(color: tone)
-                            OttoText(GarageWords.health(car.health).uppercased(), .code, color: tone)
-                        }
+                        healthLine
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, OttoSpace.row)
-                    .contentShape(Rectangle())
+                    .padding(.leading, OttoSpace.block)
+                    .padding(.top, OttoSpace.block)
+                    .padding(.trailing, OttoSpace.near)
+                    .padding(.bottom, OttoSpace.near)
+                    .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open \(car.name)")
@@ -39,31 +32,25 @@ struct GarageCarRow: View {
                         .frame(width: OttoSize.touch, height: OttoSize.touch)
                 }
                 .accessibilityLabel("Delete \(car.name)")
+                .padding(.trailing, OttoSpace.near)
+                .padding(.bottom, OttoSpace.near)
             }
-            .frame(minHeight: OttoSize.listRow)
+            .pickBlock(selected: car.selected)
             if !car.missing.isEmpty {
-                MissingDetailsMarker(missing: car.missing)
+                MissingDetailsMarker(missing: car.missing, onOpen: onOpen)
             }
         }
     }
 
-    private var tone: Color {
-        if case .trouble = car.health {
-            return OttoColors.fault
+    private var healthLine: some View {
+        HStack(spacing: OttoSpace.near) {
+            if let icon = car.health.icon {
+                Punched(icon: icon, size: OttoSize.carHealthIcon)
+                    .foregroundStyle(car.health.tone)
+            }
+            OttoText(GarageWords.health(car.health), .label, color: car.health.tone)
+            Spacer(minLength: OttoSize.touch)
         }
-        return OttoColors.ink
-    }
-}
-
-struct MissingDetailsMarker: View {
-    let missing: [String]
-
-    var body: some View {
-        HStack(spacing: OttoSpace.row) {
-            Tag(text: "Missing")
-            OttoText(GarageWords.missing(missing), .small, color: OttoColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(minHeight: OttoSize.marker)
+        .frame(minHeight: OttoSize.touch)
     }
 }

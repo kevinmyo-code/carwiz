@@ -19,7 +19,7 @@ sealed interface CarSnapshot {
 
     data class Guest(val guest: GuestCar) : CarSnapshot
 
-    data class NotScanned(val car: String, val setup: CarSetup, val id: CarId) : CarSnapshot
+    data class NotScanned(val car: String, val setup: CarSetup, val id: CarId, val called: String? = car) : CarSnapshot
 
     data class Scanned(
         val car: String,
@@ -31,6 +31,7 @@ sealed interface CarSnapshot {
         val history: ScanHistory<CarCode>,
         val id: CarId,
         val savedFrame: SavedFrame? = null,
+        val called: String? = car,
     ) : CarSnapshot
 }
 
@@ -49,6 +50,7 @@ data class CarSetup(
     val quickCheckOfferDue: Boolean = true,
     val quickCheckAnsweredThisCall: Boolean = false,
     val vinDecodePending: Boolean = false,
+    val lastClear: LastClear? = null,
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }
@@ -63,6 +65,14 @@ val CarSnapshot.name: String?
         is CarSnapshot.Scanned -> car
     }
 
+val CarSnapshot.called: String?
+    get() = when (this) {
+        CarSnapshot.NoCar -> null
+        is CarSnapshot.Guest -> null
+        is CarSnapshot.NotScanned -> called
+        is CarSnapshot.Scanned -> called
+    }
+
 val CarSnapshot.id: CarId?
     get() = when (this) {
         CarSnapshot.NoCar -> null
@@ -71,7 +81,7 @@ val CarSnapshot.id: CarId?
         is CarSnapshot.Scanned -> id
     }
 
-internal val CarSnapshot.details: CarDetails
+val CarSnapshot.details: CarDetails
     get() = when (this) {
         CarSnapshot.NoCar -> CarDetails.None
         is CarSnapshot.Guest -> guest.details

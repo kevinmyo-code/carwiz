@@ -14,6 +14,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
             is TurnMark.ModelRequest -> "model_request start ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.SpeculationStart -> "speculation start ms=${mark.afterTurnEnd.inWholeMilliseconds} chars=${mark.chars}"
+            is TurnMark.SpeculationOnPause -> "speculation start on_pause after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds} chars=${mark.chars}"
             is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
             is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
             is TurnMark.LiveInTurn -> "live_in_turn chars=${mark.chars} newest_age_ms=${mark.newestAge?.inWholeMilliseconds ?: "none"} state=${wire(mark.state)}"
@@ -44,13 +45,20 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.GreetingCut -> "greeting_cut ${cut(mark.reason, mark.shownChars, mark.spokenChars)}"
             is TurnMark.FillerPlayed -> "filler_played after_turn_end_ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.FillerSkipped -> "filler_skipped reason=${mark.reason.wire}"
+            is TurnMark.AckPlayed -> "ack_played kind=${mark.kind.name} after_last_word_ms=${mark.afterLastWord?.inWholeMilliseconds ?: "none"}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
+            TurnMark.AskedStillThere -> "still_there"
+            is TurnMark.ModelRewarmed -> "model_rewarm quiet_ms=${mark.quiet.inWholeMilliseconds} ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.ModelRewarmFailed -> "model_rewarm failed quiet_ms=${mark.quiet.inWholeMilliseconds} cause=${mark.cause}"
+            is TurnMark.SaidGoodbye -> "goodbye why=${mark.goodbye.wire}${resetHour(mark.goodbye)}"
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"
             is TurnMark.ToneGuarded -> "tone_guard from=${mark.from.word} to=${mark.to.word}"
             is TurnMark.UserCueRead -> "user_cue cue=${mark.cue.wire} source=${mark.source.wire}"
         },
     )
+
+    private fun resetHour(goodbye: Goodbye) = (goodbye as? Goodbye.OutOfMinutes)?.let { " reset_hour=${it.resetsAt?.hour ?: "none"}" } ?: ""
 
     private fun quiet(quiet: Duration?) = quiet?.let { " quiet_ms=${it.inWholeMilliseconds}" } ?: ""
 

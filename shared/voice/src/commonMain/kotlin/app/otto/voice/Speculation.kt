@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 
-class Speculation private constructor(val live: LiveBlock, private val timer: TurnTimer) {
+class Speculation private constructor(val live: LiveBlock, private val guess: ModelMessage.UserSaid, private val timer: TurnTimer) {
     private val guessed = CompletableDeferred<ModelRequest?>()
     private val events = Channel<ModelEvent>(Channel.UNLIMITED)
     private val firstEvent = CompletableDeferred<TimeMark>()
@@ -38,11 +38,17 @@ class Speculation private constructor(val live: LiveBlock, private val timer: Tu
         return events.consumeAsFlow()
     }
 
-    fun drop() {
+    fun guesses(words: ModelMessage.UserSaid): Boolean = wordsOf(guess) == wordsOf(words)
+
+    fun drop() = discard(SpeculationLoss.Unused)
+
+    fun replaced() = discard(SpeculationLoss.Changed)
+
+    private fun discard(loss: SpeculationLoss) {
         streaming.cancel()
         if (settled) return
         settled = true
-        timer.speculationDiscarded(SpeculationLoss.Unused)
+        timer.speculationDiscarded(loss)
     }
 
     private suspend fun stream(model: LanguageModel, request: suspend () -> ModelRequest) {
@@ -72,7 +78,7 @@ class Speculation private constructor(val live: LiveBlock, private val timer: Tu
 
     companion object {
         fun start(scope: CoroutineScope, model: LanguageModel, guess: ModelMessage.UserSaid, live: LiveBlock, timer: TurnTimer, request: suspend () -> ModelRequest): Speculation {
-            val speculation = Speculation(live, timer)
+            val speculation = Speculation(live, guess, timer)
             timer.speculationStarted(wordsOf(guess).length)
             speculation.streaming = scope.launch { speculation.stream(model, request) }
             speculation.streaming.invokeOnCompletion { speculation.guessed.complete(null) }

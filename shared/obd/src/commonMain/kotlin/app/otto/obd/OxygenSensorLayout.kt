@@ -10,6 +10,16 @@ enum class OxygenSensorLayout(private val banks: Banks?) {
         banks?.let { "oxygen sensor bank ${position / it.sensorsEach + 1} sensor ${position % it.sensorsEach + 1}" }
             ?: "oxygen sensor ${position + 1}"
 
+    fun sensorAt(bank: Int, sensor: Int): LivePid? = at(bank, sensor, OxygenSignal.Volts).singleOrNull()
+
+    fun lambdaAt(bank: Int, sensor: Int): List<LivePid> = at(bank, sensor, OxygenSignal.Lambda)
+
+    private fun at(bank: Int, sensor: Int, signal: OxygenSignal): List<LivePid> =
+        banks?.takeIf { bank >= 1 && sensor in 1..it.sensorsEach }?.let { banks ->
+            val position = (bank - 1) * banks.sensorsEach + sensor - 1
+            LivePid.entries.filter { pid -> (pid.naming as? OxygenSensorAt)?.let { it.position == position && it.signal == signal } == true }
+        }.orEmpty()
+
     internal class Banks(val reportedAt: Int, val sensorsEach: Int)
 
     internal companion object {

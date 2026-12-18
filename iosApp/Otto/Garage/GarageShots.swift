@@ -6,6 +6,7 @@ enum GarageShot {
     case home(GarageShown)
     case car(GarageShown.Car)
     case addCar
+    case firstRun
 
     static let all: [String: GarageShot] = [
         "garage": .garage(connected),
@@ -16,8 +17,12 @@ enum GarageShot {
         "noadapter": .garage(with(scan: .failed(problem: "NoAdapterFound"))),
         "newcar": .garage(with(scan: .idle, newCar: GarageShown.NewCar(vin: "1HGCM82633A004352", couldBe: []))),
         "addcar": .addCar,
+        "firstrun": .firstRun,
         "homecar": .home(connected),
+        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "car": .car(cars[0]),
+        "carnew": .car(cars[1]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
@@ -43,7 +48,6 @@ enum GarageShot {
         monitors: LastScan.Monitors(
             complete: 4,
             supported: 5,
-            lit: 5,
             rows: [
                 LastScan.MonitorRow(monitor: "Misfire", ready: true),
                 LastScan.MonitorRow(monitor: "FuelSystem", ready: true),
@@ -55,9 +59,29 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", firstSeen: scanned.addingTimeInterval(-86_400 * 12), lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
         GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], source: nil),
     ]
+
+    private static let clearCar = GarageShown.Car(
+        id: "c3",
+        name: "Weekend car",
+        vin: "JTDKB20U093498211",
+        selected: true,
+        health: .clear(scanned: scanned),
+        missing: ["odometer"],
+        about: AboutCar(lookup: .needsVin, odometer: nil),
+        codes: CarCodes(rows: [], noCodes: true, failures: []),
+        lastScan: LastScan(
+            scanned: scanned,
+            activeCodes: 0,
+            codesRead: true,
+            monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
+        ),
+        history: [],
+        maintenance: [],
+        source: nil
+    )
 
     private static let adapters = [
         GarageShown.Adapter(id: "6F1B2C3D-0000-4E5F-8A9B-0C1D2E3F4A5B", name: "OBDLink CX", source: nil),
@@ -90,7 +114,9 @@ struct GarageShotView: View {
         case let .car(car):
             CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
-            AddCarScreen(vinReadable: { _ in true }, onSave: { _, _ in }, onBack: {})
+            AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
+        case .firstRun:
+            FirstRunScreen(callLive: false, onCall: {}, onChat: {}, onGarage: {}, onSettings: {})
         }
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CallScreen: View {
     let shown: CallShown
+    let car: String?
     let time: String?
     var startedAt: Date? = nil
     let demoVoice: Bool
@@ -13,23 +14,15 @@ struct CallScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            TopBar(onBack: onLeave, ink: OttoColors.onCall) {
+                CallTitle(car: car, time: time, startedAt: startedAt)
+            }
             if demoVoice {
                 DemoVoiceTag()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.horizontal, OttoSpace.section)
             }
-            VStack(spacing: OttoSpace.row) {
-                OttoText(shown.word, .state)
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.updatesFrequently)
-                CallMeter(motion: shown.motion)
-                if shown.focus {
-                    CallCaption(caption: shown.caption)
-                }
-            }
-            .padding(.horizontal, OttoSpace.gutter)
-            .padding(.vertical, OttoSpace.section)
+            stateBlock
             if shown.focus {
                 FocusStage(deck: shown.deck)
             } else {
@@ -37,40 +30,60 @@ struct CallScreen: View {
             }
             if shown.typing {
                 MessageField(onSend: onType)
-                    .padding(.horizontal, OttoSpace.gutter)
+                    .padding(.horizontal, OttoSpace.edge)
                     .padding(.vertical, OttoSpace.near)
             }
-            CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onHangUp: onHangUp, onApp: onLeave)
+            CallKeys(shown: shown, onSwitch: onSwitch, onMute: onMute, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
-                .padding(.bottom, OttoSpace.section)
+            HangUpPill(label: shown.over ? "Close" : "Hang up", action: onHangUp)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, CallScreen.pillGap)
+                .padding(.bottom, CallScreen.pillFoot)
         }
         .background(OttoColors.callPage.ignoresSafeArea())
     }
 
-    private var topBar: some View {
-        HStack(spacing: 0) {
-            Button(action: onLeave) {
-                Punched(icon: .back)
-                    .foregroundStyle(OttoColors.ink)
-                    .frame(width: OttoSize.touch, height: OttoSize.touch)
+    private var stateBlock: some View {
+        VStack(alignment: .leading, spacing: CallScreen.meterGap) {
+            OttoText(shown.word, .hero, color: OttoColors.onCall)
+                .accessibilityAddTraits(.updatesFrequently)
+            CallMeter(motion: shown.motion)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, OttoSpace.section)
+        .padding(.top, OttoSpace.gutter)
+    }
+
+    private static let meterGap: CGFloat = 18
+    private static let pillGap: CGFloat = 18
+    private static let pillFoot: CGFloat = 14
+}
+
+private struct CallTitle: View {
+    let car: String?
+    let time: String?
+    let startedAt: Date?
+
+    var body: some View {
+        HStack(spacing: OttoSpace.near) {
+            VStack(alignment: .leading, spacing: 0) {
+                OttoText("Otto", .subtitle, color: OttoColors.onCall)
+                    .accessibilityAddTraits(.isHeader)
+                if let car {
+                    OttoText(car, .small, color: OttoColors.onCall)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
-            .accessibilityLabel("Back")
-            OttoText("Otto", .title)
-            Spacer()
+            Spacer(minLength: 0)
             CallTime(fixed: time, startedAt: startedAt)
         }
-        .padding(.leading, OttoSpace.gutter - OttoSize.backInset)
-        .padding(.trailing, OttoSpace.gutter)
-        .frame(minHeight: OttoSize.topBar)
     }
 }
 
 private struct DemoVoiceTag: View {
     var body: some View {
-        OttoText("Demo voice: this build has no backend", .label)
-            .padding(.horizontal, OttoSize.tagPadding)
-            .frame(minHeight: OttoSize.tag)
-            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+        Chip(text: "Demo voice: this build has no backend", tone: .neutral)
     }
 }
 
@@ -80,10 +93,10 @@ private struct CallTime: View {
 
     var body: some View {
         if let fixed {
-            OttoText(fixed, .title, color: OttoColors.muted)
+            OttoText(fixed, .subtitle, color: OttoColors.onCall)
         } else if let startedAt {
             TimelineView(.periodic(from: startedAt, by: 1)) { context in
-                OttoText(CallTime.clock(context.date.timeIntervalSince(startedAt)), .title, color: OttoColors.muted)
+                OttoText(CallTime.clock(context.date.timeIntervalSince(startedAt)), .subtitle, color: OttoColors.onCall)
             }
         }
     }

@@ -11,8 +11,8 @@ class EndOfTurnPolicyTest {
     private val speech = 0.9f
     private val quiet = 0.05f
 
-    private fun said(windows: Int = 20): EndOfTurnPolicy {
-        val policy = EndOfTurnPolicy()
+    private fun said(windows: Int = 20, wordsFinished: Boolean = false): EndOfTurnPolicy {
+        val policy = EndOfTurnPolicy { wordsFinished }
         repeat(windows) { policy.onWindow(speech) }
         assertTrue(policy.inActivity)
         return policy
@@ -210,5 +210,55 @@ class EndOfTurnPolicyTest {
     @Test
     fun aShortReplyScoredClearStillEndsEarly() {
         assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(said(7), 352, 0.98f).single()).reason)
+    }
+
+    @Test
+    fun aPauseIsMarkedOnceAt300MsOfSilence() {
+        val actions = silence(said(), 600)
+        val paused = actions.filterIsInstance<Action.Paused>().single()
+        assertEquals(320, paused.silenceMs)
+    }
+
+    @Test
+    fun speechResumingAfterAPauseLetsTheNextSilenceMarkAnother() {
+        val policy = said()
+        silence(policy, 400)
+        policy.onWindow(speech)
+        assertEquals(1, silence(policy, 400).filterIsInstance<Action.Paused>().size)
+    }
+
+    @Test
+    fun aPauseComesBeforeTheEarlyEndInTheSameWindow() {
+        val policy = said()
+        assertTrue(firstVerdict(policy, 224, 0.97f).isEmpty())
+        val actions = silence(policy, 400)
+        assertEquals(listOf(Action.Paused(320), Action.EndActivity(TurnEndReason.Early, 320)), actions)
+    }
+
+    @Test
+    fun aScoreOf080EndsEarlyWhenTheWordsReadFinished() {
+        val end = assertIs<Action.EndActivity>(firstVerdict(said(wordsFinished = true), 352, 0.80f).single())
+        assertEquals(TurnEndReason.Early, end.reason)
+    }
+
+    @Test
+    fun aScoreOf080WaitsForThe500MsRuleWhenTheWordsReadUnfinished() {
+        val policy = said(wordsFinished = false)
+        assertTrue(firstVerdict(policy, 352, 0.85f).isEmpty())
+        assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
+    }
+
+    @Test
+    fun aScoreOf080NeverEndsAShortStartEarly() {
+        val policy = said(windows = 10, wordsFinished = true)
+        assertTrue(firstVerdict(policy, 352, 0.85f).isEmpty())
+        assertEquals(TurnEndReason.Short, ended(policy, 2_000).reason)
+    }
+
+    @Test
+    fun aScoreUnder080NeverEndsEarlyWhateverTheWords() {
+        val policy = said(wordsFinished = true)
+        assertTrue(firstVerdict(policy, 352, 0.79f).isEmpty())
+        assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
     }
 }

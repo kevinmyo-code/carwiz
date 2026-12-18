@@ -1,0 +1,203 @@
+package app.otto.garage.playbook
+
+import app.otto.model.Fuel
+
+internal val BULLETIN_VARIANTS = listOf(
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2018..2018, liters = 2.7)),
+        codes("P0171", "P0174", "P0172", "P0175"),
+        "On 2018 F-150s with the 2.7L EcoBoost, Ford traced these codes to engine computer software or to direct injection fuel " +
+            "injectors leaking down. A dealer reprograms the computer and replaces the injectors if needed.",
+        Bulletin("Ford", "TSB 20-2324", 10180534),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2019..2021, liters = 5.0)),
+        codes("P0171", "P0174", "P0172", "P0175"),
+        "On 2019-2021 F-150s with the 5.0L built on or before March 4, 2021, Ford traced these codes to engine computer software. " +
+            "A dealer reprograms the computer and resets its learned values.",
+        Bulletin("Ford", null, 10225455),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 5.0, fuel = Fuel.FlexFuel)),
+        codes("P0171", "P0174", "P0172", "P0175"),
+        "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes often come from the engine mislearning the ethanol " +
+            "blend, after refueling with only small amounts of fuel or with an EVAP purge valve stuck open, rather than from a " +
+            "failed fuel part. Check the purge valve first.",
+        Bulletin("Ford", "SSM 48573", 10171964),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2021..2023, liters = 3.3)),
+        codes("P0171"),
+        "On 2021-2023 F-150s with the 3.3L, Ford traced P0171 to engine computer software. A dealer reprograms the computer.",
+        Bulletin("Ford", "TSB 25-2342", 11020977),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2021..2021, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0420", "P0430"),
+        "On 2021 F-150s with the 3.5L EcoBoost built on or before March 2, 2021, Ford traced these codes to engine computer " +
+            "software, not to the converters. A dealer reprograms the computer.",
+        Bulletin("Ford", "TSB 21-2087", 10189792),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2022..2023, liters = 3.5, fuel = Fuel.Hybrid)),
+        codes("P0420", "P0430"),
+        "2022-2023 F-150 hybrids with the 3.5L PowerBoost are under Ford Emission Recall 24E04: the converter monitor can set " +
+            "these codes when no repair is needed. A dealer reprograms the computer, and replaces a converter if still needed, free.",
+        Bulletin("Ford", "Emission Recall 24E04", 11009829),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)),
+        codes("P0420", "P0430"),
+        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford traced these codes to how sensitive the converter monitor is, and to " +
+            "high sulfur fuel. A dealer runs a converter stabilization drive cycle before replacing anything.",
+        Bulletin("Ford", "TSB 24-2184", 11001582),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2021..2023, liters = 2.7)),
+        codes("P0420", "P0430"),
+        "On 2021-2023 F-150s with the 2.7L EcoBoost, Ford says these codes can come on falsely from engine computer software. " +
+            "A dealer reprograms the computer. Ford says it does not affect driving.",
+        Bulletin("Ford", "TSB 26-2067", 11029554),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2014..2016)),
+        codes("P0171"),
+        "On 2014-2016 Outlanders, Mitsubishi found P0171 can come on falsely, and fixed it with new engine computer software at " +
+            "a dealer.",
+        Bulletin("Mitsubishi", null, 10091904),
+    ),
+    PlaybookVariant(
+        listOf(
+            CarMatch("Mitsubishi", setOf("Outlander"), 2008..2010, liters = 2.4),
+            CarMatch("Mitsubishi", setOf("Lancer", "Lancer Sportback"), 2009..2010, liters = 2.4),
+        ),
+        codes("P0420"),
+        "On 2008-2010 Outlanders and 2009-2010 Lancers with the 2.4L, Mitsubishi found P0420 can come on falsely from a wrong " +
+            "setting in the engine computer, and fixed it with new software at a dealer. For 2010 models it covers federal " +
+            "emissions cars only.",
+        Bulletin("Mitsubishi", "TSB-12-13-005", 10170690),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2016..2023)),
+        codes("P0171"),
+        "For 2016-2023 MX-5s, Mazda checks, in order: the air box and filter seated right, the MAF sensor, and the front " +
+            "air-fuel sensor. If fuel trims still read lean after that, Mazda replaces the fuel injectors.",
+        Bulletin("Mazda", "M-Tip superseding MT-021/17", 10228648),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2016..2018)),
+        codes("P0172"),
+        "On 2016-2018 MX-5s driven mostly on short trips that never warm the engine, fuel collects in the oil, which Mazda calls " +
+            "normal for a direct injection engine. The first longer drive after that can set P0172. Ask about the user's trips, " +
+            "and check whether the oil level has risen.",
+        Bulletin("Mazda", null, 10142533),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Honda", setOf("CR-V"), 2007..2008)),
+        codes("P0171"),
+        "On 2007-2008 CR-Vs, Honda found grease from an under-hood fuse box connector can melt, run down the wiring, and drip " +
+            "into the front air-fuel sensor's connector, setting P0171, often with P0134 or P0135. Check that connector.",
+        Bulletin("Honda", null, 10026826),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Honda", setOf("Accord"), 2003..2003)),
+        codes("P0171"),
+        "On 2003 Accords, Honda found the hose on the intake breather pipe can let the pipe pull off the airflow chamber under " +
+            "heavy throttle. On SULEV models that sets P0171. Check that the breather pipe is attached.",
+        Bulletin("Honda", null, 10003060),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Honda", setOf("Accord", "Element"), 2003..2003)),
+        codes("P0420"),
+        "For 2003 Accords and Elements, Honda issued an engine computer software update for P0420. Ask a Honda dealer whether " +
+            "the car has it before buying a converter.",
+        Bulletin("Honda", null, 10014141),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Jeep", setOf("Cherokee"), 1996..1996)),
+        codes("P0420"),
+        "Chrysler once extended the converter warranty on some 1996 Cherokees for P0420, a failed smog test, or a rattle from " +
+            "under the car, so the original converter is a known weak point. That warranty has long ended.",
+        Bulletin("Chrysler", null, 10018993),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2011..2012, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0304", "P0305", "P0306", "P0430"),
+        "On 2011-2012 F-150s with the 3.5L EcoBoost, water that condenses in the charge air cooler on a long humid highway drive " +
+            "can be pulled into the engine under hard acceleration, causing a stumble or misfire. Ford's fix is a revised air " +
+            "deflector on the cooler and new engine software, plus the left converter when P0430 is also set. Ask whether it " +
+            "happened at full throttle after a damp highway drive.",
+        Bulletin("Ford", "TSB 13-8-1", null),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2019..2019, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On 2019 F-150 Limited trucks with the high output 3.5L EcoBoost built on or before June 1, 2019, Ford traced misfire " +
+            "and lost power to a muffler built wrong inside. A dealer replaces the muffler. It covers the Limited only.",
+        Bulletin("Ford", "TSB 19-2286", 10165706),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2016..2017, liters = 2.7)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On 2016-2017 F-150s with the 2.7L EcoBoost built from April 1, 2016 to January 1, 2017, Ford traced a rough idle and " +
+            "misfire, with oil use over a quart in 3,000 miles and sometimes blue smoke after a hot restart, to the cylinder head " +
+            "valve guides. A dealer replaces the cylinder heads. Ask how much oil it uses.",
+        Bulletin("Ford", "TSB 19-2384", 10169890),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2007..2008)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "For 2007-2008 Outlanders, Mitsubishi issued engine computer software for these misfire codes and a rough idle. Ask a " +
+            "dealer whether the car has it before replacing ignition parts.",
+        Bulletin("Mitsubishi", null, 10024797),
+    ),
+    PlaybookVariant(
+        listOf(
+            CarMatch("Mitsubishi", setOf("Outlander"), 2013..2013, liters = 2.4),
+            CarMatch("Mitsubishi", setOf("Lancer", "Lancer Sportback"), 2011..2011, liters = 2.0),
+            CarMatch("Mitsubishi", setOf("Lancer", "Lancer Sportback"), 2013..2013),
+            CarMatch("Mitsubishi", setOf("Outlander Sport"), 2011..2011, liters = 2.0),
+            CarMatch("Mitsubishi", setOf("Outlander Sport"), 2013..2013, liters = 2.0),
+        ),
+        codes("P0300"),
+        "On some 2011 and 2013 Lancers and Outlander Sports and 2013 Outlanders, Mitsubishi found P0300 can come on falsely: " +
+            "from shaking during a rough clutch start when cold, a CVT downshift at high rpm, or a misfire limit set too tight. " +
+            "A dealer reprograms the engine computer. On 2.4L cars it covers federal emissions cars only.",
+        Bulletin("Mitsubishi", "TSB-13-13-001REV", 10172186),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2015..2020, liters = 2.7)),
+        codes("P0128"),
+        "On 2015-2020 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
+            "coolant temperature sensor or the knock sensor wiring. A dealer replaces both sensors.",
+        Bulletin("Ford", null, 10177705),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2007)),
+        codes("P0455"),
+        "On 2006-2007 MX-5s, Mazda found the fuel cap can seal poorly against the filler pipe and set P0455. Check the cap and " +
+            "the filler neck lip.",
+        Bulletin("Mazda", null, 10032546),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2015)),
+        codes("P0441", "P0442", "P0455", "P0456"),
+        "For 2006-2015 MX-5s, Mazda's leak hunt starts at the fuel cap, which often was not closed right after refueling, and " +
+            "can even set P0441. Mazda says not to touch the cap before a shop tests it, so the leak can be found.",
+        Bulletin("Mazda", null, 10129576),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Acura", setOf("TSX"), 2011..2013), CarMatch("Acura", setOf("ILX"), 2013..2013)),
+        codes("P0455", "P0456"),
+        "On 2011-2013 TSXs and the 2013 ILX, Acura found the fuel cap gasket grips too hard to seal, so the cap feels loose or " +
+            "sticky when tightened. The fix is a new cap.",
+        Bulletin("Acura", null, 10118837),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Jeep", setOf("Cherokee"), 1999..1999)),
+        codes("P0443"),
+        "On 1999 Cherokees, Chrysler found electrical noise through the ignition switch can set P0443, the EVAP purge solenoid " +
+            "circuit, without a bad solenoid.",
+        Bulletin("Chrysler", null, 603111),
+    ),
+)

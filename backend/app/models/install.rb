@@ -7,6 +7,7 @@ class Install < ApplicationRecord
   has_many :consults, dependent: :delete_all
   has_many :feedbacks, dependent: :delete_all
   has_many :call_transcripts, dependent: :delete_all
+  has_many :voice_talks, dependent: :delete_all
 
   def self.register
     token = SecureRandom.base58(32)
@@ -44,6 +45,16 @@ class Install < ApplicationRecord
       when :recharged then counted.recharge!(day)
       end
       TurnCount.new(outcome:, used: turns_on(day, cap.kind), cap:)
+    end
+  end
+
+  def talk_seconds_on(day) = voice_talks.where(day:).sum(:seconds)
+
+  def report_talk(call_id, seconds:, day:)
+    held do
+      talk = voice_talks.find_or_initialize_by(call_id:) { it.day = day }
+      talk.update!(seconds: [ talk.seconds.to_i, seconds ].max)
+      TalkAllowance.of(self, day:)
     end
   end
 

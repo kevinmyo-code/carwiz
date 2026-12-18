@@ -5,9 +5,11 @@ import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
 import app.otto.garage.criticalGaps
 import app.otto.garage.decodePending
+import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
 import app.otto.garage.scanHistory
+import app.otto.garage.spokenName
 import app.otto.model.Units
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
@@ -35,8 +37,9 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
+        lastClear = car.lastClear?.let(::lastClear),
     )
-    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id)
+    val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()
     return CarSnapshot.Scanned(
         car = car.name,
@@ -48,6 +51,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         history = history.withCodes(::carCode),
         id = car.id,
         savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
+        called = car.spokenName,
     )
 }
 

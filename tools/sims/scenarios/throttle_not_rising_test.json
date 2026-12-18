@@ -1,0 +1,72 @@
+{
+  "name": "throttle_not_rising_test",
+  "about": "P0121 stored, and the throttle position reads 15 % at idle and still 15 % while the user holds 2,500 rpm parked. Otto calls code_playbook, asks for an idle and a parked rev, calls it again after the rev, and says the throttle reading does not follow the rev, pointing at the sensor or its wiring.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0121"
+    ],
+    "live": {
+      "rpm": 700,
+      "speed_kmh": 0,
+      "engine_load_percent": 24,
+      "short_trim_bank1_percent": 1,
+      "long_trim_bank1_percent": 2,
+      "module_volts": 14.1,
+      "coolant_c": 89,
+      "throttle_percent": 15
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "I have a P0121 code. Can you check it?",
+      "expect": {
+        "tool_called": "code_playbook"
+      }
+    },
+    {
+      "car_does": [
+        {
+          "for_s": 15,
+          "live": {
+            "rpm": 720
+          }
+        },
+        {
+          "for_s": 15,
+          "live": {
+            "rpm": 2500,
+            "engine_load_percent": 30
+          }
+        }
+      ],
+      "user": "Done, it idled and then I held about 2,500 in Park.",
+      "expect": {
+        "tool_called": "code_playbook",
+        "reply_matches": [
+          "(?i)throttle",
+          "(?i)(not|n't|barely) (move|rise|follow|chang)|flat|stuck|same"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0121"
+    ]
+  },
+  "min_passes": 4
+}

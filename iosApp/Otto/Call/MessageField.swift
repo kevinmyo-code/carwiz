@@ -3,25 +3,17 @@ import SwiftUI
 struct MessageField: View {
     let onSend: (String) -> Void
     @State private var text = ""
-    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: OttoSpace.near) {
             TextField("Message Otto", text: $text, prompt: Text("Message Otto").foregroundStyle(OttoColors.muted))
-                .font(OttoType.lead.face)
-                .foregroundStyle(OttoColors.ink)
-                .tint(OttoColors.ink)
-                .focused($focused)
-                .padding(.horizontal, OttoSpace.gutter)
-                .frame(minHeight: OttoSize.field)
-                .overlay(
-                    RoundedRectangle(cornerRadius: OttoRadius.control)
-                        .strokeBorder(focused ? OttoColors.ink : OttoColors.line, lineWidth: OttoStroke.control)
-                )
+                .fieldInput()
+                .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.field))
                 .submitLabel(.send)
                 .onSubmit(send)
             Button(action: send) {
-                KeyDisc(icon: .send, look: .plain, size: OttoSize.sendKey, iconSize: OttoSize.icon, enabled: ready)
+                KeyDisc(icon: .send, on: true, size: OttoSize.sendKey, iconSize: OttoSize.icon)
+                    .opacity(ready ? 1 : KeyDisc.disabledOpacity)
             }
             .buttonStyle(.plain)
             .disabled(!ready)

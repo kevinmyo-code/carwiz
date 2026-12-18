@@ -1,7 +1,6 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,12 +21,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
-import app.otto.garage.criticalGaps
-import app.otto.garage.health
+import app.otto.garage.logbook
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 
@@ -44,8 +42,9 @@ fun CarDashboard(
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
+    val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val last = car.scans.lastOrNull()
-    val below = Modifier.padding(top = OttoSpace.section)
+    val below = Modifier.padding(top = OttoSpace.apart)
     Column(modifier) {
         TopBar(onBack) {
             CarTitle(car, Modifier.weight(1f))
@@ -53,28 +52,23 @@ fun CarDashboard(
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = OttoSpace.gutter, end = OttoSpace.gutter, top = OttoSpace.near, bottom = OttoSpace.section),
+            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSpace.section),
         ) {
-            item { HealthBlock(car.health()) }
-            item {
-                MissingDetailsMarker(
-                    car.criticalGaps(Clock.System.now()),
-                    Modifier
-                        .padding(top = OttoSpace.gutter)
-                        .border(OttoStroke.control, OttoTheme.colors.line, OttoTheme.shapes.field)
-                        .padding(horizontal = OttoSpace.row),
-                )
-            }
-            last?.let { item { CarGauges(it, below) } }
+            item { CarStatusBlock(facts) }
+            item { MissingDetailsMarker(facts.gaps, below) }
             item { CodesSection(last?.reads, below) }
             item { HistorySection(car, below) }
-            item { MaintenanceSection(car.maintenance, units, below) }
+            item { MaintenanceSection(car.logbook(), units, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
-        FootBar {
-            CallButton(if (callLive) stringResource(R.string.home_return) else stringResource(R.string.call_otto_about, car.name), onCall)
+        Foot {
+            if (callLive) {
+                CallPill(stringResource(R.string.home_return), about = null, onCall)
+            } else {
+                CallPill(stringResource(R.string.call_otto), stringResource(R.string.home_call_about, car.name), onCall)
+            }
         }
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
@@ -85,8 +79,8 @@ private fun CarTitle(car: SavedCar, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
         Text(car.name, style = OttoTheme.type.title, color = OttoTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            car.vin?.value ?: stringResource(R.string.vin_unknown).uppercase(),
-            style = OttoTheme.type.label,
+            car.vin?.value ?: stringResource(R.string.vin_unknown),
+            style = OttoTheme.type.small,
             color = OttoTheme.colors.muted,
         )
     }

@@ -63,7 +63,7 @@ internal class CallMarksTest : CoordinatedCallTest() {
 
     @Test
     fun aSlowAnswerLogsTheFillerFromTheTurnEnd() = runTest {
-        val call = SpokenCall(this, aTurn, perPieceMs = 2_000)
+        val call = SpokenCall(this, aTurn, clips = FakeClipLibrary.withoutAcks, perPieceMs = 2_000)
         call.coordinator.call()
         assertEquals(listOf(TurnMark.FillerPlayed(SentenceSpeech.FILLER_AFTER_TURN_END_MS.milliseconds)), call.marks.all<TurnMark.FillerPlayed>())
     }
@@ -124,9 +124,10 @@ internal class CallMarksTest : CoordinatedCallTest() {
     }
 
     @Test
-    fun theDailyLimitLineLogsAsAnApologyForTheLimit() = runTest {
+    fun theDailyLimitLineLogsAsTheDailyLimitGoodbyeNotAnApology() = runTest {
         val call = CoordinatedCall(this, twoTurns, modelRefusal = DailyLimitReached())
         call.coordinator.call()
-        assertEquals(listOf(TurnMark.ApologyPlayed(ApologyReason.DailyLimit)), call.marks.all<TurnMark.ApologyPlayed>())
+        assertEquals(listOf(TurnMark.SaidGoodbye(Goodbye.DailyLimit)), call.marks.all<TurnMark.SaidGoodbye>())
+        assertEquals(emptyList(), call.marks.all<TurnMark.ApologyPlayed>())
     }
 }

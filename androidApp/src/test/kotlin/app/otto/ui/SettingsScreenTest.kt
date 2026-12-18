@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
+import app.otto.voice.DirectBrain
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,10 +36,13 @@ class SettingsScreenTest {
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
+    private val directVoiceChoices = mutableListOf<Boolean>()
+    private val brainChoices = mutableListOf<DirectBrain>()
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
+    private val directVoiceRow = isToggleable() and hasText("Test voice: Cartesia from this phone")
     private var uploadAsks = 0
 
     private fun show(
@@ -46,6 +50,7 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         remembers: Boolean = true,
+        directVoice: Boolean? = null,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
@@ -57,6 +62,7 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
+                directVoice = directVoice?.let { DirectVoiceChoice(it, DirectBrain.GeminiOnVertex, { chosen -> directVoiceChoices += chosen }, { chosen -> brainChoices += chosen }) },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
@@ -77,6 +83,28 @@ class SettingsScreenTest {
         compose.onNodeWithText("Mum's Corolla", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Past calls").performClick()
         assertEquals(1, pastCallsOpened)
+    }
+
+    @Test
+    fun aBuildWithNoBackendShowsNoTestVoiceSwitch() {
+        show(Appearance.Dark)
+        compose.onNode(directVoiceRow).assertDoesNotExist()
+    }
+
+    @Test
+    fun theTestVoiceSwitchStartsOffAndTurnsOn() {
+        show(Appearance.Dark, directVoice = false)
+        compose.onNode(directVoiceRow).performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(true), directVoiceChoices)
+        compose.onNodeWithText("Gemma on Bedrock").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheTestVoiceOnTheBrainShowsPickedAndGemmaCanBePicked() {
+        show(Appearance.Dark, directVoice = true)
+        compose.onNodeWithText("Gemini on Vertex").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Gemma on Bedrock").performScrollTo().assertIsNotSelected().performClick()
+        assertEquals(listOf(DirectBrain.GemmaOnBedrock), brainChoices)
     }
 
     @Test
@@ -104,8 +132,8 @@ class SettingsScreenTest {
     fun eachOptionSaysWhatItLooksLike() {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("Uses the dark or light setting of your phone").assertExists()
-        compose.onNodeWithText("A backlit cluster, for night and the garage").assertExists()
-        compose.onNodeWithText("A printed gauge face, for daylight").assertExists()
+        compose.onNodeWithText("For night and the garage").assertExists()
+        compose.onNodeWithText("For daylight").assertExists()
     }
 
     @Test
@@ -119,7 +147,7 @@ class SettingsScreenTest {
     fun helpImproveOttoSaysWhetherItIsOn() {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo()
-        compose.onNode(helpImproveRow).assertIsOn().assert(hasText("ON"))
+        compose.onNode(helpImproveRow).assertIsOn().assert(hasText("On"))
     }
 
     @Test
@@ -132,7 +160,7 @@ class SettingsScreenTest {
     @Test
     fun tappingHelpImproveOttoWhenOffTurnsItOn() {
         show(Appearance.FollowSystem, helpImprove = false)
-        compose.onNode(helpImproveRow).assertIsOff().assert(hasText("OFF"))
+        compose.onNode(helpImproveRow).assertIsOff().assert(hasText("Off"))
         compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
         assertEquals(listOf(true), helpChoices)
     }
@@ -166,14 +194,14 @@ class SettingsScreenTest {
     @Test
     fun rememberBetweenCallsSaysWhetherItIsOnAndTurnsOff() {
         show(Appearance.FollowSystem, remembers = true)
-        compose.onNode(rememberRow).performScrollTo().assertIsOn().assert(hasText("ON")).performClick()
+        compose.onNode(rememberRow).performScrollTo().assertIsOn().assert(hasText("On")).performClick()
         assertEquals(listOf(false), rememberChoices)
     }
 
     @Test
     fun rememberBetweenCallsTurnsOnWhenOff() {
         show(Appearance.FollowSystem, remembers = false)
-        compose.onNode(rememberRow).performScrollTo().assertIsOff().assert(hasText("OFF")).performClick()
+        compose.onNode(rememberRow).performScrollTo().assertIsOff().assert(hasText("Off")).performClick()
         assertEquals(listOf(true), rememberChoices)
     }
 

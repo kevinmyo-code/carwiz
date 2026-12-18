@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CallMeterTest {
-    private fun lit(motion: MeterMotion) = (0 until TickRow.CallMeter.count).filter { stillLevel(motion, it) == 1f }.map { it + 1 }
+    private fun lit(motion: MeterMotion) = (0 until SegmentRow.CallMeter.count).filter { stillLevel(motion, it, MeterSurface.Call.unlit) == 1f }.map { it + 1 }
 
     @Test
     fun withAnimationsOffEachStateDrawsTheSpecsStaticTicks() {
@@ -17,8 +17,13 @@ class CallMeterTest {
     }
 
     @Test
-    fun anUnlitTickRestsAt16Percent() {
-        assertEquals(0.16f, stillLevel(MeterMotion.Ringing, 0))
+    fun anUnlitTickRestsAt30PercentOnTheCallScreen() {
+        assertEquals(0.3f, stillLevel(MeterMotion.Ringing, 0, MeterSurface.Call.unlit))
+    }
+
+    @Test
+    fun anUnlitTickRestsAt16PercentOnThePage() {
+        assertEquals(0.16f, stillLevel(MeterMotion.Ringing, 0, MeterSurface.Page.unlit))
     }
 
     @Test

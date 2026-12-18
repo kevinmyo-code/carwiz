@@ -32,6 +32,7 @@ class LiveReadTest {
             LivePid.ThrottlePosition,
             LivePid.OxygenSensor2,
             LivePid.FuelLevel,
+            LivePid.WidebandCurrentSensor1,
             LivePid.ControlModuleVoltage,
         )
         assertEquals(Reading.Read(LiveSupport(expected, OxygenSensorLayout.TwoBanksOfFour)), supported)
@@ -125,6 +126,22 @@ class LiveReadTest {
             LivePid.OxygenSensor7 to "411A14FF",
             LivePid.OxygenSensor8 to "411B28FF",
             LivePid.FuelLevel to "412FCC",
+            LivePid.WidebandSensor1 to "412480008000",
+            LivePid.WidebandSensor2 to "412578008000",
+            LivePid.WidebandSensor3 to "412688008000",
+            LivePid.WidebandSensor4 to "412740008000",
+            LivePid.WidebandSensor5 to "4128C0008000",
+            LivePid.WidebandSensor6 to "412981488000",
+            LivePid.WidebandSensor7 to "412A7EB88000",
+            LivePid.WidebandSensor8 to "412B00008000",
+            LivePid.WidebandCurrentSensor1 to "413480008000",
+            LivePid.WidebandCurrentSensor2 to "413578008000",
+            LivePid.WidebandCurrentSensor3 to "413688008000",
+            LivePid.WidebandCurrentSensor4 to "413740008000",
+            LivePid.WidebandCurrentSensor5 to "4138C0008000",
+            LivePid.WidebandCurrentSensor6 to "413981488000",
+            LivePid.WidebandCurrentSensor7 to "413A7EB88000",
+            LivePid.WidebandCurrentSensor8 to "413B00008000",
             LivePid.ControlModuleVoltage to "41423840",
         )
         val expected = mapOf(
@@ -149,6 +166,22 @@ class LiveReadTest {
             LivePid.OxygenSensor7 to 0.1,
             LivePid.OxygenSensor8 to 0.2,
             LivePid.FuelLevel to 80.0,
+            LivePid.WidebandSensor1 to 1.0,
+            LivePid.WidebandSensor2 to 0.9375,
+            LivePid.WidebandSensor3 to 1.0625,
+            LivePid.WidebandSensor4 to 0.5,
+            LivePid.WidebandSensor5 to 1.5,
+            LivePid.WidebandSensor6 to 1.010009765625,
+            LivePid.WidebandSensor7 to 0.989990234375,
+            LivePid.WidebandSensor8 to 0.0,
+            LivePid.WidebandCurrentSensor1 to 1.0,
+            LivePid.WidebandCurrentSensor2 to 0.9375,
+            LivePid.WidebandCurrentSensor3 to 1.0625,
+            LivePid.WidebandCurrentSensor4 to 0.5,
+            LivePid.WidebandCurrentSensor5 to 1.5,
+            LivePid.WidebandCurrentSensor6 to 1.010009765625,
+            LivePid.WidebandCurrentSensor7 to 0.989990234375,
+            LivePid.WidebandCurrentSensor8 to 0.0,
             LivePid.ControlModuleVoltage to 14.4,
         )
         assertEquals(LivePid.entries.toSet(), replies.keys)
@@ -159,6 +192,11 @@ class LiveReadTest {
             assertTrue(reading is Reading.Read, "$pid read as $reading")
             assertEquals(value, reading.value, 1e-4, "$pid")
         }
+    }
+
+    @Test
+    fun aWidebandReplyWithoutItsSecondWordIsGarbled() = runTest {
+        assertEquals(Reading.NotRead.Garbled, read(car + ("0124" to "41248000")) { live(LivePid.WidebandSensor1) })
     }
 
     @Test

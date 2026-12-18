@@ -3,15 +3,11 @@ package app.otto.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
@@ -26,7 +22,6 @@ import app.otto.model.OdometerReading
 import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -34,11 +29,8 @@ import kotlin.time.Instant
 @Composable
 fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifier: Modifier = Modifier, now: Instant = Clock.System.now()) {
     val decode = car.decode
-    Section(modifier) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            SectionTitle(stringResource(R.string.car_details))
-            if (decode is VinDecode.Decoded) SectionTitle(stringResource(R.string.not_asked))
-        }
+    val note = if (decode is VinDecode.Decoded) stringResource(R.string.not_asked) else null
+    Block(modifier, head = stringResource(R.string.car_details), note = note) {
         when (decode) {
             null -> Muted(stringResource(if (car.vin == null) R.string.details_need_vin else R.string.details_looking_up))
             is VinDecode.Failed -> Note(stringResource(lookupFailure(decode.problem)))
@@ -66,15 +58,11 @@ private fun foundDetails(details: CarDetails): List<Pair<Int, String>> = listOfN
 @Composable
 private fun FoundRow(@StringRes label: Int, value: String, source: String) {
     Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.quiet)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = OttoSize.foundRow),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
-        ) {
+        Rule()
+        BlockRow(tallest = OttoSize.foundRow) {
             Icon(OttoIcons.Check, contentDescription = null, modifier = Modifier.size(OttoSize.icon), tint = OttoTheme.colors.ink)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-                Text(stringResource(label).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+                Text(stringResource(label), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
                 Text(value, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
             }
             Muted(source)
@@ -111,7 +99,7 @@ private fun lookupFailure(problem: LookupProblem): Int = when (problem) {
 }
 
 @StringRes
-private fun fuelName(fuel: Fuel): Int = when (fuel) {
+fun fuelName(fuel: Fuel): Int = when (fuel) {
     Fuel.Gasoline -> R.string.fuel_gasoline
     Fuel.Diesel -> R.string.fuel_diesel
     Fuel.Hybrid -> R.string.fuel_hybrid

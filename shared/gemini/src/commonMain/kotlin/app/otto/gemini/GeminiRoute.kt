@@ -3,17 +3,17 @@ package app.otto.gemini
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-sealed interface GeminiRoute {
-    val warmUpUrl: String
+sealed interface GeminiRoute : GeminiStreamRoute {
     val liveUrl: String
-    val turnCountUrl: String?
 
     fun streamUrl(model: String): String
 
     fun headers(turn: GeminiTurn?): Map<String, String>
 
+    override suspend fun call(model: String, turn: GeminiTurn?): GeminiCall = GeminiCall(streamUrl(model), headers(turn))
+
     class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LIVE_HOST) : GeminiRoute {
-        override val warmUpUrl = host
+        override suspend fun warmUpUrl() = host
         override val liveUrl get() = LiveTranscribeWire.url(key, "$liveHost${LiveTranscribeWire.PATH}")
         override val turnCountUrl: String? = null
 
@@ -24,7 +24,7 @@ sealed interface GeminiRoute {
 
     class ViaBackend(val backend: String) : GeminiRoute {
         private val root = "${backend.trimEnd('/')}/gemini/"
-        override val warmUpUrl = root
+        override suspend fun warmUpUrl() = root
         override val liveUrl = "${root.replaceFirst("http", "ws")}${LiveTranscribeWire.PATH}"
         override val turnCountUrl = "${backend.trimEnd('/')}/usage/turns"
 

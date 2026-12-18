@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
-class SimRadio(private val car: SimCar, private val pluggedIn: Boolean) : AdapterRadio {
+class SimRadio(@Volatile private var car: SimCar, private val gauges: SimGauges, private val pluggedIn: Boolean) : AdapterRadio {
     override fun readiness() = RadioReadiness.Ready
 
     override fun sightings(): Flow<NearbyAdapter> = flow {
@@ -28,7 +28,9 @@ class SimRadio(private val car: SimCar, private val pluggedIn: Boolean) : Adapte
 
         override suspend fun write(bytes: ByteArray) {
             val command = bytes.decodeToString().trim().uppercase()
-            output.send("${car.answer(command)}\r\r>".encodeToByteArray())
+            val answer = car.answer(command, gauges)
+            car = car.after(command)
+            output.send("$answer\r\r>".encodeToByteArray())
         }
     }
 

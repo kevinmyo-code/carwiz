@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,15 +25,18 @@ fun LinkStatus(
     modifier: Modifier = Modifier,
 ) {
     val line = linkLine(link) ?: return
-    Section(modifier) {
-        SectionTitle(stringResource(R.string.adapter))
-        if (link is LinkState.Lost) {
-            Banner(line, line = stringResource(problemText(link.problem).what))
-        } else {
-            LinkLine(line)
+    Block(modifier, head = stringResource(R.string.adapter)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+            Box(Modifier.weight(1f)) {
+                if (link is LinkState.Lost) {
+                    Banner(line, line = stringResource(problemText(link.problem).what))
+                } else {
+                    LinkLine(line)
+                }
+            }
+            if (held != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
         }
         if (link.activeAdapter != null && notificationsOff) NotificationsOffNotice(onOpenAppSettings)
-        if (held != null) SecondButton(stringResource(R.string.disconnect), onDisconnect)
     }
 }
 

@@ -1,0 +1,122 @@
+package app.otto.garage.playbook
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
+import app.otto.obd.DtcCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PlaybookVariantsTest {
+    private fun code(text: String) = DtcCode.parse(text)!!
+
+    private fun car(make: String?, model: String?, year: Int?, liters: Double? = null, fuel: Fuel? = null) =
+        CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 6, induction = Induction.Turbocharged) }, fuel)
+
+    private fun bulletinsFor(code: String, car: CarDetails): List<Int> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.nhtsaId }
+
+    private fun ownerReportsFor(code: String, car: CarDetails): List<String> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? OwnerReports)?.links?.first() }
+
+    @Test
+    fun everyVariantCodeHasAPlaybook() {
+        Playbooks.variants.flatMap { it.codes }.forEach { assertTrue(Playbooks.of(it) != null, "${it.value} has no playbook") }
+    }
+
+    @Test
+    fun everyVariantCitesItsNhtsaCommunicationOnce() {
+        val cited = Playbooks.variants.map { it.source to it.codes }
+        assertEquals(cited, cited.distinct())
+    }
+
+    @Test
+    fun aCarMatchesIgnoringCaseSpacesAndDashesWithinTheYears() {
+        val match = CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)
+        assertTrue(match.fits(car("FORD", "f150", 2018, 2.7)))
+        assertTrue(match.fits(car("ford", " F 150 ", 2020, 2.7)))
+        assertEquals(false, match.fits(car("Ford", "F-150", 2021, 2.7)))
+        assertEquals(false, match.fits(car("Ford", "F-250", 2019, 2.7)))
+        assertEquals(false, match.fits(car("Ford", "F-150", 2019, 3.5)))
+    }
+
+    @Test
+    fun aDetailTheMatchNamesMustBeKnown() {
+        val match = CarMatch("Ford", setOf("F-150"), 2021..2021, liters = 3.5, fuel = Fuel.Gasoline)
+        assertEquals(false, match.fits(car("Ford", "F-150", null, 3.5, Fuel.Gasoline)))
+        assertEquals(false, match.fits(car("Ford", "F-150", 2021, null, Fuel.Gasoline)))
+        assertEquals(false, match.fits(car("Ford", "F-150", 2021, 3.5, null)))
+        assertEquals(false, match.fits(CarDetails.None))
+    }
+
+    @Test
+    fun a2021EcoBoostGetsFordsSoftwareBulletinForItsCatalystCodesAndAHybridGetsTheRecall() {
+        assertEquals(listOf(10189792), bulletinsFor("P0420", car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)))
+        assertEquals(listOf(10189792), bulletinsFor("P0430", car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)))
+        assertEquals(listOf(11009829), bulletinsFor("P0420", car("Ford", "F-150", 2022, 3.5, Fuel.Hybrid)))
+    }
+
+    @Test
+    fun aCarWithoutABulletinForTheCodeGetsNone() {
+        assertEquals(emptyList(), bulletinsFor("P0171", car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)))
+        assertEquals(emptyList(), bulletinsFor("P0420", car("BMW", "330i", 2019, 2.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun oneBulletinCanCoverTwoModelsWithTheirOwnYears() {
+        assertEquals(listOf(10170690), bulletinsFor("P0420", car("Mitsubishi", "Outlander", 2008, 2.4)))
+        assertEquals(listOf(10170690), bulletinsFor("P0420", car("Mitsubishi", "Lancer", 2010, 2.4)))
+        assertEquals(emptyList(), bulletinsFor("P0420", car("Mitsubishi", "Lancer", 2008, 2.4)))
+        assertEquals(emptyList(), bulletinsFor("P0420", car("Mitsubishi", "Lancer Evolution", 2010, 2.0)))
+    }
+
+    @Test
+    fun aFlexFuelFiveLiterGetsBothItsBulletins() {
+        assertEquals(listOf(10225455, 10171964), bulletinsFor("P0172", car("Ford", "F-150", 2019, 5.0, Fuel.FlexFuel)))
+    }
+
+    @Test
+    fun anE46SixGetsTheVacuumLeakReportsByModelNameOrAsA3Series() {
+        val e46 = "https://catatwo.github.io/e46vault/problems/vacuum-leaks"
+        assertEquals(listOf(e46), ownerReportsFor("P0174", car("BMW", "330i", 2003)))
+        assertEquals(listOf(e46), ownerReportsFor("P0171", car("BMW", "3 Series", 2002)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "M3", 2003)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "3 Series", 2006)))
+    }
+
+    @Test
+    fun anEarlyEcoBoostWithAMisfireGetsFordsChargeAirCoolerBulletinCitedByItsNumber() {
+        val truck = car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)
+        val bulletins = { code: String -> Playbooks.variantsFor(code(code), truck).map { it.source }.filterIsInstance<Bulletin>() }
+        assertEquals(listOf("Ford TSB 13-8-1"), bulletins("P0305").map { it.said })
+        assertEquals(emptyList(), bulletins("P0301"))
+    }
+
+    @Test
+    fun aBulletinIdNamesBothTheMakersNumberAndNhtsa() {
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", Bulletin("Ford", "TSB 21-2087", 10189792).said)
+        assertEquals("Mazda, NHTSA manufacturer communication 10032546", Bulletin("Mazda", null, 10032546).said)
+    }
+
+    @Test
+    fun anEcoBoostTruckWithLeanCodesGetsTheRailPressureSensorReport() {
+        assertEquals(listOf("https://diag.net/discussion/sej4e9hfyzzfp2kpjcpkkoiqei"), ownerReportsFor("P0174", car("Ford", "F-150", 2015, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEcoBoostTruckGetsTheConverterReportAlongsideItsBulletin() {
+        val truck = car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)
+        assertEquals(listOf(10189792), bulletinsFor("P0420", truck))
+        assertEquals(emptyList(), ownerReportsFor("P0420", truck))
+        assertEquals(listOf("https://diag.net/discussion/s0znxesjtw4jtpsdgf0xwotfqb"), ownerReportsFor("P0430", car("Ford", "F-150", 2016, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEvoXMisfireGetsThePlugReportButAPlainLancerDoesNot() {
+        val cobb = "https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/557514764/Evolution+X+Spark+Plug+Failure"
+        assertEquals(listOf(cobb), ownerReportsFor("P0302", car("Mitsubishi", "Lancer Evolution", 2012, 2.0)))
+        assertEquals(emptyList(), ownerReportsFor("P0302", car("Mitsubishi", "Lancer", 2012, 2.0)))
+    }
+}

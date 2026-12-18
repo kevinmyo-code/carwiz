@@ -19,6 +19,7 @@ import app.otto.voice.AdapterSeen
 import app.otto.voice.KnownIssues
 import app.otto.voice.ModelEvent
 import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoCodeClears
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoKnowledge
 import app.otto.voice.NoPortLocations
@@ -56,10 +57,11 @@ class GarageMaintenanceBookTest {
         Units.UsCustomary,
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },
-        tests = { CallRead.NoAdapter },
+        tests = { _, _ -> CallRead.NoAdapter },
         now = { now },
         { TimeZone.UTC },
         ownCar = { garage.garage.value?.ownCar },
+        clearing = NoCodeClears,
     )
 
     private fun log(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("log_service", mapOf(*arguments))

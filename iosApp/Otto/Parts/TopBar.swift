@@ -2,20 +2,21 @@ import SwiftUI
 
 struct TopBar<Content: View>: View {
     let onBack: () -> Void
+    var ink = OttoColors.ink
     @ViewBuilder let content: Content
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: onBack) {
                 Punched(icon: .back)
-                    .foregroundStyle(OttoColors.ink)
+                    .foregroundStyle(ink)
                     .frame(width: OttoSize.touch, height: OttoSize.touch)
             }
             .accessibilityLabel("Back")
             content
         }
-        .padding(.leading, OttoSpace.gutter - OttoSize.backInset)
-        .padding(.trailing, OttoSpace.gutter)
+        .padding(.leading, OttoSize.backInset)
+        .padding(.trailing, OttoSpace.edge)
         .frame(minHeight: OttoSize.topBar)
     }
 }
@@ -34,6 +35,8 @@ struct TopBarTitle: View {
     var body: some View {
         HStack(spacing: 0) {
             OttoText(text, .title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
         }

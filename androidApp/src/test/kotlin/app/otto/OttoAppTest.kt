@@ -195,7 +195,7 @@ class OttoAppTest {
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNodeWithText("Call Otto about GTI").performClick()
+        compose.onNodeWithText("About GTI").performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }
@@ -232,7 +232,7 @@ class OttoAppTest {
         openPastCallsFromSettings()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
-        compose.onAllNodesWithText("OTTO · 0:00").assertCountEquals(2)
+        compose.onAllNodesWithText("Otto · 0:00").assertCountEquals(2)
         compose.onNodeWithText("Before we start, what make and model is your car?").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
@@ -324,12 +324,20 @@ class OttoAppTest {
 
     @Test
     @Config(qualifiers = "+night")
+    fun aNewInstallDrawsTheLightPageEvenWhenThePhoneIsDark() {
+        launch().get().screen("app-home-new-install-night").assertCorner(OttoColors.Light.page)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
     fun followSystemDrawsTheDarkPageWhenThePhoneIsDark() {
+        app.savedAppearance.choose(Appearance.FollowSystem)
         launch().get().screen("app-home-follow-night").assertCorner(OttoColors.Dark.page)
     }
 
     @Test
     fun followSystemDrawsTheLightPageWhenThePhoneIsLight() {
+        app.savedAppearance.choose(Appearance.FollowSystem)
         launch().get().screen("app-home-follow-day").assertCorner(OttoColors.Light.page)
     }
 

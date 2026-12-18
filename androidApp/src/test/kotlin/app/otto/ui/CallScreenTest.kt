@@ -27,21 +27,21 @@ import org.robolectric.annotation.Config
 class CallScreenTest : CallScreenRig() {
     @Test
     fun ottoPicksUpWithHisRecordedWords() {
-        show(pickedUp)
+        show(pickedUp.copy(mode = AudioMode.ChatOnly))
         compose.onNodeWithText("Otto here!").assertExists()
-        compose.onNodeWithText("LISTENING").assertExists()
+        compose.onNodeWithText("Listening").assertExists()
     }
 
     @Test
     fun aBuildWithNoVoiceKeyMarksTheCallAsDemoVoice() {
         show(pickedUp, demoVoice = true)
-        compose.onNodeWithText("DEMO VOICE", substring = true).assertExists()
+        compose.onNodeWithText("Demo voice", substring = true).assertExists()
     }
 
     @Test
     fun aRealVoiceCallShowsNoDemoMarker() {
         show(pickedUp)
-        compose.onNodeWithText("DEMO VOICE", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Demo voice", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -56,7 +56,7 @@ class CallScreenTest : CallScreenRig() {
         )
         compose.onNodeWithText("Any codes?").assertExists()
         compose.onNodeWithText("The GTI has 1 code.").assertExists()
-        compose.onNodeWithText("TALKING").assertExists()
+        compose.onNodeWithText("Talking").assertExists()
     }
 
     @Test
@@ -86,7 +86,7 @@ class CallScreenTest : CallScreenRig() {
     @Test
     fun anEndedCallSaysSoAndCloses() {
         show(pickedUp.copy(call = CallState.Ended))
-        compose.onNodeWithText("CALL ENDED").assertExists()
+        compose.onNodeWithText("Call ended").assertExists()
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, hungUp)
     }
@@ -94,8 +94,8 @@ class CallScreenTest : CallScreenRig() {
     @Test
     fun aDroppedCallSaysSoApartFromANormalEnd() {
         show(pickedUp.copy(call = CallState.Dropped))
-        compose.onNodeWithText("CALL DROPPED").assertExists()
-        compose.onNodeWithText("CALL ENDED").assertDoesNotExist()
+        compose.onNodeWithText("Call dropped").assertExists()
+        compose.onNodeWithText("Call ended").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, hungUp)
     }
@@ -108,7 +108,7 @@ class CallScreenTest : CallScreenRig() {
 
     @Test
     fun aPhotoTheUserSentShowsInTheTranscript() {
-        show(pickedUp.copy(transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
+        show(pickedUp.copy(mode = AudioMode.ChatOnly, transcript = pickedUp.transcript + TranscriptLine(Who.User, "", aPhoto())))
         compose.onNodeWithText(PHOTO_SENT).assertExists()
     }
 

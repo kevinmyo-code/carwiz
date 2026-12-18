@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 class VendorHangTest {
-    private val clearCodes = ModelEvent.ToolCall("clear_codes", emptyMap())
+    private val clearCodes = ModelEvent.ToolCall("reset_light", emptyMap())
 
     private data class Vendors(
         val finalTextMs: Long = 200,
@@ -35,7 +35,7 @@ class VendorHangTest {
             FakeSpeechToText(clock, finalTextMs = listOf(vendors.finalTextMs)),
             ModelAndTools(
                 FakeLanguageModel(clock, vendors.rounds, firstTokenMs = vendors.firstTokenMs, nextTokenMs = vendors.nextTokenMs),
-                FakeCarTools(mapOf("clear_codes" to "cleared"), takesMs = vendors.toolMs),
+                FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = vendors.toolMs),
                 KnownIssues(FakeVehicleKnowledge()),
                 FakeMemory(),
                 timer,

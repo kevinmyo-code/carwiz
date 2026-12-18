@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -152,6 +152,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
     t.index ["make", "model_year", "nhtsa_models"], name: "index_vehicle_knowledge_packs_on_vehicle", unique: true
   end
 
+  create_table "voice_talks", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "call_id", limit: 100, null: false
+    t.date "day", null: false
+    t.integer "seconds", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["install_id", "call_id"], name: "index_voice_talks_on_install_id_and_call_id", unique: true
+    t.index ["install_id", "day"], name: "index_voice_talks_on_install_id_and_day"
+    t.check_constraint "seconds >= 0", name: "talk_is_not_negative"
+  end
+
   add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
   add_foreign_key "feedbacks", "installs"
@@ -160,4 +172,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000001) do
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "turn_records", "installs"
   add_foreign_key "usage_turns", "installs"
+  add_foreign_key "voice_talks", "installs"
 end

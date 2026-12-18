@@ -5,27 +5,24 @@ struct OttoType {
     let size: CGFloat
     let tracking: CGFloat
     let line: CGFloat
-    let caps: Bool
 
-    static let state = OttoType(font: "BarlowCondensed-Bold", size: 44, tracking: 0.01, line: 46, caps: true)
-    static let figure = OttoType(font: "BarlowCondensed-SemiBold", size: 40, tracking: 0, line: 40, caps: false)
-    static let title = OttoType(font: "BarlowCondensed-Bold", size: 28, tracking: 0, line: 32, caps: false)
-    static let speech = OttoType(font: "Newsreader16pt-Regular", size: 21, tracking: 0, line: 30, caps: false)
-    static let code = OttoType(font: "BarlowCondensed-Bold", size: 20, tracking: 0.03, line: 24, caps: false)
-    static let heading = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 18, tracking: 0, line: 24, caps: false)
-    static let button = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 18, tracking: 0.01, line: 24, caps: false)
-    static let lead = OttoType(font: "BarlowSemiCondensed-Regular", size: 18, tracking: 0, line: 26, caps: false)
-    static let body = OttoType(font: "BarlowSemiCondensed-Regular", size: 16, tracking: 0, line: 24, caps: false)
-    static let strong = OttoType(font: "BarlowSemiCondensed-SemiBold", size: 16, tracking: 0, line: 24, caps: false)
-    static let small = OttoType(font: "BarlowSemiCondensed-Medium", size: 14, tracking: 0, line: 20, caps: false)
-    static let label = OttoType(font: "BarlowCondensed-SemiBold", size: 14, tracking: 0.08, line: 16, caps: true)
-
-    func line(_ height: CGFloat) -> OttoType {
-        OttoType(font: font, size: size, tracking: tracking, line: height, caps: caps)
-    }
+    static let hero = OttoType(font: "RedHatDisplay-Black", size: 48, tracking: -0.03, line: 50)
+    static let figure = OttoType(font: "RedHatDisplay-Black", size: 40, tracking: -0.02, line: 42)
+    static let state = OttoType(font: "RedHatDisplay-Black", size: 34, tracking: -0.02, line: 38)
+    static let title = OttoType(font: "RedHatDisplay-ExtraBold", size: 30, tracking: -0.02, line: 34)
+    static let subtitle = OttoType(font: "RedHatDisplay-ExtraBold", size: 22, tracking: -0.01, line: 28)
+    static let heading = OttoType(font: "RedHatDisplay-Bold", size: 17, tracking: 0, line: 23)
+    static let button = OttoType(font: "RedHatDisplay-Bold", size: 16, tracking: 0, line: 22)
+    static let label = OttoType(font: "RedHatDisplay-Bold", size: 14, tracking: 0, line: 20)
+    static let code = OttoType(font: "RedHatMono-Bold", size: 19, tracking: 0, line: 24)
+    static let speech = OttoType(font: "RedHatText-Medium", size: 16, tracking: 0, line: 23)
+    static let lead = OttoType(font: "RedHatText-Regular", size: 16, tracking: 0, line: 23)
+    static let body = OttoType(font: "RedHatText-Regular", size: 15, tracking: 0, line: 22)
+    static let strong = OttoType(font: "RedHatText-Bold", size: 15, tracking: 0, line: 22)
+    static let small = OttoType(font: "RedHatText-Medium", size: 13, tracking: 0, line: 18)
 
     func sized(_ points: CGFloat, line height: CGFloat) -> OttoType {
-        OttoType(font: font, size: points, tracking: tracking, line: height, caps: caps)
+        OttoType(font: font, size: points, tracking: tracking, line: height)
     }
 
     var face: Font {
@@ -45,7 +42,7 @@ struct OttoText: View {
     }
 
     var body: some View {
-        Text(type.caps ? words.uppercased() : words)
+        Text(words)
             .font(type.face)
             .monospacedDigit()
             .tracking(type.tracking * type.size)

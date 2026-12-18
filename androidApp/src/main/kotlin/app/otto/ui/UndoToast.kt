@@ -1,8 +1,6 @@
 package app.otto.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
@@ -33,10 +31,8 @@ fun UndoToast(text: String, action: String, key: Any, shownFor: Duration, onUndo
     }
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(start = OttoSpace.gutter, end = OttoSpace.gutter, bottom = OttoSpace.section)
-            .background(OttoTheme.colors.ink, OttoTheme.shapes.button)
-            .padding(start = OttoSpace.gutter, end = OttoSpace.near)
+            .toastPlace()
+            .padding(start = OttoSpace.block, end = OttoSpace.near)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {

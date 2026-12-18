@@ -44,6 +44,7 @@ import app.otto.voice.CallCar
 import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
+import app.otto.voice.TOAST_SHOWN_FOR
 import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
 import kotlin.time.Instant
@@ -65,6 +66,7 @@ fun OttoApp(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    directVoice: DirectVoiceChoice?,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,6 +79,7 @@ fun OttoApp(
     val held by viewModel.held.collectAsStateWithLifecycle()
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
+    val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
@@ -94,6 +97,9 @@ fun OttoApp(
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
         route = Route.Car(found.car)
         viewModel.dismissScan()
+    }
+    LaunchedEffect(carAdded) {
+        carAdded?.let { route = Route.Car(it) }
     }
     LaunchedEffect(callShown) {
         if (callShown) route = Route.Home
@@ -142,6 +148,7 @@ fun OttoApp(
                         onHelpImprove,
                         remembers,
                         onRemembers,
+                        directVoice,
                         onOpenMemory = { route = Route.Memory },
                         pastCalls,
                         onPastCalls = { route = Route.PastCalls },
@@ -154,10 +161,8 @@ fun OttoApp(
                     )
                     route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
-                        onSave = { name, vin ->
-                            viewModel.addCar(name, vin)
-                            route = Route.Garage
-                        },
+                        units = units,
+                        onAdd = { viewModel.addByHand(it, units) },
                         onBack = { route = Route.Garage },
                         modifier = screen,
                     )
@@ -211,6 +216,7 @@ fun OttoApp(
                     else -> HomeScreen(
                         cars = garage.cars,
                         car = home,
+                        units = units,
                         callLive = callLive,
                         look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
                         picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),
@@ -223,6 +229,7 @@ fun OttoApp(
                 }
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
+            carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
     }

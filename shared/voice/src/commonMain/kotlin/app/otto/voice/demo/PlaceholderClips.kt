@@ -13,9 +13,15 @@ object PlaceholderClips : ClipLibrary, ClipSounds {
 
     private val placeholders = mapOf(
         ClipKind.Filler to listOf(Placeholder(Clip("placeholder_filler_1", "One sec."), listOf(520))),
+        ClipKind.Ack to listOf(Placeholder(Clip("placeholder_ack_1", "Mm-hm."), listOf(480))),
+        ClipKind.QuestionAck to listOf(Placeholder(Clip("placeholder_question_ack_1", "Hmm."), listOf(440))),
         ClipKind.Apology to listOf(Placeholder(Clip("placeholder_apology_1", "Sorry, I lost you there. Say that again?"), listOf(660, 440))),
         ClipKind.AppTurnApology to listOf(Placeholder(Clip("placeholder_app_turn_apology_1", "Sorry, I couldn't check the car just then."), listOf(550, 440))),
         ClipKind.LimitReached to listOf(Placeholder(Clip("placeholder_limit_reached_1", "Sorry, you've reached today's limit. I can help again tomorrow."), listOf(440, 330))),
+        ClipKind.StillThere to listOf(Placeholder(Clip("placeholder_still_there_1", "Still there?"), listOf(440, 550))),
+        ClipKind.IdleGoodbye to listOf(Placeholder(Clip("placeholder_idle_goodbye_1", "I'll let you go. Call me back anytime."), listOf(550, 440, 330))),
+        ClipKind.WrapUp to listOf(Placeholder(Clip("placeholder_wrap_up_1", "That's as long as a call can run for now, so I'll let you go. Call me back if you need more."), listOf(550, 440, 330))),
+        ClipKind.OutOfMinutes to listOf(Placeholder(Clip("placeholder_out_of_minutes_1", "Sorry, you've used today's testing minutes."), listOf(440, 330))),
     )
     private val notesById = placeholders.values.flatten().associate { it.clip.id to it.notesHz }
 

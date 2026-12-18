@@ -9,7 +9,7 @@ struct CardThumbs: View {
         GeometryReader { row in
             ScrollViewReader { scroller in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 0) {
+                    HStack(spacing: OttoSpace.tight) {
                         ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
                             Thumb(card: card, picked: index == shown) { onPick(index) }
                                 .id(index)
@@ -33,11 +33,7 @@ private struct Thumb: View {
 
     var body: some View {
         Button(action: onPick) {
-            Punched(icon: card.icon, size: Thumb.glyph)
-                .foregroundStyle(picked ? OttoColors.onInk : OttoColors.ink)
-                .frame(width: Thumb.square, height: Thumb.square)
-                .background(picked ? OttoColors.ink : Color.clear, in: RoundedRectangle(cornerRadius: OttoRadius.control))
-                .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
+            KeyDisc(icon: card.icon, on: picked, size: OttoSize.cardDot, iconSize: OttoSize.cardDotIcon)
                 .frame(width: OttoSize.touch, height: OttoSize.touch)
                 .contentShape(Rectangle())
         }
@@ -45,7 +41,4 @@ private struct Thumb: View {
         .accessibilityLabel(card.label)
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
-
-    private static let square: CGFloat = 44
-    private static let glyph: CGFloat = 22
 }

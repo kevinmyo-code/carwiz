@@ -2,6 +2,7 @@ package app.otto.cartools
 
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
+import app.otto.garage.ClearsCodes
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
@@ -12,6 +13,8 @@ import app.otto.voice.CarDetailsBook
 import app.otto.voice.CarReadings
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
+import app.otto.voice.ClearStart
+import app.otto.voice.ClearOutcome
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveWindow
@@ -26,6 +29,7 @@ import app.otto.voice.TOOL_TIMEOUT_MS
 import app.otto.voice.TestResults
 import app.otto.voice.ToolAnswer
 import app.otto.voice.ToolPorts
+import app.otto.voice.details
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -44,10 +48,11 @@ class GarageCarTools(
     private val units: Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
-    private val tests: suspend (within: Duration) -> CallRead<MonitorTests>,
+    private val tests: suspend (within: Duration, fresh: Boolean) -> CallRead<MonitorTests>,
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
     private val ownCar: () -> CarId?,
+    private val clearing: ClearsCodes,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
@@ -57,8 +62,10 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, snapshot), units, now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 
@@ -70,9 +77,13 @@ class GarageCarTools(
 
     override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = setup.owed(trigger)
 
+    override suspend fun clearCheck(): ClearStart = clearCheck(clearing.check())
+
+    override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
+
     override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
 
-    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN), units)
+    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units)
 }
 
 internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

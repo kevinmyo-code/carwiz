@@ -104,6 +104,156 @@
       "sha256": "3ea01830364853eec13b3af90197972652e6f66b780b6466874b2a27ff574a7f"
     },
     {
+      "id": "ack_mm_hm_0",
+      "kind": "Ack",
+      "words": "Mm-hm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_mm_hm_0.wav",
+      "ms": 368,
+      "sha256": "4aa563f46b1c0d1f1bea89101171f94102ae1827feb8d78037a5356927be1443"
+    },
+    {
+      "id": "ack_right_0",
+      "kind": "Ack",
+      "words": "Right.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_right_0.wav",
+      "ms": 344,
+      "sha256": "e35b7eb9a643e4ffdd6068e4f4082d154f7380480810062b8172eda97c7d2e82"
+    },
+    {
+      "id": "ack_okay_0",
+      "kind": "Ack",
+      "words": "Okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_okay_0.wav",
+      "ms": 424,
+      "sha256": "746c6310a9b9beb0c10b108e08165839c628e6434e2e350614cc1c7dcf40f0e7"
+    },
+    {
+      "id": "ack_mm_0",
+      "kind": "Ack",
+      "words": "Mm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_mm_0.wav",
+      "ms": 345,
+      "sha256": "66420042e4bb4a2dc5f50f98e9150bf165d00e97717f176afe75bf0e7aebec26"
+    },
+    {
+      "id": "ack_uh_huh_0",
+      "kind": "Ack",
+      "words": "Uh huh.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_uh_huh_0.wav",
+      "ms": 450,
+      "sha256": "70b945c9d305f9f8b1cf2dd66080ec6eeded94d45b66dd10f9745c6b85802e77"
+    },
+    {
+      "id": "ack_yeah_0",
+      "kind": "Ack",
+      "words": "Yeah.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_yeah_0.wav",
+      "ms": 382,
+      "sha256": "a1f2fccf8a43501713be2b961166a498943ad8dbdbfe812793fb69526c6a62cc"
+    },
+    {
+      "id": "ack_got_it_0",
+      "kind": "Ack",
+      "words": "Got it.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_got_it_0.wav",
+      "ms": 510,
+      "sha256": "3e87ce0de25414fc7fc46d80796ad1781b79bf563925241e8b7c6f2e82ae235b"
+    },
+    {
+      "id": "ack_gotcha_0",
+      "kind": "Ack",
+      "words": "Gotcha.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_gotcha_0.wav",
+      "ms": 542,
+      "sha256": "ecb88829bbd186aab9fc41e6c9338f7c08f1fa80a60d4b1efe6dc47b1405a23c"
+    },
+    {
+      "id": "ack_right_okay_0",
+      "kind": "Ack",
+      "words": "Right, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_right_okay_0.wav",
+      "ms": 849,
+      "sha256": "ba74e43f0c9620860461d6ec1f9d30445ce585bd46583285c11b479f533e59a2"
+    },
+    {
+      "id": "ack_okay_yeah_0",
+      "kind": "Ack",
+      "words": "Okay, yeah.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "ack_okay_yeah_0.wav",
+      "ms": 870,
+      "sha256": "4ce382faa3680d351adc542c270baea4c5eec32c197c23eec3442da9e17178a5"
+    },
+    {
+      "id": "question_ack_hmm_0",
+      "kind": "QuestionAck",
+      "words": "Hmm.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_hmm_0.wav",
+      "ms": 397,
+      "sha256": "b37a695a52d8df96a7830bc6f84bbec57e86ae7e7864c379867e161b8e8c90fd"
+    },
+    {
+      "id": "question_ack_let_s_see_0",
+      "kind": "QuestionAck",
+      "words": "Let's see.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_let_s_see_0.wav",
+      "ms": 652,
+      "sha256": "06e00a657af7f8237079dc418bf119c3e54c5588dcad1af24f2448e287ea970a"
+    },
+    {
+      "id": "question_ack_okay_so_0",
+      "kind": "QuestionAck",
+      "words": "Okay, so.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_okay_so_0.wav",
+      "ms": 672,
+      "sha256": "6f9a185f0b5a707e7a6690a90d5d795d7b27fc1cec511f23dad1367b1cf8cbd9"
+    },
+    {
+      "id": "question_ack_hmm_okay_0",
+      "kind": "QuestionAck",
+      "words": "Hmm, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_hmm_okay_0.wav",
+      "ms": 943,
+      "sha256": "7059322d7e50feb46192e5da707350f361187ddf26dc9c7ddf1867debd8b23b2"
+    },
+    {
+      "id": "question_ack_ah_okay_0",
+      "kind": "QuestionAck",
+      "words": "Ah, okay.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "question_ack_ah_okay_0.wav",
+      "ms": 1015,
+      "sha256": "3022e41a23b067a5ad27b0dc64756f07b411851d12f2b8644c86d1e47955c690"
+    },
+    {
       "id": "apology_sorry_i_lost_you_there_say_0",
       "kind": "Apology",
       "words": "Sorry, I lost you there. Say that again?",
@@ -142,6 +292,286 @@
       "file": "intro_hi_i_m_otto_your_mechanic_0.wav",
       "ms": 9759,
       "sha256": "278110b9995c1fdd49e150fdfc3f45105c689ab37555754e84bfa6c3da11799b"
+    },
+    {
+      "id": "still_there_still_there_0",
+      "kind": "StillThere",
+      "words": "Still there?",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "still_there_still_there_0.wav",
+      "ms": 569,
+      "sha256": "691ab04550070f84e2fbdb745889beb89c39b5cbfb2fd1a900605dbea20e8800"
+    },
+    {
+      "id": "idle_goodbye_i_ll_let_you_go_call_0",
+      "kind": "IdleGoodbye",
+      "words": "I'll let you go. Call me back anytime.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "idle_goodbye_i_ll_let_you_go_call_0.wav",
+      "ms": 1979,
+      "sha256": "ddd75d3bc55b16a6f28a077032d586984309ba76f6edd15b39918b9be221d87c"
+    },
+    {
+      "id": "wrap_up_that_s_as_long_as_a_0",
+      "kind": "WrapUp",
+      "words": "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs",
+      "file": "wrap_up_that_s_as_long_as_a_0.wav",
+      "ms": 4055,
+      "sha256": "e0dc608c9c49441a93b141fa8fa802ca86f77be8c7273c166c5765dfb1c84f83"
+    },
+    {
+      "id": "out_of_minutes_sorry_you_ve_used_today_s_0",
+      "kind": "OutOfMinutes",
+      "words": "Sorry, you've used today's testing minutes.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "out_of_minutes_sorry_you_ve_used_today_s_0.wav",
+      "ms": 2188,
+      "sha256": "abb1ab1ceee723fb81a30d4d4c35c982ce1f6017a19ee697a1a20a774bbe2fad"
+    },
+    {
+      "id": "reset_time_they_reset_at_midnight_0",
+      "kind": "ResetTime",
+      "words": "They reset at midnight.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_midnight_0.wav",
+      "ms": 937,
+      "sha256": "00be173bfbbc40f80d36826b35f56390b786cbcf73d85bfeefba3aeb171fb57d"
+    },
+    {
+      "id": "reset_time_they_reset_at_1_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 1 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_1_am_0.wav",
+      "ms": 1263,
+      "sha256": "c0ff20c8a8665faf8bbce96ce770c1f8f7aa41f30f4edb9ce65fe872f1f4c00a"
+    },
+    {
+      "id": "reset_time_they_reset_at_2_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 2 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_2_am_0.wav",
+      "ms": 1260,
+      "sha256": "b91fe39866f92c8ddfd9a54527e45c7117a50820a7fb33aa91416ed92cc6921e"
+    },
+    {
+      "id": "reset_time_they_reset_at_3_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 3 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_3_am_0.wav",
+      "ms": 1260,
+      "sha256": "51be72399c8d506c41bf9b2540cc5ff217c7b8127dd970ff2f18c07b84d26fbe"
+    },
+    {
+      "id": "reset_time_they_reset_at_4_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 4 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_4_am_0.wav",
+      "ms": 1548,
+      "sha256": "ac33e7a601a1e6bee683bd18061579d5e3e8b7105f1f2e1d27e02390a5678814"
+    },
+    {
+      "id": "reset_time_they_reset_at_5_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 5 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_5_am_0.wav",
+      "ms": 1307,
+      "sha256": "e2973ab23b9f5a9dcabd8fc5d51134a801b60cbf6605c10c4a625eb6e75907c3"
+    },
+    {
+      "id": "reset_time_they_reset_at_6_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 6 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_6_am_0.wav",
+      "ms": 1329,
+      "sha256": "69f5f4ca06c5ecc3606e5ab211bbb9893c45c7df5fa3d2d74c8e8e0912209853"
+    },
+    {
+      "id": "reset_time_they_reset_at_7_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 7 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_7_am_0.wav",
+      "ms": 1428,
+      "sha256": "51e22e4c130dd62f821f7b05f585de4d798aa0fa12872d4803c62a3cdb61c042"
+    },
+    {
+      "id": "reset_time_they_reset_at_8_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 8 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_8_am_0.wav",
+      "ms": 1158,
+      "sha256": "dfc8aa87375665d06832fa0be0aa8a594097faa885811384e2e74dc5190485f2"
+    },
+    {
+      "id": "reset_time_they_reset_at_9_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 9 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_9_am_0.wav",
+      "ms": 1156,
+      "sha256": "7267bc5f4954fd7b688ff86c4aedbe45308ad907530bb1cdda568c9b12ab1db1"
+    },
+    {
+      "id": "reset_time_they_reset_at_10_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 10 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_10_am_0.wav",
+      "ms": 1204,
+      "sha256": "b5ef26002618854770e544f3013dde2a8eebd41bf77150a30a903963588709c1"
+    },
+    {
+      "id": "reset_time_they_reset_at_11_am_0",
+      "kind": "ResetTime",
+      "words": "They reset at 11 AM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_11_am_0.wav",
+      "ms": 1341,
+      "sha256": "b35efe8a35a6a53c0f6209ec217f85276831048a2d7ad77779ad3292ac49689b"
+    },
+    {
+      "id": "reset_time_they_reset_at_noon_0",
+      "kind": "ResetTime",
+      "words": "They reset at noon.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_noon_0.wav",
+      "ms": 950,
+      "sha256": "4df4327a207537dfde129fa2aaaaaf448fd041c5e46012c6c5dea7f8d0584ca4"
+    },
+    {
+      "id": "reset_time_they_reset_at_1_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 1 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_1_pm_0.wav",
+      "ms": 1167,
+      "sha256": "9d8c9738665f828596cf2b96228b130a111c283b739c4bb0d67abbe66cb063ae"
+    },
+    {
+      "id": "reset_time_they_reset_at_2_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 2 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_2_pm_0.wav",
+      "ms": 1350,
+      "sha256": "17a3ac6b8fd007f2769dcc2cb0247c3b4703569d03a042fff567ffeb06d5c3f6"
+    },
+    {
+      "id": "reset_time_they_reset_at_3_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 3 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_3_pm_0.wav",
+      "ms": 1233,
+      "sha256": "7c161ed499ae2399dd9fe4eaa59137d8b9b46e44324d069bf2c183940cd865b1"
+    },
+    {
+      "id": "reset_time_they_reset_at_4_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 4 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_4_pm_0.wav",
+      "ms": 1192,
+      "sha256": "eac11120e60c6cd19c853006b2835284af4407cd2fa918db2bb6e003e59a2867"
+    },
+    {
+      "id": "reset_time_they_reset_at_5_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 5 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_5_pm_0.wav",
+      "ms": 1264,
+      "sha256": "6cd942bb4c5782128aa46ceb10f4dea6f9e4dd27d19c64d41301fcc05da080d3"
+    },
+    {
+      "id": "reset_time_they_reset_at_6_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 6 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_6_pm_0.wav",
+      "ms": 1454,
+      "sha256": "f926e8483520dc4a3f125990aa6853c1f9c4d4ccc21fcdeea2b7ae3e792817a0"
+    },
+    {
+      "id": "reset_time_they_reset_at_7_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 7 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_7_pm_0.wav",
+      "ms": 1230,
+      "sha256": "2a36ace3b668434d5231c625a4b2015712639c004dae827b0f0253c7f8492508"
+    },
+    {
+      "id": "reset_time_they_reset_at_8_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 8 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_8_pm_0.wav",
+      "ms": 1181,
+      "sha256": "bf0d20bb1aaec1a3c139d4578f0df6c2b5d5b7a7c974456db21312ccd47ab4c1"
+    },
+    {
+      "id": "reset_time_they_reset_at_9_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 9 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_9_pm_0.wav",
+      "ms": 1440,
+      "sha256": "fff8400d5a45ac989f5ef3769750e23012a744e476feecacbc788579bea4f50a"
+    },
+    {
+      "id": "reset_time_they_reset_at_10_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 10 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_10_pm_0.wav",
+      "ms": 1306,
+      "sha256": "0690fcf6375c22506c4cdb3866bae698c2e405eab8bdafb5906b3d84b38ee7a8"
+    },
+    {
+      "id": "reset_time_they_reset_at_11_pm_0",
+      "kind": "ResetTime",
+      "words": "They reset at 11 PM.",
+      "take": 0,
+      "style": "a seasoned, down-to-earth mechanic with a deep, warm voice, confident and to the point, talking fast, like a busy mechanic between jobs, sincere and apologetic",
+      "file": "reset_time_they_reset_at_11_pm_0.wav",
+      "ms": 1495,
+      "sha256": "6550397ae92a3dd4754e21e11d992ad5afaaf8b7f56592f8e62a04800d955246"
     }
   ]
 }

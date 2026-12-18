@@ -26,38 +26,34 @@
     </plurals>
 
     <string name="add_car_title">Add a car</string>
+    <string name="add_car_bar">New car</string>
+    <string name="add_car_by_hand">Added by hand</string>
+    <string name="add_car_needs">Otto still needs</string>
+    <string name="add_car_leave_empty">Leave any empty</string>
+    <string name="car_added">Car added</string>
     <string name="back">Back</string>
     <string name="car_name">Name</string>
-    <string name="car_name_hint">Mum\'s Corolla</string>
-    <string name="vin">VIN</string>
-    <string name="vin_help">Plug in the adapter and scan, and Otto reads the VIN. Or type the 17 characters from the windscreen.</string>
+    <string name="car_name_optional">Name, optional</string>
+    <string name="car_name_help">What you call the car. Otto uses it on calls.</string>
+    <string name="vin_optional">VIN, optional</string>
+    <string name="vin_help">17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives.</string>
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
-    <string name="save_car">Save to garage</string>
+    <string name="make_help">Who built it. For example, Subaru.</string>
+    <string name="model_help">For example, Outback.</string>
+    <string name="year_help">The model year.</string>
+    <string name="year_wrong">Type the model year, such as 2016.</string>
+    <string name="engine_help">For example, 2.5 L. It is on the engine cover or in the handbook.</string>
+    <string name="engine_wrong">Type the size in litres, such as 2.5.</string>
+    <string name="engine_unit">L</string>
+    <string name="fuel_type">Fuel type</string>
+    <string name="odometer_wrong">Type the reading as a whole number.</string>
 
     <string name="rename">Rename</string>
     <string name="rename_title">Rename the car</string>
     <string name="save">Save</string>
     <string name="vin_unknown">VIN not read yet</string>
     <string name="switch_car">Switch</string>
-    <string name="call_otto_about">Call Otto about %1$s</string>
     <string name="codes">Codes</string>
-    <string name="monitors">Monitors</string>
-    <string name="monitors_figure">%1$d/%2$d</string>
-    <string name="monitors_ready">%1$d of %2$d ready</string>
-    <string name="last_scan">Last scan</string>
-    <plurals name="age_minutes">
-        <item quantity="one">minute ago</item>
-        <item quantity="other">minutes ago</item>
-    </plurals>
-    <plurals name="age_hours">
-        <item quantity="one">hour ago</item>
-        <item quantity="other">hours ago</item>
-    </plurals>
-    <plurals name="age_days">
-        <item quantity="one">day ago</item>
-        <item quantity="other">days ago</item>
-    </plurals>
-    <string name="not_read">Not read</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
@@ -70,10 +66,12 @@
     <string name="code_kind_pending_lower">pending</string>
     <string name="code_kind_permanent_lower">permanent</string>
     <string name="history">History</string>
-    <string name="history_line">First seen %1$s, last seen %2$s</string>
     <string name="maintenance">Maintenance</string>
     <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
     <string name="maintenance_about">About %1$s</string>
+    <string name="codes_cleared">Codes cleared</string>
+    <string name="codes_came_back">Codes cleared, some came back</string>
+    <string name="clear_unconfirmed">Codes clear sent, not confirmed</string>
     <string name="service_oil_change">Oil change</string>
     <string name="service_tire_rotation">Tire rotation</string>
     <string name="service_brake_pads">Brake pads</string>
@@ -270,6 +268,12 @@
     <string name="help_improve">Help improve Otto</string>
     <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
     <string name="settings_data">Your data</string>
+    <string name="direct_voice">Test voice: Cartesia from this phone</string>
+    <string name="direct_voice_about">Otto hears and speaks through Cartesia and thinks with the brain you pick, all called from this phone. A test for faster replies. Starts with your next call.</string>
+    <string name="direct_brain_vertex">Gemini on Vertex</string>
+    <string name="direct_brain_vertex_about">Gemini 3.5 Flash Lite on Google Vertex AI</string>
+    <string name="direct_brain_bedrock">Gemma on Bedrock</string>
+    <string name="direct_brain_bedrock_about">Gemma 4 31B on Amazon Bedrock</string>
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
     <string name="memory_open">What Otto remembers</string>
@@ -302,9 +306,9 @@
     <string name="appearance_follow_system">Follow system</string>
     <string name="appearance_follow_system_about">Uses the dark or light setting of your phone</string>
     <string name="appearance_dark">Dark</string>
-    <string name="appearance_dark_about">A backlit cluster, for night and the garage</string>
+    <string name="appearance_dark_about">For night and the garage</string>
     <string name="appearance_light">Light</string>
-    <string name="appearance_light_about">A printed gauge face, for daylight</string>
+    <string name="appearance_light_about">For daylight</string>
     <string name="look_dark">Dark mode</string>
     <string name="look_light">Light mode</string>
     <string name="choose_car">Car: %1$s. Choose a car</string>
@@ -320,6 +324,13 @@
     <string name="another_car">Another car</string>
     <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
+    <string name="home_stat_codes">Codes</string>
+    <string name="home_stat_monitors">Monitors</string>
+    <string name="home_stat_monitors_value">%1$d of %2$d</string>
+    <string name="home_stat_odometer">Odometer, %1$s</string>
+    <string name="home_top_code">Top code</string>
+    <string name="home_call_about">About %1$s</string>
+    <string name="home_call_about_another">About another car</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>
     <string name="home_clear_scanned">No codes. Scanned %1$s</string>

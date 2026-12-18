@@ -6,7 +6,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeMark
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -29,6 +31,8 @@ class CallCoordinator(
     private val timer: TurnTimer,
     private val textOnly: () -> Boolean = { false },
     intro: IntroBook = NoIntro,
+    private val guard: CallGuard? = null,
+    private val words: WordsSoFar = WordsSoFar(),
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -38,6 +42,7 @@ class CallCoordinator(
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+    private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
     private var settling: Job? = null
@@ -45,21 +50,25 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var openingOwed = false
     private var userTalking = false
+    private var speculating: Speculation? = null
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val intro = IntroCall(intro, answerer, timer)
-    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN, ::replyUntilPaused)
+    private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
     suspend fun call() {
         var end = CallState.Ended
         try {
             route()
         } catch (limit: DailyLimitReached) {
-            sayLimitReached()
+            sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
+        } catch (hangUp: OttoHangsUp) {
+            sayGoodbye(hangUp.goodbye)
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
+            guard?.ended()
             val checked = runCatching { drives.cutOff(reply) { speechOut.playing } }
             reportUnsaid()
             speechOut.stop()
@@ -102,7 +111,7 @@ class CallCoordinator(
         reply = opening()
         recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
-        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect(::heardSoFar) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
@@ -115,6 +124,7 @@ class CallCoordinator(
                 }
                 is TurnEvent.UserStarted -> {
                     turnStarted(event, last)
+                    rewarm.turnStarted(this)
                     feed.userStarted(event.preRollWindows)
                 }
                 is TurnEvent.UserFinished -> {
@@ -126,8 +136,13 @@ class CallCoordinator(
                     timer.turnEnded(TurnEndReason.Injected, Duration.ZERO)
                     turnFinished { _, _ -> event.words }
                 }
-                TurnEvent.MicCut -> feed.micCut()
+                TurnEvent.UserPaused -> paused()
+                TurnEvent.MicCut -> {
+                    dropSpeculation()
+                    feed.micCut()
+                }
                 TurnEvent.Held -> {
+                    dropSpeculation()
                     onHold = true
                     userTalking = false
                     settling?.cancel()
@@ -145,6 +160,7 @@ class CallCoordinator(
                     notices.quiet()
                 }
                 is TurnEvent.Sent -> {
+                    dropSpeculation()
                     openingOwed = false
                     userTalking = false
                     settling?.cancel()
@@ -176,8 +192,24 @@ class CallCoordinator(
         saying.cancel()
     }
 
-    private fun turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
+    private fun CoroutineScope.guarded(guard: CallGuard) {
+        when (val check = guard.heard(activity(), timer.callTime())) {
+            LineCheck.CarryOn -> Unit
+            LineCheck.AskStillThere -> launch { askStillThere() }
+            is LineCheck.HangUp -> throw OttoHangsUp(check.goodbye)
+        }
+    }
+
+    private fun activity(): LineActivity = when {
+        userTalking -> LineActivity.User
+        speechOut.playing -> LineActivity.Otto
+        reply?.active == true || settling?.isActive == true || held != null -> LineActivity.Answering
+        else -> LineActivity.Quiet
+    }
+
+    private fun CoroutineScope.turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
         timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
+        dropSpeculation()
         userTalking = true
         userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
     }
@@ -187,7 +219,33 @@ class CallCoordinator(
         val guess = question.guess()
         val overOtto = held != null
         question.paused(this) { interimSeen -> finalText(overOtto, interimSeen) }
-        if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess) else settling = settle(this)
+        if (overOtto) {
+            dropSpeculation()
+            settling = settle(this)
+        } else {
+            reply = answer(TurnAsker.User, question::whole, question::asked, speculationOn(guess), acknowledged = true)
+        }
+    }
+
+    private fun CoroutineScope.paused() {
+        if (held != null || onHold || !recovery.warm) return
+        val guess = question.guess() ?: return
+        if (speculating?.guesses(guess) == true) return
+        speculating?.replaced()
+        speculating = answerer.speculate(this, guess)
+    }
+
+    private fun CoroutineScope.speculationOn(guess: ModelMessage.UserSaid?): Speculation? {
+        val pending = speculating
+        speculating = null
+        if (pending != null && guess != null && pending.guesses(guess)) return pending
+        pending?.replaced()
+        return guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
+    }
+
+    private fun dropSpeculation() {
+        speculating?.drop()
+        speculating = null
     }
 
     private suspend fun CoroutineScope.noticed() {
@@ -238,6 +296,7 @@ class CallCoordinator(
     }
 
     private fun heardSoFar(text: String) {
+        words.heard(text)
         if (text.isNotBlank()) held?.let(::cutHeld)
         question.saying(text)
     }
@@ -252,7 +311,7 @@ class CallCoordinator(
             if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
         } else {
             reason?.let(::cutHeld)
-            reply = scope.answer(TurnAsker.User, question::whole, question::asked)
+            reply = scope.answer(TurnAsker.User, question::whole, question::asked, acknowledged = true)
         }
     }.also { it.invokeOnCompletion { notices.quiet() } }
 
@@ -297,15 +356,17 @@ class CallCoordinator(
         asker: TurnAsker,
         turn: suspend () -> ModelMessage.FromUser,
         asking: () -> Unit = {},
-        guess: ModelMessage.UserSaid? = null,
+        early: Speculation? = null,
+        acknowledged: Boolean = false,
     ): OttoTalk {
-        val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
+        val heard = if (acknowledged) CompletableDeferred<String>() else null
         var answered: ModelMessage.FromUser? = null
         val count = TalkCount()
         val tellHeard: (Int, Int) -> Unit = { spoken, heard -> answered?.let { answerer.heard(it, seen(count.shownChars, spoken), seen(count.shownChars, heard)) } }
         val answering = recovery.answerOnceWarm(this, asker, turn) { asked ->
             asking()
             answered = asked
+            (asked as? ModelMessage.UserSaid)?.let { heard?.complete(it.text) }
             answerer.answer(asked, early)
         }
         val trim = trimOnCut(timer::replyCut)
@@ -319,7 +380,7 @@ class CallCoordinator(
                 count.shown(reply)
                 if (count.isFrozen) tellHeard(count.spokenChars, count.heardChars)
             }
-            replyUntilPaused(shown, count, asker) { voice ->
+            replyUntilPaused(shown, count, asker, heard) { voice ->
                 speaking = voice
                 if (count.isFrozen) voice.cancel()
             }
@@ -374,12 +435,20 @@ class CallCoordinator(
         window.cancel()
     }
 
-    private suspend fun sayLimitReached() {
-        val line = speechOut.limitReached()
+    private suspend fun askStillThere() {
+        val line = speechOut.stillThere()
         lines.ottoSaid(line.words)
-        callState.value = CallState.Speaking
+        answerer.said(line.words)
+        timer.askedStillThere()
         speechOut.say(line) {}
-        timer.apologyPlayed(ApologyReason.DailyLimit)
+    }
+
+    private suspend fun sayGoodbye(goodbye: Goodbye) {
+        val said = speechOut.goodbye(goodbye)
+        lines.ottoSaid(said.joinToString(" ") { it.words })
+        callState.value = CallState.Speaking
+        said.forEach { speechOut.say(it) {} }
+        timer.saidGoodbye(goodbye)
         speechOut.finishPlaying()
     }
 
@@ -391,12 +460,12 @@ class CallCoordinator(
         }
     }
 
-    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, speaking: (Job) -> Unit) {
+    private suspend fun replyUntilPaused(answer: Flow<ReplyText>, count: TalkCount, asker: TurnAsker, heard: Deferred<String>?, speaking: (Job) -> Unit) {
         callState.value = CallState.Thinking
         recovery.apologiseWhenVendorFails(asker, answerer::interrupted) {
             coroutineScope {
                 val words = Channel<ReplyText>(Channel.UNLIMITED)
-                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker) { callState.value = CallState.Speaking } })
+                speaking(launch { speechOut.speak(words.receiveAsFlow(), count::spoken, count.guard, asker, heard) { callState.value = CallState.Speaking } })
                 try {
                     answer.collect { words.send(it) }
                 } finally {

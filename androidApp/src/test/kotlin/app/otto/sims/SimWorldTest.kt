@@ -4,9 +4,14 @@ import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelRequest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -56,6 +61,198 @@ class SimWorldTest {
         assertTrue(Regex("""long term fuel trim bank 1[^\n]*\+18""").containsMatchIn(answer), answer)
     }
 
+    @Test
+    fun aPlayedTraceGivesCodePlaybookTheVacuumLeakVerdictWithoutWaitingOutTheTrace() {
+        val started = TimeSource.Monotonic.markNow()
+        val record = call(
+            "lean_vacuum_leak_test",
+            called("code_playbook", "code" to "P0171"),
+            said("Let's run a short idle and 2,500 rpm test."),
+            called("code_playbook", "code" to "P0171"),
+            said("The test points to a vacuum leak."),
+        )
+        val took = started.elapsedNow()
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.first().answers.single().contains("Result now: not done yet"), record.turns.first().answers.toString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: vacuum leak likely"), record.turns.last().answers.toString())
+        assertTrue(took < TRACE_LENGTH, "the 40 second trace took $took of wall time")
+    }
+
+    @Test
+    fun oxygenSensorsThatSwingTogetherGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is likely worn"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aWidebandFrontAndASwingingRearGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_wideband_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.last().answers.single()
+        assertTrue(answer.contains("Bank 1: the catalyst is likely worn"), answer)
+        assertTrue(answer.contains("front wideband sensor lambda swing"), answer)
+    }
+
+    @Test
+    fun aWidebandFrontAndASteadyRearGiveTheStoringVerdict() {
+        val record = call(
+            "catalyst_wideband_ok_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The converter is working; check the rear sensor or for an exhaust leak."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is storing oxygen"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun theEmulatedCarsMisfireCountsGiveTheOneCylinderVerdict() {
+        val record = call(
+            "misfire_one_cylinder_test",
+            called("code_playbook", "code" to "P0303"),
+            said("Let it idle warm for about 30 seconds."),
+            called("code_playbook", "code" to "P0303"),
+            said("The counts point to cylinder 3. Swap its coil with cylinder 2's."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.last().answers.single()
+        assertTrue(answer.contains("Whole engine: the car's own misfire counts sit on one cylinder"), answer)
+        assertTrue(answer.contains("misfires this drive, cylinder 3 41"), answer)
+    }
+
+    @Test
+    fun aSteadyCruiseWithACoolEngineGivesTheStuckOpenThermostatVerdict() {
+        val record = call(
+            "thermostat_stuck_open_test",
+            called("code_playbook", "code" to "P0128"),
+            said("Drive for ten minutes, then hold a steady speed for a minute."),
+            called("code_playbook", "code" to "P0128"),
+            said("The thermostat looks stuck open: the coolant stays below normal."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the coolant stays below 71 °C"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aFrontSensorStuckLowGivesTheStuckLeanVerdict() {
+        val record = call(
+            "o2_front_stuck_lean_test",
+            called("code_playbook", "code" to "P0131"),
+            said("Hold it around 2,400 rpm in Park for about 20 seconds."),
+            called("code_playbook", "code" to "P0131"),
+            said("The front sensor reads lean the whole time. Check its wiring and look for an exhaust leak."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the sensor reads lean the whole time"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aCoolantSensorAtMinus40GivesTheOpenCircuitVerdictWithoutAWarmUp() {
+        val record = call(
+            "coolant_sensor_open_test",
+            called("code_playbook", "code" to "P0118"),
+            said("The coolant sensor reads the coldest value it can, so the sensor circuit is open. Check its connector and wiring."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("Whole engine: the coolant temperature sensor reads the coldest value"), record.turns.single().answers.toString())
+    }
+
+    @Test
+    fun aHighWarmIdleWithLeanTrimsGivesTheVacuumLeakVerdict() {
+        val record = call(
+            "idle_high_vacuum_leak_test",
+            called("code_playbook", "code" to "P0507"),
+            said("The idle runs high and the engine runs lean at idle, so a vacuum leak is most likely."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("Whole engine: the warm idle runs above 1100 rpm"), record.turns.single().answers.toString())
+    }
+
+    @Test
+    fun aThrottleReadingThatStaysFlatThroughTheRevGivesTheNotRisingVerdict() {
+        val record = call(
+            "throttle_not_rising_test",
+            called("code_playbook", "code" to "P0121"),
+            said("Let it idle, then hold 2,500 rpm in Park for ten seconds."),
+            called("code_playbook", "code" to "P0121"),
+            said("The throttle reading stays flat while the engine revs, so the sensor is not following the throttle."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the throttle position reading barely moves"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aCamCrankCorrelationCodeGivesItsCausesWithNoLiveTest() {
+        val record = call(
+            "cam_crank_correlation",
+            called("code_playbook", "code" to "P0016"),
+            said("P0016 means the cam and crank timing disagree. Check the oil first; a stretched timing chain is the other likely cause."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("a stretched timing chain or belt"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
+    }
+
+    @Test
+    fun aKnockSensorCircuitCodeGivesItsCausesWithNoLiveTest() {
+        val record = call(
+            "knock_sensor_circuit",
+            called("code_playbook", "code" to "P0325"),
+            said("P0325 is a fault in the knock sensor's circuit. Check its wiring and connector first, then the sensor."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("a failed knock sensor"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
+    }
+
+    @Test
+    fun aTransmissionMilRequestPointsToTheTransmissionModuleWithNoLiveTest() {
+        val record = call(
+            "transmission_mil_request",
+            called("code_playbook", "code" to "P0700"),
+            said("P0700 means the transmission module asked for the light. The code that names the fault sits in that module, so have it read."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("scan tool that reads the transmission module"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
+    }
+
+    @Test
+    fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
+        val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
+        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
+        assertTrue(refused.message.orEmpty().contains("throttle_percent"), refused.message)
+    }
+
+    @Test
+    fun aYesAfterTheWarningClearsTheEmulatedCarAndTheGarageKeepsTheClear() {
+        val record = call("clear_codes_confirmed", called("clear_codes"))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
+    @Test
+    fun aNoAfterTheWarningLeavesTheCodeStored() {
+        val record = call("clear_codes_declined", called("clear_codes"), said("Okay, I'll leave it."))
+        assertTrue(record.passed, record.failures.joinToString())
+    }
+
     private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
         private val rounds = ArrayDeque(rounds)
 
@@ -63,5 +260,9 @@ class SimWorldTest {
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> =
             flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the test scripts" }.toTypedArray())
+    }
+
+    private companion object {
+        val TRACE_LENGTH = 40.seconds
     }
 }

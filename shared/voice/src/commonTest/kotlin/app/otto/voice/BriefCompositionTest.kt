@@ -9,12 +9,15 @@ import kotlin.test.assertTrue
 class BriefCompositionTest {
     private val everyTopicInOrder = listOf(
         "persona", "tone", "honesty", "safety", "warning-light", "unknowns", "past-calls", "detail", "photo",
-        "weak-points", "modifications", "live-data", "freeze-frame", "saved-frame", "units", "no-live-data", "driving",
-        "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "consult",
-        "feedback", "guest-car", "adapter-buying", "adapter-setup",
+        "weak-points", "modifications", "live-data", "freeze-frame", "code-playbook", "saved-frame", "units", "no-live-data",
+        "driving", "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "consult",
+        "feedback", "clear-codes", "guest-car", "garage-car", "adapter-buying", "adapter-picks", "adapter-setup",
     )
 
-    private val withoutCarSetup = everyTopicInOrder - "car-setup"
+    private val forANewCarWithNoAdapter =
+        everyTopicInOrder - setOf("live-data", "freeze-frame", "saved-frame", "watch-drive", "limits", "garage-car", "adapter-picks")
+
+    private val forASetUpCarConnected = everyTopicInOrder - setOf("saved-frame", "car-setup", "garage-car", "adapter-buying", "adapter-setup")
 
     private val newCarInMetric = BriefState(gtiNotSetUp, AdapterSeen.Never, Units.Metric)
 
@@ -24,19 +27,19 @@ class BriefCompositionTest {
         topics.joinToString(" ") { topic -> BriefSections.all.single { it.topic == topic }.text(state) }
 
     @Test
-    fun aCarMissingDetailsGetsEverySectionInOrder() {
-        assertEquals(everyTopicInOrder, OttoBrief.compose(newCarInMetric).topics)
+    fun aNewCarWithNoAdapterGetsTheSetupAndAdapterSectionsButNoCarReadingsInOrder() {
+        assertEquals(forANewCarWithNoAdapter, OttoBrief.compose(newCarInMetric).topics)
     }
 
     @Test
-    fun aSetUpCarGetsEverySectionButTheCarSetupInOrder() {
-        assertEquals(withoutCarSetup, OttoBrief.compose(setUpCarConnected).topics)
+    fun aSetUpCarConnectedGetsTheCarReadingsButNoSetupInOrder() {
+        assertEquals(forASetUpCarConnected, OttoBrief.compose(setUpCarConnected).topics)
     }
 
     @Test
     fun theTextIsEachChosenSectionInTopicOrderJoinedByASpace() {
-        assertEquals(sectionTextsJoined(everyTopicInOrder, newCarInMetric), OttoBrief.compose(newCarInMetric).text)
-        assertEquals(sectionTextsJoined(withoutCarSetup, setUpCarConnected), OttoBrief.compose(setUpCarConnected).text)
+        assertEquals(sectionTextsJoined(forANewCarWithNoAdapter, newCarInMetric), OttoBrief.compose(newCarInMetric).text)
+        assertEquals(sectionTextsJoined(forASetUpCarConnected, setUpCarConnected), OttoBrief.compose(setUpCarConnected).text)
     }
 
     @Test

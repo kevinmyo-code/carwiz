@@ -7,20 +7,13 @@ struct PastTranscript: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: OttoSpace.gutter) {
+            LazyVStack(spacing: OttoSpace.apart) {
                 ForEach(lines) { line in
-                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(line.label, .label, color: OttoColors.muted)
-                        if line.fromUser {
-                            OttoText(line.text, .lead, color: OttoColors.muted)
-                        } else {
-                            OttoText(line.text, .speech)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ChatLine(fromUser: line.fromUser, speaker: line.label, text: line.text)
                 }
             }
-            .padding(OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.row)
+            .padding(.vertical, OttoSpace.gutter)
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: ScrolledDown.self, value: proxy.frame(in: .named(PastTranscript.space)).minY < 0)

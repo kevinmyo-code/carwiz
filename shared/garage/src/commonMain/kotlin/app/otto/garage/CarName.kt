@@ -11,6 +11,9 @@ internal fun Garage.namedAfter(id: CarId, before: CarDetails): Garage {
     return nameFor(car.details)?.let { rename(id, it) } ?: this
 }
 
+val SavedCar.spokenName: String?
+    get() = name.takeIf { it != UNNAMED_CAR && it != nameFor(details) } ?: (details.model ?: details.make)?.let { "the $it" }
+
 private fun nameFor(details: CarDetails): String? = with(details) {
     if (make == null && model == null) null else listOfNotNull(year?.toString(), make, model).joinToString(" ")
 }
