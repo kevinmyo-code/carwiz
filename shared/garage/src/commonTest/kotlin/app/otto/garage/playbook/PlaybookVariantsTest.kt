@@ -15,7 +15,11 @@ class PlaybookVariantsTest {
     private fun car(make: String?, model: String?, year: Int?, liters: Double? = null, fuel: Fuel? = null) =
         CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 6, induction = Induction.Turbocharged) }, fuel)
 
-    private fun bulletinsFor(code: String, car: CarDetails): List<Int> = Playbooks.variantsFor(code(code), car).map { it.source.nhtsaId }
+    private fun bulletinsFor(code: String, car: CarDetails): List<Int> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.nhtsaId }
+
+    private fun ownerReportsFor(code: String, car: CarDetails): List<String> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? OwnerReports)?.links?.first() }
 
     @Test
     fun everyVariantCodeHasAPlaybook() {
@@ -24,7 +28,7 @@ class PlaybookVariantsTest {
 
     @Test
     fun everyVariantCitesItsNhtsaCommunicationOnce() {
-        val cited = Playbooks.variants.map { it.source.nhtsaId to it.codes }
+        val cited = Playbooks.variants.map { it.source to it.codes }
         assertEquals(cited, cited.distinct())
     }
 
@@ -71,5 +75,48 @@ class PlaybookVariantsTest {
     @Test
     fun aFlexFuelFiveLiterGetsBothItsBulletins() {
         assertEquals(listOf(10225455, 10171964), bulletinsFor("P0172", car("Ford", "F-150", 2019, 5.0, Fuel.FlexFuel)))
+    }
+
+    @Test
+    fun anE46SixGetsTheVacuumLeakReportsByModelNameOrAsA3Series() {
+        val e46 = "https://catatwo.github.io/e46vault/problems/vacuum-leaks"
+        assertEquals(listOf(e46), ownerReportsFor("P0174", car("BMW", "330i", 2003)))
+        assertEquals(listOf(e46), ownerReportsFor("P0171", car("BMW", "3 Series", 2002)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "M3", 2003)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "3 Series", 2006)))
+    }
+
+    @Test
+    fun anEarlyEcoBoostWithAMisfireGetsFordsChargeAirCoolerBulletinCitedByItsNumber() {
+        val truck = car("Ford", "F-150", 2012, 3.5, Fuel.Gasoline)
+        val bulletins = { code: String -> Playbooks.variantsFor(code(code), truck).map { it.source }.filterIsInstance<Bulletin>() }
+        assertEquals(listOf("Ford TSB 13-8-1"), bulletins("P0305").map { it.said })
+        assertEquals(emptyList(), bulletins("P0301"))
+    }
+
+    @Test
+    fun aBulletinIdNamesBothTheMakersNumberAndNhtsa() {
+        assertEquals("Ford TSB 21-2087, NHTSA manufacturer communication 10189792", Bulletin("Ford", "TSB 21-2087", 10189792).said)
+        assertEquals("Mazda, NHTSA manufacturer communication 10032546", Bulletin("Mazda", null, 10032546).said)
+    }
+
+    @Test
+    fun anEcoBoostTruckWithLeanCodesGetsTheRailPressureSensorReport() {
+        assertEquals(listOf("https://diag.net/discussion/sej4e9hfyzzfp2kpjcpkkoiqei"), ownerReportsFor("P0174", car("Ford", "F-150", 2015, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEcoBoostTruckGetsTheConverterReportAlongsideItsBulletin() {
+        val truck = car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)
+        assertEquals(listOf(10189792), bulletinsFor("P0420", truck))
+        assertEquals(emptyList(), ownerReportsFor("P0420", truck))
+        assertEquals(listOf("https://diag.net/discussion/s0znxesjtw4jtpsdgf0xwotfqb"), ownerReportsFor("P0430", car("Ford", "F-150", 2016, 3.5, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEvoXMisfireGetsThePlugReportButAPlainLancerDoesNot() {
+        val cobb = "https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/557514764/Evolution+X+Spark+Plug+Failure"
+        assertEquals(listOf(cobb), ownerReportsFor("P0302", car("Mitsubishi", "Lancer Evolution", 2012, 2.0)))
+        assertEquals(emptyList(), ownerReportsFor("P0302", car("Mitsubishi", "Lancer", 2012, 2.0)))
     }
 }
