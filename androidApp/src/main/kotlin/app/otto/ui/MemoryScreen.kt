@@ -37,6 +37,9 @@ import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryPage
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
+import app.otto.voice.ProfileChoice
+import app.otto.voice.ProfileSlot
+import app.otto.voice.ProfileTrait
 import app.otto.voice.Remembered
 import app.otto.voice.UnreadCall
 import kotlin.time.Instant
@@ -112,6 +115,11 @@ private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>,
         return
     }
     val blocks = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.apart)
+    if (page.profile.isNotEmpty()) {
+        item(key = "profile") {
+            ListBlock(blocks, head = stringResource(R.string.memory_profile)) { Ruled(page.profile) { ProfileRow(it, onForget) } }
+        }
+    }
     if (page.aboutYou.isNotEmpty()) {
         item(key = "about-you") {
             ListBlock(blocks, head = stringResource(R.string.memory_about_you)) { Ruled(page.aboutYou) { LearnedRow(it, onForget) } }
@@ -133,6 +141,19 @@ private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>,
         }
     }
     item { ForgetEverythingButton(onAskForgetEverything) }
+}
+
+@Composable
+private fun ProfileRow(trait: ProfileTrait, onForget: (MemoryItem) -> Unit) {
+    val slot = trait.choice.slot
+    MemoryRow(text = trait.choice.shown, label = stringResource(slotLabel(slot)), onForget = { onForget(MemoryItem.Profile(slot)) })
+}
+
+private fun slotLabel(slot: ProfileSlot): Int = when (slot) {
+    ProfileSlot.HandsOn -> R.string.memory_profile_hands_on
+    ProfileSlot.Tools -> R.string.memory_profile_tools
+    ProfileSlot.AnswerStyle -> R.string.memory_profile_answers
+    ProfileSlot.FixPreference -> R.string.memory_profile_repairs
 }
 
 @Composable
@@ -188,6 +209,7 @@ private fun MemoryPreview() {
                     ),
                     notes = listOf(CallNote(call, gti, "Asked about a shake at speed")),
                     ledger = mapOf(call to DistillState.Done),
+                    profile = mapOf(ProfileSlot.HandsOn to ProfileTrait(ProfileChoice.DoesRepairs, call)),
                 ),
             ),
             remembers = true,
