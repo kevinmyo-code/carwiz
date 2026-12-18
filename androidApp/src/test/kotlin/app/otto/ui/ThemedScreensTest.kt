@@ -20,9 +20,16 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.CallNote
 import app.otto.voice.CallState
+import app.otto.voice.DistillState
+import app.otto.voice.IssueState
+import app.otto.voice.MemoryId
+import app.otto.voice.MemoryShelf
+import app.otto.voice.MemoryStore
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsNotice
+import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
@@ -46,6 +53,8 @@ class ThemedScreensTest {
             CompositionLocalProvider(LocalReducedMotion provides true) { screen() }
         }
     }
+
+    private val callAt = Instant.parse("2026-12-12T09:00:00Z")
 
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).copy(vin = corollaVin).drivenTo(84_210)
 
@@ -112,6 +121,27 @@ class ThemedScreensTest {
         callLive = false,
         onCall = {},
         onDelete = {},
+        onBack = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
+    private fun Memory() = MemoryScreen(
+        shelf = MemoryShelf.Kept(
+            MemoryStore(
+                memories = listOf(
+                    Remembered.AboutUser(MemoryId("u1"), "Drives the highway to work", callAt, setOf(callAt)),
+                    Remembered.OpenIssue(MemoryId("i1"), "Shakes above 60 mph", callAt, setOf(callAt), CarId("Mum's Corolla"), IssueState.Open),
+                ),
+                notes = listOf(CallNote(callAt, CarId("Mum's Corolla"), "Asked about the engine light after a fill-up")),
+                ledger = mapOf(callAt to DistillState.Done),
+            ),
+        ),
+        remembers = true,
+        carNames = mapOf(CarId("Mum's Corolla") to "Mum's Corolla"),
+        failed = false,
+        onForget = {},
+        onForgetEverything = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -334,6 +364,19 @@ class ThemedScreensTest {
     @Test
     fun settingsInDark() {
         shot("settings-dark", dark = true) { Settings() }.assertShows(OttoColors.Dark.card)
+    }
+
+    @Test
+    fun memoryInLight() {
+        shot("memory-light", dark = false) { Memory() }.apply {
+            assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.card)
+        }
+    }
+
+    @Test
+    fun memoryInDark() {
+        shot("memory-dark", dark = true) { Memory() }.assertShows(OttoColors.Dark.card)
     }
 
     @Test
