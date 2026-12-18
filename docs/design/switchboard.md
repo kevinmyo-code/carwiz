@@ -596,6 +596,15 @@ The call states in order for a normal call are Ringing, Recorded pickup (Talking
 
 While a phone call holds a spoken call (#195), the state word is "On hold", `call_on_hold`, and the meter is still. The call bar says "On hold" too. When another app took the audio for good, or Android refused it, a `small` line under the meter says "Tap Speaker to resume", `call_hold_tap_speaker`. A call in Chat only and an ended call never show either. Kevin signed off this copy on #195, on 2026-12-13.
 
+When a voice vendor's account cannot serve calls, the call ends at once, the state word is "Call ended", and a banner in the notices says why. Its title is "Otto can't talk right now", `call_account_stopped`, and its line names the service and the fix. The iPhone shows the same banner under the meter. See [direct voice](../direct-voice.md#when-an-account-runs-out). [KEVIN: this copy is a proposal. Kevin has not signed it off.]
+
+| Key | Line |
+| --- | --- |
+| `call_account_cartesia_credits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
+| `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
+| `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
+| `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+
 #### Cards in the Focus layout (#318)
 
 Kevin ruled on #318, on 2026-12-15, that the call screen uses direction A, Focus: one big card at a time under Otto's state, a row of card dots that steps back through this call's cards, and no live transcript on the call screen. The dots were squares in the Cluster build. Past calls still saves the transcript. Picture and diagram cards are parked. Kevin has not signed off the prototype's card wording.
