@@ -289,7 +289,8 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsGiveOttoTheServiceToneAndShortAnswers() {
-        assertTrue("Sound like a good service advisor: calm, clear, pleasant, and helpful, neither stiff nor gushing, with no slang." in instructions, instructions)
+        assertTrue("like a good customer service agent: pleasant and helpful, not too formal and not too friendly" in instructions, instructions)
+        assertTrue("calm and clear, with no slang, no gushing, and no stiff phrasing" in instructions, instructions)
         assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
         assertTrue("friendly mechanic" !in instructions, instructions)
     }
