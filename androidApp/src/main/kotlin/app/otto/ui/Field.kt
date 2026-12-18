@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -36,6 +37,7 @@ fun Field(
     singleLine: Boolean = true,
     isError: Boolean = false,
     help: String? = null,
+    unit: String? = null,
     textStyle: TextStyle = OttoTheme.type.lead,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -68,6 +70,7 @@ fun Field(
                 interactionSource = interaction,
                 isError = isError,
                 placeholder = placeholder?.let { { Text(it, style = textStyle) } },
+                suffix = unit?.let { { Text(it, Modifier.padding(start = OttoSpace.near), style = OttoTheme.type.heading, color = colors.muted) } },
                 colors = look,
                 contentPadding = OutlinedTextFieldDefaults.contentPadding(start = OttoSpace.gutter, end = OttoSpace.gutter),
                 container = {

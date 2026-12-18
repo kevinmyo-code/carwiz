@@ -17,6 +17,7 @@ object OttoStroke {
     val rule = 1.dp
     val control = 1.5.dp
     val ring = 2.dp
+    val selectedRing = 2.5.dp
     val focus = 3.dp
 }
 
@@ -71,6 +72,9 @@ object OttoSize {
     val foundRow = 56.dp
     val marker = 56.dp
     val healthIcon = 36.dp
+    val carHealthIcon = 18.dp
+    val segmented = 48.dp
+    val segmentedInset = 4.dp
     val lamp = 10.dp
     val segment = 8.dp
     val gaugeSegment = 10.dp
