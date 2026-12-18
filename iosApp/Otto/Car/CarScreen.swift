@@ -67,7 +67,7 @@ private struct CarTitle: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
-            OttoText(car.vin ?? "VIN not read yet", .label, color: OttoColors.muted)
+            OttoText(car.vin ?? "VIN not read yet", .small, color: OttoColors.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
