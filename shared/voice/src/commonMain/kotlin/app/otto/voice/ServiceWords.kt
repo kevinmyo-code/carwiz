@@ -1,18 +1,19 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
+import app.otto.model.RoughSpan
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
 internal object ServiceWords {
-    private class Names(val argument: String, val spoken: String)
+    private class Names(val argument: String, val spoken: String, val due: String)
 
     private val names = mapOf(
-        ServiceItem.OilChange to Names("oil_change", "oil change"),
-        ServiceItem.TireRotation to Names("tire_rotation", "tire rotation"),
-        ServiceItem.BrakePads to Names("brake_pads", "brake pad replacement"),
+        ServiceItem.OilChange to Names("oil_change", "oil change", "oil change"),
+        ServiceItem.TireRotation to Names("tire_rotation", "tire rotation", "tire rotation"),
+        ServiceItem.BrakePads to Names("brake_pads", "brake pad replacement", "brake pad check"),
     )
 
     val arguments: List<String> = ServiceItem.entries.map { names.getValue(it).argument }
@@ -20,6 +21,8 @@ internal object ServiceWords {
     fun itemArgued(text: String): ServiceItem? = names.entries.firstOrNull { it.value.argument.equals(text, ignoreCase = true) }?.key
 
     fun spoken(item: ServiceItem): String = names.getValue(item).spoken
+
+    fun due(item: ServiceItem): String = names.getValue(item).due
 
     fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(item, toldNow(done), mileage)
 
@@ -40,6 +43,11 @@ internal object ServiceWords {
             val told = CalendarDay.onPhone(done.toldAt, zone)
             if (done.monthsAgo == 0) "in the month up to $told" else "about ${months(done.monthsAgo)} before $told"
         }
+    }
+
+    fun span(days: Int): String = when (val span = RoughSpan.of(days)) {
+        is RoughSpan.Days -> if (span.count == 1) "1 day" else "${span.count} days"
+        is RoughSpan.Months -> months(span.count)
     }
 
     private fun months(count: Int): String = if (count == 1) "1 month" else "$count months"

@@ -37,12 +37,12 @@ class DistillJob(
         if (call.carId?.let { cars.has(it) } == false) {
             return book.skipped(started, MemoryStore.CAR_DELETED).also { log.write("distil skipped call=${started.toEpochMilliseconds()}: its car was deleted") }
         }
-        val known = book.kept()?.knownFor(call.carId) ?: return false
-        return when (val distilled = ask(call, known)) {
+        val store = book.kept() ?: return false
+        return when (val distilled = ask(call, store.knownFor(call.carId), store.profile.values.map { it.answer })) {
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
                     distilled.name?.let { keepName(it) }
-                    log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
+                    log.write("distil done call=${started.toEpochMilliseconds()} kept=${saved.gated.kept.size} profile=${saved.gated.profile.size} refused=${saved.gated.refused.joinToString(";").ifEmpty { "none" }}")
                 }
                 DistilSave.NoLongerPending -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: the call is no longer pending") }
                 DistilSave.CarGone -> true.also { log.write("distil dropped call=${started.toEpochMilliseconds()}: its car was deleted") }
@@ -63,8 +63,8 @@ class DistillJob(
         log.write("user name not saved from distil: ${e::class.simpleName}")
     }
 
-    private suspend fun ask(call: PastCall, known: List<Remembered>): Distilled = try {
-        distiller.distill(call, known)
+    private suspend fun ask(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): Distilled = try {
+        distiller.distill(call, known, profile)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

@@ -1,0 +1,89 @@
+package app.otto.garage
+
+import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceDue
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+
+class ServiceDueRuleTest {
+    private val now = Instant.parse("2026-12-18T00:00:00Z")
+
+    private fun entry(item: ServiceItem, day: LocalDate, miles: Int? = null) = ServiceEntry(item, DoneWhen.On(day), miles?.let(::Miles), EntrySource.Call)
+
+    private fun odometer(miles: Int) = OdometerReading(Miles(miles), now, OdometerSource.Told)
+
+    private fun due(vararg entries: ServiceEntry, odometer: OdometerReading? = null): Map<ServiceItem, ServiceDue> =
+        serviceDue(MaintenanceLog(entries.toList()), odometer, now).associateBy { it.item }
+
+    @Test
+    fun anItemNeverLoggedHasNoHistory() {
+        assertEquals(ServiceItem.entries.map(ServiceDue::NoHistory), serviceDue(MaintenanceLog(), odometer(60_000), now))
+    }
+
+    @Test
+    fun anOilChangeOlderThanSixMonthsIsOverdueByTheDaysPastIt() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 5, 1), miles = 61_500)
+        assertEquals(ServiceDue.Overdue(ServiceItem.OilChange, milesOver = null, daysOver = 48), due(oil, odometer = odometer(62_000))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun anOilChangeDrivenPastFiveThousandMilesIsOverdueByTheMilesPastIt() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        assertEquals(ServiceDue.Overdue(ServiceItem.OilChange, milesOver = Miles(200), daysOver = null), due(oil, odometer = odometer(66_700))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun withinFiveHundredMilesOrThirtyDaysAServiceIsDueSoon() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 11, 18), miles = 61_500)
+        val tires = entry(ServiceItem.TireRotation, LocalDate(2026, 7, 2))
+        val due = due(oil, tires, odometer = odometer(66_100))
+        assertEquals(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(400), daysLeft = 152), due[ServiceItem.OilChange])
+        assertEquals(ServiceDue.DueSoon(ServiceItem.TireRotation, milesLeft = null, daysLeft = 13), due[ServiceItem.TireRotation])
+    }
+
+    @Test
+    fun brakePadsAreCheckedEveryTwentyFiveThousandMilesOrTwoYears() {
+        val pads = entry(ServiceItem.BrakePads, LocalDate(2025, 12, 18), miles = 40_000)
+        assertEquals(ServiceDue.NotDue(ServiceItem.BrakePads, Miles(15_000), daysLeft = 365), due(pads, odometer = odometer(50_000))[ServiceItem.BrakePads])
+    }
+
+    @Test
+    fun theNewestEntryForAnItemDecides() {
+        val old = entry(ServiceItem.OilChange, LocalDate(2026, 5, 1), miles = 50_000)
+        val fresh = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        assertEquals(ServiceDue.NotDue(ServiceItem.OilChange, Miles(4_500), daysLeft = 121), due(fresh, old, odometer = odometer(62_000))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun aMissingMileageOnEitherSideGoesByMonthsOnly() {
+        val withMiles = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        val noMiles = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18))
+        val monthsOnly = ServiceDue.NotDue(ServiceItem.OilChange, milesLeft = null, daysLeft = 121)
+        assertEquals(monthsOnly, due(withMiles, odometer = null)[ServiceItem.OilChange])
+        assertEquals(monthsOnly, due(noMiles, odometer = odometer(70_000))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun anOdometerBelowTheServiceMileageGoesByMonthsOnly() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        assertEquals(ServiceDue.NotDue(ServiceItem.OilChange, milesLeft = null, daysLeft = 121), due(oil, odometer = odometer(60_000))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun aCarGoesByItsCurrentOdometer() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        val civic = CarId("civic")
+        val car = Garage().add(civic, "Civic").logService(civic, oil).car(civic)!!.copy(odometers = OdometerReadings.of(odometer(66_700)))
+        assertEquals(ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = null), car.serviceDue(now).first { it.item == ServiceItem.OilChange })
+    }
+}
