@@ -14,5 +14,3 @@ class PortTable(val entries: List<CheckedPort>) {
 
     private fun String.sameAs(other: String): Boolean = trim().equals(other.trim(), ignoreCase = true)
 }
-
-val checkedPorts = PortTable(entries = emptyList())
