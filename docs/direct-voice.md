@@ -81,40 +81,28 @@ Kevin does these steps once. Never put a key in the repository, in a chat, or in
 
 ### Amazon Bedrock
 
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Gemma 4 31B and nothing else. The secret costs about $0.40 a month.
+
 1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Gemma 4 31B** is available. Gemma 4 runs only on the `bedrock-mantle` endpoint.
-2. In IAM, create a user named `otto-voice-keys` with no console access.
-3. Attach this inline policy to the user. Replace `<account-id>` with the AWS account id.
-
-	```json
-	{
-		"Version": "2012-10-17",
-		"Statement": [
-			{
-				"Sid": "UseShortTermKeys",
-				"Effect": "Allow",
-				"Action": "bedrock-mantle:CallWithBearerToken",
-				"Resource": "*",
-				"Condition": { "StringEquals": { "bedrock-mantle:BearerTokenType": "SHORT_TERM" } }
-			},
-			{
-				"Sid": "RunGemma",
-				"Effect": "Allow",
-				"Action": "bedrock-mantle:CreateInference",
-				"Resource": "arn:aws:bedrock-mantle:us-east-2:<account-id>:project/*",
-				"Condition": { "StringEquals": { "bedrock-mantle:Model": "google.gemma-4-31b" } }
-			}
-		]
-	}
-	```
-
-	The key that the backend makes carries this user's permissions, so a phone can call Gemma and nothing else. AWS does not document the value format of `bedrock-mantle:Model`. If the first call fails with `403` and names `bedrock-mantle:CreateInference`, remove that statement's `Condition` and try again.
-4. Create an access key for the user, for "Application running outside AWS".
-5. Save both halves as GitHub secrets.
+2. Deploy the template from the laptop. Use the email that should get the budget alerts, then open the confirmation link that AWS sends to it.
 
 	```sh
-	gh secret set BEDROCK_TOKEN_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
-	gh secret set BEDROCK_TOKEN_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+	aws cloudformation deploy --profile carwiz --region us-east-2 \
+	  --stack-name otto-direct-voice --template-file infra/direct-voice.yaml \
+	  --capabilities CAPABILITY_NAMED_IAM \
+	  --parameter-overrides AlertEmail=<your email>
 	```
+
+3. Copy the access key into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
+
+	```sh
+	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/voice-keys --query SecretString --output text)
+	echo "$secret" | jq -r .BEDROCK_TOKEN_ACCESS_KEY_ID | gh secret set BEDROCK_TOKEN_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
+	echo "$secret" | jq -r .BEDROCK_TOKEN_SECRET_ACCESS_KEY | gh secret set BEDROCK_TOKEN_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+	unset secret
+	```
+
+AWS does not document the value format of the `bedrock-mantle:Model` condition. If the first call fails with `403` and names `bedrock-mantle:CreateInference`, deploy again with `LimitToModel=false` added to the parameter overrides.
 
 ### Deploy and turn it on
 
@@ -122,6 +110,17 @@ Kevin does these steps once. Never put a key in the repository, in a chat, or in
 2. Install a build that has the change.
 3. In Settings, turn on **Test voice: Bedrock Gemma + Cartesia**.
 4. Make a call.
+
+## Time it before the first call
+
+`tools/bench/direct_voice/run.py` times Ink-2's final text, Gemma's first text and first clause, and Sonic's first audio, on open connections, from the laptop. Ten rounds cost under $0.10.
+
+```sh
+pip install websockets aws-bedrock-token-generator
+AWS_PROFILE=carwiz python tools/bench/direct_voice/run.py --rounds 10
+```
+
+Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, so this works before the backend is deployed. The raw numbers go to `build/direct_voice_bench.json`.
 
 ## Read a call's log
 
