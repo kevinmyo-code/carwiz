@@ -1,8 +1,6 @@
 class CartesiaAccessToken
   PATH = "/access-token"
   VERSION = "2026-08-14"
-  OPEN_TIMEOUT_S = 5
-  READ_TIMEOUT_S = 10
 
   Refused = Class.new(StandardError)
 
@@ -24,11 +22,8 @@ class CartesiaAccessToken
   private
 
   def post(body)
-    response = Net::HTTP.start(@uri.host, @uri.port, use_ssl: @uri.scheme == "https", open_timeout: OPEN_TIMEOUT_S, read_timeout: READ_TIMEOUT_S) do |http|
-      http.post(@uri.path, body, { "Authorization" => "Bearer #{@api_key}", "Cartesia-Version" => VERSION, "Content-Type" => "application/json" })
-    end
-    [ response.code.to_i, response.body ]
-  rescue *GeminiRelay::UPSTREAM_DOWN, OpenSSL::SSL::SSLError => e
-    raise Refused, "cartesia did not answer: #{e.class.name}"
+    VendorPost.call(@uri, body, { "Authorization" => "Bearer #{@api_key}", "Cartesia-Version" => VERSION, "Content-Type" => "application/json" })
+  rescue VendorPost::Down => e
+    raise Refused, "cartesia did not answer: #{e.message}"
   end
 end
