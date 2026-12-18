@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Otto architecture</title>
+<meta name="claude:search" content="A map of how the Otto app is built, drawn from data pulled out of its code. Pick a box to zoom from the whole system down to the apps, the modules, their ports and adapters, and single classes and files. Line diagrams in the dark and light Cluster look, with a plain note beside each box. Also called an architecture map, a C4 diagram, or a zoomable system map.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#F1F2F2, #0E1012);
+  --card: light-dark(#FFFFFF, #16191C);
+  --ink: light-dark(#101214, #F1F3F4);
+  --on-ink: light-dark(#FFFFFF, #0E1012);
+  --muted: light-dark(#444B52, #A7AFB7);
+  --line: light-dark(#6A7178, #737C85);
+  --quiet: light-dark(#D0D4D7, #2A3036);
+  --rule: light-dark(#101214, #3D454D);
+  --call: #1E8469;
+  --stop: #C92A2A;
+  --stop-ink: light-dark(#A51F1F, #F08A8A);
+  --condensed: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 17px/1.45 var(--body);
+  font-feature-settings: "tnum";
+}
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+code { font: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.top { border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-top: 8px; padding-bottom: 8px; }
+.mark { display: flex; align-items: baseline; gap: 8px; min-height: 44px; text-decoration: none; padding: 6px 0; }
+.mark b { font: 400 30px/1 var(--serif); }
+.mark span { font: 600 17px/1 var(--condensed); color: var(--muted); }
+.levels { display: flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
+.levels a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+  font: 600 17px/1 var(--condensed); text-decoration: none; border-radius: 22px; color: var(--muted);
+}
+.levels a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 10px 0 0; padding: 0; list-style: none; font: 500 15px/1.2 var(--condensed); color: var(--muted); }
+.crumbs a, .crumbs span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.crumbs li + li::before { content: "\203A"; padding: 0 2px; }
+.crumbs li { display: inline-flex; align-items: center; }
+h1 { font: 700 40px/1.05 var(--condensed); margin: 6px 0 8px; max-width: 22ch; overflow-wrap: anywhere; }
+h1:focus { outline: none; }
+h2 { font: 700 26px/1.1 var(--condensed); margin: 36px 0 10px; padding-top: 14px; border-top: 1px solid var(--rule); }
+h3 { font: 600 19px/1.2 var(--condensed); margin: 0 0 2px; }
+p { margin: 0 0 12px; max-width: 66ch; }
+.lede { font: 400 20px/1.35 var(--serif); max-width: 52ch; margin-bottom: 16px; }
+.small { font-size: 15px; color: var(--muted); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 28px; align-items: start; }
+.stage > * { min-width: 0; }
+@media (min-width: 980px) { .stage.split { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+figure { margin: 0; }
+figure .scroll { overflow-x: auto; border: 1px solid var(--quiet); border-radius: 8px; background: var(--card); }
+figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; color: var(--ink); }
+figcaption { font-size: 15px; color: var(--muted); margin-top: 8px; max-width: 66ch; }
+svg text { font-family: var(--condensed); fill: currentColor; }
+svg .t { font-size: 15px; font-weight: 600; }
+svg .s { font-size: 13px; font-weight: 500; opacity: .8; }
+svg .v { font-size: 13px; font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+svg .box { fill: var(--page); stroke: currentColor; stroke-width: 1.2; }
+svg .box.out { stroke-dasharray: 4 3; }
+svg .box.here { fill: var(--ink); }
+svg .here-text { fill: var(--on-ink); }
+svg .edge { fill: none; stroke: currentColor; stroke-width: 1.2; }
+svg .edge.faint { opacity: .3; }
+svg .edge.no { stroke: var(--stop); stroke-dasharray: 5 4; stroke-width: 1.6; }
+svg .no-text { fill: var(--stop-ink); }
+svg a:focus-visible .box { stroke-width: 3; }
+svg a { cursor: pointer; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; margin: 0; padding: 0; list-style: none; }
+.cards > li { min-width: 0; padding: 12px 0; border-top: 1px solid var(--quiet); }
+.cards h3 a { display: inline-flex; align-items: center; min-height: 44px; }
+.cards p { margin-bottom: 4px; font-size: 16px; }
+.cards .k { color: var(--muted); font: 600 14px/1.3 var(--condensed); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 14px; padding: 0; list-style: none; }
+.facts li { font: 500 15px/1.2 var(--condensed); color: var(--muted); }
+.facts b { display: block; font: 600 26px/1 var(--condensed); color: var(--ink); }
+.tablewrap { overflow-x: auto; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 16px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--quiet); }
+th { font: 600 15px/1.2 var(--condensed); color: var(--muted); white-space: nowrap; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td a { display: inline-block; padding: 11px 0; margin: -11px 0; }
+li a { display: inline-block; padding: 2px 0; }
+td code, td .path { overflow-wrap: normal; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li { padding: 10px 0; border-top: 1px solid var(--quiet); min-width: 0; }
+.rows .name { font: 600 19px/1.2 var(--condensed); }
+.rows .name a { display: inline-flex; align-items: center; min-height: 44px; }
+.rows .meta { font: 500 15px/1.5 var(--condensed); color: var(--muted); overflow-wrap: anywhere; }
+.tag { display: inline-block; font: 600 13px/1 var(--condensed); padding: 4px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.tag.no { border-color: var(--stop); color: var(--stop-ink); }
+.tag.ok { border-color: var(--call); color: var(--ink); }
+.path { font: 500 15px/1.35 var(--condensed); color: var(--muted); overflow-wrap: anywhere; }
+details { border-top: 1px solid var(--quiet); padding: 4px 0; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font: 600 17px/1.2 var(--condensed); }
+.filelist { columns: 4 150px; column-gap: 24px; margin: 4px 0 12px; padding: 0; list-style: none; font: 500 15px/1.3 var(--condensed); }
+.filelist li { break-inside: avoid; }
+.filelist a { display: inline-flex; min-height: 44px; align-items: center; }
+.filelist span { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; padding: 0; list-style: none; font: 500 14px/1.2 var(--condensed); color: var(--muted); }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 6px; }
+.legend i.no { border-top: 2px dashed var(--stop); }
+.legend i.fill { width: 18px; height: 12px; border: 0; background: var(--ink); border-radius: 3px; }
+.legend i.dash { width: 18px; height: 12px; border: 1.5px dashed var(--ink); border-radius: 3px; }
+.stage h2:first-child { margin-top: 0; }
+footer { margin: 48px 0 32px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--muted); }
+@media (max-width: 520px) { h1 { font-size: 34px; } .lede { font-size: 18px; } .mark b { font-size: 26px; } }
+@media (prefers-reduced-motion: no-preference) { .levels a, .cards a { transition: background-color .12s; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="mark" id="home-link" href="#system"><svg viewBox="0 0 226.5 64" width="78" height="22" role="img" aria-label="Otto"><path fill-rule="evenodd" fill="currentColor" d="M0 32A33 33 0 1 0 66 32A33 33 0 1 0 0 32ZM10.5 32A22.5 22.5 0 1 0 55.5 32A22.5 22.5 0 1 0 10.5 32ZM73 0L153.5 0L153.5 10L135.5 10L135.5 64L125 64L125 10L101.5 10L101.5 64L91 64L91 10L73 10ZM160.5 32A33 33 0 1 0 226.5 32A33 33 0 1 0 160.5 32ZM171 32A22.5 22.5 0 1 0 216 32A22.5 22.5 0 1 0 171 32Z"/></svg><span>architecture</span></a>
+<nav class="levels" id="levels" aria-label="Levels"></nav>
+</div></header>
+<main class="wrap">
+<nav aria-label="Where you are"><ol class="crumbs" id="crumbs"></ol></nav>
+<div id="view"></div>
+</main>
+<footer class="wrap"><p id="built-from"></p><p>Every box, arrow count, class and file on this page comes from the data block below, which a script reads out of the repository. The plain-words notes are written by hand.</p></footer>
+<script type="application/json" id="arch-data">__ARCH_DATA__</script>
+<script type="application/json" id="notes-data">__NOTES_DATA__</script>
+<script>
+{
+const ARCH = JSON.parse(document.getElementById('arch-data').textContent);
+const NOTES = JSON.parse(document.getElementById('notes-data').textContent);
+
+const esc = (text) => String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const num = (n) => Number(n).toLocaleString('en-US');
+const plural = (n, word, many) => `${num(n)} ${n === 1 ? word : (many || word + 's')}`;
+
+const MODULES = ARCH.modules;
+const moduleOf = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+const MODULE_NAMES = Object.fromEntries(MODULES.map((m) => [m.id, m.path]));
+const classesByName = {};
+for (const [module, rows] of Object.entries(ARCH.classes)) {
+  for (const row of rows) (classesByName[row.name] = classesByName[row.name] || []).push({ module, row });
+}
+const backendByName = Object.fromEntries(ARCH.backend.classes.map((c) => [c.name, c]));
+const portByName = Object.fromEntries(ARCH.ports.map((p) => [p.name, p]));
+const classRoute = (module, name) => `${module}-${name}`;
+
+const refRoute = (name, near) => {
+  if (near === 'rails' && backendByName[name]) return classRoute('rails', name);
+  const hits = classesByName[name];
+  if (hits) return classRoute((hits.find((h) => h.module === near) || hits[0]).module, name);
+  if (backendByName[name]) return classRoute('rails', name);
+  return null;
+};
+const code = (name, near) => {
+  const route = refRoute(name, near) || refRoute(name.split('.')[0], near);
+  return route ? `<a href="#${route}"><code>${esc(name)}</code></a>` : `<code>${esc(name)}</code>`;
+};
+const prose = (text, near) => esc(text).replace(/`([^`]+)`/g, (_all, name) => code(name.replace(/&amp;/g, '&'), near));
+
+
+const charWidth = { t: 7.1, s: 6.1, v: 6.1 };
+const wrapText = (text, maxWidth, kind) => {
+  const limit = Math.max(4, Math.floor(maxWidth / charWidth[kind]));
+  const lines = [];
+  let line = '';
+  for (const word of String(text).split(' ')) {
+    if (line && (line + ' ' + word).length > limit) { lines.push(line); line = word; } else line = line ? line + ' ' + word : word;
+  }
+  if (line) lines.push(line);
+  return lines;
+};
+
+const borderPoint = (box, toward) => {
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const dx = toward.x - cx, dy = toward.y - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const scale = Math.min(dx ? (box.w / 2) / Math.abs(dx) : Infinity, dy ? (box.h / 2) / Math.abs(dy) : Infinity);
+  return { x: cx + dx * scale, y: cy + dy * scale };
+};
+const centre = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+
+const edgePoints = (edge, boxes) => {
+  const from = boxes[edge.from], to = boxes[edge.to];
+  const via = edge.via || [];
+  const first = via[0] || centre(to), last = via[via.length - 1] || centre(from);
+  return [borderPoint(from, first), ...via, borderPoint(to, last)];
+};
+const overlapArea = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const lengthInside = (points, box) => {
+  let inside = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i], b = points[i + 1], steps = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 3));
+    for (let k = 0; k <= steps; k++) {
+      const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
+      if (x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h) inside += 3;
+    }
+  }
+  return inside;
+};
+const labelBox = (lines, spot) => {
+  const w = Math.max(...lines.map((line) => line.length)) * charWidth.v + 6, h = lines.length * 15 + 2;
+  return { x: spot.x - w / 2, y: spot.y - h / 2, w, h };
+};
+const LABEL_STOPS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
+const placeLabels = (edges, nodes, bounds) => {
+  const placed = [];
+  return edges.map((edge, index) => {
+    if (!edge.verb) return null;
+    const lines = wrapText(edge.verb, edge.labelWidth || 120, 'v');
+    let best = null;
+    for (let s = 0; s + 1 < edge.points.length; s++) {
+      const a = edge.points[s], b = edge.points[s + 1];
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 20 && edge.points.length > 2) continue;
+      for (const stop of LABEL_STOPS) {
+        const spot = { x: a.x + (b.x - a.x) * stop, y: a.y + (b.y - a.y) * stop };
+        const box = labelBox(lines, spot);
+        let cost = Math.abs(stop - 0.5) * 30;
+        for (const node of nodes) cost += overlapArea(box, node) * 4;
+        for (const other of placed) cost += overlapArea(box, other) * 6;
+        edges.forEach((other, j) => { if (j !== index) cost += lengthInside(other.points, box) * 2; });
+        if (box.x < 2 || box.y < 2 || box.x + box.w > bounds.w - 2 || box.y + box.h > bounds.h - 2) cost += 4000;
+        if (!best || cost < best.cost) best = { cost, spot, box, lines };
+      }
+    }
+    placed.push(best.box);
+    return best;
+  });
+};
+
+const layoutGeometry = (spec) => {
+  const boxes = Object.fromEntries(spec.nodes.map((n) => [n.id, n]));
+  const edges = spec.edges.map((edge) => ({ ...edge, points: edgePoints(edge, boxes) }));
+  const labels = placeLabels(edges, spec.nodes, spec);
+  return { edges, labels };
+};
+
+const drawDiagram = (spec) => {
+  const { edges, labels } = layoutGeometry(spec);
+  const defs = '<defs>' + [['ah', 'currentColor'], ['ah-no', '#C92A2A']].map(([id, fill]) =>
+    `<marker id="${spec.id}-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="${fill}"/></marker>`).join('') + '</defs>';
+  const lines = edges.map((edge) => `<path class="edge${edge.no ? ' no' : ''}${edge.faint ? ' faint' : ''}" d="${edge.points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')}" marker-end="url(#${spec.id}-${edge.no ? 'ah-no' : 'ah'})"/>`).join('');
+  const texts = edges.map((edge, i) => (labels[i] ? labels[i].lines.map((line, k) => `<text class="v${edge.no ? ' no-text' : ''}" x="${labels[i].spot.x.toFixed(1)}" y="${(labels[i].spot.y + 4.5 + (k - (labels[i].lines.length - 1) / 2) * 15).toFixed(1)}" text-anchor="middle">${esc(line)}</text>`).join('') : '')).join('');
+  const nodes = spec.nodes.map((n) => {
+    const title = wrapText(n.title, n.w - 16, 't');
+    const sub = n.sub ? wrapText(n.sub, n.w - 12, 's').slice(0, 2) : [];
+    const total = title.length * 17 + sub.length * 15;
+    let y = n.y + (n.h - total) / 2 + 13;
+    const cx = n.x + n.w / 2;
+    const tone = n.here ? ' here-text' : '';
+    const texts = title.map((line) => { const out = `<text class="t${tone}" x="${cx}" y="${y.toFixed(1)}" text-anchor="middle">${esc(line)}</text>`; y += 17; return out; }).join('')
+      + sub.map((line) => { const out = `<text class="s${tone}" x="${cx}" y="${(y - 1).toFixed(1)}" text-anchor="middle">${esc(line)}</text>`; y += 15; return out; }).join('');
+    const shape = `<rect class="box${n.kind === 'out' ? ' out' : ''}${n.here ? ' here' : ''}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.kind === 'person' ? n.h / 2 : 6}"/>`;
+    return n.href ? `<a id="node-${spec.id}-${n.id}" href="#${n.href}" aria-label="${esc(n.title)}">${shape}${texts}</a>` : shape + texts;
+  }).join('');
+  return `<figure><div class="scroll"><svg viewBox="0 0 ${spec.w} ${spec.h}" width="${spec.w}" height="${spec.h}" role="img" aria-label="${esc(spec.label)}">${defs}${lines}${nodes}${texts}</svg></div><figcaption>${spec.caption}</figcaption></figure>`;
+};
+
+const HAND = {
+  system: {
+    wide: { w: 680, h: 380, at: {
+      stores: [250, 18, 150, 52], ci: [490, 14, 150, 58], user: [10, 152, 110, 56], phone: [250, 150, 150, 60], backend: [490, 150, 150, 60],
+      dongle: [10, 300, 130, 56], cartesia: [160, 300, 130, 56], bedrock: [310, 300, 130, 56], nhtsa: [460, 300, 100, 56], gemini: [570, 300, 100, 56] }, via: {} },
+    narrow: { w: 360, h: 530, at: {
+      user: [10, 10, 120, 50], ci: [230, 6, 120, 58], stores: [120, 84, 110, 50], phone: [10, 170, 150, 60], backend: [200, 170, 150, 60],
+      dongle: [8, 300, 100, 66], cartesia: [130, 300, 100, 66], bedrock: [252, 300, 100, 66], nhtsa: [10, 460, 150, 56], gemini: [200, 460, 150, 56] },
+      via: { 'phone>nhtsa': [{ x: 119, y: 280 }, { x: 119, y: 386 }], 'backend>gemini': [{ x: 241, y: 280 }, { x: 241, y: 386 }], 'backend>nhtsa': [{ x: 241, y: 280 }, { x: 241, y: 400 }] } },
+  },
+  containers: {
+    wide: { w: 680, h: 400, at: {
+      tools: [200, 16, 130, 52], nhtsa: [350, 16, 120, 52], gemini: [496, 16, 170, 52], android: [14, 28, 170, 60], dongle: [14, 147, 150, 58], iphone: [14, 262, 170, 60],
+      shared: [255, 142, 170, 64], backend: [496, 142, 170, 64], database: [496, 268, 170, 56], cartesia: [230, 330, 110, 52], bedrock: [360, 330, 110, 52] }, via: {} },
+    narrow: { w: 360, h: 480, at: {
+      android: [10, 10, 150, 58], iphone: [200, 10, 150, 58], dongle: [130, 100, 100, 50], shared: [10, 190, 150, 58], backend: [200, 190, 150, 58],
+      cartesia: [10, 300, 100, 56], bedrock: [120, 300, 100, 56], database: [250, 300, 100, 56], nhtsa: [10, 410, 100, 56], gemini: [130, 410, 100, 56], tools: [250, 410, 100, 56] },
+      via: { 'iphone>shared': [{ x: 250, y: 172 }], 'android>backend': [{ x: 110, y: 172 }], 'backend>gemini': [{ x: 235, y: 383 }], 'backend>nhtsa': [{ x: 235, y: 383 }, { x: 60, y: 383 }],
+        'tools>backend': [{ x: 238, y: 395 }, { x: 238, y: 260 }] } },
+  },
+  modules: {
+    wide: { w: 680, h: 570, at: {
+      androidApp: [20, 14, 150, 50], iosApp: [510, 14, 150, 50], ios: [510, 100, 150, 50], cartools: [265, 200, 150, 50],
+      garage: [6, 300, 128, 50], gemini: [156, 300, 120, 50], bedrock: [286, 300, 120, 50], cartesia: [420, 300, 124, 50], backend: [554, 300, 120, 50],
+      obd: [6, 410, 128, 50], voice: [330, 410, 150, 50], model: [265, 510, 150, 50] },
+      via: { 'cartools>voice': [{ x: 413, y: 275 }, { x: 413, y: 385 }], 'cartools>obd': [{ x: 145, y: 280 }, { x: 145, y: 385 }], 'cartools>model': [{ x: 281, y: 280 }, { x: 281, y: 385 }] } },
+    narrow: { w: 360, h: 610, at: {
+      androidApp: [10, 10, 160, 46], iosApp: [190, 10, 160, 46], ios: [190, 90, 160, 46], cartools: [10, 170, 160, 46],
+      gemini: [190, 170, 160, 46], bedrock: [190, 240, 160, 46], cartesia: [190, 310, 160, 46], backend: [190, 380, 160, 46],
+      garage: [10, 260, 160, 46], obd: [10, 350, 160, 46], voice: [190, 460, 160, 46], model: [100, 550, 160, 46] },
+      via: { 'cartools>obd': [{ x: 176, y: 205 }, { x: 176, y: 373 }], 'cartools>voice': [{ x: 176, y: 205 }, { x: 176, y: 440 }], 'cartools>model': [{ x: 176, y: 205 }, { x: 176, y: 520 }],
+        'garage>model': [{ x: 176, y: 290 }, { x: 176, y: 520 }], 'gemini>voice': [{ x: 184, y: 193 }, { x: 184, y: 483 }], 'bedrock>voice': [{ x: 184, y: 263 }, { x: 184, y: 483 }],
+        'cartesia>voice': [{ x: 184, y: 333 }, { x: 184, y: 483 }], 'gemini>model': [{ x: 184, y: 193 }, { x: 184, y: 520 }], 'bedrock>model': [{ x: 184, y: 263 }, { x: 184, y: 520 }] } },
+  },
+};
+
+const autoLayout = (nodes, edges, width, sizes) => {
+  const ids = nodes.map((n) => n.id);
+  const out = Object.fromEntries(ids.map((id) => [id, []]));
+  for (const e of edges) if (!e.no && out[e.from] && out[e.to]) out[e.from].push(e.to);
+  const rank = {};
+  const depth = (id, seen) => {
+    if (rank[id] !== undefined) return rank[id];
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    rank[id] = out[id].length ? 1 + Math.max(...out[id].map((next) => depth(next, seen))) : 0;
+    return rank[id];
+  };
+  ids.forEach((id) => depth(id, new Set()));
+  const top = Math.max(...Object.values(rank));
+  const layers = Array.from({ length: top + 1 }, () => []);
+  ids.forEach((id) => layers[top - rank[id]].push({ id }));
+  const routed = edges.map((e) => {
+    const chain = [e.from];
+    if (!e.no) for (let r = rank[e.from] - 1; r > rank[e.to]; r--) { const dummy = { id: `${e.from}>${e.to}@${r}`, dummy: true }; layers[top - r].push(dummy); chain.push(dummy.id); }
+    chain.push(e.to);
+    return chain;
+  });
+  const position = {};
+  const index = () => layers.forEach((layer) => layer.forEach((cell, i) => { position[cell.id] = i / Math.max(1, layer.length - 1 || 1); }));
+  index();
+  const neighbours = {};
+  for (const chain of routed) for (let i = 0; i + 1 < chain.length; i++) { (neighbours[chain[i]] = neighbours[chain[i]] || []).push(chain[i + 1]); (neighbours[chain[i + 1]] = neighbours[chain[i + 1]] || []).push(chain[i]); }
+  for (let sweep = 0; sweep < 6; sweep++) {
+    for (const layer of sweep % 2 ? [...layers].reverse() : layers) {
+      const score = (cell) => { const near = neighbours[cell.id] || []; return near.length ? near.reduce((sum, id) => sum + position[id], 0) / near.length : position[cell.id]; };
+      const scored = layer.map((cell) => [score(cell), cell]);
+      scored.sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1));
+      layer.splice(0, layer.length, ...scored.map((pair) => pair[1]));
+      index();
+    }
+  }
+  const boxW = sizes.w, boxH = sizes.h, gapY = sizes.gapY, pad = 12;
+  const at = {}, points = {};
+  layers.forEach((layer, row) => {
+    const real = layer.filter((c) => !c.dummy).length, dummies = layer.length - real;
+    const used = real * boxW + dummies * 18;
+    const gap = Math.max(8, (width - 2 * pad - used) / (layer.length + 1));
+    let x = pad + gap;
+    const y = pad + row * (boxH + gapY);
+    for (const cell of layer) {
+      if (cell.dummy) { points[cell.id] = { x: x + 9, y: y + boxH / 2 }; x += 18 + gap; } else { at[cell.id] = [Math.round(x), y, boxW, boxH]; x += boxW + gap; }
+    }
+  });
+  const via = {};
+  routed.forEach((chain, i) => { const mids = chain.slice(1, -1).map((id) => points[id]); if (mids.length) via[`${edges[i].from}>${edges[i].to}`] = mids; });
+  return { w: width, h: pad * 2 + layers.length * boxH + (layers.length - 1) * gapY, at, via };
+};
+
+const place = (view, nodes, edges, mode, layout) => {
+  const plan = layout === 'auto' ? autoLayout(nodes, edges, mode === 'wide' ? 680 : 360, mode === 'wide' ? { w: 138, h: 56, gapY: 58 } : { w: 104, h: 62, gapY: 64 }) : HAND[view][mode];
+  const placed = nodes.filter((n) => plan.at[n.id]).map((n) => { const [x, y, w, h] = plan.at[n.id]; return { ...n, x, y, w, h }; });
+  const missing = nodes.filter((n) => !plan.at[n.id]).map((n) => n.id);
+  const drawn = edges.filter((e) => plan.at[e.from] && plan.at[e.to]).map((e) => ({ ...e, via: plan.via[`${e.from}>${e.to}`], labelWidth: mode === 'wide' ? 120 : 76 }));
+  return { w: plan.w, h: plan.h, nodes: placed, edges: drawn, missing };
+};
+const NARROW = matchMedia('(max-width: 640px)');
+const mode = () => (NARROW.matches ? 'narrow' : 'wide');
+
+const diagram = (name, nodes, edges, label, caption) => {
+  let plan = place(name, nodes, edges, mode(), 'hand');
+  if (plan.missing.length) plan = place(name, nodes, edges, mode(), 'auto');
+  return drawDiagram({ id: name, ...plan, label, caption });
+};
+
+const decl = (file, line, name) => `<span class="path" data-check="decl" data-file="${esc(file)}" data-line="${line}" data-name="${esc(name)}">${esc(file)}:${line}</span>`;
+const fileRef = (file) => `<span class="path" data-check="file" data-file="${esc(file)}">${esc(file)}</span>`;
+const classLink = (module, name) => `<a href="#${classRoute(module, name)}"><code>${esc(name)}</code></a>`;
+const moduleLink = (id) => `<a href="#${id}">${esc(MODULE_NAMES[id] || id)}</a>`;
+const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+
+const noteCards = (boxes) => `<ul class="cards">${boxes.map((b) => `<li><h3>${b.link ? `<a href="#${esc(b.link)}">${esc(b.name)}</a>` : esc(b.name)}</h3>${b.tech ? `<p class="k">${prose(b.tech)}</p>` : ''}<p>${prose(b.what)}</p><p><span class="k">Why it exists</span><br>${prose(b.why)}</p><p><span class="k">Talks to</span><br>${prose(b.talks)}</p></li>`).join('')}</ul>`;
+const boxKind = (kind) => (kind === 'person' ? 'person' : kind === 'vendor' || kind === 'device' ? 'out' : 'box');
+const legend = (items) => `<ul class="legend">${items.map(([cls, text]) => `<li><i class="${cls}"></i>${esc(text)}</li>`).join('')}</ul>`;
+
+const systemSpec = () => ({ nodes: NOTES.system.boxes.map((b) => ({ id: b.id, title: b.name, sub: b.sub, kind: boxKind(b.kind), href: b.link, here: b.id === 'phone' || b.id === 'backend' })), edges: NOTES.system.arrows });
+const systemView = () => {
+  const S = NOTES.system, { nodes } = systemSpec();
+  return {
+    title: S.title, crumb: 'System', crumbs: [],
+    html: `<p class="lede">${prose(S.lede)}</p><div class="stage split"><div>${diagram('system', nodes, S.arrows, 'System context: the driver, the phone, the dongle, the backend, Gemini, NHTSA, the app stores and CI.', prose(S.caption))}${legend([['fill', 'part of Otto'], ['dash', 'outside Otto'], ['', 'the team\'s tooling and the driver']])}<p class="small">Pick a box to zoom in, or go on to <a href="#containers">what runs where</a>.</p></div><div><h2>What each box is</h2>${noteCards(S.boxes)}</div></div>`,
+  };
+};
+
+const containersSpec = () => {
+  const C = NOTES.containers, outside = NOTES.system.boxes.filter((b) => C.outside.includes(b.id));
+  return { nodes: [...C.boxes.map((b) => ({ id: b.id, title: b.name, sub: b.short, kind: 'box', href: b.link, here: true })), ...outside.map((b) => ({ id: b.id, title: b.name, sub: b.sub, kind: 'out', href: b.link }))], edges: C.arrows };
+};
+const containersView = () => {
+  const C = NOTES.containers, { nodes } = containersSpec();
+  const counts = ARCH.containers.map((c) => `<tr><td>${esc(C.boxes.find((b) => b.id === c.id).name)}</td><td>${fileRef(c.path)}</td><td class="n">${num(c.sourceFiles)}</td><td class="n">${num(c.testFiles)}</td><td>${c.evidence.map(fileRef).join('<br>')}</td></tr>`).join('');
+  return {
+    title: C.title, crumb: 'Containers', crumbs: [['system', 'System']],
+    html: `<p class="lede">${prose(C.lede)}</p><div class="stage split"><div>${diagram('containers', nodes, C.arrows, 'Containers: the Android app, the iPhone app, the shared core, the backend, Postgres, and the tools.', prose(C.caption))}${legend([['fill', 'part of Otto'], ['dash', 'outside Otto']])}</div><div><h2>What each part is</h2>${noteCards(C.boxes)}</div></div>
+    <h2>Where each part lives</h2><div class="tablewrap"><table><thead><tr><th>Part</th><th>Folder</th><th>Source files</th><th>Test files</th><th>Read from</th></tr></thead><tbody>${counts}</tbody></table></div>`,
+  };
+};
+
+const violationPairs = () => {
+  const pairs = {};
+  for (const v of ARCH.violations) if (v.to !== 'platform') pairs[`${v.from}>${v.to}`] = (pairs[`${v.from}>${v.to}`] || 0) + 1;
+  return pairs;
+};
+const WIRING_EDGES = 6;
+const moduleEdges = () => {
+  const broken = violationPairs();
+  const wiring = (id) => ARCH.edges.filter((e) => e.from === id).length >= WIRING_EDGES;
+  const real = ARCH.edges.map((e) => ({ from: e.from, to: e.to, verb: broken[`${e.from}>${e.to}`] ? `imports ${num(e.importLines)}, forbidden` : wiring(e.from) ? '' : `imports ${num(e.importLines)}`, faint: wiring(e.from), no: !e.allowed || Boolean(broken[`${e.from}>${e.to}`]) }));
+  const drawn = new Set(real.map((e) => `${e.from}>${e.to}`));
+  const extra = Object.keys(broken).filter((key) => !drawn.has(key)).map((key) => ({ from: key.split('>')[0], to: key.split('>')[1], verb: `imports ${broken[key]}, forbidden`, no: true }));
+  return [...real, ...extra];
+};
+const sourceTotals = (m) => {
+  const main = Object.entries(m.sourceSets).filter(([set]) => !/test/i.test(set));
+  const test = Object.entries(m.sourceSets).filter(([set]) => /test/i.test(set));
+  const sum = (rows, field) => rows.reduce((total, [, stats]) => total + stats[field], 0);
+  return { files: sum(main, 'files'), lines: sum(main, 'lines'), testFiles: sum(test, 'files'), testLines: sum(test, 'lines'), sets: Object.keys(m.sourceSets) };
+};
+
+const modulesSpec = () => ({ nodes: MODULES.map((m) => ({ id: m.id, title: MODULE_NAMES[m.id], sub: `${num(sourceTotals(m).files)} files`, kind: 'box', href: m.id })), edges: moduleEdges() });
+const modulesView = () => {
+  const { nodes } = modulesSpec();
+  const cards = MODULES.map((m) => ({ ...NOTES.modules[m.id], name: MODULE_NAMES[m.id], link: m.id, tech: `${plural(sourceTotals(m).files, 'file')}, ${plural(ARCH.ports.filter((p) => p.module === m.id).length, 'port')}` }));
+  const rows = ARCH.edges.map((e) => `<tr><td>${moduleLink(e.from)}</td><td>${moduleLink(e.to)}</td><td class="n">${num(e.importLines)}</td><td class="n">${num(e.testImportLines)}</td><td class="n">${num(e.importingFiles)}</td><td class="n">${num(e.samePackageRefs)}</td><td>${esc(e.gradle || 'framework import')}</td><td>${e.allowed ? '<span class="tag ok">allowed</span>' : '<span class="tag no">forbidden</span>'}</td></tr>`).join('');
+  const bad = ARCH.violations.length;
+  return {
+    title: 'The modules and what they import', crumb: 'Modules', crumbs: [['system', 'System'], ['containers', 'Containers']],
+    html: `<p class="lede">${num(MODULES.length)} modules. Arrows point from the importer to the imported, so they all run downhill to the domain types.</p>
+    <div class="stage split"><div>${diagram('modules', nodes, moduleEdges(), 'Module graph with import counts.', prose(NOTES.modules_caption))}${legend([['', 'imports, with the count of import lines'], ['no', 'forbidden by the import rules']])}<p class="small">A module that imports ${WIRING_EDGES} or more others wires the app together. Its arrows carry no count. The table below has every count.</p>
+    <p>${bad ? `<span class="tag no">${plural(bad, 'forbidden import')}</span> See <a href="#rules">the rule check</a>.` : `<span class="tag ok">0 forbidden imports</span> The extractor read ${num(ARCH.meta.kotlinFiles)} Kotlin and ${num(ARCH.meta.swiftFiles)} Swift files. See <a href="#rules">the rule check</a>.`}</p></div>
+    <div><h2>What each module is</h2>${noteCards(cards)}</div></div>
+    <h2>Every import edge</h2><div class="tablewrap"><table><thead><tr><th>From</th><th>To</th><th>Import lines, main</th><th>In tests</th><th>Files</th><th>Same-package uses</th><th>Gradle</th><th>Rule</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small">A same-package use has no import line. Some <code>androidApp</code> packages have the same name as a shared module's package, so those uses are counted apart.</p>
+    <p><a href="#ports">See all ${num(ARCH.ports.length)} ports and their adapters.</a></p>`,
+  };
+};
+
+const START_SHOWN = 10;
+const VOCAB_SHOWN = 6;
+const startHere = (module) => [...ARCH.classes[module]].sort((a, b) => b.out - a.out || (a.name < b.name ? -1 : 1)).slice(0, START_SHOWN);
+const vocabulary = (module) => [...ARCH.classes[module]].sort((a, b) => b.in - a.in || (a.name < b.name ? -1 : 1)).slice(0, VOCAB_SHOWN);
+const classNote = (module, name) => NOTES.classes[`${module}.${name}`] || (portByName[name] && portByName[name].module === module ? NOTES.ports[name] : null);
+const classRow = (module, row) => {
+  const note = classNote(module, row.name);
+  return `<li><div class="name">${classLink(module, row.name)}</div>${note ? `<p>${prose(note, module)}</p>` : ''}<div class="meta">${esc(row.kind)} in ${esc(row.file.split('/').pop())}, uses ${num(row.out)}, used by ${plural(row.in, 'file')}</div></li>`;
+};
+const adaptersOf = (port) => (port.adapters.length ? port.adapters.map((a) => {
+  const owner = a.name.replace(/^(lambda|object) in /, '');
+  const route = refRoute(owner, a.module);
+  return `${route ? `<a href="#${route}"><code>${esc(owner)}</code></a>` : `<code>${esc(owner)}</code>`}${owner !== a.name ? ` (${esc(a.kind)})` : ''} in ${esc(MODULE_NAMES[a.module])}`;
+}).join(', ') : 'none found by name');
+const doublesOf = (port) => (port.testDoubles.count ? `${num(port.testDoubles.count)} in ${port.testDoubles.modules.map((m) => esc(MODULE_NAMES[m])).join(', ')}` : '<span class="tag no">none found</span>');
+const portsTable = (ports) => `<ul class="rows">${ports.map((p) => `<li><div class="name">${classLink(p.module, p.name)}</div><p>${prose(NOTES.ports[p.name] || '', p.module)}</p><div class="meta">Adapters in main code: ${adaptersOf(p)}</div><div class="meta">Test doubles: ${doublesOf(p)}</div></li>`).join('')}</ul>`;
+
+const neighbours = (id) => {
+  const inward = ARCH.edges.filter((e) => e.to === id), outward = ARCH.edges.filter((e) => e.from === id);
+  const narrow = mode() === 'narrow';
+  const w = narrow ? 360 : 680, boxW = narrow ? 104 : 150, boxH = 46, gap = 10;
+  const rows = Math.max(inward.length, outward.length, 1);
+  const h = rows * (boxH + gap) + gap + 8;
+  const column = (list, x, pick) => list.map((e, i) => ({ id: pick(e), title: MODULE_NAMES[pick(e)], kind: 'box', href: pick(e), x, y: gap + (h - gap - list.length * (boxH + gap)) / 2 + i * (boxH + gap), w: boxW, h: boxH }));
+  const nodes = [...column(inward, 6, (e) => e.from), { id, title: MODULE_NAMES[id], kind: 'box', here: true, x: (w - boxW) / 2, y: (h - boxH) / 2, w: boxW, h: boxH }, ...column(outward, w - boxW - 6, (e) => e.to)];
+  const edges = [...inward, ...outward].map((e) => ({ from: e.from, to: e.to, verb: narrow ? num(e.importLines) : `imports ${num(e.importLines)}`, labelWidth: 90 }));
+  if (!edges.length) return '';
+  return drawDiagram({ id: `near-${id}`, w, h, nodes, edges, label: `What imports ${MODULE_NAMES[id]} and what it imports.`, caption: `Left, the modules that import ${esc(MODULE_NAMES[id])}. Right, the modules it imports. The numbers are import lines in main code.` });
+};
+
+const moduleView = (id) => {
+  const m = moduleOf[id], note = NOTES.modules[id], totals = sourceTotals(m);
+  const owned = ARCH.ports.filter((p) => p.module === id);
+  const provided = ARCH.ports.filter((p) => p.module !== id && p.adapters.some((a) => a.module === id));
+  const all = [...ARCH.classes[id]].sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
+  const facts = [[totals.files, 'source files'], [totals.lines, 'lines'], [totals.testFiles, 'test files'], [owned.length, 'ports owned'], [ARCH.classes[id].length, 'classes and files listed']];
+  return {
+    title: MODULE_NAMES[id], crumbs: [['system', 'System'], ['containers', 'Containers'], ['modules', 'Modules']],
+    html: `<p class="lede">${prose(note.what, id)}</p>
+    <div class="stage split"><div>${neighbours(id)}<ul class="facts">${facts.map(([n, label]) => `<li><b>${num(n)}</b>${esc(label)}</li>`).join('')}</ul></div>
+    <div><p><span class="k">Why it exists</span><br>${prose(note.why, id)}</p><p><span class="k">Talks to</span><br>${prose(note.talks, id)}</p><p class="small">Code root ${fileRef(m.path)}<br>${m.gradle ? `Gradle module <code>${esc(m.gradle)}</code>, source sets ${totals.sets.map((s) => `<code>${esc(s)}</code>`).join(', ')}` : 'Xcode project, not a Gradle module'}${m.framework ? `<br>Builds the framework <code>${esc(m.framework)}</code>` : ''}</p></div></div>
+    <h2>Start here</h2><p class="small">The ${START_SHOWN} classes and files that use the most other code in this module. They are the coordinators, so they show how the parts join.</p><ul class="rows">${startHere(id).map((row) => classRow(id, row)).join('')}</ul>
+    <h2>Vocabulary</h2><p class="small">The ${VOCAB_SHOWN} types the most other files use. Read them to know the words.</p><ul class="rows">${vocabulary(id).map((row) => classRow(id, row)).join('')}</ul>
+    ${owned.length ? `<h2>Ports this module owns</h2>${portsTable(owned)}` : ''}
+    ${provided.length ? `<h2>Adapters it provides for other modules' ports</h2><div class="tablewrap"><table><thead><tr><th>Port</th><th>Owned by</th><th>Adapter here</th></tr></thead><tbody>${provided.map((p) => `<tr><td>${classLink(p.module, p.name)}</td><td>${moduleLink(p.module)}</td><td>${adaptersOf({ adapters: p.adapters.filter((a) => a.module === id) })}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h2>Every class and file</h2><ul class="filelist">${all.map((row) => `<li><a href="#${classRoute(id, row.name)}">${esc(row.name)}</a> <span>${esc(row.kind)}</span></li>`).join('')}</ul>`,
+  };
+};
+
+const classView = (module, row) => {
+  const path = row.file, note = classNote(module, row.name), port = portByName[row.name] && portByName[row.name].module === module ? portByName[row.name] : null;
+  const adapts = ARCH.ports.filter((p) => p.adapters.some((a) => a.module === module && a.name.replace(/^(lambda|object) in /, '') === row.name));
+  const clientOf = ARCH.backend.routes.filter((r) => r.clients.some((c) => c.file === path || (c.sentBy || []).some((s) => s.file === path)));
+  const facts = [[row.fileLines, 'lines in the file'], [row.out, 'things it uses'], [row.in, 'files use it'], [row.inCross, 'of them in other modules'], [row.inAll - row.in, 'test files use it']];
+  return {
+    title: row.name, crumbs: [['system', 'System'], ['containers', 'Containers'], ['modules', 'Modules'], [module, MODULE_NAMES[module]]],
+    html: `<p class="lede">${note ? prose(note, module) : `A ${esc(row.kind)} in ${esc(MODULE_NAMES[module])}. It has no hand-written note yet.`}</p>
+    <p>${esc(row.kind === 'file' ? 'File' : row.kind.charAt(0).toUpperCase() + row.kind.slice(1))} at ${decl(path, row.line, row.kind === 'file' ? '' : row.name)}</p>
+    <ul class="facts">${facts.map(([n, label]) => `<li><b>${num(n)}</b>${esc(label)}</li>`).join('')}</ul>
+    ${row.functions ? `<p><span class="k">Top-level functions and values</span><br>${row.functions.map((f) => `<code>${esc(f)}</code>`).join(', ')}</p>` : ''}
+    ${row.implements && row.implements.length ? `<p><span class="k">Implements or extends</span><br>${row.implements.map((name) => (refRoute(name, module) ? code(name, module) : `${esc(name)} <span class="small">(platform type)</span>`)).join(', ')}</p>` : ''}
+    ${adapts.length && !(row.implements && row.implements.length) ? `<p><span class="k">Adapter for</span><br>${adapts.map((p) => classLink(p.module, p.name)).join(', ')}</p>` : ''}
+    ${row.usedBy && row.usedBy.length ? `<p><span class="k">Used by</span><br>${row.usedBy.map((name) => code(name, module)).join(', ')}${row.in > row.usedBy.length ? ` and ${num(row.in - row.usedBy.length)} more` : ''}</p>` : ''}
+    ${clientOf.length ? `<p><span class="k">Calls the backend at</span><br>${clientOf.map((r) => `<code>${esc(r.verb)} ${esc(r.path)}</code>`).join(', ')}. See <a href="#backend">the backend</a>.</p>` : ''}
+    ${port ? `<h2>This is a port</h2><p>${port.funInterface ? 'A one-method interface, so a lambda can implement it. ' : ''}Its members: ${port.methods.map((name) => `<code>${esc(name)}</code>`).join(', ')}</p>${portsTable([port])}` : ''}`,
+  };
+};
+
+const fileName = (file) => file.split('/').pop().replace(/\.\w+$/, '');
+const fileLink = (file, module) => {
+  const route = module === 'tools' ? null : refRoute(fileName(file), module);
+  return route ? `<a href="#${route}"><code>${esc(fileName(file))}</code></a>` : fileRef(file);
+};
+const routeClients = (r) => (r.clients.length ? r.clients.map((c) => `${fileLink(c.file, c.module)}${c.sentBy && c.sentBy.length ? `<br><span class="small">names the path. Sent by ${c.sentBy.map((s) => fileLink(s.file, s.module)).join(', ')}</span>` : ''}`).join('<br>') : '<span class="small">no caller in the app</span>');
+const tableLink = (name) => `<a href="#table-${esc(name)}"><code>${esc(name)}</code></a>`;
+const AREAS = [['gemini', 'The Gemini relay'], ['controllers', 'Controllers'], ['models', 'Models'], ['lib', 'Library code']];
+
+const backendView = () => {
+  const B = ARCH.backend, box = NOTES.containers.boxes.find((b) => b.id === 'backend');
+  const routes = B.routes.map((r) => `<tr><td><code>${esc(r.verb)} ${esc(r.path)}</code></td><td>${r.file ? `<a href="#${classRoute('rails', r.controller)}"><code>${esc(r.controller)}</code></a> ${esc(r.action)}` : esc(r.controller)}</td><td>${r.tables.map(tableLink).join(', ')}</td><td>${routeClients(r)}</td></tr>`).join('');
+  const known = new Set(AREAS.map(([area]) => area));
+  const groups = [...AREAS, ...[...new Set(B.classes.map((c) => c.area))].filter((area) => !known.has(area)).sort().map((area) => [area, area])];
+  const lists = groups.map(([area, label]) => {
+    const rows = B.classes.filter((c) => c.area === area);
+    return rows.length ? `<h3>${esc(label)}</h3><ul class="rows">${rows.map((c) => `<li><div class="name"><a href="#${classRoute('rails', c.name)}"><code>${esc(c.name)}</code></a></div>${NOTES.backend[c.name] ? `<p>${prose(NOTES.backend[c.name], 'rails')}</p>` : ''}<div class="meta">${esc(c.file)}, ${plural(c.lines, 'line')}</div></li>`).join('')}</ul>` : '';
+  }).join('');
+  return {
+    title: box.name, crumbs: [['system', 'System'], ['containers', 'Containers']],
+    html: `<p class="lede">${prose(box.what)} ${prose(box.why)}</p>
+    <ul class="facts">${[[B.routes.length, 'routes'], [B.classes.length, 'classes and modules'], [B.stats.appLines, 'lines of app code'], [B.stats.testFiles, 'test files'], [B.tables.length, 'tables']].map(([n, label]) => `<li><b>${num(n)}</b>${esc(label)}</li>`).join('')}</ul>
+    <h2>Routes</h2><p class="small">Read from ${fileRef('backend/config/routes.rb')}. The last column is the phone or tool file that names the path.</p>
+    <div class="tablewrap"><table><thead><tr><th>Route</th><th>Handled by</th><th>Tables it touches</th><th>Called from</th></tr></thead><tbody>${routes}</tbody></table></div>
+    <h2>Classes</h2>${lists}
+    <p class="small">Gems: ${B.gems.map((g) => `<code>${esc(g)}</code>`).join(', ')}. Tables are on <a href="#database">the database page</a>.</p>`,
+  };
+};
+
+const backendClassView = (c) => {
+  const B = ARCH.backend;
+  const users = B.classes.filter((other) => other.uses.includes(c.name));
+  const handles = B.routes.filter((r) => r.controller === c.name);
+  return {
+    title: c.name, crumbs: [['system', 'System'], ['containers', 'Containers'], ['rails', 'Backend API']],
+    html: `<p class="lede">${NOTES.backend[c.name] ? prose(NOTES.backend[c.name], 'rails') : `A ${esc(c.kind)} in the backend's ${esc(c.area)} folder. It has no hand-written note yet.`}</p>
+    <p>${esc(c.kind.charAt(0).toUpperCase() + c.kind.slice(1))} at ${decl(c.file, c.line, c.name.split('::').pop())}, ${plural(c.lines, 'line')}</p>
+    ${handles.length ? `<p><span class="k">Handles</span><br>${handles.map((r) => `<code>${esc(r.verb)} ${esc(r.path)}</code> with ${esc(r.action)}`).join('<br>')}</p>` : ''}
+    ${c.table ? `<p><span class="k">Table</span><br>${tableLink(c.table)}</p>` : ''}
+    ${c.uses.length ? `<p><span class="k">Uses</span><br>${c.uses.map((name) => code(name, 'rails')).join(', ')}</p>` : ''}
+    ${users.length ? `<p><span class="k">Used by</span><br>${users.map((u) => code(u.name, 'rails')).join(', ')}</p>` : ''}`,
+  };
+};
+
+const databaseView = () => {
+  const B = ARCH.backend, box = NOTES.containers.boxes.find((b) => b.id === 'database');
+  return {
+    title: box.name, crumbs: [['system', 'System'], ['containers', 'Containers']],
+    html: `<p class="lede">${prose(box.what)} ${prose(box.why)}</p><p class="small">Read from ${fileRef('backend/db/schema.rb')}.</p>
+    <ul class="rows">${B.tables.map((t) => `<li><div class="name">${tableLink(t.name)}</div><p>${prose(NOTES.tables[t.name] || '', 'rails')}</p><div class="meta">${t.columns.map((col) => `${esc(col.name)} ${esc(col.type)}`).join(', ')}</div></li>`).join('')}</ul>
+    <h2>Which table points at which</h2><ul>${B.foreignKeys.map((fk) => `<li>${tableLink(fk.from)} belongs to ${tableLink(fk.to)}</li>`).join('')}</ul>`,
+  };
+};
+
+const tableView = (t) => {
+  const B = ARCH.backend;
+  const routes = B.routes.filter((r) => r.tables.includes(t.name));
+  const model = B.classes.find((c) => c.table === t.name);
+  return {
+    title: t.name, crumbs: [['system', 'System'], ['containers', 'Containers'], ['database', 'Postgres']],
+    html: `<p class="lede">${prose(NOTES.tables[t.name] || 'A table in the backend database.', 'rails')}</p>
+    <p>Table in ${fileRef('backend/db/schema.rb')}${model ? `, model ${code(model.name, 'rails')}` : ''}</p>
+    <div class="tablewrap"><table><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody>${t.columns.map((col) => `<tr><td><code>${esc(col.name)}</code></td><td>${esc(col.type)}</td></tr>`).join('')}</tbody></table></div>
+    ${t.uniqueIndexes.length ? `<p><span class="k">Unique on</span><br>${t.uniqueIndexes.map((cols) => esc([].concat(cols).join(' + '))).join('<br>')}</p>` : ''}
+    ${routes.length ? `<p><span class="k">Routes that reach it</span><br>${routes.map((r) => `<code>${esc(r.verb)} ${esc(r.path)}</code>`).join('<br>')}</p>` : ''}`,
+  };
+};
+
+const toolsView = () => {
+  const box = NOTES.containers.boxes.find((b) => b.id === 'tools');
+  const tools = ARCH.containers.find((c) => c.id === 'tools');
+  return {
+    title: box.name, crumbs: [['system', 'System'], ['containers', 'Containers']],
+    html: `<p class="lede">${prose(box.what)} ${prose(box.why)}</p>
+    <h2>Pipelines</h2><div class="tablewrap"><table><thead><tr><th>Pipeline</th><th>Runs on</th><th>Steps</th></tr></thead><tbody>${ARCH.pipelines.map((p) => `<tr><td>${fileRef(p.file)}</td><td>${p.triggers.map(esc).join(', ')}</td><td>${p.steps.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div>
+    <h2>Tool folders</h2><ul>${tools.folders.map((folder) => `<li>${fileRef(`tools/${folder}`)}</li>`).join('')}</ul>
+    <p class="small">Read from ${tools.evidence.map(fileRef).join(' and ')}.</p>`,
+  };
+};
+
+const portsView = () => ({
+  title: 'Ports and their adapters', crumb: 'Ports', crumbs: [['system', 'System'], ['containers', 'Containers'], ['modules', 'Modules']],
+  html: `<p class="lede">A port is an interface that shared code owns. An adapter is the class that plugs a real platform or vendor into it. ${num(ARCH.ports.length)} ports, found by reading every public interface in the shared modules.</p>
+  ${MODULES.filter((m) => ARCH.ports.some((p) => p.module === m.id)).map((m) => `<h2>${moduleLink(m.id)}</h2>${portsTable(ARCH.ports.filter((p) => p.module === m.id))}`).join('')}
+  <p class="small">An adapter is any class, object or lambda in main code that names the port, and a test double is the same in a test folder. A lambda passed without naming the port is not detected, so "none found" can mean a plain lambda does the job.</p>`,
+});
+
+const rulesView = () => {
+  const R = ARCH.rules, V = ARCH.violations;
+  const found = (module) => ARCH.edges.filter((e) => e.from === module).map((e) => e.to).sort();
+  const list = (names) => (names === null ? '<span class="small">not listed</span>' : names.length ? names.map((n) => esc(n)).join(', ') : 'nothing');
+  const rows = R.modules.map((row) => {
+    const real = found(row.module), agree = real.every((to) => (row.repoCheckMay || row.gradleReach).includes(to));
+    return `<tr><td>${moduleLink(row.module)}</td><td>${list(row.repoCheckMay)}</td><td>${list(row.gradleReach)}</td><td>${list(real)}</td><td>${agree ? '<span class="tag ok">kept</span>' : '<span class="tag no">broken</span>'}</td></tr>`;
+  }).join('');
+  return {
+    title: 'Does the code keep its import rules?', crumb: 'Rules', crumbs: [['system', 'System'], ['containers', 'Containers'], ['modules', 'Modules']],
+    html: `<p class="lede">${V.length ? `No. The extractor found ${plural(V.length, 'forbidden import')}.` : `Yes. The extractor read every import line in ${num(ARCH.meta.kotlinFiles)} Kotlin files and found no forbidden import.`}</p>
+    ${V.length ? `<ul class="rows">${V.map((v) => `<li><div class="name"><span class="tag no">${esc(v.kind)}</span> ${esc(MODULE_NAMES[v.from] || v.from)} to ${esc(MODULE_NAMES[v.to] || v.to)}</div><p><code>${esc(v.import)}</code></p><div class="meta">${esc(v.file)}:${v.line}. Rule: ${esc(v.rule)}</div></li>`).join('')}</ul>` : ''}
+    <h2>What each module may import, and what it does</h2><p class="small">The rule file ${fileRef(R.file)} says what each module may import, and the check script ${fileRef(R.repoCheck)} enforces it for the shared modules. The apps are not in the check script, so for them the Gradle files decide. The last column compares the real imports with the check script, or with Gradle for an app.</p>
+    <div class="tablewrap"><table><thead><tr><th>Module</th><th>Check script allows</th><th>Gradle can reach</th><th>Really imports</th><th>Rule</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h2>What was checked</h2><ul><li>Every <code>import</code> line of Otto code, matched to the file that declares the name.</li><li>Every use of a name from another module's package of the same name, which needs no import.</li><li>Every <code>project()</code> dependency in the Gradle files.</li></ul>
+    <p class="small">${ARCH.meta.unresolvedImports.length ? `${plural(ARCH.meta.unresolvedImports.length, 'import')} could not be matched to a file.` : 'Every import of Otto code was matched to a file.'}</p>
+    <h2>What imports cannot show</h2><p>The rule file also says <code>androidApp</code> holds no protocol or domain logic. No import count can prove that. It is a rule for review.</p>`,
+  };
+};
+
+const glossaryView = () => ({
+  title: 'Glossary', crumbs: [['system', 'System']],
+  html: `<p class="lede">The words this page and the code use.</p><ul class="rows">${NOTES.glossary.map((g) => `<li><div class="name">${esc(g.term)}</div><p>${prose(g.plain)}</p></li>`).join('')}</ul>`,
+});
+
+const missingView = (route) => ({ title: 'Nothing here', crumbs: [['system', 'System']], missing: true, html: `<p class="lede">This page has no view named ${esc(route)}.</p><p><a href="#system">Go to the system view.</a></p>` });
+
+const FIXED = { system: systemView, containers: containersView, modules: modulesView, rails: backendView, database: databaseView, tools: toolsView, ports: portsView, rules: rulesView, glossary: glossaryView };
+const ALIAS = { android: 'androidApp', iphone: 'iosApp', shared: 'modules' };
+
+const resolve = (hash) => {
+  const route = ALIAS[hash] || hash || 'system';
+  if (FIXED[route]) return { ...FIXED[route](), route };
+  if (moduleOf[route]) return { ...moduleView(route), route };
+  if (route.startsWith('table-')) {
+    const table = ARCH.backend.tables.find((t) => `table-${t.name}` === route);
+    if (table) return { ...tableView(table), route };
+  }
+  const cut = route.indexOf('-');
+  if (cut > 0) {
+    const scope = route.slice(0, cut), name = route.slice(cut + 1);
+    if (scope === 'rails' && backendByName[name]) return { ...backendClassView(backendByName[name]), route };
+    const row = (ARCH.classes[scope] || []).find((r) => r.name === name);
+    if (row) return { ...classView(scope, row), route };
+  }
+  return { ...missingView(route), route };
+};
+
+const LEVELS = [['system', 'System'], ['containers', 'Containers'], ['modules', 'Modules'], ['ports', 'Ports'], ['rules', 'Rules'], ['glossary', 'Glossary']];
+const levelOf = (page) => (LEVELS.some(([route]) => route === page.route) ? page.route : page.crumbs.length ? [...page.crumbs].reverse().map(([route]) => route).find((route) => LEVELS.some(([level]) => level === route)) : 'system');
+
+const show = () => {
+  const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const page = resolve(/^[\w-]*$/.test(hash) ? hash : 'system');
+  const level = levelOf(page);
+  document.getElementById('levels').innerHTML = LEVELS.map(([route, label]) => `<a id="level-${route}" href="#${route}"${route === level ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('');
+  document.getElementById('crumbs').innerHTML = [...page.crumbs, [null, page.crumb || page.title]].map(([route, label]) => `<li>${route ? `<a href="#${route}">${esc(label)}</a>` : `<span aria-current="page">${esc(label)}</span>`}</li>`).join('');
+  document.getElementById('view').innerHTML = `<h1 id="view-title" tabindex="-1">${esc(page.title)}</h1>${page.html}`;
+  window.scrollTo(0, 0);
+};
+
+document.getElementById('built-from').textContent = `Drawn from commit ${ARCH.meta.commit}: ${num(ARCH.meta.kotlinFiles)} Kotlin files, ${num(ARCH.meta.swiftFiles)} Swift files, and the backend's routes and schema.`;
+window.addEventListener('hashchange', () => { show(); document.getElementById('view-title').focus({ preventScroll: true }); });
+NARROW.addEventListener('change', show);
+show();
+}
+</script>
+</body>
+</html>
