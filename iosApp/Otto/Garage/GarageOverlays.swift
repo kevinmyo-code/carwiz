@@ -16,6 +16,11 @@ struct GarageOverlays: View {
                 garage.addedShown(added)
             }
         }
+        if let failed = garage.photoFailed {
+            Toast(text: failed.text, key: failed.key, shownFor: garage.toastShownFor) {
+                garage.photoFailureShown(failed.key)
+            }
+        }
         if !garage.shown.problems.isEmpty {
             GarageProblemsSheet(problems: garage.shown.problems, onDismiss: garage.dismissProblems)
         }

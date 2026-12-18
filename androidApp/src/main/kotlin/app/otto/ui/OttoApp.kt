@@ -79,6 +79,8 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
+    val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
@@ -166,6 +168,7 @@ fun OttoApp(
                     )
                     route == Route.Garage -> GarageScreen(
                         garage = garage,
+                        photos = photos,
                         link = link,
                         held = held,
                         scan = scan,
@@ -187,6 +190,8 @@ fun OttoApp(
                     )
                     car != null -> CarDashboard(
                         car = car,
+                        photo = photos[car.id],
+                        photoActions = rememberCarPhotoActions(viewModel, car.id),
                         units = units,
                         scan = scan,
                         scanActions = scanActions,
@@ -228,6 +233,7 @@ fun OttoApp(
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
+            photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.photoNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
     }
@@ -257,6 +263,15 @@ private fun rememberCallStart(calls: CallViewModel): (CallCar) -> Unit {
             if (missing.isEmpty()) calls.start(AudioMode.Speaker, car) else ask.launch(missing.toTypedArray())
         }
     }
+}
+
+@Composable
+private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): CarPhotoActions = remember(viewModel, car) {
+    CarPhotoActions(
+        onChosen = { viewModel.savePhoto(car, it) },
+        onRemove = { viewModel.removePhoto(car) },
+        onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
+    )
 }
 
 @Composable
