@@ -30,7 +30,7 @@ fun FocusStage(deck: CardDeck, modifier: Modifier = Modifier) {
     var picked by remember(deck.shows) { mutableStateOf<Int?>(null) }
     val shown = picked ?: deck.front
     Column(
-        modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near),
+        modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.block),
         verticalArrangement = Arrangement.spacedBy(OttoSpace.row),
     ) {
         ShownCard(deck, shown, Modifier.weight(1f).fillMaxWidth())

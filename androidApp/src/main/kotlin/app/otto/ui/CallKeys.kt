@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -16,11 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import app.otto.R
 import app.otto.theme.OttoSize
@@ -28,24 +29,18 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 
-enum class KeyLook { Plain, Selected, Call, HangUp }
+const val OFF_KEY_ALPHA = 0.5f
 
 @Composable
-fun KeyDisc(icon: ImageVector, look: KeyLook, size: Dp, iconSize: Dp, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun KeyDisc(icon: ImageVector, on: Boolean, size: Dp, iconSize: Dp, modifier: Modifier = Modifier) {
     val colors = OttoTheme.colors
-    val (disc, ink) = when (look) {
-        KeyLook.Plain -> colors.card to colors.ink
-        KeyLook.Selected -> colors.ink to colors.onInk
-        KeyLook.Call -> colors.call to colors.onCall
-        KeyLook.HangUp -> colors.hangUp to colors.onHangUp
-    }
     Box(
         modifier
             .size(size)
-            .background(disc, OttoTheme.shapes.key),
+            .background(if (on) colors.onCall else colors.callKey, OttoTheme.shapes.key),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = if (enabled) ink else colors.line)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = if (on) colors.call else colors.onCall)
     }
 }
 
@@ -55,12 +50,9 @@ fun CallKey(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    look: KeyLook = KeyLook.Plain,
     on: Boolean? = null,
     clickLabel: String? = null,
     enabled: Boolean = true,
-    size: Dp = OttoSize.callKey,
-    iconSize: Dp = OttoSize.callKeyIcon,
 ) {
     val press = if (on == null) {
         Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -69,13 +61,13 @@ fun CallKey(
             .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
             .semantics { if (clickLabel != null) onClick(label = clickLabel) { onClick().let { true } } }
     }
-    Column(modifier.then(press), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
-        KeyDisc(icon, if (on == true) KeyLook.Selected else look, size, iconSize, enabled = enabled)
-        Text(
-            label,
-            style = OttoTheme.type.small,
-            color = if (enabled) OttoTheme.colors.muted else OttoTheme.colors.line,
-        )
+    Column(
+        modifier.then(press).alpha(if (enabled) 1f else OFF_KEY_ALPHA),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
+    ) {
+        KeyDisc(icon, on == true, OttoSize.callKey, OttoSize.callKeyIcon)
+        Text(label, style = OttoTheme.type.small, color = OttoTheme.colors.onCall, textAlign = TextAlign.Center)
     }
 }
 
@@ -84,62 +76,46 @@ fun CallKeys(
     state: CallScreenState,
     onSwitch: (AudioMode) -> Unit,
     onMute: (Boolean) -> Unit,
-    onHangUp: () -> Unit,
     onApp: () -> Unit,
     photoKey: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val over = state.call.over
-    val alignedToHangUp = Modifier.padding(top = (OttoSize.hangUpKey - OttoSize.callKey) / 2)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
-        Row(Modifier.fillMaxWidth()) {
-            Cell {
-                CallKey(
-                    stringResource(R.string.call_mute),
-                    OttoIcons.Mute,
-                    onClick = { onMute(!state.muted) },
-                    on = state.showsMuted,
-                    enabled = state.mode.spoken && !over,
-                )
-            }
-            Cell {
-                CallKey(
-                    stringResource(R.string.audio_mode_speaker),
-                    OttoIcons.Speaker,
-                    onClick = { onSwitch(state.speakerTap) },
-                    on = state.mode == AudioMode.Speaker,
-                    clickLabel = if (state.resumesOnTap) stringResource(R.string.call_resume) else null,
-                    enabled = !over,
-                )
-            }
-            Cell {
-                CallKey(
-                    stringResource(R.string.audio_mode_chat_only),
-                    OttoIcons.Chat,
-                    onClick = { onSwitch(state.chatTap) },
-                    on = state.mode == AudioMode.ChatOnly,
-                    enabled = !over,
-                )
-            }
+    Row(modifier.fillMaxWidth()) {
+        Cell {
+            CallKey(
+                stringResource(R.string.call_mute),
+                OttoIcons.Mute,
+                onClick = { onMute(!state.muted) },
+                on = state.showsMuted,
+                enabled = state.mode.spoken && !over,
+            )
         }
-        Row(Modifier.fillMaxWidth()) {
-            Cell(alignedToHangUp) { if (!over) photoKey() }
-            Cell {
-                CallKey(
-                    stringResource(if (over) R.string.close else R.string.hang_up),
-                    OttoIcons.HangUp,
-                    onClick = onHangUp,
-                    look = KeyLook.HangUp,
-                    size = OttoSize.hangUpKey,
-                    iconSize = OttoSize.hangUpIcon,
-                )
-            }
-            Cell(alignedToHangUp) { CallKey(stringResource(R.string.call_app), OttoIcons.Home, onClick = onApp) }
+        Cell {
+            CallKey(
+                stringResource(R.string.audio_mode_speaker),
+                OttoIcons.Speaker,
+                onClick = { onSwitch(state.speakerTap) },
+                on = state.mode == AudioMode.Speaker,
+                clickLabel = if (state.resumesOnTap) stringResource(R.string.call_resume) else null,
+                enabled = !over,
+            )
         }
+        Cell {
+            CallKey(
+                stringResource(R.string.audio_mode_chat_only),
+                OttoIcons.Chat,
+                onClick = { onSwitch(state.chatTap) },
+                on = state.mode == AudioMode.ChatOnly,
+                enabled = !over,
+            )
+        }
+        Cell { if (!over) photoKey() }
+        Cell { CallKey(stringResource(R.string.call_app), OttoIcons.Home, onClick = onApp) }
     }
 }
 
 @Composable
-private fun RowScope.Cell(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.weight(1f), contentAlignment = Alignment.TopCenter) { content() }
+private fun RowScope.Cell(content: @Composable () -> Unit) {
+    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) { content() }
 }

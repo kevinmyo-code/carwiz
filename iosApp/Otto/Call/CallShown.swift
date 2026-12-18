@@ -94,7 +94,22 @@ extension CallShown {
     static let screenshots: [String: CallShown] = [
         "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2)),
         "gauge": fixed(ShownDeck(cards: [ShownDeck.catalyst, ShownDeck.coolant], front: 1, shows: 2)),
+        "chat": chatOnly,
     ]
+
+    private static let chatOnly = CallShown(
+        word: "Listening",
+        motion: .listening,
+        over: false,
+        lines: [
+            Line(id: 0, fromOtto: false, text: "The engine light came on this morning."),
+            Line(id: 1, fromOtto: true, text: "Your car has one code, P0420. The catalytic converter is not cleaning the exhaust as well as it should."),
+        ],
+        mode: .chatOnly,
+        muted: false,
+        voiceMode: .speaker,
+        deck: .empty
+    )
 
     private static func fixed(_ deck: ShownDeck) -> CallShown {
         CallShown(

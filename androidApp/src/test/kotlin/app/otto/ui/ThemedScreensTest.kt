@@ -220,12 +220,20 @@ class ThemedScreensTest {
 
     @Test
     fun callInDark() {
-        shot("call-dark", dark = true) { Call() }.assertCorner(OttoColors.Dark.page)
+        shot("call-dark", dark = true) { Call() }.apply {
+            assertCorner(OttoColors.Dark.callPage)
+            assertShows(OttoColors.Dark.callKey)
+            assertShows(OttoColors.Dark.hangUp)
+        }
     }
 
     @Test
     fun callInLight() {
-        shot("call-light", dark = false) { Call() }.assertCorner(OttoColors.Light.page)
+        shot("call-light", dark = false) { Call() }.apply {
+            assertCorner(OttoColors.Light.callPage)
+            assertShows(OttoColors.Light.callKey)
+            assertShows(OttoColors.Light.hangUp)
+        }
     }
 
     @Test
