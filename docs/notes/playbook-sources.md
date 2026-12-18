@@ -1023,3 +1023,126 @@ Sources: https://repairpal.com/OBD-II-Code-P0014, https://repairpal.com/OBD-II-C
 - Cam sensor cost conflicts: 185 to 320 (AN), 224 to 326 (RPE), 200 to 450 (MB). Crank sensor: 175 to 350 (MB), 200 to 400 (AN), 230 to 335 (RPE).
 - The VVT solenoid resistance figure is in each maker's service manual. No fetched page gives one.
 - The AN P0335 Hall-effect and reluctance figures are general. The playbook does not use them.
+
+## Idle control codes
+
+Fetched on 2026-12-18. These codes cover the idle control system, P0505, idle speed lower than expected, P0506, idle speed higher than expected, P0507, and the idle air control valve circuit low and high, P0508 and P0509. The SAE table also defines P050A to P050F, P0511, P0518 and P0519. They are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" only where a page says so.
+
+More short names:
+
+- CHR = the Chrysler P0506 diagnostic page for the 2010 Jeep Wrangler, `https://s3.amazonaws.com/jeepwranglerjk2010/7c038b82.html`
+- MEI = Meineke idle speed glossary page, `https://www.meineke.com/dictionary/idle-speed`
+
+### AI. Electronic throttle cars have no separate idle air control valve
+
+RP P0507 says that after model year 2000 more cars used a drive-by-wire system, with the idle air system built into the electronic throttle body. YM P0506 says "Today, most vehicles have electronic throttle control". SAM P0505 says a separate valve sits near the throttle body on older cars, and on electronic throttle cars the engine computer opens or closes the throttle itself to set the idle. KBB P0505 says the valve is "commonly found" on older cars, and lists electronic throttle actuator problems as a cause. Every idle playbook says so in its fix.
+
+### AJ. P0505 idle control system
+
+Causes, ranked:
+
+1. A vacuum leak. KBB P0505 calls engine vacuum issues "very common" for P0505, P0506 and P0507. SAM lists vacuum leaks first.
+2. Carbon in the throttle body or the idle air passages (AN P0505, SAM, KBB).
+3. A sticking or failed idle air control valve, or the electronic throttle body (AN P0505 lists the valve's motor first, SAM).
+4. Wiring or the connector at the valve or the throttle body (AN P0505, SAM, KBB).
+5. An idle relearn that is still needed after the battery was disconnected (SAM).
+6. The engine computer, which KBB calls "pretty rare".
+
+AN P0505 also lists the MAF sensor, the TPS, a clogged air filter and a leaking PCV valve. SAM also lists low coolant. The playbook leaves them out of the ranked list. AN P0505 says the code sets on unusual voltage in the valve's circuit. SAM says it sets when the engine computer cannot hold its target idle.
+
+First steps: check for other codes, check the idle against the maker's figure, smoke test for vacuum leaks, clean carbon from the throttle plate and the valve's inlet, inspect the wiring (AN P0505). SAM adds that many cars need an idle relearn after the throttle body or the valve is cleaned or replaced, or after the battery is disconnected.
+
+### AK. P0506 idle speed lower than expected
+
+Causes, ranked:
+
+1. Carbon in the throttle body air passages. YM P0506 says the "common causes" are vacuum leaks and dirty throttle body air passages, and says a common mistake is to skip both checks.
+2. A vacuum leak or a stuck PCV valve (YM P0506, CHR, KBB).
+3. A sticking idle air control valve or the electronic throttle body (YM P0506, CHR).
+4. A restricted intake, such as a clogged air filter or a collapsed duct (CHR, KBB, YM P0506).
+5. A faulty power steering pressure switch (YM P0506).
+6. The engine computer (YM P0506, CHR).
+
+YM P0506 also lists an exhaust blockage and an internal engine problem.
+
+CHR sets P0506 when "engine speed is 100 RPM or more below idle speed for 7 seconds", with coolant above 70 °C (158 °F). The live test's 70 °C warm floor matches.
+
+### AL. P0507 idle speed higher than expected
+
+Causes, ranked:
+
+1. A vacuum leak, including a cracked intake near the throttle body and a damaged EVAP hose. AN P0507 lists these first and second, YM P0507 lists an intake air leak first, RP lists it second, and KBB calls vacuum issues "very common".
+2. A sticking idle air control valve, or carbon in the throttle body (RP first and third, AN, YM P0507).
+3. A faulty electronic throttle actuator (AN P0507).
+4. A coolant temperature sensor fault (RP, AN P0507). The fast-idle mechanism in the playbook's wording is inferred.
+5. The charging system or the alternator (RP, AN P0507, YM P0507).
+6. A faulty power steering pressure switch (RP, AN P0507, YM P0507).
+
+AN P0507 also lists the TPS, the MAF sensor, a stuck EGR or PCV valve, a restricted exhaust and the engine computer. RP warns that the idle air control motor is sometimes replaced when carbon in the throttle body was the cause.
+
+### AM. P0508 and P0509 idle air control valve circuit low and high
+
+The two codes share one playbook. KBB P0508 covers both.
+
+Causes, ranked:
+
+1. Carbon in the throttle bore. YM P0509 calls it "By far the most common" cause. YM P0508 lists it last but says to clean the bore first, and calls an early valve swap a common mistake.
+2. Wiring or the connector at the valve. YM P0508 lists a shorted or open harness first and a bad connection second. KBB and YM P0509 list circuit faults.
+3. A failed idle air control valve (KBB first, YM P0508, YM P0509, RP P0508).
+4. A vacuum leak (KBB, YM P0509, RP P0508).
+5. The engine computer. YM P0508 and YM P0509 call it "extremely rare", and KBB calls it uncommon.
+
+RP P0508 lists a clogged air filter first, then the valve, the engine computer, a vacuum leak and wiring. The playbook follows YM, which gives reasons for its order.
+
+These codes have no live test. Generic service 01 has no PID for the valve's command or its circuit voltage.
+
+### AN. Cost
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Idle relearn | 80 to 110 | AN P0507 |
+| Throttle body cleaning | about 150 (AN P0505), 170 to 300 (AN P0507) | AN |
+| Vacuum hose | 12 to 210 | AN P0507 |
+| Intake manifold gasket | 330 to 620 | AN P0507 |
+| Vacuum leak repair | 100 to 1,500 | AN P0505 |
+| PCV valve | 180 to 220 | AN P0505 |
+| Idle air control valve | 120 to 500 (AN P0505), 120 to 1,070 (AN P0507), 315 to 626 for six cars (YM estimates) | AN, YM |
+| Electronic throttle body | 520 to 710 | AN P0507 |
+| Power steering pressure switch | 150 to 300 | AN P0507 |
+| Alternator | 200 to 1,200 | AN P0507 |
+| ECT sensor | 400 to 500 | AN P0507 |
+| Diagnosis | 154.99 to 164.99, with a 50 credit | YM P0506 |
+
+Settled ranges: 80 to 710 for P0505 to P0507, from an idle relearn to an electronic throttle body. A vacuum leak at the intake manifold, an alternator or an engine computer can cost more and sits outside the range. P0508 and P0509 get 100 to 630, from a wiring repair (AN P0010, section AC) or a cleaning to an idle air control valve.
+
+### AO. Live thresholds for `IdleSpeed`
+
+Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer's target idle. The test compares the warm idle with a fixed band, so it judges only an idle that sits outside what any typical car targets.
+
+| Typical warm idle | Source |
+| --- | --- |
+| 600 to 1,000 rpm | MEI |
+| 600 to 800 rpm, varies by make and model | AN P0507 |
+| 650 to 750 rpm for most cars | SAM P0505 |
+| 750 to 1,000 rpm, with the code set below 750 | YM P0506 |
+| 900 to 1,100 rpm for US cars, trucks and SUVs | YM, `https://yourmechanic.com/article/how-does-an-engine-idle-high-and-low` |
+
+| Threshold | Value | Basis |
+| --- | --- | --- |
+| High idle | average above 1,100 rpm | Sourced as the top of the widest typical band (YM). |
+| Low idle | average below 600 rpm | Sourced as the bottom of the typical bands (MEI, AN P0507). |
+| Lean at idle | total trim above 10 % on either bank | Reused from `FuelTrims`. Sourced in sections A and J. |
+| Warm | coolant at 70 °C or more | Sourced. CHR runs its monitor above 70 °C. |
+| Idle | 20 s, parked, between 300 and 2,000 rpm | Inferred, so that a high or a low idle still counts. |
+
+Sources: https://repairpal.com/OBD-II-Code-P0507, https://repairpal.com/OBD-II-Code-P0508, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0505/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0507/, https://yourmechanic.com/article/p0506-obd-ii-trouble-code-idle-control-system-rpm-lower-than-expected-by-jamahl-walker, https://www.yourmechanic.com/article/p0507-obd-ii-trouble-code-idle-control-system-rpm-higher-than-expected-by-spencer-clayton, https://www.yourmechanic.com/article/p0508-obd-ii-trouble-code-idle-air-control-system-circuit-low-by-valerie-johnston, https://www.yourmechanic.com/article/p0509-obd-ii-trouble-code-idle-air-control-system-circuit-high-by-valerie-johnston, https://yourmechanic.com/article/how-does-an-engine-idle-high-and-low, https://www.yourmechanic.com/services/idle-control-valve-replacement, https://www.kbb.com/obd-ii/p0505/, https://www.kbb.com/obd-ii/p0508, https://samarins.com/diagnose/p0505.html, https://s3.amazonaws.com/jeepwranglerjk2010/7c038b82.html, https://www.meineke.com/dictionary/idle-speed
+
+### Uncertain for idle control codes
+
+- The sources disagree on a typical warm idle, from 600 to 1,100 rpm. Some large engines idle near 600 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
+- The engine computer raises the idle for the A/C, the headlights, a cold engine and a low battery. The test asks for the A/C and headlights off but cannot check them.
+- The 20 s hold, the 300 to 2,000 rpm idle window, and the use of the average instead of the spread are inferred. The test does not judge a surging idle.
+- The 70 °C warm floor comes from one maker's monitor (CHR). Some cars may still hold a raised idle at 70 °C.
+- The AN P0505 and AN P0507 lists mix circuit and performance causes. The P0505 playbook ranks by KBB's "very common" and SAM's order instead.
+- No fetched page gives a P0506 or a P0509 cost of its own.
+- P0508 and P0509 are worded as circuit faults. YM describes them as the engine computer failing to correct the idle, so a car may set them with a sound circuit.

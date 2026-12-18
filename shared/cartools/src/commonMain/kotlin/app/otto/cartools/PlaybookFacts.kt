@@ -7,6 +7,7 @@ import app.otto.garage.playbook.CannotRunWhy
 import app.otto.garage.playbook.Catalyst
 import app.otto.garage.playbook.CodePlaybook
 import app.otto.garage.playbook.FuelTrims
+import app.otto.garage.playbook.IdleSpeed
 import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
@@ -65,6 +66,7 @@ private fun LiveTest.named(layout: OxygenSensorLayout): String = when (this) {
     Catalyst -> "catalyst, from the front and rear oxygen sensors"
     Misfire -> "misfires, from the car's own misfire counts and the fuel trims at idle"
     Thermostat -> "thermostat, from the coolant temperature on a steady drive"
+    IdleSpeed -> "idle speed, from the warm idle rpm and the fuel trims, parked with the A/C and headlights off"
     is OxygenSensorCheck -> "oxygen sensor bank $bank sensor $sensor, from its voltage on a steady hold or drive"
     is SensorReadingCheck -> "${sensor.pid.labelIn(layout)} sensor, from its live reading while parked, warm or cold"
 }
