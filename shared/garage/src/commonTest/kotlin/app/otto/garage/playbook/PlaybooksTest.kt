@@ -52,6 +52,24 @@ class PlaybooksTest {
     }
 
     @Test
+    fun camTimingAndPositionSensorCodesHaveAPlaybookWithNoLiveTest() {
+        ((10..17) + (335..344)).map { "P0" + it.toString().padStart(3, '0') }.forEach {
+            assertTrue(Playbooks.of(code(it)) != null, it)
+            assertNull(Playbooks.of(code(it))?.test, it)
+        }
+    }
+
+    @Test
+    fun positionSensorCircuitCodesShareAPlaybookApartFromTheirRangeCode() {
+        val crank = Playbooks.of(code("P0335"))
+        val cam = Playbooks.of(code("P0340"))
+        listOf("P0337", "P0338", "P0339").forEach { assertEquals(crank, Playbooks.of(code(it)), it) }
+        listOf("P0342", "P0343", "P0344").forEach { assertEquals(cam, Playbooks.of(code(it)), it) }
+        assertTrue(Playbooks.of(code("P0336")) != crank)
+        assertTrue(Playbooks.of(code("P0341")) != cam)
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
         assertNull(Playbooks.of(code("P0500")))
     }
