@@ -248,14 +248,34 @@ class ModelAndToolsTest {
     }
 
     @Test
-    fun aPhotoTurnCutOffBeforeOttoAnsweredLeavesNoMarker() = runTest {
+    fun aPhotoTurnCutOffBeforeOttoAnsweredSendsThePhotoWithTheNextTurn() = runTest {
         val model = model(listOf(ModelEvent.Text("Hi.")))
         val answerer = answerer(model)
         val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).words() }
         delay(100)
         showing.cancel()
-        answerer.answer(ModelMessage.UserSaid("Hello")).words()
-        assertEquals(listOf<ModelMessage>(ModelMessage.UserSaid("Hello")), model.asked.last().conversation)
+        answerer.answer(ModelMessage.UserSaid("You see it?")).words()
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak), ModelMessage.UserSaid("You see it?")), model.asked.last().conversation)
+    }
+
+    @Test
+    fun anUnansweredPhotoBecomesAMarkerOnceTheTurnAfterItIsAnswered() = runTest {
+        val model = model(listOf(ModelEvent.Text("Coolant on the hose.")))
+        val answerer = answerer(model)
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).words() }
+        delay(100)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("You see it?")).words()
+        answerer.answer(ModelMessage.UserSaid("Is it bad?")).words()
+        assertEquals(
+            listOf(
+                ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER),
+                ModelMessage.UserSaid("You see it?"),
+                ModelMessage.OttoSaid("Coolant on the hose."),
+                ModelMessage.UserSaid("Is it bad?"),
+            ),
+            model.asked.last().conversation,
+        )
     }
 
     @Test
