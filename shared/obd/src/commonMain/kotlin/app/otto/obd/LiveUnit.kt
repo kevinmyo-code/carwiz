@@ -12,6 +12,7 @@ enum class LiveUnit(private val scale: (Units) -> ShownUnit) {
     DegreesBeforeTopDeadCentre(same("° before top dead centre", 1)),
     GramsPerSecond(same("g/s", 1)),
     Volts(same("V", 2)),
+    Lambda(same("lambda", 3)),
     ;
 
     fun shownIn(units: Units): ShownUnit = scale(units)

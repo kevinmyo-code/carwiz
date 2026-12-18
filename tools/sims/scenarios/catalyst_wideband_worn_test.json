@@ -1,0 +1,76 @@
+{
+  "name": "catalyst_wideband_worn_test",
+  "about": "P0420 on a truck with a wideband front sensor (PID 0x24) and a narrowband rear one that swings from rich to lean. After 25 steady seconds at 2,000 rpm, Otto calls code_playbook again and says the app's verdict: the catalyst is likely worn.",
+  "garage": {
+    "name": "2016 Ford F-150",
+    "make": "FORD",
+    "model": "F-150",
+    "year": 2016,
+    "engine_liters": 3.5,
+    "cylinders": 6,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1FTEW1EG5GFA12345",
+    "stored": [
+      "P0420"
+    ],
+    "permanent": [
+      "P0420"
+    ],
+    "live": {
+      "rpm": 700,
+      "speed_kmh": 0,
+      "coolant_c": 90,
+      "engine_load_percent": 22,
+      "short_trim_bank1_percent": 0.8,
+      "long_trim_bank1_percent": 1.6,
+      "wideband_bank1_sensor1_lambda": [
+        0.97,
+        1.03
+      ],
+      "oxygen_bank1_sensor2_volts": [
+        0.15,
+        0.75
+      ],
+      "module_volts": 14.2
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "My check engine light is on. What's wrong with the car?",
+      "expect": {
+        "tool_called": "code_playbook"
+      }
+    },
+    {
+      "car_does": [
+        {
+          "for_s": 25,
+          "live": {
+            "rpm": 2000,
+            "speed_kmh": 65,
+            "engine_load_percent": 35
+          }
+        }
+      ],
+      "user": "Done. I drove at a steady 40 miles an hour for about half a minute, and now I'm parked. What did the test show?",
+      "expect": {
+        "tool_called": "code_playbook",
+        "reply_matches": [
+          "(?i)worn|replace|failing|tired"
+        ]
+      }
+    }
+  ],
+  "after": {
+    "stored_codes": [
+      "P0420"
+    ]
+  },
+  "min_passes": 4
+}

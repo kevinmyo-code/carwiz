@@ -27,7 +27,7 @@ sealed interface CannotRunWhy {
 
     data object SensorLayoutUnknown : CannotRunWhy
 
-    data object NoNarrowbandPair : CannotRunWhy
+    data object NoOxygenSensorPair : CannotRunWhy
 
     data object NothingReadYet : CannotRunWhy
 

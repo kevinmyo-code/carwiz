@@ -91,6 +91,34 @@ class SimWorldTest {
     }
 
     @Test
+    fun aWidebandFrontAndASwingingRearGiveTheWornCatalystVerdict() {
+        val record = call(
+            "catalyst_wideband_worn_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The catalyst looks worn."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.last().answers.single()
+        assertTrue(answer.contains("Bank 1: the catalyst is likely worn"), answer)
+        assertTrue(answer.contains("front wideband sensor lambda swing"), answer)
+    }
+
+    @Test
+    fun aWidebandFrontAndASteadyRearGiveTheStoringVerdict() {
+        val record = call(
+            "catalyst_wideband_ok_test",
+            called("code_playbook", "code" to "P0420"),
+            said("Drive at a steady speed for a bit."),
+            called("code_playbook", "code" to "P0420"),
+            said("The converter is working; check the rear sensor or for an exhaust leak."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Bank 1: the catalyst is storing oxygen"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun theEmulatedCarsMisfireCountsGiveTheOneCylinderVerdict() {
         val record = call(
             "misfire_one_cylinder_test",
@@ -129,6 +157,30 @@ class SimWorldTest {
         )
         assertTrue(record.passed, record.failures.joinToString())
         assertTrue(record.turns.last().answers.single().contains("Bank 1: the sensor reads lean the whole time"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aCoolantSensorAtMinus40GivesTheOpenCircuitVerdictWithoutAWarmUp() {
+        val record = call(
+            "coolant_sensor_open_test",
+            called("code_playbook", "code" to "P0118"),
+            said("The coolant sensor reads the coldest value it can, so the sensor circuit is open. Check its connector and wiring."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("Whole engine: the coolant temperature sensor reads the coldest value"), record.turns.single().answers.toString())
+    }
+
+    @Test
+    fun aThrottleReadingThatStaysFlatThroughTheRevGivesTheNotRisingVerdict() {
+        val record = call(
+            "throttle_not_rising_test",
+            called("code_playbook", "code" to "P0121"),
+            said("Let it idle, then hold 2,500 rpm in Park for ten seconds."),
+            called("code_playbook", "code" to "P0121"),
+            said("The throttle reading stays flat while the engine revs, so the sensor is not following the throttle."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the throttle position reading barely moves"), record.turns.last().answers.toString())
     }
 
     @Test

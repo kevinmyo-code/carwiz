@@ -1,0 +1,100 @@
+package app.otto.garage.playbook
+
+import app.otto.obd.DtcCode
+
+private const val CIRCUIT_FIX =
+    "Look at the sensor's connector first: unplugged, loose, corroded or with bent pins. Then follow its wiring for chafing or melting. " +
+        "A shop checks the supply voltage and ground at the connector. Replace the sensor only once the wiring checks out."
+
+private fun circuitPlaybook(codes: Set<DtcCode>, sensor: Sensor?, part: String, cost: CostRange) = CodePlaybook(
+    codes = codes,
+    causes = listOf(
+        "a damaged wire, or a loose or corroded connector, at the $part",
+        "a failed $part",
+        "rarely, the engine computer",
+    ),
+    test = sensor?.let(::SensorReadingCheck),
+    fix = CIRCUIT_FIX,
+    cost = cost,
+)
+
+private val MASS_AIR_FLOW_COST = CostRange(lowUsd = 100, highUsd = 470)
+private val MAP_SENSOR_COST = CostRange(lowUsd = 100, highUsd = 300)
+private val INTAKE_AIR_SENSOR_COST = CostRange(lowUsd = 85, highUsd = 380)
+private val COOLANT_SENSOR_COST = CostRange(lowUsd = 100, highUsd = 585)
+private val THROTTLE_SENSOR_COST = CostRange(lowUsd = 150, highUsd = 770)
+
+internal val ENGINE_SENSOR_PLAYBOOKS = listOf(
+    circuitPlaybook(codes("P0100", "P0102", "P0103", "P0104"), Sensor.MassAirFlow, "mass air flow sensor", MASS_AIR_FLOW_COST),
+    CodePlaybook(
+        codes = codes("P0101"),
+        causes = listOf(
+            "a dirty or contaminated mass air flow sensor, which reads less air than the engine draws",
+            "an air leak after the sensor, such as a split intake hose, a loose clamp, a PCV hose or a vacuum leak",
+            "a clogged air filter",
+            "a failed sensor, or its wiring",
+            "rarely, the engine computer's software",
+        ),
+        test = SensorReadingCheck(Sensor.MassAirFlow),
+        fix = "Check the air filter and the intake hose between the sensor and the engine for splits and loose clamps. Clean the " +
+            "sensor with mass air flow sensor cleaner only, without touching the element. If the code returns, a shop compares the " +
+            "sensor's reading with the maker's figure and checks for vacuum leaks before replacing it.",
+        cost = CostRange(lowUsd = 55, highUsd = 470),
+    ),
+    circuitPlaybook(codes("P0105", "P0107", "P0108", "P0109"), null, "manifold absolute pressure sensor", MAP_SENSOR_COST),
+    CodePlaybook(
+        codes = codes("P0106"),
+        causes = listOf(
+            "a vacuum leak, or a split or clogged hose or port feeding the manifold absolute pressure sensor",
+            "a failed sensor, or its wiring",
+            "an engine mechanical problem that lowers intake vacuum",
+            "rarely, the engine computer",
+        ),
+        test = null,
+        fix = "Check the sensor's vacuum hose or seal for splits and blockage, and listen for vacuum leaks. A shop watches the sensor " +
+            "with a scan tool and a hand vacuum pump before replacing it. The app cannot read this sensor live yet.",
+        cost = CostRange(lowUsd = 100, highUsd = 1_000),
+    ),
+    circuitPlaybook(codes("P0110", "P0112", "P0113", "P0114"), Sensor.IntakeAirTemperature, "intake air temperature sensor", INTAKE_AIR_SENSOR_COST),
+    CodePlaybook(
+        codes = codes("P0111"),
+        causes = listOf(
+            "a failed intake air temperature sensor that reads wrong but in range",
+            "a faulty or corroded connector or wiring",
+            "a failed mass air flow sensor, on cars where the two share a housing",
+            "a dirty air filter",
+        ),
+        test = SensorReadingCheck(Sensor.IntakeAirTemperature),
+        fix = "After the car sits overnight, compare the intake air and coolant readings before starting: they should be close. Check " +
+            "the connector and wiring, then replace the sensor if its reading stays off.",
+        cost = INTAKE_AIR_SENSOR_COST,
+    ),
+    circuitPlaybook(codes("P0115", "P0117", "P0118", "P0119"), Sensor.CoolantTemperature, "coolant temperature sensor", COOLANT_SENSOR_COST),
+    CodePlaybook(
+        codes = codes("P0116"),
+        causes = listOf(
+            "a failed coolant temperature sensor that reads wrong but in range",
+            "rusty, dirty or low coolant",
+            "a faulty or corroded connector or wiring",
+            "a thermostat that opens at the wrong temperature",
+        ),
+        test = SensorReadingCheck(Sensor.CoolantTemperature),
+        fix = "With the engine cold, check the coolant level and condition. After the car sits overnight, compare the coolant and intake " +
+            "air readings before starting: they should be close. Check the connector and wiring, then replace the sensor if its reading stays off.",
+        cost = COOLANT_SENSOR_COST,
+    ),
+    circuitPlaybook(codes("P0120", "P0122", "P0123", "P0124"), Sensor.Throttle, "throttle position sensor", THROTTLE_SENSOR_COST),
+    CodePlaybook(
+        codes = codes("P0121"),
+        causes = listOf(
+            "a worn or failed throttle position sensor",
+            "a dirty or carbon-filled throttle body",
+            "a faulty or corroded connector or wiring",
+            "a floor mat pressing or jamming the pedal",
+        ),
+        test = SensorReadingCheck(Sensor.Throttle),
+        fix = "Check that the floor mat clears the pedal and look at the connector. A shop watches the sensor for flat spots while the " +
+            "throttle moves. On most newer cars the sensor is part of the throttle body, so the fix is often a throttle body.",
+        cost = THROTTLE_SENSOR_COST,
+    ),
+)

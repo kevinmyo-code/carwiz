@@ -1,7 +1,6 @@
 package app.otto.garage.playbook
 
 import app.otto.obd.LivePid
-import app.otto.obd.LiveUnit
 import app.otto.obd.OxygenSensorLayout
 import kotlin.time.Duration.Companion.seconds
 
@@ -12,31 +11,23 @@ data object Catalyst : LiveTest() {
 
     override fun needs(supported: Set<LivePid>, layout: OxygenSensorLayout): Needs {
         if (layout == OxygenSensorLayout.Unknown) return Needs.Blocked(CannotRunWhy.SensorLayoutUnknown)
-        val pairs = pairsIn(layout).filter { supported.containsAll(it.pids) }
-        return if (pairs.isEmpty()) Needs.Blocked(CannotRunWhy.NoNarrowbandPair) else Needs.Pids(pairs.flatMap { it.pids }.toSet())
+        val pairs = pairsIn(layout, supported)
+        return if (pairs.isEmpty()) Needs.Blocked(CannotRunWhy.NoOxygenSensorPair) else Needs.Pids(pairs.flatMap { it.pids }.toSet())
     }
 
-    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding> =
-        pairsIn(seen.layout).filter { needed.containsAll(it.pids) }.map { pair ->
-            val steady = runs.getValue(STEADY)
-            val read = CatalystRead(swing(steady.map { it[pair.front] }), swing(steady.map { it[pair.rear] }))
-            BankFinding(
-                pair.bank,
-                catalystFinding(read),
-                listOf(
-                    Measure("front oxygen sensor swing", read.front.spread, LiveUnit.Volts),
-                    Measure("rear oxygen sensor swing", read.rear.spread, LiveUnit.Volts),
-                    Measure("front sensor crossings of $SWITCH_VOLTS V", read.front.crossings.toDouble(), null),
-                    Measure("rear sensor crossings of $SWITCH_VOLTS V", read.rear.crossings.toDouble(), null),
-                ),
-            )
-        }
+    override fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding> {
+        val steady = runs.getValue(STEADY)
+        return pairsIn(seen.layout, needed).map { pair -> BankFinding(pair.bank, pair.finding(steady), pair.measured(steady)) }
+    }
 }
 
-private class SensorPair(val bank: Int, val front: LivePid, val rear: LivePid) {
-    val pids = setOf(front, rear)
-}
-
-private fun pairsIn(layout: OxygenSensorLayout): List<SensorPair> = (1..4).mapNotNull { bank ->
-    layout.sensorAt(bank, sensor = 1)?.let { front -> layout.sensorAt(bank, sensor = 2)?.let { rear -> SensorPair(bank, front, rear) } }
+private fun pairsIn(layout: OxygenSensorLayout, supported: Set<LivePid>): List<SensorPair> = (1..4).mapNotNull { bank ->
+    val rear = layout.sensorAt(bank, sensor = 2)?.takeIf { it in supported } ?: return@mapNotNull null
+    val wideband = layout.lambdaAt(bank, sensor = 1).firstOrNull { it in supported }
+    val narrowband = layout.sensorAt(bank, sensor = 1)?.takeIf { it in supported }
+    when {
+        wideband != null -> SensorPair.Wideband(bank, wideband, rear)
+        narrowband != null -> SensorPair.Narrowband(bank, narrowband, rear)
+        else -> null
+    }
 }
