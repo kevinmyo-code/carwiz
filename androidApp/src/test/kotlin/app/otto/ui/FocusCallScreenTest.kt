@@ -7,9 +7,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
@@ -82,6 +88,39 @@ class FocusCallScreenTest : CallScreenRig() {
     }
 
     @Test
+    fun swipingTheStageMovesBetweenCards() {
+        show(pickedUp.copy(deck = twoCards))
+        stageShowing("Coolant temperature").performTouchInput { swipeRight() }
+        compose.onNodeWithText("P0420").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Trouble code P0420").assertIsSelected()
+        stageShowing("P0420").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Coolant temperature").assertExists()
+        compose.onNodeWithText("P0420").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
+    }
+
+    @Test
+    fun ottoNamingACodeAgainShowsItWhenNoCardWasPicked() {
+        var state by mutableStateOf(pickedUp.copy(deck = twoCards))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
+        state = state.copy(deck = state.deck.showing(catalyst))
+        compose.onNodeWithText("P0420").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Trouble code P0420").assertIsSelected()
+    }
+
+    @Test
+    fun ottoNamingACodeAfterASwipeKeepsTheSwipedCard() {
+        var state by mutableStateOf(pickedUp.copy(deck = twoCards.showing(CallCard.TroubleCode("P0171", "System too lean, bank 1"))))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
+        stageShowing("P0171").performTouchInput { swipeRight() }
+        state = state.copy(deck = state.deck.showing(catalyst))
+        compose.onNodeWithText("Coolant temperature").assertExists()
+        compose.onNodeWithText("P0420").assertDoesNotExist()
+    }
+
+    @Test
     fun aGaugeCardFollowsTheLiveValue() {
         var state by mutableStateOf(pickedUp.copy(deck = twoCards))
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
@@ -126,4 +165,6 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Call ended").assertExists()
         compose.onNodeWithText("From the car, each second").assertDoesNotExist()
     }
+
+    private fun stageShowing(text: String) = compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText(text)))
 }
