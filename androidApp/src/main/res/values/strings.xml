@@ -247,6 +247,9 @@
     <string name="monitor_particulate_filter">Particulate filter</string>
     <string name="monitor_egr_vvt">EGR and VVT system</string>
     <string name="car_details">About this car</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="car_photo_not_saved">Couldn\'t save the photo. Try again.</string>
+    <string name="car_photo_not_removed">Couldn\'t remove the photo. Try again.</string>
     <string name="details_need_vin">Scan the car, and Otto reads its VIN to look up the make, model and engine.</string>
     <string name="details_looking_up">Looking up this VIN.</string>
     <string name="details_unreachable">Could not reach the VIN lookup. Otto tries again the next time the app opens.</string>

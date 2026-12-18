@@ -15,6 +15,7 @@ struct GarageShown {
         let history: [CodeSighting]
         let maintenance: [LoggedService]
         let due: [DueService]
+        let photo: CarPhoto?
         let source: GarageCarView?
     }
 
@@ -91,11 +92,10 @@ struct GarageShown {
 }
 
 extension GarageShown {
-    init(page: GaragePageView) {
-        let cars = page.cars.map(GarageShown.car)
+    init(page: GaragePageView, photo: (GarageCarView) -> CarPhoto?) {
         loaded = true
-        self.cars = cars
-        home = GarageShown.home(page.home)
+        cars = page.cars.map { GarageShown.car($0, photo: photo) }
+        home = GarageShown.home(page.home, photo: photo)
         callLive = page.callLive
         link = page.link.map(GarageShown.link)
         held = page.held
@@ -108,13 +108,13 @@ extension GarageShown {
         notesNotCleared = page.notesNotCleared?.int64Value
     }
 
-    private static func car(_ car: GarageCarView) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: LoggedService.all(car.maintenance), due: car.due.map(DueService.init(view:)), source: car)
+    private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {
+        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: LoggedService.all(car.maintenance), due: car.due.map(DueService.init(view:)), photo: photo(car), source: car)
     }
 
-    private static func home(_ home: HomeCarView) -> Home {
+    private static func home(_ home: HomeCarView, photo: (GarageCarView) -> CarPhoto?) -> Home {
         if let own = home as? HomeOwnCarView {
-            return .own(car(own.car))
+            return .own(car(own.car, photo: photo))
         }
         return home is HomeAnotherCarView ? .another : .none
     }

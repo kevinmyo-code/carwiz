@@ -5,15 +5,20 @@ import UIKit
 final class GarageModel: ObservableObject {
     @Published private(set) var shown = GarageShown.loading
     @Published private(set) var added: Int64?
+    @Published private(set) var photoFailed: PhotoFailed?
 
     private let garage: PhoneGarage
     private var watch: CallWatch?
     private var adds: Int64 = 0
+    private var page: GaragePageView?
+    private var photoEdits = 0
+    private var photoFailures: Int64 = 0
 
     init(phone: OttoPhone) {
         garage = phone.garage
         watch = garage.watch { [weak self] page in
-            self?.shown = GarageShown(page: page)
+            self?.page = page
+            self?.show()
         }
     }
 
@@ -60,6 +65,43 @@ final class GarageModel: ObservableObject {
         garage.delete(car: source)
     }
 
+    func savePhoto(_ pick: PhotoPick, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        let garage = garage
+        Task { @MainActor [weak self] in
+            let saved = await Task.detached(priority: .userInitiated) { () -> Bool in
+                do {
+                    let jpeg = try await pick.jpeg()
+                    try garage.savePhoto(car: source, jpeg: jpeg)
+                    return true
+                } catch {
+                    return false
+                }
+            }.value
+            if saved {
+                self?.photoChanged()
+            } else {
+                self?.photoNotChanged(AboutCarWords.photoNotSaved)
+            }
+        }
+    }
+
+    func removePhoto(_ car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        do {
+            try garage.removePhoto(car: source)
+            photoChanged()
+        } catch {
+            photoNotChanged(AboutCarWords.photoNotRemoved)
+        }
+    }
+
+    func photoFailureShown(_ key: Int64) {
+        if photoFailed?.key == key {
+            photoFailed = nil
+        }
+    }
+
     func notesNoticeGone(_ shown: Int64) {
         garage.notesNoticeGone(shown: shown)
     }
@@ -94,8 +136,31 @@ final class GarageModel: ObservableObject {
         garage.disconnect()
     }
 
+    private func photoChanged() {
+        photoEdits += 1
+        show()
+    }
+
+    private func photoNotChanged(_ text: String) {
+        photoFailures += 1
+        photoFailed = PhotoFailed(key: photoFailures, text: text)
+    }
+
+    private func show() {
+        guard let page else { return }
+        let edit = photoEdits
+        shown = GarageShown(page: page) { [garage] car in
+            garage.photo(car: car).map { CarPhoto(path: $0, edit: edit) }
+        }
+    }
+
     func openAppSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
     }
+}
+
+struct PhotoFailed {
+    let key: Int64
+    let text: String
 }

@@ -70,6 +70,7 @@ class GarageScreenTest {
         OttoTheme {
             GarageScreen(
                 garage = garage,
+                photos = emptyMap(),
                 link = link,
                 held = held,
                 scan = ScanState.Idle,

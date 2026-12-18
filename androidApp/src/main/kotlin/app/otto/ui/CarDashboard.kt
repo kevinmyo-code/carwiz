@@ -25,6 +25,7 @@ import app.otto.garage.logbook
 import app.otto.garage.serviceDue
 import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
@@ -32,6 +33,8 @@ import kotlin.time.Clock
 @Composable
 fun CarDashboard(
     car: SavedCar,
+    photo: CarPhoto?,
+    photoActions: CarPhotoActions,
     units: Units,
     scan: ScanState,
     scanActions: ScanActions,
@@ -62,7 +65,7 @@ fun CarDashboard(
             item { HistorySection(car, below) }
             item { MaintenanceSection(car.logbook(), due, units, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
-            item { CarDetailsSection(car, units, onRename = { renaming = true }, below) }
+            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
         Foot {
@@ -94,6 +97,8 @@ private fun CarPreview() {
     OttoTheme {
         CarDashboard(
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            photo = null,
+            photoActions = CarPhotoActions({}, {}, {}),
             units = Units.UsCustomary,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
