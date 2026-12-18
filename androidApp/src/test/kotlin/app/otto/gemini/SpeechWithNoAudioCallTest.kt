@@ -8,6 +8,7 @@ import app.otto.ui.noGuestReads
 import app.otto.ui.rememberNothing
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
+import app.otto.voice.CallLog
 import app.otto.voice.Clip
 import app.otto.voice.ClipKind
 import app.otto.voice.ClipPicker
@@ -68,7 +69,7 @@ class SpeechWithNoAudioCallTest {
             noGuestReads,
             NoKnowledge,
             rememberNothing,
-            VoiceLog { log += it },
+            CallLog(VoiceLog { log += it }),
             { TimeZone.UTC },
             testScheduler.timeSource,
         )

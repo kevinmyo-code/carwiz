@@ -44,7 +44,7 @@ class ResayToneTest {
             noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
-            VoiceLog { log += it },
+            CallLog(VoiceLog { log += it }),
             { TimeZone.UTC },
             testScheduler.timeSource,
         )

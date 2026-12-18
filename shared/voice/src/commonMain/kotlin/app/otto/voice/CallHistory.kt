@@ -71,7 +71,7 @@ class CallHistory(
 
     suspend fun mark(started: Instant, training: TrainingCopy): Boolean = lock.withLock {
         attempt("call training copy not saved") {
-            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.copy(training = training) else it }) }
+            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.trained(training) else it }) }
         }
     }
 
@@ -163,5 +163,5 @@ class CallHistory(
     }
 
     private fun PastCalls.Kept.withheld(which: (TrainingCopy) -> Boolean): PastCalls.Kept =
-        copy(calls = calls.map { if (which(it.training)) it.copy(training = TrainingCopy.Withheld) else it })
+        copy(calls = calls.map { if (which(it.training)) it.trained(TrainingCopy.Withheld) else it })
 }

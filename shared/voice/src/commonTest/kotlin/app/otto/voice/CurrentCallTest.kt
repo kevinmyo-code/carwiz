@@ -48,7 +48,7 @@ class CurrentCallTest {
             noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
-            VoiceLog {},
+            CallLog(VoiceLog {}),
             { TimeZone.UTC },
             testScheduler.timeSource,
         )

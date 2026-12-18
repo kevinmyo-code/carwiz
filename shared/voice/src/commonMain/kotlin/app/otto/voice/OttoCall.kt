@@ -25,7 +25,7 @@ class OttoCall(
     guestReads: GuestReads,
     knowledge: VehicleKnowledge,
     memory: Memory,
-    log: VoiceLog,
+    private val log: CallLog,
     zone: () -> TimeZone,
     clock: TimeSource = TimeSource.Monotonic,
     start: CallCar = CallCar.Garage,
@@ -37,10 +37,12 @@ class OttoCall(
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
-    private val markLog = TurnMarkLog(log)
+    private val markLog = TurnMarkLog(log::debugOnly)
+    private val recordedMarks = TurnMarkLog.withFullArgs(log::record)
     private val tools = MutableStateFlow<Set<String>>(emptySet())
     private val timer = TurnTimer(clock) { mark ->
         markLog.mark(mark)
+        recordedMarks.mark(mark)
         recentMarks.mark(mark)
         if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
     }
@@ -116,6 +118,8 @@ class OttoCall(
     fun carToRemember(): PastCallCar = carTools.carToRemember()
 
     fun toolsRan(): List<String> = tools.value.toList()
+
+    fun logged(): List<LoggedLine> = log.lines()
 
     fun type(text: String) = coordinator.type(text)
 

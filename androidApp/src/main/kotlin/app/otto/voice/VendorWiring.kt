@@ -87,7 +87,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directBrain: () 
 
     fun transcriptUploads(context: Context): TranscriptUploads =
         if (route is GeminiRoute.ViaBackend) {
-            BackendTranscriptUploads(backendClient(context), http, installToken(context), route.backend, BuildConfig.VERSION_NAME)
+            BackendTranscriptUploads(OkHttpCalls(http), installToken(context), route.backend, BuildConfig.VERSION_NAME, Platform.Android)
         } else {
             NoTranscriptServer
         }

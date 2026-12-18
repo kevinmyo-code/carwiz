@@ -22,6 +22,7 @@ kotlin {
             api(project(":shared:model"))
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
+            implementation(libs.atomicfu)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -294,6 +294,19 @@ class CallHistoryTest {
     }
 
     @Test
+    fun aDueCallKeepsItsLogUntilItIsSentAndThenDropsIt() = runTest {
+        val logged = listOf(LoggedLine(1.seconds, "end_of_turn reason=smart_turn after_last_word_ms=320"))
+        val call = aCall(today - 1.hours).copy(training = TrainingCopy.Due, log = logged)
+        val history = history()
+        history.keep(call)
+        val restarted = history()
+        restarted.load()
+        assertEquals(PastCalls.Kept(listOf(call)), restarted.calls.value)
+        assertTrue(restarted.mark(call.started, TrainingCopy.Sent))
+        assertEquals(PastCalls.Kept(listOf(call.copy(training = TrainingCopy.Sent, log = emptyList()))), restarted.calls.value)
+    }
+
+    @Test
     fun aCallSavedBeforeUploadsExistedIsWithheldFromTraining() = runTest {
         file.text = """{"calls":[{"startedMs":${(today - 1.hours).toEpochMilliseconds()},"lengthMs":1000,"lines":[]}]}"""
         val history = history()

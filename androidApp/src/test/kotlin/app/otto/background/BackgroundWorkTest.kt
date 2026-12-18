@@ -15,8 +15,10 @@ import app.otto.ui.oneClipEach
 import app.otto.ui.rememberNothing
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
+import app.otto.voice.CallLog
 import app.otto.voice.CurrentCall
 import app.otto.voice.Microphone
+import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
@@ -32,7 +34,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import app.otto.voice.NoKnowledge
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,7 +53,7 @@ class BackgroundWorkTest {
         noGuestReads,
         NoKnowledge,
         rememberNothing,
-        VoiceLog {},
+        CallLog(VoiceLog {}),
         { TimeZone.UTC },
     )
 
