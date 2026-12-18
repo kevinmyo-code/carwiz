@@ -5,7 +5,6 @@ struct LastScan {
     struct Monitors {
         let complete: Int
         let supported: Int
-        let lit: Int
         let rows: [MonitorRow]
     }
 
@@ -24,8 +23,6 @@ struct LastScan {
     var codesCount: Int? {
         codesRead || activeCodes > 0 ? activeCodes : nil
     }
-
-    static let monitorSegments = 7
 }
 
 extension LastScan {
@@ -37,7 +34,6 @@ extension LastScan {
             Monitors(
                 complete: Int(monitors.complete),
                 supported: Int(monitors.supported),
-                lit: Int(monitors.lit(ticks: Int32(LastScan.monitorSegments))),
                 rows: monitors.rows.map { MonitorRow(monitor: $0.monitor, ready: $0.ready) }
             )
         }

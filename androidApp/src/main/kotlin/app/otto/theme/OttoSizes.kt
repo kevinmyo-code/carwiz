@@ -74,7 +74,6 @@ object OttoSize {
     val settingRow = 60.dp
     val foundRow = 56.dp
     val marker = 56.dp
-    val healthIcon = 36.dp
     val carHealthIcon = 18.dp
     val segmented = 48.dp
     val segmentedInset = 4.dp

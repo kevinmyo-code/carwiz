@@ -61,7 +61,7 @@ private struct CodeRow: View {
                         }
                     }
                 }
-                OttoText(row.meaning ?? CodesWords.unknownMeaning, .strong)
+                OttoText(row.meaning ?? CodesWords.unknownMeaning, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -1,6 +1,6 @@
 package app.otto.ui
 
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -63,6 +63,8 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
+    private fun meaning(code: String) = (SaeCodeMeanings.of(DtcCode.parse(code)!!) as CodeMeaning.Known).text
+
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
@@ -105,20 +107,27 @@ class CarDashboardTest {
     }
 
     @Test
-    fun anUnscannedCarSaysSoAndShowsNoGauges() {
-        show(car("Corolla"))
+    fun anUnscannedCarSaysSoAndShowsNoStats() {
+        show(car("Corolla").drivenTo(64_000))
         compose.onNodeWithText("Not scanned yet").assertExists()
-        compose.onNodeWithText("Last scan").assertDoesNotExist()
+        compose.onNodeWithText("Monitors").assertDoesNotExist()
+        compose.onNodeWithText("Odometer", substring = true).assertDoesNotExist()
         find("Not scanned yet.")
     }
 
     @Test
-    fun theGaugesShowTheCodesTheMonitorsAndTheLastScan() {
-        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
+    fun theStatusBlockShowsTheCodesTheMonitorsAndTheOdometer() {
+        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))).drivenTo(84_210))
         compose.onNode(hasText("Codes") and hasText("2")).assertExists()
-        compose.onNode(hasText("Monitors") and hasText("1/2")).assertExists()
-        compose.onNode(hasContentDescription("1 of 2 ready")).assertExists()
-        compose.onNode(hasText("Last scan") and hasText("1") and hasText("day ago")).assertExists()
+        compose.onNode(hasText("Monitors") and hasText("1 of 2")).assertExists()
+        compose.onNode(hasText("Odometer, mi") and hasText("84,210")).assertExists()
+    }
+
+    @Test
+    fun theStatusBlockOnTheCarScreenOpensNothing() {
+        show(car("Corolla", reads(stored = codes("P0420"), engineLight = true)))
+        compose.onNodeWithText("Engine light on").assertExists()
+        compose.onNode(hasText("Engine light on") and hasClickAction()).assertDoesNotExist()
     }
 
     @Test
@@ -159,7 +168,7 @@ class CarDashboardTest {
         find("P0420")
         find("Stored")
         find("Pending")
-        find((SaeCodeMeanings.of(DtcCode.parse("P0420")!!) as CodeMeaning.Known).text)
+        find(meaning("P0420"))
     }
 
     @Test
@@ -176,10 +185,13 @@ class CarDashboardTest {
     }
 
     @Test
-    fun historyListsCodesFromEarlierScans() {
-        show(car("Corolla", reads(stored = codes("P0442")), reads()))
+    fun historyListsCodesFromEarlierScansWithTheDayLastSeen() {
+        val car = car("Corolla", reads(stored = codes("P0442")), reads())
+        show(car)
         find("History")
         find("P0442")
+        find(meaning("P0442"))
+        find(dayText(car.scans.first().at))
     }
 
     @Test

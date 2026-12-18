@@ -13,31 +13,31 @@ import app.otto.obd.DtcCode
 import kotlin.time.Instant
 
 @Immutable
-data class HomeFacts(
+data class CarFacts(
     val health: Health,
-    val stats: List<HomeStat>,
+    val stats: List<CarStat>,
     val topCode: DtcCode?,
     val gaps: List<CriticalGap>,
 )
 
-sealed interface HomeStat {
-    data class Codes(val count: Int) : HomeStat
+sealed interface CarStat {
+    data class Codes(val count: Int) : CarStat
 
-    data class Monitors(val ready: MonitorCount) : HomeStat
+    data class Monitors(val ready: MonitorCount) : CarStat
 
-    data class Odometer(val reading: Int, val unit: DistanceUnit) : HomeStat
+    data class Odometer(val reading: Int, val unit: DistanceUnit) : CarStat
 }
 
-fun SavedCar.homeFacts(units: Units, now: Instant): HomeFacts {
+fun SavedCar.carFacts(units: Units, now: Instant): CarFacts {
     val reads = scans.lastOrNull()?.reads
     val stats = if (reads == null) {
         emptyList()
     } else {
         listOfNotNull(
-            reads.codeCount()?.let(HomeStat::Codes),
-            reads.readyMonitors()?.let(HomeStat::Monitors),
-            odometers.current?.let { HomeStat.Odometer(units.distance.fromMiles(it.miles), units.distance) },
+            reads.codeCount()?.let(CarStat::Codes),
+            reads.readyMonitors()?.let(CarStat::Monitors),
+            odometers.current?.let { CarStat.Odometer(units.distance.fromMiles(it.miles), units.distance) },
         )
     }
-    return HomeFacts(health(), stats, reads?.topCode()?.code, criticalGaps(now))
+    return CarFacts(health(), stats, reads?.topCode()?.code, criticalGaps(now))
 }

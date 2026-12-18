@@ -7,10 +7,16 @@ struct HistorySection: View {
         Block(head: "History", spacing: 0) {
             ForEach(Array(history.enumerated()), id: \.element.id) { index, sighting in
                 LogRow(ruled: index > 0) {
-                    OttoText(sighting.code, .code)
-                    OttoText("First seen \(CarLogWords.ago(sighting.firstSeen)), last seen \(CarLogWords.ago(sighting.lastSeen))", .small, color: OttoColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        HStack(alignment: .firstTextBaseline) {
+                            OttoText(sighting.code, .code)
+                            Spacer(minLength: OttoSpace.near)
+                            OttoText(CarLogWords.day(sighting.lastSeen), .small, color: OttoColors.muted)
+                                .accessibilityLabel("Last seen \(CarLogWords.day(sighting.lastSeen))")
+                        }
+                        OttoText(sighting.meaning ?? CodesWords.unknownMeaning, .body, color: OttoColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }
@@ -62,17 +68,17 @@ private struct LogRow<Content: View>: View {
 }
 
 enum CarLogWords {
-    static func ago(_ date: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
+    static func day(_ date: Date) -> String {
+        date.formatted(date: .abbreviated, time: .omitted)
     }
 
     static func done(_ done: LoggedService.Done) -> String {
         switch done {
-        case let .on(day):
-            guard let date = Calendar.current.date(from: day) else {
-                preconditionFailure("no date for \(day)")
+        case let .on(parts):
+            guard let date = Calendar.current.date(from: parts) else {
+                preconditionFailure("no date for \(parts)")
             }
-            return date.formatted(date: .abbreviated, time: .omitted)
+            return day(date)
         case let .about(roughly):
             return "About \(roughly.formatted(.dateTime.month(.abbreviated).year()))"
         }
