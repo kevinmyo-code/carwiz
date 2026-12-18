@@ -27,10 +27,11 @@ The backend sends a key for each model whose secrets its deploy has. When the pi
 
 What stays the same:
 
-- The fixed clips, such as the pickup, the acknowledgements, and the fillers, are still in Otto's Gemini voice, Charon. On this path they sound like a different person from Sonic's voice.
 - Consults and feedback still go through the backend.
 
 What changes:
+
+- The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Carl voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The relay path keeps the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. Google bills the Vertex calls to the Google Cloud project, not to the Gemini API key of the relay. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 - The iPhone still has no Smart Turn model, as on the Gemini path.
@@ -80,6 +81,17 @@ python tools/fixed_clips/render_fixed_clips.py
 ```
 
 The dry run on 2026-12-18 planned 28 clips at about $0.03.
+
+### Render the Sonic clips
+
+The direct path's clips are in Cartesia's Carl voice, at the speed and emotion `SonicVoice` gives each tone. Render them on the laptop, with `CARTESIA_API_KEY` in the environment or in `local.properties`:
+
+```sh
+python tools/fixed_clips/render_fixed_clips.py --voice sonic --dry-run --cap-usd 0.40
+python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40
+```
+
+The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, so the default cap of $0.25 is too low. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. Commit the WAVs and `manifest.json` in `fixed_clips_sonic`. `SonicClipsAssetsTest` fails if a kind is only partly rendered.
 
 ## Set it up
 
@@ -221,7 +233,7 @@ Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which 
 The voice log of a direct voice call starts with a line that names the brain in `model` and `model_route`, `vertex` or `bedrock`:
 
 ```
-voice vendors stt=ink-2 model=gemini-3.5-flash-lite model_route=vertex tts=sonic-3.6 route=direct fixed_clips=gemini
+voice vendors stt=ink-2 model=gemini-3.5-flash-lite model_route=vertex tts=sonic-3.6 route=direct fixed_clips=sonic
 ```
 
 These lines are new on this path:

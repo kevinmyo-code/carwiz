@@ -26,6 +26,14 @@ class OxygenSensorAtTest {
     @Test
     fun anUnknownLayoutPlacesNoSensor() {
         assertNull(OxygenSensorLayout.Unknown.sensorAt(bank = 1, sensor = 1))
+        assertEquals(emptyList(), OxygenSensorLayout.Unknown.lambdaAt(bank = 1, sensor = 1))
+    }
+
+    @Test
+    fun aWidebandSensorSitsWhereItsNarrowbandPidWouldInTheLayout() {
+        assertEquals(listOf(LivePid.WidebandSensor5, LivePid.WidebandCurrentSensor5), OxygenSensorLayout.TwoBanksOfFour.lambdaAt(bank = 2, sensor = 1))
+        assertEquals(listOf(LivePid.WidebandSensor3, LivePid.WidebandCurrentSensor3), OxygenSensorLayout.FourBanksOfTwo.lambdaAt(bank = 2, sensor = 1))
+        assertEquals("oxygen sensor bank 2 sensor 1 lambda", LivePid.WidebandCurrentSensor5.labelIn(OxygenSensorLayout.TwoBanksOfFour))
     }
 
     @Test

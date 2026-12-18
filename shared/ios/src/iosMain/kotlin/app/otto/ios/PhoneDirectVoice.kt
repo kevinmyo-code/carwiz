@@ -15,6 +15,7 @@ import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiTextRequest
 import app.otto.gemini.VertexRoute
 import app.otto.gemini.VertexToken
+import app.otto.voice.ClipSet
 import app.otto.voice.DirectBrain
 import app.otto.voice.LanguageModel
 import app.otto.voice.LoudnessVoiceActivity
@@ -34,10 +35,10 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
     fun vendors(brain: DirectBrain, talk: TalkLedger, calls: CoroutineScope): VoiceVendors {
-        log.write("voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini")
+        log.write("voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=sonic")
         val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
         val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
-        return VoiceVendors(speechToText, model(brain), textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk)
+        return VoiceVendors(speechToText, model(brain), textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, ClipSet.Sonic)
     }
 
     fun preconnect(brain: DirectBrain): SpeechPreconnect = SpeechPreconnect {

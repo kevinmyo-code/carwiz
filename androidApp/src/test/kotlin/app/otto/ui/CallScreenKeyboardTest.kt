@@ -89,7 +89,7 @@ class CallScreenKeyboardTest {
         assertTrue(fieldBounds().height.toDp() >= 56.dp, "field ${fieldBounds().height.toDp()}")
         assertEquals(hangUpBefore.size, bounds(HANG_UP).size)
         assertTrue(bounds(HANG_UP).bottom.toDp() <= KEYBOARD_UP, "hang-up key ${bounds(HANG_UP)}")
-        compose.onNodeWithText("LISTENING").assertExists()
+        compose.onNodeWithText("Listening").assertExists()
     }
 
     private companion object {

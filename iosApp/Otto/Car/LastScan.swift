@@ -21,7 +21,11 @@ struct LastScan {
     let codesRead: Bool
     let monitors: Monitors?
 
-    static let monitorTicks = 7
+    var codesCount: Int? {
+        codesRead || activeCodes > 0 ? activeCodes : nil
+    }
+
+    static let monitorSegments = 7
 }
 
 extension LastScan {
@@ -33,7 +37,7 @@ extension LastScan {
             Monitors(
                 complete: Int(monitors.complete),
                 supported: Int(monitors.supported),
-                lit: Int(monitors.lit(ticks: Int32(LastScan.monitorTicks))),
+                lit: Int(monitors.lit(ticks: Int32(LastScan.monitorSegments))),
                 rows: monitors.rows.map { MonitorRow(monitor: $0.monitor, ready: $0.ready) }
             )
         }

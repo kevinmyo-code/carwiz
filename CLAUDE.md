@@ -10,6 +10,7 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 2. [The open decisions](docs/open-decisions.md) list what is not decided. Never treat an open decision as settled.
 3. [The LEGION reuse notes](docs/legion-reuse.md) list code and findings from the owner's earlier project.
 4. [The cloud agents guide](docs/cloud-agents.md) says how a cloud session works on this repository.
+5. Before voice or latency work, read [the LEGION voice lessons](docs/notes/legion-voice-lessons.md). It compares how LEGION and Otto warm connections, cache, stream, and take turns, and ranks the gaps.
 
 ## Rules
 
@@ -42,7 +43,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | Product, planning, and runbook docs. `design/cluster.md` is the signed-off UI spec. |
+| `docs/` | Product, planning, and runbook docs. `design/switchboard.md` is the UI spec. Kevin picked the Switchboard style on 2026-12-18. |
 | `.claude/skills/`, `.claude/agents/`, `.claude/docs/` | Vendored skills and agents, the pstack guide, and the Claude Code adapter. `.claude/skills/ATTRIBUTION.md` lists the sources. |
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, and the vendoring scripts. The gates and the simulations each have a readme, [gates](tools/gates/README.md) and [simulations](tools/sims/README.md). |

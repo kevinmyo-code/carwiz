@@ -73,16 +73,16 @@ class MemoryScreenTest {
     @Test
     fun itListsFactsIssuesAndNotesUnderYouAndEachCar() {
         show(MemoryShelf.Kept(store))
-        compose.onNodeWithText("ABOUT YOU").assertExists()
+        compose.onNodeWithText("About you").assertExists()
         compose.onNodeWithText("Drives the highway to work").assertExists()
-        compose.onNodeWithText("DAILY DRIVER").assertExists()
+        compose.onNodeWithText("Daily driver").assertExists()
         compose.onNodeWithText("Runs winter tyres").assertExists()
         compose.onNodeWithText("Shakes above 60 mph").assertExists()
-        compose.onNodeWithText("OPEN ISSUE").assertExists()
-        reach(hasText("A CAR NO LONGER IN YOUR GARAGE"))
-        compose.onNodeWithText("A CAR NO LONGER IN YOUR GARAGE").assertExists()
-        reach(hasText("CLOSED"))
-        compose.onNodeWithText("CLOSED").assertExists()
+        compose.onNodeWithText("Open issue").assertExists()
+        reach(hasText("A car no longer in your garage"))
+        compose.onNodeWithText("A car no longer in your garage").assertExists()
+        reach(hasText("Closed"))
+        compose.onNodeWithText("Closed").assertExists()
         reach(hasText("Asked about a shake at speed"))
         compose.onNodeWithText("Asked about a shake at speed").assertExists()
     }
@@ -90,8 +90,8 @@ class MemoryScreenTest {
     @Test
     fun itSaysWhichCallsItCouldNotTakeNotesFrom() {
         show(MemoryShelf.Kept(store))
-        reach(hasText("NOTES NOT TAKEN"))
-        compose.onNodeWithText("NOTES NOT TAKEN").assertExists()
+        reach(hasText("Notes not taken"))
+        compose.onNodeWithText("Notes not taken").assertExists()
         reach(hasText("are not ready yet", substring = true))
         compose.onNodeWithText("are not ready yet", substring = true).assertExists()
         reach(hasText("Otto could not take notes from your call on", substring = true))

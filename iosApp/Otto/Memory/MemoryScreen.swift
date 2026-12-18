@@ -17,18 +17,22 @@ struct MemoryScreen: View {
             VStack(spacing: 0) {
                 TopBar(title: "What Otto remembers", onBack: onBack)
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if !shown.remembers {
                             Note(text: "Remember between calls is off.", line: "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings.")
                         }
                         if shown.failed {
                             OttoText(MemoryScreen.notChanged, .strong)
-                                .padding(.horizontal, OttoSpace.gutter)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                                 .padding(.vertical, OttoSpace.row)
                                 .onAppear { AccessibilityNotification.Announcement(MemoryScreen.notChanged).post() }
                         }
                         shelf
                     }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.near)
+                    .padding(.bottom, OttoSpace.section)
                 }
             }
             if let undo = shown.undo {
@@ -71,49 +75,33 @@ struct MemoryScreen: View {
     @ViewBuilder
     private func keptList(_ kept: MemoryShown.Kept) -> some View {
         if !kept.aboutYou.isEmpty {
-            MemoryHeading(text: "About you")
-            rows(kept.aboutYou)
+            group("About you", kept.aboutYou)
         }
         ForEach(kept.cars) { car in
-            MemoryHeading(text: car.name ?? "A car no longer in your garage")
-            rows(car.rows)
+            group(car.name ?? "A car no longer in your garage", car.rows)
         }
         if !kept.notes.isEmpty {
-            MemoryHeading(text: "Call notes")
-            rows(kept.notes)
+            group("Call notes", kept.notes)
         }
         if !kept.unread.isEmpty {
-            MemoryHeading(text: "Notes not taken")
-            ForEach(kept.unread) { unread in
-                OttoText(unread.words, .lead)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, OttoSpace.gutter)
-                    .padding(.vertical, OttoSpace.row)
+            Block(head: "Notes not taken") {
+                ForEach(kept.unread) { unread in
+                    OttoText(unread.words, .lead)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
 
-    private func rows(_ rows: [MemoryShown.Row]) -> some View {
-        ForEach(rows) { row in
-            MemoryRow(row: row, onForget: { onForget(row) })
+    private func group(_ head: String, _ rows: [MemoryShown.Row]) -> some View {
+        Block(head: head, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                MemoryRow(row: row, ruled: index > 0, onForget: { onForget(row) })
+            }
         }
     }
 
     private var forgetEverythingButton: some View {
-        QuietButton(text: "Forget everything") { asking = true }
-            .padding(.horizontal, OttoSpace.gutter - OttoSpace.row)
-            .padding(.vertical, OttoSpace.row)
-    }
-}
-
-private struct MemoryHeading: View {
-    let text: String
-
-    var body: some View {
-        OttoText(text, .label, color: OttoColors.muted)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, OttoSpace.gutter)
-            .padding(.top, OttoSpace.section)
-            .padding(.bottom, OttoSpace.near)
+        TextButton(text: "Forget everything") { asking = true }
     }
 }

@@ -214,7 +214,7 @@ This plan leans to the conference for the first build, because the app work is s
 | The request, the brief, and the result types | `shared/model` |
 | A `ShopCalls` port that Otto's tool uses, and the tool itself | `shared/voice` |
 | The backend client behind the `Http` port | `shared/backend` |
-| The call sheet and the result cards | `androidApp` and `iosApp`, after a spec in `design/cluster.md` that Kevin approves |
+| The call sheet and the result cards | `androidApp` and `iosApp`, after a spec in `design/switchboard.md` that Kevin approves |
 | The endpoints, the checks, the block list, and the records | `backend/` |
 | The call bridge | A new folder, `callbridge/`, with its own build and CI job |
 | The provider and the lookup source | One adapter each, behind a port, so that a vendor change touches one file |

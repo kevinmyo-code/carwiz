@@ -60,10 +60,9 @@ import app.otto.voice.MemoryBook
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
-import app.otto.voice.ClipPicker
+import app.otto.voice.ClipSets
 import app.otto.voice.CurrentCall
 import app.otto.voice.DriveAlertNotice
-import app.otto.voice.FixedClips
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
@@ -112,9 +111,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute, savedDirectVoice::brainIfOn) }
 
-    private val fixedClips: FixedClips by lazy { vendorWiring.fixedClips(this, voiceLog(debugLog)) }
-
-    val clips: ClipPicker by lazy { ClipPicker(fixedClips, Random.Default) }
+    private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 
     private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
 
@@ -206,7 +203,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clips, fixedClips, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, clipSets, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

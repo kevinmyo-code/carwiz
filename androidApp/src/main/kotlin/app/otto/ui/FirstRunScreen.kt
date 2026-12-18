@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,30 +36,32 @@ fun FirstRunScreen(
 ) {
     Column(modifier) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(horizontal = OttoSpace.gutter),
+            Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.section, end = OttoSize.backInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.first_run_label).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(stringResource(R.string.first_run_label), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             IconButton(onClick = onSettings) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
             }
         }
         Column(
-            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.section),
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = OttoSpace.section, vertical = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
         ) {
             Text(stringResource(R.string.first_run_title), style = OttoTheme.type.state, color = OttoTheme.colors.ink)
             Text(stringResource(R.string.first_run_line), style = OttoTheme.type.lead, color = OttoTheme.colors.muted)
         }
-        FootBar {
-            Text(stringResource(R.string.first_run_with_otto).uppercase(), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+        Foot {
+            Text(stringResource(R.string.first_run_with_otto), Modifier.padding(horizontal = OttoSpace.row), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             Spacer(Modifier.height(OttoSpace.near))
-            CallButton(stringResource(R.string.call_otto), onCall)
+            CallPill(stringResource(R.string.call_otto), about = null, onCall)
             Spacer(Modifier.height(OttoSpace.near))
-            Muted(stringResource(R.string.first_run_transcripts))
+            Muted(stringResource(R.string.first_run_transcripts), Modifier.padding(horizontal = OttoSpace.row))
             Spacer(Modifier.height(OttoSpace.row))
-            SecondButton(stringResource(R.string.first_run_chat), onChat, Modifier.fillMaxWidth().heightIn(min = OttoSize.wideCall))
+            CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
+                SecondButton(stringResource(R.string.first_run_chat), onChat, Modifier.fillMaxWidth())
+            }
             QuietButton(stringResource(R.string.first_run_garage), onGarage, Modifier.align(Alignment.CenterHorizontally))
         }
     }

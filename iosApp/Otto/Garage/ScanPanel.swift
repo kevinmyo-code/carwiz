@@ -12,18 +12,18 @@ struct ScanPanel: View {
     let actions: ScanActions
 
     var body: some View {
-        TitledSection(title: "Scan") {
+        Block(head: "Scan") {
             switch scan {
             case .idle:
                 OttoText("Plug the adapter in, turn the ignition on, then scan.", .small, color: OttoColors.muted)
-                MainButton(text: "Scan", action: actions.onStart)
+                SolidButton(text: "Scan", wide: false, action: actions.onStart)
             case let .searching(adapters):
                 OttoText("Looking for adapters. Keep the ignition on.", .small, color: OttoColors.muted)
                 CallMeter(motion: .thinking)
                 ForEach(adapters) { adapter in
                     AdapterRow(adapter: adapter) { actions.onPick(adapter) }
                 }
-                QuietButton(text: "Close", action: actions.onDismiss)
+                TextButton(text: "Close", action: actions.onDismiss)
             case let .reading(adapter):
                 OttoText("Reading the VIN, codes and monitors with \(adapter). Keep the ignition on.", .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -56,10 +56,10 @@ private struct AdapterRow: View {
                 OttoText("Scan", .strong)
             }
             .padding(.horizontal, OttoSpace.gutter)
-            .padding(.vertical, OttoSpace.tight)
-            .frame(minHeight: OttoSize.menuRow)
-            .overlay(RoundedRectangle(cornerRadius: OttoRadius.control).strokeBorder(OttoColors.line, lineWidth: OttoStroke.control))
-            .contentShape(Rectangle())
+            .padding(.vertical, OttoSpace.near)
+            .frame(minHeight: OttoSize.listRow)
+            .background(OttoColors.sunk, in: RoundedRectangle(cornerRadius: OttoRadius.field))
+            .contentShape(RoundedRectangle(cornerRadius: OttoRadius.field))
         }
         .buttonStyle(.plain)
     }
@@ -75,13 +75,13 @@ private struct Failed: View {
             HStack(spacing: OttoSpace.row) {
                 switch problem {
                 case "NotAllowed":
-                    MainButton(text: "App settings", wide: false, action: actions.onOpenAppSettings)
+                    SolidButton(text: "App settings", wide: false, action: actions.onOpenAppSettings)
                 case "NewStandard":
                     EmptyView()
                 default:
-                    MainButton(text: "Try again", wide: false, action: actions.onStart)
+                    SolidButton(text: "Try again", wide: false, action: actions.onStart)
                 }
-                QuietButton(text: "Close", action: actions.onDismiss)
+                TextButton(text: "Close", action: actions.onDismiss)
             }
         }
     }

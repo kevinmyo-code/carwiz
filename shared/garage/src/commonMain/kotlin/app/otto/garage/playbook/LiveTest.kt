@@ -49,6 +49,8 @@ sealed interface Preparation {
     data class WarmEngine(val coolantCelsius: Double) : Preparation
 
     data class DriveFirst(val minutes: Int) : Preparation
+
+    data object EngineRunning : Preparation
 }
 
 internal data class Seen(val layout: OxygenSensorLayout, val misfires: MisfireCounts)

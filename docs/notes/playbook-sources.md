@@ -714,3 +714,435 @@ A generic mode 01 app can read PID 0x2C, "Commanded EGR" (0 to 100 percent, raw 
 - EGR costs: AN gives one set of figures from the P0401 page, and its P0402, P0403 and P0405 pages had no data. EGR valve is 135 to 520 (AN) versus 350 to 475 (MB). RP gives no costs on any EGR page. Carbon cleaning has no sourced price.
 - EGR causes are in page order, not ranked. No fetched source calls Ford DPFE hoses a common cause. No page was fetched for P0400, P0404, or P0406 to P0409, and no diesel page was fetched.
 - PIDs 0x2C and 0x2D: one source (CSS Electronics). Real-car support was not checked, and many cars do not report them.
+- Wideband catalyst cutoffs (PR 412): a front lambda swing of at least 0.02, a rear swing under 0.2 V for storing, and 0.5 V or more for worn. No source gives these numbers, and no real car has run them yet. Treat them as unvalidated until a drive on Kevin's F-150 3.5 EcoBoost.
+
+## Engine sensor codes
+
+Fetched on 2026-12-18. These codes cover the mass air flow (MAF) sensor, P0100 to P0104, the manifold absolute pressure (MAP) sensor, P0105 to P0109, the intake air temperature (IAT) sensor, P0110 to P0114, the engine coolant temperature (ECT) sensor, P0115 to P0119, the throttle position sensor (TPS), P0120 to P0124, and P0125, insufficient coolant temperature for closed loop. Within each sensor, the circuit, low, high and intermittent codes share one playbook, and the range or performance code has its own. Pages for P0101, P0102, P0106, P0107, P0111, P0113, P0116, P0117, P0118, P0121, P0122 and P0125 gave code-specific content. The other circuit codes are treated as the same wiring fault. That is an inference, not a sourced claim.
+
+More short names:
+
+- TOY = Toyota repair manual pages, as posted on priuschat.com and lc100e.github.io
+- KBB = Kelley Blue Book code page, `https://www.kbb.com/obd-ii/<code>`
+
+### U. What a scan tool shows when a sensor circuit fails
+
+| Sensor | Open circuit | Shorted circuit | Source |
+| --- | --- | --- | --- |
+| ECT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2010 Prius P0115, P0117, P0118 |
+| ECT | -40 when the sensor is unplugged | not stated | Samarins |
+| ECT | not stated | above 286 °F (141 °C) with the connector pins jumpered | KBB P0118 |
+| IAT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2UZ-FE P0110, P0112, P0113, and TOY Prius P0113 |
+| MAF | about 0.0 g/s, for an open power or signal circuit | 271.0 g/s or more, for an open sensor ground | TOY 3rd generation Prius P0102 |
+| TPS | 0 % with 0 to 0.2 V, for an open supply or a short to ground | 100 % with 4.5 to 5.0 V, for an open ground | TOY 2UZ-FE P0120 to P2135 |
+
+Set points in the same manuals: ECT below 0.14 V or above 4.91 V, IAT below 0.18 V or above 4.91 V, MAF below 0.2 V or above 4.9 V for 3 s, and TPS at 0.2 V or less, or at 4.8 V or more. The Prius TPS page uses 4.535 V for the high code. Healthy TPS readings at closed throttle are 10 to 24 % (2UZ-FE) and 8 to 20 % (Prius), and 64 to 98 % with the pedal down. The Chrysler P0118 page sets the code above 4.93 V and gives no scan tool reading.
+
+Fail-safe values: the Toyota ECM uses 80 °C for the coolant and 20 °C for the intake air while the code is active. The manuals say the tester still shows -40 or 140 for those faults. KBB P0122 says many cars hold the throttle at 6 degrees or less in fail-safe, and that behavior varies by maker.
+
+### V. P0100 to P0104 mass air flow sensor
+
+Causes for the circuit codes, in the order of the Toyota trouble areas: an open or short in the MAF circuit, the MAF sensor, and the ECM. AN P0102 lists the air filter, the MAF, the MAP sensor, vacuum leaks, the catalyst and the ECM, which reads as a list for P0101 rather than for a circuit fault.
+
+Causes for P0101, ranked:
+
+1. A dirty or contaminated sensor (AN first, RP says an under-reporting sensor "can be a common cause", aa1car on dirt and oil from reusable filters).
+2. An air leak after the sensor: a split intake boot, a PCV hose, intake gaskets or vacuum leaks (RP first, YM, KBB).
+3. A clogged air filter (AN).
+4. The sensor or its wiring (RP, AN, KBB).
+5. PCM software (RP, AN). Rare.
+
+YM calls a reading outside the normal range the most common cause, and warns against buying a sensor before cleaning it with MAF cleaner. aa1car says to use only electronics or MAF cleaner and not to touch the element.
+
+Airflow at idle:
+
+| Claim | Source |
+| --- | --- |
+| Idle airflow matches the engine displacement in litres, plus or minus 20 % | Motor, August 2010 |
+| Idle g/s roughly equals litres: 2 for a 2.0 L, 3 for a 3.0 L, 5 for a 5.0 L. GM hot-film sensors read 3 to 5 at idle | aa1car |
+| Idle reads about 3 to 5 g/s, wide-open throttle about 150 to 200, depending on the engine | RP P0101 |
+| The litres rule was 27 % off on average across nine vehicles, and trusting it leads to needless sensor swaps | Gears, May 2023 |
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| MAF sensor replacement | 274 to 381 (labor 51 to 75, parts 223 to 306) | RPE |
+| MAF sensor replacement | 250 to 470 | AN P0101, P0102 |
+| MAF sensor cleaning | about 180 | AN P0101 |
+| Air filter | 55 to 215 | AN P0101 |
+| Vacuum leak repair | 10 to 2,000 | AN P0101 |
+| Diagnosis | 154.99 to 164.99, with a 50 credit | YM P0101 |
+
+Settled range: 100 to 470 for a circuit code, and 55 to 470 for P0101, for a filter, a cleaning or a sensor.
+
+### W. P0105 to P0109 manifold absolute pressure sensor
+
+Causes: RP P0107 lists the sensor, then its wiring and connections, and warns that a short to ground or an open 5-volt supply gets misread as a bad sensor. AN P0106 lists the sensor or circuit, a vacuum or intake leak, a clogged sensor port or hose, engine mechanical problems, and the ECM. RP says MAP voltage runs from about 4 V or more under acceleration to 1 V or less on deceleration, and drops from about 5 V to under 1 V under 18 to 20 inHg of hand-pump vacuum.
+
+Cost (USD): MAP sensor 201 to 242 (RPE, labor 57 to 83, parts 144 to 158), 130 to 300 (AN P0101, P0106). Vacuum leak repair 100 to 1,000 (AN P0106). ECM 900 to 2,200 (AN P0106).
+
+Settled range: 100 to 300 for a circuit code, and 100 to 1,000 for P0106. The app does not read the MAP value, PID 0x0B, so these codes have no live test.
+
+### X. P0110 to P0114 intake air temperature sensor
+
+Causes for the circuit codes: YM P0113 says the most common causes are damaged or shorted harnesses and sensors shorted inside. AN P0113 lists, in page order, a dirty air filter, the IAT sensor, its connector, an open signal or ground circuit, a shorted signal circuit, wiring near high-voltage leads, the MAF sensor, and the PCM. aa1car says temperature sensor faults come more often from wiring and connectors than from the sensor.
+
+Causes for P0111, in RP order: the IAT sensor, a dirty air filter, the MAF sensor, and the wiring or connections. RP says IAT and ECT should move together.
+
+Cost (USD): IAT sensor 119 to 142 (RPE, labor 49 to 72, parts 70 to 71), 85 to 100 (AN P0113). MAF sensor, when the IAT sensor sits inside it, 235 to 350 (AN P0113). Settled range: 85 to 380.
+
+### Y. P0115 to P0119 engine coolant temperature sensor
+
+Causes for the circuit codes: the Chrysler P0118 page lists a signal or ground circuit shorted to voltage or open, the sensor, and the ECM. AN P0118 lists rusty coolant, low coolant, air pockets, wiring, the connector, the ECM connector, the sensor, the thermostat, an open or short in the signal circuit, and the PCM. RP P0117 warns that the sensor is often replaced when the cause is rusty coolant, a poor connection, chafed wiring or a cooling system fault. Samarins cites bulletins where a vacuum hose or the transmission chafed the sensor harness.
+
+Causes for P0116, in RP order: the sensor, rusty or corroded coolant, and the wiring or connections.
+
+Cold-start comparison, ECT against IAT after the car sits:
+
+| Figure | Source |
+| --- | --- |
+| Within a degree or two | aa1car |
+| Nearly the same at a cold start, and IAT about 100 °F below ECT once warm | RP P0125 (also cited in section I) |
+| Within about 3 to 5 °C of ambient or IAT | 7zap (section I) |
+| 32 °F IAT against 30.2 °F ECT after a night parked | Samarins |
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| ECT sensor replacement | 499 to 585 (labor 156 to 229, parts 343 to 356) | RPE |
+| ECT sensor replacement | 400 to 500 | AN P0101, P0118 |
+| ECT sensor labor | 59 to 129 for an average car | Samarins |
+| Connector and wiring | 100 to 350 | AN P0118 |
+| Coolant flush | 140 to 250 | AN P0118 |
+
+Settled range: 100 to 585.
+
+### Z. P0120 to P0124 throttle position sensor
+
+Causes for the circuit codes: KBB P0122 calls a faulty or broken TPS one of the most common causes and incorrect mounting another, then lists wiring, a short to ground, the pedal position sensor, and a floor mat blocking the pedal. AN P0122 gives the same list and adds the ECM as rare.
+
+Causes for P0121, in RP order: the sensor, a dirty or carbon-filled throttle bore, a floor mat, and the wiring or connections. RP says the TPS signal should rise and fall with rpm and load, and to look for flat spots while the throttle moves.
+
+Cost (USD): TPS replacement 185 to 258 (RPE, labor 78 to 114, parts 107 to 145), 150 to 710 (AN P0101, P0122). Throttle body replacement 623 to 766 (RPE). Throttle body cleaning 170 to 300 (AN P0122). Pedal position sensor 60 to 870 (AN P0122). Settled range: 150 to 770.
+
+### AA. P0125 insufficient coolant temperature for closed loop
+
+Causes, in RP order: the thermostat, the ECT sensor, the IAT sensor, the cooling system, low coolant, dirty coolant, and a cooling fan stuck on. YM lists a disconnected ECT plug first, then connector corrosion, wiring, the sensor, low coolant, the thermostat, and the ECM, and warns against replacing the thermostat before confirming it.
+
+RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. These figures match the `Thermostat` test's 71 °C (160 °F) line for a thermostat stuck open, so P0125 reuses that test.
+
+Cost: no fetched P0125 page gives a cost. The AN P0125 page is an index. The playbook uses the P0128 thermostat range from section I, 150 to 750, which also covers an ECT sensor.
+
+### AB. Live thresholds for `SensorReadingCheck`
+
+| Threshold | Value | Basis |
+| --- | --- | --- |
+| ECT and IAT open circuit | every reading at or below -40 °C | Sourced, TOY and Samarins. -40 °C is also the lowest value PID 0x05 and 0x0F can carry. |
+| ECT and IAT short | every reading at or above 140 °C | Sourced for Toyota. Applying it to other makes is inferred. |
+| MAF open | every idle reading at or below 0.5 g/s | Inferred. TOY shows about 0.0 g/s, and the litres rule puts the smallest engines near 1 g/s at idle. |
+| MAF short | every idle reading at or above 100 g/s | Inferred. TOY shows 271 g/s or more, and RP and aa1car put idle at 2 to 5 g/s. |
+| TPS low | every reading at or below 4 % | Inferred from the TOY 0.2 V set point on a 5 V supply. |
+| TPS high | every reading at or above 96 % | Inferred from the TOY 4.8 V set point on a 5 V supply. |
+| TPS not rising | less than 1 point from idle to a 2,000 to 3,000 rpm parked hold | Inferred. RP says the signal should rise with rpm. No source gives a figure for a parked rev. |
+| Idle | 10 s, parked, below 1,500 rpm | Inferred, so that a cold fast idle counts. |
+
+The check gives no verdict on P0101 plausibility. The litres rule for MAF airflow at idle is published (Motor, aa1car), but Gears measured it 27 % off on average and warns that it leads to needless sensor swaps. The rule also needs the engine size, which the live tests do not take.
+
+Sources: https://attachments.priuschat.com/attachment-files/2022/09/227631_2010_Toyota_Prius_Repair_Manual_-_P0115_P0117_P0118.pdf, https://attachments.priuschat.com/attachment-files/2020/10/195529_P0113.pdf, https://lc100e.github.io/pdf/rm/rm1113e/m_di_0050.pdf, https://attachments.priuschat.com/attachment-files/2024/12/261262_3rd_gen_-_P0102.pdf, https://lc100e.github.io/pdf/rm/rm1113e/m_di_0063.pdf, https://attachments.priuschat.com/attachment-files/2023/04/236040_2006_Prius_RM_-_DTC_P0120_P0122_P0123_P0220_P0222_P0223_P2135_Inspect_Proc.pdf, https://s3.amazonaws.com/jeepwranglerjk2010/7c038ddd.html, https://www.samarins.com/glossary/coolant-temperature-sensor.html, https://www.aa1car.com/library/coolant_sensors.htm, https://www.aa1car.com/library/maf_sensors.htm, https://www.motor.com/magazine-summary/driveability-corner-august-2010/, https://gearsmagazine.com/magazine/mass-air-flow-misconceptions/, https://repairpal.com/OBD-II-Code-P0101, https://repairpal.com/OBD-II-Code-P0107, https://repairpal.com/OBD-II-Code-P0111, https://repairpal.com/OBD-II-Code-P0116, https://repairpal.com/OBD-II-Code-P0117, https://repairpal.com/OBD-II-Code-P0121, https://repairpal.com/OBD-II-Code-P0125, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0101, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0102, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0106, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0113, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0118, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0122, https://yourmechanic.com/article/-p0101-obd-ii-trouble-code-mass-airflow-maf-circuit-operating-range-or-performance-problem-by-john-nelson, https://www.yourmechanic.com/article/diagnostic-trouble-code-dtc-p0113-by-jay-safford, https://www.yourmechanic.com/article/-p0125-obd-ii-trouble-code-insufficient-coolant-temperature-for-closed-loop-fuel-control-by-paul-lancette, https://www.kbb.com/obd-ii/p0101, https://www.kbb.com/obd-ii/p0118, https://www.kbb.com/obd-ii/p0122/, https://repairpal.com/estimator/mass-airflow-sensor-replacement-cost, https://repairpal.com/estimator/map-sensor-replacement-cost, https://repairpal.com/estimator/intake-air-temperature-iat-sensor-replacement-cost, https://repairpal.com/estimator/engine-coolant-temperature-sensor-replacement-cost, https://repairpal.com/estimator/throttle-position-sensor-replacement-cost, https://www.repairpal.com/estimator/throttle-body-replacement-cost
+
+### Uncertain for engine sensor codes
+
+- The 140 °C short reading and the MAF and TPS rail readings come from Toyota manuals only. Other makers may clip a shorted sensor at another value. YM P0113 mentions a reading of 240 °F (116 °C) in a passage that mixes up open and short, so a shorted sensor on some cars may sit below 140 °C and read as in range.
+- Some ECMs may report a fail-safe value on the live PID instead of the raw reading while a code is active. Toyota substitutes 80 °C and 20 °C inside the ECM but shows -40 or 140 on its tester. No source covers what a generic OBD reader gets on other makes. The in-range verdict says so.
+- The MAF rails of 0.5 and 100 g/s, the TPS rails of 4 and 96 %, the 1-point rise, and the 1,500 rpm idle ceiling are inferred.
+- On some cars "throttle position sensor A" in P0120 to P0124 may mean a pedal position sensor. The check reads PID 0x11, the throttle position.
+- P0100, P0104, P0105, P0108, P0109, P0110, P0112, P0114, P0115, P0119, P0120, P0123 and P0124 have no page of their own here. Their causes are inferred from the sibling circuit codes and the Toyota trouble areas.
+- Cause lists on AN pages mix circuit and performance causes, such as an air filter for P0113. The circuit playbooks follow the Toyota trouble areas and aa1car instead.
+- Cost conflicts: ECT sensor 400 to 500 (AN) against 499 to 585 (RPE). TPS 185 to 258 (RPE) against 150 to 710 (AN). The TPS range rises to a throttle body, 623 to 766, on cars where the sensor is part of it, which is an inference from the Toyota pages and KBB.
+- No fetched page gives a P0125 cost.
+
+## Cam timing and position sensor codes
+
+Fetched on 2026-12-18. These codes cover the variable valve timing system on bank 1, P0010 to P0017, the crankshaft position sensor, P0335 to P0339, and the camshaft position sensor, P0340 to P0344. YM P0011 calls the "A" camshaft the intake camshaft. The bank 2 codes, P0018 to P0025, are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" only where a page says so.
+
+More short names:
+
+- OR = O'Reilly Auto Parts how-to page, `https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0011-p0014`
+- SAM = Samarins code page, `https://www.samarins.com/diagnose/<code>.html`
+- MB = MechanicBase code page, `https://mechanicbase.com/trouble-code/<code>/`
+
+### AC. P0010 and P0013 camshaft actuator circuit
+
+Causes, ranked:
+
+1. A failed VVT solenoid, also called the oil control valve. KBB P0010 calls it "the most common cause". AN P0010 lists it first.
+2. Wiring and connectors at the solenoid (AN, KBB).
+3. Oil sludge or contaminated oil that blocks the solenoid's screen (AN, KBB, YM P0010). YM says sludge "is very common for this fault code". KBB says low oil can stop oil from reaching the actuator.
+4. The ECM, which AN calls rare for its software.
+
+AN and YM also list timing chain or belt problems and crank or cam sensor faults. The playbook leaves them out of the circuit code, because a circuit code reports an electrical fault in the solenoid's circuit. YM's P0010 page describes the code as a mechanical timing mismatch, which reads as P0016, so the playbook follows AN and KBB.
+
+First steps: inspect the solenoid's wiring and connector, check for sludge, then measure the solenoid's resistance against the service manual (AN, KBB). No fetched page gives a resistance figure.
+
+Cost (USD), from AN P0010, parts and labor: wiring 100 to 500, VVT solenoid 370 to 440, timing chain or belt 400 to 2,700, ECM and software 1,000 to 2,400. Settled range: 100 to 500, for wiring or a solenoid.
+
+### AD. P0011, P0012, P0014 and P0015 cam timing over-advanced or over-retarded
+
+These four codes share one playbook. P0011 and P0012 are the "A" camshaft, and P0014 and P0015 the "B" camshaft. The fetched pages give the same causes for each.
+
+Causes, ranked:
+
+1. A VVT solenoid that sticks or has a clogged screen or passages. RP P0014 lists it first. YM P0011 and YM P0012 list it first among the parts.
+2. Low or dirty oil, or the wrong viscosity. OR lists "low or dirty engine oil" first and "oil of the wrong viscosity" second. RP P0014 lists low oil second and oil that does not meet the maker's requirements fourth. YM P0011 says oil that is too thick clogs the passages. AN P0011 lists thick, dirty or low oil.
+3. A cam phaser that is stuck or worn (RP P0014, YM P0011, YM P0012, AN P0011, and OR for P0014).
+4. A stretched timing chain or a weak tensioner (RP P0014, OR, AN P0011).
+5. A cam or crank sensor, wiring, or the PCM (AN P0011).
+
+The sources do not rank oil above the solenoid by frequency. Oil is the cheapest check, so the fix starts with it, which OR, YM and AN all say to do.
+
+First steps: check that the oil is full, clean and of the right viscosity, and change it if not (OR, YM, AN). Clear the code and road test. Command the solenoid on and off and watch the cam timing change (YM P0012). Check the timing chain for jumped timing (YM P0012).
+
+Cost (USD), from AN P0011:
+
+| Item | Range |
+| --- | --- |
+| Oil and filter change | 40 to 200 |
+| Wiring repair | 50 to 550 |
+| Cam sensor | 185 to 320 |
+| VVT solenoid | 370 to 440 |
+| Cam phaser | 760 to 880 |
+| Timing belt | 400 to 1,100 |
+| Timing chain | 1,600 to 1,950 |
+| PCM update or replacement | 250 to 2,500 |
+
+Settled range: 30 to 1,950, from an oil change to a timing chain. The low end is AN P0016's 30 to 50 oil change.
+
+### AE. P0016 and P0017 crankshaft and camshaft correlation
+
+P0017 is the "B" camshaft. No page was fetched for P0017, so it follows P0016.
+
+Causes, ranked:
+
+1. A stretched timing chain or belt, or one that jumped teeth. AN P0016 lists both first. RP P0016 lists "the engine is not timing correctly" and "worn timing chain".
+2. A VVT solenoid or phaser fault. RP P0016 lists the solenoid first and the actuator fifth. AN lists the phaser and the solenoid's filter.
+3. Low, dirty or wrong-grade oil (RP second and fourth, AN).
+4. A crank or cam sensor, or its wiring (AN).
+5. A reluctor ring that slipped, or a broken tone ring, on the crankshaft or camshaft (AN).
+
+First steps, from AN P0016: inspect the wiring, the sensors and the oil control valve. Confirm that the oil is full, clean and the right viscosity. Read the freeze frame, clear the code and road test. Command the oil control valve and watch the cam sensor report the change. AN lists timing chain noise and a hard start or no start among the symptoms. SAM P0341 names a rattle as a sign of a stretched chain.
+
+Cost (USD), from AN P0016: 30 to 50 for an oil change, and 200 to 1,000 for a timing chain, belt or tensioner. AN P0011 gives 1,600 to 1,950 for a timing chain. Settled range: 30 to 1,950, shared with section AD.
+
+### AF. P0335 to P0339 crankshaft position sensor
+
+The circuit, low, high and intermittent codes, P0335, P0337, P0338 and P0339, share one playbook. P0336, range or performance, has its own. Pages for P0335 and P0336 gave code-specific content. The other circuit codes follow P0335. That is an inference.
+
+Causes for P0335, ranked:
+
+1. The crankshaft position sensor. AN calls it the "most common issue". YM says "the most common cause of P0335 is the crankshaft position sensor."
+2. Wiring and the connector (AN, YM).
+3. A damaged reluctor ring or signal plate, or a torn harmonic balancer (AN, YM).
+4. A broken timing belt or chain (AN, YM).
+5. The PCM (AN, YM).
+
+Causes for P0336: YM lists, in page order, a broken or worn reluctor wheel, magnet shavings stuck on the sensor or the wheel, burned or shorted wiring, a shorted harness, a broken or corroded connector, misfires, the crank sensor, the cam sensor, and the ECM. MB lists the crank sensor, the cam sensor, the connector, the reluctor ring, a short, timing out of range, and the ECM. YM says the most common mistake is replacing the crank sensor without checking the rest, and says to check the gap between the sensor and the reluctor wheel. The playbook puts the sensor first, as MB does and as both P0335 pages rank it.
+
+No start: YM P0335 says "some vehicles may not start at all". YM P0336 says the car may not start, and may stall or backfire. AN P0335 lists difficulty starting and stalling. RP P0335 rates the code urgent. YM P0335 says a car with drivability problems "should not be driven until it is repaired."
+
+First steps, from AN P0335: crank the engine and check for an rpm signal, which "should typically be between 100 and 500 RPM". Check the connector and wiring, the reluctor ring, the timing belt or chain, and the harmonic balancer. A Hall-effect sensor should read 5 to 13 V, and a variable reluctance sensor about 200 to 2,000 ohms.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Crank sensor replacement | 230 to 335 (labor 144 to 211, parts 86 to 124) | RPE |
+| Crank sensor replacement | 200 to 400 | AN P0335 |
+| Crank sensor replacement | 175 to 350 | MB P0336 |
+| Wiring repair | 100 to 1,500 | AN P0335 |
+| Harmonic balancer | 420 to 470 | AN P0335 |
+| Timing belt | 400 to 1,100 | AN P0335 |
+| Reluctor ring | 1,800 to 2,800 (AN), 750 to 2,500 (MB) | AN P0335, MB P0336 |
+| ECM | 700 to 2,000 | AN P0335 |
+
+Settled range: 100 to 400, for wiring or a sensor. A reluctor ring, a timing belt or the ECM costs more and sits outside the range.
+
+### AG. P0340 to P0344 camshaft position sensor
+
+The circuit, low, high and intermittent codes, P0340, P0342, P0343 and P0344, share one playbook. P0341, range or performance, has its own. The low, high and intermittent codes follow P0340. That is an inference.
+
+Causes for P0340, ranked:
+
+1. The cam sensor. KBB says "the most common cause is a failing or a defective camshaft position sensor." AN lists it first under "the most common causes".
+2. Wiring and the connector (AN, YM, KBB). YM lists them first and calls skipping the wiring check "the most common mistake".
+3. The crank sensor (AN, YM).
+4. Timing belt or chain problems (KBB, and AN's step to inspect the belt and tensioner).
+5. The PCM (AN, YM, KBB).
+
+AN also lists the crank reluctor wheel and incompatible aftermarket sensors.
+
+Causes for P0341, in AN page order: wiring, the sensor, the reluctor wheel, a stretched chain or belt or a worn tensioner, ignition interference, VVT faults, a vacuum leak, and the ECM, called rare. SAM lists the sensor, a badly fitted sensor, the reluctor wheel, debris between the sensor and the wheel, wiring, timing that jumped a tooth or a stretched chain or belt, the VVT system, and ignition interference. AN says long cranking on a low battery can set P0341. The playbook puts the sensor first, as SAM and the P0340 pages do, and leaves out the vacuum leak, which only AN names.
+
+No start: KBB P0340 lists hard starts or not starting at all, and stalling. AN P0340 lists cranking without starting. YM P0340 says the vehicle may not start and calls the code serious. AN P0341 lists hard starts or no start.
+
+Cost (USD):
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Cam sensor replacement | 224 to 326 (labor 107 to 157, parts 117 to 169) | RPE |
+| Cam sensor replacement | 185 to 320 | AN P0340, P0341 |
+| Cam sensor replacement | 200 to 450 | MB P0336 |
+| Belt tensioner | 250 to 300 | AN P0341 |
+| Timing belt | 400 to 1,100 | AN P0340 |
+| Timing chain | 1,600 to 1,950 | AN P0341 |
+| ECM | 900 to 2,200 (AN P0340), 800 to 1,500 (AN P0341) | AN |
+
+Settled range: 100 to 450, for wiring or a sensor. The 100 low end is the wiring repair figure from AN P0010 and AN P0335.
+
+### AH. Why these codes have no live test
+
+Generic service 01 has no PID for cam timing, cam phaser angle, or the crank or cam sensor signal. The CSS Electronics PID table lists none. PID 0x0E is spark timing advance, not cam timing. Without a cam timing value, no live test can give a verdict on P0010 to P0017.
+
+The crank sensor feeds engine speed, PID 0x0C. A running engine with a steady rpm reading does not clear an intermittent fault. AN P0335 gives a cranking check of 100 to 500 rpm. The app does not use it for these reasons:
+
+- A car that cranks but does not start may report 0 rpm for reasons other than the sensor, and the app cannot tell those apart.
+- Every `LiveTest` needs a coolant reading and a running engine held in an rpm band.
+- The app samples each value about once a second, which is too slow for a few seconds of cranking.
+
+These reasons are inferred, not sourced.
+
+Sources: https://repairpal.com/OBD-II-Code-P0014, https://repairpal.com/OBD-II-Code-P0016, https://repairpal.com/obd-ii-code-p0335, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0010/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0011/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0016, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0335, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0340, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0341, https://yourmechanic.com/article/p0010-obd-ii-trouble-code-a-camshaft-position-actuator-circuit-bank-1-by-paul-lancette, https://www.yourmechanic.com/article/p0011-obd-ii-trouble-code-camshaft-position-a-timing-over-advanced-or-system-performance-bank-1-by-jay-safford, https://yourmechanic.com/article/p0012-obd-ii-trouble-code-camshaft-position-a-timing-over-retarded-bank-1-by-jay-safford, https://www.yourmechanic.com/article/p0335-obd-ii-trouble-code-crankshaft-position-sensor-a-circuit-malfunction-by-spencer-clayton, https://www.yourmechanic.com/article/p0336-obd-ii-trouble-code-crankshaft-position-sensor-a-circuit-range-performance-by-jamahl-walker, https://www.yourmechanic.com/article/p0340-obd-ii-trouble-code-camshaft-position-sensor-circuit-malfunction-by-jamahl-walker, https://www.kbb.com/obd-ii/p0010/, https://www.kbb.com/obd-ii/p0340/, https://www.oreillyauto.com/how-to-hub/check-engine-light-codes-p0011-p0014, https://www.samarins.com/diagnose/p0341.html, https://mechanicbase.com/trouble-code/p0336/, https://repairpal.com/estimator/camshaft-position-sensor-replacement-cost, https://repairpal.com/estimator/crankshaft-position-sensor-replacement-cost, https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979
+
+### Uncertain for cam timing and position sensor codes
+
+- RP pages for P0011, P0335, P0340 and P0341 had no causes or costs. Only RP P0014 and P0016 listed causes.
+- No page was fetched for P0013, P0015, P0017, P0337, P0338, P0339, P0342, P0343 or P0344. They follow their sibling codes by circuit type or by camshaft.
+- Cause lists are in page order, not ranked by frequency, except where a page says "most common". No source ranks oil by frequency for P0011 or P0016, so oil is listed second and third. The fix still starts with the oil check, because it is the cheapest step.
+- The 30 to 1,950 range for P0011 to P0017 is wide, because a timing chain is a listed cause. AN gives two timing chain figures: 200 to 1,000 (P0016, with the belt and tensioner) and 1,600 to 1,950 (P0011, P0335, P0341).
+- Cam sensor cost conflicts: 185 to 320 (AN), 224 to 326 (RPE), 200 to 450 (MB). Crank sensor: 175 to 350 (MB), 200 to 400 (AN), 230 to 335 (RPE).
+- The VVT solenoid resistance figure is in each maker's service manual. No fetched page gives one.
+- The AN P0335 Hall-effect and reluctance figures are general. The playbook does not use them.
+
+## Idle control codes
+
+Fetched on 2026-12-18. These codes cover the idle control system, P0505, idle speed lower than expected, P0506, idle speed higher than expected, P0507, and the idle air control valve circuit low and high, P0508 and P0509. The SAE table also defines P050A to P050F, P0511, P0518 and P0519. They are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" only where a page says so.
+
+More short names:
+
+- CHR = the Chrysler P0506 diagnostic page for the 2010 Jeep Wrangler, `https://s3.amazonaws.com/jeepwranglerjk2010/7c038b82.html`
+- MEI = Meineke idle speed glossary page, `https://www.meineke.com/dictionary/idle-speed`
+
+### AI. Electronic throttle cars have no separate idle air control valve
+
+RP P0507 says that after model year 2000 more cars used a drive-by-wire system, with the idle air system built into the electronic throttle body. YM P0506 says "Today, most vehicles have electronic throttle control". SAM P0505 says a separate valve sits near the throttle body on older cars, and on electronic throttle cars the engine computer opens or closes the throttle itself to set the idle. KBB P0505 says the valve is "commonly found" on older cars, and lists electronic throttle actuator problems as a cause. Every idle playbook says so in its fix.
+
+### AJ. P0505 idle control system
+
+Causes, ranked:
+
+1. A vacuum leak. KBB P0505 calls engine vacuum issues "very common" for P0505, P0506 and P0507. SAM lists vacuum leaks first.
+2. Carbon in the throttle body or the idle air passages (AN P0505, SAM, KBB).
+3. A sticking or failed idle air control valve, or the electronic throttle body (AN P0505 lists the valve's motor first, SAM).
+4. Wiring or the connector at the valve or the throttle body (AN P0505, SAM, KBB).
+5. An idle relearn that is still needed after the battery was disconnected (SAM).
+6. The engine computer, which KBB calls "pretty rare".
+
+AN P0505 also lists the MAF sensor, the TPS, a clogged air filter and a leaking PCV valve. SAM also lists low coolant. The playbook leaves them out of the ranked list. AN P0505 says the code sets on unusual voltage in the valve's circuit. SAM says it sets when the engine computer cannot hold its target idle.
+
+First steps: check for other codes, check the idle against the maker's figure, smoke test for vacuum leaks, clean carbon from the throttle plate and the valve's inlet, inspect the wiring (AN P0505). SAM adds that many cars need an idle relearn after the throttle body or the valve is cleaned or replaced, or after the battery is disconnected.
+
+### AK. P0506 idle speed lower than expected
+
+Causes, ranked:
+
+1. Carbon in the throttle body air passages. YM P0506 says the "common causes" are vacuum leaks and dirty throttle body air passages, and says a common mistake is to skip both checks.
+2. A vacuum leak or a stuck PCV valve (YM P0506, CHR, KBB).
+3. A sticking idle air control valve or the electronic throttle body (YM P0506, CHR).
+4. A restricted intake, such as a clogged air filter or a collapsed duct (CHR, KBB, YM P0506).
+5. A faulty power steering pressure switch (YM P0506).
+6. The engine computer (YM P0506, CHR).
+
+YM P0506 also lists an exhaust blockage and an internal engine problem.
+
+CHR sets P0506 when "engine speed is 100 RPM or more below idle speed for 7 seconds", with coolant above 70 °C (158 °F). The live test's 70 °C warm floor matches.
+
+### AL. P0507 idle speed higher than expected
+
+Causes, ranked:
+
+1. A vacuum leak, including a cracked intake near the throttle body and a damaged EVAP hose. AN P0507 lists these first and second, YM P0507 lists an intake air leak first, RP lists it second, and KBB calls vacuum issues "very common".
+2. A sticking idle air control valve, or carbon in the throttle body (RP first and third, AN, YM P0507).
+3. A faulty electronic throttle actuator (AN P0507).
+4. A coolant temperature sensor fault (RP, AN P0507). The fast-idle mechanism in the playbook's wording is inferred.
+5. The charging system or the alternator (RP, AN P0507, YM P0507).
+6. A faulty power steering pressure switch (RP, AN P0507, YM P0507).
+
+AN P0507 also lists the TPS, the MAF sensor, a stuck EGR or PCV valve, a restricted exhaust and the engine computer. RP warns that the idle air control motor is sometimes replaced when carbon in the throttle body was the cause.
+
+### AM. P0508 and P0509 idle air control valve circuit low and high
+
+The two codes share one playbook. KBB P0508 covers both.
+
+Causes, ranked:
+
+1. Carbon in the throttle bore. YM P0509 calls it "By far the most common" cause. YM P0508 lists it last but says to clean the bore first, and calls an early valve swap a common mistake.
+2. Wiring or the connector at the valve. YM P0508 lists a shorted or open harness first and a bad connection second. KBB and YM P0509 list circuit faults.
+3. A failed idle air control valve (KBB first, YM P0508, YM P0509, RP P0508).
+4. A vacuum leak (KBB, YM P0509, RP P0508).
+5. The engine computer. YM P0508 and YM P0509 call it "extremely rare", and KBB calls it uncommon.
+
+RP P0508 lists a clogged air filter first, then the valve, the engine computer, a vacuum leak and wiring. The playbook follows YM, which gives reasons for its order.
+
+These codes have no live test. Generic service 01 has no PID for the valve's command or its circuit voltage.
+
+### AN. Cost
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Idle relearn | 80 to 110 | AN P0507 |
+| Throttle body cleaning | about 150 (AN P0505), 170 to 300 (AN P0507) | AN |
+| Vacuum hose | 12 to 210 | AN P0507 |
+| Intake manifold gasket | 330 to 620 | AN P0507 |
+| Vacuum leak repair | 100 to 1,500 | AN P0505 |
+| PCV valve | 180 to 220 | AN P0505 |
+| Idle air control valve | 120 to 500 (AN P0505), 120 to 1,070 (AN P0507), 315 to 626 for six cars (YM estimates) | AN, YM |
+| Electronic throttle body | 520 to 710 | AN P0507 |
+| Power steering pressure switch | 150 to 300 | AN P0507 |
+| Alternator | 200 to 1,200 | AN P0507 |
+| ECT sensor | 400 to 500 | AN P0507 |
+| Diagnosis | 154.99 to 164.99, with a 50 credit | YM P0506 |
+
+Settled ranges: 80 to 710 for P0505 to P0507, from an idle relearn to an electronic throttle body. A vacuum leak at the intake manifold, an alternator or an engine computer can cost more and sits outside the range. P0508 and P0509 get 100 to 630, from a wiring repair (AN P0010, section AC) or a cleaning to an idle air control valve.
+
+### AO. Live thresholds for `IdleSpeed`
+
+Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer's target idle. The test compares the warm idle with a fixed band, so it judges only an idle that sits outside what any typical car targets.
+
+| Typical warm idle | Source |
+| --- | --- |
+| 600 to 1,000 rpm | MEI |
+| 600 to 800 rpm, varies by make and model | AN P0507 |
+| 650 to 750 rpm for most cars | SAM P0505 |
+| 750 to 1,000 rpm, with the code set below 750 | YM P0506 |
+| 900 to 1,100 rpm for US cars, trucks and SUVs | YM, `https://yourmechanic.com/article/how-does-an-engine-idle-high-and-low` |
+
+| Threshold | Value | Basis |
+| --- | --- | --- |
+| High idle | average above 1,100 rpm | Sourced as the top of the widest typical band (YM). |
+| Low idle | average below 600 rpm | Sourced as the bottom of the typical bands (MEI, AN P0507). |
+| Lean at idle | total trim above 10 % on either bank | Reused from `FuelTrims`. Sourced in sections A and J. |
+| Warm | coolant at 70 °C or more | Sourced. CHR runs its monitor above 70 °C. |
+| Idle | 20 s, parked, between 300 and 2,000 rpm | Inferred, so that a high or a low idle still counts. |
+
+Sources: https://repairpal.com/OBD-II-Code-P0507, https://repairpal.com/OBD-II-Code-P0508, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0505/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0507/, https://yourmechanic.com/article/p0506-obd-ii-trouble-code-idle-control-system-rpm-lower-than-expected-by-jamahl-walker, https://www.yourmechanic.com/article/p0507-obd-ii-trouble-code-idle-control-system-rpm-higher-than-expected-by-spencer-clayton, https://www.yourmechanic.com/article/p0508-obd-ii-trouble-code-idle-air-control-system-circuit-low-by-valerie-johnston, https://www.yourmechanic.com/article/p0509-obd-ii-trouble-code-idle-air-control-system-circuit-high-by-valerie-johnston, https://yourmechanic.com/article/how-does-an-engine-idle-high-and-low, https://www.yourmechanic.com/services/idle-control-valve-replacement, https://www.kbb.com/obd-ii/p0505/, https://www.kbb.com/obd-ii/p0508, https://samarins.com/diagnose/p0505.html, https://s3.amazonaws.com/jeepwranglerjk2010/7c038b82.html, https://www.meineke.com/dictionary/idle-speed
+
+### Uncertain for idle control codes
+
+- The sources disagree on a typical warm idle, from 600 to 1,100 rpm. Some large engines idle near 600 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
+- The engine computer raises the idle for the A/C, the headlights, a cold engine and a low battery. The test asks for the A/C and headlights off but cannot check them.
+- The 20 s hold, the 300 to 2,000 rpm idle window, and the use of the average instead of the spread are inferred. The test does not judge a surging idle.
+- The 70 °C warm floor comes from one maker's monitor (CHR). Some cars may still hold a raised idle at 70 °C.
+- The AN P0505 and AN P0507 lists mix circuit and performance causes. The P0505 playbook ranks by KBB's "very common" and SAM's order instead.
+- No fetched page gives a P0506 or a P0509 cost of its own.
+- P0508 and P0509 are worded as circuit faults. YM describes them as the engine computer failing to correct the idle, so a car may set them with a sound circuit.

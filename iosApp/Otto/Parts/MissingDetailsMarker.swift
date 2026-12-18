@@ -1,0 +1,27 @@
+import SwiftUI
+
+struct MissingDetailsMarker: View {
+    let missing: [String]
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: OttoSpace.row) {
+                Chip(text: "Missing", tone: .neutral)
+                OttoText(GarageWords.missing(missing), .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+            .padding(.horizontal, OttoSpace.block)
+            .padding(.vertical, OttoSpace.near)
+            .frame(maxWidth: .infinity, minHeight: OttoSize.marker)
+            .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.tile))
+            .contentShape(RoundedRectangle(cornerRadius: OttoRadius.tile))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}

@@ -35,7 +35,7 @@ class FirstRunScreenTest {
     fun itAsksTheUserToSetUpTheirFirstCarWithOtto() {
         show()
         compose.onNodeWithText("Set up your first car").assertExists()
-        compose.onNodeWithText("DO IT WITH OTTO").assertExists()
+        compose.onNodeWithText("Do it with Otto").assertExists()
     }
 
     @Test

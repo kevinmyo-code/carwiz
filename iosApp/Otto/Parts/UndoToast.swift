@@ -13,12 +13,12 @@ struct UndoToast: View {
             OttoText(text, .strong, color: OttoColors.onInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, OttoSpace.gutter)
-            QuietButton(text: action, color: OttoColors.onInk, action: onUndo)
+            TextButton(text: action, color: OttoColors.onInk, action: onUndo)
         }
-        .padding(.leading, OttoSpace.gutter)
+        .padding(.leading, OttoSpace.block)
         .padding(.trailing, OttoSpace.near)
-        .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.control))
-        .padding(.horizontal, OttoSpace.gutter)
+        .background(OttoColors.ink, in: RoundedRectangle(cornerRadius: OttoRadius.tile))
+        .padding(.horizontal, OttoSpace.edge)
         .padding(.bottom, OttoSpace.section)
         .task(id: key) {
             AccessibilityNotification.Announcement(text).post()

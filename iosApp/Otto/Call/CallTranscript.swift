@@ -18,7 +18,7 @@ struct CallTranscript: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.horizontal, OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.section)
             .padding(.vertical, OttoSpace.near)
         }
         .defaultScrollAnchor(.bottom)
