@@ -59,7 +59,7 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], due: [DueService(item: "OilChange", state: .notDue, distance: 4_100, symbol: "mi", days: nil, months: 5)], photo: nil, source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], due: [DueService(item: "OilChange", state: .notDue, distance: 4_100, symbol: "mi", days: nil, months: 5)], photo: nil, source: nil),
         GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], due: [], photo: nil, source: nil),
     ]
 

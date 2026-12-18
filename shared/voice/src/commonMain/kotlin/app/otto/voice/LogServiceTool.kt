@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.EntrySource
 import app.otto.model.OdometerCheck
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.model.checkOdometer
 import kotlin.time.Duration.Companion.days
@@ -37,7 +38,7 @@ internal object LogServiceTool {
                     "If they confirm it, send it again with ${ServiceArguments.CONFIRMED} true.",
             )
         }
-        val entry = ServiceEntry(heard.item, heard.done, heard.mileage?.miles, EntrySource.Call)
+        val entry = ServiceEntry(ServiceWork.Listed(heard.item), heard.done, heard.mileage?.miles, EntrySource.Call)
         return saved(book.log(entry), CleanSave.ServiceLogged(heard.item, heard.done, heard.mileage)) { "Saved to the maintenance log: $words." }
     }
 

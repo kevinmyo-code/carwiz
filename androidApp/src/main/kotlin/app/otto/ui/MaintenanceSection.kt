@@ -15,6 +15,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -33,7 +34,7 @@ fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Uni
         if (logged.isNotEmpty() && rows.isNotEmpty()) Rule()
         Ruled(rows) { row ->
             when (row) {
-                is LogbookRow.Service -> LogRow(doneText(row.entry.done), stringResource(itemName(row.entry.item)), row.entry.mileage, units)
+                is LogbookRow.Service -> LogRow(doneText(row.entry.done), workText(row.entry.work), row.entry.mileage, units)
                 is LogbookRow.Clear -> LogRow(dayText(row.clear.at), stringResource(clearName(row.clear.end)), row.clear.miles, units)
             }
         }
@@ -66,6 +67,12 @@ private fun doneText(done: DoneWhen): String = when (done) {
 private fun monthText(at: Instant): String {
     val locale = Locale.getDefault()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(phoneDate(at))
+}
+
+@Composable
+private fun workText(work: ServiceWork): String = when (work) {
+    is ServiceWork.Listed -> stringResource(itemName(work.item))
+    is ServiceWork.Described -> work.text
 }
 
 @StringRes

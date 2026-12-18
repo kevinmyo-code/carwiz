@@ -6,6 +6,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
@@ -17,8 +18,10 @@ class MaintenanceLogTest {
     private val civic = CarId("civic")
     private val corolla = CarId("corolla")
     private val garage = Garage().add(corolla, "Corolla").add(civic, "Civic")
-    private val oilInMarch = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 3, 20)), Miles(58_000), EntrySource.Call)
-    private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, now), mileage = null, EntrySource.Call)
+    private val oilInMarch = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 3, 20)), Miles(58_000), EntrySource.Call)
+    private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, now), mileage = null, EntrySource.Call)
+
+    private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate(2026, 4, 2)), null, EntrySource.App)
 
     private fun Garage.log(id: CarId) = checkNotNull(car(id)).maintenance
 
@@ -45,6 +48,14 @@ class MaintenanceLogTest {
     fun theQuickCheckDoesNotAskAgainForAnItemAlreadyInTheLog() {
         val logged = garage.logService(civic, oilInMarch)
         assertEquals(listOf(ServiceItem.TireRotation, ServiceItem.BrakePads), logged.log(civic).quickCheck(now))
+    }
+
+    @Test
+    fun aDescribedEntryJoinsTheLogAndLeavesTheQuickCheckAndTheSkipsAlone() {
+        val logged = garage.serviceNotKnown(civic, ServiceItem.OilChange, now).logService(civic, belt)
+        assertEquals(listOf(belt), logged.log(civic).entries)
+        assertEquals(listOf(ServiceItem.TireRotation, ServiceItem.BrakePads), logged.log(civic).quickCheck(now))
+        assertEquals(setOf(ServiceItem.OilChange), logged.log(civic).notKnown.keys)
     }
 
     @Test

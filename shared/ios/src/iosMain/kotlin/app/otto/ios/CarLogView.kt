@@ -13,6 +13,7 @@ import app.otto.model.RoughSpan
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -20,7 +21,13 @@ import kotlinx.datetime.toLocalDateTime
 
 class CodeSightingView internal constructor(val code: String, val meaning: String?, val lastSeenSeconds: Double)
 
-class ServiceEntryView internal constructor(val item: String, val done: DoneView, val distance: Int?, val symbol: String)
+class ServiceEntryView internal constructor(val work: WorkView, val done: DoneView, val distance: Int?, val symbol: String)
+
+sealed class WorkView
+
+class ListedWorkView internal constructor(val key: String) : WorkView()
+
+class DescribedWorkView internal constructor(val text: String) : WorkView()
 
 sealed class DoneView
 
@@ -64,10 +71,15 @@ private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days:
 }
 
 private fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
-    ServiceEntryView(entry.item.name, doneView(entry.done), entry.mileage?.let(units.distance::fromMiles), units.distance.symbol)
+    ServiceEntryView(workView(entry.work), doneView(entry.done), entry.mileage?.let(units.distance::fromMiles), units.distance.symbol)
 
 private fun clearView(clear: CodeClear, units: Units): ServiceEntryView =
-    ServiceEntryView(clearKey(clear.end), doneView(DoneWhen.On(clear.at.toLocalDateTime(TimeZone.currentSystemDefault()).date)), clear.miles?.let(units.distance::fromMiles), units.distance.symbol)
+    ServiceEntryView(ListedWorkView(clearKey(clear.end)), doneView(DoneWhen.On(clear.at.toLocalDateTime(TimeZone.currentSystemDefault()).date)), clear.miles?.let(units.distance::fromMiles), units.distance.symbol)
+
+private fun workView(work: ServiceWork): WorkView = when (work) {
+    is ServiceWork.Listed -> ListedWorkView(work.item.name)
+    is ServiceWork.Described -> DescribedWorkView(work.text)
+}
 
 private fun clearKey(end: ClearEnd): String = when (end) {
     ClearEnd.Cleared -> "CodesCleared"

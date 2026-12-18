@@ -8,6 +8,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +58,7 @@ class LogServiceTest {
     @Test
     fun aClearEntrySavesOnTheFirstCall() = runTest {
         val result = log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500")
-        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
+        val entry = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), book.entries)
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
     }
@@ -65,14 +66,14 @@ class LogServiceTest {
     @Test
     fun aKnownTimeIsLoggedWhenOnlyTheMileageIsNotKnown() = runTest {
         val result = log("item" to "tire_rotation", "months_ago" to "3", "not_known" to "true")
-        assertEquals(listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
+        assertEquals(listOf(ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
         assertEquals("Saved to the maintenance log: tire rotation about 3 months ago.", result)
     }
 
     @Test
     fun aRoughTimeIsKeptAsAboutSoManyMonthsAgoWithNoMileage() = runTest {
         val result = log("item" to "tire_rotation", "months_ago" to "3")
-        assertEquals(listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
+        assertEquals(listOf(ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(3, now), null, EntrySource.Call)), book.entries)
         assertEquals("Saved to the maintenance log: tire rotation about 3 months ago.", result)
     }
 

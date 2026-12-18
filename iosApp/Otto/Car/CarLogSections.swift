@@ -55,7 +55,7 @@ struct MaintenanceSection: View {
                 LogRow(ruled: index > 0 || !due.isEmpty) {
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
                         OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
-                        OttoText(CarLogWords.item(entry.item), .heading)
+                        OttoText(CarLogWords.work(entry.work), .heading)
                     }
                     Spacer(minLength: OttoSpace.near)
                     if let distance = entry.distance {
@@ -107,6 +107,15 @@ enum CarLogWords {
             preconditionFailure("no words for the service \(key)")
         }
         return name
+    }
+
+    static func work(_ work: LoggedService.Work) -> String {
+        switch work {
+        case let .listed(key):
+            return item(key)
+        case let .described(text):
+            return text
+        }
     }
 
     static func dueItem(_ key: String) -> String {
