@@ -16,6 +16,7 @@ import app.otto.garage.playbook.OxygenSensorCheck
 import app.otto.garage.playbook.Playbooks
 import app.otto.garage.playbook.Preparation
 import app.otto.garage.playbook.Segment
+import app.otto.garage.playbook.SensorReadingCheck
 import app.otto.garage.playbook.Thermostat
 import app.otto.garage.playbook.VariantSource
 import app.otto.model.CarDetails
@@ -51,19 +52,21 @@ private fun variants(code: DtcCode, car: CarDetails, kind: (VariantSource) -> Bo
     Playbooks.variantsFor(code, car).filter { kind(it.source) }.map { CarBulletin(it.finding, it.source.said) }
 
 private fun guidedTest(test: LiveTest, result: LiveTestResult, layout: OxygenSensorLayout, units: Units): GuidedTest =
-    GuidedTest(test.named(), listOf(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, run(result, layout, units))
+    GuidedTest(test.named(layout), listOfNotNull(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, run(result, layout, units))
 
-private fun prepare(preparation: Preparation, units: Units): TestStep = when (preparation) {
+private fun prepare(preparation: Preparation, units: Units): TestStep? = when (preparation) {
     is Preparation.WarmEngine -> TestStep.WarmUp(coolant(preparation.coolantCelsius, units))
     is Preparation.DriveFirst -> TestStep.DriveFirst(preparation.minutes)
+    Preparation.EngineRunning -> null
 }
 
-private fun LiveTest.named(): String = when (this) {
+private fun LiveTest.named(layout: OxygenSensorLayout): String = when (this) {
     FuelTrims -> "fuel trims at idle and at a parked rpm hold"
     Catalyst -> "catalyst, from the front and rear oxygen sensors"
     Misfire -> "misfires, from the car's own misfire counts and the fuel trims at idle"
     Thermostat -> "thermostat, from the coolant temperature on a steady drive"
     is OxygenSensorCheck -> "oxygen sensor bank $bank sensor $sensor, from its voltage on a steady hold or drive"
+    is SensorReadingCheck -> "${sensor.pid.labelIn(layout)} sensor, from its live reading while parked, warm or cold"
 }
 
 private fun step(segment: Segment, units: Units): TestStep {

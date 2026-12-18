@@ -132,6 +132,30 @@ class SimWorldTest {
     }
 
     @Test
+    fun aCoolantSensorAtMinus40GivesTheOpenCircuitVerdictWithoutAWarmUp() {
+        val record = call(
+            "coolant_sensor_open_test",
+            called("code_playbook", "code" to "P0118"),
+            said("The coolant sensor reads the coldest value it can, so the sensor circuit is open. Check its connector and wiring."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("Whole engine: the coolant temperature sensor reads the coldest value"), record.turns.single().answers.toString())
+    }
+
+    @Test
+    fun aThrottleReadingThatStaysFlatThroughTheRevGivesTheNotRisingVerdict() {
+        val record = call(
+            "throttle_not_rising_test",
+            called("code_playbook", "code" to "P0121"),
+            said("Let it idle, then hold 2,500 rpm in Park for ten seconds."),
+            called("code_playbook", "code" to "P0121"),
+            said("The throttle reading stays flat while the engine revs, so the sensor is not following the throttle."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the throttle position reading barely moves"), record.turns.last().answers.toString())
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
