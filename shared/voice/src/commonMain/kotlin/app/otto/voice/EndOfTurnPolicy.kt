@@ -214,7 +214,7 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
         const val EARLY_THRESHOLD = 0.95f
         const val EARLY_THRESHOLD_WORDS = 0.80f
         const val QUIET_MS = 300
-        const val EARLY_MS = 300
+        const val EARLY_MS = 200
         const val SHORT_SPEECH_MS = 600
         const val SHORT_END_MS = 1_800
     }

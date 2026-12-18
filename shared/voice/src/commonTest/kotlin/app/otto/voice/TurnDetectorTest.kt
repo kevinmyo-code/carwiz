@@ -25,8 +25,8 @@ class TurnDetectorTest {
     @Test
     fun aClearFinishedScoreEndsTheTurnEarlyAndMarksIt() = runTest {
         val events = heard(ScriptedVoice(quiet(320), speech(640), quiet(1_000)), FakeTurnEndModel())
-        assertEquals(listOf(TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)), events)
-        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 320.milliseconds)), marks.all<TurnMark.EndOfTurn>())
+        assertEquals(listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)), events)
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 288.milliseconds)), marks.all<TurnMark.EndOfTurn>())
     }
 
     @Test
@@ -88,7 +88,7 @@ class TurnDetectorTest {
     @Test
     fun aUserTurnAfterOttosEchoTailStartsAsUsual() = runTest {
         val events = heard(ScriptedVoice(echo(3_200), quiet(960), speech(640), quiet(1_000)), FakeTurnEndModel(), playing = playingUntil(3_200))
-        assertEquals(listOf(TurnEvent.UserStarted(quiet = 1_216.milliseconds), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)), events)
+        assertEquals(listOf(TurnEvent.UserStarted(quiet = 1_216.milliseconds), TurnEvent.UserFinished(TurnEndReason.Early)), events)
     }
 
     @Test
@@ -96,7 +96,7 @@ class TurnDetectorTest {
         val voice = ScriptedVoice(echo(3_200), speech(640, level = 25_000), quiet(1_000))
         val detector = TurnDetector(voice, FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks))
         val events = detector.events(voice.windows(), playingUntil(3_200)).map { testScheduler.currentTime to it }.toList()
-        assertEquals(listOf(TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 288.milliseconds), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)), events.map { it.second })
+        assertEquals(listOf(TurnEvent.UserStarted(via = TurnStartVia.Gate, quiet = 288.milliseconds), TurnEvent.UserFinished(TurnEndReason.Early)), events.map { it.second })
         assertTrue(events.first().first < 3_200 + TurnDetector.ECHO_TAIL_MS)
     }
 
@@ -209,7 +209,7 @@ class TurnDetectorTest {
         }
         val events = detector.events(windows) { false }.toList()
         assertEquals(
-            listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)),
+            listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Muted), TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)),
             events,
         )
         assertEquals(TurnMark.EndOfTurn(TurnEndReason.Muted, 0.milliseconds), marks.all<TurnMark.EndOfTurn>().first())
@@ -239,7 +239,7 @@ class TurnDetectorTest {
             emit(Unit)
         })
         val events = detector.events(ScriptedVoice(quiet(1_000), speech(640), quiet(1_000)).windows()) { false }.toList()
-        assertEquals(listOf(TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserFinished(TurnEndReason.Early)), events)
+        assertEquals(listOf(TurnEvent.MicCut, TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)), events)
     }
 
     private fun TestScope.playingUntil(ms: Long): () -> Boolean = { testScheduler.currentTime < ms }
