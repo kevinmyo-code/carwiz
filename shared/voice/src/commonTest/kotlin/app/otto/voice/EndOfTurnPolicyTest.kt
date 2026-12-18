@@ -220,6 +220,20 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
+    fun speechAfterThePauseMarkIsMarkedAsKeptTalking() {
+        val policy = said()
+        silence(policy, 320)
+        assertEquals(listOf(Action.KeptTalking), policy.onWindow(speech))
+    }
+
+    @Test
+    fun speechAfterAGapShorterThanThePauseMarkIsNotMarked() {
+        val policy = said()
+        silence(policy, 256)
+        assertEquals(emptyList(), policy.onWindow(speech))
+    }
+
+    @Test
     fun speechResumingAfterAPauseLetsTheNextSilenceMarkAnother() {
         val policy = said()
         silence(policy, 400)

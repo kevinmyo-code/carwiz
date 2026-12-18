@@ -8,6 +8,8 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
 
         data class Paused(val silenceMs: Int) : Action
 
+        data object KeptTalking : Action
+
         data class EndActivity(val reason: TurnEndReason, val silenceMs: Int) : Action
     }
 
@@ -54,10 +56,11 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
             emptyList()
         }
         Phase.Silence -> if (prob >= START_PROB) {
+            val paused = silenceMs >= QUIET_MS
             speechMs += AudioWindow.MS
             resetSilence()
             phase = Phase.Speaking
-            emptyList()
+            if (paused) listOf(Action.KeptTalking) else emptyList()
         } else {
             advanceSilence()
         }

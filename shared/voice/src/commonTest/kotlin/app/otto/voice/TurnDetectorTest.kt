@@ -30,6 +30,12 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun speakingAgainAfterAPauseIsPassedOn() = runTest {
+        val events = heard(ScriptedVoice(speech(640), quiet(352), speech(320), quiet(3_000)), FakeTurnEndModel(score = 0.3f))
+        assertEquals(listOf(TurnEvent.UserStarted(), TurnEvent.UserPaused, TurnEvent.UserKeptTalking), events.take(3))
+    }
+
+    @Test
     fun anUnfinishedScoreHoldsTheTurnPastTheBaseWait() = runTest {
         val events = heard(ScriptedVoice(speech(640), quiet(3_000)), FakeTurnEndModel(score = 0.1f))
         assertEquals(TurnEvent.UserFinished(TurnEndReason.Cap), events.last())

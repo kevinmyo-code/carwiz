@@ -106,9 +106,51 @@ class PausedSpeculationTest {
         assertEquals(1, call.model.asked.size)
     }
 
+    @Test
+    fun wordsThatGrowDuringThePauseReplaceTheGuessSoTheLatestOneIsKept() = runTest {
+        val call = Call(this, ScriptedTurns(2_000L to TurnEvent.UserStarted(), 2_900L to TurnEvent.UserPaused, 3_300L to TurnEvent.UserFinished(TurnEndReason.Base)))
+        call.guessAt(2_800, "any codes")
+        call.guessAt(3_000, "any codes on my car")
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), call.marks.all<TurnMark.SpeculationDiscarded>())
+        assertEquals(listOf(TurnMark.SpeculationKept(THE_WHOLE_MODEL_WAIT)), call.marks.all<TurnMark.SpeculationKept>())
+        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { (it.conversation.last() as ModelMessage.UserSaid).text })
+        assertEquals(REPLY, call.coordinator.transcript.value.last().text)
+    }
+
+    @Test
+    fun wordsThatChangeOnlyInCaseOrPunctuationDuringThePauseAskTheModelOnce() = runTest {
+        val call = Call(this, ScriptedTurns(2_000L to TurnEvent.UserStarted(), 2_900L to TurnEvent.UserPaused, 3_300L to TurnEvent.UserFinished(TurnEndReason.Base)))
+        call.guessAt(2_800, "any codes on my car")
+        call.guessAt(3_000, "Any codes on my car?")
+        call.coordinator.call()
+        assertEquals(1, call.model.asked.size)
+        assertEquals(1, call.marks.all<TurnMark.SpeculationKept>().size)
+    }
+
+    @Test
+    fun speakingAgainAfterThePauseDropsTheGuessAndNewWordsAskNothingUntilTheNextPause() = runTest {
+        val call = Call(
+            this,
+            ScriptedTurns(
+                2_000L to TurnEvent.UserStarted(),
+                2_600L to TurnEvent.UserPaused,
+                2_700L to TurnEvent.UserKeptTalking,
+                3_400L to TurnEvent.UserFinished(TurnEndReason.Early),
+            ),
+        )
+        call.guessAt(2_500, "any codes")
+        call.guessAt(2_800, "any codes on")
+        call.guessAt(3_300, "any codes on my car")
+        call.coordinator.call()
+        assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.KeptTalking)), call.marks.all<TurnMark.SpeculationDiscarded>())
+        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { (it.conversation.last() as ModelMessage.UserSaid).text })
+    }
+
     private companion object {
         const val ASKED = "Any codes on my car?"
         const val REPLY = "You have one code."
         val SILENCE = 300.milliseconds
+        val THE_WHOLE_MODEL_WAIT = 350.milliseconds
     }
 }

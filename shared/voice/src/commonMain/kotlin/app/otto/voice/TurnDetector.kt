@@ -109,6 +109,7 @@ class TurnDetector(
                     is Action.StartActivity -> start(action.onsetWindows, TurnStartVia.Vad)
                     is Action.RequestCheck -> check(action.checkId)
                     is Action.Paused -> paused(action.silenceMs)
+                    Action.KeptTalking -> out.send(TurnEvent.UserKeptTalking)
                     is Action.EndActivity -> finish(action)
                 }
             }

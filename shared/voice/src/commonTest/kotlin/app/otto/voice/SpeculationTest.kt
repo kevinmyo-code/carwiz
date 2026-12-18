@@ -248,7 +248,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes"))
         delay(100)
-        speculation.drop()
+        speculation.discard(SpeculationLoss.Unused)
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Unused)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 
