@@ -45,6 +45,8 @@ class CallCards {
         if (call.name in READS_LIVE) showGauge(live, words)
     }
 
+    fun toolShowed(card: CallCard, owner: CardOwner) = held.update { it.ownedBy(owner).showing(card) }
+
     fun answeredFromLive(live: LiveWindow, words: String) {
         if (!gaugeThisTurn && live.state is LiveState.Sampling) showGauge(live, words)
     }

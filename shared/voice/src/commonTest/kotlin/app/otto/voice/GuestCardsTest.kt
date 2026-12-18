@@ -36,6 +36,14 @@ class GuestCardsTest {
     }
 
     @Test
+    fun readingTheGuestCarsFreezeFrameCarriesItsCard() = runTest {
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), FakeGuestReads(GuestRead.Read(scan.copy(frame = misfireFrame))), { TimeZone.UTC })
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        tools.run(connect, issues)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), tools.run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).card)
+    }
+
+    @Test
     fun aGuestCarWithNoScanNamesNoCode() {
         assertEquals(emptyList(), CodeMention.named("P0300 is a misfire code.", CarSnapshot.Guest(pacifica.copy(scan = null))))
     }

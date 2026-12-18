@@ -70,6 +70,20 @@ class CallCardsTest {
         assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
     }
 
+    private val onTheCivic = CarOnCall(civicWithAMisfireFrame, CardOwner.of(civicWithAMisfireFrame))
+
+    @Test
+    fun aMoveToAnotherCarDropsTheFreezeFrame() = runTest {
+        var car: CarSnapshot = civicWithAMisfireFrame
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.toolShowed(CallCard.FreezeFrame(misfireFrame), onTheCivic.owner)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        car = gtiWithACatalystCode
+        advanceTimeBy(1_001)
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+    }
+
     @Test
     fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {
         val cards = CallCards()
