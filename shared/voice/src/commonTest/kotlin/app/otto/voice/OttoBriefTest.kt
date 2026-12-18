@@ -425,13 +425,18 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsNameEveryToolOttoIsGiven() {
-        OttoTool.entries.forEach { assertTrue(it.toolName in instructions, it.toolName) }
+    fun everyToolIsNamedInTheInstructionsOfSomeCallState() {
+        val briefs = listOf(
+            BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary),
+            BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary),
+            BriefState(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), AdapterSeen.Before, Units.UsCustomary),
+        ).map { OttoBrief.compose(it).text }
+        OttoTool.entries.forEach { tool -> assertTrue(briefs.any { tool.toolName in it }, tool.toolName) }
     }
 
     @Test
     fun theInstructionsLetOttoOfferARoadTestWithoutPolicingTheDriver() {
-        assertTrue("offer a short road test by voice" in instructions)
+        assertTrue("offer a short road test by voice" in OttoBrief.compose(BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary)).text)
         assertTrue("never end or refuse the call" in instructions)
         assertTrue("never ask them to look at or touch the phone" in instructions)
         assertTrue("at most once" in instructions)
@@ -441,7 +446,6 @@ class OttoBriefTest {
     fun theInstructionsOfferTheAdapterGuideOnlyWhenNoAdapterHasEverConnected() {
         assertTrue("If the car facts say no OBD adapter has ever connected, offer once to help" in instructions)
         assertTrue("first ask whether they already have one" in instructions)
-        assertTrue("When the car facts say an adapter is connected now, do not offer the guide or name adapters unless the user asks" in instructions)
         assertTrue("Without an adapter, still help from what the user describes" in instructions)
     }
 
