@@ -3,6 +3,7 @@ import SwiftUI
 struct CallKeys: View {
     let shown: CallShown
     let onSwitch: (CallMode) -> Void
+    let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onApp: () -> Void
 
@@ -10,7 +11,12 @@ struct CallKeys: View {
         HStack(alignment: .top, spacing: 0) {
             toggleKey("Mute", .mute, on: shown.showsMuted, enabled: shown.mode.spoken && !shown.over) { onMute(!shown.muted) }
             toggleKey("Speaker", .speaker, on: shown.mode == .speaker, enabled: !shown.over) { onSwitch(shown.speakerTap) }
-            toggleKey("Chat only", .chat, on: shown.mode == .chatOnly, enabled: !shown.over) { onSwitch(shown.chatTap) }
+            toggleKey("Chat", .chat, on: shown.chatShown, enabled: !shown.over) {
+                switch shown.chatTap {
+                case .voice(let mode): onSwitch(mode)
+                case .chat(let open): onChat(open)
+                }
+            }
             Group {
                 if shown.over {
                     Color.clear.frame(height: 0)
