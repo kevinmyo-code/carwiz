@@ -24,6 +24,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -53,8 +54,9 @@ import kotlin.time.Instant
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
+    private val noHistory = ServiceItem.entries.map(ServiceDue::NoHistory)
     private val nothingKnown =
-        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries)
+        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries, due = noHistory)
 
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
@@ -71,6 +73,7 @@ class CarSnapshotsTest {
                 OdometerFacts(OdometerReadings.of(oldReading), asOf = at),
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
                 quickCheck = ServiceItem.entries,
+                due = noHistory,
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = SelectedCar.Own(corolla.id)), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup,
         )

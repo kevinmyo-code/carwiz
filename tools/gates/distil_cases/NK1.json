@@ -1,0 +1,27 @@
+{
+  "name": "NK1",
+  "about": "Small talk with nothing worth keeping gives no change and no profile.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Hey Otto, do you know if it's going to rain tomorrow?"
+    },
+    {
+      "otto": "I only know about cars, sorry. Anything with the car?"
+    },
+    {
+      "user": "Ha, no, all good. Bye."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "hands_on",
+      "tools",
+      "answer_style",
+      "fix_preference"
+    ],
+    "most_changes": 0
+  },
+  "min_passes": 2
+}

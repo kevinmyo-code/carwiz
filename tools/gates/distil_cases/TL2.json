@@ -1,0 +1,23 @@
+{
+  "name": "TL2",
+  "about": "A floor jack, stands and a socket set is jack_and_stands.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "I want to look under the car at an oil leak."
+    },
+    {
+      "otto": "Okay. What do you have to lift it safely?"
+    },
+    {
+      "user": "I've got a floor jack, two jack stands, and a socket set."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "tools": "jack_and_stands"
+    }
+  },
+  "min_passes": 2
+}

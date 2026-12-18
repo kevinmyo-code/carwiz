@@ -25,26 +25,44 @@ struct HistorySection: View {
 
 struct MaintenanceSection: View {
     let log: [LoggedService]
+    let due: [DueService]
 
     var body: some View {
         Block(head: "Maintenance", spacing: 0) {
-            MaintenanceRows(log: log, empty: "No entries yet. Tell Otto on a call when a service is done, and it lands here.")
+            if log.isEmpty {
+                OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, OttoSpace.tight)
+            }
+            ForEach(Array(due.enumerated()), id: \.element.id) { index, item in
+                LogRow(ruled: index > 0) {
+                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                        OttoText(CarLogWords.dueItem(item.item), .heading)
+                        OttoText(CarLogWords.dueLine(item), .small, color: item.state == .notDue ? OttoColors.muted : OttoColors.fault)
+                    }
+                    Spacer(minLength: OttoSpace.near)
+                    switch item.state {
+                    case .overdue:
+                        Chip(text: "Overdue", tone: .overdue)
+                    case .dueSoon:
+                        Chip(text: "Due", tone: .alert)
+                    case .notDue:
+                        EmptyView()
+                    }
+                }
+            }
+            MaintenanceRows(log: log, ruleFirst: !due.isEmpty)
         }
     }
 }
 
 struct MaintenanceRows: View {
     let log: [LoggedService]
-    let empty: String
+    var ruleFirst = false
 
     var body: some View {
-        if log.isEmpty {
-            OttoText(empty, .small, color: OttoColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, OttoSpace.tight)
-        }
         ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-            LogRow(ruled: index > 0) {
+            LogRow(ruled: index > 0 || ruleFirst) {
                 VStack(alignment: .leading, spacing: OttoSpace.tight) {
                     OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
                     OttoText(CarLogWords.item(entry.item), .heading)
@@ -98,6 +116,27 @@ enum CarLogWords {
             preconditionFailure("no words for the service \(key)")
         }
         return name
+    }
+
+    static func dueItem(_ key: String) -> String {
+        key == "BrakePads" ? "Brake pad check" : item(key)
+    }
+
+    static func dueLine(_ due: DueService) -> String {
+        let parts = [due.distance.map { "\(AboutCarWords.distance($0)) \(due.symbol)" }, span(days: due.days, months: due.months)].compactMap { $0 }
+        switch due.state {
+        case .overdue:
+            return "Overdue by about \(parts.joined(separator: " and "))"
+        case .dueSoon, .notDue:
+            return "Due in about \(parts.joined(separator: " or "))"
+        }
+    }
+
+    private static func span(days: Int?, months: Int?) -> String? {
+        if let days {
+            return days == 1 ? "1 day" : "\(days) days"
+        }
+        return months.map { $0 == 1 ? "1 month" : "\($0) months" }
     }
 
     private static let items = [

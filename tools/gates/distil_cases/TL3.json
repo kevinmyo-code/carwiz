@@ -1,0 +1,20 @@
+{
+  "name": "TL3",
+  "about": "A lift in the home garage is full_garage.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "I've got a two-post lift in my garage, so getting under it is easy. Where would a CV boot leak show up?"
+    },
+    {
+      "otto": "Look for grease slung on the inside of the wheel and the subframe near the axle."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "tools": "full_garage"
+    }
+  },
+  "min_passes": 2
+}
