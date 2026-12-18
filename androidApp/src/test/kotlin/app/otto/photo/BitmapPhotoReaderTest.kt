@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
+import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -27,7 +28,7 @@ class BitmapPhotoReaderTest {
         val photo = reader(png(4000, 3000)).read(Uri.EMPTY)
         assertEquals(PhotoType.Jpeg, photo.type)
         val shrunk = BitmapFactory.decodeByteArray(photo.bytes, 0, photo.bytes.size)
-        assertEquals(BitmapPhotoReader.LONG_EDGE_PX to 1200, shrunk.width to shrunk.height)
+        assertEquals(Photo.LONG_EDGE_PX to 1200, shrunk.width to shrunk.height)
     }
 
     @Test
