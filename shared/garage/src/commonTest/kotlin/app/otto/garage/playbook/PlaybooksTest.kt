@@ -29,9 +29,9 @@ class PlaybooksTest {
     }
 
     @Test
-    fun misfireCodesUseTheMisfireTestAndP0128TheThermostatTest() {
+    fun misfireCodesUseTheMisfireTestAndP0125AndP0128TheThermostatTest() {
         (listOf("P0300") + (1..12).map { "P03" + it.toString().padStart(2, '0') }).forEach { assertEquals(Misfire, Playbooks.of(code(it))?.test, it) }
-        assertEquals(Thermostat, Playbooks.of(code("P0128"))?.test)
+        listOf("P0125", "P0128").forEach { assertEquals(Thermostat, Playbooks.of(code(it))?.test, it) }
     }
 
     @Test
