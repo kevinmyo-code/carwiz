@@ -75,6 +75,21 @@
     <string name="service_oil_change">Oil change</string>
     <string name="service_tire_rotation">Tire rotation</string>
     <string name="service_brake_pads">Brake pads</string>
+    <string name="service_brake_check">Brake pad check</string>
+    <string name="service_due_in">Due in about %1$s</string>
+    <string name="service_overdue_by">Overdue by about %1$s</string>
+    <string name="service_due_or">%1$s or %2$s</string>
+    <string name="service_due_and">%1$s and %2$s</string>
+    <string name="service_chip_due">Due</string>
+    <string name="service_chip_overdue">Overdue</string>
+    <plurals name="service_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="service_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
     <string name="last_scan_readings">Last scan readings</string>
     <string name="readiness_failed">Could not read the readiness monitors. Scan again.</string>
     <string name="monitor_complete">Ready</string>

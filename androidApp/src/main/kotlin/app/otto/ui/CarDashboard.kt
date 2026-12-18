@@ -22,6 +22,7 @@ import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.logbook
+import app.otto.garage.serviceDue
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -43,6 +44,7 @@ fun CarDashboard(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
+    val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val last = car.scans.lastOrNull()
     val below = Modifier.padding(top = OttoSpace.apart)
     Column(modifier) {
@@ -58,7 +60,7 @@ fun CarDashboard(
             item { MissingDetailsMarker(facts.gaps, below) }
             item { CodesSection(last?.reads, below) }
             item { HistorySection(car, below) }
-            item { MaintenanceSection(car.logbook(), units, below) }
+            item { MaintenanceSection(car.logbook(), due, units, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }

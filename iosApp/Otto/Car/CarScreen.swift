@@ -30,7 +30,7 @@ struct CarScreen: View {
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }
-                        MaintenanceSection(log: car.maintenance)
+                        MaintenanceSection(log: car.maintenance, due: car.due)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }

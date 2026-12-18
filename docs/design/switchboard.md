@@ -26,7 +26,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built. The Maintenance screen and the logbook screens of CP3 wait for intervals.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154 under a due row for each logged item, from the fixed intervals of #463. The Maintenance screen, the logbook screens, and the Service intervals screen of CP3 are not built.
 
 Change a row of this table in the pull request that rebuilds the screen.
 
@@ -795,6 +795,23 @@ The spec gives no copy for these. Each one is a proposal for Kevin.
 | `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
 
 Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
+
+#### Service due on the Car screen (#463)
+
+Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin, and the Service intervals screen that would let a user change them is not built.
+
+The Car screen's Maintenance block lists a due row for each item that has a log entry, above the log rows. A due row follows the checklist row with no tick box and no bar: the item in `heading`, the due line under it in `small`, and a chip at the right. The due line is `fault` for an overdue or due item, else `muted`. An overdue row has the chip "Overdue" in `warning`. A due row has the chip "Due" in `alert`. A row on track has no chip. An item with no log entry has no due row, because the quick check on a call asks for it.
+
+| Key | Text |
+| --- | --- |
+| `service_brake_check` | "Brake pad check", the due row's name for brake pads |
+| `service_overdue_by` | "Overdue by about %1$s", with the miles past, the time past, or both joined by `service_due_and`, such as "Overdue by about 200 mi and 48 days" |
+| `service_due_in` | "Due in about %1$s", with the miles left if known and the time left, joined by `service_due_or`, such as "Due in about 400 mi or 5 months" |
+| `service_due_and`, `service_due_or` | "%1$s and %2$s", "%1$s or %2$s" |
+| `service_days`, `service_months` | "%1$d day" or "%1$d days" up to 59 days, then "%1$d month" or "%1$d months" |
+| `service_chip_overdue`, `service_chip_due` | "Overdue", "Due" |
+
+On a call, the facts gain one line, "- Service due:", with each overdue or due item, and Otto tells the user once, after the user's own question. With nothing overdue or due, the line is left out.
 
 ## 5. Contrast and theme
 
