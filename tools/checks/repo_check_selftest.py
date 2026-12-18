@@ -20,7 +20,7 @@ from pathlib import Path
 CHECKS = Path(__file__).resolve().parent
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
-	"agent_models.py", "recordings.py", "master_base.py",
+	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py",
 )
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
@@ -29,6 +29,9 @@ GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/gemini"
 VOICE = "shared/voice/src/commonMain/kotlin/app/otto/voice"
 
 CASES = [
+	("tools/bench/unasked.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked.py"}),
+	("tools/bench/asked.py", 'KEY = "GEMINI_API_KEY"\nspend_approval.require(ap, args)\nif __name__ == "__main__":\n    run()\n', set()),
+	("tools/bench/unasked_selftest.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', set()),
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
 	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
 	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),
