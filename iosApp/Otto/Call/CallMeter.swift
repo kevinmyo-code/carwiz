@@ -11,7 +11,7 @@ struct CallMeter: View {
             HStack(spacing: OttoSpace.tight) {
                 ForEach(0..<CallMeter.segments, id: \.self) { segment in
                     Capsule()
-                        .fill(OttoColors.ink)
+                        .fill(OttoColors.onCall)
                         .opacity(reduceMotion ? still(segment) : lit(segment, seconds * 1000))
                 }
             }
@@ -66,7 +66,7 @@ struct CallMeter: View {
     }
 
     private static let segments = 24
-    private static let dim = 0.16
+    private static let dim = 0.3
     private static let talkingFloor = 0.2
     private static let talkingLit = 15
     private static let sweepWidth = 1.0

@@ -17,7 +17,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Screen | Android | iPhone |
 | --- | --- | --- |
 | Home | Switchboard | Switchboard |
-| Call | Cluster layout | Cluster layout |
+| Call | Switchboard | Switchboard |
 | Car | Switchboard | Switchboard |
 | Maintenance and the logbook screens | Not built | Not built |
 | Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
@@ -25,7 +25,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built. The Maintenance screen and the logbook screens of CP3 wait for intervals.
 
-The call screen stays on `page` until it is rebuilt. `callPage` and `callKey` arrive with it. Change a row of this table in the pull request that rebuilds the screen.
+Change a row of this table in the pull request that rebuilds the screen.
 
 ## 1. Rules
 
@@ -152,13 +152,12 @@ In Compose, prefix each hex with `0xFF`. The Cluster column says what the name w
 | `callPage` | Changed | The call screen | `#1E8469` | `#1E8469` |
 | `callKey` | New | A call key and a card dot on the call screen | `#17705A` | `#17705A` |
 | `hangUp` | Kept | The icon and the word of the Hang up pill | `#C92A2A` | `#C92A2A` |
-| `onHangUp` | Kept | The icon on a red hang-up key. Gone when the call screen is rebuilt | `#FFFFFF` | `#FFFFFF` |
 | `scrim` | Kept | Behind a sheet | `#0F1513` at 48% | `#000000` at 64% |
 | `paper` | Kept | Shared logbook page. Same in both themes | `#FFFFFF` | `#FFFFFF` |
 | `onPaper` | Kept | Text on the shared page | `#101214` | `#101214` |
 | `paperMuted` | Kept | Secondary text on the shared page | `#444B52` | `#444B52` |
 | `paperRule` | Kept | Rules on the shared page | `#D0D4D7` | `#D0D4D7` |
-| `bezel`, `ruleStrong`, `tickOffEdge`, `warningEdge`, `key` | Removed | | | |
+| `bezel`, `ruleStrong`, `tickOffEdge`, `warningEdge`, `key`, `onHangUp` | Removed | | | |
 
 The jade `#1E8469` is Kevin's ruling of 2026-12-13. For a driver with no green cones, the jade sits further from the fault amber than Cluster's first green did. White on the jade is 4.60 to 1.
 
@@ -294,7 +293,7 @@ Segments have no fixed width. Each segment takes an equal share of its row, and 
 | Live gauge bar | 12 | 10 dp | The width of the card's content |
 
 - In a bar on `card` or `page`, a lit segment is `ink`, an unlit segment is `segmentOff`, and an overdue segment is `warning`. All are at 100% opacity. No segment has an outline.
-- In the call meter, every segment is one fill. A lit segment is at 100% opacity and an unlit segment is at 30%. The fill is `onCall` on the jade call screen. Until the call screen is rebuilt, the meter sits on `page`, its fill is `ink`, and an unlit segment is at 16%.
+- In the call meter, every segment is one fill. A lit segment is at 100% opacity and an unlit segment is at 30%. The fill is `onCall` on the jade call screen. The Thinking sweep under the adapter line, on `page`, fills with `ink` and dims an unlit segment to 16%.
 - The call states in this section animate only the opacity of a call meter segment.
 - A segment bar always sits beside a number or a word that says the same thing.
 
@@ -812,10 +811,10 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a co
 | `onAlert` on `alert` | A status block in trouble, and the Due, Stored, and Permanent chips | 4.5 | 12.74 | 10.61 |
 | `onWarning` on `warning` | Overdue chip text | 4.5 | 9.23 | 9.23 |
 | `onInk` on `ink` | Solid button, Selected chip, ticked box, menu, toast | 4.5 | 18.46 | 17.24 |
-| `onCall` on `call` | The call block, the call pill, the call bar, text on the call screen | 4.5 | 4.60 | 4.60 |
+| `onCall` on `call` | The call block, the call pill, the call bar | 4.5 | 4.60 | 4.60 |
+| `onCall` on `callPage` | Text and icons on the call screen | 4.5 | 4.60 | 4.60 |
 | `onCall` on `callKey` | Icon on a call key and on a card dot | 4.5 | 5.99 | 5.99 |
 | `hangUp` on `onCall` | The icon and the word of the Hang up pill | 4.5 | 5.45 | 5.45 |
-| `onHangUp` on `hangUp` | The icon on the red hang-up key, until the call screen is rebuilt | 4.5 | 5.45 | 5.45 |
 | `onPaper` on `paper` | Shared logbook text | 4.5 | 18.77 | 18.77 |
 | `paperMuted` on `paper` | Shared logbook secondary text | 4.5 | 8.84 | 8.84 |
 | `line` on `page` | The edge of a field and of a switch that is off | 3.0 | 4.35 | 5.14 |
@@ -823,7 +822,6 @@ The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a co
 | `line` on `sunk` | The edge of a field against its own fill | 3.0 | 4.15 | 3.90 |
 | `call` on `page` | The call block and the call pill against the page | 3.0 | 3.95 | 4.16 |
 | `call` on `onCall` | The icon of a call key that is on | 3.0 | 4.60 | 4.60 |
-| `hangUp` on `page` | The red hang-up key against the page, until the call screen is rebuilt | 3.0 | 4.69 | 3.51 |
 
 These items are not held to 3 to 1.
 
