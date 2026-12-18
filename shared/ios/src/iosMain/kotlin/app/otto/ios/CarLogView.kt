@@ -33,7 +33,7 @@ internal fun maintenanceView(car: SavedCar, units: Units): List<ServiceEntryView
     }
 }
 
-private fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
+internal fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
     ServiceEntryView(entry.item.name, doneView(entry.done), entry.mileage?.let(units.distance::fromMiles), units.distance.symbol)
 
 private fun clearView(clear: CodeClear, units: Units): ServiceEntryView =

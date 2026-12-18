@@ -14,6 +14,8 @@ class CodeCardView internal constructor(val code: String, val meaning: String, v
 
 class GaugeCardView internal constructor(val name: String, val reading: GaugeView) : CardView()
 
+class ServiceHistoryCardView internal constructor(val entries: List<ServiceEntryView>) : CardView()
+
 sealed class GaugeView
 
 class GaugeReadView internal constructor(private val reading: GaugeReading.Read) : GaugeView() {
@@ -32,6 +34,7 @@ object GaugeEndedView : GaugeView()
 private fun cardView(card: CallCard): CardView = when (card) {
     is CallCard.TroubleCode -> CodeCardView(card.code, card.meaning, card.pendingOnly)
     is CallCard.Gauge -> GaugeCardView(card.name, gaugeView(card.reading))
+    is CallCard.ServiceHistory -> ServiceHistoryCardView(card.entries.map { entryView(it, card.units) })
 }
 
 private fun gaugeView(reading: GaugeReading): GaugeView = when (reading) {

@@ -9,8 +9,8 @@ struct CodeSighting: Identifiable {
     var id: String { code }
 }
 
-struct LoggedService: Identifiable {
-    enum Done {
+struct LoggedService: Identifiable, Equatable {
+    enum Done: Equatable {
         case on(DateComponents)
         case about(Date)
     }

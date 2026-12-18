@@ -28,21 +28,29 @@ struct MaintenanceSection: View {
 
     var body: some View {
         Block(head: "Maintenance", spacing: 0) {
-            if log.isEmpty {
-                OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, OttoSpace.tight)
-            }
-            ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-                LogRow(ruled: index > 0) {
-                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
-                        OttoText(CarLogWords.item(entry.item), .heading)
-                    }
-                    Spacer(minLength: OttoSpace.near)
-                    if let distance = entry.distance {
-                        OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
-                    }
+            MaintenanceRows(log: log)
+        }
+    }
+}
+
+struct MaintenanceRows: View {
+    let log: [LoggedService]
+
+    var body: some View {
+        if log.isEmpty {
+            OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, OttoSpace.tight)
+        }
+        ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
+            LogRow(ruled: index > 0) {
+                VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                    OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
+                    OttoText(CarLogWords.item(entry.item), .heading)
+                }
+                Spacer(minLength: OttoSpace.near)
+                if let distance = entry.distance {
+                    OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
                 }
             }
         }

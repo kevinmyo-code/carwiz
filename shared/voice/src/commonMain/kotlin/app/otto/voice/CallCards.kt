@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,12 @@ class CallCards {
     fun turnStarted() {
         codes = HeardCodes.TurnStart
         gaugeThisTurn = false
+    }
+
+    fun userSaid(words: String, on: CarOnCall, units: Units) {
+        if (!ServiceHistoryAsk.asked(words)) return
+        val log = on.car.ownSetup?.log ?: return
+        held.update { it.ownedBy(on.owner).showing(CallCard.ServiceHistory(log, units)) }
     }
 
     fun ottoSaid(words: String, from: Int, on: CarOnCall) = settle { deck -> codes.said(deck, words, from, on) }

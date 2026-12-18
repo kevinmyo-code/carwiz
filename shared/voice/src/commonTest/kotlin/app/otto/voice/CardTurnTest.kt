@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,6 +52,12 @@ class CardTurnTest {
         val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
         answerer(listOf(summarize), listOf(ModelEvent.Text("It held steady."))).answer(ModelMessage.UserSaid("How was the coolant temperature?")).words()
         assertEquals(1, cards.deck.value.shows)
+    }
+
+    @Test
+    fun askingForTheServiceHistoryShowsItsCardWithNoToolCall() = runTest {
+        answerer(listOf(ModelEvent.Text("Nothing logged yet."))).answer(ModelMessage.UserSaid("Pull up my service history.")).words()
+        assertEquals(CallCard.ServiceHistory(emptyList(), Units.UsCustomary), cards.deck.value.shown)
     }
 
     @Test

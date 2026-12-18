@@ -11,11 +11,13 @@ enum ShownGauge: Equatable {
 enum ShownCard: Equatable {
     case code(String, meaning: String, pendingOnly: Bool = false)
     case gauge(String, ShownGauge)
+    case serviceHistory([LoggedService])
 
     var label: String {
         switch self {
         case let .code(code, _, _): "Trouble code \(code)"
         case let .gauge(name, _): "Live \(name)"
+        case .serviceHistory: "Service history"
         }
     }
 
@@ -23,6 +25,7 @@ enum ShownCard: Equatable {
         switch self {
         case .code: .engine
         case .gauge: .gauge
+        case .serviceHistory: .history
         }
     }
 }
@@ -45,6 +48,9 @@ extension ShownDeck {
     private static func card(_ card: CardView) -> ShownCard {
         if let code = card as? CodeCardView {
             return .code(code.code, meaning: code.meaning, pendingOnly: code.pendingOnly)
+        }
+        if let history = card as? ServiceHistoryCardView {
+            return .serviceHistory(LoggedService.all(history.entries))
         }
         let gauge = card as! GaugeCardView
         return .gauge(gauge.name, reading(gauge.reading))
